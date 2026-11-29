@@ -296,7 +296,7 @@ export function startPrecache(options: {
   options.scope.addEventListener("message", (event) => {
     const type = messageTypeOf(event.data);
     if (type === "SKIP_WAITING") {
-      void options.scope.skipWaiting();
+      event.waitUntil(options.scope.skipWaiting());
       return;
     }
     if (type === "OFFLINE_READINESS") {

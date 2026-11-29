@@ -48,11 +48,14 @@ const SIXTY_LINES = Array.from({ length: 60 }, (_, i) => {
 async function openAsPriya(page: Page): Promise<string> {
   await keepEveryHooks(page);
   await signedInAs(page, "priya");
-  await page
-    .getByRole("button", { name: labelOf("library.newScript") })
-    .first()
-    .click();
-  await expect(page.locator(EDITABLE)).toBeAttached();
+  await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
+  const newScript = page
+    .locator('[data-region="title_bar"]')
+    .getByRole("button", { name: labelOf("library.newScript"), exact: true });
+  await expect(newScript).toBeEnabled();
+  await newScript.click();
+  await expect(page).toHaveURL(/\/s\//, { timeout: 15_000 });
+  await expect(page.locator(EDITABLE)).toBeAttached({ timeout: 15_000 });
   const docId = await editorHook(
     page,
     "open",
@@ -104,11 +107,17 @@ test("a coordinator locks, edits a page into an A-page, issues Blue and recalls 
     ),
   ).toBeVisible();
   await lock.getByRole("button", { name: "Lock for production" }).click();
-  await expect(
-    slot.getByText(
-      "Page numbers and scene numbers are locked. Changes are now marked Blue.",
-    ),
-  ).toBeVisible({ timeout: QUEUED_MS });
+  // an earlier reconnect receipt stays until dismissed and can sit ahead of the lock toast in the message slot
+  const lockMessage =
+    "Page numbers and scene numbers are locked. Changes are now marked Blue.";
+  await expect(async () => {
+    const shown = (await slot.textContent()) ?? "";
+    if (!shown.includes(lockMessage)) {
+      const dismiss = slot.getByRole("button", { name: "Dismiss" });
+      if (await dismiss.isVisible().catch(() => false)) await dismiss.click();
+    }
+    await expect(slot.getByText(lockMessage)).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: QUEUED_MS });
   await expect(
     stateBar.getByText(`BLUE revision · started ${started} · 0 pages revised`),
   ).toBeVisible();

@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
+import { engineFor } from "@manent/pagination";
 import { EditorState } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 import { renameLocationEntry } from "../src/actions/rename-character.ts";
+import { paginationPlugin } from "../src/pagination/plugin.ts";
 import { createFurnitureSync } from "../src/script-editor/furniture.ts";
 import type { Timers } from "../src/script-editor/ports.ts";
 import { docOfBlocks } from "./docs.ts";
@@ -74,6 +76,68 @@ test("furniture fallback duration debounces during typing without timingPlugin a
   timers.advance(250);
   expect(calls.length).toBe(2);
   expect(calls[1]! > initialDuration).toBe(true);
+  view.destroy!();
+});
+
+test("book running context debounces on keystrokes instead of scanning the full manuscript synchronously", () => {
+  const timers = fakeTimers();
+  const seenSections: (readonly (string | null)[] | undefined)[] = [];
+  const header = {
+    left: { kind: "verso_title_recto_chapter" },
+    center: { kind: "none" },
+    right: { kind: "page_number" },
+    firstPage: true,
+    rule: false,
+  };
+  const sync = createFurnitureSync({
+    script: {
+      get: (key) => (key === "script.header" ? header : null),
+      subscribe: () => () => {},
+    },
+    title: { get: () => "The Salt Road" },
+    timers,
+    format: () => "manuscript",
+    scaffold: () =>
+      ({
+        setFurniture: (opts: { sections?: readonly (string | null)[] }) =>
+          seenSections.push(opts.sections),
+      }) as unknown as ReturnType<
+        Parameters<typeof createFurnitureSync>[0]["scaffold"]
+      >,
+  });
+  const engine = engineFor(3)!;
+  const profile = engine.profileFor("manuscript")!;
+  const doc1 = docOfBlocks([
+    ["chapter", "Chapter One"],
+    ["prose", "First line."],
+  ]);
+  const plugin = sync.plugin();
+  const state1 = EditorState.create({
+    doc: doc1,
+    plugins: [
+      paginationPlugin({
+        layoutEngine: engine,
+        profile,
+        defer: (fn) => fn(),
+        offFontNote: "",
+      }),
+      plugin,
+    ],
+  });
+  const fakeView = { state: state1 } as unknown as EditorView;
+  const view = plugin.spec.view!(fakeView);
+  sync.sync(state1);
+  expect(seenSections).toEqual([["Chapter One"]]);
+
+  // Editing the chapter heading does not recompute full-document running context synchronously on the keystroke
+  const state2 = state1.apply(state1.tr.insertText(" Revised", 13));
+  (fakeView as { state: EditorState }).state = state2;
+  view.update!(fakeView, state1);
+  expect(seenSections).toEqual([["Chapter One"]]);
+
+  // After 250 ms debounce, the updated chapter heading reaches the sheets
+  timers.advance(250);
+  expect(seenSections).toEqual([["Chapter One"], ["Chapter One Revised"]]);
   view.destroy!();
 });
 

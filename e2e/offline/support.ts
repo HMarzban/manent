@@ -49,6 +49,11 @@ const opened: (() => Promise<void>)[] = [];
 /** Whether a test stopped the shared demo server; always restored in teardown even if a browser context closed on timeout. */
 let serverStopped = false;
 
+/** Records that a test is about to stop the shared demo server so teardown always brings it back. */
+export function markServerStopped(): void {
+  serverStopped = true;
+}
+
 /** The test runner's `test`, closing every context the helpers below open once each test ends. */
 export const test = base.extend<{ closesWhatItOpened: void }>({
   closesWhatItOpened: [
@@ -58,8 +63,20 @@ export const test = base.extend<{ closesWhatItOpened: void }>({
         await use();
       } finally {
         if (serverStopped && control !== null) {
-          await postControl(control, "running").catch(() => {});
-          serverStopped = false;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            const body = await postControl(control, "running").catch(
+              () => null,
+            );
+            if (
+              typeof body === "object" &&
+              body !== null &&
+              Reflect.get(body, "server") === "running"
+            ) {
+              serverStopped = false;
+              break;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 500));
+          }
         }
         for (const end of opened.splice(0).toReversed())
           await end().catch(() => {});
@@ -266,6 +283,7 @@ export async function typeIn(
   line: Line,
   text: string,
 ): Promise<void> {
+  await page.bringToFront();
   await caretAt(page, await lineId(page, line), "end");
   await typeLine(page, text);
 }
@@ -363,6 +381,7 @@ export function docIdOf(page: Page): string {
  * and synced. Resolves to its doc id.
  */
 export async function writeScript(page: Page): Promise<string> {
+  await page.bringToFront();
   await page
     .locator('[data-region="title_bar"]')
     .getByRole("button", { name: "New script", exact: true })
@@ -381,6 +400,7 @@ export async function writeScript(page: Page): Promise<string> {
 
 /** Opens `docId` on `page` and waits until it is synced there and holds the shared lines. */
 export async function openSynced(page: Page, docId: string): Promise<void> {
+  await page.bringToFront();
   await page.goto(`/s/${docId}`);
   await expect.poll(() => readStatus(page)).toBe("Saved · Synced");
   await expect.poll(() => pageText(page)).toBe(SCRIPT_LINES.join("\n"));

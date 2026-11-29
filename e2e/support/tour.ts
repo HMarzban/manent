@@ -359,51 +359,58 @@ export async function selectTourStep(
   if (await isTourStepActive(page, promise, index)) return;
   const panel = tourPanel(page);
   const floating = tourFloat(page);
-  // navigating from a document with Tour open to a screen without a side panel leaves sideTab === "tour", hiding TourFloatingBar
-  if (
-    !(await panel.isVisible()) &&
-    !(await floating.isVisible()) &&
-    (await page.locator("[data-region='side_panel']").count()) === 0
-  ) {
-    const tourBtn = page
-      .getByRole("region", { name: DEMO_WORDS.demo })
-      .getByRole("button", { name: DEMO_WORDS.tour });
-    if (await tourBtn.isVisible()) await tourBtn.click();
-  }
-  await expect(panel.or(floating)).toBeVisible();
-  if (!(await panel.isVisible()) && (await floating.isVisible())) {
-    await selectFloatingStep(floating, index);
-    return;
-  }
-  const back = panel.getByRole("button", { name: "All parts" });
-  const allFilter = panel.getByRole("button", { name: "All", exact: true });
-  await expect(back.or(allFilter)).toBeVisible();
-  const stepRows = panel.locator("ol > li > div");
-  const alreadyOpen =
-    (await back.isVisible()) &&
-    (await panel.getByText(promise, { exact: true }).count()) > 0 &&
-    (await stepRows.count()) > index;
-  if (!alreadyOpen) {
-    if (await back.isVisible()) {
-      await back.click();
-      await expect(allFilter).toBeVisible();
+  await expect(async () => {
+    // navigating from a document with Tour open to a screen without a side panel leaves sideTab === "tour", hiding TourFloatingBar
+    if (
+      !(await panel.isVisible()) &&
+      !(await floating.isVisible()) &&
+      (await page.locator("[data-region='side_panel']").count()) === 0
+    ) {
+      const tourBtn = page
+        .getByRole("region", { name: DEMO_WORDS.demo })
+        .getByRole("button", { name: DEMO_WORDS.tour });
+      if (await tourBtn.isVisible()) await tourBtn.click();
     }
-    if ((await allFilter.getAttribute("aria-pressed")) !== "true")
-      await allFilter.click();
-    const card = panel.locator("[data-tour-card]").filter({ hasText: promise });
-    if ((await card.count()) === 0) {
-      const collapsed = panel.locator("h2 > button[aria-expanded='false']");
-      const count = await collapsed.count();
-      for (let i = 0; i < count; i++) {
-        await collapsed.first().click();
-        if ((await card.count()) > 0) break;
+    await expect(panel.or(floating)).toBeVisible({ timeout: 2_000 });
+    if (!(await panel.isVisible()) && (await floating.isVisible())) {
+      await selectFloatingStep(floating, index);
+      return;
+    }
+    const back = panel.getByRole("button", { name: "All parts" });
+    const allFilter = panel.getByRole("button", { name: "All", exact: true });
+    await expect(back.or(allFilter)).toBeVisible({ timeout: 2_000 });
+    const stepRows = panel.locator("ol > li > div");
+    const alreadyOpen =
+      (await back.isVisible()) &&
+      (await panel.getByText(promise, { exact: true }).count()) > 0 &&
+      (await stepRows.count()) > index;
+    if (!alreadyOpen) {
+      if (await back.isVisible()) {
+        await back.click();
+        await expect(allFilter).toBeVisible({ timeout: 2_000 });
       }
+      await expect(allFilter).toBeVisible({ timeout: 2_000 });
+      if ((await allFilter.getAttribute("aria-pressed")) !== "true")
+        await allFilter.click();
+      const card = panel
+        .locator("[data-tour-card]")
+        .filter({ hasText: promise });
+      if ((await card.count()) === 0) {
+        const collapsed = panel.locator("h2 > button[aria-expanded='false']");
+        const count = await collapsed.count();
+        for (let i = 0; i < count; i++) {
+          await collapsed.first().click();
+          if ((await card.count()) > 0) break;
+        }
+      }
+      await card.first().click();
     }
-    await card.first().click();
-  }
-  const row = stepRows.nth(index);
-  if ((await row.getAttribute("aria-current")) !== "true") await row.click();
-  await expect(row).toHaveAttribute("aria-current", "true");
+    const row = stepRows.nth(index);
+    if ((await row.getAttribute("aria-current")) !== "true") await row.click();
+    await expect(row).toHaveAttribute("aria-current", "true", {
+      timeout: 2_000,
+    });
+  }).toPass({ timeout: 15_000 });
 }
 
 /**

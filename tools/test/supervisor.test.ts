@@ -277,6 +277,25 @@ test(
 );
 
 test(
+  "a start requested while a stop is still running waits for the stop and leaves the server running",
+  async () => {
+    await (await launch()).startServer();
+    const pid = s.serverPid();
+    const stop = control("POST", "/stop-server");
+    const start = control("POST", "/start-server");
+    const [stopped, restarted] = await Promise.all([stop, start]);
+    expect([stopped, restarted, s.serverState()]).toEqual([
+      { server: "stopped" },
+      { server: "running" },
+      "running",
+    ]);
+    expect(s.serverPid()).not.toBe(pid);
+    expect(await reachable(healthUrl)).toBe(true);
+  },
+  SLOW,
+);
+
+test(
   "a start that does not work is answered, not thrown",
   async () => {
     await launch({ command: exitsAtOnce });

@@ -310,6 +310,37 @@ test(
 );
 
 test(
+  "fast reset restores a clean foreground snapshot with a fresh seedId when MANENT_DEMO_FAST_RESET=1",
+  async () => {
+    const prev = process.env["MANENT_DEMO_FAST_RESET"];
+    process.env["MANENT_DEMO_FAST_RESET"] = "1";
+    try {
+      const dir = await trees.tree({});
+      expect(await ensureSeed(dir)).toBe("created");
+      const first = await readSeed(dir);
+      // Verify the snapshot folder was saved and dirty runtime files vanish on reset.
+      const snapshotSeed = join(dir, ".seed-snapshot", "seed.json");
+      expect(await Bun.file(snapshotSeed).exists()).toBe(true);
+      const marker = join(dir, "data", "dirty-marker.txt");
+      await Bun.write(marker, "dirty");
+      const started = performance.now();
+      const second = await resetSeed(dir);
+      const elapsedMs = performance.now() - started;
+      expect(await Bun.file(marker).exists()).toBe(false);
+      expect(second.manifest).toEqual(first.manifest);
+      expect(second.fingerprint).toBe(first.fingerprint);
+      expect(second.seedId).not.toBe(first.seedId);
+      expect(await readSeed(dir)).toEqual(second);
+      expect(elapsedMs).toBeLessThan(5_000);
+    } finally {
+      if (prev === undefined) delete process.env["MANENT_DEMO_FAST_RESET"];
+      else process.env["MANENT_DEMO_FAST_RESET"] = prev;
+    }
+  },
+  RUN,
+);
+
+test(
   "/api/demo carries a seedId that changes on reset",
   async () => {
     const at = await place();

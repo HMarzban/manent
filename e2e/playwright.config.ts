@@ -50,7 +50,10 @@ export default defineConfig({
   workers: 1,
   webServer: {
     command: `bun tools/demo/cli.ts demo --no-open --port ${E2E_PORT} --control-port ${E2E_CONTROL_PORT}`,
-    env: { MANENT_DATA_DIR: mkdtempSync(join(tmpdir(), "manent e2e ")) },
+    env: {
+      MANENT_DATA_DIR: mkdtempSync(join(tmpdir(), "manent e2e ")),
+      MANENT_DEMO_FAST_RESET: "1",
+    },
     cwd: join(import.meta.dirname, ".."),
     // the server listens on 127.0.0.1, and a lookup of localhost may try ::1 first
     url: `http://127.0.0.1:${E2E_PORT}/health`,

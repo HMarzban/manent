@@ -20,18 +20,45 @@ export function columnOf(
   return blocks[at]?.dual === "left" ? "right" : null;
 }
 
-// The first block of each column on each page, so its space above is the drop a page's first block takes.
-export function firstsOnPages(p: Pagination): Set<number> {
+/** The first block of each column on pages intersecting `[from, to)`. */
+export function firstsOnPagesIn(
+  p: Pagination,
+  from: number,
+  to: number,
+): Set<number> {
   const firsts = new Set<number>();
-  for (const page of p.pages) {
+  const { pages } = p;
+  if (from >= to || pages.length === 0) return firsts;
+  let lo = 0;
+  let hi = pages.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (pages[mid]!.block < from) lo = mid + 1;
+    else hi = mid;
+  }
+  let k = Math.max(0, lo - 1);
+  while (k > 0 && pages[k]!.blank === true) k--;
+  for (; k < pages.length; k++) {
+    const page = pages[k]!;
     if (page.blank === true) continue;
-    if (page.line === 0) firsts.add(page.block);
-    if (page.right !== null && page.right.line === 0)
+    if (page.block >= to) break;
+    if (page.line === 0 && page.block >= from) firsts.add(page.block);
+    if (
+      page.right !== null &&
+      page.right.line === 0 &&
+      page.right.block >= from &&
+      page.right.block < to
+    )
       firsts.add(page.right.block);
     if (page.line > 0 || page.right !== null) continue;
     let split = page.block;
     while (p.blocks[split]?.dual === "left") split++;
-    if (split > page.block && p.blocks[split]?.dual === "right")
+    if (
+      split > page.block &&
+      p.blocks[split]?.dual === "right" &&
+      split >= from &&
+      split < to
+    )
       firsts.add(split);
   }
   return firsts;

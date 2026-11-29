@@ -20,9 +20,11 @@ import {
 import type { CSSProperties, ReactNode } from "react";
 import {
   liveEditor,
+  liveFurniture,
   livePagination,
   subscribeLiveEditors,
 } from "../editor-host/live-editor.ts";
+import type { PageFurnitureOptions } from "../editor-host/live-editor.ts";
 import { PageTilesSkeleton } from "../screens/send/send-frame.tsx";
 import type { SendRow } from "../screens/send/send-frame.tsx";
 import { useServices } from "../services/context.tsx";
@@ -72,19 +74,24 @@ function pagesFor(
 
 const SPREAD_VIEW_OPTIONS = Object.freeze([
   { value: "single", label: EDITOR_WORDS.send.viewSingle },
-  { value: "spread", label: EDITOR_WORDS.send.viewSpread },
+  {
+    value: "spread",
+    label: EDITOR_WORDS.send.viewSpread,
+    demoTarget: "send-view-spread",
+  },
 ]);
 
 function SheetFrame(props: {
   p: Pagination;
   index: number;
   withBorder?: boolean;
+  furniture?: PageFurnitureOptions;
 }): ReactNode {
-  const { p, index, withBorder = true } = props;
+  const { p, index, withBorder = true, furniture } = props;
   const sheet = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    sheet.current?.replaceChildren(drawSheet(engineOf(p), p, index));
-  }, [p, index]);
+    sheet.current?.replaceChildren(drawSheet(engineOf(p), p, index, furniture));
+  }, [p, index, furniture]);
   const { widthPt, heightPt } = p.profile.geometry;
   const frame: CSSProperties = {
     width: `${widthPt * TILE_SCALE}pt`,
@@ -98,11 +105,15 @@ function SheetFrame(props: {
   );
 }
 
-function Tile(props: { p: Pagination; index: number }): ReactNode {
-  const { p, index } = props;
+function Tile(props: {
+  p: Pagination;
+  index: number;
+  furniture?: PageFurnitureOptions;
+}): ReactNode {
+  const { p, index, furniture } = props;
   return (
     <li className="flex flex-col items-center gap-1">
-      <SheetFrame p={p} index={index} />
+      <SheetFrame p={p} index={index} furniture={furniture} />
       <p className="text-meta text-fg-muted tabular-nums">
         {p.pages[index]?.blank ? "—" : p.pages[index]?.label}
       </p>
@@ -132,8 +143,9 @@ function pairSpreads(
 export function PageTiles(props: {
   p: Pagination;
   indices?: readonly number[] | null;
+  furniture?: PageFurnitureOptions;
 }): ReactNode {
-  const { p, indices } = props;
+  const { p, indices, furniture } = props;
   const canSpread =
     p.profile.format === "manuscript" &&
     p.profile.typography?.kind === "book_serif";
@@ -197,7 +209,12 @@ export function PageTiles(props: {
                   style={{ boxShadow: "0 0 0 1px var(--page-edge)" }}
                 >
                   {spread.left !== null ? (
-                    <SheetFrame p={p} index={spread.left} withBorder={false} />
+                    <SheetFrame
+                      p={p}
+                      index={spread.left}
+                      withBorder={false}
+                      furniture={furniture}
+                    />
                   ) : (
                     <div
                       aria-hidden="true"
@@ -207,7 +224,12 @@ export function PageTiles(props: {
                   )}
                   <div aria-hidden="true" className="w-px shrink-0 bg-line" />
                   {spread.right !== null ? (
-                    <SheetFrame p={p} index={spread.right} withBorder={false} />
+                    <SheetFrame
+                      p={p}
+                      index={spread.right}
+                      withBorder={false}
+                      furniture={furniture}
+                    />
                   ) : (
                     <div
                       aria-hidden="true"
@@ -226,7 +248,7 @@ export function PageTiles(props: {
       ) : (
         <ol className="flex flex-wrap gap-x-2 gap-y-3" data-view="single">
           {shown.map((index) => (
-            <Tile key={index} p={p} index={index} />
+            <Tile key={index} p={p} index={index} furniture={furniture} />
           ))}
         </ol>
       )}
@@ -278,6 +300,12 @@ export function useSendPages(
     [p, option, docId, documents],
   );
   const preview = pages ?? p;
+  const furniture = useMemo(() => {
+    void revision;
+    if (preview === null) return undefined;
+    const live = liveFurniture(docId);
+    return { ...live, title: live.title ?? title, sections: undefined };
+  }, [preview, docId, title, revision]);
   const indices = useMemo(() => {
     void revision;
     return preview === null || pagesOf === null ? null : pagesOf(preview);
@@ -294,7 +322,7 @@ export function useSendPages(
       preview === null ? (
         <PageTilesSkeleton />
       ) : (
-        <PageTiles p={preview} indices={indices} />
+        <PageTiles p={preview} indices={indices} furniture={furniture} />
       ),
     back: () =>
       void navigate({ to: "/s/$docId", params: { docId }, replace: true }),

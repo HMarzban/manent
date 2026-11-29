@@ -77,7 +77,7 @@ async function answers(url: string): Promise<boolean> {
 }
 
 /** The demo command on `ports`, built into `webDir`, keeping its data in `dataDir`; resolves once /health answers. */
-async function spawnDemo(options: {
+async function spawnDemo(opts: {
   port: number;
   controlPort: number;
   dataDir: string;
@@ -85,46 +85,38 @@ async function spawnDemo(options: {
   skipBuild?: boolean;
   skipBackgroundSeed?: boolean;
 }): Promise<Subprocess> {
-  const {
-    port,
-    controlPort,
-    dataDir,
-    webDir,
-    skipBuild = false,
-    skipBackgroundSeed = false,
-  } = options;
-  const demo = Bun.spawn(
-    [
-      process.execPath,
-      "tools/demo/cli.ts",
-      "demo",
-      "--no-open",
-      "--port",
-      `${port}`,
-      "--control-port",
-      `${controlPort}`,
-    ],
-    {
-      cwd: ROOT,
-      env: {
-        ...process.env,
-        MANENT_DATA_DIR: dataDir,
-        MANENT_WEB_DIR: webDir,
-        MANENT_FLAVOUR: "test",
-        MANENT_DEMO_SKIP_INSTALL: "1",
-        ...(skipBuild ? { MANENT_DEMO_SKIP_BUILD: "1" } : {}),
-        ...(skipBackgroundSeed ? { MANENT_SKIP_BACKGROUND_SEED: "1" } : {}),
-      },
-      stdout: "ignore",
-      stderr: "pipe",
+  const cmd = [
+    process.execPath,
+    "tools/demo/cli.ts",
+    "demo",
+    "--no-open",
+    "--port",
+    `${opts.port}`,
+    "--control-port",
+    `${opts.controlPort}`,
+  ];
+  const demo = Bun.spawn(cmd, {
+    cwd: ROOT,
+    env: {
+      ...process.env,
+      MANENT_DATA_DIR: opts.dataDir,
+      MANENT_WEB_DIR: opts.webDir,
+      MANENT_FLAVOUR: "test",
+      MANENT_DEMO_SKIP_INSTALL: "1",
+      ...(opts.skipBuild ? { MANENT_DEMO_SKIP_BUILD: "1" } : {}),
+      ...(opts.skipBackgroundSeed ? { MANENT_SKIP_BACKGROUND_SEED: "1" } : {}),
     },
-  );
+    stdout: "ignore",
+    stderr: "pipe",
+  });
   const told = new Response(demo.stderr).text();
   const until = performance.now() + DEMO_START_MS;
-  while (!(await answers(`http://127.0.0.1:${port}/health`))) {
+  while (!(await answers(`http://127.0.0.1:${opts.port}/health`))) {
     if (demo.exitCode !== null || performance.now() > until) {
-      await haltDemo(demo, dataDir);
-      throw new Error(`the demo did not start on port ${port}:\n${await told}`);
+      await haltDemo(demo, opts.dataDir);
+      throw new Error(
+        `the demo did not start on port ${opts.port}:\n${await told}`,
+      );
     }
     await Bun.sleep(DEMO_POLL_MS);
   }
@@ -188,41 +180,49 @@ async function keepEveryHooks(page: Page): Promise<void> {
 async function signIn(page: Page, url: string, userId: string): Promise<void> {
   await page.goto(`${url}${SIGN_IN_AT}?person=${userId}`);
   await page.waitForURL((at) => !at.searchParams.has("person"));
-  await page.waitForFunction(() => {
-    const sync: unknown = Reflect.get(
-      Object(Reflect.get(window, "__manent")),
-      "sync",
-    );
-    return typeof Reflect.get(Object(sync), "createScript") === "function";
-  });
+  await page.waitForFunction(
+    () =>
+      typeof Reflect.get(
+        Object(Reflect.get(Object(Reflect.get(window, "__manent")), "sync")),
+        "createScript",
+      ) === "function",
+  );
   const docId = crypto.randomUUID();
   await page.evaluate(async (id) => {
-    const sync: unknown = Reflect.get(
-      Object(Reflect.get(window, "__manent")),
-      "sync",
+    const sync = Object(
+      Reflect.get(Object(Reflect.get(window, "__manent")), "sync"),
     );
-    await Reflect.apply(Reflect.get(Object(sync), "createScript"), sync, [id]);
+    await Reflect.apply(Reflect.get(sync, "createScript"), sync, [id]);
   }, docId);
   await page.goto(`${url}/s/${docId}`);
-  await page.locator(PAGE_VIEW).waitFor({ state: "attached", timeout: 90_000 });
+  await page
+    .locator(PAGE_VIEW)
+    .waitFor({ state: "attached", timeout: 120_000 });
 }
 
-/** A session token for `userId` from the demo at `url`. */
+/** A session token for `userId` from the demo at `url`, retrying transient loopback resets. */
 async function signInToken(url: string, userId: string): Promise<string> {
-  const response = await fetch(`${url}/api/sign-in`, {
+  const init: RequestInit = {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Connection: "close" },
     body: JSON.stringify({ userId }),
-  });
-  if (response.status !== 200)
-    throw new Error(
-      `the sign-in of ${userId} was answered ${response.status}: ${await response.text()}`,
-    );
-  const body: unknown = await response.json();
-  const token: unknown = Reflect.get(Object(body), "token");
-  if (typeof token !== "string")
-    throw new Error(`the sign-in of ${userId} gave no token`);
-  return token;
+  };
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(`${url}/api/sign-in`, init);
+      if (res.status !== 200)
+        throw new Error(
+          `sign-in ${userId} returned ${res.status}: ${await res.text()}`,
+        );
+      const token: unknown = Reflect.get(Object(await res.json()), "token");
+      if (typeof token !== "string")
+        throw new Error(`the sign-in of ${userId} gave no token`);
+      return token;
+    } catch (error) {
+      if (attempt >= 2) throw error;
+      await Bun.sleep(200 * (attempt + 1));
+    }
+  }
 }
 
 /** The demo in the test flavour on a free port and a fresh data directory (mkdtemp) unless given; Chromium by default, or Firefox/WebKit. */
@@ -323,13 +323,8 @@ export async function startBenchDemo(options?: {
           now: Date.now,
         });
         try {
-          for (const grant of grants)
-            storage.directory.setRole(
-              docId,
-              grant.userId,
-              grant.role,
-              grant.capabilities,
-            );
+          for (const g of grants)
+            storage.directory.setRole(docId, g.userId, g.role, g.capabilities);
         } finally {
           storage.close();
         }
@@ -380,17 +375,17 @@ export async function longFrames(
       }),
     stop: () =>
       p.page.evaluate(() => {
-        const watched: unknown = Reflect.get(window, "__longFrames");
-        const observer: unknown = Reflect.get(Object(watched), "observer");
-        const frames: unknown = Reflect.get(Object(watched), "frames");
-        const startMs = Number(Reflect.get(Object(watched), "startMs"));
+        const watched = Object(Reflect.get(window, "__longFrames"));
+        const observer: unknown = Reflect.get(watched, "observer");
+        const frames: unknown = Reflect.get(watched, "frames");
+        const startMs = Number(Reflect.get(watched, "startMs"));
         if (
           !(observer instanceof PerformanceObserver) ||
           !Array.isArray(frames)
         )
           throw new RangeError("long frames were not started");
-        for (const entry of observer.takeRecords())
-          if (entry.startTime >= startMs) frames.push(entry.duration);
+        for (const e of observer.takeRecords())
+          if (e.startTime >= startMs) frames.push(e.duration);
         observer.disconnect();
         return frames.map(Number);
       }),

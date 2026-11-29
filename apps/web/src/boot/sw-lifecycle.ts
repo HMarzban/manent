@@ -6,6 +6,7 @@ export const SW_UPDATE_CHANNEL = "manent:sw-update";
 export const UPDATE_CHECK_DEBOUNCE_MS = 60_000;
 export const UPDATE_POLL_INTERVAL_MS = 30 * 60 * 1_000;
 const TYPING_IDLE_MS = 2_000;
+const APPLY_RELOAD_FALLBACK_MS = 1_500;
 
 export interface WebUpdateController {
   check(): Promise<void>;
@@ -184,6 +185,7 @@ export function startSwLifecycle(
     cleanups.push(() =>
       worker.removeEventListener("statechange", onStateChange),
     );
+    if (worker.state !== "installing") onStateChange();
   };
 
   const watchRegistration = (reg: ServiceWorkerRegistration): void => {
@@ -198,12 +200,17 @@ export function startSwLifecycle(
     cleanups.push(() => reg.removeEventListener("updatefound", onUpdateFound));
   };
 
+  const triggerReload = (): void => {
+    if (disposed || reloading) return;
+    hadController = true;
+    reloading = true;
+    reload();
+  };
+
   const onControllerChange = (): void => {
     if (disposed || reloading) return;
     if (updateRequested) {
-      hadController = true;
-      reloading = true;
-      reload();
+      triggerReload();
       return;
     }
     if (!hadController) {
@@ -283,17 +290,24 @@ export function startSwLifecycle(
     const waiting = reg?.waiting ?? null;
     if (waiting === null) return;
     updateRequested = true;
-    // WebKit can activate a skipped-waiting worker without firing controllerchange; reload once it activates.
+    // WebKit can activate or promote a skipped-waiting worker without firing controllerchange; watch state and fall back cleanly.
     const onWaitingState = (): void => {
       if (disposed || reloading || !updateRequested) return;
-      if (waiting.state === "activated") {
-        reloading = true;
-        reload();
-      }
+      if (waiting.state === "activated" || waiting.state === "redundant")
+        triggerReload();
     };
     waiting.addEventListener("statechange", onWaitingState);
     cleanups.push(() =>
       waiting.removeEventListener("statechange", onWaitingState),
+    );
+    if (waiting.state === "activated") {
+      triggerReload();
+      return;
+    }
+    cleanups.push(
+      schedule(() => {
+        if (!disposed && !reloading && updateRequested) triggerReload();
+      }, APPLY_RELOAD_FALLBACK_MS),
     );
     try {
       // BroadcastChannel.postMessage takes no targetOrigin

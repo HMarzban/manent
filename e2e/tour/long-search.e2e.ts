@@ -77,7 +77,10 @@ tourScenario("long-search", async ({ page, scenario, step }) => {
   const filter = await step(2);
   await filter.click();
   await page
-    .getByRole("menuitemcheckbox", { name: "Audio, Books & Games" })
+    .getByRole("menuitemcheckbox", {
+      name: "Audio, Books & Games",
+      exact: true,
+    })
     .click();
 
   await expect(searchField).toHaveValue(/folder:"Audio, Books & Games"/);

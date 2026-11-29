@@ -213,11 +213,13 @@ test("the host is mounted once and covered, never unmounted, by a screen over it
   expect(mounts).toEqual(["mount doc-1", "dispose doc-1"]);
 });
 
-test("a new document is mounted after the last one is disposed", () => {
+test("a new document is mounted after the last one is disposed, and previous facts are cleared before it paints", async () => {
   const mounts: string[] = [];
   const counting: EditorMount = {
     mount(options) {
       mounts.push(`mount ${options.docId}`);
+      if (options.docId === "doc-1")
+        options.facts.publish({ element: "Scene Heading", scene: "1" });
       return () => mounts.push(`dispose ${options.docId}`);
     },
   };
@@ -225,8 +227,13 @@ test("a new document is mounted after the last one is disposed", () => {
   const app = render(
     <FrameUnderTest guard={guard} mount={counting} docId="doc-1" />,
   );
+  await act(() => frames.run());
+  expect(app.find("[data-readout]").textContent).toBe("Scene Heading");
   app.rerender(<FrameUnderTest guard={guard} mount={counting} docId="doc-2" />);
-  expect(mounts).toEqual(["mount doc-1", "dispose doc-1", "mount doc-2"]);
+  expect([mounts, app.find("[data-readout]").textContent]).toEqual([
+    ["mount doc-1", "dispose doc-1", "mount doc-2"],
+    "",
+  ]);
   app.unmount();
 });
 

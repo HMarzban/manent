@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Serialise supervisor stop/start, reset facts on editor unmount, keep O(N) book context off dispatch, pass live furniture into Export tiles, and clear `until_dismissed` receipts ahead of queued toasts
+
+- Date: 2026-11-29
+
+### What happened
+
+CI Wave 2 across `ubuntu-24.04`, `macos-26` and `windows-2025` exposed six distinct runtime and harness races: (1) `ServerProcess.stop()` in `tools/demo/supervisor.ts` had no in-flight mutex, so an overlapping `POST /start-server` during a slow Windows `stop` could return immediately while `stop()` still set `state = "stopped"` and cleared `this.child`, leaving 78 downstream E2E tests hitting `ERR_CONNECTION_REFUSED`; (2) `EditorHost` unmounted an editor without resetting `FactsWriter`, leaking the previous script's `scene` readout onto a newly opened blank script when the mount arrived a frame later; (3) `createFurnitureSync` called `pageRunningContext(pagination)` synchronously inside `plugin().update()` on every keystroke and remote edit (an O(N) scan of all 32,000 blocks on a 2,000-page book), while `firstsOnPages` scanned all pages and `labelSyncPlugin` rebuilt a 2,000-element label array per keystroke; (4) `PageTiles` in `apps/web/src/send/page-tiles.tsx` called `drawSheet(engine, p, index)` without `liveFurniture(docId)`, omitting custom headers, footers and titles on the Export preview; (5) `SceneSection` passed the full `OutlineRow` object into an unmemoised `SynopsisField`, causing Base UI `<Input>` to re-render and mutate `<input>` whenever the 250 ms outline word-count tick landed mid-typing on slower CI runners; and (6) `until_dismissed` `"N changes synced"` receipts stayed at the head of `MessageSlot`, blocking subsequent lock/import toasts indefinitely until dismissed, while un-awaited initial sync on `/__stand-in` caused `StatusButton` to flip `data-tone` and trigger `transitionrun` mid-typing.
+
+### How it was caught
+
+Diagnosed from GitHub Actions `verify`, `e2e` and `demo` logs across all three operating systems and browsers, then reproduced with targeted test-first unit tests in `supervisor.test.ts`, `editor-host.dom.test.tsx`, `furniture.test.ts`, `sw-lifecycle.test.ts` and `page-tiles.dom.test.tsx`.
+
+### Rule
+
+Track an in-flight `stopping` promise in `ServerProcess` so `begin()` and `reset()` always await an active `stop()` before inspecting `state` or spawning a child. Call `facts.reset?.()` in `EditorHost`'s effect cleanup whenever an editor unmounts. Keep full-document book running-context updates debounced (`250 ms`) off the keystroke/remote-edit dispatch path, binary-search page ranges in `decorationsFor`, and skip `setPageLabels` when labels are unchanged. Always pass `liveFurniture(docId)` when rendering `PageTiles` for Export/Print previews. Memoise `<Input>` wrappers (`SynopsisField`) on primitive props so unrelated outline metrics never mutate form controls during typing. In E2E tests, wait for initial `"Saved · Synced"` before measuring typing animations, dismiss any visible `until_dismissed` sync receipt before asserting a queued toast, call `page.bringToFront()` in multi-context WebKit helpers, and use `MANENT_DEMO_FAST_RESET=1` snapshot copies in Playwright's shared web server while keeping full `seedAgain()` tested in standalone demo specs.
+
+### Enforced by
+
+`tools/test/supervisor.test.ts`, `apps/web/test/editor-host.dom.test.tsx`, `packages/editor/test/furniture.test.ts`, `packages/editor/test/pagination-decorations.test.ts`, `apps/web/test/page-tiles.dom.test.tsx`, `apps/web/test/sw-lifecycle.test.ts`, `tools/test/demo-cli.test.ts`, `e2e/interface/typing.e2e.ts`, `e2e/production/lock-issue-recall.e2e.ts`, `e2e/offline/support.ts`, and `e2e/tour/write-header-footer.e2e.ts`.
+
 ## Rewrite universal `group-has` `:is(... *)` selectors at build time, revoke background staging claims safely before reset, and guard typing silence, Tour popover re-open and WebKit SW reload
 
 - Date: 2026-11-29

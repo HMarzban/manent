@@ -103,6 +103,7 @@ class ServerProcess {
   state: ServerState = "stopped";
   child: Child | null = null;
   private starting: Promise<void> | null = null;
+  private stopping: Promise<void> | null = null;
   private restart: Timer | null = null;
   private restartedAt: number[] = [];
   private closed = false;
@@ -116,9 +117,15 @@ class ServerProcess {
     return this.begin("starting");
   }
 
-  async stop(): Promise<void> {
-    await this.kill();
-    this.state = "stopped";
+  stop(): Promise<void> {
+    this.stopping ??= this.kill()
+      .then(() => {
+        this.state = "stopped";
+      })
+      .finally(() => {
+        this.stopping = null;
+      });
+    return this.stopping;
   }
 
   /**
@@ -126,6 +133,7 @@ class ServerProcess {
    * leaves it `failed` and unstarted, since its data may be half written.
    */
   async reset(): Promise<void> {
+    while (this.stopping !== null) await this.stopping;
     this.state = "resetting";
     await this.kill();
     try {
@@ -147,10 +155,11 @@ class ServerProcess {
   }
 
   /** `shown` is the state read until the server answers. */
-  private begin(shown: "starting" | "resetting"): Promise<void> {
-    if (this.closed)
-      return Promise.reject(new Error("the supervisor has shut down"));
-    if (this.state === "running") return Promise.resolve();
+  private async begin(shown: "starting" | "resetting"): Promise<void> {
+    while (this.stopping !== null) await this.stopping;
+    if (this.closed) throw new Error("the supervisor has shut down");
+    if (this.state === "running" && this.child !== null && !this.child.stopping)
+      return;
     this.starting ??= this.launch(shown).finally(() => {
       this.starting = null;
     });

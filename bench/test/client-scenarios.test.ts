@@ -125,7 +125,7 @@ const SCENARIOS: Readonly<
   },
 };
 /** Scenarios run at once: each starts its own demo and Chromium. */
-const AT_ONCE = 3;
+const AT_ONCE = process.env.CI ? 2 : 3;
 
 /** What a scenario told the harness: each metric and its samples, or why it did not measure. */
 type Told =

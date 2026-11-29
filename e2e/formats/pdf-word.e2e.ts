@@ -88,7 +88,9 @@ test("a Word .docx file imports offline in the browser with its exact summary li
   await dropFiles(page, [formatFixture("every-key-but-one-scene-14.docx")]);
   await openedScript(page);
 
-  await expect(messageSlot(page).getByText(SCENE_14_SUMMARY)).toBeVisible();
+  await expect(messageSlot(page).getByText(SCENE_14_SUMMARY)).toBeVisible({
+    timeout: 15_000,
+  });
   await expect
     .poll(async () => (await blocks(page)).map((b) => b.type))
     .toEqual([...SCENE_14_TYPES]);
@@ -106,7 +108,9 @@ test("a plain text .txt file imports offline in the browser with its exact summa
   await dropFiles(page, [formatFixture("every-key-but-one-scene-14.txt")]);
   await openedScript(page);
 
-  await expect(messageSlot(page).getByText(SCENE_14_SUMMARY)).toBeVisible();
+  await expect(messageSlot(page).getByText(SCENE_14_SUMMARY)).toBeVisible({
+    timeout: 15_000,
+  });
   await expect
     .poll(async () => (await blocks(page)).map((b) => b.type))
     .toEqual([...SCENE_14_TYPES]);

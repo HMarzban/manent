@@ -23,7 +23,7 @@ tourScenario("rundown-next-week", async ({ page, scenario, step }) => {
   await selectTourStep(page, scenario.promise, 1);
   await step(1);
   await newsSection
-    .getByRole("button", { name: RUNDOWN_WORDS.newRundown })
+    .getByRole("button", { name: RUNDOWN_WORDS.newRundown, exact: true })
     .click();
 
   await page.waitForURL((url) => url.pathname.startsWith("/s/"));
@@ -33,11 +33,11 @@ tourScenario("rundown-next-week", async ({ page, scenario, step }) => {
   });
 
   await (await step(2)).click();
-  const firstStoryCell = page
+  const addedStoryCell = page
     .locator('[role="gridcell"][data-col-id="story"]')
-    .first();
-  await expect(firstStoryCell).toBeVisible();
+    .last();
+  await expect(addedStoryCell).toBeVisible();
   await page.keyboard.type("Council budget preview");
   await page.keyboard.press("Enter");
-  await expect(firstStoryCell).toContainText("Council budget preview");
+  await expect(addedStoryCell).toContainText("Council budget preview");
 });

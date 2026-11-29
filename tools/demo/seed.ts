@@ -1,6 +1,6 @@
 // The demo's data/seed.json: written last, once the seed command has seeded the data folder whole;
 // kept while the build seeds the same content, replaced by a reset.
-import { readFile, rename, rm, writeFile } from "node:fs/promises";
+import { cp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { SEED_CAPABILITIES, buildSeed } from "@manent/demo";
 import type { SeedManifest, SkippedAction } from "@manent/demo";
@@ -213,6 +213,70 @@ async function revokeStagingSeed(dataDir: string): Promise<void> {
   }
 }
 
+const FAST_RESET_SNAPSHOT = ".seed-snapshot";
+
+const isFastResetEnabled = (): boolean =>
+  process.env["MANENT_DEMO_FAST_RESET"] === "1";
+
+async function saveFastSnapshot(dataDir: string): Promise<void> {
+  if (!isFastResetEnabled()) return;
+  const data = join(dataDir, "data");
+  const snapshot = join(dataDir, FAST_RESET_SNAPSHOT);
+  await rm(snapshot, {
+    recursive: true,
+    force: true,
+    maxRetries: 10,
+    retryDelay: 100,
+  });
+  await cp(data, snapshot, { recursive: true });
+}
+
+async function restoreFastSnapshot(
+  dataDir: string,
+  manifest: SeedManifest,
+): Promise<SeedFile | null> {
+  if (!isFastResetEnabled()) return null;
+  const snapshot = join(dataDir, FAST_RESET_SNAPSHOT);
+  let text: string;
+  try {
+    text = await readFile(join(snapshot, "seed.json"), "utf8");
+  } catch {
+    return null;
+  }
+  let stored: unknown;
+  try {
+    stored = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const fingerprint = seedFingerprint(manifest);
+  if (
+    !isFields(stored) ||
+    stored.fingerprint !== fingerprint ||
+    !Array.isArray(stored.skipped) ||
+    !stored.skipped.every(isSkipped)
+  )
+    return null;
+  await revokeStagingSeed(dataDir);
+  const data = join(dataDir, "data");
+  await rm(data, {
+    recursive: true,
+    force: true,
+    maxRetries: 20,
+    retryDelay: 100,
+  });
+  await cp(snapshot, data, { recursive: true });
+  const file: SeedFile = {
+    seedId: crypto.randomUUID(),
+    fingerprint,
+    manifest,
+    seedAt: Date.now(),
+    skipped: stored.skipped,
+  };
+  await writeSeedFile(dataDir, file);
+  return file;
+}
+
 /** Deletes `<dataDir>/data`, whatever a stopped seed left there, and seeds it again; on failure nothing is left. */
 async function seedAgain(
   dataDir: string,
@@ -236,6 +300,7 @@ async function seedAgain(
       skipped,
     };
     await writeSeedFile(dataDir, file);
+    await saveFastSnapshot(dataDir);
     return file;
   } catch (error) {
     await rm(data, {
@@ -288,5 +353,8 @@ export async function ensureSeed(
 
 /** Deletes `<dataDir>/data` and seeds it again, with a new seed id. SeedCommandError when the seed does not finish. */
 export async function resetSeed(dataDir: string): Promise<SeedFile> {
-  return seedAgain(dataDir, await buildSeed());
+  const manifest = await buildSeed();
+  const restored = await restoreFastSnapshot(dataDir, manifest);
+  if (restored !== null) return restored;
+  return seedAgain(dataDir, manifest);
 }

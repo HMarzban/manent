@@ -96,6 +96,19 @@ function sanitizedSlice(slice: Slice): Slice {
   );
 }
 
+function samePageLabels(
+  a: readonly { readonly label: string }[],
+  b: readonly { readonly label: string }[],
+): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] === b[i]) continue;
+    if (a[i]!.label !== b[i]!.label) return false;
+  }
+  return true;
+}
+
 /**
  * The page's frame in `place` and an editor of `doc` inside it, with `before`, the typesetting plugins and then
  * `plugins`. The script font starts loading at once; the page is shown when it has loaded or the wait ends.
@@ -167,10 +180,15 @@ export function mountPageView(
               nextPagination !== undefined &&
               nextPagination !== lastPagination
             ) {
+              const prevPages = lastPagination?.pages;
               lastPagination = nextPagination;
-              scaffold.setPageLabels(
-                nextPagination.pages.map((page) => page.label),
-              );
+              if (
+                prevPages === undefined ||
+                !samePageLabels(prevPages, nextPagination.pages)
+              )
+                scaffold.setPageLabels(
+                  nextPagination.pages.map((page) => page.label),
+                );
             }
           },
         };

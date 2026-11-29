@@ -9,6 +9,7 @@ import {
   useCommandState,
 } from "@manent/ui";
 import {
+  memo,
   useCallback,
   useContext,
   useId,
@@ -42,19 +43,20 @@ function useOutlineRowOf(blockId: string | null): OutlineRow | null {
 }
 
 /** What is typed commits on Enter or blur and reverts on Escape; read-only for a person who cannot edit. */
-function SynopsisField(props: {
-  row: OutlineRow;
+const SynopsisField = memo(function SynopsisField(props: {
+  blockId: string;
+  synopsis: string;
   readOnly: boolean;
 }): ReactNode {
-  const { row, readOnly } = props;
+  const { blockId, synopsis, readOnly } = props;
   const { editor } = useServices();
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const commit = (): void => {
     if (draft === null) return;
     setDraft(null);
-    if (draft !== row.synopsis)
-      editor.run({ kind: "synopsis", blockId: row.blockId, text: draft });
+    if (draft !== synopsis)
+      editor.run({ kind: "synopsis", blockId, text: draft });
   };
   return (
     <div className="flex flex-col gap-1">
@@ -65,7 +67,7 @@ function SynopsisField(props: {
         id={id}
         readOnly={readOnly}
         placeholder={readOnly ? undefined : SCENES_WORDS.synopsisPlaceholder}
-        value={draft ?? row.synopsis}
+        value={draft ?? synopsis}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
@@ -83,7 +85,7 @@ function SynopsisField(props: {
       />
     </div>
   );
-}
+});
 
 /** Optional numeric word-count target for a book chapter, with a live GPU progress bar. */
 function ChapterTargetField(props: {
@@ -236,7 +238,12 @@ export function SceneSection(props: { docId: string }): ReactNode {
         ) : null}
       </div>
       {row.number === null && !isBook ? null : (
-        <SynopsisField key={row.blockId} row={row} readOnly={!editable} />
+        <SynopsisField
+          key={row.blockId}
+          blockId={row.blockId}
+          synopsis={row.synopsis}
+          readOnly={!editable}
+        />
       )}
       {isBook ? (
         <ChapterTargetField

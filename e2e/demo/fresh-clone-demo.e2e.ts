@@ -232,7 +232,7 @@ test("the first screen never waits for the large workspace", async ({
     .getByRole("menuitem")
     .filter({ hasText: "Lanternfield Studios" });
   await switcher.click();
-  await expect(studio).toContainText(/getting ready, \d+ of 40 projects/);
+  await expect(studio).toContainText(/getting ready, \d+ of 41 projects/);
   await page.keyboard.press("Escape");
   // the Library answered while the server still seeds the workspace
   expect(await heavySeeding(api, token)).not.toBeNull();
@@ -246,8 +246,8 @@ test("the first screen never waits for the large workspace", async ({
     if (await page.getByRole("menu").isVisible())
       await page.keyboard.press("Escape");
     await switcher.click();
-    // one of the forty seeded projects starts in Trash, so thirty-nine are active
-    await expect(studio).toContainText("39 projects", { timeout: 1000 });
+    // one of the forty-one seeded projects starts in Trash, so forty are active
+    await expect(studio).toContainText("40 projects", { timeout: 1000 });
     await expect(studio).not.toContainText("getting ready");
   }).toPass({ timeout: 30_000 });
   await page.keyboard.press("Escape");

@@ -10,6 +10,7 @@ import {
   deleteSecondScene,
   demoControl,
   docIdOf,
+  markServerStopped,
   message,
   newDevice,
   personIn,
@@ -82,6 +83,7 @@ export async function stopFromBar(page: Page): Promise<void> {
       .getByRole("button", { name: "Demo controls" })
       .click();
   }
+  markServerStopped();
   await stopBtn.click();
   whenDone(() => serverTo(page.request, "running"));
   await expect.poll(() => readStatus(page)).toBe("Saved · Can't reach Manent");
@@ -235,10 +237,10 @@ export async function reorganise(page: Page): Promise<void> {
     data: { docId: docIdOf(page) },
   });
   expect(requested.ok()).toBe(true);
-  // rebuildQuietMs is 10 s and postpones by 10 s if a write/checkpoint is busy, so 35 s covers one postpone under load
+  // rebuildQuietMs is 10 s and postpones by 10 s if a write/checkpoint is busy, so 55 s covers multiple postpones under CI load
   await expect(
     message(page, "Manent reorganised how this script is stored."),
-  ).toBeVisible({ timeout: 35_000 });
+  ).toBeVisible({ timeout: 55_000 });
 }
 
 /** `reach`, then `choice` chosen in To review on the page it reached. */

@@ -228,11 +228,20 @@ export function createFurnitureSync(options: {
   let lastFormat: FormatId | null = null;
   let lastDuration: number | null = null;
   let lastSnapshot: PageFurnitureOptions | null = null;
-  let cancelDurationTimer: (() => void) | null = null;
+  let cancelDebounceTimer: (() => void) | null = null;
 
-  const clearDurationTimer = (): void => {
-    cancelDurationTimer?.();
-    cancelDurationTimer = null;
+  const clearDebounceTimer = (): void => {
+    cancelDebounceTimer?.();
+    cancelDebounceTimer = null;
+  };
+
+  const scheduleDebounced = (onDebounced?: () => void): void => {
+    if (onDebounced === undefined) return;
+    clearDebounceTimer();
+    cancelDebounceTimer = options.timers.schedule(() => {
+      cancelDebounceTimer = null;
+      onDebounced();
+    }, DURATION_DEBOUNCE_MS);
   };
 
   const durationFor = (
@@ -241,13 +250,9 @@ export function createFurnitureSync(options: {
     onDebounced?: () => void,
   ): number | null => {
     const fmt = options.format();
-    if (fmt !== "variety") {
-      clearDurationTimer();
-      return null;
-    }
+    if (fmt !== "variety") return null;
     const fromPlugin = timingPluginDuration(state);
     if (fromPlugin !== null) {
-      clearDurationTimer();
       lastDoc = state.doc;
       lastFormat = fmt;
       lastDuration = fromPlugin;
@@ -255,19 +260,12 @@ export function createFurnitureSync(options: {
     }
     if (state.doc === lastDoc && fmt === lastFormat) return lastDuration;
     if (immediate || lastDuration === null || fmt !== lastFormat) {
-      clearDurationTimer();
       lastDoc = state.doc;
       lastFormat = fmt;
       lastDuration = durationOfDoc(state.doc, fmt);
       return lastDuration;
     }
-    if (onDebounced !== undefined) {
-      clearDurationTimer();
-      cancelDurationTimer = options.timers.schedule(() => {
-        cancelDurationTimer = null;
-        onDebounced();
-      }, DURATION_DEBOUNCE_MS);
-    }
+    scheduleDebounced(onDebounced);
     return lastDuration;
   };
 
@@ -277,6 +275,8 @@ export function createFurnitureSync(options: {
     header: HeaderSlots | null,
     footer: HeaderSlots | null,
     needSections: boolean,
+    immediate: boolean,
+    onDebounced?: () => void,
   ): PageFurnitureOptions => {
     let sections: readonly (string | null)[] = NO_SECTIONS;
     let chapterOpenings: readonly boolean[] = NO_FLAGS;
@@ -289,11 +289,15 @@ export function createFurnitureSync(options: {
       pagination?.profile.rectoChapters === true;
     if (needContext && pagination !== undefined) {
       if (pagination !== lastPagination) {
-        lastPagination = pagination;
-        const ctx = pageRunningContext(pagination);
-        lastSections = ctx.map((c) => c.section);
-        lastChapterOpenings = ctx.map((c) => c.isChapterOpening);
-        lastBlankPages = ctx.map((c) => c.isBlank);
+        if (immediate || lastPagination === undefined) {
+          lastPagination = pagination;
+          const ctx = pageRunningContext(pagination);
+          lastSections = ctx.map((c) => c.section);
+          lastChapterOpenings = ctx.map((c) => c.isChapterOpening);
+          lastBlankPages = ctx.map((c) => c.isBlank);
+        } else {
+          scheduleDebounced(onDebounced);
+        }
       }
       sections = lastSections;
       chapterOpenings = lastChapterOpenings;
@@ -316,7 +320,14 @@ export function createFurnitureSync(options: {
   const read = (state: EditorState): PageFurnitureOptions => {
     const header = parseSlots(options.script.get("script.header"));
     const footer = parseSlots(options.script.get("script.footer"));
-    return snapshot(state, durationFor(state, true), header, footer, true);
+    return snapshot(
+      state,
+      durationFor(state, true),
+      header,
+      footer,
+      true,
+      true,
+    );
   };
 
   const syncWithMode = (
@@ -326,6 +337,7 @@ export function createFurnitureSync(options: {
   ): void => {
     const frame = options.scaffold();
     if (frame === null) return;
+    if (immediate) clearDebounceTimer();
     const header = parseSlots(options.script.get("script.header"));
     const footer = parseSlots(options.script.get("script.footer"));
     const duration = usesDuration(header, footer)
@@ -337,6 +349,8 @@ export function createFurnitureSync(options: {
       header,
       footer,
       usesSection(header, footer),
+      immediate,
+      onDebounced,
     );
     if (isSameFurnitureOptions(lastSnapshot, next)) return;
     lastSnapshot = next;
@@ -353,7 +367,7 @@ export function createFurnitureSync(options: {
         view(initialView) {
           let active = true;
           let latestView = initialView;
-          const flushDuration = (): void => {
+          const flushDebounced = (): void => {
             if (!active) return;
             syncWithMode(latestView.state, true);
           };
@@ -368,11 +382,11 @@ export function createFurnitureSync(options: {
                   productionOf(prev)?.view.active.name
               )
                 return;
-              syncWithMode(view.state, false, flushDuration);
+              syncWithMode(view.state, false, flushDebounced);
             },
             destroy() {
               active = false;
-              clearDurationTimer();
+              clearDebounceTimer();
             },
           };
         },

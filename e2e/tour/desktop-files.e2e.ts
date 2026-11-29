@@ -149,6 +149,19 @@ async function generateTempFiles(dir: string): Promise<{
 }
 
 tourScenario("desktop-files", async ({ page, scenario, step }) => {
+  const expectSlotMessage = async (
+    slot: ReturnType<typeof page.locator>,
+    text: string,
+  ): Promise<void> => {
+    await expect(async () => {
+      const shown = (await slot.textContent()) ?? "";
+      if (!shown.includes(text)) {
+        const dismiss = slot.getByRole("button", { name: "Dismiss" });
+        if (await dismiss.isVisible().catch(() => false)) await dismiss.click();
+      }
+      await expect(slot).toContainText(text, { timeout: 1_000 });
+    }).toPass({ timeout: 40_000 });
+  };
   const dir = await mkdtemp(join(tmpdir(), "manent-desktop-files-"));
   try {
     const files = await generateTempFiles(dir);
@@ -164,7 +177,8 @@ tourScenario("desktop-files", async ({ page, scenario, step }) => {
     ]);
     await chooser.setFiles(files.fountain);
     const firstDoc = await openedScript(page);
-    await expect(page.locator("[data-tour='message_slot']")).toContainText(
+    await expectSlotMessage(
+      page.locator("[data-tour='message_slot']"),
       "Imported 'Pigeon Post'",
     );
 
@@ -176,9 +190,7 @@ tourScenario("desktop-files", async ({ page, scenario, step }) => {
     ]);
     const secondDoc = await openedScript(page, firstDoc);
     const slot1 = await step(1);
-    await expect(slot1).toContainText("Imported 'Low Tide Blue'", {
-      timeout: 40_000,
-    });
+    await expectSlotMessage(slot1, "Imported 'Low Tide Blue'");
 
     await dropFiles(page, [
       {
@@ -188,9 +200,7 @@ tourScenario("desktop-files", async ({ page, scenario, step }) => {
     ]);
     const thirdDoc = await openedScript(page, secondDoc);
     const slot2 = await step(2);
-    await expect(slot2).toContainText("Imported 'Every Key But One", {
-      timeout: 40_000,
-    });
+    await expectSlotMessage(slot2, "Imported 'Every Key But One");
 
     await dropFiles(page, [
       {
@@ -200,9 +210,9 @@ tourScenario("desktop-files", async ({ page, scenario, step }) => {
     ]);
     await openedScript(page, thirdDoc);
     const slot3 = await step(3);
-    await expect(slot3).toContainText(
+    await expectSlotMessage(
+      slot3,
       "Imported 'The Keeper's Logbook': 71 lines, 5 knots.",
-      { timeout: 40_000 },
     );
     await expectEvidence([page], scenario);
   } finally {

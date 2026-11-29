@@ -235,5 +235,11 @@ export async function setDemoConnection(
   if (openedHere) {
     await page.keyboard.press("Escape");
     await expect(group).toBeHidden();
+    await expect(
+      page.locator('[data-slot="popover-content"]:visible'),
+    ).toHaveCount(0);
+    await page.waitForFunction(
+      () => document.activeElement?.closest('[role="dialog"]') === null,
+    );
   }
 }

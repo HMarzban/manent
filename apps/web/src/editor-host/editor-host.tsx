@@ -23,7 +23,11 @@ export const EditorHost = memo(
     useEffect(() => {
       const element = ref.current;
       if (docId === null || element === null) return;
-      return props.mount.mount({ element, docId, ...props.ports });
+      const dispose = props.mount.mount({ element, docId, ...props.ports });
+      return () => {
+        dispose();
+        props.ports.facts.reset?.();
+      };
     }, [docId, props.ports.bare]);
     return (
       // the desk around the sheets, which sit in its middle; its padding stays one size at every zoom, so Fit width

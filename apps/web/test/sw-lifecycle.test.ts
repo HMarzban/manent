@@ -575,3 +575,41 @@ test("explicit apply() reloads even if initial controllerchange was missed or We
   expect(reloadsB).toBe(1);
   handleB.dispose();
 });
+
+test("watchInstalling handles an already-installed worker and apply() reloads via fallback if WebKit drops waiting silently", async () => {
+  const container = new FakeContainer(new FakeWorker("activated"));
+  const alreadyInstalled = new FakeWorker("installed");
+  container.registration.installing = alreadyInstalled;
+  const updateState = createValue<UpdateState | null>(null);
+  const clock = createClock(100_000);
+  let reloads = 0;
+  const handle = startSwLifecycle({
+    container: container as unknown as ServiceWorkerContainer,
+    updateState,
+    now: clock.now,
+    schedule: clock.schedule,
+    online: () => true,
+    lastKeyAt: () => null,
+    reload: () => {
+      reloads += 1;
+    },
+    win: new FakeTarget() as unknown as Window,
+    doc: Object.assign(new FakeTarget(), {
+      visibilityState: "visible" as DocumentVisibilityState,
+    }) as unknown as Document,
+    createChannel: createChannelBus(),
+  });
+  await handle.ready;
+  expect(updateState.get()).toBe("ready");
+
+  const waiting = new FakeWorker("installed");
+  container.registration.waiting = waiting;
+  await handle.controller.apply();
+  // WebKit GTK can promote waiting without dispatching controllerchange or statechange
+  container.registration.waiting = null;
+  clock.advance(1_500);
+  expect(reloads).toBe(1);
+  container.dispatch("controllerchange");
+  expect(reloads).toBe(1);
+  handle.dispose();
+});

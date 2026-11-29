@@ -6,6 +6,7 @@ import { inputBlocks, measurement } from "../../measure.ts";
 import { startBenchDemo } from "../driver.ts";
 import {
   caretAt,
+  markRecords,
   openCorpusScript,
   pressPaced,
   scriptBlocks,
@@ -97,14 +98,20 @@ const scenario: Scenario = {
           switchPerson(page, { from: "dana", to: "sam" }, d.blocks),
         );
         await step(["ui.facts.publish", "ui.outline.publish"], async () => {
+          const startedAt = await pageNow(page);
           await caretAt(page, typedIn, "end");
           await pressPaced(
             page,
             Array.from({ length: rounds.keys }, () => "x"),
             KEY_INTERVAL_MS,
           );
-          // let the 250 ms outline throttle publish even in quick mode
-          await Bun.sleep(350);
+          // wait for the 250 ms outline throttle to publish even on a loaded CI runner
+          const deadline = performance.now() + 5_000;
+          while (performance.now() < deadline) {
+            const seen = await markRecords(page, "ui.outline.publish");
+            if (seen.some((record) => record.startMs >= startedAt)) break;
+            await Bun.sleep(50);
+          }
         });
         // each is a load of its own, so it keeps only its own marks
         await openSendScreen(page, at);

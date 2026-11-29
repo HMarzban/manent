@@ -37,12 +37,13 @@ async function untilServerHolds(
   at: { userId: string; docId: string; blocks: number },
 ): Promise<void> {
   const until = performance.now() + SERVER_MS;
+  const token = await demo.token(at.userId);
   let held = 0;
   while (performance.now() < until) {
     const bot = createBot({
       server: { url: demo.url },
       userId: at.userId,
-      token: await demo.token(at.userId),
+      token,
     });
     try {
       const handle = await bot.open(at.docId);

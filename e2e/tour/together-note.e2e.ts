@@ -51,7 +51,8 @@ tourScenario("together-note", async ({ page, scenario, step }) => {
   await popover.getByRole("button", { name: "Addressed", exact: true }).click();
   await popover.getByRole("button", { name: "Resolve", exact: true }).click();
   await expectEvidence([page], { ...scenario, evidence: [resolvedMsg!] });
-  await page.getByRole("button", { name: "‹ Library" }).click();
+  await page.getByRole("button", { name: "‹ Library", exact: true }).click();
+  await expect(page).toHaveURL((url) => url.pathname === "/");
   await step(2);
   await expectEvidence([page], { ...scenario, evidence: [stageOpen!] });
 });

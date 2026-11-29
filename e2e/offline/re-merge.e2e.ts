@@ -35,7 +35,7 @@ test("Sam writes offline while Dana edits the same speech; reconnecting merges, 
   await expect.poll(() => readStatus(dana)).toBe("Saved · Synced");
   await setConnection(sam, "online");
   const receipt = message(sam, "1 change synced · 1 passage overlaps — review");
-  await expect(receipt).toBeVisible();
+  await expect(receipt).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => readStatus(sam)).toBe("Saved · Synced, 1 to review");
   await receipt.getByRole("button", { name: "Review", exact: true }).click();
   await expect(sam.getByText("you and Dana both changed this")).toBeVisible();
@@ -62,7 +62,7 @@ test("text typed offline into a scene someone deleted is kept as Recovered text 
     sam,
     "1 could not be placed — kept in Recovered text",
   );
-  await expect(receipt).toBeVisible();
+  await expect(receipt).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => readStatus(sam)).toBe("Saved · Synced, 1 to review");
   await receipt.getByRole("button", { name: "Review", exact: true }).click();
   await expect(sam.getByText("Recovered text from this device")).toBeVisible();

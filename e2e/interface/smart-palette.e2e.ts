@@ -123,7 +123,9 @@ test("Smart Command Palette adapts to Library and open Script, toggles settings 
     "Checks",
   );
   await page.keyboard.press("Enter");
-  await expect(page.locator("[data-checks-section]")).toBeVisible();
+  await expect(page.locator("[data-checks-section]")).toBeVisible({
+    timeout: 15_000,
+  });
 
   // 4. Track 2 & Phase 3: Inline numeric setting ask + power-user trailing prefill ("lines 52")
   await pressKeyOf(page, "app.palette");

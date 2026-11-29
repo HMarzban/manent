@@ -51,6 +51,8 @@ export interface EditorFacts {
 export interface FactsWriter {
   /** Writes, at the next frame, only the keys whose value changed (`Object.is`). */
   publish(changed: Partial<EditorFacts>): void;
+  /** Clears every fact back to its initial empty value and cancels any pending frame flush. */
+  reset?(): void;
 }
 
 export interface FactsSelectors {
@@ -109,20 +111,24 @@ export function createFactsStore(options: {
 }): { writer: FactsWriter; selectors: FactsSelectors } {
   let current: EditorFacts = INITIAL_FACTS;
   let pending: Partial<EditorFacts> = {};
-  let requested = false;
+  let scheduled = false;
+  let cancelFrame: (() => void) | null = null;
   const listeners = new Map<FactKey, Set<() => void>>();
 
   const stage = <K extends FactKey>(key: K, value: EditorFacts[K]): void => {
     const latest = Object.hasOwn(pending, key) ? pending[key] : current[key];
     if (Object.is(value, latest)) return;
     pending[key] = value;
-    if (requested) return;
-    requested = true;
-    options.frame(flush);
+    if (scheduled) return;
+    scheduled = true;
+    const cancel = options.frame(flush);
+    // a synchronous test frame runs flush() before returning; keep cancelFrame null once already flushed
+    if (scheduled) cancelFrame = cancel;
   };
 
   const flush = (): void => {
-    requested = false;
+    scheduled = false;
+    cancelFrame = null;
     const staged = pending;
     pending = {};
     const next: EditorFacts = { ...current, ...staged };
@@ -144,6 +150,19 @@ export function createFactsStore(options: {
         for (const key of Object.keys(changed).filter(isFactKey)) {
           const value = changed[key];
           if (value !== undefined) stage(key, value);
+        }
+      },
+      reset() {
+        cancelFrame?.();
+        cancelFrame = null;
+        scheduled = false;
+        pending = {};
+        if (current === INITIAL_FACTS) return;
+        const prev = current;
+        current = INITIAL_FACTS;
+        for (const key of Object.keys(INITIAL_FACTS).filter(isFactKey)) {
+          if (!Object.is(prev[key], INITIAL_FACTS[key]))
+            for (const listener of listeners.get(key) ?? []) listener();
         }
       },
     },

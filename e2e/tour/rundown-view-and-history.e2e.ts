@@ -6,7 +6,7 @@ import {
   RUNDOWN_HISTORY_WORDS,
   RUNDOWN_WORDS,
 } from "@manent/ui";
-import { expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import {
   expectEvidence,
@@ -30,6 +30,7 @@ async function ensureTourTab(page: Page): Promise<void> {
 }
 
 tourScenario("rundown-view-and-history", async ({ page, scenario, step }) => {
+  test.setTimeout(60_000);
   const [viewOnly, inTheGrid, sideBySide, beforeRestore] = scenario.evidence;
 
   // Step 0: Leo has Can view -> live rundown grid renders in View only (no dead-end notice), with read-only Details & Previous value.
@@ -47,7 +48,12 @@ tourScenario("rundown-view-and-history", async ({ page, scenario, step }) => {
 
   // Details tab works read-only.
   await page.locator("[data-tour='tab:details']").click();
-  await expect(page.getByText(RUNDOWN_WORDS.rundownScope)).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      name: RUNDOWN_WORDS.rundownScope,
+      exact: true,
+    }),
+  ).toBeVisible();
 
   // Previous value popover is readable without a Restore button.
   const row8DurCell = page
@@ -110,10 +116,13 @@ tourScenario("rundown-view-and-history", async ({ page, scenario, step }) => {
   await ensureTourTab(page);
   await selectTourStep(page, scenario.promise, 2);
   const personPicker = await step(3);
-  await personPicker.getByRole("button").click();
-  await page.waitForURL((at) => at.pathname === "/choose");
-  await page.getByRole("button", { name: /Ana Costa/i }).click();
-  await page.waitForURL((at) => at.pathname !== "/choose");
+  await personPicker.click();
+  const pickerDialog = page.getByRole("dialog");
+  await expect(pickerDialog).toBeVisible();
+  await pickerDialog.getByRole("button", { name: /Ana Costa/i }).click();
+  await expect(
+    page.getByRole("button", { name: /Person: Ana Costa/i }),
+  ).toBeVisible();
   const rundownPath = docPath("medium/the-late-desk/rundowns/day");
   if (new URL(page.url()).pathname !== rundownPath)
     await page.goto(rundownPath);

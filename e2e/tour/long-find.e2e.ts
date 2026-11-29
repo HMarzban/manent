@@ -67,7 +67,10 @@ tourScenario("long-find", async ({ page, scenario, step }) => {
   await expectEvidence([page], scenario);
 
   await step(1);
-  const nextButton = page.getByRole("button", { name: FIND_WORDS.next });
+  const nextButton = page.getByRole("button", {
+    name: FIND_WORDS.next,
+    exact: true,
+  });
   await expect(nextButton).toBeVisible();
   await nextButton.click();
   await expect(page.getByText(/^2 of /)).toBeVisible();

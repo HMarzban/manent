@@ -21,8 +21,8 @@ export const RUNDOWN_NEXT_WEEK: TourScenario = {
     },
   ],
   check:
-    'The list shows next week\'s rundown with "9 rows"; the message reads "New rundown for" and the new date, and the new rundown reads "Add a row or drag a script here" until its first row.',
-  evidence: ["9 rows", "New rundown for", "Add a row or drag a script here"],
+    'The list shows next week\'s rundown with "9 rows"; the message reads "New rundown for" and the new date, and the new rundown starts from the project\'s default template ("Open: titles and headlines").',
+  evidence: ["9 rows", "New rundown for", "Open: titles and headlines"],
   fresh: true,
   waitsFor: null,
   hidden: null,

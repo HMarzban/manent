@@ -11,7 +11,7 @@ import { Mapping, StepMap } from "prosemirror-transform";
 import { Decoration } from "prosemirror-view";
 import type { DecorationSet } from "prosemirror-view";
 import type { BreakStyle, LayoutView } from "../page/config.ts";
-import { blockAttrs, columnOf, firstsOnPages } from "./block-attrs.ts";
+import { blockAttrs, columnOf, firstsOnPagesIn } from "./block-attrs.ts";
 import type { BlockContext } from "./block-attrs.ts";
 import { blockPos } from "./block-index.ts";
 import type { BlockIndex } from "./block-index.ts";
@@ -96,7 +96,7 @@ export function decorationsFor(
   const context: BlockContext = {
     p,
     engine,
-    firsts: firstsOnPages(p),
+    firsts: firstsOnPagesIn(p, from, to),
     rows: new Set(Object.values(p.profile.elements)),
   };
   eachBlock(index, from, to, (i, pos, node) => {

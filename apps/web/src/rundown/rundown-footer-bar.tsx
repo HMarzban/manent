@@ -63,6 +63,7 @@ export function RundownFooterBar(props: {
             type="button"
             variant="ghost"
             size="sm"
+            data-tour="rundown.addRow"
             disabled={!addRow.enabled}
             className="h-control cursor-pointer gap-1.5 px-2 text-meta font-medium text-fg-muted hover:bg-subtle hover:text-fg"
             onClick={() => service.run("rundown.addRow", "control")}

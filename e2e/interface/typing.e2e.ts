@@ -36,14 +36,26 @@ async function writing(page: Page): Promise<void> {
       exact: true,
     }),
   ).toBeVisible();
+  // let the newly created stand-in script finish its initial sync before listening, so StatusButton does not flip mid-typing
+  await expect(
+    page.getByRole("button", { name: "Saved · Synced", exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
   await page.locator(EDITABLE).click();
   await page.keyboard.type("The lamp is lit");
-  // let any pointer-leave / focus-blur button transition from opening the panels finish before listening
+  // let any pointer-leave / focus-blur / status button transition finish before listening
   await page.evaluate(
     () =>
-      new Promise((resolve) =>
+      new Promise<void>((resolve) =>
         requestAnimationFrame(() =>
-          requestAnimationFrame(() => setTimeout(resolve, 250)),
+          requestAnimationFrame(() =>
+            setTimeout(() => {
+              void Promise.all(
+                document
+                  .getAnimations()
+                  .map((anim) => anim.finished.catch(() => {})),
+              ).then(() => resolve());
+            }, 250),
+          ),
         ),
       ),
   );

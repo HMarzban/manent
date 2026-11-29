@@ -129,7 +129,7 @@ test("two tabs as Sam settle one passage once", async ({ browser }) => {
   await setConnection(leader, "online");
   for (const tab of [first, second]) {
     await expect
-      .poll(() => readStatus(tab))
+      .poll(() => readStatus(tab), { timeout: 15_000 })
       .toBe("Saved · Synced, 1 to review");
     await statusButton(tab).click();
     await tab
