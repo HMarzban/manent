@@ -83,17 +83,22 @@
 
     <link
       rel="preload"
-      href="fonts/courier-prime-400.woff2?v=f09844e1"
+      href="fonts/inter-var.woff2?v=3100e775"
       as="font"
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/site.css?v=4a868467" />
     <link rel="stylesheet" href="assets/motion.css?v=fa62bcd6" />
     <link rel="stylesheet" href="assets/playgrounds.css?v=e88b88cc" />
+    <link rel="stylesheet" href="assets/landing.css?v=c7cc7381" />
+    <link rel="stylesheet" href="assets/compare.css?v=12e2864c" />
+
     <script src="assets/motion.js?v=d0c4a26b" defer></script>
     <script src="assets/site.js?v=548b7530" defer></script>
     <script src="assets/playgrounds.js?v=a585b1e7" defer></script>
+    <script src="assets/landing-vendor.js?v=0ba3db60" defer></script>
+    <script src="assets/compare.js?v=6322bf5a" defer></script>
+    <script src="assets/footer-sketch.js?v=cd9c125c" defer></script>
 
     <script type="application/ld+json">
       {
@@ -189,29 +194,35 @@
     </script>
   </head>
   <body>
+    <div class="lp-grain" aria-hidden="true"></div>
     <a class="skip" href="#main">Skip to the page</a>
 
+    <!-- Floating Single-Row Glass Masthead -->
     <header class="masthead" data-topbar>
       <div class="wrap m-topbar-row">
-        <a
-          class="brand brand-ligature"
-          href="./"
-          aria-label="Manent, the home page"
-          ><svg viewBox="0 0 41.1 40" fill="none" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M2 0H7.4C8.1 0 8.7 0.35 9.1 0.92L21.5 19.2L30.5 6.0C30.9 5.45 31.7 5.75 31.7 6.4V16.6C31.7 17.1 31.5 17.5 31.2 17.9L23.1 29.4C22.7 29.95 22.1 30.25 21.5 30.25C20.9 30.25 20.3 29.95 19.9 29.4L7.2 11.4V38.2C7.2 39.2 6.4 40 5.4 40H1.8C0.8 40 0 39.2 0 38.2V1.8C0 0.8 0.8 0 1.8 0H2Z"
-            />
-            <rect
-              x="34.3"
-              y="0"
-              width="6.8"
-              height="40"
-              rx="1.6"
-              fill="var(--accent)"
-            /></svg
-          ><span aria-hidden="true">anent</span></a
-        >
+        <div class="lp-win-left">
+          <a class="brand brand-ligature" href="./"
+            ><svg viewBox="0 0 41.1 40" fill="none" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M2 0H7.4C8.1 0 8.7 0.35 9.1 0.92L21.5 19.2L30.5 6.0C30.9 5.45 31.7 5.75 31.7 6.4V16.6C31.7 17.1 31.5 17.5 31.2 17.9L23.1 29.4C22.7 29.95 22.1 30.25 21.5 30.25C20.9 30.25 20.3 29.95 19.9 29.4L7.2 11.4V38.2C7.2 39.2 6.4 40 5.4 40H1.8C0.8 40 0 39.2 0 38.2V1.8C0 0.8 0.8 0 1.8 0H2Z"
+              />
+              <rect
+                x="34.3"
+                y="0"
+                width="6.8"
+                height="40"
+                rx="1.6"
+                fill="var(--accent)"
+              /></svg
+            ><span class="m-sr">M</span><span>anent</span
+            ><span class="m-sr">, the home page</span></a
+          >
+          <span class="lp-nav-scene" aria-hidden="true">
+            <span class="lp-nav-scene-dot"></span>
+            <span data-cmp-scene-readout>COMPARE · 11 TOOLS</span>
+          </span>
+        </div>
         <nav aria-label="Site">
           <ul>
             <li class="section-link">
@@ -247,14 +258,14 @@
                     <button
                       type="button"
                       data-pg-scheme="light"
-                      aria-pressed="true"
+                      aria-pressed="false"
                     >
                       Light
                     </button>
                     <button
                       type="button"
                       data-pg-scheme="dark"
-                      aria-pressed="false"
+                      aria-pressed="true"
                     >
                       Dark
                     </button>
@@ -274,7 +285,29 @@
               </div>
             </li>
             <li>
-              <a class="button button-small m-btn" href="./#download" data-get>
+              <button
+                class="m-motion-toggle"
+                type="button"
+                data-motion-toggle
+                aria-pressed="false"
+                hidden
+              >
+                <svg class="m-icon m-pause-glyph" aria-hidden="true">
+                  <use href="assets/icons.svg?v=16c5fddf#i-pause" />
+                </svg>
+                <svg class="m-icon m-play-glyph" aria-hidden="true">
+                  <use href="assets/icons.svg?v=16c5fddf#i-play" />
+                </svg>
+                <span class="m-sr">Pause animations</span>
+              </button>
+            </li>
+            <li>
+              <a
+                class="button button-small m-btn"
+                href="./#download"
+                data-get
+                data-magnetic
+              >
                 <svg class="m-icon" aria-hidden="true">
                   <use href="assets/icons.svg?v=16c5fddf#i-download" />
                 </svg>
@@ -302,213 +335,344 @@
     </header>
 
     <main id="main">
-      <div class="wrap m-enter">
-        <div class="page-head">
-          <p class="eyebrow">How it compares</p>
-          <h1>Eleven tools, checked one by one.</h1>
-          <p class="lede">
+      <!-- ==================== HERO & WGA SIGNAL-AMBER OVERVIEW MAT ==================== -->
+      <section
+        class="cmp-hero"
+        id="top"
+        aria-labelledby="compare-hero-title"
+        data-cmp-scene="COMPARE · 11 TOOLS"
+      >
+        <div class="wrap cmp-hero-inner m-enter">
+          <p class="lp-slug">
+            <span class="lp-slug-dot" aria-hidden="true"></span>
+            CHECKED 28 NOVEMBER 2026 · VENDOR SOURCES
+          </p>
+
+          <h1 class="lp-display cmp-hero-title" id="compare-hero-title">
+            <span class="lp-mask"
+              ><span class="lp-rise">Eleven tools,</span></span
+            >
+            <span class="lp-mask"
+              ><span class="lp-rise lp-accent cmp-hero-italic"
+                >checked one by one.</span
+              ></span
+            >
+          </h1>
+
+          <p class="lp-lede cmp-hero-lede">
             Eight script apps, a document editor and two newsroom systems, each
             beside Manent. Open any cell to read its note and vendor source, or
             return to the <a href="./#compare">summary on page one</a>.
           </p>
-          <p class="checked">
+
+          <p class="cmp-hero-checked">
             Checked 28 November 2026 from each vendor's own pages wherever they
             could be read; products change. Spotted a mistake?
             <a href="https://github.com/HMarzban/manent/issues"
               >Open an issue on GitHub</a
             >.
           </p>
-        </div>
-        <div>
-          <div class="sheet-table">
-            <table class="compare-marks" aria-labelledby="overview-title">
-              <thead>
-                <tr>
-                  <td></td>
-                  <th scope="col" class="us">Manent</th>
-                  <th scope="col">Desktop script apps</th>
-                  <th scope="col">Browser script apps</th>
-                  <th scope="col">Open-source script apps</th>
-                  <th scope="col">Document editors</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">
-                    Works offline<small>Fully, in 2 of the 4 other kinds</small>
-                  </th>
-                  <td class="us" data-mark="yes">
-                    <span class="m-sr">Yes</span>
-                  </td>
-                  <td data-mark="yes"><span class="m-sr">Yes</span></td>
-                  <td data-mark="partly"><span class="m-sr">Partly</span></td>
-                  <td data-mark="yes"><span class="m-sr">Yes</span></td>
-                  <td data-mark="partly"><span class="m-sr">Partly</span></td>
-                </tr>
-                <tr>
-                  <th scope="row">
-                    Write together, live<small>Fully, in 2 of the 4</small>
-                  </th>
-                  <td class="us" data-mark="yes">
-                    <span class="m-sr">Yes</span>
-                  </td>
-                  <td data-mark="partly"><span class="m-sr">Partly</span></td>
-                  <td data-mark="yes"><span class="m-sr">Yes</span></td>
-                  <td data-mark="no"><span class="m-sr">No</span></td>
-                  <td data-mark="yes"><span class="m-sr">Yes</span></td>
-                </tr>
-                <tr>
-                  <th scope="row">
-                    Same pages on every device and in the PDF<small
-                      >Fully, in none of the 4</small
-                    >
-                  </th>
-                  <td class="us" data-mark="yes">
-                    <span class="m-sr">Yes</span>
-                  </td>
-                  <td data-mark="partly"><span class="m-sr">Partly</span></td>
-                  <td data-mark="unstated">
-                    <span class="m-sr">Not stated</span>
-                  </td>
-                  <td data-mark="partly"><span class="m-sr">Partly</span></td>
-                  <td data-mark="unstated">
-                    <span class="m-sr">Not stated</span>
-                  </td>
-                </tr>
-                <tr>
-                  <th scope="row">
-                    Production revisions<small>Fully, in 1 of the 4</small>
-                  </th>
-                  <td class="us" data-mark="yes">
-                    <span class="m-sr">Yes</span>
-                  </td>
-                  <td data-mark="yes"><span class="m-sr">Yes</span></td>
-                  <td data-mark="partly"><span class="m-sr">Partly</span></td>
-                  <td data-mark="partly"><span class="m-sr">Partly</span></td>
-                  <td data-mark="no"><span class="m-sr">No</span></td>
-                </tr>
-                <tr>
-                  <th scope="row">
-                    Free and open source<small>In 1 of the 4</small>
-                  </th>
-                  <td class="us" data-mark="yes">
-                    <span class="m-sr">Yes</span>
-                  </td>
-                  <td data-mark="no"><span class="m-sr">No</span></td>
-                  <td data-mark="no"><span class="m-sr">No</span></td>
-                  <td data-mark="yes"><span class="m-sr">Yes</span></td>
-                  <td data-mark="no"><span class="m-sr">No</span></td>
-                </tr>
-              </tbody>
-            </table>
+
+          <div class="cmp-hero-stage">
+            <div class="lp-mat cmp-overview-mat" data-mat="signal">
+              <div class="lp-mat-meta" aria-hidden="true">
+                <span>AT A GLANCE · 5 CORE GUARANTEES · 4 TOOL KINDS</span>
+                <span>EVERY DETAILED CELL BELOW CITES ITS VENDOR SOURCE</span>
+              </div>
+              <div class="lp-win cmp-overview-win">
+                <div class="lp-win-bar">
+                  <div class="lp-win-left">
+                    <span class="lp-win-title">Executive overview matrix</span>
+                    <span class="lp-win-crumb">· 11 named tools below</span>
+                  </div>
+                  <div class="lp-win-right">
+                    <span class="lp-status-pill">
+                      <span class="lp-status-dot" aria-hidden="true"></span>
+                      Checked 28 Nov 2026
+                    </span>
+                  </div>
+                </div>
+                <div
+                  class="cmp-overview-scroll"
+                  tabindex="0"
+                  role="region"
+                  aria-label="Overview matrix by kind of writing tool"
+                >
+                  <table class="compare-marks" aria-labelledby="overview-title">
+                    <thead>
+                      <tr>
+                        <td></td>
+                        <th scope="col" class="us">Manent</th>
+                        <th scope="col">Desktop script apps</th>
+                        <th scope="col">Browser script apps</th>
+                        <th scope="col">Open-source script apps</th>
+                        <th scope="col">Document editors</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <th scope="row">
+                          Works offline<small
+                            >Fully, in 2 of the 4 other kinds</small
+                          >
+                        </th>
+                        <td class="us" data-mark="yes">
+                          <span class="m-sr">Yes</span>
+                        </td>
+                        <td data-mark="yes"><span class="m-sr">Yes</span></td>
+                        <td data-mark="partly">
+                          <span class="m-sr">Partly</span>
+                        </td>
+                        <td data-mark="yes"><span class="m-sr">Yes</span></td>
+                        <td data-mark="partly">
+                          <span class="m-sr">Partly</span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th scope="row">
+                          Write together, live<small
+                            >Fully, in 2 of the 4</small
+                          >
+                        </th>
+                        <td class="us" data-mark="yes">
+                          <span class="m-sr">Yes</span>
+                        </td>
+                        <td data-mark="partly">
+                          <span class="m-sr">Partly</span>
+                        </td>
+                        <td data-mark="yes"><span class="m-sr">Yes</span></td>
+                        <td data-mark="no"><span class="m-sr">No</span></td>
+                        <td data-mark="yes"><span class="m-sr">Yes</span></td>
+                      </tr>
+                      <tr>
+                        <th scope="row">
+                          Same pages on every device and in the PDF<small
+                            >Fully, in none of the 4</small
+                          >
+                        </th>
+                        <td class="us" data-mark="yes">
+                          <span class="m-sr">Yes</span>
+                        </td>
+                        <td data-mark="partly">
+                          <span class="m-sr">Partly</span>
+                        </td>
+                        <td data-mark="unstated">
+                          <span class="m-sr">Not stated</span>
+                        </td>
+                        <td data-mark="partly">
+                          <span class="m-sr">Partly</span>
+                        </td>
+                        <td data-mark="unstated">
+                          <span class="m-sr">Not stated</span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th scope="row">
+                          Production revisions<small
+                            >Fully, in 1 of the 4</small
+                          >
+                        </th>
+                        <td class="us" data-mark="yes">
+                          <span class="m-sr">Yes</span>
+                        </td>
+                        <td data-mark="yes"><span class="m-sr">Yes</span></td>
+                        <td data-mark="partly">
+                          <span class="m-sr">Partly</span>
+                        </td>
+                        <td data-mark="partly">
+                          <span class="m-sr">Partly</span>
+                        </td>
+                        <td data-mark="no"><span class="m-sr">No</span></td>
+                      </tr>
+                      <tr>
+                        <th scope="row">
+                          Free and open source<small>In 1 of the 4</small>
+                        </th>
+                        <td class="us" data-mark="yes">
+                          <span class="m-sr">Yes</span>
+                        </td>
+                        <td data-mark="no"><span class="m-sr">No</span></td>
+                        <td data-mark="no"><span class="m-sr">No</span></td>
+                        <td data-mark="yes"><span class="m-sr">Yes</span></td>
+                        <td data-mark="no"><span class="m-sr">No</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="cmp-legend-strip">
+                  <dl class="legend">
+                    <div>
+                      <dt class="value" data-mark="yes">Yes</dt>
+                      <dd>The product does it.</dd>
+                    </div>
+                    <div>
+                      <dt class="value" data-mark="partly">Partly</dt>
+                      <dd>Some of it, or in only part of the product.</dd>
+                    </div>
+                    <div>
+                      <dt class="value" data-mark="no">No</dt>
+                      <dd>Not offered.</dd>
+                    </div>
+                    <div>
+                      <dt class="value" data-mark="unstated">Not stated</dt>
+                      <dd>No current source says.</dd>
+                    </div>
+                    <div>
+                      <dt class="value" data-mark="paid">Paid add-on</dt>
+                      <dd>Only with a separately paid service or plan.</dd>
+                    </div>
+                    <div>
+                      <dt class="value" data-mark="disputed">Disputed</dt>
+                      <dd>The sources disagree; the note gives both.</dd>
+                    </div>
+                  </dl>
+                </div>
+                <div class="lp-win-foot">
+                  <p class="cmp-overview-caption" id="overview-title">
+                    What each kind of tool typically offers. Individual apps
+                    vary.
+                  </p>
+                  <span>104 sourced rows · 335 vendor citations</span>
+                </div>
+              </div>
+            </div>
           </div>
-          <dl class="legend">
-            <div>
-              <dt class="value" data-mark="yes">Yes</dt>
-              <dd>The product does it.</dd>
+        </div>
+      </section>
+
+      <!-- ==================== STICKY ARCHITECTURAL COMMAND & JUMP RAIL ==================== -->
+      <div class="cmp-rail-shell">
+        <div class="wrap cmp-rail-inner">
+          <nav class="cmp-jump" aria-labelledby="jump-title" data-spy>
+            <span class="cmp-jump-label" id="jump-title">By kind of tool</span>
+            <ul class="cmp-jump-list" data-strip>
+              <li>
+                <a href="#named-desktop" data-cat="desktop"
+                  ><span class="cmp-jump-dot" aria-hidden="true"></span
+                  ><svg class="m-icon m-icon-sm" aria-hidden="true">
+                    <use href="assets/icons.svg?v=16c5fddf#i-laptop" /></svg
+                  >Desktop</a
+                >
+              </li>
+              <li>
+                <a href="#named-cloud" data-cat="cloud"
+                  ><span class="cmp-jump-dot" aria-hidden="true"></span
+                  ><svg class="m-icon m-icon-sm" aria-hidden="true">
+                    <use
+                      href="assets/icons.svg?v=16c5fddf#i-cloud-check"
+                    /></svg
+                  >Browser</a
+                >
+              </li>
+              <li>
+                <a href="#named-oss" data-cat="oss"
+                  ><span class="cmp-jump-dot" aria-hidden="true"></span
+                  ><svg class="m-icon m-icon-sm" aria-hidden="true">
+                    <use href="assets/icons.svg?v=16c5fddf#i-code-xml" /></svg
+                  >Open source</a
+                >
+              </li>
+              <li>
+                <a href="#named-general" data-cat="general"
+                  ><span class="cmp-jump-dot" aria-hidden="true"></span
+                  ><svg class="m-icon m-icon-sm" aria-hidden="true">
+                    <use href="assets/icons.svg?v=16c5fddf#i-file-text" /></svg
+                  >Document editors</a
+                >
+              </li>
+              <li>
+                <a href="#named-newsroom" data-cat="newsroom"
+                  ><span class="cmp-jump-dot" aria-hidden="true"></span
+                  ><svg class="m-icon m-icon-sm" aria-hidden="true">
+                    <use href="assets/icons.svg?v=16c5fddf#i-radio" /></svg
+                  >Newsroom</a
+                >
+              </li>
+              <li>
+                <a href="#left-out" data-cat="leftout"
+                  ><span class="cmp-jump-dot" aria-hidden="true"></span
+                  ><svg class="m-icon m-icon-sm" aria-hidden="true">
+                    <use href="assets/icons.svg?v=16c5fddf#i-archive" /></svg
+                  >Left out</a
+                >
+              </li>
+            </ul>
+          </nav>
+
+          <div class="cmp-bar" data-cmp-bar hidden>
+            <div class="cmp-tools">
+              <div class="cmp-search-wrap">
+                <svg class="m-icon m-icon-sm" aria-hidden="true">
+                  <use href="assets/icons.svg?v=16c5fddf#i-search" />
+                </svg>
+                <label class="m-sr" for="cmp-search">Filter feature rows</label>
+                <input
+                  id="cmp-search"
+                  class="cmp-search"
+                  type="search"
+                  placeholder="Filter features or notes (e.g. offline, EPUB, MOS, revisions, AI)…"
+                  data-cmp-search
+                />
+                <kbd class="cmp-search-kbd" aria-hidden="true">/</kbd>
+              </div>
+              <button
+                type="button"
+                class="inst-btn cmp-tool-btn"
+                data-cmp-diff
+                aria-pressed="false"
+              >
+                Differences only
+              </button>
+              <button
+                type="button"
+                class="inst-btn cmp-tool-btn"
+                data-cmp-expand-all
+                aria-pressed="false"
+                hidden
+              >
+                Expand all notes
+              </button>
+              <span class="cmp-count" data-cmp-count aria-live="polite"></span>
             </div>
-            <div>
-              <dt class="value" data-mark="partly">Partly</dt>
-              <dd>Some of it, or in only part of the product.</dd>
-            </div>
-            <div>
-              <dt class="value" data-mark="no">No</dt>
-              <dd>Not offered.</dd>
-            </div>
-            <div>
-              <dt class="value" data-mark="unstated">Not stated</dt>
-              <dd>No current source says.</dd>
-            </div>
-            <div>
-              <dt class="value" data-mark="paid">Paid add-on</dt>
-              <dd>Only with a separately paid service or plan.</dd>
-            </div>
-            <div>
-              <dt class="value" data-mark="disputed">Disputed</dt>
-              <dd>The sources disagree; the note gives both.</dd>
-            </div>
-          </dl>
-          <p class="small-print" id="overview-title">
-            What each kind of tool typically offers. Individual apps vary.
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== SOURCED COMPARISON CARDS & LEFT-OUT LEDGER ==================== -->
+      <div class="wrap cmp-categories">
+        <div
+          class="cmp-global-empty"
+          data-cmp-global-empty
+          role="status"
+          hidden
+        >
+          <p>
+            No rows match your current filter across the five tool categories.
           </p>
+          <button
+            type="button"
+            class="button button-small button-quiet m-btn"
+            data-cmp-reset
+          >
+            Reset filters
+          </button>
         </div>
-      </div>
 
-      <nav class="jump" aria-labelledby="jump-title" data-spy>
-        <div class="wrap">
-          <p id="jump-title">By kind of tool</p>
-          <ul data-strip>
-            <li>
-              <a href="#named-desktop"
-                ><svg class="m-icon" aria-hidden="true">
-                  <use href="assets/icons.svg?v=16c5fddf#i-laptop" /></svg
-                >Desktop script apps</a
-              >
-            </li>
-            <li>
-              <a href="#named-cloud"
-                ><svg class="m-icon" aria-hidden="true">
-                  <use href="assets/icons.svg?v=16c5fddf#i-cloud-check" /></svg
-                >Browser script apps</a
-              >
-            </li>
-            <li>
-              <a href="#named-oss"
-                ><svg class="m-icon" aria-hidden="true">
-                  <use href="assets/icons.svg?v=16c5fddf#i-code-xml" /></svg
-                >Open-source script apps</a
-              >
-            </li>
-            <li>
-              <a href="#named-general"
-                ><svg class="m-icon" aria-hidden="true">
-                  <use href="assets/icons.svg?v=16c5fddf#i-file-text" /></svg
-                >Document editors</a
-              >
-            </li>
-            <li>
-              <a href="#named-newsroom"
-                ><svg class="m-icon" aria-hidden="true">
-                  <use href="assets/icons.svg?v=16c5fddf#i-radio" /></svg
-                >Newsroom systems</a
-              >
-            </li>
-          </ul>
-        </div>
-      </nav>
-
-      <div class="cmp-bar" data-cmp-bar hidden>
-        <div class="wrap">
-          <div class="cmp-tools">
-            <label class="m-sr" for="cmp-search">Filter feature rows</label>
-            <input
-              id="cmp-search"
-              class="cmp-search"
-              type="search"
-              placeholder="Filter features or notes (e.g. offline, EPUB, MOS, revisions, AI)…"
-              data-cmp-search
-            />
-            <button
-              type="button"
-              class="inst-btn"
-              data-cmp-diff
-              aria-pressed="false"
-            >
-              Differences only
-            </button>
-            <span class="cmp-count" data-cmp-count aria-live="polite"></span>
-          </div>
-        </div>
-      </div>
-
-      <div class="wrap">
         <section
           data-reveal
-          class="named"
+          class="named cmp-card"
           id="named-desktop"
+          data-cat="desktop"
+          data-cmp-scene="01 · DESKTOP APPS"
           aria-labelledby="named-desktop-title"
         >
-          <div class="section-head">
+          <div class="cmp-card-stripe" aria-hidden="true"></div>
+          <div class="section-head cmp-card-head">
+            <div class="cmp-card-meta-row">
+              <span class="cmp-cat-num" aria-hidden="true">01</span>
+              <span class="cmp-cat-slug">DESKTOP APPS · 3 NAMED TOOLS</span>
+              <span class="cmp-cat-count" data-cat-count>23 features</span>
+            </div>
             <h2 id="named-desktop-title">Desktop script apps</h2>
             <p>
               Paid apps installed on a computer, working on local files, often
@@ -517,7 +681,15 @@
               with Fade In Access; Highland Pro 3.4.1.
             </p>
           </div>
-          <div class="sheet-table">
+          <p class="cmp-cat-empty" data-cat-empty hidden>
+            No feature rows in this category match your active filter.
+          </p>
+          <div
+            class="cmp-table-scroll"
+            tabindex="0"
+            role="region"
+            aria-label="Desktop script apps comparison table"
+          >
             <table
               class="compare-table"
               role="table"
@@ -1986,11 +2158,19 @@
 
         <section
           data-reveal
-          class="named"
+          class="named cmp-card"
           id="named-cloud"
+          data-cat="cloud"
+          data-cmp-scene="02 · BROWSER APPS"
           aria-labelledby="named-cloud-title"
         >
-          <div class="section-head">
+          <div class="cmp-card-stripe" aria-hidden="true"></div>
+          <div class="section-head cmp-card-head">
+            <div class="cmp-card-meta-row">
+              <span class="cmp-cat-num" aria-hidden="true">02</span>
+              <span class="cmp-cat-slug">BROWSER APPS · 3 NAMED TOOLS</span>
+              <span class="cmp-cat-count" data-cat-count>23 features</span>
+            </div>
             <h2 id="named-cloud-title">Browser script apps</h2>
             <p>
               Browser-first services with a free tier and subscriptions, scripts
@@ -1999,7 +2179,15 @@
               stood on the day.
             </p>
           </div>
-          <div class="sheet-table">
+          <p class="cmp-cat-empty" data-cat-empty hidden>
+            No feature rows in this category match your active filter.
+          </p>
+          <div
+            class="cmp-table-scroll"
+            tabindex="0"
+            role="region"
+            aria-label="Browser script apps comparison table"
+          >
             <table
               class="compare-table"
               role="table"
@@ -3469,11 +3657,19 @@
 
         <section
           data-reveal
-          class="named"
+          class="named cmp-card"
           id="named-oss"
+          data-cat="oss"
+          data-cmp-scene="03 · OPEN SOURCE"
           aria-labelledby="named-oss-title"
         >
-          <div class="section-head">
+          <div class="cmp-card-stripe" aria-hidden="true"></div>
+          <div class="section-head cmp-card-head">
+            <div class="cmp-card-meta-row">
+              <span class="cmp-cat-num" aria-hidden="true">03</span>
+              <span class="cmp-cat-slug">OPEN SOURCE · 2 NAMED TOOLS</span>
+              <span class="cmp-cat-count" data-cat-count>23 features</span>
+            </div>
             <h2 id="named-oss-title">Open-source script apps</h2>
             <p>
               Desktop apps whose source is published (one fully open, one open
@@ -3481,7 +3677,15 @@
               Architect 0.8.4 (October 2026).
             </p>
           </div>
-          <div class="sheet-table">
+          <p class="cmp-cat-empty" data-cat-empty hidden>
+            No feature rows in this category match your active filter.
+          </p>
+          <div
+            class="cmp-table-scroll"
+            tabindex="0"
+            role="region"
+            aria-label="Open-source script apps comparison table"
+          >
             <table
               class="compare-table"
               role="table"
@@ -4474,11 +4678,19 @@
 
         <section
           data-reveal
-          class="named"
+          class="named cmp-card"
           id="named-general"
+          data-cat="general"
+          data-cmp-scene="04 · DOCUMENT EDITORS"
           aria-labelledby="named-general-title"
         >
-          <div class="section-head">
+          <div class="cmp-card-stripe" aria-hidden="true"></div>
+          <div class="section-head cmp-card-head">
+            <div class="cmp-card-meta-row">
+              <span class="cmp-cat-num" aria-hidden="true">04</span>
+              <span class="cmp-cat-slug">DOCUMENT EDITORS · 1 NAMED TOOL</span>
+              <span class="cmp-cat-count" data-cat-count>23 features</span>
+            </div>
             <h2 id="named-general-title">Document editors</h2>
             <p>
               Word processors many writers' rooms fall back on; no script
@@ -4486,7 +4698,15 @@
               version number.
             </p>
           </div>
-          <div class="sheet-table">
+          <p class="cmp-cat-empty" data-cat-empty hidden>
+            No feature rows in this category match your active filter.
+          </p>
+          <div
+            class="cmp-table-scroll"
+            tabindex="0"
+            role="region"
+            aria-label="Document editors comparison table"
+          >
             <table
               class="compare-table"
               role="table"
@@ -5227,11 +5447,19 @@
 
         <section
           data-reveal
-          class="named"
+          class="named cmp-card"
           id="named-newsroom"
+          data-cat="newsroom"
+          data-cmp-scene="05 · NEWSROOM SYSTEMS"
           aria-labelledby="named-newsroom-title"
         >
-          <div class="section-head">
+          <div class="cmp-card-stripe" aria-hidden="true"></div>
+          <div class="section-head cmp-card-head">
+            <div class="cmp-card-meta-row">
+              <span class="cmp-cat-num" aria-hidden="true">05</span>
+              <span class="cmp-cat-slug">NEWSROOM SYSTEMS · 2 NAMED TOOLS</span>
+              <span class="cmp-cat-count" data-cat-count>12 features</span>
+            </div>
             <h2 id="named-newsroom-title">Newsroom systems</h2>
             <p>
               Enterprise rundown and story systems for broadcast news; compared
@@ -5239,7 +5467,15 @@
               MediaCentral 2026.4; Octopus 13.
             </p>
           </div>
-          <div class="sheet-table">
+          <p class="cmp-cat-empty" data-cat-empty hidden>
+            No feature rows in this category match your active filter.
+          </p>
+          <div
+            class="cmp-table-scroll"
+            tabindex="0"
+            role="region"
+            aria-label="Newsroom systems comparison table"
+          >
             <table
               class="compare-table"
               role="table"
@@ -5856,11 +6092,19 @@
 
         <section
           data-reveal
-          class="named"
+          class="cmp-card cmp-left-out-card"
           id="left-out"
+          data-cat="leftout"
+          data-cmp-scene="06 · LEFT OUT"
           aria-labelledby="left-out-title"
         >
-          <div class="section-head">
+          <div class="cmp-card-stripe" aria-hidden="true"></div>
+          <div class="cmp-card-head">
+            <div class="cmp-card-meta-row">
+              <span class="cmp-cat-num" aria-hidden="true">06</span>
+              <span class="cmp-cat-slug">SCOPE · EXCLUDED OR DISCONTINUED</span>
+              <span class="cmp-cat-count">5 products</span>
+            </div>
             <h2 id="left-out-title">Left out, and why</h2>
             <p>
               Only products sold or supported today are compared. The short
@@ -5868,214 +6112,221 @@
               <a href="./#compare">on the home page</a>.
             </p>
           </div>
-          <ul class="left-out">
-            <li>
-              KIT Scenarist: support ended in 2023; its successor, Story
-              Architect, is compared instead.
-            </li>
-            <li>
-              Highland 2: no longer sold; Highland Pro is compared instead.
-            </li>
-            <li>
-              Celtx's desktop app and Celtx Script for Mac: discontinued in 2013
-              and withdrawn on 4 January 2023; the current cloud Celtx is
-              compared instead.
-            </li>
-            <li>
-              AP ENPS: AP's own pages could not be read, so most of its cells
-              could not be checked with the vendor; it is left out until they
-              can be.
-            </li>
-            <li>Ross Inception: no current product page could be found.</li>
-          </ul>
-          <p class="trademarks">
-            Product names are trademarks of their owners and are used here only
-            to identify the products compared. Manent is not affiliated with any
-            of them.
-          </p>
-        </section>
-
-        <section
-          class="cta"
-          id="compare-cta"
-          aria-labelledby="compare-cta-title"
-        >
-          <h2 class="cta-title" id="compare-cta-title">
-            Try it on your own script — free, offline and open source.
-          </h2>
-          <p class="small-print">
-            No account, no subscription, no AI writing. Every file stays on your
-            disk.
-          </p>
-          <div class="actions">
-            <a
-              class="button button-large button-download m-btn"
-              href="https://github.com/HMarzban/manent/releases"
-              data-get
-            >
-              <svg class="m-icon" aria-hidden="true">
-                <use href="assets/icons.svg?v=16c5fddf#i-download" />
-              </svg>
-              <span
-                ><span
-                  data-get-label
-                  data-handheld="Get Manent for your computer"
-                  >Download</span
-                >
-                <small
-                  data-system
-                  data-handheld="A desktop app for Mac, Windows and Linux"
-                  >for Mac, Windows or Linux</small
-                ></span
-              >
-            </a>
-            <a
-              class="button button-large button-quiet m-btn"
-              href="media/demo-recording.mp4?v=78f586e0"
-              data-watch="watch"
-              aria-haspopup="dialog"
-            >
-              <svg class="m-icon" aria-hidden="true">
-                <use href="assets/icons.svg?v=16c5fddf#i-play" />
-              </svg>
-              Watch it in 45 seconds
-            </a>
+          <div class="cmp-left-out-body">
+            <ul class="left-out">
+              <li>
+                KIT Scenarist: support ended in 2023; its successor, Story
+                Architect, is compared instead.
+              </li>
+              <li>
+                Highland 2: no longer sold; Highland Pro is compared instead.
+              </li>
+              <li>
+                Celtx's desktop app and Celtx Script for Mac: discontinued in
+                2013 and withdrawn on 4 January 2023; the current cloud Celtx is
+                compared instead.
+              </li>
+              <li>
+                AP ENPS: AP's own pages could not be read, so most of its cells
+                could not be checked with the vendor; it is left out until they
+                can be.
+              </li>
+              <li>Ross Inception: no current product page could be found.</li>
+            </ul>
           </div>
-          <p class="quiet-line handoff">
-            <a href="./">← Back to the overview</a>
-          </p>
-        </section>
-      </div>
-    </main>
-
-    <footer class="site-foot">
-      <div class="wrap">
-        <div class="foot-cols">
-          <div class="foot-id">
-            <a
-              class="brand brand-ligature"
-              href="./"
-              aria-label="Manent, the home page"
-              ><svg viewBox="0 0 41.1 40" fill="none" aria-hidden="true">
-                <path
-                  fill="currentColor"
-                  d="M2 0H7.4C8.1 0 8.7 0.35 9.1 0.92L21.5 19.2L30.5 6.0C30.9 5.45 31.7 5.75 31.7 6.4V16.6C31.7 17.1 31.5 17.5 31.2 17.9L23.1 29.4C22.7 29.95 22.1 30.25 21.5 30.25C20.9 30.25 20.3 29.95 19.9 29.4L7.2 11.4V38.2C7.2 39.2 6.4 40 5.4 40H1.8C0.8 40 0 39.2 0 38.2V1.8C0 0.8 0.8 0 1.8 0H2Z"
-                />
-                <rect
-                  x="34.3"
-                  y="0"
-                  width="6.8"
-                  height="40"
-                  rx="1.6"
-                  fill="var(--accent)"
-                /></svg
-              ><span aria-hidden="true">anent</span></a
-            >
-            <p>
-              Open-source script &amp; book studio. Local-first, invariant
-              pages, no AI writing.
+          <div class="cmp-trademarks-bar">
+            <p class="trademarks">
+              Product names are trademarks of their owners and are used here
+              only to identify the products compared. Manent is not affiliated
+              with any of them.
             </p>
           </div>
-          <div class="foot-col">
-            <p class="foot-col-head">Product</p>
-            <ul>
-              <li><a class="m-link" href="./#download">Download</a></li>
-              <li>
+        </section>
+      </div>
+
+      <!-- ==================== EXECUTIVE CLOSING CTA STAGE (MELTS INTO FOOTER) ==================== -->
+      <section
+        class="cmp-closing-band"
+        id="compare-cta"
+        aria-labelledby="compare-cta-title"
+        data-cmp-scene="TRY MANENT"
+      >
+        <div class="wrap">
+          <div class="cmp-cta-stage lp-sda-rise">
+            <div class="cmp-cta-lead">
+              <div class="cmp-cta-brand-row">
+                <svg
+                  class="cmp-cta-mark"
+                  viewBox="0 0 64 64"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="2"
+                    y="2"
+                    width="60"
+                    height="60"
+                    rx="14"
+                    stroke="var(--line-strong)"
+                    stroke-width="2"
+                    fill="var(--desk)"
+                  />
+                  <g transform="translate(11.45 12)">
+                    <path
+                      fill="currentColor"
+                      d="M2 0H7.4C8.1 0 8.7 0.35 9.1 0.92L21.5 19.2L30.5 6.0C30.9 5.45 31.7 5.75 31.7 6.4V16.6C31.7 17.1 31.5 17.5 31.2 17.9L23.1 29.4C22.7 29.95 22.1 30.25 21.5 30.25C20.9 30.25 20.3 29.95 19.9 29.4L7.2 11.4V38.2C7.2 39.2 6.4 40 5.4 40H1.8C0.8 40 0 39.2 0 38.2V1.8C0 0.8 0.8 0 1.8 0H2Z"
+                    />
+                    <rect
+                      x="34.3"
+                      y="0"
+                      width="6.8"
+                      height="40"
+                      rx="1.6"
+                      fill="var(--accent)"
+                    />
+                  </g>
+                </svg>
+                <span class="cmp-cta-eyebrow"
+                  >Apache 2.0 · Free forever · Zero accounts</span
+                >
+              </div>
+
+              <h2
+                class="cmp-cta-title"
+                id="compare-cta-title"
+                data-kinetic-head
+              >
+                <span class="lp-mask"
+                  ><span class="lp-rise"
+                    >Try it on your own script —</span
+                  ></span
+                >
+                <span class="lp-mask"
+                  ><span class="lp-rise lp-lime"
+                    >free, offline and open source.</span
+                  ></span
+                >
+              </h2>
+
+              <p class="cmp-cta-copy">
+                No account, no subscription, no AI writing. Every file stays
+                durably on your disk, with identical page breaks on every device
+                and in the PDF.
+              </p>
+
+              <div class="actions">
                 <a
-                  class="m-link"
+                  class="button button-large button-download m-btn"
+                  href="https://github.com/HMarzban/manent/releases"
+                  data-get
+                  data-magnetic
+                >
+                  <svg class="m-icon" aria-hidden="true">
+                    <use href="assets/icons.svg?v=16c5fddf#i-download" />
+                  </svg>
+                  <span
+                    ><span
+                      data-get-label
+                      data-handheld="Get Manent for your computer"
+                      >Download</span
+                    >
+                    <small
+                      data-system
+                      data-handheld="A desktop app for Mac, Windows and Linux"
+                      >for Mac, Windows or Linux</small
+                    ></span
+                  >
+                </a>
+                <a
+                  class="button button-large button-quiet m-btn"
                   href="media/demo-recording.mp4?v=78f586e0"
                   data-watch="watch"
                   aria-haspopup="dialog"
-                  >Watch in 45 seconds</a
+                  data-magnetic
                 >
-              </li>
-              <li>
-                <a class="m-link" href="compare.html" aria-current="page"
-                  >How it compares</a
-                >
-              </li>
-              <li>
-                <a class="m-link" href="design-system.html">Design system</a>
-              </li>
-            </ul>
-          </div>
-          <div class="foot-col">
-            <p class="foot-col-head">Documentation</p>
-            <ul>
-              <li>
-                <a
-                  class="m-link"
-                  href="https://github.com/HMarzban/manent/blob/main/docs/README.md"
-                  >Documentation</a
-                >
-              </li>
-              <li>
-                <a
-                  class="m-link"
-                  href="https://github.com/HMarzban/manent/blob/main/docs/benchmark/report.md"
-                  >Benchmark report</a
-                >
-              </li>
-              <li>
-                <a
-                  class="m-link"
-                  href="https://github.com/HMarzban/manent/releases"
-                  >Release notes</a
-                >
-              </li>
-              <li>
-                <a
-                  class="m-link"
-                  href="https://github.com/HMarzban/manent/blob/main/CHANGELOG.md"
-                  >Changelog</a
-                >
-              </li>
-            </ul>
-          </div>
-          <div class="foot-col">
-            <p class="foot-col-head">Open source</p>
-            <ul>
-              <li>
-                <a class="m-link" href="https://github.com/HMarzban/manent"
-                  >Source on GitHub</a
-                >
-              </li>
-              <li>
-                <a
-                  class="m-link"
-                  href="https://github.com/HMarzban/manent/blob/main/LICENSE"
-                  >Apache License 2.0</a
-                >
-              </li>
-              <li>
-                <a
-                  class="m-link"
-                  href="https://github.com/HMarzban/manent/blob/main/NOTICE"
-                  >Copyright notice</a
-                >
-              </li>
-            </ul>
-          </div>
-        </div>
-        <div class="foot-bar">
-          <p>
-            © 2026 Harvey Marzban
-            <a
-              class="m-link"
-              href="https://github.com/HMarzban/manent/blob/main/NOTICE"
-              >(copyright notice)</a
-            >
-          </p>
-          <p>This page sets no cookies and loads nothing from other sites.</p>
-        </div>
-      </div>
-    </footer>
+                  <svg class="m-icon" aria-hidden="true">
+                    <use href="assets/icons.svg?v=16c5fddf#i-play" />
+                  </svg>
+                  Watch in 45 seconds
+                </a>
+              </div>
 
+              <p class="cmp-handoff">
+                <a class="m-link" href="./">← Back to the overview</a>
+              </p>
+            </div>
+
+            <div class="cmp-cta-deck">
+              <div class="cmp-cta-deck-head">
+                <span>At a glance · Why rooms switch</span>
+                <span class="lp-status-pill">
+                  <span class="lp-status-dot" aria-hidden="true"></span>
+                  100% offline-first
+                </span>
+              </div>
+              <div class="cmp-proof-grid">
+                <div class="cmp-proof-item">
+                  <svg class="m-icon" aria-hidden="true">
+                    <use href="assets/icons.svg?v=16c5fddf#i-hard-drive" />
+                  </svg>
+                  <strong>Local-first SQLite</strong>
+                  <span
+                    >Every keystroke saves to disk first; 0 updates lost in 200
+                    server kills.</span
+                  >
+                </div>
+                <div class="cmp-proof-item">
+                  <svg class="m-icon" aria-hidden="true">
+                    <use href="assets/icons.svg?v=16c5fddf#i-shield-check" />
+                  </svg>
+                  <strong>Zero AI &amp; zero lock-in</strong>
+                  <span
+                    >Apache 2.0 source, no paid tiers, and zero training on your
+                    scripts.</span
+                  >
+                </div>
+                <div class="cmp-proof-item">
+                  <svg class="m-icon" aria-hidden="true">
+                    <use href="assets/icons.svg?v=16c5fddf#i-layers" />
+                  </svg>
+                  <strong>8 formats + rundowns</strong>
+                  <span
+                    >Film, TV, stage, books, games, Ink and live newsroom MOS
+                    rundowns.</span
+                  >
+                </div>
+                <div class="cmp-proof-item">
+                  <svg class="m-icon" aria-hidden="true">
+                    <use href="assets/icons.svg?v=16c5fddf#i-file-output" />
+                  </svg>
+                  <strong>Clean import &amp; export</strong>
+                  <span
+                    >PDF, FDX, Fountain, Word, EPUB 3 and Markdown — all
+                    offline.</span
+                  >
+                </div>
+              </div>
+              <div class="cmp-cta-deck-foot">
+                <span>Spotted a changed vendor page?</span>
+                <a
+                  class="m-link"
+                  href="https://github.com/HMarzban/manent/issues"
+                  >Report it on GitHub →</a
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Recording Modal Dialog (#watch) -->
     <dialog
       class="watch"
       id="watch"
       aria-labelledby="watch-title"
       aria-modal="true"
+      data-lenis-prevent
     >
       <div class="watch-body">
         <div class="watch-head">
@@ -6175,5 +6426,201 @@
         </div>
       </div>
     </dialog>
+
+    <!-- Crown-Jewel UI-in-the-Sky Panoramic Battleground Footer -->
+    <footer
+      class="lp-footer"
+      data-footer-sketch
+      data-lp-footer-scene="ORBITAL TRENCH"
+    >
+      <div class="lp-footer-backdrop" aria-hidden="true">
+        <img
+          class="lp-footer-art lp-footer-art-dark"
+          src="media/footer-battle-dark.webp?v=3539dd9e"
+          width="1376"
+          height="768"
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          class="lp-footer-art lp-footer-art-light"
+          src="media/footer-battle-light.webp?v=c75b759c"
+          width="1376"
+          height="768"
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <canvas class="lp-sketch-canvas" aria-hidden="true"></canvas>
+      <div class="lp-footer-top-fade" aria-hidden="true"></div>
+
+      <div class="wrap lp-footer-sky">
+        <div class="foot-cols">
+          <div class="foot-id">
+            <a class="brand brand-ligature" href="./"
+              ><svg viewBox="0 0 41.1 40" fill="none" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M2 0H7.4C8.1 0 8.7 0.35 9.1 0.92L21.5 19.2L30.5 6.0C30.9 5.45 31.7 5.75 31.7 6.4V16.6C31.7 17.1 31.5 17.5 31.2 17.9L23.1 29.4C22.7 29.95 22.1 30.25 21.5 30.25C20.9 30.25 20.3 29.95 19.9 29.4L7.2 11.4V38.2C7.2 39.2 6.4 40 5.4 40H1.8C0.8 40 0 39.2 0 38.2V1.8C0 0.8 0.8 0 1.8 0H2Z"
+                />
+                <rect
+                  x="34.3"
+                  y="0"
+                  width="6.8"
+                  height="40"
+                  rx="1.6"
+                  fill="var(--accent)"
+                /></svg
+              ><span class="m-sr">M</span><span>anent</span
+              ><span class="m-sr">, the home page</span></a
+            >
+            <p>
+              Open-source script &amp; book studio. Local-first, invariant
+              pages, no AI writing.
+            </p>
+            <div class="lp-foot-quick" aria-label="Quick links">
+              <a
+                class="lp-foot-icon-link"
+                href="https://github.com/HMarzban/manent"
+                aria-label="GitHub repository"
+                ><svg class="m-icon m-icon-sm" aria-hidden="true">
+                  <use href="assets/icons.svg?v=16c5fddf#i-code" /></svg
+              ></a>
+              <a
+                class="lp-foot-icon-link"
+                href="https://github.com/HMarzban/manent/releases"
+                aria-label="GitHub Releases"
+                ><svg class="m-icon m-icon-sm" aria-hidden="true">
+                  <use href="assets/icons.svg?v=16c5fddf#i-download" /></svg
+              ></a>
+              <a
+                class="lp-foot-icon-link"
+                href="https://github.com/HMarzban/manent/blob/main/docs/README.md"
+                aria-label="Documentation"
+                ><svg class="m-icon m-icon-sm" aria-hidden="true">
+                  <use href="assets/icons.svg?v=16c5fddf#i-book-open" /></svg
+              ></a>
+              <a
+                class="lp-foot-icon-link"
+                href="media/demo-recording.mp4?v=78f586e0"
+                data-watch="watch"
+                aria-haspopup="dialog"
+                aria-label="Watch 45-second demo recording"
+                ><svg class="m-icon m-icon-sm" aria-hidden="true">
+                  <use href="assets/icons.svg?v=16c5fddf#i-play" /></svg
+              ></a>
+            </div>
+          </div>
+          <div class="foot-col">
+            <p class="foot-col-head">Product</p>
+            <ul>
+              <li><a class="m-link" href="./#download">Download</a></li>
+              <li>
+                <a
+                  class="m-link"
+                  href="media/demo-recording.mp4?v=78f586e0"
+                  data-watch="watch"
+                  aria-haspopup="dialog"
+                  >Watch in 45 seconds</a
+                >
+              </li>
+              <li>
+                <a class="m-link" href="compare.html" aria-current="page"
+                  >How it compares</a
+                >
+              </li>
+              <li>
+                <a class="m-link" href="design-system.html">Design system</a>
+              </li>
+            </ul>
+          </div>
+          <div class="foot-col">
+            <p class="foot-col-head">Documentation</p>
+            <ul>
+              <li>
+                <a
+                  class="m-link"
+                  href="https://github.com/HMarzban/manent/blob/main/docs/README.md"
+                  >Documentation</a
+                >
+              </li>
+              <li>
+                <a
+                  class="m-link"
+                  href="https://github.com/HMarzban/manent/blob/main/docs/benchmark/report.md"
+                  >Benchmark report</a
+                >
+              </li>
+              <li>
+                <a
+                  class="m-link"
+                  href="https://github.com/HMarzban/manent/releases"
+                  >Release notes</a
+                >
+              </li>
+              <li>
+                <a
+                  class="m-link"
+                  href="https://github.com/HMarzban/manent/blob/main/CHANGELOG.md"
+                  >Changelog</a
+                >
+              </li>
+            </ul>
+          </div>
+          <div class="foot-col">
+            <p class="foot-col-head">Open source</p>
+            <ul>
+              <li>
+                <a class="m-link" href="https://github.com/HMarzban/manent"
+                  >Source on GitHub</a
+                >
+              </li>
+              <li>
+                <a
+                  class="m-link"
+                  href="https://github.com/HMarzban/manent/blob/main/LICENSE"
+                  >Apache License 2.0</a
+                >
+              </li>
+              <li>
+                <a
+                  class="m-link"
+                  href="https://github.com/HMarzban/manent/blob/main/NOTICE"
+                  >Copyright notice</a
+                >
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="foot-bar">
+          <p>
+            © 2026 Harvey Marzban
+            <a
+              class="m-link"
+              href="https://github.com/HMarzban/manent/blob/main/NOTICE"
+              >(copyright notice)</a
+            >
+          </p>
+          <div class="lp-foot-bar-right">
+            <p>
+              Sets no cookies, loads nothing from other sites, and remembers
+              only your tab, studio theme and animation choice in this browser.
+            </p>
+            <a class="m-link lp-back-top" href="#top">Back to top ↑</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap lp-footer-horizon" aria-hidden="true">
+        <span class="lp-horizon-stamp"
+          >SCENE 108 · EXT. ORBITAL TRENCH — NIGHT</span
+        >
+        <span class="lp-horizon-stamp lp-horizon-right">FADE OUT.</span>
+      </div>
+    </footer>
   </body>
 </html>

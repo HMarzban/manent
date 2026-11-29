@@ -87,19 +87,22 @@
 
     <link
       rel="preload"
-      href="fonts/courier-prime-400.woff2?v=f09844e1"
+      href="fonts/inter-var.woff2?v=3100e775"
       as="font"
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/site.css?v=4a868467" />
     <link rel="stylesheet" href="assets/motion.css?v=fa62bcd6" />
     <link rel="stylesheet" href="assets/playgrounds.css?v=e88b88cc" />
-    <link rel="stylesheet" href="assets/design-system.css?v=fa0dc16e" />
+    <link rel="stylesheet" href="assets/landing.css?v=c7cc7381" />
+    <link rel="stylesheet" href="assets/design-system.css?v=6fd4fb4f" />
+
     <script src="assets/motion.js?v=d0c4a26b" defer></script>
     <script src="assets/site.js?v=548b7530" defer></script>
     <script src="assets/playgrounds.js?v=a585b1e7" defer></script>
-    <script src="assets/design-system.js?v=431b0389" defer></script>
+    <script src="assets/landing-vendor.js?v=0ba3db60" defer></script>
+    <script src="assets/design-system.js?v=aef2bd0a" defer></script>
+    <script src="assets/footer-sketch.js?v=cd9c125c" defer></script>
 
     <script type="application/ld+json">
       {
@@ -208,29 +211,35 @@
     </script>
   </head>
   <body>
+    <div class="lp-grain" aria-hidden="true"></div>
     <a class="skip" href="#main">Skip to the page</a>
 
+    <!-- Floating Single-Row Glass Masthead -->
     <header class="masthead" data-topbar>
       <div class="wrap m-topbar-row">
-        <a
-          class="brand brand-ligature"
-          href="./"
-          aria-label="Manent, the home page"
-          ><svg viewBox="0 0 41.1 40" fill="none" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M2 0H7.4C8.1 0 8.7 0.35 9.1 0.92L21.5 19.2L30.5 6.0C30.9 5.45 31.7 5.75 31.7 6.4V16.6C31.7 17.1 31.5 17.5 31.2 17.9L23.1 29.4C22.7 29.95 22.1 30.25 21.5 30.25C20.9 30.25 20.3 29.95 19.9 29.4L7.2 11.4V38.2C7.2 39.2 6.4 40 5.4 40H1.8C0.8 40 0 39.2 0 38.2V1.8C0 0.8 0.8 0 1.8 0H2Z"
-            />
-            <rect
-              x="34.3"
-              y="0"
-              width="6.8"
-              height="40"
-              rx="1.6"
-              fill="var(--accent)"
-            /></svg
-          ><span aria-hidden="true">anent</span></a
-        >
+        <div class="lp-win-left">
+          <a class="brand brand-ligature" href="./"
+            ><svg viewBox="0 0 41.1 40" fill="none" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M2 0H7.4C8.1 0 8.7 0.35 9.1 0.92L21.5 19.2L30.5 6.0C30.9 5.45 31.7 5.75 31.7 6.4V16.6C31.7 17.1 31.5 17.5 31.2 17.9L23.1 29.4C22.7 29.95 22.1 30.25 21.5 30.25C20.9 30.25 20.3 29.95 19.9 29.4L7.2 11.4V38.2C7.2 39.2 6.4 40 5.4 40H1.8C0.8 40 0 39.2 0 38.2V1.8C0 0.8 0.8 0 1.8 0H2Z"
+              />
+              <rect
+                x="34.3"
+                y="0"
+                width="6.8"
+                height="40"
+                rx="1.6"
+                fill="var(--accent)"
+              /></svg
+            ><span class="m-sr">M</span><span>anent</span
+            ><span class="m-sr">, the home page</span></a
+          >
+          <span class="lp-nav-scene" aria-hidden="true">
+            <span class="lp-nav-scene-dot"></span>
+            <span data-ds-scene-readout>DS. 01 · BRAND</span>
+          </span>
+        </div>
         <nav aria-label="Site">
           <ul>
             <li class="section-link">
@@ -250,7 +259,40 @@
               >
             </li>
             <li>
-              <a class="button button-small m-btn" href="./#download" data-get>
+              <button
+                class="pg-theme-btn ds-masthead-scheme"
+                type="button"
+                data-ds-masthead-scheme
+                aria-pressed="false"
+                aria-label="Switch to Light mode"
+              >
+                <span class="pg-theme-dot" aria-hidden="true"></span>
+              </button>
+            </li>
+            <li>
+              <button
+                class="m-motion-toggle"
+                type="button"
+                data-motion-toggle
+                aria-pressed="false"
+                hidden
+              >
+                <svg class="m-icon m-pause-glyph" aria-hidden="true">
+                  <use href="assets/icons.svg?v=16c5fddf#i-pause" />
+                </svg>
+                <svg class="m-icon m-play-glyph" aria-hidden="true">
+                  <use href="assets/icons.svg?v=16c5fddf#i-play" />
+                </svg>
+                <span class="m-sr">Pause animations</span>
+              </button>
+            </li>
+            <li>
+              <a
+                class="button button-small m-btn"
+                href="./#download"
+                data-get
+                data-magnetic
+              >
                 <svg class="m-icon" aria-hidden="true">
                   <use href="assets/icons.svg?v=16c5fddf#i-download" />
                 </svg>
@@ -280,35 +322,211 @@
     </header>
 
     <main id="main">
-      <section class="ds-hero" id="top">
-        <div class="wrap">
-          <p class="eyebrow">Design system</p>
-          <h1>Calm craft that stays.</h1>
-          <p class="ds-lead">
+      <!-- ==================== MONUMENTAL EDITORIAL HERO & LIVE TELEMETRY MAT ==================== -->
+      <section
+        class="ds-hero"
+        id="top"
+        aria-labelledby="ds-hero-title"
+        data-ds-scene="DS. 01 · BRAND"
+      >
+        <div class="wrap ds-hero-inner m-enter">
+          <p class="lp-slug">
+            <span class="lp-slug-dot" aria-hidden="true"></span>
+            ADR 0078 · BRAND, 24 THEMES &amp; EYE HEALTH
+          </p>
+
+          <h1 class="lp-display ds-hero-title" id="ds-hero-title">
+            <span class="lp-mask"><span class="lp-rise">Calm craft</span></span>
+            <span class="lp-mask"
+              ><span class="lp-rise lp-accent ds-hero-italic"
+                >that stays.</span
+              ></span
+            >
+          </h1>
+
+          <p class="lp-lede ds-hero-lede">
             Every surface, logo proportion, studio palette and transition in
             Manent follows one rule: protect the writer's eyes over long
             sessions and never move a single line break on the page.
           </p>
+
+          <div class="actions">
+            <a class="button button-large m-btn" href="#themes" data-magnetic>
+              <svg class="m-icon" aria-hidden="true">
+                <use href="assets/icons.svg?v=16c5fddf#i-palette" />
+              </svg>
+              Explore 24 themes
+            </a>
+            <a
+              class="button button-large button-quiet m-btn"
+              href="./#download"
+              data-magnetic
+            >
+              <svg class="m-icon" aria-hidden="true">
+                <use href="assets/icons.svg?v=16c5fddf#i-download" />
+              </svg>
+              Download Manent
+            </a>
+          </div>
+
+          <div class="ds-hero-stage">
+            <div class="lp-mat ds-hero-mat" data-mat="signal">
+              <div class="lp-mat-meta" aria-hidden="true">
+                <span>LIVE DESIGN SYSTEM TELEMETRY · ADR 0078</span>
+                <span
+                  >SWITCH ANY THEME BELOW — THIS ENTIRE PAGE ADAPTS LIVE</span
+                >
+              </div>
+              <div class="lp-win ds-telemetry-win">
+                <div class="lp-win-bar">
+                  <div class="lp-win-left">
+                    <span class="lp-win-title">Active studio skin</span>
+                    <span class="lp-win-crumb" data-ds-hero-category
+                      >· News · Satire</span
+                    >
+                  </div>
+                  <div class="lp-win-right">
+                    <span class="lp-status-pill">
+                      <span class="lp-status-dot" aria-hidden="true"></span>
+                      <span data-ds-hero-grade>AAA · Calibrated</span>
+                    </span>
+                  </div>
+                </div>
+                <div class="ds-telemetry-grid" aria-live="polite">
+                  <div class="ds-tel-cell">
+                    <span class="ds-tel-label">Active theme</span>
+                    <span class="ds-tel-theme-row">
+                      <span class="ds-tel-dot" aria-hidden="true"></span>
+                      <strong class="ds-tel-val" data-ds-hero-theme
+                        >Dateline</strong
+                      >
+                    </span>
+                    <span class="ds-tel-sub" data-ds-hero-accent>#ff8c38</span>
+                  </div>
+                  <div class="ds-tel-cell">
+                    <span class="ds-tel-label">Polarity</span>
+                    <strong class="ds-tel-val" data-ds-hero-scheme>Dark</strong>
+                    <span class="ds-tel-sub">420 ms radial iris</span>
+                  </div>
+                  <div class="ds-tel-cell">
+                    <span class="ds-tel-label">Paper contrast</span>
+                    <strong class="ds-tel-val" data-ds-hero-contrast
+                      >13.1:1 · AAA</strong
+                    >
+                    <span class="ds-tel-sub">Paper ink / Paper</span>
+                  </div>
+                  <div class="ds-tel-cell">
+                    <span class="ds-tel-label">Palette library</span>
+                    <strong class="ds-tel-val">24 themes</strong>
+                    <span class="ds-tel-sub">48 calibrated skins</span>
+                  </div>
+                  <div class="ds-tel-cell">
+                    <span class="ds-tel-label">Layout shift</span>
+                    <strong class="ds-tel-val">0 px</strong>
+                    <span class="ds-tel-sub">Invariant line breaks</span>
+                  </div>
+                </div>
+                <div class="lp-win-foot">
+                  <span data-ds-hero-whisper
+                    >“Top of the hour — sharp copy, straight face, zero
+                    wobble.”</span
+                  >
+                  <span>Single source: packages/ui/src/theme.css</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <nav class="jump" aria-labelledby="ds-jump-title" data-spy>
-        <div class="wrap">
-          <p id="ds-jump-title">Sections</p>
-          <ul data-strip>
-            <li><a href="#brand">Brand</a></li>
-            <li><a href="#themes">24 Themes</a></li>
-            <li><a href="#surfaces">Surfaces</a></li>
-            <li><a href="#eye-health">Eye health</a></li>
-            <li><a href="#rules">Rules &amp; credits</a></li>
-          </ul>
-        </div>
-      </nav>
+      <!-- ==================== STICKY FROSTED ARCHITECTURAL COMMAND & JUMP RAIL ==================== -->
+      <div class="ds-rail-shell">
+        <div class="wrap ds-rail-inner">
+          <nav class="ds-jump" aria-labelledby="ds-jump-title">
+            <span class="ds-jump-label" id="ds-jump-title">Sections</span>
+            <ul class="ds-jump-list" data-strip>
+              <li>
+                <a href="#brand" data-cat="brand"
+                  ><span class="ds-jump-dot" aria-hidden="true"></span>Brand</a
+                >
+              </li>
+              <li>
+                <a href="#themes" data-cat="themes"
+                  ><span class="ds-jump-dot" aria-hidden="true"></span>24
+                  Themes</a
+                >
+              </li>
+              <li>
+                <a href="#surfaces" data-cat="surfaces"
+                  ><span class="ds-jump-dot" aria-hidden="true"></span
+                  >Surfaces</a
+                >
+              </li>
+              <li>
+                <a href="#eye-health" data-cat="eye"
+                  ><span class="ds-jump-dot" aria-hidden="true"></span>Eye
+                  health</a
+                >
+              </li>
+              <li>
+                <a href="#rules" data-cat="rules"
+                  ><span class="ds-jump-dot" aria-hidden="true"></span>Rules
+                  &amp; credits</a
+                >
+              </li>
+            </ul>
+          </nav>
 
-      <section class="ds-section" id="brand">
+          <div class="ds-rail-controls">
+            <div class="pg-seg" role="group" aria-label="Quick colour scheme">
+              <button
+                type="button"
+                data-ds-rail-scheme="dark"
+                aria-pressed="true"
+              >
+                Dark
+              </button>
+              <button
+                type="button"
+                data-ds-rail-scheme="light"
+                aria-pressed="false"
+              >
+                Light
+              </button>
+            </div>
+            <a class="ds-rail-chip" href="#themes">
+              <span class="ds-rail-chip-dot" aria-hidden="true"></span>
+              <span data-ds-rail-name>Dateline</span>
+              <span class="ds-rail-tally" data-ds-rail-tally>2/24</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== SECTION 01: BRAND IDENTITY ==================== -->
+      <section
+        class="ds-section"
+        id="brand"
+        data-sec="brand"
+        data-ds-scene="DS. 01 · BRAND"
+        aria-labelledby="brand-title"
+      >
         <div class="wrap">
           <div class="ds-section-head">
-            <h2>Brand identity</h2>
+            <div class="ds-sec-meta">
+              <span class="ds-sec-num" aria-hidden="true">01</span>
+              <span class="ds-sec-kicker">Brand identity</span>
+            </div>
+            <h2 id="brand-title" data-kinetic-head>
+              <span class="lp-mask"
+                ><span class="lp-rise">Bound in ink.</span></span
+              >
+              <span class="lp-mask"
+                ><span class="lp-rise lp-accent ds-h2-italic"
+                  >Anchored by a live caret.</span
+                ></span
+              >
+            </h2>
             <p>
               Rooted in <em>scripta manent</em> — bound archival sheets anchored
               by a live vertical caret and revision spine. Inside the app, the
@@ -317,9 +535,12 @@
             </p>
           </div>
 
-          <div class="ds-brand-grid">
+          <div class="ds-brand-grid" data-reveal="stagger">
             <article class="ds-card">
               <div class="ds-stage">
+                <span class="ds-stage-pill" aria-hidden="true"
+                  >8.5 px stem · 4 px slit</span
+                >
                 <div class="ds-app-icon">
                   <svg
                     viewBox="0 0 64 64"
@@ -353,7 +574,10 @@
 
             <article class="ds-card">
               <div class="ds-stage">
-                <span class="brand-ligature ds-ligature-hero"
+                <span class="ds-stage-pill" aria-hidden="true"
+                  >6.8 px optical M · 2.6 px slit</span
+                >
+                <span class="ds-ligature-hero"
                   ><svg viewBox="0 0 41.1 40" fill="none" aria-hidden="true">
                     <path
                       fill="currentColor"
@@ -367,7 +591,7 @@
                       rx="1.6"
                       fill="var(--accent)"
                     /></svg
-                  ><span>anent</span></span
+                  ><span class="m-sr">M</span><span>anent</span></span
                 >
               </div>
               <h3>Monogram Ligature</h3>
@@ -380,6 +604,9 @@
 
             <article class="ds-card">
               <div class="ds-stage">
+                <span class="ds-stage-pill" aria-hidden="true"
+                  >Vertical lockup · Colophon</span
+                >
                 <div class="ds-stacked-lockup">
                   <svg
                     viewBox="0 0 64 64"
@@ -414,13 +641,49 @@
             </article>
           </div>
 
-          <div class="ds-card ds-scale-card">
-            <h3>Bound "M" optical scale</h3>
-            <p class="ds-theme-tag">
-              Verified at every shipping pixel size — from 16 px browser tabs to
-              desktop Docks and 64 px colophons.
-            </p>
-            <div class="ds-scale-strip" aria-label="Bound M optical sizes">
+          <div class="ds-card ds-scale-card" data-reveal>
+            <div class="ds-scale-head">
+              <div>
+                <h3>Bound "M" optical scale</h3>
+                <p>
+                  Verified at every shipping pixel size — test legibility across
+                  Desk, Paper and solid Accent grounds.
+                </p>
+              </div>
+              <div
+                class="pg-seg"
+                role="group"
+                aria-label="Preview optical scale background"
+              >
+                <button
+                  type="button"
+                  data-ds-scale-bg="desk"
+                  aria-pressed="true"
+                >
+                  Desk
+                </button>
+                <button
+                  type="button"
+                  data-ds-scale-bg="paper"
+                  aria-pressed="false"
+                >
+                  Paper
+                </button>
+                <button
+                  type="button"
+                  data-ds-scale-bg="accent"
+                  aria-pressed="false"
+                >
+                  Accent
+                </button>
+              </div>
+            </div>
+            <div
+              class="ds-scale-stage"
+              data-ds-scale-stage
+              data-bg="desk"
+              aria-label="Bound M optical sizes from 16 px to 64 px"
+            >
               <div class="ds-scale-item">
                 <svg
                   viewBox="0 0 64 64"
@@ -541,183 +804,389 @@
         </div>
       </section>
 
-      <section class="ds-section" id="themes">
+      <!-- ==================== SECTION 02: 24 CALIBRATED STUDIO THEMES ==================== -->
+      <section
+        class="ds-section"
+        id="themes"
+        data-sec="themes"
+        data-ds-scene="DS. 02 · 24 THEMES"
+        aria-labelledby="themes-title"
+      >
         <div class="wrap">
           <div class="ds-section-head">
-            <h2>24 calibrated studio themes</h2>
+            <div class="ds-sec-meta">
+              <span class="ds-sec-num" aria-hidden="true">02</span>
+              <span class="ds-sec-kicker">24 studio themes</span>
+            </div>
+            <h2 id="themes-title" data-kinetic-head>
+              <span class="lp-mask"
+                ><span class="lp-rise">Twenty-four rooms.</span></span
+              >
+              <span class="lp-mask"
+                ><span class="lp-rise lp-accent ds-h2-italic"
+                  >Forty-eight calibrated skins.</span
+                ></span
+              >
+            </h2>
             <p>
               Try Manent's live Appearance switcher right on this page. Flipping
-              between Dark and Light sweeps an expanding radial iris from the
-              clicked preview; auditioning the 24 studio palettes uses a calm
-              220 ms tonal crossfade.
+              between Dark and Light sweeps an expanding 420 ms radial iris from
+              the clicked preview; auditioning any of the 24 studio palettes
+              uses a calm 220 ms tonal crossfade.
             </p>
           </div>
 
           <div class="ds-switcher-panel">
-            <div
-              class="ds-squircles"
-              role="radiogroup"
-              aria-label="Colour scheme"
-            >
-              <div class="ds-squircle-wrap">
-                <button
-                  type="button"
-                  id="ds-sq-dark"
-                  class="ds-squircle"
-                  role="radio"
-                  aria-checked="false"
-                  aria-label="Dark mode"
-                  data-ds-scheme-pick="dark"
-                ></button>
-                <span>Dark</span>
-              </div>
-              <div class="ds-squircle-wrap">
-                <button
-                  type="button"
-                  id="ds-sq-light"
-                  class="ds-squircle"
-                  role="radio"
-                  aria-checked="true"
-                  aria-label="Light mode"
-                  data-ds-scheme-pick="light"
-                ></button>
-                <span>Light</span>
-              </div>
-            </div>
-
-            <div class="ds-controls-row">
-              <div
-                id="ds-filter-bar"
-                class="ds-filter-bar"
-                role="tablist"
-                aria-label="Filter studio themes"
-              ></div>
-              <button
-                type="button"
-                id="ds-gems-toggle"
-                class="button button-small button-quiet"
-                aria-pressed="true"
-              >
-                Hidden gems: On
-              </button>
-            </div>
-
-            <div
-              id="ds-theme-grid"
-              class="ds-theme-grid"
-              role="radiogroup"
-              aria-label="App theme"
-            ></div>
-
-            <div class="ds-proof" aria-live="polite">
-              <div class="ds-vitrine-id">
-                <span
-                  id="ds-proof-gem"
-                  class="ds-vitrine-gem ds-gem-only"
-                  aria-hidden="true"
-                ></span>
-                <div>
-                  <strong id="ds-proof-title">Studio</strong>
-                  <span id="ds-proof-badge" class="ds-theme-badge"
-                    >Default</span
+            <div class="ds-panel-stripe" aria-hidden="true"></div>
+            <div class="ds-panel-body">
+              <!-- Top Studio Deck: Dual-Polarity Squircles beside Collector Vitrine -->
+              <div class="ds-studio-deck">
+                <div class="ds-deck-polarities">
+                  <div class="ds-deck-head">
+                    <span>Dual polarity</span>
+                    <span>420 ms radial iris</span>
+                  </div>
+                  <div
+                    class="ds-squircles"
+                    role="radiogroup"
+                    aria-label="Colour scheme"
                   >
-                  <span id="ds-explored-tally" class="ds-explored-tally"
-                    >1 of 24 explored</span
-                  >
-                  <p id="ds-proof-whisper" class="ds-theme-tag ds-gem-only">
-                    Two brads, three holes and a clean first draft.
-                  </p>
-                  <div id="ds-proof-swatches" class="ds-swatches"></div>
+                    <div class="ds-squircle-wrap">
+                      <button
+                        type="button"
+                        id="ds-sq-dark"
+                        class="ds-squircle"
+                        role="radio"
+                        aria-checked="true"
+                        aria-label="Dark mode"
+                        data-ds-scheme-pick="dark"
+                      ></button>
+                      <span>Dark</span>
+                    </div>
+                    <div class="ds-squircle-wrap">
+                      <button
+                        type="button"
+                        id="ds-sq-light"
+                        class="ds-squircle"
+                        role="radio"
+                        aria-checked="false"
+                        aria-label="Light mode"
+                        data-ds-scheme-pick="light"
+                      ></button>
+                      <span>Light</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="ds-proof" aria-live="polite">
+                  <div class="ds-vitrine-top">
+                    <span
+                      id="ds-proof-gem"
+                      class="ds-vitrine-gem ds-gem-only"
+                      aria-hidden="true"
+                    ></span>
+                    <div class="ds-vitrine-copy">
+                      <div class="ds-vitrine-heading">
+                        <strong id="ds-proof-title">Dateline</strong>
+                        <span id="ds-proof-badge" class="ds-theme-badge"
+                          >· News · Satire</span
+                        >
+                        <span id="ds-explored-tally" class="ds-explored-tally"
+                          >2 of 24 explored</span
+                        >
+                      </div>
+                      <div class="ds-explored-track" aria-hidden="true">
+                        <div
+                          class="ds-explored-fill"
+                          data-ds-explored-fill
+                        ></div>
+                      </div>
+                      <p
+                        id="ds-proof-whisper"
+                        class="ds-vitrine-whisper ds-gem-only"
+                      >
+                        “Top of the hour — sharp copy, straight face, zero
+                        wobble.”
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="ds-vitrine-bottom">
+                    <div class="ds-swatches-wrap">
+                      <div id="ds-proof-swatches" class="ds-swatches"></div>
+                      <span
+                        class="ds-copy-status"
+                        data-ds-copy-status
+                        role="status"
+                      ></span>
+                    </div>
+                    <div class="ds-proof-sheet">
+                      <div><strong>14 INT. OBSERVATORY — NIGHT</strong></div>
+                      <div>Rain lashes the ribbed glass dome.</div>
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div class="ds-proof-sheet">
-                <div><strong>14 INT. OBSERVATORY — NIGHT</strong></div>
-                <div>Rain lashes the ribbed glass dome.</div>
+
+              <!-- Filter Bar + Surprise me + Hidden gems -->
+              <div class="ds-controls-row">
+                <div
+                  id="ds-filter-bar"
+                  class="ds-filter-bar"
+                  role="tablist"
+                  aria-label="Filter studio themes"
+                ></div>
+                <div class="ds-controls-actions">
+                  <button
+                    type="button"
+                    id="ds-surprise-btn"
+                    class="ds-ctrl-btn"
+                  >
+                    <svg class="m-icon m-icon-sm" aria-hidden="true">
+                      <use href="assets/icons.svg?v=16c5fddf#i-refresh-cw" />
+                    </svg>
+                    Surprise me
+                  </button>
+                  <button
+                    type="button"
+                    id="ds-gems-toggle"
+                    class="ds-ctrl-btn"
+                    aria-pressed="true"
+                  >
+                    Hidden gems: On
+                  </button>
+                </div>
               </div>
+
+              <!-- 24-Theme Gallery -->
+              <div
+                id="ds-theme-grid"
+                class="ds-theme-grid"
+                role="radiogroup"
+                aria-label="App theme"
+              ></div>
             </div>
           </div>
         </div>
       </section>
 
-      <section class="ds-section" id="surfaces">
+      <!-- ==================== SECTION 03: LIVE SURFACE & COMPONENT SPECIMEN ==================== -->
+      <section
+        class="ds-section"
+        id="surfaces"
+        data-sec="surfaces"
+        data-ds-scene="DS. 03 · SURFACES"
+        aria-labelledby="surfaces-title"
+      >
         <div class="wrap">
           <div class="ds-section-head">
-            <h2>Live surface &amp; component specimen</h2>
+            <div class="ds-sec-meta">
+              <span class="ds-sec-num" aria-hidden="true">03</span>
+              <span class="ds-sec-kicker">Live surfaces</span>
+            </div>
+            <h2 id="surfaces-title" data-kinetic-head>
+              <span class="lp-mask"
+                ><span class="lp-rise">Real chrome.</span></span
+              >
+              <span class="lp-mask"
+                ><span class="lp-rise lp-accent ds-h2-italic"
+                  >Zero layout shift.</span
+                ></span
+              >
+            </h2>
             <p>
-              Switch any of the 24 themes above and watch Manent's real studio
-              chrome, floating book bar, room notes and revision surfaces adapt
-              together without shifting layout.
+              Switch any of the 24 themes above — or click the interactive
+              controls inside each specimen below — to watch Manent's desktop
+              chrome, floating book bar, room notes and revision stamps adapt
+              calmly without shifting a single pixel of geometry.
             </p>
           </div>
-          <div class="ds-specimen-grid">
-            <article class="ds-card">
-              <h3>Desktop 36 px studio titlebar</h3>
-              <div class="ds-spec-bar">
-                <span class="ds-spec-brand">Manent</span>
-                <span class="ds-spec-title">The Long Night</span>
-                <span class="ds-spec-pill">Offline · Saved on this device</span>
-              </div>
-              <p class="ds-theme-tag">
-                Theme-matched native window chrome on macOS, Windows and Linux
-                with clean inset controls.
-              </p>
-            </article>
-            <article class="ds-card">
-              <h3>Floating Book Format Bar</h3>
-              <div class="ds-spec-toolbar">
-                <span class="ds-spec-chip is-on">Source Serif 4</span>
-                <span class="ds-spec-chip">5.5×8.5″</span>
-                <span class="ds-spec-chip">Drop cap</span>
-                <span class="ds-spec-chip">Footnote [1]</span>
-              </div>
-              <p class="ds-theme-tag">
-                Appears over manuscript selections for styles, chapter openings,
-                footnotes and trim presets.
-              </p>
-            </article>
-            <article class="ds-card">
-              <h3>Shared Comments vs Writers-only Notes</h3>
-              <div class="ds-spec-notes">
-                <div class="ds-spec-note">
-                  <strong>@sam · Studio round</strong>
-                  <span>Trim the second beat before the horn.</span>
+
+          <div class="ds-specimen-mat" data-reveal>
+            <div class="ds-specimen-grid">
+              <article class="ds-spec-card">
+                <div class="ds-spec-card-head">
+                  <h3>Desktop 36 px studio titlebar</h3>
+                  <span class="ds-spec-hint">Click status</span>
                 </div>
-                <div class="ds-spec-note is-private">
-                  <strong>[[ Writers-only Note ]]</strong>
-                  <span>Never leaves the writers' room or prints to PDF.</span>
+                <div class="ds-spec-bar">
+                  <span class="ds-spec-traffic" aria-hidden="true"
+                    ><span></span><span></span><span></span
+                  ></span>
+                  <svg
+                    class="ds-spec-m"
+                    viewBox="0 0 64 64"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill="currentColor"
+                      d="M11 12H17.5C18.2 12 18.8 12.3 19.2 12.9L32 31.2L41.3 17.8C41.7 17.2 42.5 17.5 42.5 18.2V29.8C42.5 30.3 42.3 30.7 42 31.1L33.7 42.6C33.3 43.1 32.7 43.4 32 43.4C31.3 43.4 30.7 43.1 30.3 42.6L17.5 24.8V50C17.5 51.1 16.6 52 15.5 52H11C9.9 52 9 51.1 9 50V14C9 12.9 9.9 12 11 12Z"
+                    />
+                    <rect
+                      x="46.5"
+                      y="12"
+                      width="8.5"
+                      height="40"
+                      rx="2"
+                      fill="var(--accent)"
+                    />
+                  </svg>
+                  <span class="ds-spec-title">The Long Night</span>
+                  <button
+                    type="button"
+                    class="ds-spec-pill"
+                    data-ds-spec-status
+                    data-synced="false"
+                    aria-pressed="false"
+                  >
+                    <span class="ds-spec-pill-dot" aria-hidden="true"></span>
+                    <span data-ds-spec-status-text
+                      >Offline · Saved on this device</span
+                    >
+                  </button>
                 </div>
-              </div>
-            </article>
-            <article class="ds-card">
-              <h3>Passive Ghost Follow &amp; Revision stamp</h3>
-              <div class="ds-spec-ghost">
-                <span class="ds-spec-rail">Back to Sc. 14 · Observatory</span>
-                <span class="ds-spec-rev">Blue Rev. · 12A *</span>
-              </div>
-              <p class="ds-theme-tag">
-                Viewport tracking and production colour badges remain legible in
-                every palette and high-contrast mode.
-              </p>
-            </article>
+                <p class="ds-theme-tag">
+                  Theme-matched native window chrome on macOS, Windows and Linux
+                  with clean inset controls.
+                </p>
+              </article>
+
+              <article class="ds-spec-card">
+                <div class="ds-spec-card-head">
+                  <h3>Floating Book Format Bar</h3>
+                  <span class="ds-spec-hint">Toggle chips</span>
+                </div>
+                <div
+                  class="ds-spec-toolbar"
+                  role="group"
+                  aria-label="Floating Book Format Bar controls"
+                >
+                  <button
+                    type="button"
+                    class="ds-spec-chip is-on"
+                    data-ds-book-chip
+                    aria-pressed="true"
+                  >
+                    Source Serif 4
+                  </button>
+                  <button
+                    type="button"
+                    class="ds-spec-chip"
+                    data-ds-book-chip
+                    aria-pressed="false"
+                  >
+                    5.5×8.5″
+                  </button>
+                  <button
+                    type="button"
+                    class="ds-spec-chip"
+                    data-ds-book-chip
+                    aria-pressed="false"
+                  >
+                    Drop cap
+                  </button>
+                  <button
+                    type="button"
+                    class="ds-spec-chip"
+                    data-ds-book-chip
+                    aria-pressed="false"
+                  >
+                    Footnote [1]
+                  </button>
+                </div>
+                <p class="ds-spec-readout" data-ds-book-readout>
+                  Active: Source Serif 4
+                </p>
+                <p class="ds-theme-tag">
+                  Appears over manuscript selections for styles, chapter
+                  openings, footnotes and trim presets.
+                </p>
+              </article>
+
+              <article class="ds-spec-card">
+                <div class="ds-spec-card-head">
+                  <h3>Shared Comments vs Writers-only Notes</h3>
+                  <span class="ds-spec-hint">0 px radius rail</span>
+                </div>
+                <div class="ds-spec-notes">
+                  <div class="ds-spec-note">
+                    <strong>@sam · Studio round</strong>
+                    <span>Trim the second beat before the horn.</span>
+                  </div>
+                  <div class="ds-spec-note is-private">
+                    <strong>[[ Writers-only Note ]]</strong>
+                    <span
+                      >Never leaves the writers' room or prints to PDF.</span
+                    >
+                  </div>
+                </div>
+              </article>
+
+              <article class="ds-spec-card">
+                <div class="ds-spec-card-head">
+                  <h3>Passive Ghost Follow &amp; WGA Revision stamp</h3>
+                  <span class="ds-spec-hint">Cycle colour</span>
+                </div>
+                <div class="ds-spec-ghost">
+                  <span class="ds-spec-rail">Back to Sc. 14 · Observatory</span>
+                  <button
+                    type="button"
+                    class="ds-spec-rev"
+                    data-ds-rev-cycle
+                    data-rev="blue"
+                  >
+                    Blue Rev. · 12A *
+                  </button>
+                </div>
+                <p class="ds-theme-tag">
+                  Viewport tracking and WGA production colour badges remain
+                  legible in every palette and high-contrast mode.
+                </p>
+              </article>
+            </div>
           </div>
         </div>
       </section>
 
-      <section class="ds-section" id="eye-health">
+      <!-- ==================== SECTION 04: LONG-SESSION EYE-HEALTH STANDARD ==================== -->
+      <section
+        class="ds-section"
+        id="eye-health"
+        data-sec="eye"
+        data-ds-scene="DS. 04 · EYE HEALTH"
+        aria-labelledby="eye-health-title"
+      >
         <div class="wrap">
           <div class="ds-section-head">
-            <h2>Long-session eye-health standard</h2>
+            <div class="ds-sec-meta">
+              <span class="ds-sec-num" aria-hidden="true">04</span>
+              <span class="ds-sec-kicker">Eye health</span>
+            </div>
+            <h2 id="eye-health-title" data-kinetic-head>
+              <span class="lp-mask"
+                ><span class="lp-rise">Built for midnight drafts.</span></span
+              >
+              <span class="lp-mask"
+                ><span class="lp-rise lp-accent ds-h2-italic"
+                  >Measured in math.</span
+                ></span
+              >
+            </h2>
             <p>
               Every palette ships in both Light and Dark schemes and obeys the
-              same mathematical visual ergonomics floor.
+              same mathematical visual ergonomics floor — checked live from your
+              active theme's tokens.
             </p>
           </div>
-          <div class="ds-card ds-contrast-card">
+
+          <div class="ds-contrast-card" data-reveal>
             <div class="ds-contrast-head">
               <div>
                 <h3>Live contrast &amp; print-paper proof</h3>
-                <p class="ds-theme-tag">
-                  Computed from the active studio palette's live CSS tokens.
+                <p>
+                  Computed in real time from the active studio palette's live
+                  CSS tokens.
                 </p>
               </div>
               <button
@@ -745,8 +1214,10 @@
               </div>
             </div>
           </div>
-          <div class="ds-rules-grid">
-            <article class="ds-card">
+
+          <div class="ds-rules-grid" data-reveal="stagger">
+            <article class="ds-rule-card">
+              <span class="ds-rule-idx" aria-hidden="true">01</span>
               <h3>Zero dark halation</h3>
               <p>
                 Dark schemes never pair pure <code>#000000</code> grounds with
@@ -754,7 +1225,8 @@
                 during evening drafts.
               </p>
             </article>
-            <article class="ds-card">
+            <article class="ds-rule-card">
+              <span class="ds-rule-idx" aria-hidden="true">02</span>
               <h3>Low evening blue scatter</h3>
               <p>
                 Dark script surfaces cap short-wavelength blue output while
@@ -762,7 +1234,8 @@
                 blue-white glare.
               </p>
             </article>
-            <article class="ds-card">
+            <article class="ds-rule-card">
+              <span class="ds-rule-idx" aria-hidden="true">03</span>
               <h3>Pagination &amp; print invariance</h3>
               <p>
                 Themes alter colour and subtle emblems only. Margins, line
@@ -770,7 +1243,8 @@
                 PDF always uses archival white paper.
               </p>
             </article>
-            <article class="ds-card">
+            <article class="ds-rule-card">
+              <span class="ds-rule-idx" aria-hidden="true">04</span>
               <h3>System accessibility wins</h3>
               <p>
                 Every palette yields unconditionally to
@@ -783,70 +1257,439 @@
         </div>
       </section>
 
-      <section class="ds-section" id="rules">
+      <!-- ==================== SECTION 05: ARCHITECTURE RULES & ICON CREDITS ==================== -->
+      <section
+        class="ds-section"
+        id="rules"
+        data-sec="rules"
+        data-ds-scene="DS. 05 · RULES"
+        aria-labelledby="rules-title"
+      >
         <div class="wrap">
           <div class="ds-section-head">
-            <h2>Architecture rules &amp; icon credits</h2>
-            <p>
-              All colour literals live inside one stylesheet
-              (<code>packages/ui/src/theme.css</code>), every overlay surface
-              (including the smart <code>⌘K</code> Command Palette, menus and
-              dialogs) adapts automatically across all 24 studio themes and
-              system contrast/motion modes, personal theme choices never change
-              a collaborator's screen, and all 24 collector Hidden Gem emblems
-              come from <code>game-icons.net</code> under Creative Commons
-              Attribution 3.0 (CC BY 3.0).
-            </p>
+            <div class="ds-sec-meta">
+              <span class="ds-sec-num" aria-hidden="true">05</span>
+              <span class="ds-sec-kicker">Architecture &amp; credits</span>
+            </div>
+            <h2 id="rules-title" data-kinetic-head>
+              <span class="lp-mask"
+                ><span class="lp-rise">One source of truth.</span></span
+              >
+              <span class="lp-mask"
+                ><span class="lp-rise lp-accent ds-h2-italic"
+                  >Open attribution.</span
+                ></span
+              >
+            </h2>
           </div>
-          <div class="ds-card">
-            <table class="ds-credits-table">
-              <thead>
-                <tr>
-                  <th>Author</th>
-                  <th>Icons bundled</th>
-                  <th>Licence</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Delapouite</td>
-                  <td>
-                    fountain-pen, starfighter, film-projector, sheep,
-                    radio-tower, satellite-communication, newspaper,
-                    elven-castle, theater-curtains, old-microphone,
-                    audio-cassette, dice-twenty-faces-twenty
-                  </td>
-                  <td>CC BY 3.0</td>
-                </tr>
-                <tr>
-                  <td>Lorc</td>
-                  <td>
-                    light-sabers, maze, star-swirl, aerial-signal, open-book,
-                    compass, scroll-quill, quill-ink, harp, radar-sweep,
-                    moon-orbit
-                  </td>
-                  <td>CC BY 3.0</td>
-                </tr>
-                <tr>
-                  <td>Skoll</td>
-                  <td>chess-queen</td>
-                  <td>CC BY 3.0</td>
-                </tr>
-              </tbody>
-            </table>
+
+          <div class="ds-arch-layout">
+            <div class="ds-card">
+              <h3>Architectural contract</h3>
+              <ul class="ds-arch-list">
+                <li>
+                  <strong>Single token stylesheet</strong>
+                  All colour literals live inside
+                  <code>packages/ui/src/theme.css</code> — never scattered
+                  across components or hardcoded inside layout engines.
+                </li>
+                <li>
+                  <strong>Personal theme isolation</strong>
+                  Your chosen theme and polarity stay local to your device and
+                  never alter a collaborator's screen or exported pages.
+                </li>
+                <li>
+                  <strong>Overlay &amp; ⌘K parity</strong>
+                  Every overlay surface — including the smart
+                  <code>⌘K</code> Command Palette, menus, toasts and dialogs —
+                  adapts automatically across all 24 studio themes and system
+                  contrast or motion modes.
+                </li>
+                <li>
+                  <strong>Open emblem attribution</strong>
+                  All 24 collector Hidden Gem emblems come from
+                  <code>game-icons.net</code> under Creative Commons Attribution
+                  3.0 (CC BY 3.0).
+                </li>
+              </ul>
+            </div>
+
+            <div class="ds-credits-card">
+              <div class="ds-credits-head">
+                <span>game-icons.net · Hidden Gem emblems</span>
+                <span>CC BY 3.0</span>
+              </div>
+              <div
+                class="ds-credits-scroll"
+                tabindex="0"
+                role="region"
+                aria-label="Game-icons.net CC BY 3.0 attribution table"
+              >
+                <table class="ds-credits-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Author</th>
+                      <th scope="col">Icons bundled</th>
+                      <th scope="col">Licence</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Delapouite</td>
+                      <td>
+                        fountain-pen, starfighter, film-projector, sheep,
+                        radio-tower, satellite-communication, newspaper,
+                        elven-castle, theater-curtains, old-microphone,
+                        audio-cassette, dice-twenty-faces-twenty
+                      </td>
+                      <td>CC BY 3.0</td>
+                    </tr>
+                    <tr>
+                      <td>Lorc</td>
+                      <td>
+                        light-sabers, maze, star-swirl, aerial-signal,
+                        open-book, compass, scroll-quill, quill-ink, harp,
+                        radar-sweep, moon-orbit
+                      </td>
+                      <td>CC BY 3.0</td>
+                    </tr>
+                    <tr>
+                      <td>Skoll</td>
+                      <td>chess-queen</td>
+                      <td>CC BY 3.0</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== EXECUTIVE CLOSING CTA STAGE (MELTS INTO FOOTER) ==================== -->
+      <section
+        class="ds-closing-band"
+        id="ds-cta"
+        aria-labelledby="ds-cta-title"
+        data-ds-scene="DS. 05 · RULES"
+      >
+        <div class="wrap">
+          <div class="ds-cta-stage lp-sda-rise">
+            <div class="ds-cta-lead">
+              <div class="ds-cta-brand-row">
+                <svg
+                  class="ds-cta-mark"
+                  viewBox="0 0 64 64"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="2"
+                    y="2"
+                    width="60"
+                    height="60"
+                    rx="14"
+                    stroke="var(--line-strong)"
+                    stroke-width="2"
+                    fill="var(--desk)"
+                  />
+                  <g transform="translate(11.45 12)">
+                    <path
+                      fill="currentColor"
+                      d="M2 0H7.4C8.1 0 8.7 0.35 9.1 0.92L21.5 19.2L30.5 6.0C30.9 5.45 31.7 5.75 31.7 6.4V16.6C31.7 17.1 31.5 17.5 31.2 17.9L23.1 29.4C22.7 29.95 22.1 30.25 21.5 30.25C20.9 30.25 20.3 29.95 19.9 29.4L7.2 11.4V38.2C7.2 39.2 6.4 40 5.4 40H1.8C0.8 40 0 39.2 0 38.2V1.8C0 0.8 0.8 0 1.8 0H2Z"
+                    />
+                    <rect
+                      x="34.3"
+                      y="0"
+                      width="6.8"
+                      height="40"
+                      rx="1.6"
+                      fill="var(--accent)"
+                    />
+                  </g>
+                </svg>
+                <span class="ds-cta-eyebrow"
+                  >Apache 2.0 · Free forever · 24 themes included</span
+                >
+              </div>
+
+              <h2 class="ds-cta-title" id="ds-cta-title" data-kinetic-head>
+                <span class="lp-mask"
+                  ><span class="lp-rise">Write in your own room —</span></span
+                >
+                <span class="lp-mask"
+                  ><span class="lp-rise lp-lime"
+                    >calibrated for every hour.</span
+                  ></span
+                >
+              </h2>
+
+              <p class="ds-cta-copy">
+                Every desktop build ships with all 24 studio themes, invariant
+                PDF pagination, offline storage and zero accounts. Customise
+                your room without touching a single line break.
+              </p>
+
+              <div class="actions">
+                <a
+                  class="button button-large button-download m-btn"
+                  href="https://github.com/HMarzban/manent/releases"
+                  data-get
+                  data-magnetic
+                >
+                  <svg class="m-icon" aria-hidden="true">
+                    <use href="assets/icons.svg?v=16c5fddf#i-download" />
+                  </svg>
+                  <span
+                    ><span
+                      data-get-label
+                      data-handheld="Get Manent for your computer"
+                      >Download</span
+                    >
+                    <small
+                      data-system
+                      data-handheld="A desktop app for Mac, Windows and Linux"
+                      >for Mac, Windows or Linux</small
+                    ></span
+                  >
+                </a>
+                <a
+                  class="button button-large button-quiet m-btn"
+                  href="media/demo-recording.mp4?v=78f586e0"
+                  data-watch="watch"
+                  aria-haspopup="dialog"
+                  data-magnetic
+                >
+                  <svg class="m-icon" aria-hidden="true">
+                    <use href="assets/icons.svg?v=16c5fddf#i-play" />
+                  </svg>
+                  Watch in 45 seconds
+                </a>
+              </div>
+
+              <div class="ds-cta-links">
+                <a class="m-link" href="compare.html">Compare 11 tools →</a>
+                <a class="m-link" href="./">← Back to the overview</a>
+              </div>
+            </div>
+
+            <div class="ds-cta-deck">
+              <div class="ds-cta-deck-head">
+                <span>Source specifications</span>
+                <span class="lp-status-pill">
+                  <span class="lp-status-dot" aria-hidden="true"></span>
+                  ADR 0078
+                </span>
+              </div>
+              <ul class="ds-ref-list">
+                <li>
+                  <a
+                    class="ds-ref-link"
+                    href="https://github.com/HMarzban/manent/blob/main/docs/decisions/0078-brand-identity-and-studio-themes.md"
+                  >
+                    <div>
+                      <strong>ADR 0078 · Brand &amp; 24 Studio Themes</strong>
+                      <span
+                        >docs/decisions/0078-brand-identity-and-studio-themes.md</span
+                      >
+                    </div>
+                    <svg class="m-icon m-icon-sm" aria-hidden="true">
+                      <use href="assets/icons.svg?v=16c5fddf#i-arrow-right" />
+                    </svg>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    class="ds-ref-link"
+                    href="https://github.com/HMarzban/manent/blob/main/packages/ui/src/theme.css"
+                  >
+                    <div>
+                      <strong>Canonical token stylesheet</strong>
+                      <span>packages/ui/src/theme.css</span>
+                    </div>
+                    <svg class="m-icon m-icon-sm" aria-hidden="true">
+                      <use href="assets/icons.svg?v=16c5fddf#i-arrow-right" />
+                    </svg>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    class="ds-ref-link"
+                    href="https://github.com/HMarzban/manent/blob/main/docs/development/design-system.md"
+                  >
+                    <div>
+                      <strong>Design system guide</strong>
+                      <span>docs/development/design-system.md</span>
+                    </div>
+                    <svg class="m-icon m-icon-sm" aria-hidden="true">
+                      <use href="assets/icons.svg?v=16c5fddf#i-arrow-right" />
+                    </svg>
+                  </a>
+                </li>
+                <li>
+                  <a class="ds-ref-link" href="compare.html">
+                    <div>
+                      <strong>Compare Manent vs 11 tools</strong>
+                      <span>104 sourced rows · vendor citations</span>
+                    </div>
+                    <svg class="m-icon m-icon-sm" aria-hidden="true">
+                      <use href="assets/icons.svg?v=16c5fddf#i-arrow-right" />
+                    </svg>
+                  </a>
+                </li>
+              </ul>
+              <div class="ds-cta-deck-foot">
+                <span>All 48 skins pass WCAG 2.2 AA contrast floors.</span>
+                <span>0 cookies</span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
     </main>
 
-    <footer class="site-foot">
-      <div class="wrap">
+    <!-- Recording Modal Dialog (#watch) -->
+    <dialog
+      class="watch"
+      id="watch"
+      aria-labelledby="watch-title"
+      aria-modal="true"
+      data-lenis-prevent
+    >
+      <div class="watch-body">
+        <div class="watch-head">
+          <h2 id="watch-title">Two windows, one script, and no signal</h2>
+          <button
+            class="button button-small button-quiet m-btn"
+            type="button"
+            data-watch-close
+          >
+            Close
+          </button>
+        </div>
+        <video
+          controls
+          muted
+          playsinline
+          preload="none"
+          poster="media/demo-recording-poster.webp?v=02beac87"
+          width="1792"
+          height="720"
+          aria-describedby="watch-note"
+        >
+          <source
+            src="media/demo-recording.webm?v=67a8729d"
+            type="video/webm"
+          />
+          <source src="media/demo-recording.mp4?v=78f586e0" type="video/mp4" />
+          <track
+            kind="captions"
+            src="media/demo-recording.vtt?v=b6142d8a"
+            srclang="en-GB"
+            label="English"
+            default
+          />
+        </video>
+        <p class="figure-note" id="watch-note">
+          A real recording, 27 November 2026. Dana Reyes and Sam Okafor write
+          together, one loses network and catches up, followed by locked Blue
+          revisions and a live newsroom rundown. 45 seconds, no sound.
+        </p>
+        <details class="disclosure">
+          <summary>
+            What the recording shows<svg class="m-icon" aria-hidden="true">
+              <use href="assets/icons.svg?v=16c5fddf#i-chevron-down" />
+            </svg>
+          </summary>
+          <ol>
+            <li>
+              Two windows are open on 204 The Ferry: Dana Reyes on the left and
+              Sam Okafor on the right. Both read Saved · Synced.
+            </li>
+            <li>
+              Dana writes a line of action and dialogue for CALLUM, then selects
+              a phrase and leaves a comment for Sam. Every letter and the
+              comment badge appear live in Sam's window.
+            </li>
+            <li>
+              Sam's network is cut. He keeps writing on his own device, and his
+              status reads Saved · Offline, 3 waiting. Dana does not have those
+              lines yet.
+            </li>
+            <li>
+              Sam's network comes back. His status returns to Saved · Synced,
+              and Dana's window holds every line he wrote offline.
+            </li>
+            <li>
+              On The Long Night, locked pages show Blue revision marks and Ghost
+              Follow tracks the scene on screen with Back to Sc. 1.
+            </li>
+            <li>
+              On Lannick One News, the rundown tracks Air, Target and Under
+              times live, holding edits inside the air window until Send to
+              prompter is chosen.
+            </li>
+          </ol>
+        </details>
+        <div class="actions">
+          <a
+            class="button button-large button-download m-btn"
+            href="https://github.com/HMarzban/manent/releases"
+            data-get
+          >
+            <svg class="m-icon" aria-hidden="true">
+              <use href="assets/icons.svg?v=16c5fddf#i-download" />
+            </svg>
+            <span
+              ><span data-get-label data-handheld="Get Manent for your computer"
+                >Download</span
+              >
+              <small
+                data-system
+                data-handheld="A desktop app for Mac, Windows and Linux"
+                >for Mac, Windows or Linux</small
+              ></span
+            >
+          </a>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Crown-Jewel UI-in-the-Sky Panoramic Battleground Footer -->
+    <footer
+      class="lp-footer"
+      data-footer-sketch
+      data-lp-footer-scene="DS. 06 · ORBITAL TRENCH"
+    >
+      <div class="lp-footer-backdrop" aria-hidden="true">
+        <img
+          class="lp-footer-art lp-footer-art-dark"
+          src="media/footer-battle-dark.webp?v=3539dd9e"
+          width="1376"
+          height="768"
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          class="lp-footer-art lp-footer-art-light"
+          src="media/footer-battle-light.webp?v=c75b759c"
+          width="1376"
+          height="768"
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <canvas class="lp-sketch-canvas" aria-hidden="true"></canvas>
+      <div class="lp-footer-top-fade" aria-hidden="true"></div>
+
+      <div class="wrap lp-footer-sky">
         <div class="foot-cols">
           <div class="foot-id">
-            <a
-              class="brand brand-ligature"
-              href="./"
-              aria-label="Manent, the home page"
+            <a class="brand brand-ligature" href="./"
               ><svg viewBox="0 0 41.1 40" fill="none" aria-hidden="true">
                 <path
                   fill="currentColor"
@@ -860,12 +1703,45 @@
                   rx="1.6"
                   fill="var(--accent)"
                 /></svg
-              ><span aria-hidden="true">anent</span></a
+              ><span class="m-sr">M</span><span>anent</span
+              ><span class="m-sr">, the home page</span></a
             >
             <p>
               Open-source script &amp; book studio. Local-first, invariant
               pages, no AI writing.
             </p>
+            <div class="lp-foot-quick" aria-label="Quick links">
+              <a
+                class="lp-foot-icon-link"
+                href="https://github.com/HMarzban/manent"
+                aria-label="GitHub repository"
+                ><svg class="m-icon m-icon-sm" aria-hidden="true">
+                  <use href="assets/icons.svg?v=16c5fddf#i-code" /></svg
+              ></a>
+              <a
+                class="lp-foot-icon-link"
+                href="https://github.com/HMarzban/manent/releases"
+                aria-label="GitHub Releases"
+                ><svg class="m-icon m-icon-sm" aria-hidden="true">
+                  <use href="assets/icons.svg?v=16c5fddf#i-download" /></svg
+              ></a>
+              <a
+                class="lp-foot-icon-link"
+                href="https://github.com/HMarzban/manent/blob/main/docs/README.md"
+                aria-label="Documentation"
+                ><svg class="m-icon m-icon-sm" aria-hidden="true">
+                  <use href="assets/icons.svg?v=16c5fddf#i-book-open" /></svg
+              ></a>
+              <a
+                class="lp-foot-icon-link"
+                href="media/demo-recording.mp4?v=78f586e0"
+                data-watch="watch"
+                aria-haspopup="dialog"
+                aria-label="Watch 45-second demo recording"
+                ><svg class="m-icon m-icon-sm" aria-hidden="true">
+                  <use href="assets/icons.svg?v=16c5fddf#i-play" /></svg
+              ></a>
+            </div>
           </div>
           <div class="foot-col">
             <p class="foot-col-head">Product</p>
@@ -957,81 +1833,22 @@
               >(copyright notice)</a
             >
           </p>
-          <p>
-            No cookies, no third-party requests — only your studio theme choice
-            kept in this browser.
-          </p>
+          <div class="lp-foot-bar-right">
+            <p>
+              No cookies, no third-party requests — only your studio theme,
+              explored themes and animation choice kept in this browser.
+            </p>
+            <a class="m-link lp-back-top" href="#top">Back to top ↑</a>
+          </div>
         </div>
+      </div>
+
+      <div class="wrap lp-footer-horizon" aria-hidden="true">
+        <span class="lp-horizon-stamp"
+          >SCENE 108 · EXT. ORBITAL TRENCH — NIGHT</span
+        >
+        <span class="lp-horizon-stamp lp-horizon-right">FADE OUT.</span>
       </div>
     </footer>
-
-    <dialog
-      class="watch"
-      id="watch"
-      aria-labelledby="watch-title"
-      aria-modal="true"
-    >
-      <div class="watch-body">
-        <div class="watch-head">
-          <h2 id="watch-title">Two windows, one script, and no signal</h2>
-          <button
-            class="button button-small button-quiet m-btn"
-            type="button"
-            data-watch-close
-          >
-            Close
-          </button>
-        </div>
-        <video
-          controls
-          muted
-          playsinline
-          preload="none"
-          poster="media/demo-recording-poster.webp?v=02beac87"
-          width="1792"
-          height="720"
-          aria-describedby="watch-note"
-        >
-          <source
-            src="media/demo-recording.webm?v=67a8729d"
-            type="video/webm"
-          />
-          <source src="media/demo-recording.mp4?v=78f586e0" type="video/mp4" />
-          <track
-            kind="captions"
-            src="media/demo-recording.vtt?v=b6142d8a"
-            srclang="en-GB"
-            label="English"
-            default
-          />
-        </video>
-        <p class="figure-note" id="watch-note">
-          A real recording, 27 November 2026. Dana Reyes and Sam Okafor write
-          together, one loses network and catches up, followed by locked Blue
-          revisions and a live newsroom rundown. 45 seconds, no sound.
-        </p>
-        <div class="actions">
-          <a
-            class="button button-large button-download m-btn"
-            href="https://github.com/HMarzban/manent/releases"
-            data-get
-          >
-            <svg class="m-icon" aria-hidden="true">
-              <use href="assets/icons.svg?v=16c5fddf#i-download" />
-            </svg>
-            <span
-              ><span data-get-label data-handheld="Get Manent for your computer"
-                >Download</span
-              >
-              <small
-                data-system
-                data-handheld="A desktop app for Mac, Windows and Linux"
-                >for Mac, Windows or Linux</small
-              ></span
-            >
-          </a>
-        </div>
-      </div>
-    </dialog>
   </body>
 </html>

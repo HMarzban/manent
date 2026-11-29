@@ -1,0 +1,1390 @@
+/* Manent Compare Page: Archival Obsidian × WGA Production Paper Mats.
+   Layered cleanly on top of motion.css, playgrounds.css, and landing.css.
+   100% theme-reactive across Dateline Dark, Light, and all 24 calibrated studio themes. */
+
+/* ---------- 1. Page tokens & WGA category revision accents ---------- */
+
+:root {
+  --cmp-sticky-top: 9.25rem;
+  --cat-desktop-badge: var(--accent);
+  --cat-desktop-stripe: var(--accent);
+  --cat-cloud-badge: var(--mat-blue);
+  --cat-cloud-stripe: var(--mat-blue);
+  --cat-oss-badge: var(--mat-green);
+  --cat-oss-stripe: var(--mat-green);
+  --cat-general-badge: var(--mat-pink);
+  --cat-general-stripe: var(--mat-pink);
+  --cat-newsroom-badge: var(--mat-gold);
+  --cat-newsroom-stripe: var(--mat-gold);
+  --cat-leftout-badge: var(--mat-violet);
+  --cat-leftout-stripe: var(--mat-violet);
+
+  --mark-paid-fg: #cfb8ff;
+  --mark-paid-bg: #29213d;
+  --mark-disputed-fg: #f4b8ce;
+  --mark-disputed-bg: #3b1e2a;
+}
+
+html[data-site-theme="light"],
+html[data-ds-theme="light"] {
+  --cat-desktop-badge: color-mix(in srgb, var(--accent) 20%, var(--paper));
+  --cat-desktop-stripe: var(--accent);
+  --cat-cloud-badge: var(--mat-blue);
+  --cat-cloud-stripe: #1f63b5;
+  --cat-oss-badge: var(--mat-green);
+  --cat-oss-stripe: #1d6b3c;
+  --cat-general-badge: var(--mat-pink);
+  --cat-general-stripe: #a2325f;
+  --cat-newsroom-badge: var(--mat-gold);
+  --cat-newsroom-stripe: #8a5b08;
+  --cat-leftout-badge: var(--mat-violet);
+  --cat-leftout-stripe: #5b3896;
+
+  --mark-paid-fg: #54318e;
+  --mark-paid-bg: #ece4fa;
+  --mark-disputed-fg: #8c2349;
+  --mark-disputed-bg: #fbe3ec;
+}
+
+html {
+  scroll-padding-top: calc(var(--cmp-sticky-top, 9.25rem) + 1.25rem);
+}
+
+@media (max-width: 47.99rem) {
+  html {
+    scroll-padding-top: 4.75rem;
+  }
+}
+
+.masthead nav a.m-link[aria-current="page"] {
+  color: var(--fg);
+}
+
+/* ---------- 2. Monumental Hero & WGA Signal-Amber Overview Mat ---------- */
+
+.cmp-hero {
+  position: relative;
+  padding-block: clamp(1.85rem, 3.8vw, 3rem) clamp(2rem, 4vw, 3.25rem);
+}
+
+.cmp-hero-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.95rem;
+}
+
+.cmp-hero-title {
+  max-width: 18ch;
+}
+
+.cmp-hero-italic {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.cmp-hero-lede {
+  max-width: 58ch;
+}
+
+.cmp-hero-checked {
+  font-size: var(--text-sm);
+  color: var(--fg-muted);
+  max-width: 60ch;
+}
+
+.cmp-hero-checked a,
+.cmp-hero-lede a {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.cmp-hero-stage {
+  width: 100%;
+  margin-top: clamp(0.85rem, 1.8vw, 1.45rem);
+}
+
+.cmp-overview-mat {
+  text-align: left;
+}
+
+.cmp-overview-win {
+  transform: none;
+}
+
+.cmp-overview-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--win-bg);
+}
+
+.cmp-overview-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.cmp-overview-win .compare-marks {
+  width: 100%;
+  min-width: 39rem;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.cmp-overview-win .compare-marks thead th {
+  padding: 0.85rem 0.95rem;
+  font-size: 0.77rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--fg-muted);
+  background: var(--win-chrome);
+  border-bottom: 1px solid var(--line);
+  vertical-align: bottom;
+}
+
+.cmp-overview-win .compare-marks thead td {
+  background: var(--win-chrome);
+  border-bottom: 1px solid var(--line);
+}
+
+.cmp-overview-win .compare-marks thead th.us {
+  color: var(--fg);
+  font-weight: 700;
+  background: color-mix(in srgb, var(--accent) 16%, var(--win-chrome));
+  box-shadow: inset 0 3px 0 var(--accent);
+}
+
+.cmp-overview-win .compare-marks tbody th {
+  padding: 0.85rem 1.05rem;
+  text-align: left;
+  font-family: var(--sans);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--fg);
+  line-height: 1.35;
+}
+
+.cmp-overview-win .compare-marks tbody th small {
+  display: block;
+  margin-top: 0.16rem;
+  font-family: var(--sans);
+  font-size: 0.76rem;
+  font-weight: 400;
+  color: var(--fg-muted);
+}
+
+.cmp-overview-win .compare-marks tbody td {
+  padding: 0.8rem 0.95rem;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+  vertical-align: middle;
+}
+
+.cmp-overview-win .compare-marks tbody td.us {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.cmp-overview-win .compare-marks tbody tr:last-child th,
+.cmp-overview-win .compare-marks tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.cmp-overview-win .compare-marks td[data-mark]::after {
+  width: 1.65rem;
+  height: 1.65rem;
+  font-size: 0.8rem;
+}
+
+.cmp-overview-win .compare-marks td.us[data-mark="yes"]::after {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ok) 45%, transparent);
+}
+
+/* Sleek Inline Legend Strip inside Overview Window */
+.cmp-legend-strip {
+  padding: 0.85rem 1.05rem;
+  background: color-mix(in srgb, var(--win-chrome) 72%, var(--win-bg));
+  border-top: 1px solid var(--line);
+}
+
+.cmp-legend-strip .legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.55rem 1.25rem;
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--fg-muted);
+}
+
+@media (min-width: 56rem) {
+  .cmp-legend-strip .legend {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .cmp-overview-mat .lp-mat-meta > :last-child {
+    display: none;
+  }
+}
+
+.cmp-legend-strip .legend > div {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cmp-legend-strip .legend dt {
+  flex: none;
+}
+
+.cmp-legend-strip .legend dd {
+  line-height: 1.38;
+}
+
+.cmp-overview-caption {
+  font-size: 0.76rem;
+  color: var(--fg-muted);
+}
+
+/* ---------- 3. Status Mark Pills (shared between Legend & Comparison Tables) ---------- */
+
+.value[data-mark]::before {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.05em;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.value[data-mark="yes"]::before {
+  content: "✓";
+  content: "✓" / "";
+}
+
+.value[data-mark="partly"]::before {
+  content: "◐";
+  content: "◐" / "";
+}
+
+.value[data-mark="no"]::before {
+  content: "—";
+  content: "—" / "";
+}
+
+.value[data-mark="unstated"]::before {
+  content: "?";
+  content: "?" / "";
+}
+
+.value[data-mark="paid"]::before {
+  content: "$";
+  content: "$" / "";
+}
+
+.value[data-mark="disputed"]::before {
+  content: "≠";
+  content: "≠" / "";
+}
+
+.cmp-legend-strip .legend dt.value,
+.compare-table .m-note > summary.value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.58rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--fg);
+  font-family: var(--sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.cmp-legend-strip .legend dt.value[data-mark="yes"],
+.compare-table .m-note > summary.value[data-mark="yes"] {
+  background: var(--ok-bg);
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 40%, var(--line));
+}
+
+.cmp-legend-strip .legend dt.value[data-mark="partly"],
+.compare-table .m-note > summary.value[data-mark="partly"] {
+  background: var(--attention-bg);
+  color: var(--attention);
+  border-color: color-mix(in srgb, var(--attention) 42%, var(--line));
+}
+
+.cmp-legend-strip .legend dt.value[data-mark="no"],
+.compare-table .m-note > summary.value[data-mark="no"] {
+  background: color-mix(in srgb, var(--fg) 7%, var(--paper));
+  color: var(--fg-muted);
+  border-color: var(--line);
+}
+
+.cmp-legend-strip .legend dt.value[data-mark="unstated"],
+.compare-table .m-note > summary.value[data-mark="unstated"] {
+  background: transparent;
+  color: var(--fg-muted);
+  border-style: dashed;
+  border-color: var(--line-strong);
+}
+
+.cmp-legend-strip .legend dt.value[data-mark="paid"],
+.compare-table .m-note > summary.value[data-mark="paid"] {
+  background: var(--mark-paid-bg);
+  color: var(--mark-paid-fg);
+  border-color: color-mix(in srgb, var(--mark-paid-fg) 38%, var(--line));
+}
+
+.cmp-legend-strip .legend dt.value[data-mark="disputed"],
+.compare-table .m-note > summary.value[data-mark="disputed"] {
+  background: var(--mark-disputed-bg);
+  color: var(--mark-disputed-fg);
+  border-color: color-mix(in srgb, var(--mark-disputed-fg) 42%, var(--line));
+}
+
+/* ---------- 4. Sticky Architectural Command & Jump Rail ---------- */
+
+.cmp-rail-shell {
+  position: relative;
+  z-index: 30;
+  border-block: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  background: color-mix(in srgb, var(--desk) 88%, transparent);
+  -webkit-backdrop-filter: saturate(1.25) blur(14px);
+  backdrop-filter: saturate(1.25) blur(14px);
+}
+
+@media (min-width: 48rem) {
+  .cmp-rail-shell {
+    position: sticky;
+    top: 3.75rem;
+  }
+}
+
+.cmp-rail-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-block: 0.62rem;
+}
+
+.cmp-jump {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.cmp-jump-label {
+  flex: none;
+  font-family: var(--script);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+@media (max-width: 34rem) {
+  .cmp-jump-label {
+    display: none;
+  }
+}
+
+.cmp-jump-list {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-width: 0;
+  padding: 0.12rem 0.05rem;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cmp-jump-list::-webkit-scrollbar {
+  display: none;
+}
+
+[data-strip][data-more="end"] {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 2.75rem), transparent);
+}
+
+[data-strip][data-more="start"] {
+  mask-image: linear-gradient(90deg, transparent, #000 2.75rem);
+}
+
+[data-strip][data-more="start end"] {
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 2.75rem,
+    #000 calc(100% - 2.75rem),
+    transparent
+  );
+}
+
+.cmp-jump-list a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-height: 2.05rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--raised) 82%, transparent);
+  color: var(--fg-muted);
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease;
+}
+
+.cmp-jump-list a:hover {
+  border-color: var(--line-strong);
+  background: var(--paper);
+  color: var(--fg);
+}
+
+.cmp-jump-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--dot-c, var(--accent));
+  flex: none;
+}
+
+.cmp-jump-list a[data-cat="desktop"] {
+  --dot-c: var(--cat-desktop-stripe);
+}
+
+.cmp-jump-list a[data-cat="cloud"] {
+  --dot-c: var(--cat-cloud-stripe);
+}
+
+.cmp-jump-list a[data-cat="oss"] {
+  --dot-c: var(--cat-oss-stripe);
+}
+
+.cmp-jump-list a[data-cat="general"] {
+  --dot-c: var(--cat-general-stripe);
+}
+
+.cmp-jump-list a[data-cat="newsroom"] {
+  --dot-c: var(--cat-newsroom-stripe);
+}
+
+.cmp-jump-list a[data-cat="leftout"] {
+  --dot-c: var(--cat-leftout-stripe);
+}
+
+.cmp-jump-list a[aria-current="true"] {
+  background: var(--cta-bg);
+  border-color: var(--cta-bg);
+  color: var(--cta-fg);
+  font-weight: 620;
+}
+
+.cmp-jump-list a[data-empty="true"] {
+  opacity: 0.46;
+}
+
+/* Override playgrounds.css .cmp-bar cleanly inside the sticky glass rail */
+.cmp-rail-shell .cmp-bar {
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  background: transparent;
+  padding-block: 0.5rem 0.05rem;
+}
+
+.cmp-rail-shell .cmp-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.6rem;
+}
+
+.cmp-search-wrap {
+  position: relative;
+  flex: 1 1 16rem;
+  display: flex;
+  align-items: center;
+}
+
+.cmp-search-wrap .m-icon {
+  position: absolute;
+  left: 0.72rem;
+  color: var(--fg-muted);
+  pointer-events: none;
+}
+
+.cmp-rail-shell .cmp-search {
+  width: 100%;
+  min-height: 2.15rem;
+  padding: 0.32rem 2.25rem 0.32rem 2.15rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--fg);
+  font-family: var(--sans);
+  font-size: 0.84rem;
+}
+
+.cmp-rail-shell .cmp-search::placeholder {
+  color: var(--fg-muted);
+}
+
+.cmp-rail-shell .cmp-search:focus {
+  border-color: var(--accent);
+}
+
+.cmp-search-kbd {
+  position: absolute;
+  right: 0.5rem;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.cmp-rail-shell .cmp-tool-btn {
+  min-height: 2.15rem;
+  padding: 0.28rem 0.78rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  color: var(--fg);
+  font-size: 0.79rem;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.cmp-rail-shell .cmp-tool-btn:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: var(--paper);
+}
+
+.cmp-rail-shell .cmp-tool-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 620;
+}
+
+.cmp-rail-shell .cmp-count {
+  font-family: var(--script);
+  font-size: 0.74rem;
+  letter-spacing: 0.02em;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  margin-inline-start: auto;
+}
+
+/* ---------- 5. Sourced Comparison Cards Stack ---------- */
+
+.cmp-categories {
+  padding-block: clamp(1.75rem, 3.5vw, 2.85rem) clamp(2rem, 4vw, 3rem);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.75rem, 3.2vw, 2.5rem);
+}
+
+.cmp-global-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+  padding: 1.15rem 1.35rem;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--accent);
+  border-radius: 0;
+  background: var(--raised);
+}
+
+.cmp-global-empty p {
+  font-size: 0.94rem;
+  color: var(--fg);
+}
+
+/* Raised architectural card per category (overflow: clip preserves viewport sticky thead!) */
+.cmp-card {
+  position: relative;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  overflow: clip;
+}
+
+.cmp-card[data-cat="desktop"] {
+  --cat-badge: var(--cat-desktop-badge);
+  --cat-stripe: var(--cat-desktop-stripe);
+}
+
+.cmp-card[data-cat="cloud"] {
+  --cat-badge: var(--cat-cloud-badge);
+  --cat-stripe: var(--cat-cloud-stripe);
+}
+
+.cmp-card[data-cat="oss"] {
+  --cat-badge: var(--cat-oss-badge);
+  --cat-stripe: var(--cat-oss-stripe);
+}
+
+.cmp-card[data-cat="general"] {
+  --cat-badge: var(--cat-general-badge);
+  --cat-stripe: var(--cat-general-stripe);
+}
+
+.cmp-card[data-cat="newsroom"] {
+  --cat-badge: var(--cat-newsroom-badge);
+  --cat-stripe: var(--cat-newsroom-stripe);
+}
+
+.cmp-card[data-cat="leftout"] {
+  --cat-badge: var(--cat-leftout-badge);
+  --cat-stripe: var(--cat-leftout-stripe);
+}
+
+.cmp-card-stripe {
+  height: 4px;
+  background: var(--cat-stripe, var(--accent));
+  border-radius: 0;
+}
+
+.cmp-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: clamp(1.2rem, 2.4vw, 1.75rem) clamp(1.1rem, 2.4vw, 1.85rem);
+  border-bottom: 1px solid var(--line);
+  background: color-mix(
+    in srgb,
+    var(--cat-stripe, var(--accent)) 4%,
+    var(--raised)
+  );
+}
+
+.cmp-card-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.cmp-cat-num {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 6px;
+  background: var(--cat-badge, var(--mat-signal));
+  color: var(--mat-ink);
+  font-family: var(--script);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.cmp-cat-slug {
+  font-family: var(--script);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+.cmp-cat-count {
+  margin-inline-start: auto;
+  padding: 0.16rem 0.56rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-family: var(--script);
+  font-size: 0.7rem;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp-card-head h2 {
+  font-size: clamp(1.45rem, 2.2vw + 0.45rem, 2.05rem);
+  font-weight: 580;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  color: var(--fg);
+}
+
+.cmp-card-head p {
+  max-width: 72ch;
+  font-size: 0.94rem;
+  line-height: 1.56;
+  color: var(--fg-muted);
+}
+
+/* Style the per-table notes toggle button appended by playgrounds.js */
+.cmp-card-head .cmp-notes-toggle {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.15rem;
+  padding: 0.36rem 0.78rem;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--fg);
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 550;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cmp-card-head .cmp-notes-toggle:hover {
+  border-color: var(--line-strong);
+  color: var(--accent);
+}
+
+.cmp-card-head .cmp-notes-toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 620;
+}
+
+.cmp-cat-empty {
+  padding: 1.35rem clamp(1.1rem, 2.4vw, 1.85rem);
+  font-size: 0.9rem;
+  color: var(--fg-muted);
+  background: var(--desk);
+}
+
+/* ---------- 6. Sourced Comparison Tables & Inline Citation Cards ---------- */
+
+.cmp-table-scroll {
+  position: relative;
+  background: var(--desk);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cmp-table-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Desktop >= 62rem: columns fit 100% cleanly, so overflow-x: clip unlocks full viewport sticky thead */
+@media (min-width: 62rem) {
+  .cmp-table-scroll {
+    overflow-x: clip;
+  }
+}
+
+.compare-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  line-height: 1.48;
+}
+
+@media (min-width: 42rem) and (max-width: 61.99rem) {
+  .compare-table {
+    min-width: 48rem;
+  }
+}
+
+.compare-table th,
+.compare-table td {
+  padding: 0.88rem 0.95rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+}
+
+.compare-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--paper);
+  color: var(--fg-muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  border-bottom: 1px solid var(--line-strong);
+  box-shadow: 0 1px 0 var(--line);
+}
+
+@media (min-width: 62rem) {
+  .compare-table thead th {
+    top: var(--cmp-sticky-top, 9.25rem);
+  }
+}
+
+.compare-table thead th:first-child {
+  width: 13.5rem;
+}
+
+.compare-table thead th.us {
+  color: var(--fg);
+  font-weight: 720;
+  background: color-mix(in srgb, var(--accent) 14%, var(--paper));
+  box-shadow:
+    inset 0 3px 0 var(--accent),
+    0 1px 0 var(--line);
+}
+
+.compare-table tbody th {
+  font-family: var(--sans);
+  font-size: 0.89rem;
+  font-weight: 600;
+  line-height: 1.38;
+  color: var(--fg);
+  background: color-mix(in srgb, var(--raised) 58%, var(--desk));
+}
+
+.compare-table tbody td {
+  background: var(--desk);
+}
+
+.compare-table tbody td.us {
+  background: color-mix(in srgb, var(--accent) 7%, var(--desk));
+}
+
+.compare-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--raised) 62%, var(--desk));
+}
+
+.compare-table tbody tr:hover td.us {
+  background: color-mix(in srgb, var(--accent) 12%, var(--desk));
+}
+
+.compare-table tbody tr:last-child th,
+.compare-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Sticky Feature column when tablet scrolls horizontally */
+@media (min-width: 42rem) and (max-width: 61.99rem) {
+  .compare-table thead th:first-child {
+    left: 0;
+    z-index: 8;
+    border-inline-end: 1px solid var(--line);
+  }
+
+  .compare-table tbody th {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    border-inline-end: 1px solid var(--line);
+  }
+}
+
+/* Note disclosure inside table cells: crisp inline pill + zero-clip citation card */
+.compare-table .m-note {
+  display: block;
+  position: static;
+}
+
+.compare-table .m-note > summary.value {
+  margin: 0;
+  text-decoration: none;
+  cursor: pointer;
+  max-width: 100%;
+  white-space: normal;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.compare-table .m-note > summary.value::after {
+  content: "▾";
+  content: "▾" / "";
+  font-size: 0.85em;
+  opacity: 0.72;
+  margin-inline-start: 0.14rem;
+  transition: transform 160ms var(--lp-ease-expo);
+}
+
+.compare-table .m-note[open] > summary.value::after {
+  transform: rotate(180deg);
+  opacity: 1;
+}
+
+/* Plain non-mark summaries (e.g. Free, Subscription, Eight) */
+.compare-table .m-note > summary.value:not([data-mark]) {
+  background: var(--raised);
+  color: var(--fg);
+  border-color: var(--line-strong);
+}
+
+.compare-table td.us .m-note > summary.value:not([data-mark]) {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--line));
+}
+
+.compare-table td.us .m-note > summary.value[data-mark="yes"] {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ok) 35%, transparent);
+}
+
+.compare-table .m-note > summary.value:hover {
+  border-color: var(--accent);
+}
+
+.compare-table .m-note[open] > summary.value {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* Override motion.css floating absolute popover -> zero-clipping inline citation folio */
+.compare-table .m-note-card {
+  position: static;
+  width: auto;
+  max-width: none;
+  margin-top: 0.62rem;
+  padding: 0.72rem 0.85rem;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 0;
+  background: var(--raised);
+  color: var(--fg);
+  font-family: var(--sans);
+  font-size: 0.81rem;
+  line-height: 1.54;
+  box-shadow: none;
+  overflow-wrap: break-word;
+}
+
+.compare-table td.us .m-note-card {
+  background: var(--paper);
+}
+
+.compare-table div.m-note-card p + p {
+  margin-top: 0.55rem;
+  padding-top: 0.55rem;
+  border-top: 1px dashed var(--line);
+}
+
+.compare-table .m-note-card a {
+  display: inline-block;
+  margin-top: 0.48rem;
+  font-family: var(--mono);
+  font-size: 0.73rem;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  text-underline-offset: 0.24em;
+}
+
+.compare-table .m-note-card a:hover {
+  text-decoration-color: currentColor;
+}
+
+.compare-table .m-note-card a::after {
+  content: " ↗";
+  content: " ↗" / "";
+}
+
+/* Phone card layout (< 42rem): scannable stacked cards per feature row */
+@media (max-width: 41.99rem) {
+  .cmp-table-scroll {
+    overflow-x: visible;
+  }
+
+  .compare-table,
+  .compare-table tbody,
+  .compare-table tr,
+  .compare-table th,
+  .compare-table td {
+    display: block;
+  }
+
+  .compare-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .compare-table tbody tr {
+    padding: 1rem 1rem 0.85rem;
+    border-bottom: 2px solid var(--line);
+  }
+
+  .compare-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .compare-table tbody th {
+    padding: 0 0 0.65rem;
+    border: 0;
+    background: transparent;
+    font-size: 1.02rem;
+    font-weight: 650;
+  }
+
+  .compare-table tbody td {
+    padding: 0.62rem 0.72rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin-bottom: 0.45rem;
+  }
+
+  .compare-table tbody td:last-child {
+    margin-bottom: 0;
+  }
+
+  .compare-table tbody td.us {
+    border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+  }
+
+  .compare-table tbody td::before {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    display: block;
+    margin-bottom: 0.35rem;
+    font-family: var(--script);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .compare-table tbody td.us::before {
+    color: var(--accent);
+  }
+}
+
+/* ---------- 7. Left-Out Editorial Ledger (#left-out) ---------- */
+
+.cmp-left-out-body {
+  padding: 0 clamp(1.1rem, 2.4vw, 1.85rem);
+  background: var(--desk);
+}
+
+.left-out {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.left-out li {
+  position: relative;
+  padding: 0.95rem 0 0.95rem 1.35rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  font-size: 0.94rem;
+  line-height: 1.56;
+  color: var(--fg);
+}
+
+.left-out li:last-child {
+  border-bottom: 0;
+}
+
+.left-out li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 1.38rem;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--cat-leftout-stripe);
+}
+
+.cmp-trademarks-bar {
+  padding: 0.9rem clamp(1.1rem, 2.4vw, 1.85rem);
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--raised) 82%, var(--desk));
+}
+
+.trademarks {
+  font-size: 0.81rem;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+/* ---------- 8. Executive 2-Column Closing CTA Stage (#compare-cta) ---------- */
+
+.cmp-closing-band {
+  position: relative;
+  padding-block: clamp(2rem, 4vw, 3.25rem) clamp(2rem, 3.5vw, 3rem);
+  background: linear-gradient(to bottom, var(--desk) 0%, var(--desk-deep) 100%);
+}
+
+.cmp-cta-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  align-items: stretch;
+  padding: clamp(1.5rem, 3.4vw, 2.65rem);
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(
+      62% 60% at 14% 0%,
+      color-mix(in srgb, var(--accent) 11%, transparent),
+      transparent 68%
+    ),
+    var(--raised);
+  box-shadow: var(--shadow);
+}
+
+@media (min-width: 58rem) {
+  .cmp-cta-stage {
+    grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+  }
+}
+
+.cmp-cta-lead {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1.05rem;
+}
+
+.cmp-cta-brand-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.cmp-cta-mark {
+  width: 2.35rem;
+  height: 2.35rem;
+  color: var(--fg);
+  flex: none;
+}
+
+.cmp-cta-eyebrow {
+  font-family: var(--script);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.cmp-cta-title {
+  font-size: clamp(1.85rem, 3.2vw + 0.4rem, 2.95rem);
+  font-weight: 560;
+  line-height: 1.06;
+  letter-spacing: -0.036em;
+  color: var(--fg);
+}
+
+.cmp-cta-copy {
+  font-size: 1rem;
+  line-height: 1.56;
+  color: var(--fg-muted);
+  max-width: 48ch;
+}
+
+.cmp-cta-lead .actions {
+  margin-top: 0.2rem;
+}
+
+.cmp-handoff {
+  margin-top: 0.15rem;
+  font-size: 0.86rem;
+}
+
+.cmp-handoff a {
+  color: var(--fg-muted);
+  font-weight: 500;
+}
+
+.cmp-handoff a:hover {
+  color: var(--fg);
+}
+
+/* Right Column: Studio Verification Deck */
+.cmp-cta-deck {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--desk);
+  overflow: hidden;
+}
+
+.cmp-cta-deck-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0.95rem;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--script);
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+.cmp-proof-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 1rem;
+  flex: 1 1 auto;
+}
+
+@media (min-width: 34rem) {
+  .cmp-proof-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.cmp-proof-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  padding: 0.78rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+}
+
+.cmp-proof-item .m-icon {
+  color: var(--accent);
+}
+
+.cmp-proof-item strong {
+  font-size: 0.86rem;
+  font-weight: 620;
+  color: var(--fg);
+}
+
+.cmp-proof-item span {
+  font-size: 0.78rem;
+  line-height: 1.46;
+  color: var(--fg-muted);
+}
+
+.cmp-cta-deck-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  padding: 0.68rem 0.95rem;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 0.78rem;
+  color: var(--fg-muted);
+}
+
+.cmp-cta-deck-foot a {
+  color: var(--accent);
+  font-weight: 550;
+}
+
+/* ---------- 9. High-Contrast, Forced-Colours & Print Parity ---------- */
+
+@media (prefers-contrast: more) {
+  .cmp-card,
+  .cmp-cta-stage,
+  .cmp-cta-deck {
+    border: 2px solid var(--fg);
+  }
+
+  .compare-table .m-note-card {
+    border: 2px solid var(--fg);
+    border-inline-start-width: 4px;
+  }
+}
+
+@media (forced-colors: active) {
+  .cmp-card,
+  .cmp-cta-stage,
+  .cmp-cta-deck,
+  .cmp-proof-item {
+    background: Canvas;
+    color: CanvasText;
+    border: 2px solid CanvasText;
+  }
+
+  .cmp-card-stripe,
+  .cmp-jump-dot {
+    background: Highlight;
+  }
+
+  .cmp-jump-list a[aria-current="true"] {
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
+  .compare-marks .us,
+  .compare-table .us {
+    border-inline: 2px solid Highlight;
+  }
+
+  .compare-marks thead .us,
+  .compare-table thead .us {
+    border-top: 3px solid Highlight;
+    box-shadow: none;
+  }
+
+  .compare-table .m-note-card {
+    border: 1px solid CanvasText;
+    border-inline-start: 3px solid Highlight;
+  }
+}
+
+@media print {
+  .cmp-rail-shell,
+  .cmp-card-head .cmp-notes-toggle,
+  .cmp-closing-band .actions,
+  .cmp-handoff {
+    display: none !important;
+  }
+
+  .cmp-card,
+  .cmp-cta-stage {
+    box-shadow: none;
+    border-color: #666666;
+  }
+
+  .cmp-table-scroll {
+    overflow: visible !important;
+  }
+
+  .compare-table thead th {
+    position: static !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .compare-table tr {
+    break-inside: avoid;
+  }
+}

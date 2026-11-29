@@ -1,6 +1,9 @@
-// Interactive 24-theme studio & two-tier View Transition switcher for site/design-system.html (strict CSP, zero inline styles).
-(function () {
+// Interactive 24-theme studio, two-tier View Transition switcher, live contrast telemetry,
+// interactive component specimens, Lenis inertia scroll, and scroll-spy for site/design-system.html.
+// Strict CSP: zero setAttribute("style"), zero external hosts, full reduced-motion parity.
+(() => {
   "use strict";
+
   var THEMES = [
     {
       id: "studio",
@@ -852,7 +855,8 @@
       },
     },
   ];
-  var CATS = [
+
+  const CATS = [
     ["all", "All"],
     ["film", "Film"],
     ["tv", "TV and shows"],
@@ -862,113 +866,133 @@
     ["podcast", "Podcast"],
     ["games", "Games"],
   ];
-  var SCHEME_KEY = "manent.site.scheme";
-  var PALETTE_KEY = "manent.site.palette";
-  var EXPLORED_KEY = "manent.site.explored";
-  function readLocal(k) {
+
+  const SCHEME_KEY = "manent.site.scheme";
+  const PALETTE_KEY = "manent.site.palette";
+  const EXPLORED_KEY = "manent.site.explored";
+
+  const win = window;
+  const doc = document;
+  const root = doc.documentElement;
+  const byId = (id) => doc.getElementById(id);
+  const all = (sel, ctx = doc) => [...ctx.querySelectorAll(sel)];
+
+  const readLocal = (k) => {
     try {
-      return window.localStorage.getItem(k);
-    } catch (e) {
+      return win.localStorage.getItem(k);
+    } catch {
       return null;
     }
-  }
-  function writeLocal(k, v) {
+  };
+  const writeLocal = (k, v) => {
     try {
-      window.localStorage.setItem(k, v);
-    } catch (e) {}
-  }
-  var savedScheme = readLocal(SCHEME_KEY);
-  var savedPalette = readLocal(PALETTE_KEY);
-  var exploredSet = new Set(["studio"]);
+      win.localStorage.setItem(k, v);
+    } catch {
+      // storage disabled
+    }
+  };
+
+  const reducedMedia = matchMedia("(prefers-reduced-motion: reduce)");
+  const forcedColors = matchMedia("(forced-colors: active)");
+  const contrastMore = matchMedia("(prefers-contrast: more)");
+  const hoverFine = matchMedia("(hover: hover) and (pointer: fine)");
+  const stickyRailMedia = matchMedia("(min-width: 48rem)");
+
+  const isStill = () =>
+    reducedMedia.matches ||
+    forcedColors.matches ||
+    root.dataset.motion === "reduce" ||
+    root.dataset.motion === "paused";
+
+  const savedScheme = readLocal(SCHEME_KEY);
+  const savedPalette = readLocal(PALETTE_KEY);
+  const exploredSet = new Set(["studio"]);
   try {
-    var rawExplored = readLocal(EXPLORED_KEY);
+    const rawExplored = readLocal(EXPLORED_KEY);
     if (rawExplored) {
-      JSON.parse(rawExplored).forEach(function (id) {
-        exploredSet.add(id);
+      JSON.parse(rawExplored).forEach((id) => {
+        if (THEMES.some((t) => t.id === id)) exploredSet.add(id);
       });
     }
-  } catch (e) {}
-  var state = {
+  } catch {
+    // ignore malformed storage
+  }
+
+  const state = {
     scheme:
       savedScheme === "dark" || savedScheme === "light" ? savedScheme : "dark",
     palette:
-      savedPalette &&
-      THEMES.some(function (t) {
-        return t.id === savedPalette;
-      })
+      savedPalette && THEMES.some((t) => t.id === savedPalette)
         ? savedPalette
         : "newsdesk",
     filter: "all",
     gems: true,
     printProof: false,
   };
+
+  const themeOf = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
+
+  function linearise(c) {
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  }
+
   function hexToLum(hex) {
-    var clean = String(hex || "#000000").replace("#", "");
-    if (clean.length === 3)
+    let clean = String(hex || "#000000").replace("#", "");
+    if (clean.length === 3) {
       clean = clean[0] + clean[0] + clean[1] + clean[1] + clean[2] + clean[2];
-    var r = parseInt(clean.slice(0, 2), 16) / 255;
-    var g = parseInt(clean.slice(2, 4), 16) / 255;
-    var b = parseInt(clean.slice(4, 6), 16) / 255;
-    var f = function (c) {
-      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-    };
-    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    }
+    const r = parseInt(clean.slice(0, 2), 16) / 255;
+    const g = parseInt(clean.slice(2, 4), 16) / 255;
+    const b = parseInt(clean.slice(4, 6), 16) / 255;
+    return (
+      0.2126 * linearise(r) + 0.7152 * linearise(g) + 0.0722 * linearise(b)
+    );
   }
-  function contrastRatio(a, b) {
-    var l1 = hexToLum(a),
-      l2 = hexToLum(b);
+
+  const contrastRatio = (a, b) => {
+    const l1 = hexToLum(a);
+    const l2 = hexToLum(b);
     return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-  }
-  var activeVT = null;
-  var byId = function (id) {
-    return document.getElementById(id);
-  };
-  var themeOf = function (id) {
-    for (var i = 0; i < THEMES.length; i++)
-      if (THEMES[i].id === id) return THEMES[i];
-    return THEMES[0];
   };
 
-  function runTransition(originEl, kind, mutate) {
+  let activeVT = null;
+  const runTransition = (originEl, kind, mutate) => {
     if (activeVT) {
       try {
         activeVT.skipTransition();
-      } catch (e) {}
+      } catch {
+        // transition already settled
+      }
       activeVT = null;
     }
-    var reduced =
-      window.matchMedia &&
-      (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-        window.matchMedia("(forced-colors: active)").matches);
-    if (reduced || typeof document.startViewTransition !== "function") {
+    if (isStill() || typeof doc.startViewTransition !== "function") {
       mutate();
       render();
       return;
     }
-    var x = window.innerWidth / 2,
-      y = window.innerHeight / 2;
+    let x = win.innerWidth / 2;
+    let y = win.innerHeight / 2;
     if (originEl && originEl.getBoundingClientRect) {
-      var r = originEl.getBoundingClientRect();
-      x = Math.max(0, Math.min(window.innerWidth, r.left + r.width / 2));
-      y = Math.max(0, Math.min(window.innerHeight, r.top + r.height / 2));
+      const r = originEl.getBoundingClientRect();
+      x = Math.max(0, Math.min(win.innerWidth, r.left + r.width / 2));
+      y = Math.max(0, Math.min(win.innerHeight, r.top + r.height / 2));
     }
-    var endR = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y),
+    const endR = Math.hypot(
+      Math.max(x, win.innerWidth - x),
+      Math.max(y, win.innerHeight - y),
     );
-    var root = document.documentElement;
-    var vt = document.startViewTransition(function () {
+    const vt = doc.startViewTransition(() => {
       root.setAttribute("data-ds-switching", "");
       mutate();
       render();
     });
     activeVT = vt;
-    var clear = function () {
+    const clear = () => {
       if (activeVT === vt) root.removeAttribute("data-ds-switching");
     };
     vt.updateCallbackDone.then(clear, clear);
     vt.ready
-      .then(function () {
+      .then(() => {
         if (typeof root.animate !== "function") return;
         if (kind === "iris") {
           root.animate(
@@ -997,11 +1021,11 @@
           );
         }
       })
-      .catch(function () {});
-    vt.finished.finally(function () {
+      .catch(() => {});
+    vt.finished.finally(() => {
       if (activeVT === vt) activeVT = null;
     });
-  }
+  };
 
   function applyMiniVars(el, p) {
     el.style.setProperty("--mini-desk", p.d);
@@ -1015,8 +1039,8 @@
     el.style.setProperty("--mini-ink", p.pi);
   }
 
-  function miniWindowHtml(th, mode) {
-    var gemSvg =
+  function miniWindowHtml(th) {
+    const gemSvg =
       '<svg class="ds-gem-svg ds-gem-only" viewBox="0 0 512 512" fill="none" aria-hidden="true"><path fill="currentColor" d="' +
       th.path +
       '"/></svg>';
@@ -1031,17 +1055,15 @@
     );
   }
 
-  function applyRootPalette(th) {
-    var p = state.scheme === "dark" ? th.k : th.l;
-    var root = document.documentElement;
+  const applyRootPalette = (th) => {
+    const p = state.scheme === "dark" ? th.k : th.l;
     root.setAttribute("data-ds-theme", state.scheme);
+    root.setAttribute("data-site-theme", state.scheme);
     root.setAttribute("data-ds-gems", state.gems ? "on" : "off");
-    var moreContrast =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-contrast: more)").matches;
-    var props = [
+    const props = [
       "--desk",
       "--desk-deep",
+      "--ds-chrome",
       "--raised",
       "--paper",
       "--fg",
@@ -1052,13 +1074,17 @@
       "--accent-soft",
       "--on-accent",
     ];
-    if (moreContrast) {
-      for (var i = 0; i < props.length; i++)
-        root.style.removeProperty(props[i]);
+    if (contrastMore.matches) {
+      for (const prop of props) root.style.removeProperty(prop);
       return;
     }
+    const deepMix =
+      state.scheme === "dark"
+        ? "color-mix(in srgb, " + p.d + " 84%, #000000)"
+        : "color-mix(in srgb, " + p.d + " 92%, #000000)";
     root.style.setProperty("--desk", p.d);
-    root.style.setProperty("--desk-deep", p.c);
+    root.style.setProperty("--desk-deep", deepMix);
+    root.style.setProperty("--ds-chrome", p.c);
     root.style.setProperty("--raised", p.r);
     root.style.setProperty("--paper", p.pp);
     root.style.setProperty("--fg", p.f);
@@ -1068,62 +1094,141 @@
     root.style.setProperty("--accent", p.a);
     root.style.setProperty("--accent-soft", p.s);
     root.style.setProperty("--on-accent", p.oa);
-  }
+  };
 
-  function gridColumns(grid) {
-    if (typeof window.getComputedStyle !== "function") return 3;
-    var cols = window
+  const gridColumns = (grid) => {
+    if (typeof win.getComputedStyle !== "function") return 3;
+    const cols = win
       .getComputedStyle(grid)
       .gridTemplateColumns.trim()
       .split(/\s+/)
-      .filter(function (token) {
-        return token !== "" && token !== "none";
-      }).length;
+      .filter((token) => token !== "" && token !== "none").length;
     return cols > 0 ? cols : 3;
-  }
+  };
 
-  var renderedFilter = null;
-  var renderedScheme = null;
+  let renderedFilter = null;
+  let renderedScheme = null;
+  let copyTimer = 0;
+
+  const setScheme = (nextScheme, originEl) => {
+    if (nextScheme === state.scheme) return;
+    runTransition(originEl, "iris", () => {
+      state.scheme = nextScheme;
+    });
+  };
+
+  const setPalette = (nextId, originEl) => {
+    if (nextId === state.palette) return;
+    runTransition(originEl, "crossfade", () => {
+      state.palette = nextId;
+    });
+  };
 
   function render() {
-    var active = themeOf(state.palette);
+    const active = themeOf(state.palette);
     applyRootPalette(active);
 
-    var sqDark = byId("ds-sq-dark"),
-      sqLight = byId("ds-sq-light");
+    const pal = state.scheme === "dark" ? active.k : active.l;
+    exploredSet.add(active.id);
+    writeLocal(SCHEME_KEY, state.scheme);
+    writeLocal(PALETTE_KEY, state.palette);
+    writeLocal(EXPLORED_KEY, JSON.stringify([...exploredSet]));
+
+    // Dual-polarity squircles
+    const sqDark = byId("ds-sq-dark");
+    const sqLight = byId("ds-sq-light");
     if (sqDark && sqLight) {
       sqDark.setAttribute("aria-checked", String(state.scheme === "dark"));
       sqLight.setAttribute("aria-checked", String(state.scheme === "light"));
       sqDark.tabIndex = state.scheme === "dark" ? 0 : -1;
       sqLight.tabIndex = state.scheme === "light" ? 0 : -1;
-      sqDark.innerHTML = miniWindowHtml(active, "dark");
-      sqLight.innerHTML = miniWindowHtml(active, "light");
+      sqDark.innerHTML = miniWindowHtml(active);
+      sqLight.innerHTML = miniWindowHtml(active);
       applyMiniVars(sqDark, active.k);
       applyMiniVars(sqLight, active.l);
     }
 
-    var filterBar = byId("ds-filter-bar");
+    // Masthead & sticky rail scheme controls
+    const mastSchemeBtn = doc.querySelector("[data-ds-masthead-scheme]");
+    if (mastSchemeBtn) {
+      const nextLabel =
+        state.scheme === "dark"
+          ? "Switch to Light mode"
+          : "Switch to Dark mode";
+      mastSchemeBtn.setAttribute("aria-label", nextLabel);
+      mastSchemeBtn.setAttribute("title", nextLabel);
+      mastSchemeBtn.setAttribute(
+        "aria-pressed",
+        String(state.scheme === "light"),
+      );
+    }
+
+    for (const btn of all("[data-ds-rail-scheme]")) {
+      btn.setAttribute(
+        "aria-pressed",
+        String(btn.dataset.dsRailScheme === state.scheme),
+      );
+    }
+
+    const railName = doc.querySelector("[data-ds-rail-name]");
+    if (railName) railName.textContent = active.name;
+    const railTally = doc.querySelector("[data-ds-rail-tally]");
+    if (railTally)
+      railTally.textContent = exploredSet.size + "/" + THEMES.length;
+
+    // Hero live telemetry mat
+    const paperRatio = contrastRatio(pal.pi, pal.pp);
+    const paperGrade =
+      paperRatio >= 7 ? "AAA" : paperRatio >= 4.5 ? "AA" : "AA Large";
+    const heroTheme = doc.querySelector("[data-ds-hero-theme]");
+    const heroAccent = doc.querySelector("[data-ds-hero-accent]");
+    const heroScheme = doc.querySelector("[data-ds-hero-scheme]");
+    const heroContrast = doc.querySelector("[data-ds-hero-contrast]");
+    const heroGrade = doc.querySelector("[data-ds-hero-grade]");
+    const heroCat = doc.querySelector("[data-ds-hero-category]");
+    const heroWhisper = doc.querySelector("[data-ds-hero-whisper]");
+    if (heroTheme) heroTheme.textContent = active.name;
+    if (heroAccent) heroAccent.textContent = pal.a;
+    if (heroScheme) {
+      heroScheme.textContent = state.scheme === "dark" ? "Dark" : "Light";
+    }
+    if (heroContrast) {
+      heroContrast.textContent = paperRatio.toFixed(1) + ":1 · " + paperGrade;
+    }
+    if (heroGrade) heroGrade.textContent = paperGrade + " · Calibrated";
+    if (heroCat) heroCat.textContent = "· " + active.badge;
+    if (heroWhisper) heroWhisper.textContent = "“" + active.whisper + "”";
+
+    // Category filter tabs with counts
+    const filterBar = byId("ds-filter-bar");
     if (filterBar && filterBar.children.length === 0) {
-      CATS.forEach(function (pair) {
-        var b = document.createElement("button");
+      for (const [catId, catName] of CATS) {
+        const count =
+          catId === "all"
+            ? THEMES.length
+            : THEMES.filter((t) => t.cats.includes(catId)).length;
+        const b = doc.createElement("button");
         b.type = "button";
         b.className = "ds-filter-btn";
         b.setAttribute("role", "tab");
-        b.dataset.cat = pair[0];
-        b.textContent = pair[1];
-        b.addEventListener("click", function () {
-          state.filter = pair[0];
+        b.dataset.cat = catId;
+        const lbl = doc.createElement("span");
+        lbl.textContent = catName;
+        const cnt = doc.createElement("span");
+        cnt.className = "ds-filter-count";
+        cnt.textContent = String(count);
+        b.append(lbl, cnt);
+        b.addEventListener("click", () => {
+          state.filter = catId;
           render();
         });
         filterBar.appendChild(b);
-      });
-      filterBar.addEventListener("keydown", function (event) {
-        var tabs = Array.prototype.slice.call(
-          filterBar.querySelectorAll('[role="tab"]'),
-        );
-        var idx = tabs.indexOf(event.target);
+      }
+      filterBar.addEventListener("keydown", (event) => {
+        const tabs = all('[role="tab"]', filterBar);
+        const idx = tabs.indexOf(event.target);
         if (idx === -1) return;
-        var next = idx;
+        let next = idx;
         if (event.key === "ArrowRight") next = (idx + 1) % tabs.length;
         else if (event.key === "ArrowLeft")
           next = (idx - 1 + tabs.length) % tabs.length;
@@ -1137,46 +1242,41 @@
       });
     }
     if (filterBar) {
-      var btns = filterBar.querySelectorAll("button");
-      for (var i = 0; i < btns.length; i++) {
-        var sel = btns[i].dataset.cat === state.filter;
-        btns[i].setAttribute("aria-selected", String(sel));
-        btns[i].tabIndex = sel ? 0 : -1;
+      for (const btn of all("button", filterBar)) {
+        const sel = btn.dataset.cat === state.filter;
+        btn.setAttribute("aria-selected", String(sel));
+        btn.tabIndex = sel ? 0 : -1;
       }
     }
 
-    var gemsBtn = byId("ds-gems-toggle");
+    const gemsBtn = byId("ds-gems-toggle");
     if (gemsBtn) {
       gemsBtn.setAttribute("aria-pressed", String(state.gems));
       gemsBtn.textContent = state.gems ? "Hidden gems: On" : "Hidden gems: Off";
     }
 
-    var grid = byId("ds-theme-grid");
+    // 24-Theme gallery grid
+    const grid = byId("ds-theme-grid");
     if (grid) {
-      var visible = THEMES.filter(function (th) {
-        return state.filter === "all" || th.cats.indexOf(state.filter) !== -1;
-      });
-      var hasActive = visible.some(function (th) {
-        return th.id === state.palette;
-      });
+      const visible = THEMES.filter(
+        (th) => state.filter === "all" || th.cats.includes(state.filter),
+      );
+      const hasActive = visible.some((th) => th.id === state.palette);
       if (renderedFilter !== state.filter || renderedScheme !== state.scheme) {
-        var focusedId =
-          document.activeElement && document.activeElement.dataset
-            ? document.activeElement.dataset.paletteId
-            : null;
+        const focusedId = doc.activeElement?.dataset?.paletteId || null;
         grid.innerHTML = "";
-        visible.forEach(function (th, index) {
-          var card = document.createElement("button");
+        visible.forEach((th, index) => {
+          const card = doc.createElement("button");
           card.type = "button";
           card.className = "ds-theme-card";
           card.setAttribute("role", "radio");
           card.dataset.paletteId = th.id;
-          var checked = th.id === state.palette;
+          const checked = th.id === state.palette;
           card.setAttribute("aria-checked", String(checked));
           card.tabIndex = checked || (!hasActive && index === 0) ? 0 : -1;
           card.innerHTML =
             '<div class="ds-theme-preview">' +
-            miniWindowHtml(th, state.scheme) +
+            miniWindowHtml(th) +
             "</div>" +
             '<div class="ds-theme-meta"><div class="ds-theme-top"><span class="ds-theme-name">' +
             th.name +
@@ -1187,57 +1287,54 @@
             th.tagline +
             "</span></div>";
           applyMiniVars(card, state.scheme === "dark" ? th.k : th.l);
-          card.addEventListener("click", function () {
-            if (th.id === state.palette) return;
-            runTransition(card, "crossfade", function () {
-              state.palette = th.id;
-            });
-          });
+          card.addEventListener("click", () => setPalette(th.id, card));
           grid.appendChild(card);
         });
         renderedFilter = state.filter;
         renderedScheme = state.scheme;
         if (focusedId) {
-          var restore = grid.querySelector(
+          const restore = grid.querySelector(
             '[data-palette-id="' + focusedId + '"]',
           );
           if (restore) restore.focus();
         }
       } else {
-        var existing = grid.querySelectorAll('[role="radio"]');
-        for (var j = 0; j < existing.length; j++) {
-          var isChecked = existing[j].dataset.paletteId === state.palette;
-          existing[j].setAttribute("aria-checked", String(isChecked));
-          existing[j].tabIndex = isChecked || (!hasActive && j === 0) ? 0 : -1;
-        }
+        const existing = all('[role="radio"]', grid);
+        existing.forEach((el, j) => {
+          const isChecked = el.dataset.paletteId === state.palette;
+          el.setAttribute("aria-checked", String(isChecked));
+          el.tabIndex = isChecked || (!hasActive && j === 0) ? 0 : -1;
+        });
       }
     }
 
-    var pt = byId("ds-proof-title"),
-      pb = byId("ds-proof-badge"),
-      pw = byId("ds-proof-whisper"),
-      pg = byId("ds-proof-gem"),
-      ps = byId("ds-proof-swatches"),
-      pe = byId("ds-explored-tally"),
-      cb = byId("ds-contrast-bar"),
-      pp = byId("ds-print-proof-sheet"),
-      ptog = byId("ds-print-toggle");
-    exploredSet.add(active.id);
-    writeLocal(SCHEME_KEY, state.scheme);
-    writeLocal(PALETTE_KEY, state.palette);
-    writeLocal(EXPLORED_KEY, JSON.stringify(Array.from(exploredSet)));
+    // Collector Vitrine & clickable hex token pills
+    const pt = byId("ds-proof-title");
+    const pb = byId("ds-proof-badge");
+    const pw = byId("ds-proof-whisper");
+    const pg = byId("ds-proof-gem");
+    const ps = byId("ds-proof-swatches");
+    const pe = byId("ds-explored-tally");
+    const fill = doc.querySelector("[data-ds-explored-fill]");
+    const copyStatus = doc.querySelector("[data-ds-copy-status]");
+
     if (pt) pt.textContent = active.name;
-    if (pb) pb.textContent = " · " + active.badge;
+    if (pb) pb.textContent = "· " + active.badge;
     if (pw) pw.textContent = "“" + active.whisper + "”";
     if (pe)
       pe.textContent = exploredSet.size + " of " + THEMES.length + " explored";
+    if (fill) {
+      fill.style.setProperty(
+        "--ds-explored-pct",
+        ((exploredSet.size / THEMES.length) * 100).toFixed(2) + "%",
+      );
+    }
     if (pg) {
       pg.innerHTML =
         '<svg viewBox="0 0 512 512" fill="none" aria-hidden="true"><path fill="currentColor" d="' +
         active.path +
         '"/></svg>';
     }
-    var pal = state.scheme === "dark" ? active.k : active.l;
     if (ps) {
       ps.innerHTML = "";
       [
@@ -1245,18 +1342,40 @@
         ["Raised", pal.r],
         ["Paper", pal.pp],
         ["Accent", pal.a],
-      ].forEach(function (pair) {
-        var chip = document.createElement("span");
+      ].forEach(([label, hex]) => {
+        const chip = doc.createElement("button");
+        chip.type = "button";
         chip.className = "ds-swatch-pill";
-        var dot = document.createElement("span");
+        chip.setAttribute("aria-label", "Copy " + label + " " + hex);
+        const dot = doc.createElement("span");
         dot.className = "ds-swatch-dot";
-        dot.style.setProperty("--sw", pair[1]);
+        dot.style.setProperty("--sw", hex);
         dot.setAttribute("aria-hidden", "true");
-        chip.appendChild(dot);
-        chip.appendChild(document.createTextNode(pair[0] + " " + pair[1]));
+        chip.append(dot, doc.createTextNode(label + " " + hex));
+        chip.addEventListener("click", async () => {
+          clearTimeout(copyTimer);
+          let ok = false;
+          try {
+            await navigator.clipboard.writeText(hex);
+            ok = true;
+          } catch {
+            ok = false;
+          }
+          if (copyStatus) {
+            copyStatus.textContent = ok
+              ? "Copied " + hex + " (" + label + ")"
+              : label + ": " + hex;
+            copyTimer = setTimeout(() => {
+              copyStatus.textContent = "";
+            }, 2400);
+          }
+        });
         ps.appendChild(chip);
       });
     }
+
+    // Live contrast telemetry bars
+    const cb = byId("ds-contrast-bar");
     if (cb) {
       cb.innerHTML = "";
       [
@@ -1264,74 +1383,316 @@
         ["UI ink / Desk", pal.f, pal.d],
         ["Accent / Paper", pal.a, pal.pp],
         ["On-accent / Accent", pal.oa, pal.a],
-      ].forEach(function (row) {
-        var ratio = contrastRatio(row[1], row[2]);
-        var grade = ratio >= 7 ? "AAA" : ratio >= 4.5 ? "AA" : "AA Large";
-        var cell = document.createElement("div");
+      ].forEach(([label, fgHex, bgHex]) => {
+        const ratio = contrastRatio(fgHex, bgHex);
+        const grade = ratio >= 7 ? "AAA" : ratio >= 4.5 ? "AA" : "AA Large";
+        const pct = Math.min(100, Math.round((ratio / 21) * 100));
+
+        const cell = doc.createElement("div");
         cell.className = "ds-contrast-cell";
-        var st = document.createElement("strong");
-        st.textContent = ratio.toFixed(1) + ":1 · " + grade;
-        var sp = document.createElement("span");
-        sp.textContent = row[0];
-        cell.appendChild(st);
-        cell.appendChild(sp);
+
+        const top = doc.createElement("div");
+        top.className = "ds-contrast-top";
+        const ratioEl = doc.createElement("strong");
+        ratioEl.className = "ds-contrast-ratio";
+        ratioEl.textContent = ratio.toFixed(1) + ":1";
+        const badgeEl = doc.createElement("span");
+        badgeEl.className = "ds-contrast-grade";
+        badgeEl.textContent = grade;
+        top.append(ratioEl, badgeEl);
+
+        const meter = doc.createElement("div");
+        meter.className = "ds-contrast-meter";
+        meter.setAttribute("aria-hidden", "true");
+        const bar = doc.createElement("div");
+        bar.className = "ds-contrast-fill";
+        bar.style.setProperty("--ratio-pct", pct + "%");
+        meter.appendChild(bar);
+
+        const lbl = doc.createElement("span");
+        lbl.className = "ds-contrast-label";
+        lbl.textContent = label;
+
+        cell.append(top, meter, lbl);
         cb.appendChild(cell);
       });
     }
+
+    const pp = byId("ds-print-proof-sheet");
+    const ptog = byId("ds-print-toggle");
     if (pp) pp.classList.toggle("is-print", state.printProof);
     if (ptog) ptog.setAttribute("aria-pressed", String(state.printProof));
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
-    var sqDark = byId("ds-sq-dark"),
-      sqLight = byId("ds-sq-light"),
-      gemsBtn = byId("ds-gems-toggle"),
-      grid = byId("ds-theme-grid");
-    if (sqDark)
-      sqDark.addEventListener("click", function () {
-        if (state.scheme === "dark") return;
-        runTransition(sqDark, "iris", function () {
-          state.scheme = "dark";
+  // ---------- Lenis Inertia Scroll, Sticky Offset, Scroll-Spy & Interactive Specimens ----------
+  doc.addEventListener("DOMContentLoaded", () => {
+    const mastheadEl = doc.querySelector(".masthead");
+    const railShellEl = doc.querySelector(".ds-rail-shell");
+    let stickyOffsetPx = 124;
+
+    const measureStickyOffset = () => {
+      const mastH = mastheadEl ? mastheadEl.getBoundingClientRect().height : 60;
+      const railH =
+        railShellEl && stickyRailMedia.matches
+          ? railShellEl.getBoundingClientRect().height
+          : 0;
+      stickyOffsetPx = Math.max(0, Math.floor(mastH + railH) - 1);
+      root.style.setProperty("--ds-sticky-top", stickyOffsetPx + "px");
+    };
+    measureStickyOffset();
+    if ("ResizeObserver" in win) {
+      const ro = new ResizeObserver(measureStickyOffset);
+      if (mastheadEl) ro.observe(mastheadEl);
+      if (railShellEl) ro.observe(railShellEl);
+    }
+    win.addEventListener("resize", measureStickyOffset, { passive: true });
+    stickyRailMedia.addEventListener?.("change", measureStickyOffset);
+
+    // Lenis smooth scroll
+    const vendor = win.ManentVendor || {};
+    const anime = vendor.anime || win.ManentAnime || null;
+    const LenisCtor = vendor.Lenis || null;
+    let lenis = null;
+    let rafId = 0;
+    const isDialogOpen = () => Boolean(doc.querySelector("dialog[open]"));
+
+    const startLoop = () => {
+      if (rafId || !lenis || doc.hidden || isStill()) return;
+      const tick = (now) => {
+        if (!lenis || doc.hidden || isStill()) {
+          rafId = 0;
+          return;
+        }
+        lenis.raf(now);
+        rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
+    };
+    const stopLoop = () => {
+      if (!rafId) return;
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    };
+    const syncLenis = () => {
+      if (!LenisCtor) return;
+      if (isStill()) {
+        stopLoop();
+        if (lenis) {
+          lenis.destroy();
+          lenis = null;
+        }
+        return;
+      }
+      if (!lenis) {
+        lenis = new LenisCtor({
+          autoRaf: false,
+          lerp: 0.1,
+          smoothWheel: true,
+          syncTouch: false,
+          anchors: false,
         });
+      }
+      if (isDialogOpen()) lenis.stop();
+      else lenis.start();
+      startLoop();
+    };
+
+    for (const dlg of all("dialog")) {
+      dlg.addEventListener("close", () => {
+        if (lenis && !isStill()) lenis.start();
       });
-    if (sqLight)
-      sqLight.addEventListener("click", function () {
-        if (state.scheme === "light") return;
-        runTransition(sqLight, "iris", function () {
-          state.scheme = "light";
-        });
+      new MutationObserver(() => {
+        if (!lenis) return;
+        if (dlg.open) lenis.stop();
+        else if (!isDialogOpen() && !isStill()) lenis.start();
+      }).observe(dlg, { attributes: true, attributeFilter: ["open"] });
+    }
+
+    const scrollToTarget = (target, instant) => {
+      if (!target) return;
+      const clearance = -(stickyOffsetPx + 18);
+      if (lenis && !isStill() && !instant) {
+        lenis.scrollTo(target, { offset: clearance });
+        return;
+      }
+      const y = Math.max(
+        0,
+        target.getBoundingClientRect().top + win.scrollY + clearance,
+      );
+      win.scrollTo({
+        top: y,
+        behavior: instant || isStill() ? "auto" : "smooth",
       });
-    if (
-      sqDark &&
-      sqLight &&
-      sqDark.parentElement &&
-      sqDark.parentElement.parentElement
-    ) {
-      sqDark.parentElement.parentElement.addEventListener(
-        "keydown",
-        function (event) {
-          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-          event.preventDefault();
-          var nextBtn = event.target === sqDark ? sqLight : sqDark;
-          var nextScheme = nextBtn === sqDark ? "dark" : "light";
-          nextBtn.focus();
-          if (state.scheme !== nextScheme) {
-            runTransition(nextBtn, "iris", function () {
-              state.scheme = nextScheme;
-            });
+    };
+
+    doc.addEventListener("click", (event) => {
+      const link = event.target.closest('a[href^="#"]');
+      if (!link || link.hasAttribute("data-watch")) return;
+      const hash = link.getAttribute("href");
+      if (!hash || hash === "#") return;
+      const target = byId(hash.slice(1));
+      if (!target) return;
+      event.preventDefault();
+      if (hash === "#top") {
+        if (lenis && !isStill()) lenis.scrollTo(0);
+        else win.scrollTo({ top: 0, behavior: isStill() ? "auto" : "smooth" });
+      } else {
+        scrollToTarget(target, false);
+      }
+      try {
+        history.replaceState(null, "", hash);
+      } catch {
+        // ignore restricted history environments
+      }
+    });
+
+    if (location.hash && location.hash.length > 1) {
+      const initialTarget = byId(location.hash.slice(1));
+      if (initialTarget) {
+        win.addEventListener(
+          "load",
+          () => {
+            measureStickyOffset();
+            setTimeout(() => scrollToTarget(initialTarget, true), 40);
+          },
+          { once: true },
+        );
+      }
+    }
+
+    // Section scroll-spy (aria-current="location") + masthead scene readout
+    const sceneReadout = doc.querySelector("[data-ds-scene-readout]");
+    const jumpLinks = new Map(
+      all('.ds-jump-list a[href^="#"]').map((a) => [
+        a.getAttribute("href").slice(1),
+        a,
+      ]),
+    );
+    const spySections = [...jumpLinks.keys()]
+      .map((id) => byId(id))
+      .filter(Boolean);
+    const sceneSections = all("[data-ds-scene]");
+    const footerEl = doc.querySelector("footer[data-footer-sketch]");
+
+    if ("IntersectionObserver" in win && spySections.length) {
+      const crossing = new Set();
+      let currentSpy = null;
+      const spyObs = new IntersectionObserver(
+        (entries) => {
+          for (const { target, isIntersecting } of entries) {
+            if (isIntersecting) crossing.add(target);
+            else crossing.delete(target);
+          }
+          const active = spySections.find((s) => crossing.has(s));
+          if (active === currentSpy) return;
+          if (currentSpy) {
+            jumpLinks.get(currentSpy.id)?.removeAttribute("aria-current");
+          }
+          currentSpy = active || null;
+          if (!currentSpy) return;
+          const link = jumpLinks.get(currentSpy.id);
+          if (link) {
+            link.setAttribute("aria-current", "location");
+            const strip = link.closest("[data-strip]");
+            if (strip && strip.scrollWidth > strip.clientWidth) {
+              strip.scrollTo({
+                left:
+                  link.offsetLeft - (strip.clientWidth - link.offsetWidth) / 2,
+              });
+            }
           }
         },
+        { rootMargin: "-32% 0px -56% 0px" },
       );
+      for (const s of spySections) spyObs.observe(s);
     }
+
+    if (sceneReadout && sceneSections.length && "IntersectionObserver" in win) {
+      const visibleScenes = new Set();
+      let inFooter = false;
+      let lastScene = sceneSections[0];
+      const paintScene = (el) => {
+        if (!el) return;
+        lastScene = el;
+        sceneReadout.textContent = el.dataset.dsScene;
+      };
+      const sceneObs = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) visibleScenes.add(entry.target);
+            else visibleScenes.delete(entry.target);
+          }
+          if (inFooter) return;
+          const active = sceneSections.find((s) => visibleScenes.has(s));
+          if (active) paintScene(active);
+          else if (win.scrollY < 160) paintScene(sceneSections[0]);
+          else paintScene(lastScene);
+        },
+        { rootMargin: "-25% 0px -55% 0px" },
+      );
+      for (const s of sceneSections) sceneObs.observe(s);
+
+      if (footerEl) {
+        new IntersectionObserver(
+          (entries) => {
+            inFooter = entries.some((e) => e.isIntersecting);
+            if (inFooter) {
+              sceneReadout.textContent =
+                footerEl.dataset.lpFooterScene || "DS. 06 · ORBITAL TRENCH";
+            } else {
+              const active = sceneSections.find((s) => visibleScenes.has(s));
+              paintScene(active || lastScene);
+            }
+          },
+          { threshold: 0.15 },
+        ).observe(footerEl);
+      }
+    }
+
+    // Theme & polarity controls
+    const sqDark = byId("ds-sq-dark");
+    const sqLight = byId("ds-sq-light");
+    const gemsBtn = byId("ds-gems-toggle");
+    const surpriseBtn = byId("ds-surprise-btn");
+    const grid = byId("ds-theme-grid");
+    const mastSchemeBtn = doc.querySelector("[data-ds-masthead-scheme]");
+
+    if (mastSchemeBtn) {
+      mastSchemeBtn.addEventListener("click", () => {
+        setScheme(state.scheme === "dark" ? "light" : "dark", mastSchemeBtn);
+      });
+    }
+
+    for (const btn of all("[data-ds-rail-scheme]")) {
+      btn.addEventListener("click", () => {
+        setScheme(btn.dataset.dsRailScheme, btn);
+      });
+    }
+
+    if (sqDark) {
+      sqDark.addEventListener("click", () => setScheme("dark", sqDark));
+    }
+    if (sqLight) {
+      sqLight.addEventListener("click", () => setScheme("light", sqLight));
+    }
+    if (sqDark && sqLight && sqDark.closest(".ds-squircles")) {
+      sqDark.closest(".ds-squircles").addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        const nextBtn = event.target === sqDark ? sqLight : sqDark;
+        const nextScheme = nextBtn === sqDark ? "dark" : "light";
+        nextBtn.focus();
+        setScheme(nextScheme, nextBtn);
+      });
+    }
+
     if (grid) {
-      grid.addEventListener("keydown", function (event) {
-        var cards = Array.prototype.slice.call(
-          grid.querySelectorAll('[role="radio"]'),
-        );
-        var idx = cards.indexOf(event.target);
+      grid.addEventListener("keydown", (event) => {
+        const cards = all('[role="radio"]', grid);
+        const idx = cards.indexOf(event.target);
         if (idx === -1) return;
-        var cols = gridColumns(grid);
-        var next = idx;
+        const cols = gridColumns(grid);
+        let next = idx;
         if (event.key === "ArrowRight") next = (idx + 1) % cards.length;
         else if (event.key === "ArrowLeft")
           next = (idx - 1 + cards.length) % cards.length;
@@ -1342,27 +1703,173 @@
         else if (event.key === "End") next = cards.length - 1;
         else return;
         event.preventDefault();
-        var nextCard = cards[next];
-        var nextId = nextCard.dataset.paletteId;
+        const nextCard = cards[next];
+        const nextId = nextCard.dataset.paletteId;
         nextCard.focus();
-        if (nextId && nextId !== state.palette) {
-          runTransition(nextCard, "crossfade", function () {
-            state.palette = nextId;
-          });
-        }
+        if (nextId) setPalette(nextId, nextCard);
       });
     }
-    if (gemsBtn)
-      gemsBtn.addEventListener("click", function () {
+
+    if (surpriseBtn) {
+      surpriseBtn.addEventListener("click", () => {
+        const unexplored = THEMES.filter(
+          (t) => !exploredSet.has(t.id) && t.id !== state.palette,
+        );
+        const pool =
+          unexplored.length > 0
+            ? unexplored
+            : THEMES.filter((t) => t.id !== state.palette);
+        if (pool.length === 0) return;
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        if (state.filter !== "all" && !pick.cats.includes(state.filter)) {
+          state.filter = "all";
+        }
+        setPalette(pick.id, surpriseBtn);
+      });
+    }
+
+    if (gemsBtn) {
+      gemsBtn.addEventListener("click", () => {
         state.gems = !state.gems;
         render();
       });
-    var printToggle = byId("ds-print-toggle");
-    if (printToggle)
-      printToggle.addEventListener("click", function () {
+    }
+
+    const printToggle = byId("ds-print-toggle");
+    if (printToggle) {
+      printToggle.addEventListener("click", () => {
         state.printProof = !state.printProof;
         render();
       });
+    }
+
+    // Section 01: Interactive optical scale surface proof (Desk / Paper / Accent)
+    const scaleStage = doc.querySelector("[data-ds-scale-stage]");
+    const scaleBtns = all("[data-ds-scale-bg]");
+    if (scaleStage && scaleBtns.length) {
+      for (const btn of scaleBtns) {
+        btn.addEventListener("click", () => {
+          const bg = btn.dataset.dsScaleBg;
+          scaleStage.dataset.bg = bg;
+          for (const b of scaleBtns) {
+            b.setAttribute("aria-pressed", String(b === btn));
+          }
+        });
+      }
+    }
+
+    // Section 03: Interactive studio surface specimens
+    const specStatusBtn = doc.querySelector("[data-ds-spec-status]");
+    if (specStatusBtn) {
+      const labelEl = specStatusBtn.querySelector("[data-ds-spec-status-text]");
+      specStatusBtn.addEventListener("click", () => {
+        const synced = specStatusBtn.dataset.synced !== "true";
+        specStatusBtn.dataset.synced = String(synced);
+        specStatusBtn.setAttribute("aria-pressed", String(synced));
+        if (labelEl) {
+          labelEl.textContent = synced
+            ? "Synced · 2 writers"
+            : "Offline · Saved on this device";
+        }
+      });
+    }
+
+    const bookChips = all("[data-ds-book-chip]");
+    const bookReadout = doc.querySelector("[data-ds-book-readout]");
+    if (bookChips.length) {
+      const syncBookReadout = () => {
+        if (!bookReadout) return;
+        const activeLabels = bookChips
+          .filter((c) => c.getAttribute("aria-pressed") === "true")
+          .map((c) => c.textContent.trim());
+        bookReadout.textContent =
+          activeLabels.length > 0
+            ? "Active: " + activeLabels.join(" · ")
+            : "No inline book overrides active";
+      };
+      for (const chip of bookChips) {
+        chip.addEventListener("click", () => {
+          const on = chip.getAttribute("aria-pressed") !== "true";
+          chip.setAttribute("aria-pressed", String(on));
+          chip.classList.toggle("is-on", on);
+          syncBookReadout();
+        });
+      }
+      syncBookReadout();
+    }
+
+    const revBtn = doc.querySelector("[data-ds-rev-cycle]");
+    if (revBtn) {
+      const REVS = [
+        { key: "blue", label: "Blue Rev. · 12A *" },
+        { key: "pink", label: "Pink Rev. · 12A *" },
+        { key: "yellow", label: "Yellow Rev. · 12A *" },
+      ];
+      let revIdx = 0;
+      revBtn.addEventListener("click", () => {
+        revIdx = (revIdx + 1) % REVS.length;
+        revBtn.dataset.rev = REVS[revIdx].key;
+        revBtn.textContent = REVS[revIdx].label;
+      });
+    }
+
+    // Subtle kinetic reveals & magnetic CTAs
+    if (anime && !isStill() && "IntersectionObserver" in win) {
+      const headObs = new IntersectionObserver(
+        (entries) => {
+          for (const { isIntersecting, target } of entries) {
+            if (!isIntersecting) continue;
+            headObs.unobserve(target);
+            if (isStill()) continue;
+            const rises = all(".lp-rise", target);
+            if (!rises.length) continue;
+            anime.animate(rises, {
+              translateY: ["104%", "0%"],
+              opacity: [0.001, 1],
+              duration: 600,
+              ease: "outExpo",
+              delay: anime.stagger(75),
+            });
+          }
+        },
+        { rootMargin: "0px 0px -8% 0px" },
+      );
+      for (const h of all("[data-kinetic-head]")) {
+        if (h.id !== "ds-hero-title") headObs.observe(h);
+      }
+    }
+
+    if (hoverFine.matches) {
+      for (const btn of all("[data-magnetic]")) {
+        btn.addEventListener("pointermove", (e) => {
+          if (isStill()) return;
+          const r = btn.getBoundingClientRect();
+          const dx = ((e.clientX - (r.left + r.width / 2)) / (r.width / 2)) * 4;
+          const dy =
+            ((e.clientY - (r.top + r.height / 2)) / (r.height / 2)) * 3;
+          btn.style.transform =
+            "translate3d(" + dx.toFixed(1) + "px, " + dy.toFixed(1) + "px, 0)";
+        });
+        btn.addEventListener("pointerleave", () => {
+          btn.style.transform = "";
+        });
+      }
+    }
+
+    // Lifecycle observers
+    new MutationObserver(syncLenis).observe(root, {
+      attributes: true,
+      attributeFilter: ["data-motion"],
+    });
+    reducedMedia.addEventListener?.("change", syncLenis);
+    forcedColors.addEventListener?.("change", syncLenis);
+    contrastMore.addEventListener?.("change", render);
+    doc.addEventListener("visibilitychange", () => {
+      if (doc.hidden) stopLoop();
+      else syncLenis();
+    });
+
     render();
+    syncLenis();
   });
 })();
