@@ -10,4 +10,10 @@ On macOS, a manent:// link opens its script in the app. On Windows and Linux, li
 
 Nothing here is signed: not the app, the installers or the update files. Manent updates itself from these releases, checks each download against the checksum published with it, and installs an update only when you start the app. If an update is interrupted, the version you have keeps working, and Manent tries again the next time it starts. Your scripts are kept outside the app, so an update or a return to an older version does not touch them; an older version opens the copy it made before the update.
 
+Verify your download against \`SHA256SUMS.txt\` before opening it:
+
+- macOS: \`shasum -a 256 -c SHA256SUMS.txt --ignore-missing\`
+- Linux: \`sha256sum -c SHA256SUMS.txt --ignore-missing\`
+- Windows (PowerShell): \`Get-FileHash .\\Manent-windows-x64-setup.zip -Algorithm SHA256\` and compare with \`SHA256SUMS.txt\`
+
 The licences of the software Manent includes are in THIRD-PARTY-NOTICES.txt inside the app.`;

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
+import { RELEASE_NOTES } from "../desktop/release-notes.ts";
 
 const repoRoot = join(import.meta.dir, "..", "..");
 type Step = {
@@ -186,15 +187,65 @@ test("desktop workflow installs Electrobun Linux runtime libraries, uses 24-bit 
   expect(winInstall?.run).not.toContain('"/S"');
 });
 
-test("release workflow marks canary tags as prereleases and publishes channel feeds", async () => {
+test("release workflow guards concurrency, checks shell types and installer size, publishes SHA256SUMS and marks canary prereleases", async () => {
   const release = Bun.YAML.parse(
     await Bun.file(join(repoRoot, ".github/workflows/release.yml")).text(),
   ) as {
-    jobs: { publish: { steps: Array<Step & { name?: string }> } };
+    concurrency?: { group: string; "cancel-in-progress": boolean };
+    jobs: {
+      build: { steps: Array<Step & { name?: string }> };
+      publish: { steps: Array<Step & { name?: string }> };
+    };
   };
-  const createStep = release.jobs.publish.steps.find(
+  expect(release.concurrency).toEqual({
+    group: "release-${{ github.ref }}",
+    "cancel-in-progress": false,
+  });
+
+  const buildSteps = release.jobs.build.steps;
+  const checkIdx = buildSteps.findIndex(
+    (s) => s.run === "bun run desktop:check",
+  );
+  const buildIdx = buildSteps.findIndex(
+    (s) => s.name === "Build the tag's version",
+  );
+  const sizeIdx = buildSteps.findIndex((s) =>
+    s.run?.includes("tools/desktop/check-size.ts"),
+  );
+  const uploadIdx = buildSteps.findIndex(
+    (s) => s.uses === "actions/upload-artifact@v4",
+  );
+  expect(checkIdx).toBeGreaterThan(0);
+  expect(buildIdx).toBeGreaterThan(checkIdx);
+  expect(sizeIdx).toBeGreaterThan(buildIdx);
+  expect(uploadIdx).toBeGreaterThan(sizeIdx);
+
+  const publishSteps = release.jobs.publish.steps;
+  const sumsIdx = publishSteps.findIndex(
+    (s) => s.run?.includes("SHA256SUMS.txt") && s.run?.includes("sha256sum"),
+  );
+  const createIdx = publishSteps.findIndex(
     (s) => s.name === "Create the release with the installers and the server",
   );
+  expect(sumsIdx).toBeGreaterThan(0);
+  expect(createIdx).toBeGreaterThan(sumsIdx);
+  const createStep = publishSteps[createIdx];
   expect(createStep?.run).toContain('if [[ "$CHANNEL" == canary ]]');
   expect(createStep?.run).toContain("--prerelease");
+  expect(createStep?.run).toContain("artifacts/SHA256SUMS.txt");
+});
+
+test("release notes explain unsigned first-open steps, SHA256SUMS verification and avoid banned words", () => {
+  expect(RELEASE_NOTES).toContain("unsigned");
+  expect(RELEASE_NOTES).toContain("macOS:");
+  expect(RELEASE_NOTES).toContain("Windows:");
+  expect(RELEASE_NOTES).toContain("Linux:");
+  expect(RELEASE_NOTES).toContain("SHA256SUMS.txt");
+  expect(RELEASE_NOTES).toContain("shasum -a 256");
+  expect(RELEASE_NOTES).toContain("sha256sum");
+  expect(RELEASE_NOTES).toContain("Get-FileHash");
+  expect(RELEASE_NOTES).toContain("THIRD-PARTY-NOTICES.txt");
+  expect(RELEASE_NOTES).not.toMatch(
+    /\b(generation|rebuild|conflict|error|failed)\b/i,
+  );
 });

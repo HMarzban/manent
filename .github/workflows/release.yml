@@ -7,6 +7,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     timeout-minutes: 60
@@ -32,12 +36,19 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-bun-1.4.4-
       - run: bun install --frozen-lockfile
+      - run: bun run desktop:check
       - name: Build the tag's version
         run: |
           tag="${GITHUB_REF_NAME#v}"
           channel=stable
           if [[ "$tag" == *-canary ]]; then channel=canary; fi
           bun run desktop:build --channel "$channel" --version "${tag%-canary}"
+      - name: Check installer size against budget
+        run: |
+          shopt -s nullglob
+          installers=(apps/desktop/artifacts/Manent-*.dmg apps/desktop/artifacts/Manent-*-setup.zip apps/desktop/artifacts/Manent-*.tar.gz)
+          test "${#installers[@]}" -gt 0
+          for f in "${installers[@]}"; do bun tools/desktop/check-size.ts "$f"; done
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.os }}
@@ -98,12 +109,19 @@ jobs:
           for f in artifacts/Manent-*-stable-macos-x64.dmg; do cp "$f" artifacts/Manent-macos-x64.dmg; done
           for f in artifacts/Manent-*-stable-windows-x64-setup.zip; do cp "$f" artifacts/Manent-windows-x64-setup.zip; done
           for f in artifacts/Manent-*-stable-linux-x64.tar.gz; do cp "$f" artifacts/Manent-linux-x64.tar.gz; done
+      - name: Write SHA-256 checksums
+        run: |
+          cd artifacts
+          shopt -s nullglob
+          files=(Manent-* manent-*)
+          test "${#files[@]}" -gt 0
+          printf '%s\n' "${files[@]}" | LC_ALL=C sort | xargs -d '\n' sha256sum > SHA256SUMS.txt
       - name: Create the release with the installers and the server
         run: |
           bun -e 'import { RELEASE_NOTES } from "./tools/desktop/release-notes.ts"; await Bun.write("release-notes.md", RELEASE_NOTES);'
           prerelease=()
           if [[ "$CHANNEL" == canary ]]; then prerelease=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" "${prerelease[@]}" --notes-file release-notes.md artifacts/Manent-* artifacts/manent-*
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" "${prerelease[@]}" --notes-file release-notes.md artifacts/Manent-* artifacts/manent-* artifacts/SHA256SUMS.txt
       - name: Make sure the channel's release exists
         run: |
           gh release view "channel-$CHANNEL" > /dev/null 2>&1 ||
