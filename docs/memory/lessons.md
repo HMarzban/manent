@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Pre-arm below-the-fold masked headings at full opacity before scroll, pad clip masks for descenders, and bind every two-tone display accent to `var(--accent)`
+
+- Date: 2026-11-29
+
+### What happened
+
+Reviewing all display headings across `site/index.html`, `site/compare.html` and `site/design-system.html` during live scrolling uncovered three compounding typographic and motion defects: (1) `.lp-mask { overflow: clip; padding-bottom: 0.05em }` paired with tight `line-height: 1` / `1.05` sliced off the bottom of every descender (`g`, `p`, `y`, `q`) across Inter and Source Serif 4 Italic; (2) `[data-kinetic-head]` headings started un-armed at `translateY(0%)`, scrolled visibly into the bottom 8% of the viewport, and were then yanked back down to `translateY(104%)` and `opacity: 0.001` mid-scroll before re-sliding up; and (3) two headings on `index.html` and the closing headings on `compare.html` and `design-system.html` kept hardcoded neon-lime `.lp-lime` (`#d4f27a`) while every other heading used theme-reactive `var(--accent)`, Act 5's heading was centred against five left-aligned siblings, and `#faq-title` lacked masked reveal markup altogether.
+
+### How it was caught
+
+Reported by the project owner with eight annotated screenshots from the live site showing flat-clipped `g`/`y`/`p` descenders, colour/alignment drift, and headings vanishing mid-scroll before re-animating, then audited across all 15 `[data-kinetic-head]` elements in Playwright and `@axe-core/playwright`.
+
+### Rule
+
+Give display line-masks negative-compensated descender and italic-overhang clearance (`padding-bottom: 0.22em; margin-bottom: -0.22em; padding-inline-end: 0.08em; margin-inline-end: -0.08em` on `line-height >= 1.06` / `1.1`) and release `.lp-mask` to `overflow: visible` on hero headings and on `.is-revealed` once each entrance finishes. Pre-arm below-the-fold masked headings at `translateY(112%)` with `opacity: 1` before observation so they glide up cleanly once without flashing out or tripping WCAG contrast checks, flush skipped headings when scrolled past above the viewport, and clear transforms whenever reduced motion or Pause is active. Bind every two-tone display accent line to `var(--accent)` so headings stay cohesive across all 24 studio themes.
+
+### Enforced by
+
+`site/assets/landing.css`, `site/assets/compare.css`, `site/assets/design-system.css`, `site/assets/landing.js`, `site/assets/compare.js`, `site/assets/design-system.js`, and `docs/development/design-system.md`.
+
 ## Keep CSS scroll-driven entrances at full opacity, make scrollable regions keyboard-focusable, and extend visible labels with `.m-sr` spans
 
 - Date: 2026-11-29

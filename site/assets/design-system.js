@@ -1814,29 +1814,67 @@
     }
 
     // Subtle kinetic reveals & magnetic CTAs
-    if (anime && !isStill() && "IntersectionObserver" in win) {
-      const headObs = new IntersectionObserver(
-        (entries) => {
-          for (const { isIntersecting, target } of entries) {
-            if (!isIntersecting) continue;
-            headObs.unobserve(target);
-            if (isStill()) continue;
-            const rises = all(".lp-rise", target);
-            if (!rises.length) continue;
-            anime.animate(rises, {
-              translateY: ["104%", "0%"],
-              opacity: [0.001, 1],
-              duration: 600,
-              ease: "outExpo",
-              delay: anime.stagger(75),
-            });
-          }
-        },
-        { rootMargin: "0px 0px -8% 0px" },
-      );
-      for (const h of all("[data-kinetic-head]")) {
-        if (h.id !== "ds-hero-title") headObs.observe(h);
+    const kineticHeads = all("[data-kinetic-head]");
+    const finishHead = (heading) => {
+      for (const el of all(".lp-rise", heading)) el.style.transform = "";
+      heading.classList.add("is-revealed");
+    };
+    const revealHead = (heading, instant) => {
+      if (heading.classList.contains("is-revealed")) return;
+      const rises = all(".lp-rise", heading);
+      if (!rises.length || instant || isStill() || !anime) {
+        finishHead(heading);
+        return;
       }
+      anime.animate(rises, {
+        translateY: ["112%", "0%"],
+        duration: 620,
+        ease: "outExpo",
+        delay: anime.stagger(85),
+        onComplete: () => finishHead(heading),
+      });
+    };
+    const flushHeadsIfStill = () => {
+      if (!isStill()) return;
+      for (const h of kineticHeads) finishHead(h);
+    };
+
+    if (anime && !isStill() && "IntersectionObserver" in win) {
+      const vh = win.innerHeight || 900;
+      const armed = [];
+      for (const h of kineticHeads) {
+        if (
+          h.id === "ds-hero-title" ||
+          h.getBoundingClientRect().top < vh * 0.94
+        ) {
+          finishHead(h);
+        } else {
+          for (const el of all(".lp-rise", h)) {
+            el.style.transform = "translateY(112%)";
+          }
+          armed.push(h);
+        }
+      }
+      if (armed.length) {
+        const headObs = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              const target = entry.target;
+              if (entry.isIntersecting) {
+                headObs.unobserve(target);
+                revealHead(target, false);
+              } else if (entry.boundingClientRect.bottom < 0) {
+                headObs.unobserve(target);
+                revealHead(target, true);
+              }
+            }
+          },
+          { rootMargin: "0px 0px -3% 0px", threshold: 0.01 },
+        );
+        for (const h of armed) headObs.observe(h);
+      }
+    } else {
+      for (const h of kineticHeads) finishHead(h);
     }
 
     if (hoverFine.matches) {
@@ -1857,12 +1895,21 @@
     }
 
     // Lifecycle observers
-    new MutationObserver(syncLenis).observe(root, {
+    new MutationObserver(() => {
+      flushHeadsIfStill();
+      syncLenis();
+    }).observe(root, {
       attributes: true,
       attributeFilter: ["data-motion"],
     });
-    reducedMedia.addEventListener?.("change", syncLenis);
-    forcedColors.addEventListener?.("change", syncLenis);
+    reducedMedia.addEventListener?.("change", () => {
+      flushHeadsIfStill();
+      syncLenis();
+    });
+    forcedColors.addEventListener?.("change", () => {
+      flushHeadsIfStill();
+      syncLenis();
+    });
     contrastMore.addEventListener?.("change", render);
     doc.addEventListener("visibilitychange", () => {
       if (doc.hidden) stopLoop();

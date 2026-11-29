@@ -322,7 +322,7 @@ html {
 
 .cmp-legend-strip .legend dt.value[data-mark="no"],
 .compare-table .m-note > summary.value[data-mark="no"] {
-  background: color-mix(in srgb, var(--fg) 7%, var(--paper));
+  background: var(--raised);
   color: var(--fg-muted);
   border-color: var(--line);
 }
@@ -1192,7 +1192,7 @@ html {
 .cmp-cta-title {
   font-size: clamp(1.85rem, 3.2vw + 0.4rem, 2.95rem);
   font-weight: 560;
-  line-height: 1.06;
+  line-height: 1.1;
   letter-spacing: -0.036em;
   color: var(--fg);
 }

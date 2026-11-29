@@ -349,31 +349,62 @@
   }
 
   // ---------- 4. Anime.js v4 Kinetic Masked Headlines & SVG Stroke-Draw ----------
-  if (anime && !isStill() && "IntersectionObserver" in window) {
-    const revealHead = (heading) => {
-      const rises = all(".lp-rise", heading);
-      if (!rises.length) return;
-      anime.animate(rises, {
-        translateY: ["104%", "0%"],
-        opacity: [0.001, 1],
-        duration: 640,
-        ease: "outExpo",
-        delay: anime.stagger(80),
-      });
-    };
+  const kineticHeads = all("[data-kinetic-head]");
+  const finishHead = (heading) => {
+    for (const el of all(".lp-rise", heading)) el.style.transform = "";
+    heading.classList.add("is-revealed");
+  };
+  const revealHead = (heading, instant) => {
+    if (heading.classList.contains("is-revealed")) return;
+    const rises = all(".lp-rise", heading);
+    if (!rises.length || instant || isStill() || !anime) {
+      finishHead(heading);
+      return;
+    }
+    anime.animate(rises, {
+      translateY: ["112%", "0%"],
+      duration: 620,
+      ease: "outExpo",
+      delay: anime.stagger(85),
+      onComplete: () => finishHead(heading),
+    });
+  };
+  const flushHeadsIfStill = () => {
+    if (!isStill()) return;
+    for (const h of kineticHeads) finishHead(h);
+  };
 
-    const headObs = new IntersectionObserver(
-      (entries) => {
-        for (const { isIntersecting, target } of entries) {
-          if (!isIntersecting) continue;
-          headObs.unobserve(target);
-          if (!isStill()) revealHead(target);
+  if (anime && !isStill() && "IntersectionObserver" in window) {
+    const vh = window.innerHeight || 900;
+    const armed = [];
+    for (const h of kineticHeads) {
+      if (h.id === "hero-title" || h.getBoundingClientRect().top < vh * 0.94) {
+        finishHead(h);
+      } else {
+        for (const el of all(".lp-rise", h)) {
+          el.style.transform = "translateY(112%)";
         }
-      },
-      { rootMargin: "0px 0px -8% 0px" },
-    );
-    for (const h of all("[data-kinetic-head]")) {
-      if (h.id !== "hero-title") headObs.observe(h);
+        armed.push(h);
+      }
+    }
+
+    if (armed.length) {
+      const headObs = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const target = entry.target;
+            if (entry.isIntersecting) {
+              headObs.unobserve(target);
+              revealHead(target, false);
+            } else if (entry.boundingClientRect.bottom < 0) {
+              headObs.unobserve(target);
+              revealHead(target, true);
+            }
+          }
+        },
+        { rootMargin: "0px 0px -3% 0px", threshold: 0.01 },
+      );
+      for (const h of armed) headObs.observe(h);
     }
 
     const svgObs = new IntersectionObserver(
@@ -400,6 +431,8 @@
       { rootMargin: "0px 0px -10% 0px" },
     );
     for (const svgEl of all("svg.lp-svg")) svgObs.observe(svgEl);
+  } else {
+    for (const h of kineticHeads) finishHead(h);
   }
 
   // ---------- 5. Magnetic CTAs & Card Specular Rim ----------
@@ -2489,6 +2522,7 @@
   });
 
   new MutationObserver(() => {
+    flushHeadsIfStill();
     syncLenis();
     scheduleScrollFrame();
   }).observe(root, { attributes: true, attributeFilter: ["data-motion"] });
@@ -2500,6 +2534,7 @@
 
   if (typeof reducedMedia.addEventListener === "function") {
     reducedMedia.addEventListener("change", () => {
+      flushHeadsIfStill();
       syncLenis();
       scheduleScrollFrame();
     });

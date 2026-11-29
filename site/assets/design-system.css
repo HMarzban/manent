@@ -499,7 +499,7 @@ html[data-ds-theme="light"] .ds-masthead-scheme .pg-theme-dot {
 .ds-section-head h2 {
   font-size: clamp(1.85rem, 3.4vw + 0.4rem, 3.1rem);
   font-weight: 560;
-  line-height: 1.06;
+  line-height: 1.1;
   letter-spacing: -0.035em;
   color: var(--fg);
 }
@@ -1850,7 +1850,7 @@ html[data-ds-gems="off"] .ds-gem-only {
 .ds-cta-title {
   font-size: clamp(1.85rem, 3.2vw + 0.4rem, 2.95rem);
   font-weight: 560;
-  line-height: 1.06;
+  line-height: 1.1;
   letter-spacing: -0.036em;
   color: var(--fg);
 }
