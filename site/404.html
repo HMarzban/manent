@@ -43,7 +43,7 @@
     />
     <meta
       property="og:image"
-      content="https://hmarzban.github.io/manent/og.png?v=9224b60e"
+      content="https://hmarzban.github.io/manent/og.png?v=4a5f70f7"
     />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
@@ -62,7 +62,7 @@
     />
     <meta
       name="twitter:image"
-      content="https://hmarzban.github.io/manent/og.png?v=9224b60e"
+      content="https://hmarzban.github.io/manent/og.png?v=4a5f70f7"
     />
     <meta
       name="twitter:image:alt"
@@ -70,42 +70,49 @@
     />
     <link
       rel="preload"
-      href="/manent/fonts/courier-prime-400.woff2?v=f09844e1"
+      href="/manent/fonts/inter-var.woff2?v=3100e775"
       as="font"
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="/manent/assets/site.css?v=4a868467" />
     <link rel="stylesheet" href="/manent/assets/motion.css?v=fa62bcd6" />
     <link rel="stylesheet" href="/manent/assets/playgrounds.css?v=e88b88cc" />
+    <link rel="stylesheet" href="/manent/assets/landing.css?v=7f521ebd" />
     <script src="/manent/assets/motion.js?v=d0c4a26b" defer></script>
     <script src="/manent/assets/site.js?v=548b7530" defer></script>
     <script src="/manent/assets/playgrounds.js?v=a585b1e7" defer></script>
+    <script src="/manent/assets/footer-sketch.js?v=cd9c125c" defer></script>
   </head>
-  <body>
+  <body id="top">
+    <div class="lp-grain" aria-hidden="true"></div>
     <a class="skip" href="#main">Skip to the page</a>
 
+    <!-- Floating Single-Row Glass Masthead -->
     <header class="masthead" data-topbar>
       <div class="wrap m-topbar-row">
-        <a
-          class="brand brand-ligature"
-          href="/manent/"
-          aria-label="Manent, the home page"
-          ><svg viewBox="0 0 41.1 40" fill="none" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M2 0H7.4C8.1 0 8.7 0.35 9.1 0.92L21.5 19.2L30.5 6.0C30.9 5.45 31.7 5.75 31.7 6.4V16.6C31.7 17.1 31.5 17.5 31.2 17.9L23.1 29.4C22.7 29.95 22.1 30.25 21.5 30.25C20.9 30.25 20.3 29.95 19.9 29.4L7.2 11.4V38.2C7.2 39.2 6.4 40 5.4 40H1.8C0.8 40 0 39.2 0 38.2V1.8C0 0.8 0.8 0 1.8 0H2Z"
-            />
-            <rect
-              x="34.3"
-              y="0"
-              width="6.8"
-              height="40"
-              rx="1.6"
-              fill="var(--accent)"
-            /></svg
-          ><span aria-hidden="true">anent</span></a
-        >
+        <div class="lp-win-left">
+          <a class="brand brand-ligature" href="/manent/"
+            ><svg viewBox="0 0 41.1 40" fill="none" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M2 0H7.4C8.1 0 8.7 0.35 9.1 0.92L21.5 19.2L30.5 6.0C30.9 5.45 31.7 5.75 31.7 6.4V16.6C31.7 17.1 31.5 17.5 31.2 17.9L23.1 29.4C22.7 29.95 22.1 30.25 21.5 30.25C20.9 30.25 20.3 29.95 19.9 29.4L7.2 11.4V38.2C7.2 39.2 6.4 40 5.4 40H1.8C0.8 40 0 39.2 0 38.2V1.8C0 0.8 0.8 0 1.8 0H2Z"
+              />
+              <rect
+                x="34.3"
+                y="0"
+                width="6.8"
+                height="40"
+                rx="1.6"
+                fill="var(--accent)"
+              /></svg
+            ><span class="m-sr">M</span><span>anent</span
+            ><span class="m-sr">, the home page</span></a
+          >
+          <span class="lp-nav-scene" aria-hidden="true">
+            <span class="lp-nav-scene-dot"></span>
+            <span>SC. 404 · OMITTED</span>
+          </span>
+        </div>
         <nav aria-label="Site">
           <ul>
             <li class="section-link">
@@ -119,10 +126,76 @@
                 >Design system</a
               >
             </li>
-            <li class="github">
-              <a class="m-link" href="https://github.com/HMarzban/manent"
-                >GitHub</a
+            <li class="pg-theme-wrap" data-theme-picker hidden>
+              <button
+                class="pg-theme-btn"
+                type="button"
+                aria-expanded="false"
+                aria-haspopup="true"
+                aria-label="Choose studio theme and colour scheme"
               >
+                <span class="pg-theme-dot" aria-hidden="true"></span>
+              </button>
+              <div class="pg-theme-pop" hidden>
+                <div class="pg-theme-pop-head">
+                  <strong>Studio theme</strong>
+                  <div class="pg-seg" role="group" aria-label="Colour scheme">
+                    <button
+                      type="button"
+                      data-pg-scheme="light"
+                      aria-pressed="false"
+                    >
+                      Light
+                    </button>
+                    <button
+                      type="button"
+                      data-pg-scheme="dark"
+                      aria-pressed="true"
+                    >
+                      Dark
+                    </button>
+                  </div>
+                </div>
+                <div
+                  class="pg-swatches"
+                  role="radiogroup"
+                  aria-label="Studio palette"
+                ></div>
+                <div class="pg-theme-foot">
+                  <span>Pages stay invariant</span>
+                  <a class="m-link" href="/manent/design-system.html#themes"
+                    >All 24 themes →</a
+                  >
+                </div>
+              </div>
+            </li>
+            <li>
+              <button
+                class="m-motion-toggle"
+                type="button"
+                data-motion-toggle
+                aria-pressed="false"
+                hidden
+              >
+                <svg class="m-icon m-pause-glyph" aria-hidden="true">
+                  <use href="/manent/assets/icons.svg?v=c5642d67#i-pause" />
+                </svg>
+                <svg class="m-icon m-play-glyph" aria-hidden="true">
+                  <use href="/manent/assets/icons.svg?v=c5642d67#i-play" />
+                </svg>
+                <span class="m-sr">Pause animations</span>
+              </button>
+            </li>
+            <li class="github">
+              <a
+                class="button button-small button-quiet m-btn lp-star-btn"
+                href="https://github.com/HMarzban/manent"
+              >
+                <svg class="m-icon m-icon-sm lp-star-icon" aria-hidden="true">
+                  <use href="/manent/assets/icons.svg?v=c5642d67#i-star" />
+                </svg>
+                Star on GitHub
+              </a>
             </li>
             <li>
               <a
@@ -147,7 +220,15 @@
                   <a href="/manent/#write">Formats</a>
                   <a href="/manent/compare.html">Compare</a>
                   <a href="/manent/design-system.html">Design system</a>
-                  <a href="https://github.com/HMarzban/manent">GitHub</a>
+                  <a
+                    class="lp-drawer-star"
+                    href="https://github.com/HMarzban/manent"
+                  >
+                    <svg class="m-icon m-icon-sm" aria-hidden="true">
+                      <use href="/manent/assets/icons.svg?v=c5642d67#i-star" />
+                    </svg>
+                    Star on GitHub
+                  </a>
                 </div>
               </details>
             </li>
@@ -157,44 +238,80 @@
     </header>
 
     <main id="main">
-      <div class="wrap missing">
-        <div>
-          <p class="eyebrow">Page not found</p>
-          <h1>This page was cut in an earlier draft.</h1>
-          <p class="lede">
-            The link may be old, or the address mistyped. The rest of the script
-            is still here.
-          </p>
-        </div>
-        <div>
-          <div class="actions">
-            <a class="button button-large m-btn" href="/manent/">
-              Back to page one
-            </a>
-            <a
-              class="button button-large button-quiet m-btn"
-              href="/manent/compare.html"
-            >
-              How it compares
-            </a>
+      <section class="lp-missing" aria-labelledby="missing-heading">
+        <div class="wrap">
+          <div class="lp-missing-card">
+            <p class="lp-missing-slug">
+              <span class="lp-nav-scene-dot" aria-hidden="true"></span>
+              SCENE 404 // OMITTED
+            </p>
+            <h1 class="lp-missing-title" id="missing-heading">
+              This page was cut
+              <span class="lp-accent">in an earlier draft.</span>
+            </h1>
+            <p class="lp-missing-lede">
+              The link may be old, or the address mistyped. The rest of the
+              script — and the free open-source studio behind it — is still
+              right here.
+            </p>
+            <div class="lp-missing-actions">
+              <a class="button button-large m-btn" href="/manent/">
+                Back to page one
+              </a>
+              <a
+                class="button button-large button-quiet m-btn"
+                href="/manent/compare.html"
+              >
+                How it compares
+              </a>
+              <a
+                class="button button-large button-quiet m-btn"
+                href="/manent/design-system.html"
+              >
+                Design system
+              </a>
+            </div>
+            <p class="lp-missing-quiet">
+              <a href="/manent/#download"
+                >Or download Manent for Mac, Windows or Linux →</a
+              >
+            </p>
           </div>
-          <p class="quiet-line">
-            <a href="/manent/#download"
-              >Or get Manent for Mac, Windows or Linux →</a
-            >
-          </p>
         </div>
-      </div>
+      </section>
     </main>
 
-    <footer class="site-foot">
-      <div class="wrap">
+    <!-- Crown-Jewel Panoramic Battleground Footer -->
+    <footer class="lp-footer" data-footer-sketch>
+      <div class="lp-footer-backdrop" aria-hidden="true">
+        <img
+          class="lp-footer-art lp-footer-art-dark"
+          src="/manent/media/footer-battle-dark.webp?v=3539dd9e"
+          width="1376"
+          height="768"
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          class="lp-footer-art lp-footer-art-light"
+          src="/manent/media/footer-battle-light.webp?v=c75b759c"
+          width="1376"
+          height="768"
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <canvas class="lp-sketch-canvas" aria-hidden="true"></canvas>
+      <div class="lp-footer-top-fade" aria-hidden="true"></div>
+
+      <div class="wrap lp-footer-sky">
         <div class="foot-cols">
           <div class="foot-id">
-            <a
-              class="brand brand-ligature"
-              href="/manent/"
-              aria-label="Manent, the home page"
+            <a class="brand brand-ligature" href="/manent/"
               ><svg viewBox="0 0 41.1 40" fill="none" aria-hidden="true">
                 <path
                   fill="currentColor"
@@ -208,12 +325,40 @@
                   rx="1.6"
                   fill="var(--accent)"
                 /></svg
-              ><span aria-hidden="true">anent</span></a
+              ><span class="m-sr">M</span><span>anent</span
+              ><span class="m-sr">, the home page</span></a
             >
             <p>
               Open-source script &amp; book studio. Local-first, invariant
               pages, no AI writing.
             </p>
+            <div class="lp-foot-quick" aria-label="Quick links">
+              <a
+                class="lp-foot-icon-link"
+                href="https://github.com/HMarzban/manent"
+                aria-label="GitHub repository"
+                ><svg class="m-icon m-icon-sm" aria-hidden="true">
+                  <use href="/manent/assets/icons.svg?v=c5642d67#i-code" /></svg
+              ></a>
+              <a
+                class="lp-foot-icon-link"
+                href="https://github.com/HMarzban/manent/releases"
+                aria-label="GitHub Releases"
+                ><svg class="m-icon m-icon-sm" aria-hidden="true">
+                  <use
+                    href="/manent/assets/icons.svg?v=c5642d67#i-download"
+                  /></svg
+              ></a>
+              <a
+                class="lp-foot-icon-link"
+                href="https://github.com/HMarzban/manent/blob/main/docs/README.md"
+                aria-label="Documentation"
+                ><svg class="m-icon m-icon-sm" aria-hidden="true">
+                  <use
+                    href="/manent/assets/icons.svg?v=c5642d67#i-book-open"
+                  /></svg
+              ></a>
+            </div>
           </div>
           <div class="foot-col">
             <p class="foot-col-head">Product</p>
@@ -298,8 +443,21 @@
               >(copyright notice)</a
             >
           </p>
-          <p>This page sets no cookies and loads nothing from other sites.</p>
+          <div class="lp-foot-bar-right">
+            <p>
+              Sets no cookies, loads nothing from other sites, and remembers
+              only your studio theme and animation choice in this browser.
+            </p>
+            <a class="m-link lp-back-top" href="#top">Back to top ↑</a>
+          </div>
         </div>
+      </div>
+
+      <div class="wrap lp-footer-horizon" aria-hidden="true">
+        <span class="lp-horizon-stamp"
+          >SCENE 404 · EXT. ORBITAL TRENCH — NIGHT</span
+        >
+        <span class="lp-horizon-stamp lp-horizon-right">OMITTED.</span>
       </div>
     </footer>
   </body>

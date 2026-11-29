@@ -4628,6 +4628,92 @@ dialog.watch::backdrop {
   }
 }
 
+/* ---------- 18b. 404 Missing-Page Stage ---------- */
+
+.lp-missing {
+  position: relative;
+  padding: clamp(7.5rem, 13vh, 10rem) 0 clamp(4rem, 8vh, 6rem);
+  min-height: 58vh;
+  display: flex;
+  align-items: center;
+}
+
+.lp-missing-card {
+  position: relative;
+  max-width: 46rem;
+  margin-inline: auto;
+  padding: clamp(2rem, 4vw, 3.25rem);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--raised) 86%, var(--desk));
+  box-shadow: var(--frame-shadow);
+}
+
+.lp-missing-slug {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.32rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 1.4rem;
+}
+
+.lp-missing-title {
+  margin: 0;
+  font-size: clamp(2.25rem, 5.2vw, 3.8rem);
+  line-height: 1.04;
+  letter-spacing: -0.038em;
+  font-weight: 740;
+  color: var(--fg);
+}
+
+.lp-missing-title .lp-accent {
+  display: block;
+  color: var(--accent);
+}
+
+.lp-missing-lede {
+  margin: 1.35rem 0 0;
+  max-width: 38rem;
+  font-size: clamp(1.02rem, 1.4vw, 1.18rem);
+  line-height: 1.56;
+  color: var(--fg-muted);
+}
+
+.lp-missing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+  margin-top: 2rem;
+}
+
+.lp-missing-quiet {
+  margin: 1.35rem 0 0;
+  font-size: 0.94rem;
+  color: var(--fg-muted);
+}
+
+.lp-missing-quiet a {
+  color: var(--fg);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line));
+  padding-bottom: 2px;
+}
+
+.lp-missing-quiet a:is(:hover, :focus-visible) {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
 /* ---------- 19. Reduced-Motion, High-Contrast, Forced-Colours & Print ---------- */
 
 @media (prefers-reduced-motion: reduce) {
