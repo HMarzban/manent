@@ -1,0 +1,259 @@
+{
+  "formatVersion": 2,
+  "startedAt": 1795965921513,
+  "finishedAt": 1795966931982,
+  "environment": {
+    "tier": "D-modest",
+    "throttle": 1,
+    "mode": "standard",
+    "prove": false,
+    "bun": "1.4.4",
+    "platform": "linux",
+    "arch": "arm64",
+    "cpus": 2,
+    "memoryBytes": 16816517120,
+    "limits": {
+      "cpus": 2,
+      "memoryBytes": 4294967296
+    },
+    "chromium": null,
+    "commit": "eced8d43fb5a779808f8be28844d18cc7e78822c",
+    "dirty": false,
+    "corpusVersion": 1,
+    "command": "bun bench/run.ts --tier D-modest --filter crdt/rebuild-size"
+  },
+  "scenarios": [
+    {
+      "id": "crdt.rebuild-size",
+      "area": "crdt",
+      "workload": null,
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "bytes_ratio_before",
+          "unit": "count",
+          "samples": 1,
+          "p50": 8.826102346526914,
+          "p95": 8.826102346526914,
+          "p99": 8.826102346526914,
+          "max": 8.826102346526914,
+          "intervals": {
+            "p50": [
+              8.826102346526914,
+              8.826102346526914
+            ],
+            "p95": [
+              8.826102346526914,
+              8.826102346526914
+            ],
+            "p99": [
+              8.826102346526914,
+              8.826102346526914
+            ]
+          },
+          "processP50": [
+            8.826102346526914,
+            8.826102346526914
+          ],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [
+            [
+              8.826102346526914
+            ]
+          ]
+        },
+        {
+          "metric": "client_ids_before",
+          "unit": "count",
+          "samples": 1,
+          "p50": 401,
+          "p95": 401,
+          "p99": 401,
+          "max": 401,
+          "intervals": {
+            "p50": [
+              401,
+              401
+            ],
+            "p95": [
+              401,
+              401
+            ],
+            "p99": [
+              401,
+              401
+            ]
+          },
+          "processP50": [
+            401,
+            401
+          ],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [
+            [
+              401
+            ]
+          ]
+        },
+        {
+          "metric": "bytes_ratio_before_12k",
+          "unit": "count",
+          "samples": 1,
+          "p50": 9.298913016759501,
+          "p95": 9.298913016759501,
+          "p99": 9.298913016759501,
+          "max": 9.298913016759501,
+          "intervals": {
+            "p50": [
+              9.298913016759501,
+              9.298913016759501
+            ],
+            "p95": [
+              9.298913016759501,
+              9.298913016759501
+            ],
+            "p99": [
+              9.298913016759501,
+              9.298913016759501
+            ]
+          },
+          "processP50": [
+            9.298913016759501,
+            9.298913016759501
+          ],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [
+            [
+              9.298913016759501
+            ]
+          ]
+        },
+        {
+          "metric": "client_ids_before_12k",
+          "unit": "count",
+          "samples": 1,
+          "p50": 12001,
+          "p95": 12001,
+          "p99": 12001,
+          "max": 12001,
+          "intervals": {
+            "p50": [
+              12001,
+              12001
+            ],
+            "p95": [
+              12001,
+              12001
+            ],
+            "p99": [
+              12001,
+              12001
+            ]
+          },
+          "processP50": [
+            12001,
+            12001
+          ],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [
+            [
+              12001
+            ]
+          ]
+        },
+        {
+          "metric": "bytes_ratio_after",
+          "unit": "count",
+          "samples": 1,
+          "p50": 5.862954568918473,
+          "p95": 5.862954568918473,
+          "p99": 5.862954568918473,
+          "max": 5.862954568918473,
+          "intervals": {
+            "p50": [
+              5.862954568918473,
+              5.862954568918473
+            ],
+            "p95": [
+              5.862954568918473,
+              5.862954568918473
+            ],
+            "p99": [
+              5.862954568918473,
+              5.862954568918473
+            ]
+          },
+          "processP50": [
+            5.862954568918473,
+            5.862954568918473
+          ],
+          "warmup": 0,
+          "verdict": "over_budget",
+          "verdictReason": null,
+          "judgedStat": "p99",
+          "raw": [
+            [
+              5.862954568918473
+            ]
+          ]
+        },
+        {
+          "metric": "client_ids_after",
+          "unit": "count",
+          "samples": 1,
+          "p50": 1,
+          "p95": 1,
+          "p99": 1,
+          "max": 1,
+          "intervals": {
+            "p50": [
+              1,
+              1
+            ],
+            "p95": [
+              1,
+              1
+            ],
+            "p99": [
+              1,
+              1
+            ]
+          },
+          "processP50": [
+            1,
+            1
+          ],
+          "warmup": 0,
+          "verdict": "pass",
+          "verdictReason": null,
+          "judgedStat": "p99",
+          "raw": [
+            [
+              1
+            ]
+          ]
+        }
+      ],
+      "quiet": {
+        "load": 0.08,
+        "spread": 1.125743754742054
+      },
+      "elapsedMs": 1010453
+    }
+  ],
+  "unmatched": [],
+  "unproved": []
+}

@@ -140,7 +140,7 @@ test("every picture on the landing page says what it shows, and every screenshot
 });
 
 test("a figure that waits for its benchmark is words, never a number", () => {
-  expect(page.measured.length).toBeGreaterThan(0);
+  expect(page.measured.length).toBe(0);
   expect(page.measured.filter((text) => /\d/.test(text))).toEqual([]);
 });
 
@@ -552,7 +552,10 @@ test("index.html and compare.html reflect Stage 5 and Ghost Follow capabilities"
   const [indexMain = ""] = await textOf(index, "main");
   const [compareMain = ""] = await textOf(compare, "main");
 
-  expect(page.measured.length).toBe(1);
+  expect(page.measured.length).toBe(0);
+  expect(indexMain).toContain("within 3.9% of page 1");
+  expect(indexMain).toContain("D-modest");
+  expect(indexMain).toContain("10.1 ms p50 at 120 pages");
   expect(indexMain).toContain("200 times in a row");
   expect(indexMain).toContain("D-small");
   expect(index).not.toContain("/tree/main/bench");

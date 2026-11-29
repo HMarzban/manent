@@ -1,0 +1,139 @@
+{
+  "formatVersion": 2,
+  "startedAt": 1795964126086,
+  "finishedAt": 1795964372704,
+  "environment": {
+    "tier": "D-small",
+    "throttle": 1,
+    "mode": "standard",
+    "prove": false,
+    "bun": "1.4.4",
+    "platform": "linux",
+    "arch": "arm64",
+    "cpus": 1,
+    "memoryBytes": 16816517120,
+    "limits": {
+      "cpus": 1,
+      "memoryBytes": 1073741824
+    },
+    "chromium": null,
+    "commit": "eced8d43fb5a779808f8be28844d18cc7e78822c",
+    "dirty": false,
+    "corpusVersion": 1,
+    "command": "bun bench/run.ts --tier D-small --filter server/persistence"
+  },
+  "scenarios": [
+    {
+      "id": "server.persistence",
+      "area": "server",
+      "workload": null,
+      "processes": 5,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "growth_bytes_per_typist_hour",
+          "unit": "bytes",
+          "samples": 5,
+          "p50": 1490944,
+          "p95": 1490944,
+          "p99": 1490944,
+          "max": 1490944,
+          "intervals": {
+            "p50": [
+              1490944,
+              1490944
+            ],
+            "p95": [
+              1490944,
+              1490944
+            ],
+            "p99": [
+              1490944,
+              1490944
+            ]
+          },
+          "processP50": [
+            1490944,
+            1490944
+          ],
+          "warmup": 0,
+          "verdict": "over_budget",
+          "verdictReason": null,
+          "judgedStat": "p99",
+          "raw": [
+            [
+              1490944
+            ],
+            [
+              1490944
+            ],
+            [
+              1490944
+            ],
+            [
+              1490944
+            ],
+            [
+              1490944
+            ]
+          ]
+        },
+        {
+          "metric": "checkpoint_stall_ms",
+          "unit": "ms",
+          "samples": 5,
+          "p50": 59.34631399999944,
+          "p95": 61.346354999999676,
+          "p99": 61.346354999999676,
+          "max": 61.346354999999676,
+          "intervals": {
+            "p50": [
+              57.42561000000023,
+              61.346354999999676
+            ],
+            "p95": [
+              59.34631399999944,
+              61.346354999999676
+            ],
+            "p99": [
+              59.34631399999944,
+              61.346354999999676
+            ]
+          },
+          "processP50": [
+            57.42561000000023,
+            61.346354999999676
+          ],
+          "warmup": 0,
+          "verdict": "hard_fail",
+          "verdictReason": null,
+          "judgedStat": "p99",
+          "raw": [
+            [
+              59.34631399999944
+            ],
+            [
+              61.346354999999676
+            ],
+            [
+              58.28801000000021
+            ],
+            [
+              60.80010200000015
+            ],
+            [
+              57.42561000000023
+            ]
+          ]
+        }
+      ],
+      "quiet": {
+        "load": 0.28,
+        "spread": 1.075575845056426
+      },
+      "elapsedMs": 246466
+    }
+  ],
+  "unmatched": [],
+  "unproved": []
+}
