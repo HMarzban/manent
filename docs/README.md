@@ -20,7 +20,7 @@ Start with the section that matches what you want to do. Every page states what 
 - [Benchmarks](development/benchmarks.md): running the suite, scenarios, budgets and publishing; see the published [Benchmark report](benchmark/report.md).
 - [Desktop app](development/desktop.md): building and running the Electrobun shell, custom studio chrome, local-node offline behaviour, updates and installers.
 - [Coding standards](development/standards.md): review conventions that complement [AGENTS.md](../AGENTS.md).
-- [Design system](development/design-system.md): Bound "M" brand kit, 24 studio themes, eye-health standard, tokens, surfaces, motion, dialogs, Present, History, Book studio, Command Palette and desktop chrome.
+- [Design system](development/design-system.md): Bound "M" brand kit, 24 studio themes, eye-health standard, tokens, surfaces, motion, dialogs, Present, History, Book studio, Command Palette, desktop chrome and public site (`site/`).
 - [Contributing](../CONTRIBUTING.md): proposing changes, commit format and review process.
 
 ## Understand Manent

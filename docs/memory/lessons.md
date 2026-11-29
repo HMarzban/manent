@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Keep CSS scroll-driven entrances at full opacity, make scrollable regions keyboard-focusable, and extend visible labels with `.m-sr` spans
+
+- Date: 2026-11-29
+
+### What happened
+
+During the ground-up redesign of `site/index.html`, `site/compare.html` and `site/design-system.html`, four accessibility and rendering pitfalls surfaced across desktop and `390 × 844` mobile views: (1) starting `@supports (animation-timeline: view())` keyframe animations at `opacity: 0` left text partially faded mid-scroll and caused `@axe-core/playwright` to flag ~130 WCAG contrast violations, while dimming buried sticky stacking cards with translucent `opacity` let underlying card ink bleed through; (2) adding overriding `aria-label` attributes onto visible controls (`.brand.brand-ligature`, `.lp-kbd-pill`) triggered WCAG 2.5.3 `label-content-name-mismatch`; (3) horizontally scrollable `<pre>` code blocks (`.lp-dl-pre`) and comparison/credits table containers on `390 px` viewports triggered WCAG 2.1.1 `scrollable-region-focusable` when they lacked keyboard focusability; and (4) omitting explicit `height: auto` on responsive `<img>` captures distorted aspect ratios once explicit width/height attributes were set.
+
+### How it was caught
+
+By automated Playwright and `@axe-core/playwright` WCAG 2.2 AA audits across Desktop Dark/Light (`1440 × 900`), tablet (`1024 × 768`) and Mobile (`390 × 844`) alongside live screenshot inspection across all three public pages and all 48 studio skins.
+
+### Rule
+
+Animate scroll-driven entrances with `transform` only while keeping `opacity: 1`, and dim recessed sticky cards with `filter: brightness(...)` rather than partial opacity. Never override visible control text with a different `aria-label`; extend accessible names cleanly using visually hidden `.m-sr` spans. Give every horizontally scrollable `<pre>` or table wrapper `tabindex="0"` and a descriptive `aria-label`. Keep `img { height: auto }` on fluid screenshots while sizing full-bleed backdrop artwork explicitly.
+
+### Enforced by
+
+`site/assets/landing.css`, `site/assets/compare.css`, `site/assets/design-system.css`, `site/index.html`, `site/compare.html`, `site/design-system.html`, and `docs/development/design-system.md`.
+
+## Keep multi-column desktop disclosures height-invariant, isolate theme switchers on 24-theme pages, check vendor licences before bundling into `site/`, and map canvas overlays in image space
+
+- Date: 2026-11-29
+
+### What happened
+
+Four structural pitfalls surfaced while unifying `site/index.html`, `site/compare.html` and `site/design-system.html` onto the shared `landing.css` + `landing-vendor.js` + `footer-sketch.js` stack: (1) pairing two columns of expanding `<details>` boxes in `#faq` left wide empty voids and shifted parent height whenever one question opened; (2) `playgrounds.js` intentionally skips `[data-theme-picker]` whenever `#ds-theme-grid` exists, so `design-system.html` cannot rely on `[data-theme-picker]` for masthead polarity switches; (3) evaluating third-party scrollytelling libraries initially surfaced GSAP, whose proprietary Webflow Standard "No Charge" licence is incompatible with permissive open-source redistribution; and (4) pinning Canvas 2D ambient animations (cloak wind flutter, canyon mist) to raw viewport percentages drifted across desktop/mobile aspect ratios and between Dark and Light artwork poses, while any un-stamped edit to `site/` broke deterministic `?v=<sha256>` cache verification.
+
+### How it was caught
+
+By licence screening during ADR 0091 authoring, live multi-viewport inspection of `#faq`, `design-system.html` and the dual-theme canyon footer, and running `bun tools/stamp-site.ts --check` alongside `tools/test/site.test.ts` and `tools/test/build-site-vendor.test.ts`.
+
+### Rule
+
+Keep multi-column desktop disclosure lists height-invariant by anchoring the open answer panel inside a fixed-height master-detail split (`position: absolute` on desktop, degrading to a static single-column accordion on narrow screens). On pages that mount `#ds-theme-grid`, bind masthead polarity controls directly to `design-system.js` instead of `[data-theme-picker]`. Vendor only OSI-permissive libraries into `site/` (MIT `animejs` and `lenis` via `tools/build-site-vendor.ts` with notices in `site/assets/vendor-LICENSE.txt`). Map artwork-locked Canvas 2D overlays through an `object-fit: cover` image-coordinate transform (`imgToCanvas(u, v)`) calibrated per polarity asset, and always run `bun tools/stamp-site.ts` after editing any `site/` file.
+
+### Enforced by
+
+`tools/build-site-vendor.ts`, `tools/test/build-site-vendor.test.ts`, `tools/stamp-site.ts`, `tools/test/site.test.ts`, `docs/decisions/0091-landing-page-motion-stack-and-asset-isolation.md`, `site/assets/footer-sketch.js`, and `docs/development/design-system.md`.
+
 ## Scope ARIA role selectors, omit `border-radius` on directional accent borders, sync theme-transition UI via listeners, and avoid hardcoded inverted section colours on multi-theme pages
 
 - Date: 2026-11-28

@@ -16,7 +16,7 @@ manent/
 ├── .prettierignore         files the formatter skips
 ├── .gitattributes          LF line endings everywhere; the record files merge by keeping both sides
 ├── .github/                CI, desktop, release, benchmark and Pages workflows, issue and PR templates
-├── site/                   public landing, comparison and design-system pages (published via pages.yml)
+├── site/                   public landing, comparison and design-system pages on a self-hosted MIT motion stack (published via pages.yml)
 ├── LICENSE, NOTICE         the licence terms and the copyright line
 ├── README.md               what Manent is, quick start, truthful status and documentation map
 ├── AGENTS.md               the rules for anyone who changes the repository
@@ -110,6 +110,8 @@ tools/
 ├── build-server-release.ts compiles all six release server binaries and archives apps/web/dist concurrently
 ├── boundaries.config.ts    which workspace may import which
 ├── records.config.ts       the rules of the public documents
+├── build-site-vendor.ts    bundles tree-shaken MIT animejs + lenis into site/assets/landing-vendor.js and vendor-LICENSE.txt
+├── site/                   entry point (landing-vendor-entry.ts) for the self-hosted public-site motion runtime
 ├── stamp-site.ts           stamps `?v=<sha256>` cache-busting hashes across site/
 ├── unicode/                generates Courier Prime, Source Serif 4 and Unicode tables from vendored data
 ├── theme/                  theme token parser, contrast verifier and standalone 24-gem Museum showcase

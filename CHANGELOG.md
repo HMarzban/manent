@@ -262,6 +262,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Changed
 
+- 2026-11-29 — Public site engineering lessons, architecture outline and contributor setup documentation (`docs/memory/lessons.md`, `docs/architecture/{repository,overview}.md`, `docs/development/setup.md`, `docs/README.md`). Records two new engineering lessons in `docs/memory/lessons.md` covering full-opacity CSS scroll-driven entrances, keyboard-focusable scroll regions, `.m-sr` accessible name extensions, height-invariant master-detail disclosures, `#ds-theme-grid` switcher isolation, vendor licence screening and `object-fit: cover` image-space canvas projection; and updates `docs/architecture/repository.md`, `docs/architecture/overview.md`, `docs/development/setup.md` and `docs/README.md` with `tools/build-site-vendor.ts`, `tools/site/`, `stamp-site.ts` and local static site preview commands.
+
 - 2026-11-28 — Public site design-system documentation, engineering lesson and CSS regression guards (`docs/development/design-system.md`, `docs/memory/lessons.md`, `tools/test/site.test.ts`). Documents the `site/` Dateline Dark default, self-hosted typography, framed demo shadows, zero-radius directional accent-border discipline, scoped tab rail and integrated Studio Instruments in `docs/development/design-system.md`, records the four multi-theme UI/CSS lessons in `docs/memory/lessons.md`, and enforces scoped `[role="tab"]` selectors, square directional accent borders (`border-radius: 0`) and theme-driven `.closing` styling in `tools/test/site.test.ts`.
 
 - 2026-11-28 — Public site Dateline Dark default, framed demo shadows, dual-theme palette captures, Side-by-side diff highlighting and zero-radius accent border discipline (`site/`).
