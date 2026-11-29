@@ -570,3 +570,32 @@ test("DemoFormatJumps routes to all six Writers' room showcase formats and hides
     docPath("medium/lannick-one-news/stories/07"),
   ]);
 });
+
+test("stepping to a later Tour step with the same demo:* highlight re-opens its popover after it was closed", async () => {
+  const { container } = await mountStage();
+  await act(async () => {
+    tourActions.open("offline-recovered", 0);
+  });
+  await act(() =>
+    until(
+      () => document.querySelector("[data-tour='demo:connection']") !== null,
+    ),
+  );
+  // Closing the Live popover simulates clicking back into the page to type.
+  const timingsBtn = container.querySelector<HTMLButtonElement>(
+    "button[aria-label='Timings']",
+  );
+  await act(async () => timingsBtn?.click());
+  await act(() =>
+    until(
+      () => document.querySelector("[data-tour='demo:connection']") === null,
+    ),
+  );
+  // Advancing directly to step 2 (also demo:connection) must re-open the popover.
+  await act(async () => {
+    tourActions.open("offline-recovered", 2);
+  });
+  expect(
+    document.querySelector("[data-tour='demo:connection']"),
+  ).not.toBeNull();
+});

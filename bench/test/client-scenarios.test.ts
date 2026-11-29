@@ -134,9 +134,16 @@ type Told =
 
 const repoRoot = join(benchRoot, "..");
 let sharedWebDir: string | null = null;
+let sharedSeedDir: string | null = null;
 afterAll(async () => {
-  if (sharedWebDir !== null)
-    await rm(sharedWebDir, { recursive: true, force: true });
+  const opts = {
+    recursive: true,
+    force: true,
+    maxRetries: 10,
+    retryDelay: 100,
+  };
+  if (sharedWebDir !== null) await rm(sharedWebDir, opts);
+  if (sharedSeedDir !== null) await rm(sharedSeedDir, opts);
 }, 30_000);
 
 async function buildSharedWeb(): Promise<string> {
@@ -157,8 +164,31 @@ async function buildSharedWeb(): Promise<string> {
   return dir;
 }
 
+/** Seeds the demo data once so parallel client scenarios copy it instead of seeding 12 times concurrently. */
+async function buildSharedSeed(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "manent bench seed shared "));
+  sharedSeedDir = dir;
+  const code = `const { ensureSeed } = await import("./tools/demo/seed.ts"); await ensureSeed(${JSON.stringify(dir)});`;
+  const seed = Bun.spawn([process.execPath, "-e", code], {
+    cwd: repoRoot,
+    stdout: "ignore",
+    stderr: "pipe",
+  });
+  const [stderr, exitCode] = await Promise.all([
+    new Response(seed.stderr).text(),
+    seed.exited,
+  ]);
+  if (exitCode !== 0)
+    throw new Error(`ensureSeed exited ${exitCode}:\n${stderr}`);
+  return dir;
+}
+
 /** Runs `file` once in quick mode, in a process of its own as the harness runs it, and reads what it printed last. */
-async function runQuick(file: string, webDir: string): Promise<Told> {
+async function runQuick(
+  file: string,
+  webDir: string,
+  seedDir: string,
+): Promise<Told> {
   const child = Bun.spawn(
     [
       process.execPath,
@@ -171,6 +201,7 @@ async function runQuick(file: string, webDir: string): Promise<Told> {
         ...process.env,
         MANENT_BENCH_MODE: "quick",
         MANENT_BENCH_WEB_DIR: webDir,
+        MANENT_BENCH_SEED_DIR: seedDir,
       },
       stdout: "pipe",
       stderr: "pipe",
@@ -197,12 +228,15 @@ let ran: Promise<Map<Id, Told>> | null = null;
 /** Every scenario run once, AT_ONCE at a time, the first time a test asks. */
 function runAll(): Promise<Map<Id, Told>> {
   ran ??= (async () => {
-    const webDir = await buildSharedWeb();
+    const [webDir, seedDir] = await Promise.all([
+      buildSharedWeb(),
+      buildSharedSeed(),
+    ]);
     const told = new Map<Id, Told>();
     const queue = [...IDS];
     const worker = async (): Promise<void> => {
       for (let id = queue.shift(); id !== undefined; id = queue.shift())
-        told.set(id, await runQuick(SCENARIOS[id].file, webDir));
+        told.set(id, await runQuick(SCENARIOS[id].file, webDir, seedDir));
     };
     await Promise.all(Array.from({ length: AT_ONCE }, worker));
     return told;

@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
-import { cp, stat } from "node:fs/promises";
+import { cp, mkdir, stat } from "node:fs/promises";
 import { networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { bindRefusal } from "@manent/demo";
@@ -211,6 +211,84 @@ test(
     expect(second.seedId).not.toBe(first.seedId);
     expect(await readSeed(dir)).toEqual(second);
     expect(first.fingerprint).toMatch(/^[0-9a-f]{64}$/);
+  },
+  RUN,
+);
+
+test(
+  "resetSeed revokes an active staging run record without signalling any process",
+  async () => {
+    const dir = await seededCopy();
+    const stagingDir = join(dir, "data", "staging", "heavy");
+    const markerDir = await trees.tree({});
+    const markerPath = join(markerDir, "revoked.txt");
+    await mkdir(stagingDir, { recursive: true });
+    const runFile = join(stagingDir, "run.json");
+    const watcher = Bun.spawn(
+      [
+        process.execPath,
+        "-e",
+        [
+          'import { readFileSync, writeFileSync } from "node:fs";',
+          `const runFile = ${JSON.stringify(runFile)};`,
+          `const marker = ${JSON.stringify(markerPath)};`,
+          `writeFileSync(runFile, JSON.stringify({ pid: process.pid, startedAt: Date.now(), beatAt: Date.now(), progress: null, failed: null, owner: null }));`,
+          'console.log("ready");',
+          "setInterval(() => {",
+          "  try {",
+          '    const rec = JSON.parse(readFileSync(runFile, "utf8"));',
+          "    if (rec.pid !== process.pid) {",
+          "      writeFileSync(marker, `${rec.pid}:${rec.failed}`);",
+          "      process.exit(0);",
+          "    }",
+          "  } catch {",
+          "    process.exit(2);",
+          "  }",
+          "}, 25);",
+        ].join("\n"),
+      ],
+      { stdout: "pipe", stderr: "ignore" },
+    );
+    const sleeper = Bun.spawn(
+      [process.execPath, "-e", "setTimeout(() => {}, 600_000);"],
+      { stdout: "ignore", stderr: "ignore" },
+    );
+    try {
+      const reader = watcher.stdout.getReader();
+      let seen = "";
+      while (!seen.includes("ready")) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        seen += new TextDecoder().decode(chunk.value);
+      }
+      reader.releaseLock();
+
+      const fresh = await resetSeed(dir);
+      expect(await watcher.exited).toBe(0);
+      expect(watcher.signalCode).toBeNull();
+      expect(await Bun.file(markerPath).text()).toBe("0:stopped");
+      expect(fresh.seedId).toMatch(/^[0-9a-f-]{36}$/);
+
+      // A stale staging record carrying another live process's id is never signalled.
+      await mkdir(stagingDir, { recursive: true });
+      await Bun.write(
+        runFile,
+        JSON.stringify({
+          pid: sleeper.pid,
+          startedAt: 1,
+          beatAt: 1,
+          progress: null,
+          failed: null,
+          owner: null,
+        }),
+      );
+      await resetSeed(dir);
+      expect(isAlive(sleeper.pid)).toBe(true);
+    } finally {
+      watcher.kill("SIGKILL");
+      sleeper.kill("SIGKILL");
+      await Promise.all([watcher.exited, sleeper.exited]);
+    }
   },
   RUN,
 );

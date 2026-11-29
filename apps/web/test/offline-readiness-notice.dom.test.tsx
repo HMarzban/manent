@@ -230,3 +230,60 @@ test("StudioFooter PWA card reflects live offline warming and ready states", () 
   act(() => fake.set({ status: "online_only", cached: 0, total: 0 }, false));
   expect(container.textContent).toContain("Online only in this browser");
 });
+
+test("defers phase transitions and auto-dismiss while typing inside [data-editor-host]", () => {
+  const clock = createClock(10_000);
+  const fake = createFakeReadiness(
+    { status: "warming", cached: 1, total: 4 },
+    true,
+  );
+  const host = document.createElement("div");
+  host.setAttribute("data-editor-host", "true");
+  const editable = document.createElement("div");
+  host.append(editable);
+  document.body.append(host);
+
+  const container = mountNotice({ readiness: fake.port, clock, inShell: true });
+  const aside = (): HTMLElement | null => container.querySelector("aside");
+
+  // Type inside the editor before QUIET_MS elapses -> notice defers appearing while typing is active
+  act(() => {
+    clock.advance(200);
+    editable.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "a", bubbles: true }),
+    );
+    clock.advance(100);
+  });
+  expect(aside() === null).toBe(true);
+
+  // After 2000ms of typing silence, it appears calmly and reaches ready
+  act(() => {
+    clock.advance(1_900);
+  });
+  expect(aside()?.getAttribute("data-state")).toBe("preparing");
+  act(() => {
+    clock.advance(600);
+    fake.set({ status: "ready", cached: 4, total: 4 });
+  });
+  expect(aside()?.getAttribute("data-state")).toBe("ready");
+
+  // Type again 500ms before READY_HOLD_MS (5000ms) expires -> auto-dismiss defers until 2000ms after last key
+  act(() => {
+    clock.advance(4_500);
+    editable.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "b", bubbles: true }),
+    );
+    clock.advance(1_000);
+  });
+  expect(aside()?.getAttribute("data-leaving")).toBeNull();
+
+  // Once 2000ms have elapsed since the last keystroke, it exits cleanly
+  act(() => {
+    clock.advance(1_000);
+  });
+  expect(aside()?.getAttribute("data-leaving")).toBe("true");
+  act(() => {
+    clock.advance(160);
+  });
+  expect(aside() === null).toBe(true);
+});

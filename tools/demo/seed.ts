@@ -117,16 +117,113 @@ async function writeSeedFile(dataDir: string, file: SeedFile): Promise<void> {
   await rename(temporary, path);
 }
 
+/** The background seed's staging claim, under `<dataDir>/data`. */
+const STAGING_RUN = (dataDir: string): string =>
+  join(dataDir, "data", "staging", "heavy", "run.json");
+const REVOKED_RUN = JSON.stringify({
+  pid: 0,
+  startedAt: 0,
+  beatAt: 0,
+  progress: null,
+  failed: "stopped",
+  owner: null,
+});
+/** Same heartbeat ceiling as the server's staging adoption; older records are never waited on. */
+const STAGING_BEAT_LIMIT_MS = 300_000;
+const REVOKE_WAIT_MS = 10_000;
+const REVOKE_POLL_MS = 50;
+
+function isProcessAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    // EPERM: it exists, run by another user; ESRCH: it has exited
+    return isFields(error) && error.code === "EPERM";
+  }
+}
+
+async function readStagingClaim(
+  runPath: string,
+): Promise<{ pid: number; beatAt: number; failed: string | null } | null> {
+  let text: string;
+  try {
+    text = await readFile(runPath, "utf8");
+  } catch {
+    return null;
+  }
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!isFields(value)) return null;
+  const { pid, beatAt, failed } = value;
+  if (
+    !Number.isSafeInteger(pid) ||
+    Number(pid) <= 0 ||
+    !Number.isSafeInteger(beatAt) ||
+    Number(beatAt) < 0 ||
+    (failed !== null && typeof failed !== "string")
+  )
+    return null;
+  return { pid: Number(pid), beatAt: Number(beatAt), failed };
+}
+
+async function writeRevokedClaim(runPath: string): Promise<void> {
+  const temporary = `${runPath}.${crypto.randomUUID()}.tmp`;
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    try {
+      await writeFile(temporary, REVOKED_RUN);
+      await rename(temporary, runPath);
+      return;
+    } catch (error) {
+      await rm(temporary, { force: true }).catch(() => {});
+      if (isMissing(error)) return;
+      if (attempt === 9) return;
+      await Bun.sleep(25);
+    }
+  }
+}
+
+/**
+ * Revokes any live background staging seed's claim without signalling its pid: the seed's watch
+ * checks `run.json` every 100 ms and exits itself once its pid is no longer named there, releasing
+ * open SQLite handles before `rm(data)` runs (critical on Windows).
+ */
+async function revokeStagingSeed(dataDir: string): Promise<void> {
+  const runPath = STAGING_RUN(dataDir);
+  const claim = await readStagingClaim(runPath);
+  if (claim === null) return;
+  await writeRevokedClaim(runPath);
+  const now = Date.now();
+  const active =
+    claim.failed === null &&
+    claim.pid !== process.pid &&
+    claim.beatAt <= now &&
+    now - claim.beatAt < STAGING_BEAT_LIMIT_MS;
+  if (!active) return;
+  const deadline = now + REVOKE_WAIT_MS;
+  while (Date.now() < deadline && isProcessAlive(claim.pid)) {
+    const current = await readStagingClaim(runPath);
+    if (current !== null && current.pid === claim.pid)
+      await writeRevokedClaim(runPath);
+    await Bun.sleep(REVOKE_POLL_MS);
+  }
+}
+
 /** Deletes `<dataDir>/data`, whatever a stopped seed left there, and seeds it again; on failure nothing is left. */
 async function seedAgain(
   dataDir: string,
   manifest: SeedManifest,
 ): Promise<SeedFile> {
+  await revokeStagingSeed(dataDir);
   const data = join(dataDir, "data");
   await rm(data, {
     recursive: true,
     force: true,
-    maxRetries: 10,
+    maxRetries: 20,
     retryDelay: 100,
   });
   try {

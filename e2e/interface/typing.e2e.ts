@@ -38,6 +38,15 @@ async function writing(page: Page): Promise<void> {
   ).toBeVisible();
   await page.locator(EDITABLE).click();
   await page.keyboard.type("The lamp is lit");
+  // let any pointer-leave / focus-blur button transition from opening the panels finish before listening
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => setTimeout(resolve, 250)),
+        ),
+      ),
+  );
 }
 
 test("typing in the stand-in changes nothing outside it and writes no interface store", async ({

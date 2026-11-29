@@ -107,9 +107,9 @@ test("the Send screen passes the accessibility rules and works by keys alone", a
     page.getByRole("heading", { name: "Send draft", level: 1 }),
   ).toBeFocused();
   // the covered document has drawn its page, taller than the window, so the page holds text out of view
-  await expect(
-    page.locator("[data-region='page'] .mn-page-view"),
-  ).toBeAttached();
+  await expect(page.locator("[data-region='page'] .mn-page-view")).toBeAttached(
+    { timeout: 15_000 },
+  );
   const axe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
     .analyze();

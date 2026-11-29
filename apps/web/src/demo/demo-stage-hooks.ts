@@ -2,7 +2,7 @@
 import { TOUR } from "@manent/demo";
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
-import { useTourActive } from "../state/tour.store.ts";
+import { useTourActive, useTourLocateNonce } from "../state/tour.store.ts";
 
 /** Active Tour step's `demo:*` highlight target, or null when none. */
 export function useActiveDemoTourTarget(): string | null {
@@ -58,10 +58,16 @@ export function useTourPopoverSync(options: {
     onOpenLabControls,
     onClose,
   } = options;
-  const prevTarget = useRef<string | null>(null);
+  const active = useTourActive();
+  const locateNonce = useTourLocateNonce();
+  const syncKey =
+    activeDemoTarget === null
+      ? null
+      : `${active?.scenarioId ?? ""}:${active?.step ?? ""}:${locateNonce}:${activeDemoTarget}`;
+  const prevKey = useRef<string | null>(null);
   useEffect(() => {
-    if (prevTarget.current === activeDemoTarget) return;
-    prevTarget.current = activeDemoTarget;
+    if (prevKey.current === syncKey) return;
+    prevKey.current = syncKey;
     if (activeDemoTarget === null) {
       onClose();
       return;
@@ -76,6 +82,7 @@ export function useTourPopoverSync(options: {
       onOpenLabControls();
     }
   }, [
+    syncKey,
     activeDemoTarget,
     collapsed,
     serverStopped,

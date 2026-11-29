@@ -84,6 +84,9 @@ jobs:
       - run: bun run --filter @manent/e2e test --project ${{ matrix.browser }}
         env:
           MANENT_FLAVOUR: test
+          MANENT_DEMO_SKIP_INSTALL: "1"
+          MANENT_DEMO_SKIP_BUILD: "1"
+          MANENT_SKIP_BACKGROUND_SEED: "1"
 
   clone:
     timeout-minutes: 30
@@ -109,7 +112,7 @@ jobs:
       - run: bun run test:clone
 
   demo:
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -132,3 +135,5 @@ jobs:
       - run: bun run --filter @manent/e2e install-browser chromium
       - run: bun run seed:check
       - run: bun run test:demo
+        env:
+          MANENT_DEMO_SKIP_INSTALL: "1"

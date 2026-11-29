@@ -1,34 +1,30 @@
 // The one way a client scenario reaches a browser: the demo in the test build on ports and a data directory of its own,
 // Chromium (or Firefox/WebKit) beside it, and pages signed in as one person each, slowed as the run asks.
-import { mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openSqliteStorage } from "@manent/storage";
-import { chromium, firefox, webkit } from "@playwright/test";
-import type { Browser, CDPSession, Page } from "@playwright/test";
+import type { CDPSession, Page } from "@playwright/test";
 import type { Subprocess } from "bun";
-import { NotMeasured } from "../env.ts";
+import {
+  checkHeadedDisplay,
+  launchBenchBrowser,
+  translateLaunchError,
+} from "./browser.ts";
+import type { BenchBrowser } from "./browser.ts";
 import { throttlePage } from "./throttle.ts";
+
+export { checkHeadedDisplay, translateLaunchError };
+export type { BenchBrowser };
 
 const ROOT = join(import.meta.dir, "..", "..");
 // as long as the end-to-end tests wait for the demo
 const DEMO_START_MS = 240_000;
 const DEMO_POLL_MS = 250;
+const DEMO_SHUTDOWN_MS = 10_000;
 const PAGE_VIEW = "[data-editor-host] .mn-page-view";
 // not the Library: a first visit there opens the Tour in the side panel
 const SIGN_IN_AT = "/preferences/writing";
-
-export type BenchBrowser = "chromium" | "firefox" | "webkit";
-
-const BROWSER_TYPES = { chromium, firefox, webkit } as const;
-const MISSING_BROWSER = new RegExp(
-  "executable doesn't exist|please run the following command|playwright install",
-  "i",
-);
-const MISSING_DISPLAY = new RegExp(
-  "missing x server|cannot open display|unable to open x display|\\$display",
-  "i",
-);
 
 export interface BenchPage {
   page: Page;
@@ -59,52 +55,6 @@ export interface BenchDemo {
   stop(): Promise<void>;
 }
 
-/** Throws `NotMeasured` when a headed run on Linux has neither X11 `DISPLAY` nor `WAYLAND_DISPLAY`. */
-export function checkHeadedDisplay(
-  headed: boolean,
-  platform: NodeJS.Platform = process.platform,
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): void {
-  if (!headed || platform !== "linux") return;
-  if (!env.DISPLAY?.trim() && !env.WAYLAND_DISPLAY?.trim())
-    throw new NotMeasured("no display for a headed browser");
-}
-
-/** Translates a Playwright browser-launch error into `NotMeasured` when the browser or display is missing; null otherwise. */
-export function translateLaunchError(
-  browser: BenchBrowser,
-  headed: boolean,
-  cause: unknown,
-): NotMeasured | null {
-  const message = cause instanceof Error ? cause.message : String(cause);
-  if (MISSING_BROWSER.test(message))
-    return new NotMeasured(
-      `${browser} is not installed: run bun x playwright install ${browser}`,
-    );
-  if (headed && MISSING_DISPLAY.test(message))
-    return new NotMeasured("no display for a headed browser");
-  return null;
-}
-
-async function launchBenchBrowser(
-  browser: BenchBrowser,
-  headed: boolean,
-): Promise<Browser> {
-  checkHeadedDisplay(headed);
-  const type = BROWSER_TYPES[browser];
-  try {
-    return await type.launch(
-      browser === "chromium"
-        ? { headless: !headed, args: ["--disable-gpu"] }
-        : { headless: !headed },
-    );
-  } catch (cause) {
-    const notMeasured = translateLaunchError(browser, headed, cause);
-    if (notMeasured !== null) throw notMeasured;
-    throw cause;
-  }
-}
-
 /** A port nothing listens on now, as the system gives one for port 0. */
 function freePort(): number {
   const listener = Bun.listen({
@@ -133,8 +83,16 @@ async function spawnDemo(options: {
   dataDir: string;
   webDir: string;
   skipBuild?: boolean;
+  skipBackgroundSeed?: boolean;
 }): Promise<Subprocess> {
-  const { port, controlPort, dataDir, webDir, skipBuild = false } = options;
+  const {
+    port,
+    controlPort,
+    dataDir,
+    webDir,
+    skipBuild = false,
+    skipBackgroundSeed = false,
+  } = options;
   const demo = Bun.spawn(
     [
       process.execPath,
@@ -155,6 +113,7 @@ async function spawnDemo(options: {
         MANENT_FLAVOUR: "test",
         MANENT_DEMO_SKIP_INSTALL: "1",
         ...(skipBuild ? { MANENT_DEMO_SKIP_BUILD: "1" } : {}),
+        ...(skipBackgroundSeed ? { MANENT_SKIP_BACKGROUND_SEED: "1" } : {}),
       },
       stdout: "ignore",
       stderr: "pipe",
@@ -164,13 +123,38 @@ async function spawnDemo(options: {
   const until = performance.now() + DEMO_START_MS;
   while (!(await answers(`http://127.0.0.1:${port}/health`))) {
     if (demo.exitCode !== null || performance.now() > until) {
-      demo.kill("SIGINT");
-      await demo.exited;
+      await haltDemo(demo, dataDir);
       throw new Error(`the demo did not start on port ${port}:\n${await told}`);
     }
     await Bun.sleep(DEMO_POLL_MS);
   }
   return demo;
+}
+
+/** Stops a demo cleanly through its supervisor `/shutdown` (so Windows releases SQLite handles), falling back to SIGINT. */
+async function haltDemo(demo: Subprocess, dataDir: string): Promise<void> {
+  if (demo.exitCode !== null) return;
+  try {
+    const raw: unknown = await Bun.file(join(dataDir, "run.json")).json();
+    const controlUrl: unknown = Reflect.get(Object(raw), "controlUrl");
+    const token: unknown = Reflect.get(Object(raw), "token");
+    if (typeof controlUrl === "string" && typeof token === "string") {
+      await fetch(`${controlUrl}/shutdown`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(DEMO_SHUTDOWN_MS),
+      }).catch(() => {});
+      const exited = await Promise.race([
+        demo.exited.then(() => true),
+        Bun.sleep(DEMO_SHUTDOWN_MS).then(() => false),
+      ]);
+      if (exited) return;
+    }
+  } catch {
+    // run.json was not written yet or supervisor already exited
+  }
+  if (demo.exitCode === null) demo.kill("SIGINT");
+  await demo.exited;
 }
 
 /** Keeps every set of editor hooks the test build installs, in `window.__editorHooks`. */
@@ -246,9 +230,13 @@ export async function startBenchDemo(options?: {
   dataDir?: string;
   browser?: BenchBrowser | false;
   headed?: boolean;
+  backgroundSeed?: boolean;
 }): Promise<BenchDemo> {
   const browserOption = options?.browser ?? "chromium";
   const headed = options?.headed ?? false;
+  const skipBackgroundSeed = !(
+    options?.backgroundSeed ?? browserOption === false
+  );
   const browser =
     browserOption === false
       ? null
@@ -257,6 +245,7 @@ export async function startBenchDemo(options?: {
   const dataDir =
     options?.dataDir ?? (await mkdtemp(join(tmpdir(), "manent bench ")));
   const sharedWeb = process.env.MANENT_BENCH_WEB_DIR?.trim() || null;
+  const sharedSeed = process.env.MANENT_BENCH_SEED_DIR?.trim() || null;
   const webDir =
     sharedWeb ?? (await mkdtemp(join(tmpdir(), "manent bench web ")));
   const ports = { port: freePort(), controlPort: freePort() };
@@ -274,20 +263,33 @@ export async function startBenchDemo(options?: {
   let demo: Subprocess;
   const skipBuild = sharedWeb !== null;
   try {
-    demo = await spawnDemo({ ...ports, dataDir, webDir, skipBuild });
+    if (ownData && sharedSeed !== null)
+      await cp(join(sharedSeed, "data"), join(dataDir, "data"), {
+        recursive: true,
+      });
+    demo = await spawnDemo({
+      ...ports,
+      dataDir,
+      webDir,
+      skipBuild,
+      skipBackgroundSeed,
+    });
   } catch (error) {
     await browser?.close();
     await removeDirs();
     throw error;
   }
-  const halt = async (): Promise<void> => {
-    demo.kill("SIGINT");
-    await demo.exited;
-  };
+  const halt = (): Promise<void> => haltDemo(demo, dataDir);
   const whileStopped: BenchDemo["whileStopped"] = async (work) => {
     await halt();
     await work(dataDir);
-    demo = await spawnDemo({ ...ports, dataDir, webDir, skipBuild: true });
+    demo = await spawnDemo({
+      ...ports,
+      dataDir,
+      webDir,
+      skipBuild: true,
+      skipBackgroundSeed,
+    });
   };
   return {
     url,

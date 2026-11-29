@@ -390,17 +390,22 @@ test("a new script as You shows at most ten controls outside the page, and no di
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     LIBRARY_WORDS.untitledScript,
   );
+  await expect(page.locator("[data-editor-host]")).toBeAttached();
   // every control in the window's regions but the page and the demo bar:
   // ‹ Library, title menu, status, History (ADR 0079), Share, PersonMenu, Element, Page, View, Commands
-  const controls = await page.evaluate(
-    () =>
-      [
-        ...document.querySelectorAll(
-          "[data-region]:not([data-region='page'], [data-region='demo_bar']) :is(button, a[href], input, select, textarea, [tabindex='0'])",
-        ),
-      ].filter((element) => element.checkVisibility()).length,
+  const controls = await page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        "[data-region]:not([data-region='page'], [data-region='demo_bar']) :is(button, a[href], input, select, textarea, [tabindex='0'])",
+      ),
+    ]
+      .filter((element) => element.checkVisibility())
+      .map(
+        (element) =>
+          `${element.closest("[data-region]")?.getAttribute("data-region")}:${element.tagName.toLowerCase()}:${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 40)}`,
+      ),
   );
-  expect(controls).toBeLessThanOrEqual(10);
+  expect(controls.length, controls.join(" | ")).toBeLessThanOrEqual(10);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
 });

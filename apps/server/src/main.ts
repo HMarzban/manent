@@ -217,7 +217,10 @@ export async function startServer(
   const onLog = options?.log ?? (() => {});
   const secret = await loadSessionSecret(env.dataDir);
   const renderPdf = await readServerRenderPdf();
-  const waiting = await isHeavyWaiting(env.dataDir);
+  const waiting =
+    process.env.MANENT_SKIP_BACKGROUND_SEED === "1"
+      ? false
+      : await isHeavyWaiting(env.dataDir);
   let built: ManentServer | null = null;
   // the listeners bind and the server is built in one synchronous run, so no event comes first
   const server = (): ManentServer => {

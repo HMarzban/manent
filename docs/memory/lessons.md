@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Rewrite universal `group-has` `:is(... *)` selectors at build time, revoke background staging claims safely before reset, and guard typing silence, Tour popover re-open and WebKit SW reload
+
+- Date: 2026-11-29
+
+### What happened
+
+Cross-platform CI runs on `ubuntu-24.04`, `macos-26` and `windows-2025` exposed six subtle browser-engine and OS defects: (1) Tailwind v4 compiled 7 `group-has-*` utilities in pinned stock components into 11 `.cls:is(:where(.group/...):has(...) *)` selectors whose universal descendant `*` inside `:is(...:has(...))` disabled Blink's `:has()` fast-reject filter, turning every DOM edit on a 2,000-page manuscript (~19,936 DOM nodes) into a `62–71 ms` full-document `UpdateLayoutTree` (`148 ms` per remote-edit dispatch, failing `editor/remote.e2e.ts` and inflating `editor/budgets.e2e.ts` past `16 ms`); (2) `tools/demo/seed.ts:seedAgain()` removed `<dataDir>/data` while a background seed still held open SQLite handles and `cwd = data/staging/heavy`, throwing `EBUSY` on Windows `POST /reset` without revoking `staging/heavy/run.json`; (3) `bench/test/client-scenarios.test.ts` and non-tour E2E runs launched the 5-minute background Lanternfield Studios seeder alongside every process and stopped demo supervisors with raw `SIGINT` instead of `POST /shutdown`; (4) `OfflineReadinessNotice` auto-dismissed after `5 s` without deferring during active editor keystrokes or suppressing on `/__stand-in`, mutating `<aside>`/`aria-live` and firing button transitions mid-typing on Firefox and WebKit; (5) `useTourPopoverSync` memoised only the `demo:*` target string, so advancing from step 0 (`demo:connection`) to step 2 (`demo:connection`) after clicking into the page never re-opened the Live popover; and (6) `startSwLifecycle` gated `controllerchange` reloads behind `hadController` even after an explicit `apply()`, and relied solely on `controllerchange`, which WebKit can omit when activating a waiting Service Worker.
+
+### How it was caught
+
+Item (1) was isolated by Chromium CDP CPU profiling, Blink tracing and a stylesheet rule-rewrite ablation on a 2,000-page manuscript (`148 ms` → `11.6–12.7 ms`); items (2)–(6) were caught from the `ubuntu-24.04`, `macos-26` and `windows-2025` GitHub Actions logs (`verify`, `e2e`, `demo`) and reproduced directly in unit tests.
+
+### Rule
+
+Post-process built web CSS (`apps/web/src/build/css-selectors.ts`) to hoist single-compound `:is(<ancestor>:has(...) *)` (and `-webkit-any` / `-moz-any`) selectors to ancestor-first `<ancestor>:has(...) .cls` form without touching SHA-256-pinned stock TSX files, and pin zero universal `group-has` selectors in `apps/web/test/build.test.ts`. Before removing `<dataDir>/data` during `resetSeed`, atomically revoke `data/staging/heavy/run.json` (`pid: 0`) and wait for a fresh live seed PID to self-exit via its 100 ms watch without ever signalling `run.pid`. Support `MANENT_SKIP_BACKGROUND_SEED=1`, shared pre-seeded benchmark data (`MANENT_BENCH_SEED_DIR`) and graceful `POST /shutdown` teardown in benchmark and non-tour E2E harnesses. Defer `OfflineReadinessNotice` phase transitions and auto-dismiss for `2 s` after editor keystrokes and suppress it on `/__stand-in`. Key `useTourPopoverSync` on `${scenarioId}:${step}:${locateNonce}:${target}` so repeated `demo:*` targets re-open their popover. In `startSwLifecycle`, honour explicit `updateRequested` ahead of `hadController` and reload once a waiting worker transitions to `activated` as a WebKit fallback.
+
+### Enforced by
+
+`apps/web/src/build/css-selectors.ts`, `apps/web/test/css-selectors.test.ts`, `apps/web/test/build.test.ts`, `tools/demo/seed.ts`, `tools/test/demo-cli.test.ts`, `apps/server/src/main.ts`, `bench/client/driver.ts`, `bench/test/client-scenarios.test.ts`, `apps/web/src/pwa/offline-readiness-notice.tsx`, `apps/web/test/offline-readiness-notice.dom.test.tsx`, `apps/web/src/demo/demo-stage-hooks.ts`, `apps/web/test/demo-stage.dom.test.tsx`, `apps/web/src/boot/sw-lifecycle.ts`, `apps/web/test/sw-lifecycle.test.ts`, and `tools/test/ci-workflow.test.ts`.
+
 ## Keep `.pb-col` clear of float clearing, keep chrome writing-focus pure CSS, share prebuilt bundles in parallel bench tests, and guard Windows TCP close and WebKit SW relaunch
 
 - Date: 2026-11-29

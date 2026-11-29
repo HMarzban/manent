@@ -512,3 +512,66 @@ test("offlineWarm tracks install phases, stays quiet on returning ready visits, 
   lifecycle.dispose();
   firstWarm.dispose();
 });
+
+test("explicit apply() reloads even if initial controllerchange was missed or WebKit activates without controllerchange", async () => {
+  // Case 1: initial controller was null and never dispatched controllerchange before apply()
+  const containerA = new FakeContainer(null);
+  const updateStateA = createValue<UpdateState | null>(null);
+  const clockA = createClock(100_000);
+  let reloadsA = 0;
+  const handleA = startSwLifecycle({
+    container: containerA as unknown as ServiceWorkerContainer,
+    updateState: updateStateA,
+    now: clockA.now,
+    schedule: clockA.schedule,
+    online: () => true,
+    lastKeyAt: () => null,
+    reload: () => {
+      reloadsA += 1;
+    },
+    win: new FakeTarget() as unknown as Window,
+    doc: Object.assign(new FakeTarget(), {
+      visibilityState: "visible" as DocumentVisibilityState,
+    }) as unknown as Document,
+    createChannel: createChannelBus(),
+  });
+  await handleA.ready;
+  const waitingA = new FakeWorker("installed");
+  containerA.registration.waiting = waitingA;
+  await handleA.controller.apply();
+  containerA.dispatch("controllerchange");
+  expect(reloadsA).toBe(1);
+  handleA.dispose();
+
+  // Case 2: waiting worker reaches activated state without firing controllerchange (WebKit quirk)
+  const containerB = new FakeContainer(new FakeWorker("activated"));
+  const updateStateB = createValue<UpdateState | null>(null);
+  const clockB = createClock(100_000);
+  let reloadsB = 0;
+  const handleB = startSwLifecycle({
+    container: containerB as unknown as ServiceWorkerContainer,
+    updateState: updateStateB,
+    now: clockB.now,
+    schedule: clockB.schedule,
+    online: () => true,
+    lastKeyAt: () => null,
+    reload: () => {
+      reloadsB += 1;
+    },
+    win: new FakeTarget() as unknown as Window,
+    doc: Object.assign(new FakeTarget(), {
+      visibilityState: "visible" as DocumentVisibilityState,
+    }) as unknown as Document,
+    createChannel: createChannelBus(),
+  });
+  await handleB.ready;
+  const waitingB = new FakeWorker("installed");
+  containerB.registration.waiting = waitingB;
+  await handleB.controller.apply();
+  waitingB.state = "activated";
+  waitingB.dispatch("statechange");
+  // Subsequent controllerchange must not reload a second time
+  containerB.dispatch("controllerchange");
+  expect(reloadsB).toBe(1);
+  handleB.dispose();
+});

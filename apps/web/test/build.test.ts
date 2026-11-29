@@ -324,3 +324,26 @@ test("the build emits manifest.webmanifest, PWA icons, build-meta.json, and mane
   const sw = await Bun.file(join(outDir, "sw.js")).text();
   expect(sw).toContain(meta.buildId);
 }, 30_000);
+
+test("the built CSS rewrites universal group-has :is(... *) selectors to ancestor-first form", async () => {
+  const { outDir, built } = await productionBuild();
+  expect(built.ok).toBe(true);
+  if (!built.ok) return;
+  const cssFile = built.files.find((f) => f.endsWith(".css"));
+  expect(cssFile).toBeDefined();
+  const cssText = await Bun.file(join(outDir, cssFile!)).text();
+  const universalGroupHas = new RegExp(
+    ":(?:is|-webkit-any|-moz-any)\\([^}{]*:has\\([^}{]*\\*\\)",
+    "g",
+  );
+  expect(cssText.match(universalGroupHas) ?? []).toEqual([]);
+  expect(cssText).toContain(
+    ":where(.group\\/field):has(:where([data-orientation=horizontal])) .group-has-data-horizontal\\/field\\:text-balance{",
+  );
+  expect(cssText).toContain(
+    ":where(.group\\/field-label):has(:focus-visible) .group-has-\\[\\:focus-visible\\]\\/field-label\\:not-data-checked\\:border-input:not(:is(:where([data-state=checked]),:where([data-checked]:not([data-checked=false])))){",
+  );
+  expect(cssText).toContain(
+    ":where(.group\\/alert-dialog-content):has([data-slot=alert-dialog-media]) .sm\\:group-data-\\[size\\=default\\]\\/alert-dialog-content\\:group-has-data-\\[slot\\=alert-dialog-media\\]\\/alert-dialog-content\\:col-start-2:is(:where(.group\\/alert-dialog-content)[data-size=default] *){",
+  );
+}, 30_000);

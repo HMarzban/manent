@@ -16,7 +16,15 @@ const QUIET_MS = 250;
 const MIN_PREPARE_DWELL_MS = 600;
 const READY_HOLD_MS = 5_000;
 const HOVER_RESUME_FLOOR_MS = 2_000;
+const TYPING_SILENCE_MS = 2_000;
 const EXIT_MS = 160;
+
+type CancelSlot = { current: (() => void) | null };
+
+function clearSlot(slot: CancelSlot): void {
+  slot.current?.();
+  slot.current = null;
+}
 
 const NO_READINESS: Subscribable<OfflineReadinessState> = createValue({
   status: "idle",
@@ -68,6 +76,47 @@ export function OfflineReadinessNotice(props: {
   const cancelDwellRef = useRef<(() => void) | null>(null);
   const cancelHoldRef = useRef<(() => void) | null>(null);
   const cancelExitRef = useRef<(() => void) | null>(null);
+  const lastEditorKeyAtRef = useRef(-Infinity);
+
+  useEffect(() => {
+    if (!enabled || dismissed || suppressed || typeof document === "undefined")
+      return;
+    const onEditorKey = (event: globalThis.KeyboardEvent): void => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-editor-host]") !== null
+      ) {
+        lastEditorKeyAtRef.current = now();
+      }
+    };
+    document.addEventListener("keydown", onEditorKey, {
+      capture: true,
+      passive: true,
+    });
+    return () =>
+      document.removeEventListener("keydown", onEditorKey, { capture: true });
+  }, [enabled, dismissed, suppressed, now]);
+
+  const scheduleQuietly = useCallback(
+    (
+      slot: { current: (() => void) | null },
+      fn: () => void,
+      delayMs: number,
+    ): void => {
+      slot.current?.();
+      const run = (): void => {
+        const sinceKey = now() - lastEditorKeyAtRef.current;
+        if (sinceKey >= 0 && sinceKey < TYPING_SILENCE_MS) {
+          slot.current = schedule(run, TYPING_SILENCE_MS - sinceKey);
+          return;
+        }
+        slot.current = null;
+        fn();
+      };
+      slot.current = schedule(run, delayMs);
+    },
+    [now, schedule],
+  );
 
   const isPreparing = raw.status === "installing" || raw.status === "warming";
   if (isPreparing || offlineReadiness?.wasActiveInSession?.() === true) {
@@ -75,28 +124,21 @@ export function OfflineReadinessNotice(props: {
   }
 
   const clearTimers = useCallback(() => {
-    cancelQuietRef.current?.();
-    cancelQuietRef.current = null;
-    cancelDwellRef.current?.();
-    cancelDwellRef.current = null;
-    cancelHoldRef.current?.();
-    cancelHoldRef.current = null;
-    cancelExitRef.current?.();
-    cancelExitRef.current = null;
+    clearSlot(cancelQuietRef);
+    clearSlot(cancelDwellRef);
+    clearSlot(cancelHoldRef);
+    clearSlot(cancelExitRef);
   }, []);
 
   const beginExit = useCallback(
     (userDismissed: boolean) => {
-      cancelQuietRef.current?.();
-      cancelQuietRef.current = null;
-      cancelDwellRef.current?.();
-      cancelDwellRef.current = null;
-      cancelHoldRef.current?.();
-      cancelHoldRef.current = null;
+      clearSlot(cancelQuietRef);
+      clearSlot(cancelDwellRef);
+      clearSlot(cancelHoldRef);
       if (userDismissed) setDismissed(true);
       completedReadyRef.current = true;
       setLeaving(true);
-      cancelExitRef.current?.();
+      clearSlot(cancelExitRef);
       cancelExitRef.current = schedule(() => {
         cancelExitRef.current = null;
         setLeaving(false);
@@ -118,12 +160,9 @@ export function OfflineReadinessNotice(props: {
 
     if (isPreparing) {
       completedReadyRef.current = false;
-      cancelDwellRef.current?.();
-      cancelDwellRef.current = null;
-      cancelHoldRef.current?.();
-      cancelHoldRef.current = null;
-      cancelExitRef.current?.();
-      cancelExitRef.current = null;
+      clearSlot(cancelDwellRef);
+      clearSlot(cancelHoldRef);
+      clearSlot(cancelExitRef);
       setLeaving(false);
       if (phase === "preparing") return;
       if (phase === "ready") {
@@ -133,49 +172,51 @@ export function OfflineReadinessNotice(props: {
         return;
       }
       if (cancelQuietRef.current === null) {
-        cancelQuietRef.current = schedule(() => {
-          cancelQuietRef.current = null;
-          shownAtRef.current = now();
-          setPhase("preparing");
-          setAnnouncement(PREFERENCES_WORDS.offlineAnnouncePreparing);
-        }, QUIET_MS);
+        scheduleQuietly(
+          cancelQuietRef,
+          () => {
+            shownAtRef.current = now();
+            setPhase("preparing");
+            setAnnouncement(PREFERENCES_WORDS.offlineAnnouncePreparing);
+          },
+          QUIET_MS,
+        );
       }
       return;
     }
 
     if (raw.status === "ready") {
-      cancelQuietRef.current?.();
-      cancelQuietRef.current = null;
+      clearSlot(cancelQuietRef);
       if (!sawWorkRef.current || completedReadyRef.current || phase === "ready")
         return;
       const enterReady = (): void => {
-        cancelDwellRef.current = null;
         remainingHoldRef.current = READY_HOLD_MS;
         readyStartedAtRef.current = now();
         setLeaving(false);
         setPhase("ready");
         setAnnouncement(PREFERENCES_WORDS.offlineAnnounceReady);
       };
-      if (phase === "preparing" && shownAtRef.current !== null) {
-        const elapsed = now() - shownAtRef.current;
-        if (elapsed < MIN_PREPARE_DWELL_MS) {
-          cancelDwellRef.current?.();
-          cancelDwellRef.current = schedule(
-            enterReady,
-            MIN_PREPARE_DWELL_MS - elapsed,
-          );
-          return;
-        }
+      const dwellWait =
+        phase === "preparing" && shownAtRef.current !== null
+          ? Math.max(0, MIN_PREPARE_DWELL_MS - (now() - shownAtRef.current))
+          : 0;
+      const sinceKey = now() - lastEditorKeyAtRef.current;
+      const typingWait =
+        sinceKey >= 0 && sinceKey < TYPING_SILENCE_MS
+          ? TYPING_SILENCE_MS - sinceKey
+          : 0;
+      const waitMs = Math.max(dwellWait, typingWait);
+      if (waitMs > 0) {
+        scheduleQuietly(cancelDwellRef, enterReady, waitMs);
+        return;
       }
       enterReady();
       return;
     }
 
     // Network drop mid-warm (shell_only), paused_save_data, idle, or online_only: fade out calmly.
-    cancelQuietRef.current?.();
-    cancelQuietRef.current = null;
-    cancelDwellRef.current?.();
-    cancelDwellRef.current = null;
+    clearSlot(cancelQuietRef);
+    clearSlot(cancelDwellRef);
     if (phase !== "hidden" && !leaving) beginExit(false);
   }, [
     enabled,
@@ -186,16 +227,15 @@ export function OfflineReadinessNotice(props: {
     phase,
     leaving,
     now,
-    schedule,
+    scheduleQuietly,
     clearTimers,
     beginExit,
   ]);
 
-  // Auto-dismiss timer while in "ready", pausing cleanly on hover or keyboard focus.
+  // Auto-dismiss timer while in "ready", pausing cleanly on hover, focus, or active editor typing.
   useEffect(() => {
     if (phase !== "ready" || leaving || dismissed || suppressed || !enabled) {
-      cancelHoldRef.current?.();
-      cancelHoldRef.current = null;
+      clearSlot(cancelHoldRef);
       return;
     }
     if (paused) {
@@ -207,20 +247,16 @@ export function OfflineReadinessNotice(props: {
         );
         readyStartedAtRef.current = null;
       }
-      cancelHoldRef.current?.();
-      cancelHoldRef.current = null;
+      clearSlot(cancelHoldRef);
       return;
     }
     readyStartedAtRef.current = now();
-    cancelHoldRef.current?.();
-    cancelHoldRef.current = schedule(() => {
-      cancelHoldRef.current = null;
-      beginExit(false);
-    }, remainingHoldRef.current);
-    return () => {
-      cancelHoldRef.current?.();
-      cancelHoldRef.current = null;
-    };
+    scheduleQuietly(
+      cancelHoldRef,
+      () => beginExit(false),
+      remainingHoldRef.current,
+    );
+    return () => clearSlot(cancelHoldRef);
   }, [
     phase,
     leaving,
@@ -229,7 +265,7 @@ export function OfflineReadinessNotice(props: {
     suppressed,
     enabled,
     now,
-    schedule,
+    scheduleQuietly,
     beginExit,
   ]);
 

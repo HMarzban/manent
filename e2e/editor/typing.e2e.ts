@@ -2,7 +2,7 @@
 // fact's readout the only thing a fact changes, and no animation.
 import type { CommandId, SurfaceId } from "@manent/commands";
 import { corpusDoc } from "@manent/pagination/testing";
-import { SURFACES } from "@manent/ui";
+import { DOCUMENT_WORDS, SURFACES } from "@manent/ui";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { editorHook } from "../support/editor-hooks.ts";
@@ -158,7 +158,18 @@ test("typing in the page changes nothing outside it and writes no interface stor
   const action = await scriptAt(page, "action");
   await openPanel(page, "left_panel", "view.leftPanel");
   await openPanel(page, "side_panel", "view.sidePanel");
+  // Script settings load apart inside Details: draw them before typing so they cannot land during the keystroke check
+  await expect(
+    page.getByRole("button", {
+      name: DOCUMENT_WORDS.scriptSettingsHeading,
+      exact: true,
+    }),
+  ).toBeVisible();
   await caretInView(page, action.id, Math.floor(action.text.length / 2));
+  await expect(page.locator('aside[aria-label="Offline status"]')).toHaveCount(
+    0,
+    { timeout: 15_000 },
+  );
   await quiet(page);
   await watchOutside(page);
   await page.keyboard.type(LINE);

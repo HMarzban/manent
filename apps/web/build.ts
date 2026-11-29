@@ -14,6 +14,7 @@ import type { BuildMetafile } from "bun";
 import tailwind from "bun-plugin-tailwind";
 import { BOOT_SCRIPT, bootScriptHash } from "./src/boot/boot-script.ts";
 import { renderBenchmarkReportHtml } from "./src/build/benchmark-html.ts";
+import { rewriteGroupHasSelectors } from "./src/build/css-selectors.ts";
 import {
   allBuildEntries,
   buildId,
@@ -34,24 +35,25 @@ const ON_DEMAND_INPUTS = ["pdfjs-dist/", "packages/formats/"] as const;
 const sha256Short = (bytes: Uint8Array): string =>
   new Bun.CryptoHasher("sha256").update(bytes).digest("hex").slice(0, 8);
 
-/** Extracts base64-inlined `.woff2` fonts out of built CSS into content-hashed external files. */
-async function extractCssFonts(
+/** Rewrites slow universal `group-has` selectors and extracts base64 `.woff2` fonts into hashed files. */
+async function postProcessCss(
   outDir: string,
   cssPaths: readonly string[],
 ): Promise<BuiltOutput[]> {
   const emitted = new Map<string, BuiltOutput>();
   for (const cssPath of cssPaths) {
     const css = await readFile(cssPath, "utf8");
-    let changed = false;
-    const rewritten = css.replace(DATA_WOFF2, (_match, encoded: string) => {
-      changed = true;
-      const bytes = Uint8Array.from(Buffer.from(encoded, "base64"));
-      const name = `font-${sha256Short(bytes)}.woff2`;
-      if (!emitted.has(name))
-        emitted.set(name, { path: join(outDir, name), bytes });
-      return `/${name}`;
-    });
-    if (changed) await writeFile(cssPath, rewritten);
+    const rewritten = rewriteGroupHasSelectors(css).replace(
+      DATA_WOFF2,
+      (_match, encoded: string) => {
+        const bytes = Uint8Array.from(Buffer.from(encoded, "base64"));
+        const name = `font-${sha256Short(bytes)}.woff2`;
+        if (!emitted.has(name))
+          emitted.set(name, { path: join(outDir, name), bytes });
+        return `/${name}`;
+      },
+    );
+    if (rewritten !== css) await writeFile(cssPath, rewritten);
   }
   await Promise.all(
     [...emitted.values()].map(({ path, bytes }) => writeFile(path, bytes)),
@@ -294,7 +296,7 @@ export async function buildWeb(options: {
     return { ok: false, logs: ["the build wrote no metafile"] };
 
   await insertBootScript(outDir);
-  const extractedFonts = await extractCssFonts(
+  const extractedFonts = await postProcessCss(
     outDir,
     result.outputs
       .map((output) => output.path)

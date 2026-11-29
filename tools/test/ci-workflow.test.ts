@@ -88,7 +88,12 @@ test("e2e fans out across three systems and three browser engines in parallel", 
     "bun run --filter @manent/e2e test --project ${{ matrix.browser }}",
   ]);
   expect(steps.at(-2)!.env).toEqual({ MANENT_FLAVOUR: "test" });
-  expect(steps.at(-1)!.env).toEqual({ MANENT_FLAVOUR: "test" });
+  expect(steps.at(-1)!.env).toEqual({
+    MANENT_FLAVOUR: "test",
+    MANENT_DEMO_SKIP_INSTALL: "1",
+    MANENT_DEMO_SKIP_BUILD: "1",
+    MANENT_SKIP_BACKGROUND_SEED: "1",
+  });
 });
 
 test("clone and demo run in parallel on three systems, installing only Chromium for demo", () => {
@@ -109,6 +114,9 @@ test("clone and demo run in parallel on three systems, installing only Chromium 
     "bun run seed:check",
     "bun run test:demo",
   ]);
+  expect(ci.jobs.demo!.steps.at(-1)!.env).toEqual({
+    MANENT_DEMO_SKIP_INSTALL: "1",
+  });
 });
 
 test("pages deploys site/ on pushes to main touching site/** and manual dispatch, verifying site tests before upload", async () => {

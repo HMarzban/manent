@@ -200,14 +200,16 @@ export function startSwLifecycle(
 
   const onControllerChange = (): void => {
     if (disposed || reloading) return;
+    if (updateRequested) {
+      hadController = true;
+      reloading = true;
+      reload();
+      return;
+    }
     if (!hadController) {
       hadController = true;
       options.onInstallPhase?.("activated");
-      return;
     }
-    if (!updateRequested) return;
-    reloading = true;
-    reload();
   };
   container.addEventListener("controllerchange", onControllerChange);
   cleanups.push(() =>
@@ -281,6 +283,18 @@ export function startSwLifecycle(
     const waiting = reg?.waiting ?? null;
     if (waiting === null) return;
     updateRequested = true;
+    // WebKit can activate a skipped-waiting worker without firing controllerchange; reload once it activates.
+    const onWaitingState = (): void => {
+      if (disposed || reloading || !updateRequested) return;
+      if (waiting.state === "activated") {
+        reloading = true;
+        reload();
+      }
+    };
+    waiting.addEventListener("statechange", onWaitingState);
+    cleanups.push(() =>
+      waiting.removeEventListener("statechange", onWaitingState),
+    );
     try {
       // BroadcastChannel.postMessage takes no targetOrigin
       // oxlint-disable-next-line unicorn/require-post-message-target-origin

@@ -98,6 +98,7 @@ export function RootLayout(props: {
     bare ||
     resetting ||
     location.pathname === "/__states" ||
+    location.pathname === "/__stand-in" ||
     location.pathname.startsWith("/r/");
   const notice = (
     <OfflineReadinessNotice
