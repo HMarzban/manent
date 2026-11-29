@@ -1,11 +1,8 @@
-// Shared Demo Stage hooks: Tour highlight auto-open target, calm writing focus dimming, and companion window URLs.
+// Shared Demo Stage hooks: Tour highlight auto-open target, bar surface sync, and companion window URLs.
 import { TOUR } from "@manent/demo";
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 import { useTourActive } from "../state/tour.store.ts";
-
-const WRITING_ENTER_MS = 400;
-const WRITING_IDLE_MS = 2_400;
 
 /** Active Tour step's `demo:*` highlight target, or null when none. */
 export function useActiveDemoTourTarget(): string | null {
@@ -14,56 +11,6 @@ export function useActiveDemoTourTarget(): string | null {
   const scenario = TOUR.scenarios.find((s) => s.id === active.scenarioId);
   const target = scenario?.steps[active.step]?.highlight ?? null;
   return target !== null && target.startsWith("demo:") ? target : null;
-}
-
-/** Gently dims the demo bar while actively typing inside the script editor (never on keystroke render path). */
-export function useWritingFocusAttr(
-  barRef: RefObject<HTMLElement | null> | undefined,
-  disabled: boolean,
-): void {
-  useEffect(() => {
-    const el = barRef?.current ?? null;
-    if (el === null) return undefined;
-    if (disabled) {
-      el.removeAttribute("data-writing");
-      return undefined;
-    }
-    let startTimer: ReturnType<typeof setTimeout> | null = null;
-    let idleTimer: ReturnType<typeof setTimeout> | null = null;
-    let active = false;
-
-    const clear = (): void => {
-      if (startTimer !== null) clearTimeout(startTimer);
-      if (idleTimer !== null) clearTimeout(idleTimer);
-      startTimer = null;
-      idleTimer = null;
-      if (active) {
-        active = false;
-        el.removeAttribute("data-writing");
-      }
-    };
-
-    const onKeyDown = (event: KeyboardEvent): void => {
-      const { target } = event;
-      if (!(target instanceof Element) || !target.closest("[data-editor-host]"))
-        return;
-      if (idleTimer !== null) clearTimeout(idleTimer);
-      idleTimer = setTimeout(clear, WRITING_IDLE_MS);
-      if (!active && startTimer === null) {
-        startTimer = setTimeout(() => {
-          startTimer = null;
-          active = true;
-          el.setAttribute("data-writing", "true");
-        }, WRITING_ENTER_MS);
-      }
-    };
-
-    document.addEventListener("keydown", onKeyDown, { capture: true });
-    return () => {
-      document.removeEventListener("keydown", onKeyDown, { capture: true });
-      clear();
-    };
-  }, [barRef, disabled]);
 }
 
 /** Keeps the demo bar's edge state and collapsed class synchronised without re-rendering the outer shell. */

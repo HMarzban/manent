@@ -232,5 +232,8 @@ export async function setDemoConnection(
     await expect(group).toBeVisible();
   }
   await group.getByRole("button", { name: choice, exact: true }).click();
-  if (openedHere) await page.keyboard.press("Escape");
+  if (openedHere) {
+    await page.keyboard.press("Escape");
+    await expect(group).toBeHidden();
+  }
 }

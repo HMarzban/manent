@@ -2678,9 +2678,6 @@ button:not(:disabled, [aria-disabled="true"]):hover > .mn-back-icon {
 .mn-bar {
   container: mn-bar / inline-size;
   border-block-start: 2px solid var(--fg-accent);
-  transition:
-    opacity var(--dur-slow) var(--curve-enter),
-    border-color var(--dur-base) var(--curve-enter);
 }
 .mn-bar[data-demo-state="attention"] {
   border-block-start-color: var(--fg-attention);
@@ -2688,16 +2685,14 @@ button:not(:disabled, [aria-disabled="true"]):hover > .mn-back-icon {
 .mn-bar[data-demo-state="danger"] {
   border-block-start-color: var(--fg-danger);
 }
-.mn-bar[data-writing="true"]:not(
+body:has([data-editor-host]:focus-within)
+  .mn-bar:not(
     :hover,
     :focus-within,
     [data-demo-state="attention"],
     [data-demo-state="danger"]
   ) {
   border-block-start-color: var(--line-strong);
-}
-.mn-bar[data-writing="true"]:is(:hover, :focus-within) {
-  transition-duration: var(--dur-fast);
 }
 .mn-demo-collapsed {
   position: relative;
@@ -4003,24 +3998,15 @@ html[data-cursors="off"] :is(.mn-who-caret, .mn-who-sel, .mn-who-tab) {
   background-color: var(--bg-overlay);
   border: 1px solid var(--line);
   box-shadow: var(--elev-overlay);
-  transition:
-    background-color var(--dur-slow) var(--curve-enter),
-    border-color var(--dur-slow) var(--curve-enter);
 }
-.mn-book-pill[data-writing="true"]:not(
+body:has([data-editor-host]:focus-within)
+  .mn-book-pill:not(
     :hover,
     :focus-within,
     :has([aria-expanded="true"], [data-popup-open])
   ) {
   background-color: var(--bg-chrome);
   box-shadow: none;
-}
-.mn-book-pill[data-writing="true"]:is(
-    :hover,
-    :focus-within,
-    :has([aria-expanded="true"], [data-popup-open])
-  ) {
-  transition-duration: var(--dur-fast);
 }
 [data-region="page"][data-floating-bar="true"] {
   scroll-padding-block-start: 4.25rem;
@@ -6460,9 +6446,6 @@ html[data-gems="off"] .mn-gem-only {
   .mn-bar,
   .mn-demo-collapsed {
     border-block-start-color: Highlight;
-  }
-  .mn-bar[data-writing="true"] {
-    opacity: 1;
   }
   .mn-demo-dot,
   .mn-demo-meter-fill {

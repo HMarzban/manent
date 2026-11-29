@@ -5,6 +5,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { keepEveryHooks } from "../support/editor-hooks.ts";
 import {
   SPEECH,
+  createProfileDir,
   goOffline,
   goOnline,
   launchProfile,
@@ -54,8 +55,10 @@ async function reopen(
     SESSION_KEY,
   );
   if (person === null) throw new Error("the tab has no person");
-  for (const each of context.pages()) await each.close();
+  // Keep an uncontrolled about:blank page alive while closing app tabs so WebKit persistent contexts stay open.
+  const previous = context.pages();
   const again = await context.newPage();
+  for (const each of previous) await each.close();
   await again.addInitScript(
     ([key, kept]) => sessionStorage.setItem(key, kept),
     [SESSION_KEY, person] as const,
@@ -93,7 +96,8 @@ test.afterAll(() => buildWeb("test"));
 test("a new version waits for the next launch and never interrupts typing", async ({
   browserName,
 }) => {
-  const context = await launchProfile(browserName);
+  const profileDir = await createProfileDir();
+  const context = await launchProfile(browserName, profileDir);
   const page = await personIn(context, "dana");
   await writeScript(page);
   await controlled(page);
@@ -121,7 +125,21 @@ test("a new version waits for the next launch and never interrupts typing", asyn
   expect(await page.evaluate(() => Reflect.get(window, "__probe"))).toBe(1);
   expect(await pageText(page)).toContain("The boats are in unsaved words");
   expect(await testBuild()).toBe("object");
-  const next = await reopen(context, page, "/");
+  const person = await page.evaluate(
+    (key) => sessionStorage.getItem(key),
+    SESSION_KEY,
+  );
+  if (person === null) throw new Error("the tab has no person");
+  // Close and relaunch the persistent profile so every engine (including WebKit) ends all SW clients and activates the waiting worker.
+  await context.close();
+  const relaunched = await launchProfile(browserName, profileDir);
+  const next = await relaunched.newPage();
+  await next.addInitScript(([key, kept]) => sessionStorage.setItem(key, kept), [
+    SESSION_KEY,
+    person,
+  ] as const);
+  await keepEveryHooks(next);
+  await next.goto("/");
   await expect(
     next.getByRole("heading", { level: 1, name: "Library" }),
   ).toBeVisible();

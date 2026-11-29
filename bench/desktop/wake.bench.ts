@@ -99,19 +99,17 @@ async function startTcpProxy(targetPort: number): Promise<TcpProxy> {
   let suspended = false;
   let proxyPort = 0;
   const server: Server = createServer((client) => {
-    if (suspended) {
-      dropSocket(client);
-      return;
-    }
+    if (suspended) return dropSocket(client);
     const upstream = createConnection({ host: "127.0.0.1", port: targetPort });
     sockets.add(client);
     sockets.add(upstream);
-    const cleanup = (): void => {
+    const drop = (): void => {
       sockets.delete(client);
       sockets.delete(upstream);
       if (!client.destroyed) client.destroy();
       if (!upstream.destroyed) upstream.destroy();
     };
+    const forget = (sock: Socket): void => void sockets.delete(sock);
     let headBuf = Buffer.alloc(0);
     let passthrough = false;
     client.on("data", (chunk: Buffer) => {
@@ -134,10 +132,13 @@ async function startTcpProxy(targetPort: number): Promise<TcpProxy> {
       if (rest.length > 0) upstream.write(rest);
     });
     upstream.pipe(client);
-    client.on("error", cleanup);
-    client.on("close", cleanup);
-    upstream.on("error", cleanup);
-    upstream.on("close", cleanup);
+    client.on("error", drop);
+    client.on("close", () => {
+      forget(client);
+      if (!upstream.destroyed) upstream.end();
+    });
+    upstream.on("error", drop);
+    upstream.on("close", () => forget(upstream));
   });
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
@@ -167,23 +168,18 @@ async function startTcpProxy(targetPort: number): Promise<TcpProxy> {
   };
 }
 
-async function postNodeJson(
-  url: string,
-  headers: Record<string, string>,
-  body?: string,
-): Promise<Response> {
-  return fetch(url, { method: "POST", headers, body });
-}
-
 async function signInSam(
   nodeUrl: string,
   launchToken: string,
 ): Promise<string> {
-  const response = await postNodeJson(
-    `${nodeUrl}/api/sign-in`,
-    { "X-Manent-Launch": launchToken, "Content-Type": "application/json" },
-    '{"userId":"sam"}',
-  );
+  const response = await fetch(`${nodeUrl}/api/sign-in`, {
+    method: "POST",
+    headers: {
+      "X-Manent-Launch": launchToken,
+      "Content-Type": "application/json",
+    },
+    body: '{"userId":"sam"}',
+  });
   const body: unknown = await response.json();
   const token =
     typeof body === "object" && body !== null && "token" in body
@@ -199,9 +195,12 @@ async function signInToSync(
   launchToken: string,
   token: string,
 ): Promise<void> {
-  const response = await postNodeJson(`${nodeUrl}/api/local/sign-in-to-sync`, {
-    "X-Manent-Launch": launchToken,
-    Authorization: `Bearer ${token}`,
+  const response = await fetch(`${nodeUrl}/api/local/sign-in-to-sync`, {
+    method: "POST",
+    headers: {
+      "X-Manent-Launch": launchToken,
+      Authorization: `Bearer ${token}`,
+    },
   });
   if (!response.ok)
     throw new Error(
@@ -388,13 +387,9 @@ async function measure(mode: Mode): Promise<Measurement[]> {
   }
 }
 
-const scenario: Scenario = {
+export default {
   id: "desktop.wake",
   workload: null,
   processes: 5,
-  async run(): Promise<Measurement[]> {
-    return measure(benchMode());
-  },
-};
-
-export default scenario;
+  run: () => measure(benchMode()),
+} satisfies Scenario;

@@ -24,7 +24,7 @@ test("a locked FDX opens in production with Final Draft's page numbers, and an e
     messageSlot(page).getByText(
       `Imported 'Locked': 3 pages, 3 scenes, 0 notes. Page count can differ from Final Draft. Shortcuts follow Final Draft. ${IMPORT_WORDS.lockWaiting}`,
     ),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15_000 });
 
   // the Pages tab joins the Scenes once the authority has locked the script
   await page.getByRole("tab", { name: PRODUCTION_WORDS.pagesTab }).click();

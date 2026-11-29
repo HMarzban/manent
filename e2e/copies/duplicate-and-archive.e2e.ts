@@ -96,6 +96,16 @@ test("exporting a project as a Project archive downloads one zip holding its scr
   page,
 }, testInfo) => {
   test.setTimeout(TIMEOUT_MS);
+  // Capture the anchor download attribute directly: WebKit on Linux rewrites spaces to "_" in suggestedFilename().
+  await page.addInitScript(() => {
+    const names: string[] = [];
+    Reflect.set(window, "__savedNames", names);
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+      if (this.download !== "") names.push(this.download);
+      click.call(this);
+    };
+  });
   await signedInAs(page, "dana", "/?panels=closed");
 
   // Open Export… from The Lamp Room's project row menu in the Library
@@ -119,7 +129,9 @@ test("exporting a project as a Project archive downloads one zip holding its scr
     .getByRole("button", { name: EDITOR_WORDS.send.exportTitle(1) })
     .click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("The Lamp Room.zip");
+  expect(
+    await page.evaluate(() => Reflect.get(window, "__savedNames")),
+  ).toEqual(["The Lamp Room.zip"]);
 
   const archivePath = testInfo.outputPath(download.suggestedFilename());
   await download.saveAs(archivePath);

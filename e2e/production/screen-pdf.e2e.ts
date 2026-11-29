@@ -210,26 +210,18 @@ async function changePaperToA4(page: Page): Promise<void> {
   await page.getByRole("menuitem", { name: "Script settings" }).click();
   const settings = page.locator('[data-region="side_panel"]');
   const paperRow = settings.locator('[data-tour="setting:script.paper"]');
-  await paperRow.getByRole("button", { name: "Change layout…" }).click();
-  const paperCombo = paperRow.getByRole("combobox");
-  if ((await paperCombo.count()) > 0) {
-    await paperCombo.click();
-    await page.getByRole("option", { name: "A4", exact: true }).click();
-  } else {
-    await settings.getByRole("radio", { name: "A4", disabled: false }).click();
-  }
+  // FrozenRow sits beside SettingRow inside the setting's wrapper div
+  const paperBlock = paperRow.locator("..");
+  await paperBlock.getByRole("button", { name: "Change layout…" }).click();
+  await paperBlock.getByRole("radio", { name: "A4", disabled: false }).click();
   await page
     .getByRole("alertdialog", { name: "Change paper size to A4?" })
     .getByRole("button", { name: "Change paper size to A4" })
     .click();
   // the new paper reaches the page once the server has written it
-  if ((await paperCombo.count()) > 0) {
-    await expect(paperCombo).toContainText("A4", { timeout: 15_000 });
-  } else {
-    await expect(
-      settings.getByRole("radio", { name: "A4", checked: true }),
-    ).toBeVisible({ timeout: 15_000 });
-  }
+  await expect(paperRow.getByRole("combobox")).toContainText("A4", {
+    timeout: 15_000,
+  });
 }
 
 const synced = (page: Page): Promise<void> =>

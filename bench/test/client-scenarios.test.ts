@@ -1,4 +1,6 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readBudgets } from "../budgets.ts";
 import { assertMarkersKept } from "../client/merge/scenario.ts";
@@ -130,8 +132,33 @@ type Told =
   | { metrics: { metric: string; samples: number[] }[] }
   | { notMeasured: string };
 
+const repoRoot = join(benchRoot, "..");
+let sharedWebDir: string | null = null;
+afterAll(async () => {
+  if (sharedWebDir !== null)
+    await rm(sharedWebDir, { recursive: true, force: true });
+}, 30_000);
+
+async function buildSharedWeb(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "manent bench web shared "));
+  sharedWebDir = dir;
+  const build = Bun.spawn([process.execPath, "apps/web/build.ts"], {
+    cwd: repoRoot,
+    env: { ...process.env, MANENT_WEB_DIR: dir, MANENT_FLAVOUR: "test" },
+    stdout: "ignore",
+    stderr: "pipe",
+  });
+  const [stderr, code] = await Promise.all([
+    new Response(build.stderr).text(),
+    build.exited,
+  ]);
+  if (code !== 0)
+    throw new Error(`apps/web/build.ts exited ${code}:\n${stderr}`);
+  return dir;
+}
+
 /** Runs `file` once in quick mode, in a process of its own as the harness runs it, and reads what it printed last. */
-async function runQuick(file: string): Promise<Told> {
+async function runQuick(file: string, webDir: string): Promise<Told> {
   const child = Bun.spawn(
     [
       process.execPath,
@@ -140,7 +167,11 @@ async function runQuick(file: string): Promise<Told> {
       join(benchRoot, file),
     ],
     {
-      env: { ...process.env, MANENT_BENCH_MODE: "quick" },
+      env: {
+        ...process.env,
+        MANENT_BENCH_MODE: "quick",
+        MANENT_BENCH_WEB_DIR: webDir,
+      },
       stdout: "pipe",
       stderr: "pipe",
     },
@@ -166,11 +197,12 @@ let ran: Promise<Map<Id, Told>> | null = null;
 /** Every scenario run once, AT_ONCE at a time, the first time a test asks. */
 function runAll(): Promise<Map<Id, Told>> {
   ran ??= (async () => {
+    const webDir = await buildSharedWeb();
     const told = new Map<Id, Told>();
     const queue = [...IDS];
     const worker = async (): Promise<void> => {
       for (let id = queue.shift(); id !== undefined; id = queue.shift())
-        told.set(id, await runQuick(SCENARIOS[id].file));
+        told.set(id, await runQuick(SCENARIOS[id].file, webDir));
     };
     await Promise.all(Array.from({ length: AT_ONCE }, worker));
     return told;

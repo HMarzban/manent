@@ -33,7 +33,6 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { FocusEvent, KeyboardEvent, ReactNode } from "react";
-import { useWritingFocusAttr } from "../../../demo/demo-stage-hooks.ts";
 import { useEnvironment, useServices } from "../../../services/context.tsx";
 import { useEditorFact } from "../../../state/facts.store.ts";
 import { useFormattingBarShown } from "../../../state/formatting-bar.store.ts";
@@ -246,7 +245,6 @@ function syncRovingTabIndex(
 function FloatingBookPill(props: { readonly docId: string }): ReactNode {
   const { dom } = useEnvironment();
   const pillRef = useRef<HTMLDivElement>(null);
-  useWritingFocusAttr(pillRef, false);
 
   useLayoutEffect(() => {
     const region = document.querySelector<HTMLElement>(PAGE_REGION);

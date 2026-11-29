@@ -274,7 +274,7 @@ const PLACES: Partial<Record<SurfaceId, Place>> = {
   alternates_popover: {
     at: DOC,
     drawn: POPUP,
-    first: POPUP,
+    first: `${POPUP} [data-alternate-stop]`,
     close: null,
     name: null,
     ready: writeAlternate,
@@ -336,7 +336,7 @@ const PLACES: Partial<Record<SurfaceId, Place>> = {
     close: null,
     name: null,
     ready: openPitchRoom,
-    seen: { signedIn: true },
+    seen: { signedIn: true, docKind: "script" },
   },
   cell_popover: {
     at: DOC,
@@ -465,7 +465,7 @@ const focusIn = (
       const active = document.activeElement;
       const surface = document.querySelector(drawn);
       const holder = document.querySelector(part);
-      const first = holder?.matches("input, textarea")
+      const first = holder?.matches("button, input, textarea")
         ? holder
         : holder?.querySelector(
             "a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1']), [contenteditable='true']",

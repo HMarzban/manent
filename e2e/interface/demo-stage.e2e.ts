@@ -10,6 +10,14 @@ import { signedInAs } from "../support/tour.ts";
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag22aa"];
 
 async function expectDemoAxeClean(page: Page): Promise<void> {
+  // Wait for popover entrance animations (fade-in-0) to settle before sampling contrast
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll("[data-surface='demo']")].every(
+      (el) =>
+        getComputedStyle(el).opacity === "1" &&
+        el.getAnimations().every((a) => a.playState !== "running"),
+    ),
+  );
   const results = await new AxeBuilder({ page })
     .include("[data-surface='demo']")
     .exclude("[data-base-ui-focus-guard]")
@@ -111,14 +119,16 @@ test("Concept A Demo Stage unifies Tour story tracks and Demo controls, adapts p
   }
 
   // 4. Live auto-verifier: Offline -> type -> Go online -> emerald Verified banner + Next CTA
+  // wait until the script's content has loaded before cutting the connection
+  const firstAction = page
+    .locator("[data-tour='page'] [data-type='action']")
+    .first();
+  await expect(firstAction).toBeVisible();
   await offlineQuick.click();
   const reconnectBtn = demoBar.getByRole("button", {
     name: DEMO_WORDS.reconnect,
   });
   await expect(reconnectBtn).toBeVisible();
-  const firstAction = page
-    .locator("[data-tour='page'] [data-type='action']")
-    .first();
   await firstAction.click();
   await settled(page);
   await page.keyboard.type(" Rain taps on the harbour window.");

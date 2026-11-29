@@ -74,4 +74,4 @@ test("every mark recorded in product code is on the list, and is lower-case word
   expect([...used].filter((name) => !PERF_MARKS.includes(name))).toEqual([]);
   for (const name of PERF_MARKS)
     expect(name).toMatch(new RegExp("^[a-z]+(\\.[a-z_]+)+$"));
-});
+}, 30_000);

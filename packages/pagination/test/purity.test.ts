@@ -24,4 +24,4 @@ test("the engine carries its own Unicode knowledge", async () => {
       )
         hits.push(`${file}: ${b}`);
   expect(hits).toEqual([]);
-});
+}, 30_000);

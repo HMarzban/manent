@@ -45,11 +45,8 @@ export type FoundDemo =
 
 const portInUse = (port: number): string =>
   `Port ${port} is in use. Stop what is using it, or run make stop if that is Manent.`;
-
 const runPath = (dataDir: string): string => join(dataDir, "run.json");
-
 const portOf = (url: string): number => Number(new URL(url).port);
-
 const isPid = (value: unknown): value is number =>
   Number.isInteger(value) && Number(value) > 0;
 
@@ -143,14 +140,15 @@ function openBrowser(url: string): void {
 }
 
 /** Bun with `args` in the repository root, its output shown; `failure` is the sentence when it does not succeed. */
-async function runBun(args: string[], failure: string): Promise<void> {
-  const step = Bun.spawn([process.execPath, ...args], {
+function runBun(args: string[], failure: string): Promise<void> {
+  return Bun.spawn([process.execPath, ...args], {
     cwd: ROOT,
     stdin: "ignore",
     stdout: "inherit",
     stderr: "inherit",
+  }).exited.then((code) => {
+    if (code !== 0) throw new Error(failure);
   });
-  if ((await step.exited) !== 0) throw new Error(failure);
 }
 
 async function findDemo(dataDir: string): Promise<FoundDemo | null> {
@@ -164,9 +162,10 @@ async function findDemo(dataDir: string): Promise<FoundDemo | null> {
     return { live: false, run: null };
   }
   if (!isRunFile(stored)) return { live: false, run: null };
-  if (await answers(`${stored.controlUrl}/status`, stored.token))
-    return { live: true, run: stored };
-  return { live: false, run: stored };
+  return {
+    live: await answers(`${stored.controlUrl}/status`, stored.token),
+    run: stored,
+  };
 }
 
 /** What a demo that died left behind: its server, when that still answers, and run.json. */
@@ -248,9 +247,7 @@ async function serve(
     controlPort,
     token,
     allowedOrigins: [appUrl, `http://127.0.0.1:${port}`],
-    onReset: async () => {
-      await resetSeed(dataDir);
-    },
+    onReset: async () => void (await resetSeed(dataDir)),
     onShutdown: () => ended.resolve("shutdown"),
   }).catch((cause: unknown) => {
     throw new Error(COULD_NOT_START, { cause });
@@ -286,12 +283,14 @@ async function demo(options: DemoOptions): Promise<number> {
   if (await joinRunning(options)) return 0;
   for (const port of [options.port, options.controlPort])
     if (!isPortFree(port)) throw new Error(portInUse(port));
-  await runBun(
-    ["install", "--frozen-lockfile"],
-    "The packages could not be installed.",
-  );
+  if (process.env.MANENT_DEMO_SKIP_INSTALL !== "1")
+    await runBun(
+      ["install", "--frozen-lockfile"],
+      "The packages could not be installed.",
+    );
   const lanHost = await chooseLanHost(options);
-  await runBun(["apps/web/build.ts"], "The web app could not be built.");
+  if (process.env.MANENT_DEMO_SKIP_BUILD !== "1")
+    await runBun(["apps/web/build.ts"], "The web app could not be built.");
   const { ensureSeed, resetSeed } = await import("./seed.ts");
   if ((await ensureSeed(options.dataDir)) === "stale") {
     await resetSeed(options.dataDir);

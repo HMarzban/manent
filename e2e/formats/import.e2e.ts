@@ -62,7 +62,9 @@ test("Import… opens a Fountain file", async ({ page }) => {
   await onLibrary(page, "dana");
   const chooser = page.waitForEvent("filechooser");
   await pressKeyOf(page, "app.palette");
-  await page.getByRole("option", { name: MENU_WORDS.file }).click();
+  await page
+    .getByRole("option", { name: MENU_WORDS.file, exact: true })
+    .click();
   await page.getByRole("option", { name: labelOf("file.import") }).click();
   await (await chooser).setFiles(fixturePath("fountain/title-notes.fountain"));
   await openedScript(page);

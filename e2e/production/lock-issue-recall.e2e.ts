@@ -60,6 +60,9 @@ async function openAsPriya(page: Page): Promise<string> {
     corpusDoc(generateBlocks("screenplay", 750, 7)),
   );
   await expect(page.locator(EDITABLE)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Saved · Synced", exact: true }),
+  ).toBeVisible({ timeout: 30_000 });
   return String(docId);
 }
 
@@ -105,7 +108,7 @@ test("a coordinator locks, edits a page into an A-page, issues Blue and recalls 
     slot.getByText(
       "Page numbers and scene numbers are locked. Changes are now marked Blue.",
     ),
-  ).toBeVisible({ timeout: 15_000 });
+  ).toBeVisible({ timeout: QUEUED_MS });
   await expect(
     stateBar.getByText(`BLUE revision · started ${started} · 0 pages revised`),
   ).toBeVisible();

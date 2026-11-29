@@ -43,8 +43,11 @@ export async function signedInAs(
   userId: string,
   open = "/",
 ): Promise<void> {
-  await page.goto(asPerson(open, userId));
-  await page.waitForURL((at) => !at.searchParams.has("person"));
+  // domcontentloaded avoids hanging on Firefox when a test deliberately stalls font requests
+  await page.goto(asPerson(open, userId), { waitUntil: "domcontentloaded" });
+  await page.waitForURL((at) => !at.searchParams.has("person"), {
+    waitUntil: "domcontentloaded",
+  });
   if (userId !== "you" || new URL(open, "http://localhost").pathname !== "/")
     return;
   // the first launch opens its script; a later visit lists in Continue the script the first one opened
@@ -67,7 +70,9 @@ export async function signedInAs(
   // back inside the app, which has the new script in its index already; by key, as a click would leave the next focus
   // drawn as a pointer's in Firefox and WebKit
   await page.getByRole("button", { name: "‹ Library" }).press("Enter");
-  await page.waitForURL((at) => at.pathname === "/");
+  await page.waitForURL((at) => at.pathname === "/", {
+    waitUntil: "domcontentloaded",
+  });
 }
 
 /**

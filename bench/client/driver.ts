@@ -66,10 +66,8 @@ export function checkHeadedDisplay(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): void {
   if (!headed || platform !== "linux") return;
-  const hasDisplay = Boolean(
-    env.DISPLAY?.trim() || env.WAYLAND_DISPLAY?.trim(),
-  );
-  if (!hasDisplay) throw new NotMeasured("no display for a headed browser");
+  if (!env.DISPLAY?.trim() && !env.WAYLAND_DISPLAY?.trim())
+    throw new NotMeasured("no display for a headed browser");
 }
 
 /** Translates a Playwright browser-launch error into `NotMeasured` when the browser or display is missing; null otherwise. */
@@ -79,14 +77,12 @@ export function translateLaunchError(
   cause: unknown,
 ): NotMeasured | null {
   const message = cause instanceof Error ? cause.message : String(cause);
-  if (MISSING_BROWSER.test(message)) {
+  if (MISSING_BROWSER.test(message))
     return new NotMeasured(
       `${browser} is not installed: run bun x playwright install ${browser}`,
     );
-  }
-  if (headed && MISSING_DISPLAY.test(message)) {
+  if (headed && MISSING_DISPLAY.test(message))
     return new NotMeasured("no display for a headed browser");
-  }
   return null;
 }
 
@@ -136,8 +132,9 @@ async function spawnDemo(options: {
   controlPort: number;
   dataDir: string;
   webDir: string;
+  skipBuild?: boolean;
 }): Promise<Subprocess> {
-  const { port, controlPort, dataDir, webDir } = options;
+  const { port, controlPort, dataDir, webDir, skipBuild = false } = options;
   const demo = Bun.spawn(
     [
       process.execPath,
@@ -145,9 +142,9 @@ async function spawnDemo(options: {
       "demo",
       "--no-open",
       "--port",
-      String(port),
+      `${port}`,
       "--control-port",
-      String(controlPort),
+      `${controlPort}`,
     ],
     {
       cwd: ROOT,
@@ -156,6 +153,8 @@ async function spawnDemo(options: {
         MANENT_DATA_DIR: dataDir,
         MANENT_WEB_DIR: webDir,
         MANENT_FLAVOUR: "test",
+        MANENT_DEMO_SKIP_INSTALL: "1",
+        ...(skipBuild ? { MANENT_DEMO_SKIP_BUILD: "1" } : {}),
       },
       stdout: "ignore",
       stderr: "pipe",
@@ -257,7 +256,9 @@ export async function startBenchDemo(options?: {
   const ownData = options?.dataDir === undefined;
   const dataDir =
     options?.dataDir ?? (await mkdtemp(join(tmpdir(), "manent bench ")));
-  const webDir = await mkdtemp(join(tmpdir(), "manent bench web "));
+  const sharedWeb = process.env.MANENT_BENCH_WEB_DIR?.trim() || null;
+  const webDir =
+    sharedWeb ?? (await mkdtemp(join(tmpdir(), "manent bench web ")));
   const ports = { port: freePort(), controlPort: freePort() };
   const url = `http://127.0.0.1:${ports.port}`;
   const removeDirs = async (): Promise<void> => {
@@ -267,12 +268,13 @@ export async function startBenchDemo(options?: {
       maxRetries: 10,
       retryDelay: 100,
     };
-    await rm(webDir, opts);
+    if (sharedWeb === null) await rm(webDir, opts);
     if (ownData) await rm(dataDir, opts);
   };
   let demo: Subprocess;
+  const skipBuild = sharedWeb !== null;
   try {
-    demo = await spawnDemo({ ...ports, dataDir, webDir });
+    demo = await spawnDemo({ ...ports, dataDir, webDir, skipBuild });
   } catch (error) {
     await browser?.close();
     await removeDirs();
@@ -285,7 +287,7 @@ export async function startBenchDemo(options?: {
   const whileStopped: BenchDemo["whileStopped"] = async (work) => {
     await halt();
     await work(dataDir);
-    demo = await spawnDemo({ ...ports, dataDir, webDir });
+    demo = await spawnDemo({ ...ports, dataDir, webDir, skipBuild: true });
   };
   return {
     url,

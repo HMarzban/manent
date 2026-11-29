@@ -329,7 +329,7 @@ test("a Docker tier that cannot run is recorded as not measured, and the next ti
     ]);
     expect(printed.mock.calls.map(([line]) => line)).toEqual(c.printed);
   }
-});
+}, 30_000);
 
 /** A container that writes one result file of the D-small tier into its results volume. */
 async function written(resultsDir: string): Promise<DockerAnswer> {

@@ -259,7 +259,7 @@ test("the Ruler stays over the caret's block when the paper or the format moves 
 
   // under Fit width a narrower sheet is drawn larger, and Manuscript's margin is narrower than Screenplay's
   const changes = [
-    { key: "script.paper", value: "a4", picked: "radio" },
+    { key: "script.paper", value: "a4", picked: "option" },
     { key: "script.format", value: "manuscript", picked: "option" },
   ] as const;
   for (const { key, value, picked } of changes) {

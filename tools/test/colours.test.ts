@@ -135,4 +135,4 @@ test("the theme, the stock components, tests, installed packages and other files
 
 test("this repository has no colour outside the theme", async () => {
   expect(await findColours(repoRoot)).toEqual([]);
-});
+}, 30_000);

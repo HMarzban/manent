@@ -302,4 +302,6 @@ test("removed block widgets lay out as screenplay blocks and pb-fill honours --f
   expect(rule(PAGE_CSS, ".pb-fill")).toEqual([
     "height: max(0px, calc(max(0, var(--fill)) * var(--geo-unit) - var(--fill-trim, 0px)))",
   ]);
+  // split dual-dialogue column breaks must not clear the left-floated column
+  expect(rule(PAGE_CSS, ".pb-col")).toContain("clear: none");
 });

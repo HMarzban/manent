@@ -33,6 +33,16 @@ test("a script exports as FDX and as Fountain, and the FDX imports back the same
   page,
 }, testInfo) => {
   test.setTimeout(120_000);
+  // Capture anchor download names directly: WebKit on Linux turns spaces into "_" in suggestedFilename().
+  await page.addInitScript(() => {
+    const names: string[] = [];
+    Reflect.set(window, "__savedNames", names);
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+      if (this.download !== "") names.push(this.download);
+      click.call(this);
+    };
+  });
   await openScript(
     page,
     "screenplay",
@@ -46,10 +56,9 @@ test("a script exports as FDX and as Fountain, and the FDX imports back the same
   const fdx = await exportAs(page, IMPORT_WORDS.asFdx);
   const fdxPath = testInfo.outputPath(fdx.suggestedFilename());
   await fdx.saveAs(fdxPath);
-  expect([fountain.suggestedFilename(), fdx.suggestedFilename()]).toEqual([
-    "Untitled script.fountain",
-    "Untitled script.fdx",
-  ]);
+  expect(
+    await page.evaluate(() => Reflect.get(window, "__savedNames")),
+  ).toEqual(["Untitled script.fountain", "Untitled script.fdx"]);
   expect((await readFile(fountainPath, "utf8")).split("\n", 1)).toEqual([
     "Title: Untitled script",
   ]);

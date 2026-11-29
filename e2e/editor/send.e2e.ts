@@ -198,7 +198,7 @@ const savedNames = (page: Page): Promise<unknown> =>
 /** Title ▾ → Export…, then the form's button: the file it saves. */
 async function exportFromTitle(page: Page): Promise<Download> {
   await page
-    .locator("[data-region='title_bar'] [data-slot='dropdown-menu-trigger']")
+    .locator("[data-region='title_bar'] h1 [data-slot='dropdown-menu-trigger']")
     .click();
   await page.getByRole("menuitem", { name: "Export…" }).click();
   const button = page.getByRole("button", { name: "Export 1 file" });

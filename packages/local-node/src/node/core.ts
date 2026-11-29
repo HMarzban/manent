@@ -297,6 +297,7 @@ export function createNodeCore(options: NodeCoreOptions): NodeCore {
     probeCloud: () => cloudStatus.probe().then(() => undefined),
     onClose: (fn) => void closeCallbacks.push(fn),
     async signInToSync(userId) {
+      await reseed.wait();
       const person = records.person(userId);
       const token = person === null ? null : await cloudSessions.signIn(person);
       if (token === null) return { ok: false, code: "unreachable" };

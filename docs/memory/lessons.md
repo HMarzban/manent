@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Keep `.pb-col` clear of float clearing, keep chrome writing-focus pure CSS, share prebuilt bundles in parallel bench tests, and guard Windows TCP close and WebKit SW relaunch
+
+- Date: 2026-11-29
+
+### What happened
+
+Auditing cross-platform GitHub Actions (`verify` and `e2e` across `ubuntu-24.04`, `macos-26` and `windows-2025` in Chromium, Firefox and WebKit) uncovered five distinct product and harness regressions: (1) adding `clear: both` to `.pb` in `packages/editor/src/page/page-css.ts` caused `.pb-col` breaks inside non-floated `.el.dual-r` columns to clear left-floated `.el.dual-l` blocks and drop below the left column; (2) `useWritingFocusAttr` toggling `data-writing="true"` with CSS transitions on `.mn-bar` and `.mn-book-pill`, plus un-gated 2 s `useLiveKeystrokeP50` state updates, caused DOM mutations and `transitionrun` animations outside `[data-region="page"]` during active typing (violating ADR 0031); (3) `bench/test/client-scenarios.test.ts` spawned 12 parallel demo processes each running `bun install --frozen-lockfile` and `apps/web/build.ts`, exhausting CI runners past the 240 s startup window; (4) `bench/desktop/wake.bench.ts`'s `startTcpProxy` called `client.destroy()` on `upstream.on("close")`, aborting in-flight HTTP responses on Windows IOCP before `upstream.pipe(client)` flushed them (`503` on `/api/local/sign-in-to-sync`), while `NodeCore.signInToSync` did not await `reseed.wait()`; and (5) cross-browser E2E harnesses tripped over Linux WebKit replacing spaces with underscores in `download.suggestedFilename()`, WebKit tearing down persistent contexts when closing the last tab or racing waiting Service Worker activation without a profile relaunch, `offline/support.ts`'s `serverTo()` using Playwright's context-bound `request.post` (leaving the shared demo server stopped after a timeout), and dark-mode axe sampling running mid-`fade-in-0` on Base UI popovers.
+
+### How it was caught
+
+By inspecting the `ubuntu-24.04`, `macos-26` and `windows-2025` `verify` and `e2e` GitHub Actions logs and reproducing every case locally across Chromium, Firefox and WebKit.
+
+### Rule
+
+Keep `.pb-col { clear: none; }` alongside `.pb { clear: both; }` so split dual-dialogue right columns never clear the left float. Style editor-focus chrome settling with pure CSS (`body:has([data-editor-host]:focus-within)`) without transitions or keystroke timers, and suppress periodic Demo Bar readout updates while keystrokes are active (`>= 1,500 ms` quiet window). Prebuild the test web bundle once in parallel benchmark test suites (`MANENT_BENCH_WEB_DIR`, `MANENT_DEMO_SKIP_INSTALL=1`, `MANENT_DEMO_SKIP_BUILD=1`). Never destroy the downstream socket inside `upstream.on("close")` when piping a TCP proxy (let `pipe()` drain and end cleanly, destroying only on `error` or explicit `suspend`), and await `reseed.wait()` before `signInToSync`. In Playwright tests, capture `HTMLAnchorElement.prototype.click` `download` attributes instead of asserting spaces in `suggestedFilename()`, keep an uncontrolled page alive or relaunch the persistent profile folder when testing Service Worker updates across WebKit, use plain `fetch()` with teardown recovery when controlling a shared demo server, wait for script content before going offline, use `waitUntil: "domcontentloaded"` in `signedInAs` so Firefox font-stalling tests do not hang on `window.load`, and wait for popover entrance animations to reach `opacity: 1` before running axe contrast scans.
+
+### Enforced by
+
+`packages/editor/test/page-styles.test.ts`, `packages/local-node/src/node/core.ts`, `bench/client/driver.ts`, `bench/desktop/wake.bench.ts`, `bench/test/client-scenarios.test.ts`, `e2e/typesetting/editor-decorations.e2e.ts`, `e2e/editor/typing.e2e.ts`, `e2e/interface/typing.e2e.ts`, `e2e/interface/demo-stage.e2e.ts`, `e2e/offline/shell.e2e.ts`, and `e2e/offline/support.ts`.
+
 ## Pre-arm below-the-fold masked headings at full opacity before scroll, pad clip masks for descenders, and bind every two-tone display accent to `var(--accent)`
 
 - Date: 2026-11-29

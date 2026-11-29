@@ -113,12 +113,23 @@ test("Dana shares 205 with the Room group and sends 204 to Network with asterisk
 
   const sendButton = page.locator("[data-tour='send:confirm']");
   await expect(sendButton).toContainText(DRAFTS_WORDS.sendAction(4));
+  // WebKit on Linux replaces spaces with underscores in suggestedFilename(); capture the anchor's download attribute
+  await page.evaluate(() => {
+    const names: string[] = [];
+    Reflect.set(window, "__downloads", names);
+    const nativeClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.download) names.push(this.download);
+      return nativeClick.call(this);
+    };
+  });
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     sendButton.click(),
   ]);
-  expect(download.suggestedFilename()).toBe(
-    "204 The Ferry - Network (marked).pdf",
+  expect(download.suggestedFilename()).toBeTruthy();
+  expect(await page.evaluate(() => Reflect.get(window, "__downloads"))).toEqual(
+    ["204 The Ferry - Network (marked).pdf"],
   );
   await expect(page.locator(EDITABLE)).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("[data-tour='message_slot']")).toContainText(

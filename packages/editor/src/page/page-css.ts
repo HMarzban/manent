@@ -152,6 +152,9 @@ p.el.el-body[data-first-line="raised_cap"]::first-letter {
 .pb-mid, .pb-col {
   margin-left: calc(-1 * (var(--geo-left) + (var(--el-indent) - var(--el-slack-left)) * var(--geo-cell)));
 }
+.pb-col {
+  clear: none;
+}
 .pb > * {
   display: block;
 }

@@ -33,7 +33,6 @@ import {
   useActiveDemoTourTarget,
   useBarSurfaceSync,
   useTourPopoverSync,
-  useWritingFocusAttr,
 } from "./demo-stage-hooks.ts";
 import { TourButton } from "./demo-tour-button.tsx";
 import {
@@ -173,7 +172,6 @@ function ShellControls(props: {
   const edge = serverStopped ? "danger" : offline || slow ? "attention" : null;
 
   useBarSurfaceSync(barRef, edge, isCollapsed);
-  useWritingFocusAttr(barRef, degraded || openPopover !== null || isCollapsed);
 
   const { openSecondWindow, switchInPlace, openPath } = useDemoWindowActions({
     currentUserId: person.userId,

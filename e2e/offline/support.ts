@@ -46,13 +46,24 @@ function engineOf(name: string): Engine {
 /** What a test opened that ends with it: contexts closed, then profile folders removed. */
 const opened: (() => Promise<void>)[] = [];
 
+/** Whether a test stopped the shared demo server; always restored in teardown even if a browser context closed on timeout. */
+let serverStopped = false;
+
 /** The test runner's `test`, closing every context the helpers below open once each test ends. */
 export const test = base.extend<{ closesWhatItOpened: void }>({
   closesWhatItOpened: [
     // Playwright reads what a fixture needs from its first parameter's names: this one needs none of them
     async ({ browserName: _browserName }, use) => {
-      await use();
-      for (const end of opened.splice(0).toReversed()) await end();
+      try {
+        await use();
+      } finally {
+        if (serverStopped && control !== null) {
+          await postControl(control, "running").catch(() => {});
+          serverStopped = false;
+        }
+        for (const end of opened.splice(0).toReversed())
+          await end().catch(() => {});
+      }
     },
     { auto: true },
   ],
@@ -86,17 +97,27 @@ export async function demoControl(
   return control;
 }
 
+async function postControl(
+  ctrl: DemoControl,
+  state: "stopped" | "running",
+): Promise<unknown> {
+  const answer = await fetch(
+    `${ctrl.url}/${state === "stopped" ? "stop-server" : "start-server"}`,
+    { method: "POST", headers: { Authorization: `Bearer ${ctrl.token}` } },
+  );
+  return answer.json();
+}
+
 /** Stops or starts the demo's server, as the demo bar does, and waits for the supervisor's answer. */
 export async function serverTo(
   request: APIRequestContext,
   state: "stopped" | "running",
 ): Promise<void> {
-  const { url, token } = await demoControl(request);
-  const answer = await request.post(
-    `${url}/${state === "stopped" ? "stop-server" : "start-server"}`,
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
-  expect(await answer.json()).toEqual({ server: state });
+  const ctrl = control ?? (await demoControl(request));
+  if (state === "stopped") serverStopped = true;
+  const body = await postControl(ctrl, state);
+  expect(body).toEqual({ server: state });
+  if (state === "running") serverStopped = false;
 }
 
 /** The engine's Playwright name, from the running project. */
@@ -157,22 +178,27 @@ export async function asPerson(
   return personIn(await newDevice(browser), userId);
 }
 
+/** Creates a temporary profile directory removed when the test ends. */
+export async function createProfileDir(): Promise<string> {
+  const folder = await mkdtemp(join(tmpdir(), "manent offline profile "));
+  opened.push(() => rm(folder, { recursive: true, force: true }));
+  return folder;
+}
+
 /**
- * A persistent context of `browserName` on a profile folder of its own, headless, at the configuration's address, so a
- * service worker outlives every page; closed and its folder removed when the test ends.
+ * A persistent context of `browserName` on `profileDir` (or a fresh folder), headless, at the configuration's address,
+ * so a service worker outlives every page; closed (and its own folder removed) when the test ends.
  */
 export async function launchProfile(
   browserName: string,
+  profileDir?: string,
 ): Promise<BrowserContext> {
-  const folder = await mkdtemp(join(tmpdir(), "manent offline profile "));
+  const folder = profileDir ?? (await createProfileDir());
   const context = await ENGINES[engineOf(browserName)].launchPersistentContext(
     folder,
     { headless: true, baseURL: base.info().project.use.baseURL },
   );
-  opened.push(async () => {
-    await context.close();
-    await rm(folder, { recursive: true, force: true });
-  });
+  opened.push(() => context.close());
   return context;
 }
 

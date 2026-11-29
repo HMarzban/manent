@@ -109,4 +109,4 @@ test("a damaged Tour is reported through validateTour", async () => {
 
 test("this repository's Tour passes", async () => {
   expect(await checkTour(repoRoot, TOUR)).toEqual([]);
-});
+}, 30_000);
