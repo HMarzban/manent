@@ -279,6 +279,11 @@ test("pages deploys site/ on pushes to main touching site/** and manual dispatch
 
 test("desktop workflow checks shell types before building, caches devkit, reuses staged assets and keeps 24-bit Xvfb and Windows autoclose", async () => {
   const desktop = await parseWorkflow("desktop.yml");
+  expect(desktop.concurrency).toEqual({
+    group:
+      "desktop-${{ github.head_ref || github.ref }}-${{ github.event.label.name || github.event_name }}",
+    "cancel-in-progress": "${{ github.ref != 'refs/heads/main' }}",
+  });
   const steps = desktop.jobs.desktop!.steps;
   expectSetupSteps(steps);
 

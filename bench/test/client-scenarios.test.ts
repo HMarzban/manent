@@ -147,6 +147,8 @@ afterAll(async () => {
 }, 30_000);
 
 async function buildSharedWeb(): Promise<string> {
+  const prebuilt = process.env.MANENT_BENCH_WEB_DIR?.trim();
+  if (prebuilt) return prebuilt;
   const dir = await mkdtemp(join(tmpdir(), "manent bench web shared "));
   sharedWebDir = dir;
   const build = Bun.spawn([process.execPath, "apps/web/build.ts"], {

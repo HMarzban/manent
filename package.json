@@ -83,7 +83,7 @@
     "tour": "bun tools/check-tour.ts",
     "test:unit": "bun test --parallel --no-orphans ./bench ./tools ./packages ./apps",
     "test:unit:ci": "bun test --parallel --no-orphans --path-ignore-patterns='**/client-scenarios.test.ts' --path-ignore-patterns='**/typing-bench.test.ts' --path-ignore-patterns='**/driver.test.ts' ./bench ./tools ./packages ./apps",
-    "test:bench:client": "bun test --parallel --no-orphans bench/test/client-scenarios.test.ts bench/test/typing-bench.test.ts bench/test/driver.test.ts",
+    "test:bench:client": "bun test --no-orphans bench/test/client-scenarios.test.ts bench/test/typing-bench.test.ts bench/test/driver.test.ts",
     "test:changed": "bun test --parallel --no-orphans --changed=origin/main",
     "test:e2e": "MANENT_FLAVOUR=test bun run build:web && MANENT_FLAVOUR=test bun run --filter @manent/e2e test",
     "test:e2e:parallel": "bun tools/e2e-parallel.ts",

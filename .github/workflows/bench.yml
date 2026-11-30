@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: bench-${{ github.head_ref || github.ref }}
+  group: bench-${{ github.head_ref || github.ref }}-${{ github.event.label.name || github.event_name }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
@@ -48,10 +48,12 @@ jobs:
             bench-corpus-cache-
       - run: bun install --frozen-lockfile
       - run: bun x playwright install --with-deps chromium
-      - run: bun run test:bench:client
       - run: bun run build:web
         env:
           MANENT_FLAVOUR: test
+      - run: bun run test:bench:client
+        env:
+          MANENT_BENCH_WEB_DIR: ${{ github.workspace }}/apps/web/dist
       - run: bun run --filter @manent/e2e test --project=chromium --grep @frame-budget
         env:
           MANENT_FLAVOUR: test
@@ -59,6 +61,8 @@ jobs:
           MANENT_DEMO_SKIP_BUILD: "1"
           MANENT_SKIP_BACKGROUND_SEED: "1"
       - run: bun run bench --tier ci-shared --quick
+        env:
+          MANENT_BENCH_WEB_DIR: ${{ github.workspace }}/apps/web/dist
       - run: bun run bench compare bench/baseline.json "$(ls -t bench/results/*.json | head -1)"
       - if: always()
         uses: actions/upload-artifact@v4
@@ -95,7 +99,12 @@ jobs:
             bench-corpus-cache-
       - run: bun install --frozen-lockfile
       - run: bun x playwright install --with-deps chromium
+      - run: bun run build:web
+        env:
+          MANENT_FLAVOUR: test
       - run: bun run bench --tier ci-shared --quick
+        env:
+          MANENT_BENCH_WEB_DIR: ${{ github.workspace }}/apps/web/dist
       - if: always()
         uses: actions/upload-artifact@v4
         with:

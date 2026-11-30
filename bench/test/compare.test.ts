@@ -245,7 +245,8 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
     },
     permissions: { contents: "read" },
     concurrency: {
-      group: "bench-${{ github.head_ref || github.ref }}",
+      group:
+        "bench-${{ github.head_ref || github.ref }}-${{ github.event.label.name || github.event_name }}",
       "cancel-in-progress": "${{ github.ref != 'refs/heads/main' }}",
     },
     jobs: {
@@ -255,10 +256,15 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
         "timeout-minutes": 45,
         steps: [
           ...SETUP_STEPS,
-          { run: "bun run test:bench:client" },
           {
             run: "bun run build:web",
             env: { MANENT_FLAVOUR: "test" },
+          },
+          {
+            run: "bun run test:bench:client",
+            env: {
+              MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
+            },
           },
           {
             run: "bun run --filter @manent/e2e test --project=chromium --grep @frame-budget",
@@ -269,7 +275,12 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
               MANENT_SKIP_BACKGROUND_SEED: "1",
             },
           },
-          { run: "bun run bench --tier ci-shared --quick" },
+          {
+            run: "bun run bench --tier ci-shared --quick",
+            env: {
+              MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
+            },
+          },
           {
             run: 'bun run bench compare bench/baseline.json "$(ls -t bench/results/*.json | head -1)"',
           },
@@ -290,7 +301,16 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
         "runs-on": "${{ matrix.os }}",
         steps: [
           ...SETUP_STEPS,
-          { run: "bun run bench --tier ci-shared --quick" },
+          {
+            run: "bun run build:web",
+            env: { MANENT_FLAVOUR: "test" },
+          },
+          {
+            run: "bun run bench --tier ci-shared --quick",
+            env: {
+              MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
+            },
+          },
           {
             if: "always()",
             uses: "actions/upload-artifact@v4",

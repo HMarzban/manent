@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: desktop-${{ github.head_ref || github.ref }}
+  group: desktop-${{ github.head_ref || github.ref }}-${{ github.event.label.name || github.event_name }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:

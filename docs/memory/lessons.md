@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Prepare Electrobun devkit before `desktop:check`, scope `labeled` concurrency keys by label, and keep Chromium bench test files serial on 4-vCPU runners
+
+- Date: 2026-12-01
+
+### What happened
+
+Live pull-request verification of the zero-redundancy CI workflows surfaced three environment-level failure modes: (1) moving `bun run desktop:check` ahead of `desktop:build` in `.github/workflows/desktop.yml` and `.github/workflows/release.yml` broke TypeScript checking (`TS7016`) because `apps/desktop/tsconfig.shell.json` maps `electrobun` to `./.hutch/devkit/api/sdks/main/index.ts`, which `bun tools/desktop/devkit.ts` (not `bun install`) populates; (2) adding two PR labels at once (`ci:e2e,ci:bench`) caused `bench.yml` and `desktop.yml` to cancel their own in-flight runs because their `concurrency.group` only keyed on branch ref rather than label/event; and (3) `bun run test:bench:client` used `bun test --parallel` across three Chromium-spawning test files (`client-scenarios.test.ts`, `typing-bench.test.ts`, `driver.test.ts`), piling four concurrent Chromium browsers and demo servers onto a 4-vCPU runner until `open-120.bench.ts` timed out waiting for `.mn-page-view`.
+
+### How it was caught
+
+By watching the live GitHub Actions logs for `desktop`, `bench`, and simultaneous `ci:e2e,ci:bench` label triggers on a pull request.
+
+### Rule
+
+Cache `apps/desktop/.hutch` alongside `~/.cache/electrobun` and run `bun tools/desktop/devkit.ts` on cache miss before `bun run desktop:check` in every desktop/release workflow. Include `-${{ github.event.label.name || github.event_name }}` in `concurrency.group` for workflows triggered by `pull_request` `labeled` events so unrelated or simultaneous labels never cancel active runs. Run `test:bench:client` serially across files (`bun test --no-orphans`) while letting `client-scenarios.test.ts` manage its own `AT_ONCE` cap, and pass a single prebuilt test bundle via `MANENT_BENCH_WEB_DIR` across `bench.yml`.
+
+### Enforced by
+
+`.github/workflows/desktop.yml`, `.github/workflows/release.yml`, `.github/workflows/bench.yml`, `package.json`, `bench/test/client-scenarios.test.ts`, `tools/test/ci-workflow.test.ts`, and `bench/test/compare.test.ts`.
+
 ## Verify Playwright shard parity with `--list`, mark large stateless E2E files `mode: "parallel"`, and pass `--project=<name>` with file filters
 
 - Date: 2026-12-01
