@@ -14,6 +14,7 @@ export const TOGETHER_READER: TourScenario = {
     {
       text: "This is the draft as Leo was sent it: true pages, and none of the writing tools.",
       highlight: "page",
+      cue: "look",
     },
     {
       text: "Choose Changes since you last read in the state bar.",
@@ -22,6 +23,8 @@ export const TOGETHER_READER: TourScenario = {
     {
       text: "Go to page 17: the changes are marked.",
       highlight: "page",
+      cue: "look",
+      focus: { page: 17 },
     },
   ],
   check:

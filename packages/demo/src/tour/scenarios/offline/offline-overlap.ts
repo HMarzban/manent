@@ -18,7 +18,11 @@ export const OFFLINE_OVERLAP: TourScenario = {
       text: "In Dana's window choose Offline and rewrite the first line of dialogue in scene 15.",
       highlight: "demo:connection",
     },
-    { text: "In Priya's window rewrite the same line.", highlight: "page" },
+    {
+      text: "In Priya's window rewrite the same line.",
+      highlight: "page",
+      focus: { scene: "15", blockType: "dialogue" },
+    },
     {
       text: "In Dana's window choose Online.",
       highlight: "demo:connection",

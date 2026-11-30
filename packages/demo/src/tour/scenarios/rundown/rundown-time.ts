@@ -15,6 +15,7 @@ export const RUNDOWN_TIME: TourScenario = {
     {
       text: "The state bar gives the show's air time, its target and how far over it runs.",
       highlight: "state_bar",
+      cue: "look",
     },
     {
       text: "Select row 5, Benny's Mailbag, and choose Open beside: its script opens beside the rundown.",
@@ -23,10 +24,12 @@ export const RUNDOWN_TIME: TourScenario = {
     {
       text: "Delete one of the letters: the row's Dur, marked ●, changes as you type.",
       highlight: "rundown:grid",
+      cue: "look",
     },
     {
       text: "In Dana's window, Dur, Cume, Start, Back and Over change too.",
       highlight: "state_bar",
+      cue: "look",
     },
   ],
   check:

@@ -16,6 +16,7 @@ export const PRODUCTION_RECALL: TourScenario = {
     {
       text: 'On page 31 change "fourteen" back to "forty".',
       highlight: "page",
+      focus: { page: 31, text: "fourteen" },
     },
     {
       text: "Choose Recall Blue… in the state bar.",

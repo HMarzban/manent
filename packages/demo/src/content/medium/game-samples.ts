@@ -71,7 +71,7 @@ ink_line   -> lamp
 ink_line
 ink_line = entry
 ink_line The last page is in pencil, in a hand that leans into the wind.
-ink_line "Gale, south-west. Lamp lit 16:52. Motor failed 02:10. Turned the lens by hand till first light. Ardle boat round the Bar 03:40, all well. E.T. R.T."
+ink_line "Gale, south-west. Lamp lit 16:52. Motor stalled 02:10. Turned the lens by hand till first light. Ardle boat round the Bar 03:40, all well. E.T. R.T."
 ink_line {stairs.storm:"That's your storm," says Esme. "Four hours of turning a handle, and my daughter turning it with me."|"That was the last night it was mine to keep," says Esme. "In the morning it learned to turn itself."}
 ink_line -> question_2
 ink_line

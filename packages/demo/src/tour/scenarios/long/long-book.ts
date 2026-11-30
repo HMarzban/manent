@@ -13,7 +13,7 @@ export const LONG_BOOK: TourScenario = {
     shell: "any",
   },
   steps: [
-    { text: "Scroll through the book.", highlight: "page" },
+    { text: "Scroll through the book.", highlight: "page", cue: "look" },
     { text: "The readout keeps your place.", highlight: "status:page" },
   ],
   check: 'The readout reads "Page 1 of 291" at the start.',

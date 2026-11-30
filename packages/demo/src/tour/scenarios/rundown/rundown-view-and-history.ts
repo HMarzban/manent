@@ -15,6 +15,7 @@ export const RUNDOWN_VIEW_AND_HISTORY: TourScenario = {
     {
       text: "Leo has Can view: the live rundown opens in View only with Details and read-only previous values.",
       highlight: "rundown:grid",
+      cue: "look",
     },
     {
       text: "Open History: inspect added, removed, moved and changed cells in In the grid and Side by side.",

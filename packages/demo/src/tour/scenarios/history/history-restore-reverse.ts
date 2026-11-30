@@ -17,7 +17,11 @@ export const HISTORY_RESTORE_REVERSE: TourScenario = {
       text: 'In Sam\'s window open History, choose "First draft", then Restore and confirm Restore.',
       highlight: "history.restore",
     },
-    { text: "Dana's window says what happened.", highlight: "message_slot" },
+    {
+      text: "Dana's window says what happened.",
+      highlight: "message_slot",
+      cue: "look",
+    },
     {
       text: "In Sam's window choose Restore 'Before restore'.",
       highlight: "history.restoreBefore",

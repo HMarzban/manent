@@ -19,6 +19,8 @@ export const TOGETHER_PRESENT: TourScenario = {
     {
       text: "Put your caret in Ida's speech in scene 6.",
       highlight: "page",
+      cue: "caret",
+      focus: { scene: "6", character: "IDA" },
     },
     {
       text: "In Sam's window, choose Pitch in the state bar, type a line and press Enter.",

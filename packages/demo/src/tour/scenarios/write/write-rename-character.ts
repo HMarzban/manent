@@ -15,6 +15,7 @@ export const WRITE_RENAME_CHARACTER: TourScenario = {
     {
       text: "Type RUTH and press Enter: every cue changes, and (V.O.) stays.",
       highlight: "page",
+      focus: { text: "RAHEL (V.O.)", blockType: "character" },
     },
     {
       text: "Choose Undo: every cue reads RAHEL again.",

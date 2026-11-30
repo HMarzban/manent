@@ -19,10 +19,12 @@ export const RUNDOWN_SEND: TourScenario = {
     {
       text: "Row 1, story 01, reads Changed — not on prompter: the vote count was corrected after it was sent.",
       highlight: "rundown:prompter_column",
+      cue: "look",
     },
     {
       text: "The newscast is in its air window, so nothing reaches the prompter until someone sends it.",
       highlight: "state_bar",
+      cue: "look",
     },
     {
       text: "Choose Send to prompter on row 1.",

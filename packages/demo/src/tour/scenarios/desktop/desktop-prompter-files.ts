@@ -28,6 +28,7 @@ export const DESKTOP_PROMPTER_FILES: TourScenario = {
     {
       text: "Open that place: run-order.txt, and one file per story such as 01-tolle-exchange-library-council-votes-yes.txt.",
       highlight: "state_bar",
+      cue: "look",
     },
   ],
   check:

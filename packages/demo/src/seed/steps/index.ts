@@ -28,6 +28,7 @@ import { HEAVY_FOLDERS } from "./heavy-folders.ts";
 import { WRITERS_ROOM_SHOWCASE } from "./writers-room-showcase.ts";
 import { WRITERS_ROOM_BROADCAST_EXTRAS } from "./writers-room-broadcast-extras.ts";
 import { WORKSPACE_ORGANISATION } from "./workspace-organisation.ts";
+import { SHOWCASE_POLISH } from "./showcase-polish.ts";
 
 export const SEED_STEPS: readonly SeedStep[] = [
   MEMBERS_STEP,
@@ -58,4 +59,5 @@ export const SEED_STEPS: readonly SeedStep[] = [
   WRITERS_ROOM_SHOWCASE,
   WRITERS_ROOM_BROADCAST_EXTRAS,
   WORKSPACE_ORGANISATION,
+  SHOWCASE_POLISH,
 ];

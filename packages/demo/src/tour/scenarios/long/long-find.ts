@@ -17,6 +17,7 @@ export const LONG_FIND: TourScenario = {
     {
       text: "Choose Next match to move through the book.",
       highlight: "page",
+      cue: "click",
     },
   ],
   check:

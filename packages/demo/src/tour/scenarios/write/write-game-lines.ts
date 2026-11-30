@@ -12,6 +12,8 @@ export const WRITE_GAME_LINES: TourScenario = {
     {
       text: "Go to scene 4: the choices, the gather, the condition and the tag line are coloured.",
       highlight: "page",
+      cue: "look",
+      focus: { scene: "4", text: "INT. CAR DECK - NIGHT" },
     },
     {
       text: "Choose Export… in the title menu, then Line data (JSON).",

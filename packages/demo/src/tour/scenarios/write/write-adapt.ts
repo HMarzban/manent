@@ -18,10 +18,13 @@ export const WRITE_ADAPT: TourScenario = {
     {
       text: "Put the caret in Act One, scene 4, Mrs. Lomax's Spectacles.",
       highlight: "page",
+      cue: "caret",
+      focus: { scene: "4", text: "Mrs. Lomax's Spectacles" },
     },
     {
       text: "The book beside it turns to that scene's chapter.",
       highlight: "beside",
+      cue: "look",
     },
   ],
   check:

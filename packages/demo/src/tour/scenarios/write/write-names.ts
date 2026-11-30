@@ -18,14 +18,19 @@ export const WRITE_NAMES: TourScenario = {
     {
       text: 'Go to scene 4: "Marguerita" has a dotted underline.',
       highlight: "page",
+      cue: "look",
+      focus: { scene: "4", text: "Marguerita" },
     },
     {
       text: "Put the caret in it: the project's spelling is offered.",
       highlight: "page",
+      cue: "caret",
+      focus: { scene: "4", text: "Marguerita" },
     },
     {
       text: "Press Enter to use it.",
       highlight: "page",
+      focus: { scene: "4", text: "Marguerita" },
     },
   ],
   check:

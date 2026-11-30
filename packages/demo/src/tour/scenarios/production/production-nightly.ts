@@ -17,6 +17,7 @@ export const PRODUCTION_NIGHTLY: TourScenario = {
     {
       text: "What has Full draft chosen, marked against the last draft sent.",
       highlight: "send:what",
+      cue: "look",
     },
   ],
   check:

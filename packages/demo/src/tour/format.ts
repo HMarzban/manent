@@ -16,6 +16,31 @@ export const TOUR_GROUPS = [
 
 export type TourGroup = (typeof TOUR_GROUPS)[number];
 
+export const TOUR_STEP_CUES = [
+  "caret",
+  "type",
+  "click",
+  "toggle",
+  "look",
+] as const;
+
+export type TourStepCue = (typeof TOUR_STEP_CUES)[number];
+
+export interface TourStepFocus {
+  readonly text?: string;
+  readonly page?: number;
+  readonly scene?: string;
+  readonly blockType?: string;
+  readonly character?: string;
+}
+
+export interface TourStep {
+  readonly text: string;
+  readonly highlight: string;
+  readonly cue?: TourStepCue;
+  readonly focus?: TourStepFocus;
+}
+
 /** A window the scenario opens: a user's ID and an app path starting "/". */
 export interface TourWindow {
   userId: string;
@@ -36,7 +61,7 @@ export interface TourScenario {
     shell: "any" | "desktop";
   };
   /** Two to four; `highlight` is a command's id or a TourTarget. */
-  steps: readonly { text: string; highlight: string }[];
+  steps: readonly TourStep[];
   /** The observable proof, in the product's exact words. */
   check: string;
   /** One to four exact strings the product shows, each found in `check`. */
@@ -75,6 +100,8 @@ export const TOUR_ISSUE_CODES = [
   "bad_prepare",
   "bad_shell",
   "bad_hidden",
+  "bad_cue",
+  "bad_focus",
 ] as const;
 
 export type TourIssueCode = (typeof TOUR_ISSUE_CODES)[number];
@@ -95,18 +122,15 @@ const MAX_EVIDENCE = 4;
 
 type Fields = Record<string, unknown>;
 
-function isObject(value: unknown): value is Fields {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+const isObject = (value: unknown): value is Fields =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
-function isFilled(value: unknown): value is string {
-  return typeof value === "string" && value.trim() !== "";
-}
+const isFilled = (value: unknown): value is string =>
+  typeof value === "string" && value.trim() !== "";
 
 /** Whether the Tour lists a scenario and its test runs: nothing waits for it and nothing hides it. */
-export function isShown(scenario: TourScenario): boolean {
-  return scenario.waitsFor === null && scenario.hidden === null;
-}
+export const isShown = (scenario: TourScenario): boolean =>
+  scenario.waitsFor === null && scenario.hidden === null;
 
 /** A value as a message names it: a string in quotes, a number, boolean or null as written, anything else by its kind. */
 function named(value: unknown): string {
@@ -116,26 +140,25 @@ function named(value: unknown): string {
   return Array.isArray(value) ? "a list" : typeof value;
 }
 
-function issue(path: string, code: TourIssueCode, message: string): TourIssue {
-  return { path, code, severity: "reject", message };
-}
+const issue = (
+  path: string,
+  code: TourIssueCode,
+  message: string,
+): TourIssue => ({ path, code, severity: "reject", message });
 
 /** No issue when `held`; otherwise the one issue. */
-function unless(
+const unless = (
   held: boolean,
   path: string,
   code: TourIssueCode,
   message: string,
-): TourIssue[] {
-  return held ? [] : [issue(path, code, message)];
-}
+): TourIssue[] => (held ? [] : [issue(path, code, message)]);
 
 function checkWindow(
-  tourWindow: Fields,
+  { userId, open }: Fields,
   path: string,
   userIds: readonly string[],
 ): TourIssue[] {
-  const { userId, open } = tourWindow;
   return [
     ...unless(
       typeof userId === "string" && userIds.includes(userId),
@@ -227,12 +250,34 @@ function checkProof(scenario: Fields, path: string): TourIssue[] {
   ];
 }
 
+const FOCUS_TEXT_FIELDS = new Set(["text", "scene", "blockType", "character"]);
+
+function checkFocus(focus: unknown, path: string): TourIssue[] {
+  if (focus === undefined) return [];
+  if (!isObject(focus))
+    return [issue(path, "bad_focus", "a step focus must be an object")];
+  const entries = Object.entries(focus).filter(([, v]) => v !== undefined);
+  if (entries.length === 0)
+    return [issue(path, "bad_focus", "a step focus must set at least one key")];
+  const bad = (k: string, msg: string) =>
+    issue(`${path}.${k}`, "bad_focus", msg);
+  return entries.flatMap(([k, v]) => {
+    if (k === "page")
+      return typeof v === "number" && Number.isInteger(v) && v >= 1
+        ? []
+        : [bad(k, `focus page must be >= 1, not ${named(v)}`)];
+    if (FOCUS_TEXT_FIELDS.has(k))
+      return isFilled(v) ? [] : [bad(k, `focus ${k} is empty`)];
+    return [bad(k, `unknown focus field ${named(k)}`)];
+  });
+}
+
 function checkSteps(steps: unknown, path: string): TourIssue[] {
-  const counted =
-    Array.isArray(steps) &&
-    steps.length >= MIN_STEPS &&
-    steps.length <= MAX_STEPS;
-  if (!counted)
+  if (
+    !Array.isArray(steps) ||
+    steps.length < MIN_STEPS ||
+    steps.length > MAX_STEPS
+  )
     return [
       issue(
         path,
@@ -241,15 +286,17 @@ function checkSteps(steps: unknown, path: string): TourIssue[] {
       ),
     ];
   return steps.flatMap((step: unknown, i) => {
-    const fields = isObject(step) ? step : {};
-    return (["text", "highlight"] as const).flatMap((field) =>
-      unless(
-        isFilled(fields[field]),
-        `${path}[${i}].${field}`,
-        "empty_text",
-        `the step's ${field} is empty`,
-      ),
-    );
+    const f = isObject(step) ? step : {};
+    const at = `${path}[${i}]`;
+    const out: TourIssue[] = [];
+    for (const k of ["text", "highlight"] as const)
+      if (!isFilled(f[k]))
+        out.push(issue(`${at}.${k}`, "empty_text", `step ${k} is empty`));
+    if (f.cue !== undefined && !TOUR_STEP_CUES.some((c) => c === f.cue))
+      out.push(
+        issue(`${at}.cue`, "bad_cue", `unknown step cue ${named(f.cue)}`),
+      );
+    return [...out, ...checkFocus(f.focus, `${at}.focus`)];
   });
 }
 
@@ -266,33 +313,28 @@ function checkScenario(
   const kebab = typeof id === "string" && KEBAB.test(id);
   const reused =
     kebab && earlier.some((other) => isObject(other) && other.id === id);
-  return [
-    ...unless(
-      kebab,
-      `${path}.id`,
-      "bad_id",
-      `an id must be kebab-case, not ${named(id)}`,
-    ),
-    ...unless(
-      !reused,
-      `${path}.id`,
-      "duplicate_id",
-      `the id ${String(id)} is already used`,
-    ),
-    ...unless(
-      TOUR_GROUPS.some((g) => g === group),
-      `${path}.group`,
-      "bad_group",
-      `a group must be one of the ${TOUR_GROUPS.length} Tour groups, not ${named(group)}`,
-    ),
-    ...(["promise", "check"] as const).flatMap((field) =>
-      unless(
-        isFilled(scenario[field]),
-        `${path}.${field}`,
-        "empty_text",
-        `the ${field} is empty`,
+  const out: TourIssue[] = [];
+  if (!kebab)
+    out.push(
+      issue(`${path}.id`, "bad_id", `id must be kebab-case, not ${named(id)}`),
+    );
+  if (reused)
+    out.push(
+      issue(
+        `${path}.id`,
+        "duplicate_id",
+        `the id ${String(id)} is already used`,
       ),
-    ),
+    );
+  if (!TOUR_GROUPS.some((g) => g === group))
+    out.push(
+      issue(`${path}.group`, "bad_group", `unknown group ${named(group)}`),
+    );
+  for (const k of ["promise", "check"] as const)
+    if (!isFilled(scenario[k]))
+      out.push(issue(`${path}.${k}`, "empty_text", `the ${k} is empty`));
+  return [
+    ...out,
     ...checkProof(scenario, path),
     ...checkSteps(scenario.steps, `${path}.steps`),
     ...checkSetup(scenario.setup, `${path}.setup`, known),

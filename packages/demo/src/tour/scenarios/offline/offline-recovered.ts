@@ -17,7 +17,11 @@ export const OFFLINE_RECOVERED: TourScenario = {
       text: "In Dana's window choose Offline and type in scene 16.",
       highlight: "demo:connection",
     },
-    { text: "In Priya's window delete scene 16.", highlight: "page" },
+    {
+      text: "In Priya's window delete scene 16.",
+      highlight: "page",
+      focus: { scene: "16" },
+    },
     {
       text: "In Dana's window choose Online.",
       highlight: "demo:connection",

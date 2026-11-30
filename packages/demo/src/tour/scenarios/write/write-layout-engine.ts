@@ -16,6 +16,7 @@ export const WRITE_LAYOUT_ENGINE: TourScenario = {
     {
       text: "Under Layout engine, read which engine lays this script out and what the newer one would do.",
       highlight: "setting:script.engineVersion",
+      cue: "look",
     },
     {
       text: "Choose Update layout engine.",

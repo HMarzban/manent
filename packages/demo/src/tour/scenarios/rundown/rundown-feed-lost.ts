@@ -23,6 +23,7 @@ export const RUNDOWN_FEED_LOST: TourScenario = {
     {
       text: "The prompter window keeps its text and says when its feed stopped.",
       highlight: "prompter:feed",
+      cue: "look",
     },
     {
       text: "Choose Start the server: the window reads Live again, with no reload.",

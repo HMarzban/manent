@@ -11,6 +11,8 @@ export const WRITE_READ_ALOUD: TourScenario = {
     {
       text: "Put the caret in scene 14.",
       highlight: "page",
+      cue: "caret",
+      focus: { scene: "14" },
     },
     {
       text: "Choose Read aloud in the Script menu: the caret follows each line as it is read.",
