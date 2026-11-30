@@ -28,13 +28,13 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - uses: actions/cache@v4
         with:
           path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-1.4.4-${{ hashFiles('bun.lock') }}
+          key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
           restore-keys: |
-            ${{ runner.os }}-bun-1.4.4-
+            ${{ runner.os }}-bun-1.4.5-
       - run: bun install --frozen-lockfile
       - run: bun run desktop:check
       - name: Build the tag's version
@@ -63,13 +63,13 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - uses: actions/cache@v4
         with:
           path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-1.4.4-${{ hashFiles('bun.lock') }}
+          key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
           restore-keys: |
-            ${{ runner.os }}-bun-1.4.4-
+            ${{ runner.os }}-bun-1.4.5-
       - run: bun install --frozen-lockfile
       - name: Compile the six server targets and archive the web app in parallel
         run: bun tools/build-server-release.ts server
@@ -91,7 +91,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - uses: actions/download-artifact@v4
         with:
           path: artifacts

@@ -31,7 +31,7 @@ function expectSetupSteps(steps: Step[]): void {
   expect(steps[0]!.uses).toBe("actions/checkout@v5");
   expect(steps[0]!.with).toEqual({ "persist-credentials": false });
   expect(steps[1]!.uses).toBe("oven-sh/setup-bun@v2");
-  expect(steps[1]!.with).toEqual({ "bun-version": "1.4.4" });
+  expect(steps[1]!.with).toEqual({ "bun-version": "1.4.5" });
   expect(steps[2]!.uses).toBe("actions/cache@v4");
   expect(steps[2]!.with).toMatchObject({ path: "~/.bun/install/cache" });
 }
@@ -61,7 +61,7 @@ test("checks runs the fast parallel static gate on Linux without browsers", () =
   ]);
 });
 
-test("verify runs across three systems with Bun 1.4.4, Chromium only and the full gate", () => {
+test("verify runs across three systems with Bun 1.4.5, Chromium only and the full gate", () => {
   expect(ci.jobs.verify!.strategy!.matrix.os).toEqual(ALL_OS);
   expect(ci.jobs.verify!.strategy!["fail-fast"]).toBe(false);
   const steps = ci.jobs.verify!.steps;
@@ -150,7 +150,7 @@ test("pages deploys site/ on pushes to main touching site/** and manual dispatch
 
   const bunIdx = steps.findIndex(
     (s) =>
-      s.uses === "oven-sh/setup-bun@v2" && s.with?.["bun-version"] === "1.4.4",
+      s.uses === "oven-sh/setup-bun@v2" && s.with?.["bun-version"] === "1.4.5",
   );
   const testIdx = steps.findIndex(
     (s) => s.run === "bun test tools/test/site.test.ts",

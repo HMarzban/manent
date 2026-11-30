@@ -1,7 +1,7 @@
 // Checks of the machine made before anything is installed, so this file imports node: modules only.
 import type { NetworkInterfaceInfo } from "node:os";
 
-const MINIMUM_BUN = "1.4.4";
+const MINIMUM_BUN = "1.4.5";
 
 /** Name prefixes of virtual interfaces (bridges, tunnels, containers, virtual machines), whose addresses another machine cannot reach. */
 const VIRTUAL_INTERFACES = [

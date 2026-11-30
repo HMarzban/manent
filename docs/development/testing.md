@@ -107,7 +107,7 @@ Some tests take a count from the environment, so CI stays quick and a long run i
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every push and pull request, cancelling superseded non-`main` runs and caching `~/.bun/install/cache`. It fans out five parallel jobs with Bun 1.4.4 and a frozen lockfile: `checks` (fast parallel static gate on Ubuntu with no browser download), `verify` (Ubuntu, macOS and Windows with Chromium only for benchmark tests), `e2e` (three OSes × three browser engines in parallel, each installing only its own browser), `clone` (three OSes, no browsers) and `demo` (three OSes, Chromium only, running `seed:check` and `test:demo`). A unit test pins the workflow, so a change to it is a deliberate one.
+`.github/workflows/ci.yml` runs on every push and pull request, cancelling superseded non-`main` runs and caching `~/.bun/install/cache`. It fans out five parallel jobs with Bun 1.4.5 and a frozen lockfile: `checks` (fast parallel static gate on Ubuntu with no browser download), `verify` (Ubuntu, macOS and Windows with Chromium only for benchmark tests), `e2e` (three OSes × three browser engines in parallel, each installing only its own browser), `clone` (three OSes, no browsers) and `demo` (three OSes, Chromium only, running `seed:check` and `test:demo`). A unit test pins the workflow, so a change to it is a deliberate one.
 
 CI does not pass on every system yet. Until it does, run `bun run verify` and the end-to-end tests that cover a change on your own machine.
 

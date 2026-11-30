@@ -10,13 +10,13 @@ const nic = (address: string, internal = false) => [
   { address, family: "IPv4", internal },
 ];
 
-test("Bun 1.4.4 or later is required, and the message says how to get it", () => {
-  expect(checkBunVersion("1.4.4")).toEqual({ ok: true });
+test("Bun 1.4.5 or later is required, and the message says how to get it", () => {
+  expect(checkBunVersion("1.4.5")).toEqual({ ok: true });
   expect(checkBunVersion("1.5.0")).toEqual({ ok: true });
-  expect(checkBunVersion("1.4.3", "darwin")).toEqual({
+  expect(checkBunVersion("1.4.4", "darwin")).toEqual({
     ok: false,
     message:
-      "Manent needs Bun 1.4.4 or later (found 1.4.3). Install it with: curl -fsSL https://bun.com/install | bash",
+      "Manent needs Bun 1.4.5 or later (found 1.4.4). Install it with: curl -fsSL https://bun.com/install | bash",
   });
   expect(installCommand("win32")).toBe(
     'powershell -c "irm bun.com/install.ps1 | iex"',

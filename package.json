@@ -3,7 +3,7 @@
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.4.5",
   "workspaces": {
     "packages": [
       "packages/*",
@@ -14,7 +14,7 @@
     ],
     "catalog": {
       "typescript": "7.0.2",
-      "@types/bun": "1.4.4",
+      "@types/bun": "1.4.5",
       "prosemirror-model": "1.25.13",
       "prosemirror-state": "1.4.4",
       "prosemirror-view": "1.42.9",

@@ -517,7 +517,7 @@ test("a record cites nothing its reader cannot open", async () => {
   expect(
     await check(edit(README, { 3: "Write to someone@example.org." })),
   ).toEqual(["README.md:3 email"]);
-  expect(await said("Pinned as bun@1.4.4, beside @manent/schema.")).toEqual([]);
+  expect(await said("Pinned as bun@1.4.5, beside @manent/schema.")).toEqual([]);
   expect(await said("Ask at https://github.com/someone.")).toEqual([
     `${LESSONS}:9 profile-link`,
   ]);

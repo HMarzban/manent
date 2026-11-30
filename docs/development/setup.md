@@ -4,7 +4,7 @@ How to get Manent running from source, and the commands you will use every day.
 
 ## Requirements
 
-- **Bun 1.4.4.** It is the only toolchain: never npm, yarn, pnpm or npx. The version is pinned in `package.json` (`packageManager`) and in the CI workflow.
+- **Bun 1.4.5.** It is the only toolchain: never npm, yarn, pnpm or npx. The version is pinned in `package.json` (`packageManager`) and in the CI workflow.
 - **Git.**
 - **macOS, Linux or Windows.** CI runs the gate and the end-to-end tests on all three; it does not pass on every one yet.
 - **Playwright's browsers**, for the end-to-end tests only (see [Testing](testing.md)).

@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - name: Verify site pages and asset stamps
         run: bun test tools/test/site.test.ts
       - uses: actions/configure-pages@v5

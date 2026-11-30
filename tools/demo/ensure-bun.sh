@@ -7,11 +7,11 @@ SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 REPO_ROOT="$(CDPATH='' cd -- "$SCRIPT_DIR/../.." && pwd)"
 
 MIN_BUN="$(sed -n 's/.*"packageManager"[[:space:]]*:[[:space:]]*"bun@\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)".*/\1/p' "$REPO_ROOT/package.json" 2>/dev/null | head -n 1)"
-[ -n "$MIN_BUN" ] || MIN_BUN="1.4.4"
+[ -n "$MIN_BUN" ] || MIN_BUN="1.4.5"
 
 MIN_MAJOR=1
 MIN_MINOR=4
-MIN_PATCH=4
+MIN_PATCH=5
 
 parse_min_bun() {
   old_ifs="$IFS"
@@ -21,7 +21,7 @@ parse_min_bun() {
   IFS="$old_ifs"
   MIN_MAJOR="${1:-1}"
   MIN_MINOR="${2:-4}"
-  MIN_PATCH="${3:-4}"
+  MIN_PATCH="${3:-5}"
 }
 
 parse_min_bun "$MIN_BUN"

@@ -200,13 +200,13 @@ test("a baseline keeps only deterministic metrics, and only scenarios that still
 
 const QUICK_STEPS = [
   { uses: "actions/checkout@v5", with: { "persist-credentials": false } },
-  { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.4" } },
+  { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.5" } },
   {
     uses: "actions/cache@v4",
     with: {
       path: "~/.bun/install/cache",
-      key: "${{ runner.os }}-bun-1.4.4-${{ hashFiles('bun.lock') }}",
-      "restore-keys": "${{ runner.os }}-bun-1.4.4-\n",
+      key: "${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}",
+      "restore-keys": "${{ runner.os }}-bun-1.4.5-\n",
     },
   },
   { run: "bun install --frozen-lockfile" },
