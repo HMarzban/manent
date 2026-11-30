@@ -1007,3 +1007,84 @@ test("all four site pages share unified navigation landmarks, masthead/sheet par
     ).toBe(scenes.length);
   }
 });
+
+test("watch recording theatre shares subtitle stage, 5 chapter seek points, 1920x848 video, and token-only CSS across content pages", async () => {
+  for (const [file, read] of Object.entries(PAGES)) {
+    const dialog = read.elements.find(
+      ({ tag, attributes }) =>
+        tag === "dialog" && attributes.get("id") === "watch",
+    );
+    expect(dialog, `${file} has #watch dialog`).toBeDefined();
+
+    const video = read.elements.find(
+      ({ tag, attributes }) =>
+        tag === "video" &&
+        (attributes.get("class") ?? "").includes("watch-video"),
+    );
+    expect(video?.attributes.get("width"), `${file} video width`).toBe("1920");
+    expect(video?.attributes.get("height"), `${file} video height`).toBe("848");
+
+    const captionBar = read.elements.find(({ attributes }) =>
+      attributes.has("data-watch-caption-bar"),
+    );
+    const captionText = read.elements.find(({ attributes }) =>
+      attributes.has("data-watch-caption"),
+    );
+    const ccBtn = read.elements.find(
+      ({ tag, attributes }) =>
+        tag === "button" && attributes.has("data-watch-cc"),
+    );
+    expect(captionBar, `${file} has editorial subtitle bar`).toBeDefined();
+    expect(captionText, `${file} has live caption status`).toBeDefined();
+    expect(ccBtn?.attributes.get("aria-pressed"), `${file} CC default`).toBe(
+      "true",
+    );
+
+    const chapGroup = read.elements.find(
+      ({ tag, attributes }) =>
+        tag === "div" && attributes.has("data-watch-chapters"),
+    );
+    expect(chapGroup?.attributes.get("role"), `${file} chapters role`).toBe(
+      "group",
+    );
+    const chapButtons = read.elements.filter(
+      ({ tag, attributes }) =>
+        tag === "button" && attributes.has("data-watch-seek"),
+    );
+    expect(
+      chapButtons.map(({ attributes }) => attributes.get("data-watch-seek")),
+      `${file} 5 chapter timestamps`,
+    ).toEqual(["0", "14", "23", "29", "37"]);
+    expect(
+      chapButtons[0]?.attributes.get("aria-current"),
+      `${file} first chapter active step`,
+    ).toBe("step");
+    expect(
+      chapButtons.some(
+        ({ attributes }) => attributes.get("aria-current") === "true",
+      ),
+      `${file} never uses aria-current=true on chapters`,
+    ).toBe(false);
+  }
+
+  const landingCss = await Bun.file(join(site, "assets", "landing.css")).text();
+  const watchSection =
+    landingCss.match(
+      new RegExp(
+        "17\\. Recording Modal Dialog \\(#watch\\)([\\s\\S]*?)18\\. Progressive Native CSS",
+      ),
+    )?.[1] ?? "";
+  expect(
+    watchSection.length,
+    "landing.css has Section 17 watch CSS",
+  ).toBeGreaterThan(200);
+  expect(watchSection, "landing.css styles aria-current=step").toContain(
+    'aria-current="step"',
+  );
+  expect(watchSection, "watch CSS has zero hardcoded #08090a").not.toContain(
+    "#08090a",
+  );
+  expect(watchSection, "watch CSS has zero hardcoded hex or rgb()").not.toMatch(
+    /#[0-9a-f]{3,8}\b|rgb\(/i,
+  );
+});

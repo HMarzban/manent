@@ -132,32 +132,6 @@
       item.parentElement.prepend(item);
   }
 
-  // ---------- the recording, in a dialog ----------
-  // [data-watch] names the dialog; without this script the link opens the recording itself
-  const openers = new Map();
-  for (const opener of all("[data-watch]")) {
-    const dialog = document.getElementById(opener.dataset.watch);
-    const video = dialog.querySelector("video");
-    opener.addEventListener("click", (event) => {
-      event.preventDefault();
-      openers.set(dialog, opener);
-      dialog.showModal();
-      // a browser may refuse to start it; the controls are there to press play
-      video.play().catch(() => {});
-    });
-    if (openers.has(dialog)) continue;
-    openers.set(dialog, opener);
-    // a click on the dialog itself, outside its body, is a click on the backdrop
-    dialog.addEventListener("click", ({ target }) => {
-      if (target === dialog || target.closest("[data-watch-close]"))
-        dialog.close();
-    });
-    dialog.addEventListener("close", () => {
-      video.pause();
-      openers.get(dialog)?.focus();
-    });
-  }
-
   // ---------- a strip that scrolls sideways on a phone ----------
   // data-more names the edges with items past them; reach brings an item into the strip's view, only sideways,
   // so the page itself does not move
@@ -175,12 +149,267 @@
   }
 
   const reach = (item) => {
-    const strip = item.closest("[data-strip]");
+    const strip = item?.closest?.("[data-strip]");
     if (!strip || strip.scrollWidth <= strip.clientWidth) return;
     strip.scrollTo({
       left: item.offsetLeft - (strip.clientWidth - item.offsetWidth) / 2,
     });
   };
+
+  // ---------- the recording, in a dialog ----------
+  // [data-watch] names the dialog; without this script the link opens the recording itself
+  const CC_KEY = "manent.site.captions";
+  const openers = new Map();
+  const watchControllers = new WeakMap();
+  const setupWatch = (dialog, video) => {
+    const captionBar = dialog.querySelector("[data-watch-caption-bar]");
+    const captionEl = dialog.querySelector("[data-watch-caption]");
+    const cueNumEl = dialog.querySelector("[data-watch-cue-num]");
+    const ccBtn = dialog.querySelector("[data-watch-cc]");
+    const chapStrip = dialog.querySelector("[data-watch-chapters]");
+    const chapters = [...dialog.querySelectorAll("[data-watch-seek]")].map(
+      (btn, i) => ({
+        btn,
+        start: Number(btn.dataset.watchSeek) || 0,
+        code: btn.dataset.watchChap || String(i + 1).padStart(2, "0"),
+      }),
+    );
+
+    const initialCaption = captionEl?.textContent?.trim() || "";
+    let lastCaption = initialCaption;
+    let captionsOn = true;
+    try {
+      if (localStorage.getItem(CC_KEY) === "off") captionsOn = false;
+    } catch {
+      // storage can be blocked
+    }
+    let syncingTrack = false;
+    let activeChapIdx = 0;
+    let pendingSeek = null;
+
+    const getTrack = () => {
+      const tracks = video.textTracks ? [...video.textTracks] : [];
+      return (
+        tracks.find((t) => t.kind === "captions" || t.kind === "subtitles") ||
+        tracks[0] ||
+        null
+      );
+    };
+
+    const isFullscreen = () =>
+      document.fullscreenElement === video ||
+      document.webkitFullscreenElement === video ||
+      Boolean(video.webkitDisplayingFullscreen);
+
+    const setCaptionText = (text) => {
+      if (!captionEl || !text || text === lastCaption) return;
+      lastCaption = text;
+      captionEl.textContent = text;
+    };
+
+    const renderCaption = () => {
+      if (captionBar) captionBar.dataset.captions = captionsOn ? "on" : "off";
+      if (ccBtn) ccBtn.setAttribute("aria-pressed", String(captionsOn));
+      if (!captionsOn) {
+        setCaptionText("Captions hidden — press CC to show.");
+        return;
+      }
+      const track = getTrack();
+      const cues = track?.activeCues ? [...track.activeCues] : [];
+      const text = cues
+        .map((c) => (c.text || "").replace(/\s*\n\s*/g, " ").trim())
+        .filter(Boolean)
+        .join(" ");
+      if (text) setCaptionText(text);
+      else if (lastCaption === "Captions hidden — press CC to show.")
+        setCaptionText(initialCaption);
+    };
+
+    const syncTrackMode = () => {
+      const track = getTrack();
+      if (!track) return;
+      const want = isFullscreen()
+        ? captionsOn
+          ? "showing"
+          : "disabled"
+        : captionsOn
+          ? "hidden"
+          : "disabled";
+      if (track.mode !== want) {
+        syncingTrack = true;
+        track.mode = want;
+        syncingTrack = false;
+      }
+    };
+
+    const syncChapters = (time, forceEnd = false) => {
+      if (!chapters.length) return;
+      const dur =
+        Number.isFinite(video.duration) && video.duration > 0
+          ? video.duration
+          : 45;
+      let idx = 0;
+      for (let i = 0; i < chapters.length; i++) {
+        if (time >= chapters[i].start - 0.05) idx = i;
+      }
+      if (forceEnd) idx = chapters.length - 1;
+      const cur = chapters[idx];
+      const nextStart = chapters[idx + 1]?.start ?? dur;
+      const progress = forceEnd
+        ? 1
+        : Math.max(
+            0,
+            Math.min(
+              1,
+              (time - cur.start) / Math.max(0.1, nextStart - cur.start),
+            ),
+          );
+      chapters.forEach((ch, i) => {
+        if (i === idx) {
+          ch.btn.setAttribute("aria-current", "step");
+          ch.btn.style.setProperty("--chap-p", progress.toFixed(3));
+        } else {
+          ch.btn.removeAttribute("aria-current");
+          ch.btn.style.setProperty("--chap-p", "0");
+        }
+      });
+      if (cueNumEl) cueNumEl.textContent = cur.code;
+      if (idx !== activeChapIdx) {
+        activeChapIdx = idx;
+        reach(cur.btn);
+      }
+    };
+
+    const saveCaptions = () => {
+      try {
+        localStorage.setItem(CC_KEY, captionsOn ? "on" : "off");
+      } catch {
+        // storage can be blocked
+      }
+    };
+
+    const boundTracks = new WeakSet();
+    const bindTrack = () => {
+      const track = getTrack();
+      if (!track || boundTracks.has(track)) return;
+      boundTracks.add(track);
+      track.addEventListener("cuechange", renderCaption);
+    };
+
+    if (video.textTracks) {
+      video.textTracks.addEventListener("addtrack", () => {
+        bindTrack();
+        syncTrackMode();
+      });
+      video.textTracks.addEventListener("change", () => {
+        if (syncingTrack) return;
+        const track = getTrack();
+        if (!track) return;
+        bindTrack();
+        if (!isFullscreen() && track.mode === "showing") {
+          captionsOn = true;
+          saveCaptions();
+          syncTrackMode();
+          renderCaption();
+        } else if (track.mode === "disabled" && captionsOn) {
+          captionsOn = false;
+          saveCaptions();
+          renderCaption();
+        }
+      });
+    }
+
+    const onFsChange = () => {
+      syncTrackMode();
+      renderCaption();
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    document.addEventListener("webkitfullscreenchange", onFsChange);
+    video.addEventListener("webkitbeginfullscreen", onFsChange);
+    video.addEventListener("webkitendfullscreen", onFsChange);
+
+    if (ccBtn) {
+      ccBtn.addEventListener("click", () => {
+        captionsOn = !captionsOn;
+        saveCaptions();
+        bindTrack();
+        syncTrackMode();
+        renderCaption();
+      });
+    }
+
+    for (const ch of chapters) {
+      ch.btn.addEventListener("click", () => {
+        syncChapters(ch.start);
+        if (video.readyState === 0) {
+          pendingSeek = ch.start;
+          video.load();
+          video.play().catch(() => {});
+          return;
+        }
+        video.currentTime = ch.start;
+        video.play().catch(() => {});
+      });
+    }
+
+    video.addEventListener("loadedmetadata", () => {
+      bindTrack();
+      syncTrackMode();
+      if (pendingSeek !== null) {
+        video.currentTime = pendingSeek;
+        pendingSeek = null;
+      }
+      syncChapters(video.currentTime || 0);
+      renderCaption();
+    });
+    video.addEventListener("timeupdate", () =>
+      syncChapters(video.currentTime || 0),
+    );
+    video.addEventListener("seeked", () => {
+      syncChapters(video.currentTime || 0);
+      renderCaption();
+    });
+    video.addEventListener("ended", () => syncChapters(45, true));
+
+    return {
+      onOpen() {
+        bindTrack();
+        syncTrackMode();
+        renderCaption();
+        syncChapters(video.currentTime || 0);
+        if (chapStrip) edges(chapStrip);
+      },
+    };
+  };
+
+  for (const opener of all("[data-watch]")) {
+    const dialog = document.getElementById(opener.dataset.watch);
+    if (!dialog) continue;
+    const video = dialog.querySelector("video");
+    if (!video) continue;
+    let ctrl = watchControllers.get(dialog);
+    if (!ctrl) {
+      ctrl = setupWatch(dialog, video);
+      watchControllers.set(dialog, ctrl);
+      // a click on the dialog itself, outside its body, is a click on the backdrop
+      dialog.addEventListener("click", ({ target }) => {
+        if (target === dialog || target.closest("[data-watch-close]"))
+          dialog.close();
+      });
+      dialog.addEventListener("close", () => {
+        video.pause();
+        openers.get(dialog)?.focus();
+      });
+    }
+    opener.addEventListener("click", (event) => {
+      event.preventDefault();
+      openers.set(dialog, opener);
+      dialog.showModal();
+      ctrl.onOpen();
+      // a browser may refuse to start it; the controls are there to press play
+      video.play().catch(() => {});
+    });
+  }
 
   // ---------- who it's for: one panel at a time ----------
   const tabs = document.querySelector("[data-tabs]");

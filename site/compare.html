@@ -90,11 +90,11 @@
     />
     <link rel="stylesheet" href="assets/motion.css?v=fa62bcd6" />
     <link rel="stylesheet" href="assets/playgrounds.css?v=50b3b75e" />
-    <link rel="stylesheet" href="assets/landing.css?v=4f6a6cf1" />
+    <link rel="stylesheet" href="assets/landing.css?v=59937a9f" />
     <link rel="stylesheet" href="assets/compare.css?v=a4ce85f5" />
 
     <script src="assets/motion.js?v=b69b055f" defer></script>
-    <script src="assets/site.js?v=6f1cf2e6" defer></script>
+    <script src="assets/site.js?v=f195661d" defer></script>
     <script src="assets/playgrounds.js?v=50e67d22" defer></script>
     <script src="assets/landing-vendor.js?v=0ba3db60" defer></script>
     <script src="assets/nav.js?v=bf14ee51" defer></script>
@@ -6259,7 +6259,7 @@
                 </a>
                 <a
                   class="button button-large button-quiet m-btn"
-                  href="media/demo-recording.mp4?v=78f586e0"
+                  href="media/demo-recording.mp4?v=8c0ca8e5"
                   data-watch="watch"
                   aria-haspopup="dialog"
                   data-magnetic
@@ -6366,99 +6366,226 @@
     >
       <div class="watch-body">
         <div class="watch-head">
-          <h2 id="watch-title">Two windows, one script, and no signal</h2>
+          <div class="watch-head-id">
+            <h2 id="watch-title">Two windows, one script, and no signal</h2>
+            <span class="watch-meta-pill">45 s · Real demo · No sound</span>
+          </div>
           <button
-            class="button button-small button-quiet m-btn"
+            class="m-sheet-close watch-close"
             type="button"
             data-watch-close
-          >
-            Close
-          </button>
-        </div>
-        <video
-          controls
-          muted
-          playsinline
-          preload="none"
-          poster="media/demo-recording-poster.webp?v=02beac87"
-          width="1792"
-          height="720"
-          aria-describedby="watch-note"
-        >
-          <source
-            src="media/demo-recording.webm?v=67a8729d"
-            type="video/webm"
-          />
-          <source src="media/demo-recording.mp4?v=78f586e0" type="video/mp4" />
-          <track
-            kind="captions"
-            src="media/demo-recording.vtt?v=b6142d8a"
-            srclang="en-GB"
-            label="English"
-            default
-          />
-        </video>
-        <p class="figure-note" id="watch-note">
-          A real recording, 27 November 2026. Dana Reyes and Sam Okafor write
-          together, one loses network and catches up, followed by locked Blue
-          revisions and a live newsroom rundown. 45 seconds, no sound.
-        </p>
-        <details class="disclosure">
-          <summary>
-            What the recording shows<svg class="m-icon" aria-hidden="true">
-              <use href="assets/icons.svg?v=bbe37890#i-chevron-down" />
-            </svg>
-          </summary>
-          <ol>
-            <li>
-              Two windows are open on 204 The Ferry: Dana Reyes on the left and
-              Sam Okafor on the right. Both read Saved · Synced.
-            </li>
-            <li>
-              Dana writes a line of action and dialogue for CALLUM, then selects
-              a phrase and leaves a comment for Sam. Every letter and the
-              comment badge appear live in Sam's window.
-            </li>
-            <li>
-              Sam's network is cut. He keeps writing on his own device, and his
-              status reads Saved · Offline, 3 waiting. Dana does not have those
-              lines yet.
-            </li>
-            <li>
-              Sam's network comes back. His status returns to Saved · Synced,
-              and Dana's window holds every line he wrote offline.
-            </li>
-            <li>
-              On The Long Night, locked pages show Blue revision marks and Ghost
-              Follow tracks the scene on screen with Back to Sc. 1.
-            </li>
-            <li>
-              On Lannick One News, the rundown tracks Air, Target and Under
-              times live, holding edits inside the air window until Send to
-              prompter is chosen.
-            </li>
-          </ol>
-        </details>
-        <div class="actions">
-          <a
-            class="button button-large button-download m-btn"
-            href="https://github.com/HMarzban/manent/releases"
-            data-get
+            aria-label="Close recording"
           >
             <svg class="m-icon" aria-hidden="true">
-              <use href="assets/icons.svg?v=bbe37890#i-download" />
+              <use href="assets/icons.svg?v=bbe37890#i-x" />
             </svg>
-            <span
-              ><span data-get-label data-handheld="Get Manent for your computer"
-                >Download</span
+          </button>
+        </div>
+        <div class="watch-stage">
+          <video
+            class="watch-video"
+            controls
+            muted
+            playsinline
+            preload="none"
+            poster="media/demo-recording-poster.webp?v=a745a71d"
+            width="1920"
+            height="848"
+            aria-describedby="watch-note"
+          >
+            <source
+              src="media/demo-recording.webm?v=add539bd"
+              type="video/webm"
+            />
+            <source
+              src="media/demo-recording.mp4?v=8c0ca8e5"
+              type="video/mp4"
+            />
+            <track
+              kind="captions"
+              src="media/demo-recording.vtt?v=17b03649"
+              srclang="en-GB"
+              label="English"
+              default
+            />
+          </video>
+        </div>
+        <div class="watch-caption-bar" data-watch-caption-bar>
+          <span class="watch-cue-tag" data-watch-cue-tag aria-hidden="true"
+            ><span class="watch-cue-dot"></span
+            ><span data-watch-cue-num>01</span></span
+          >
+          <p
+            class="watch-caption-text"
+            data-watch-caption
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            Two writers, one script — Dana and Sam, both saved and synced.
+          </p>
+          <button
+            class="watch-cc"
+            type="button"
+            data-watch-cc
+            aria-pressed="true"
+          >
+            CC<span class="m-sr"> captions</span>
+          </button>
+        </div>
+        <div
+          class="watch-chapters"
+          role="group"
+          aria-label="Recording chapters"
+          data-strip
+          data-watch-chapters
+        >
+          <button
+            class="watch-chap"
+            type="button"
+            data-watch-seek="0"
+            data-watch-chap="01"
+            aria-current="step"
+          >
+            <span class="watch-chap-top"
+              ><span class="watch-chap-dot" aria-hidden="true"></span
+              ><span class="watch-chap-num">01</span
+              ><span class="watch-chap-time">0:00</span></span
+            ><span class="watch-chap-label">Live room</span>
+          </button>
+          <button
+            class="watch-chap"
+            type="button"
+            data-watch-seek="14"
+            data-watch-chap="02"
+          >
+            <span class="watch-chap-top"
+              ><span class="watch-chap-dot" aria-hidden="true"></span
+              ><span class="watch-chap-num">02</span
+              ><span class="watch-chap-time">0:14</span></span
+            ><span class="watch-chap-label">Offline</span>
+          </button>
+          <button
+            class="watch-chap"
+            type="button"
+            data-watch-seek="23"
+            data-watch-chap="03"
+          >
+            <span class="watch-chap-top"
+              ><span class="watch-chap-dot" aria-hidden="true"></span
+              ><span class="watch-chap-num">03</span
+              ><span class="watch-chap-time">0:23</span></span
+            ><span class="watch-chap-label">Reconnect</span>
+          </button>
+          <button
+            class="watch-chap"
+            type="button"
+            data-watch-seek="29"
+            data-watch-chap="04"
+          >
+            <span class="watch-chap-top"
+              ><span class="watch-chap-dot" aria-hidden="true"></span
+              ><span class="watch-chap-num">04</span
+              ><span class="watch-chap-time">0:29</span></span
+            ><span class="watch-chap-label">Revisions</span>
+          </button>
+          <button
+            class="watch-chap"
+            type="button"
+            data-watch-seek="37"
+            data-watch-chap="05"
+          >
+            <span class="watch-chap-top"
+              ><span class="watch-chap-dot" aria-hidden="true"></span
+              ><span class="watch-chap-num">05</span
+              ><span class="watch-chap-time">0:37</span></span
+            ><span class="watch-chap-label">Newsroom</span>
+          </button>
+        </div>
+        <div class="watch-foot">
+          <div class="watch-foot-bar">
+            <p class="watch-note" id="watch-note">
+              A real recording of the Manent demo (1 December 2026): live
+              co-writing, working offline, locked Blue revisions and a live
+              newsroom rundown — 45 seconds, no sound.
+            </p>
+            <div class="watch-foot-actions">
+              <a
+                class="button button-small lp-star-btn m-btn"
+                href="https://github.com/HMarzban/manent"
+                rel="noopener"
               >
-              <small
-                data-system
-                data-handheld="A desktop app for Mac, Windows and Linux"
-                >for Mac, Windows or Linux</small
-              ></span
-            >
-          </a>
+                <svg class="m-icon lp-star-icon" aria-hidden="true">
+                  <use href="assets/icons.svg?v=bbe37890#i-star" />
+                </svg>
+                <span>Star on GitHub</span>
+              </a>
+              <a
+                class="button button-small button-download watch-download m-btn"
+                href="https://github.com/HMarzban/manent/releases"
+                data-get
+              >
+                <svg class="m-icon" aria-hidden="true">
+                  <use href="assets/icons.svg?v=bbe37890#i-download" />
+                </svg>
+                <span data-get-label data-handheld="Get Manent">Download</span>
+              </a>
+            </div>
+          </div>
+          <details class="watch-transcript">
+            <summary>
+              <span>Full transcript</span>
+              <svg class="m-icon" aria-hidden="true">
+                <use href="assets/icons.svg?v=bbe37890#i-chevron-down" />
+              </svg>
+            </summary>
+            <ol class="watch-transcript-list">
+              <li>
+                <span class="watch-tr-time">0:00</span>
+                <span
+                  ><strong>Live room</strong> — Dana Reyes and Sam Okafor open
+                  <em>204 The Ferry</em> side by side. Dana writes a beat for
+                  CAL and leaves a margin note; every word and comment lands
+                  live on Sam's page.</span
+                >
+              </li>
+              <li>
+                <span class="watch-tr-time">0:14</span>
+                <span
+                  ><strong>Offline</strong> — Sam's connection drops. No pop-up
+                  interrupts him: he keeps writing on his own device while his
+                  edits save locally and wait to send.</span
+                >
+              </li>
+              <li>
+                <span class="watch-tr-time">0:23</span>
+                <span
+                  ><strong>Reconnect</strong> — Sam's signal returns. His status
+                  settles back to <em>Saved · Synced</em>, and every line he
+                  wrote offline appears cleanly on Dana's page with identical
+                  page breaks.</span
+                >
+              </li>
+              <li>
+                <span class="watch-tr-time">0:29</span>
+                <span
+                  ><strong>Revisions</strong> — On <em>The Long Night</em>,
+                  locked production pages keep their numbering and Blue margin
+                  marks (<code>*</code>), while Ghost Follow tracks where you
+                  scrolled with a <em>Back to Sc. 1</em> link.</span
+                >
+              </li>
+              <li>
+                <span class="watch-tr-time">0:37</span>
+                <span
+                  ><strong>Newsroom</strong> — On <em>Lannick One News</em>,
+                  live <em>Air</em>, <em>Target</em> and <em>Under</em> timings
+                  update as durations change, holding late edits inside the air
+                  window until sent to the prompter.</span
+                >
+              </li>
+            </ol>
+          </details>
         </div>
       </div>
     </dialog>
@@ -6542,7 +6669,7 @@
               ></a>
               <a
                 class="lp-foot-icon-link"
-                href="media/demo-recording.mp4?v=78f586e0"
+                href="media/demo-recording.mp4?v=8c0ca8e5"
                 data-watch="watch"
                 aria-haspopup="dialog"
                 aria-label="Watch 45-second demo recording"
@@ -6568,7 +6695,7 @@
                 <li>
                   <a
                     class="m-link"
-                    href="media/demo-recording.mp4?v=78f586e0"
+                    href="media/demo-recording.mp4?v=8c0ca8e5"
                     data-watch="watch"
                     aria-haspopup="dialog"
                     >Watch in 45 seconds</a
