@@ -28,6 +28,7 @@ export const HISTORY_SEND_DRAFT: TourScenario = {
     {
       text: "Open History: the draft's row says who it went to.",
       highlight: "history_list",
+      cue: "look",
     },
   ],
   check:

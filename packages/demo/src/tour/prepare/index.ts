@@ -23,6 +23,7 @@ import { TOGETHER_PRIVATE_READY } from "./together-private-ready.ts";
 import { TOGETHER_NOTE_READY } from "./together-note-ready.ts";
 import { NEWS_STORY_01_CHANGED } from "./news-story-01-changed.ts";
 import { TOGETHER_CAN_ALSO_READY } from "./together-can-also-ready.ts";
+import { SHOWCASE_NEWS_READY } from "./showcase-news-ready.ts";
 
 /** Run on the live server as the scenario's person, through `driver`. */
 export interface TourPreparation {
@@ -52,4 +53,5 @@ export const TOUR_PREPARATIONS: readonly TourPreparation[] = [
   TOGETHER_NOTE_READY,
   NEWS_STORY_01_CHANGED,
   TOGETHER_CAN_ALSO_READY,
+  SHOWCASE_NEWS_READY,
 ];

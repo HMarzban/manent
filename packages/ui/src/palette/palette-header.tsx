@@ -63,6 +63,7 @@ export function PaletteField(props: {
       )}
       <Autocomplete.Input
         autoFocus
+        data-demo-target="palette-input"
         onKeyDown={onKeyDown}
         aria-label={READOUT_WORDS.commandsHint}
         placeholder={fieldPlaceholder}

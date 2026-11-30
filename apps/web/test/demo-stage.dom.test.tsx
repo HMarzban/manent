@@ -1,6 +1,6 @@
 import { withDom } from "@manent/testkit/dom";
 import { afterEach, expect, test } from "bun:test";
-import { SEED_DOCS, docPath, seedProject } from "@manent/demo";
+import { SEED_DOCS, TOUR, docPath } from "@manent/demo";
 import { clearMarks, mark, setMarksEnabled } from "@manent/perf";
 import {
   createMemoryNetwork,
@@ -8,7 +8,7 @@ import {
 } from "@manent/sync-client/testing";
 import { soloLeader } from "@manent/sync-client";
 import type { DemoResponse, WritersRequest } from "@manent/sync-protocol";
-import { DEMO_WORDS, TimingProvider } from "@manent/ui";
+import { DEMO_WORDS, SHOWCASE_WORDS, TimingProvider } from "@manent/ui";
 import {
   QueryClient,
   QueryClientProvider,
@@ -25,11 +25,12 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { resolveSmartCompanion } from "../src/demo/demo-context.ts";
-import { DemoFormatJumps } from "../src/demo/demo-format-jumps.tsx";
 import { ResetControl } from "../src/demo/reset-control.tsx";
+import { useCopyCompanionLink } from "../src/demo/showcase/use-copy-companion-link.ts";
 import { TOUR_SHARED_KEY } from "../src/demo/tour-progress.ts";
 import { WritersControl } from "../src/demo/writers-control.tsx";
 import { RootLayout } from "../src/root-layout.tsx";
+import { FindBarRow } from "../src/screens/document/find-bar.tsx";
 import {
   EnvironmentProvider,
   ServicesProvider,
@@ -39,6 +40,7 @@ import { createDeviceMemory } from "../src/services/sync/device-memory.ts";
 import { createShellDom } from "../src/shell/regions.tsx";
 import { FactsContext } from "../src/state/bridge-contexts.ts";
 import { createFactsStore } from "../src/state/facts.store.ts";
+import { findActions } from "../src/state/find.store.ts";
 import { bindGuard } from "../src/state/guard.ts";
 import { panelsActions } from "../src/state/panels.store.ts";
 import { createPersonStore } from "../src/state/person.store.ts";
@@ -64,7 +66,6 @@ afterEach(() => {
     tourActions.close();
     tourActions.select(null);
     tourActions.setTrack(null);
-    tourActions.setVerified(null);
     tourActions.setBlockedWindow(null);
     panelsActions.close("side");
     panelsActions.close("left");
@@ -209,39 +210,38 @@ test("LiveInstrument stays active offline, shows offline banner and offers 1-cli
   ).toBeUndefined();
 });
 
-test("Mission Pill opens the Unified Stage Sheet on Tour story tracks and Demo controls isolates 3 vertical bands", async () => {
+test("Chapter jump popover lists all 3 acts and 11 chapters, and Demo controls isolates 3 vertical bands", async () => {
   const { container } = await mountStage({ withControl: true });
 
-  const missionTrigger = container.querySelector<HTMLButtonElement>(
-    `button[aria-label='${DEMO_WORDS.tryProof}']`,
+  const chapterTrigger = container.querySelector<HTMLButtonElement>(
+    `button[aria-label='${SHOWCASE_WORDS.chooseChapter}']`,
   );
-  expect(missionTrigger).not.toBeNull();
-  await act(async () => missionTrigger?.click());
-  expect(document.body.textContent).toContain(DEMO_WORDS.chooseTourHeading);
-  expect(document.body.textContent).toContain(DEMO_WORDS.trackOverviewTitle);
-  expect(document.body.textContent).toContain(DEMO_WORDS.trackCoordinatorTitle);
-  expect(document.body.textContent).toContain(DEMO_WORDS.trackBroadcastTitle);
-  expect(document.body.textContent).toContain(DEMO_WORDS.trackGameTitle);
-  expect(document.body.textContent).toContain(DEMO_WORDS.trackResilienceTitle);
-  expect(document.body.textContent).toContain(DEMO_WORDS.tryFormatsHeading);
-  expect(document.body.textContent).toContain(DEMO_WORDS.formatBook);
-  expect(document.body.textContent).toContain(DEMO_WORDS.formatStagePlay);
-  expect(document.body.textContent).toContain(DEMO_WORDS.formatMulticam);
-  expect(document.body.textContent).toContain(DEMO_WORDS.formatAnimation);
-  expect(document.body.textContent).toContain(DEMO_WORDS.formatPodcast);
+  expect(chapterTrigger).not.toBeNull();
+  await act(async () => chapterTrigger?.click());
+  expect(document.body.textContent).toContain(SHOWCASE_WORDS.acts.craft);
+  expect(document.body.textContent).toContain(SHOWCASE_WORDS.acts.formats);
+  expect(document.body.textContent).toContain(SHOWCASE_WORDS.acts.scale);
+  for (const chapter of Object.values(SHOWCASE_WORDS.chapters)) {
+    expect(document.body.textContent).toContain(chapter.title);
+  }
   expect(document.body.textContent).toContain(
-    DEMO_WORDS.formatBroadcastGraphics,
+    SHOWCASE_WORDS.allChecks(TOUR.scenarios.length),
   );
 
-  const controlsTab = [
-    ...document.querySelectorAll<HTMLButtonElement>("[role='tab']"),
-  ].find((b) => b.textContent?.includes(DEMO_WORDS.stageTabControls));
-  expect(controlsTab).toBeDefined();
-  await act(async () => controlsTab?.click());
+  const controlsTrigger = container.querySelector<HTMLButtonElement>(
+    `button[aria-label='${DEMO_WORDS.proofLab}']`,
+  );
+  expect(controlsTrigger).not.toBeNull();
+  await act(async () => controlsTrigger?.click());
 
   expect(document.body.textContent).toContain(DEMO_WORDS.scopeWindow);
   expect(document.body.textContent).toContain(DEMO_WORDS.scopeScript);
-  expect(document.body.textContent).toContain(DEMO_WORDS.openScriptPrompt);
+  expect(document.body.textContent).toContain(
+    SHOWCASE_WORDS.controls.writersNonScript,
+  );
+  expect(document.body.textContent).toContain(
+    SHOWCASE_WORDS.controls.jumpToWritersRoom,
+  );
   expect(document.body.textContent).toContain(DEMO_WORDS.scopeAll);
   expect(document.body.textContent).toContain(DEMO_WORDS.allWindowsNote);
   expect(document.querySelector("[data-tour='demo:server']")).not.toBeNull();
@@ -277,7 +277,7 @@ test("resolveSmartCompanion stays workspace-compatible and falls back to Slack W
   expect(asYou.needsSharedScript).toBe(true);
 });
 
-test("Offline -> typed -> online auto-verifies offline-write and surfaces a calm Next mission banner", async () => {
+test("Offline -> typed -> online surfaces calm Zone B reconnect feedback and clears Go online", async () => {
   const { container } = await mountStage();
   const timingsBtn = container.querySelector<HTMLButtonElement>(
     "button[aria-label='Timings']",
@@ -292,6 +292,7 @@ test("Offline -> typed -> online auto-verifies offline-write and surfaces a calm
     ...document.querySelectorAll("[data-tour='demo:connection'] button"),
   ].find((b) => b.textContent === DEMO_WORDS.offline) as HTMLButtonElement;
   await act(async () => offlineBtn.click());
+  expect(container.textContent).toContain(SHOWCASE_WORDS.offlineLocal);
 
   setMarksEnabled(true);
   mark("editor.keystroke", () => {});
@@ -305,11 +306,16 @@ test("Offline -> typed -> online auto-verifies offline-write and surfaces a calm
   await act(() =>
     until(
       () =>
-        container.textContent?.includes(DEMO_WORDS.verifiedOffline) ?? false,
+        container.textContent?.includes(SHOWCASE_WORDS.feedback.online) ??
+        false,
     ),
   );
-  expect(container.textContent).toContain(DEMO_WORDS.verifiedOffline);
-  expect(container.textContent).toContain(DEMO_WORDS.missionNext);
+  expect(container.textContent).toContain(SHOWCASE_WORDS.feedback.online);
+  expect(
+    [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === DEMO_WORDS.reconnect,
+    ),
+  ).toBeUndefined();
 });
 
 test("Blocked second-window pop-up surfaces a clickable Open in a new tab recovery link on the Demo Bar", async () => {
@@ -322,7 +328,9 @@ test("Blocked second-window pop-up surfaces a clickable Open in a new tab recove
     );
     await act(async () => labTrigger?.click());
     const secondWinBtn = [...document.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Open a second window"),
+      b.textContent?.includes(
+        SHOWCASE_WORDS.controls.openSecondWindow("Sam Okafor"),
+      ),
     ) as HTMLButtonElement | undefined;
     expect(secondWinBtn).toBeDefined();
     await act(async () => secondWinBtn?.click());
@@ -531,46 +539,6 @@ test("WritersControl renders an inline 3-step slider (1, 5, 20), switches placem
   services.dispose();
 });
 
-test("DemoFormatJumps routes to all six Writers' room showcase formats and hides when signed out", async () => {
-  const opened: string[] = [];
-  const container = document.createElement("div");
-  document.body.append(container);
-  mounted = createRoot(container);
-
-  await act(async () => {
-    mounted?.render(
-      <DemoFormatJumps signedIn={false} onOpenPath={(h) => opened.push(h)} />,
-    );
-  });
-  expect(container.querySelectorAll("button").length).toBe(0);
-
-  await act(async () => {
-    mounted?.render(
-      <DemoFormatJumps signedIn onOpenPath={(h) => opened.push(h)} />,
-    );
-  });
-  const buttons = [...container.querySelectorAll("button")];
-  expect(buttons.map((b) => b.textContent)).toEqual([
-    DEMO_WORDS.formatBook,
-    DEMO_WORDS.formatStagePlay,
-    DEMO_WORDS.formatMulticam,
-    DEMO_WORDS.formatAnimation,
-    DEMO_WORDS.formatPodcast,
-    DEMO_WORDS.formatBroadcastGraphics,
-  ]);
-  for (const btn of buttons) {
-    await act(async () => btn.click());
-  }
-  expect(opened).toEqual([
-    docPath("medium/the-salt-almanac/manuscript"),
-    docPath("medium/pier-four-at-low-water/script"),
-    `/p/${seedProject("medium/platform-two").projectId}/board`,
-    docPath("medium/tin-boat/101"),
-    docPath("medium/harbour-tape/ep1"),
-    docPath("medium/lannick-one-news/stories/07"),
-  ]);
-});
-
 test("stepping to a later Tour step with the same demo:* highlight re-opens its popover after it was closed", async () => {
   const { container } = await mountStage();
   await act(async () => {
@@ -598,4 +566,216 @@ test("stepping to a later Tour step with the same demo:* highlight re-opens its 
   expect(
     document.querySelector("[data-tour='demo:connection']"),
   ).not.toBeNull();
+});
+
+test("ShowcasePersonPopover renders compact persona chip and shares Copy link state with Controls popover", async () => {
+  const copied: string[] = [];
+  const originalClipboard = navigator.clipboard;
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: {
+      writeText: async (text: string) => {
+        copied.push(text);
+      },
+    },
+  });
+
+  try {
+    const { container } = await mountStage();
+    const trigger = container.querySelector<HTMLButtonElement>(
+      "[data-tour='demo:person']",
+    );
+    expect(trigger?.className).toContain("mn-demo-person-chip");
+    expect(
+      trigger?.querySelector(".mn-demo-person-avatar .mn-avatar"),
+    ).not.toBeNull();
+
+    await act(async () => trigger?.click());
+    expect(document.body.textContent).toContain(
+      SHOWCASE_WORDS.controls.secondWindowSessionHint,
+    );
+    const copyBtn = [
+      ...document.querySelectorAll<HTMLButtonElement>("button"),
+    ].find((b) => b.textContent === SHOWCASE_WORDS.controls.copyLink);
+    expect(copyBtn).toBeDefined();
+
+    await act(async () => copyBtn?.click());
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(copied.length).toBe(1);
+    const parsed = new URL(copied[0]!);
+    expect(parsed.pathname).toBe(docPath("medium/harbour-lights/205"));
+    expect(parsed.searchParams.get("person")).toBe("sam");
+    expect(parsed.searchParams.get("panels")).toBe("closed");
+    expect(copyBtn?.textContent).toBe(SHOWCASE_WORDS.controls.copiedLink);
+
+    // Opening Controls immediately reflects the shared Copied state from useCopyCompanionLink.
+    const controlsTrigger = container.querySelector<HTMLButtonElement>(
+      `button[aria-label='${DEMO_WORDS.proofLab}']`,
+    );
+    await act(async () => controlsTrigger?.click());
+    const controlsCopiedBtn = [
+      ...document.querySelectorAll<HTMLButtonElement>("button"),
+    ].find((b) => b.textContent === SHOWCASE_WORDS.controls.copiedLink);
+    expect(controlsCopiedBtn).toBeDefined();
+  } finally {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: originalClipboard,
+    });
+  }
+});
+
+function CopyCompanionProbe(props: {
+  userId: string;
+  targetPath: string | null;
+}) {
+  const { copied, copy } = useCopyCompanionLink(props.userId, props.targetPath);
+  return (
+    <button type="button" data-copied={String(copied)} onClick={copy}>
+      {copied ? "Copied" : "Copy"}
+    </button>
+  );
+}
+
+test("useCopyCompanionLink resets Copied when companion target changes and ignores stale in-flight clipboard resolutions", async () => {
+  const clock = createClock();
+  const environment = testEnvironment({
+    now: clock.now,
+    schedule: clock.schedule,
+  });
+  let resolvePending: (() => void) | null = null;
+  let mode: "immediate" | "pending" = "immediate";
+  const originalClipboard = navigator.clipboard;
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: {
+      writeText: async () => {
+        if (mode === "pending") {
+          await new Promise<void>((resolve) => {
+            resolvePending = resolve;
+          });
+        }
+      },
+    },
+  });
+
+  const container = document.createElement("div");
+  document.body.append(container);
+  mounted = createRoot(container);
+
+  try {
+    const renderProbe = (userId: string, targetPath: string | null) =>
+      act(async () => {
+        mounted?.render(
+          <EnvironmentProvider environment={environment}>
+            <CopyCompanionProbe userId={userId} targetPath={targetPath} />
+          </EnvironmentProvider>,
+        );
+      });
+
+    await renderProbe("sam", "/s/205");
+    const btn = () => container.querySelector<HTMLButtonElement>("button")!;
+    await act(async () => btn().click());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(btn().getAttribute("data-copied")).toBe("true");
+
+    // Switching companion immediately clears Copied before the 2 s timer fires.
+    await renderProbe("priya", "/s/205");
+    expect(btn().getAttribute("data-copied")).toBe("false");
+
+    // Switching targetPath while writeText is in flight ignores the stale resolution.
+    mode = "pending";
+    await act(async () => btn().click());
+    expect(resolvePending).not.toBeNull();
+    await renderProbe("priya", "/s/206");
+    await act(async () => {
+      resolvePending?.();
+      await Promise.resolve();
+    });
+    expect(btn().getAttribute("data-copied")).toBe("false");
+  } finally {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: originalClipboard,
+    });
+  }
+});
+
+test("FindBarRow renders nothing when closed and floats in the top-right corner of gridArea page when open", async () => {
+  const environment = testEnvironment();
+  bindGuard(environment.guard);
+  const services = testServices({ userId: "dana", environment });
+  const facts = createFactsStore({
+    guard: environment.guard,
+    frame: environment.frame,
+  });
+  const container = document.createElement("div");
+  document.body.append(container);
+  mounted = createRoot(container);
+
+  try {
+    findActions.close();
+    await act(async () => {
+      mounted?.render(
+        <EnvironmentProvider environment={environment}>
+          <ServicesProvider services={services}>
+            <FactsContext value={facts.selectors}>
+              <FindBarRow docId="doc-1" />
+            </FactsContext>
+          </ServicesProvider>
+        </EnvironmentProvider>,
+      );
+    });
+    expect(container.firstElementChild).toBeNull();
+
+    await act(async () => {
+      findActions.open();
+    });
+
+    const overlay = container.firstElementChild as HTMLElement | null;
+    expect(overlay).not.toBeNull();
+    expect(overlay?.style.gridArea).toBe("page");
+    expect([
+      overlay?.className.includes("pointer-events-none"),
+      overlay?.className.includes("justify-self-end"),
+      overlay?.className.includes("self-start"),
+      overlay?.className.includes("z-25"),
+    ]).toEqual([true, true, true, true]);
+
+    const card = overlay?.querySelector<HTMLElement>('[role="search"]');
+    expect(card).not.toBeNull();
+    expect([
+      overlay?.firstElementChild?.className.includes("max-w-full"),
+      card?.className.includes("pointer-events-auto"),
+      card?.className.includes("max-w-full"),
+      card?.className.includes("bg-overlay"),
+      card?.className.includes("shadow-overlay"),
+    ]).toEqual([true, true, true, true, true]);
+
+    // Switching documents closes the floating FindBar cleanly
+    await act(async () => {
+      mounted?.render(
+        <EnvironmentProvider environment={environment}>
+          <ServicesProvider services={services}>
+            <FactsContext value={facts.selectors}>
+              <FindBarRow docId="doc-2" />
+            </FactsContext>
+          </ServicesProvider>
+        </EnvironmentProvider>,
+      );
+    });
+    expect(container.firstElementChild === null).toBe(true);
+  } finally {
+    act(() => {
+      mounted?.unmount();
+      findActions.close();
+    });
+    mounted = null;
+    services.dispose();
+  }
 });

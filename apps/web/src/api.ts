@@ -43,7 +43,9 @@ export interface Api {
   /** Throws when the server cannot be reached and no cached choices exist. */
   choices(options?: ApiRequestOptions): Promise<readonly SignInChoice[]>;
   signIn(userId: string): Promise<SignInResult>;
-  me(options?: ApiRequestOptions): Promise<MeResult>;
+  me(
+    options?: ApiRequestOptions & { readonly token?: string | null },
+  ): Promise<MeResult>;
   /** Null outside demo mode; throws when it cannot tell. */
   demo(options?: ApiRequestOptions): Promise<DemoResponse | null>;
   /** Who deleted the document and when; null when the server holds no record of it; throws when it cannot tell. */
@@ -157,14 +159,16 @@ export function createApi(options: {
   const request = async (
     path: string,
     init: RequestInit = {},
-    reqOptions?: ApiRequestOptions,
+    reqOptions?: ApiRequestOptions & { readonly token?: string | null },
   ): Promise<Response> => {
+    const authToken =
+      reqOptions?.token !== undefined ? reqOptions.token : getToken();
     const response = await fetchFn(
       path,
       withTimeoutSignal(
         {
           ...init,
-          headers: { ...bearer(getToken()), ...init.headers },
+          headers: { ...bearer(authToken), ...init.headers },
         },
         reqOptions,
       ),
@@ -177,7 +181,7 @@ export function createApi(options: {
   const attempt = async (
     path: string,
     init?: RequestInit,
-    reqOptions?: ApiRequestOptions,
+    reqOptions?: ApiRequestOptions & { readonly token?: string | null },
   ): Promise<Response | null> => {
     try {
       return await request(path, init, reqOptions);
@@ -218,8 +222,10 @@ export function createApi(options: {
     },
 
     async me(reqOptions) {
+      const authToken =
+        reqOptions?.token !== undefined ? reqOptions.token : getToken();
       // the server knows nobody without a session, so it is not asked
-      if (getToken() === null) return { ok: false, reason: "unauthenticated" };
+      if (authToken === null) return { ok: false, reason: "unauthenticated" };
       const response = await attempt("/api/me", {}, reqOptions);
       if (response === null) return UNREACHABLE;
       if (!response.ok)

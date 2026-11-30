@@ -15,6 +15,7 @@ export const TOGETHER_PRIVATE: TourScenario = {
     {
       text: "The state bar says who can see what you type.",
       highlight: "state_bar",
+      cue: "look",
     },
     {
       text: "Choose Hand in… in the state bar: your changes are listed by scene.",

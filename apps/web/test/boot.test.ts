@@ -47,7 +47,15 @@ const runBootScript = (
   new Function(BOOT_SCRIPT)();
 };
 
+const setUrl = (url: string): void => {
+  const hd: unknown = Reflect.get(window, "happyDOM");
+  if (typeof hd === "object" && hd !== null) {
+    Reflect.apply(Reflect.get(hd, "setURL"), hd, [url]);
+  }
+};
+
 afterEach(() => {
+  setUrl("about:blank");
   try {
     localStorage.removeItem(BOOT_KEY);
   } catch {
@@ -171,8 +179,39 @@ test("the boot script marks desktop chrome on macOS and Windows, never on Linux 
   );
 });
 
+test("a companion launch URL skips replaying the opener's boot cache from session or local storage", () => {
+  const s = fakeStorage();
+  const local = fakeStorage();
+  writeBootCache(
+    s,
+    [
+      ["a", "data-theme", "dark"],
+      ["a", "data-palette", "nightfreq"],
+    ],
+    local,
+  );
+  setUrl("https://manent.test/s/doc-205?person=dana&panels=closed");
+  runBootScript(
+    () => s,
+    () => local,
+  );
+  expect(document.documentElement.getAttribute("data-theme")).toBeNull();
+  expect(document.documentElement.getAttribute("data-palette")).toBeNull();
+
+  // An in-place person switch without panels=closed still replays the tab's boot cache.
+  setUrl("https://manent.test/s/doc-205?person=dana");
+  runBootScript(
+    () => s,
+    () => local,
+  );
+  expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+  expect(document.documentElement.getAttribute("data-palette")).toBe(
+    "nightfreq",
+  );
+});
+
 test("the boot script's hash is the sha256 a content security policy names", () => {
   expect(bootScriptHash()).toBe(
-    "sha256-cxnQ3PHP0p/oLFauJx7Di9t7KbSQc1V0rauCCMxjbAU=",
+    "sha256-DoGpLO26B+rYtG09kBFjTuV5IECKuM37qXjTfm/yRUk=",
   );
 });

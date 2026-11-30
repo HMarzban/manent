@@ -19,6 +19,7 @@ export const WRITE_STAGE_PLAY: TourScenario = {
     {
       text: "At the end of Scene 2 press Enter and type a stage direction, with no brackets.",
       highlight: "page",
+      focus: { scene: "2", text: "Scene 2: The Box" },
     },
   ],
   check:

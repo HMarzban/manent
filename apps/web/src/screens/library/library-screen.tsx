@@ -31,6 +31,7 @@ import { ShellRegion } from "../../shell/regions.tsx";
 import { SidePosition } from "../../shell/side-position.tsx";
 import { TitleBarDivider } from "../../shell/title-bar-pieces.tsx";
 import { panelsActions } from "../../state/panels.store.ts";
+import { selectors as showcaseSelectors } from "../../state/showcase.store.ts";
 import { workspaceActions } from "../../state/workspace.store.ts";
 import { pageTitle } from "../../text.ts";
 import { SIDE_PANEL_TABS } from "../document/side-tabs.ts";
@@ -66,6 +67,7 @@ function useShownWorkspace(
   const environment = useEnvironment();
   const services = useServices();
   const w = useLibraryAddress().workspaceId;
+  const { userId } = person;
   const signedIn = person.token !== null;
   const memory = useMemo(
     () =>
@@ -76,19 +78,19 @@ function useShownWorkspace(
     [services, environment.storage],
   );
   const cached = useMemo(
-    () => (signedIn ? memory.workspaces(person.userId) : null),
-    [memory, person.userId, signedIn],
+    () => (signedIn ? memory.workspaces(userId) : null),
+    [memory, userId, signedIn],
   );
   // a person with no session has no workspaces to ask the server about
-  const me = useWorkspaces(api, person.userId, signedIn, {
+  const me = useWorkspaces(api, userId, signedIn, {
     cached,
-    onListed: (list) => memory.setWorkspaces(person.userId, list),
+    onListed: (list) => memory.setWorkspaces(userId, list),
   });
   const known = signedIn
     ? (me.data ?? (cached !== null && cached.length > 0 ? cached : null))
     : null;
   const answered = !signedIn || known !== null || me.isError;
-  const fallback = answered ? (known?.[0]?.id ?? person.userId) : null;
+  const fallback = answered ? (known?.[0]?.id ?? userId) : null;
   return {
     workspaceId: w ?? fallback,
     workspaces: known,
@@ -117,7 +119,14 @@ function useTourOnFirstVisit(): void {
     let shown = true;
     // the flags are known once the private index has been read
     void ready.then(() => {
-      if (!shown || flags.has("tour_seen")) return;
+      if (
+        !shown ||
+        flags.has("tour_seen") ||
+        showcaseSelectors.isActive() ||
+        showcaseSelectors.get().pendingLaunchChapter !== null
+      ) {
+        return;
+      }
       flags.set("tour_seen");
       panelsActions.open("side", "tour");
     });

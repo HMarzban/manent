@@ -17,7 +17,12 @@ export const HISTORY_CHANGES_PROSE: TourScenario = {
       text: 'Choose Changes since and pick "First draft".',
       highlight: "history.changesSince",
     },
-    { text: "Read the opening of Chapter One.", highlight: "page" },
+    {
+      text: "Read the opening of Chapter One.",
+      highlight: "page",
+      cue: "look",
+      focus: { text: "Chapter One", blockType: "chapter" },
+    },
   ],
   check:
     'The opening paragraph is marked as changed; it now begins "On Tuesdays the bin lorry came down Mallow Street".',

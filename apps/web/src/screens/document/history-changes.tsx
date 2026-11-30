@@ -188,6 +188,7 @@ function ChangesFilter(props: {
           <Button
             variant="outline"
             size="sm"
+            data-demo-target="history-filter-person"
             className="cursor-pointer gap-1.5"
           />
         }

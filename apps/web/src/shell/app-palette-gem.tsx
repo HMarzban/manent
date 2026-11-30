@@ -115,6 +115,7 @@ export function AppPaletteGem(props: {
   return (
     <ActivePaletteGem
       className={props.className}
+      demoTarget="palette-gem"
       onOpenAppearance={onOpenAppearance}
       onSelectPalette={onSelectPalette}
       keptPalettes={collector.keptPalettes}

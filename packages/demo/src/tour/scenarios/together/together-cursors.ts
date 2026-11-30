@@ -13,10 +13,14 @@ export const TOGETHER_CURSORS: TourScenario = {
     {
       text: "In Sam's window, click into Ida's speech in scene 10.",
       highlight: "page",
+      cue: "caret",
+      focus: { scene: "10", character: "IDA" },
     },
     {
       text: "In Dana's window, Sam's caret appears in the same place.",
       highlight: "page",
+      cue: "look",
+      focus: { scene: "10", character: "IDA" },
     },
   ],
   check:

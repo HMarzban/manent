@@ -1,8 +1,8 @@
 // The Tour's write-read-aloud scenario: reading Every Key But One aloud from scene 14 and stopping from the state bar.
-import { DEMO_WORDS, DOCUMENT_WORDS } from "@manent/ui";
 import { expect, test } from "@playwright/test";
 import {
   expectEvidence,
+  openTourPanel,
   selectTourStep,
   tourScenario,
 } from "../support/tour.ts";
@@ -77,14 +77,7 @@ tourScenario("write-read-aloud", async ({ page, scenario, step }) => {
   if (!installed) {
     await page.addInitScript(installMockSpeechSynthesis);
     await page.reload();
-    const tourBtn = page
-      .getByRole("region", { name: DEMO_WORDS.demo })
-      .getByRole("button", { name: DEMO_WORDS.tour });
-    const tourTab = page
-      .locator("[data-region='side_panel']")
-      .getByRole("tabpanel", { name: DOCUMENT_WORDS.tourTab });
-    if (!(await tourTab.isVisible())) await tourBtn.click();
-    await expect(tourTab).toBeVisible();
+    await openTourPanel(page);
   }
 
   const [readingCopy, stopCopy] = scenario.evidence;

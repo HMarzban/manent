@@ -1,27 +1,194 @@
-/* The Tour ring: the control a Tour step points at. It is not the focus ring, and it never moves. */
+/* The Tour ring & Spotlight Guidance overlay: calm archival Studio Ochre framing + directional callout pill.
+   Zero colour literals (all tokens from packages/ui/src/theme.css) and zero CSS @keyframes (WAAPI only). */
+
 [data-tour-ring] {
   outline: 2px solid var(--tour-ring);
   outline-offset: 2px;
 }
+
+/* Suppress duplicate static outline while the Spotlight Frame actively hugs the same element. */
+[data-tour-ring][data-tour-spotlight-active="true"] {
+  outline: none;
+}
+
 /* The page is ringed where it is seen, inside the edge of its scrolling area: round the desk, the ring would be
-   clipped at the sides and scrolled away above and below. */
+   clipped at the sides and scrolled away above and below. Suppressed when a pinpoint block inside the page is spotlighted. */
 [data-tour="page"][data-tour-ring] {
   outline: none;
 }
-[data-region="page"]:has(> [data-tour="page"][data-tour-ring]) {
+[data-region="page"]:has(
+  > [data-tour="page"][data-tour-ring]:not([data-tour-pinpointed="true"])
+) {
   outline: 2px solid var(--tour-ring);
   outline-offset: -2px;
 }
+
+/* Imperative Spotlight & Callout layer: sits above panels/popovers and cleanly beneath the live pointer cursor. */
+[data-tour-spotlight-layer] {
+  position: fixed;
+  inset: 0;
+  z-index: 88;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+[data-tour-spotlight] {
+  position: fixed;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border: 2px solid var(--tour-ring);
+  border-radius: var(--shape-control);
+  background-color: var(--tour-spotlight-bg);
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity var(--dur-fast) var(--curve-out);
+}
+
+[data-tour-spotlight-layer][data-visible="true"] [data-tour-spotlight] {
+  opacity: 1;
+}
+
+[data-tour-spotlight-layer][data-visible="true"][data-settled="true"]
+  [data-tour-spotlight] {
+  opacity: 0.45;
+}
+
+[data-tour-spotlight-pulse] {
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid var(--tour-ring);
+  background-color: transparent;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+[data-tour-callout] {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  max-width: min(19rem, calc(100vw - 1.25rem));
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+  background-color: var(--tour-callout-bg);
+  color: var(--tour-callout-fg);
+  box-shadow: var(--elev-overlay);
+  font-family: var(--font-sans);
+  font-size: var(--type-micro);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity var(--dur-fast) var(--curve-out);
+}
+
+[data-tour-spotlight-layer][data-visible="true"][data-has-callout="true"]
+  [data-tour-callout] {
+  opacity: 1;
+}
+
+[data-tour-spotlight-layer][data-settled="true"] [data-tour-callout] {
+  opacity: 0;
+}
+
+[data-tour-callout-dot] {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background-color: currentColor;
+  will-change: transform, opacity;
+}
+
+[data-tour-callout-text] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-tour-callout-arrow] {
+  position: absolute;
+  width: 0.5rem;
+  height: 0.5rem;
+  background-color: var(--tour-callout-bg);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+[data-tour-callout][data-placement="top"] [data-tour-callout-arrow] {
+  bottom: -0.25rem;
+  left: var(--tour-arrow-x, 1rem);
+}
+
+[data-tour-callout][data-placement="bottom"] [data-tour-callout-arrow] {
+  top: -0.25rem;
+  left: var(--tour-arrow-x, 1rem);
+}
+
+[data-tour-callout][data-placement="left"] [data-tour-callout-arrow] {
+  right: -0.25rem;
+  top: 50%;
+  margin-top: -0.25rem;
+}
+
+[data-tour-callout][data-placement="right"] [data-tour-callout-arrow] {
+  left: -0.25rem;
+  top: 50%;
+  margin-top: -0.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-tour-spotlight],
+  [data-tour-callout] {
+    transition: none;
+  }
+  [data-tour-spotlight-pulse] {
+    display: none;
+  }
+}
+
 @media (forced-colors: active) {
   [data-tour-ring] {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }
+  [data-tour-ring][data-tour-spotlight-active="true"] {
+    outline: none;
+  }
   [data-tour="page"][data-tour-ring] {
     outline: none;
   }
-  [data-region="page"]:has(> [data-tour="page"][data-tour-ring]) {
+  [data-region="page"]:has(
+    > [data-tour="page"][data-tour-ring]:not([data-tour-pinpointed="true"])
+  ) {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+  [data-tour-spotlight] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background-color: transparent;
+  }
+  [data-tour-spotlight-pulse] {
+    display: none;
+  }
+  [data-tour-callout] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+    border: 1px solid Highlight;
+    box-shadow: none;
+  }
+  [data-tour-callout-arrow] {
+    forced-color-adjust: none;
+    background-color: Highlight;
   }
 }

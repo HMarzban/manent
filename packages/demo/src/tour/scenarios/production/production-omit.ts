@@ -16,6 +16,8 @@ export const PRODUCTION_OMIT: TourScenario = {
     {
       text: "Go to scene 25: it is omitted and keeps its number.",
       highlight: "page",
+      cue: "look",
+      focus: { scene: "25" },
     },
     {
       text: "In View → Revision marks, choose All revisions.",

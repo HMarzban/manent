@@ -19,14 +19,17 @@ export const TOGETHER_CAN_ALSO: TourScenario = {
     {
       text: "Untick Issue revisions and lock page numbers on Priya Nair's row.",
       highlight: "workspace:can_also",
+      cue: "toggle",
     },
     {
       text: "In Priya's window, reopen the script: Issue Pink… has gone from the state bar.",
       highlight: "state_bar",
+      cue: "look",
     },
     {
       text: "Tick it again.",
       highlight: "workspace:can_also",
+      cue: "toggle",
     },
   ],
   check:

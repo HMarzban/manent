@@ -16,6 +16,7 @@ export const WRITE_INK_PROBLEM: TourScenario = {
     {
       text: "On line 56 change -> dark to -> cottage.",
       highlight: "page",
+      focus: { text: "-> dark", blockType: "ink_line" },
     },
     {
       text: "Choose 1 problem in the player: the caret moves to line 56.",

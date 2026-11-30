@@ -59,7 +59,7 @@ export function routeConfirmMe(
 ): Promise<MeResult> {
   const slot = handoffOf(api, token);
   if (slot.inFlight !== null) return slot.inFlight;
-  const pending = api.me().then(
+  const pending = api.me({ token }).then(
     (result) => {
       if (slot.inFlight === pending) slot.inFlight = null;
       if (result.ok && !isSeedingMe(result)) {
@@ -123,7 +123,7 @@ export function createCachedApi(
         meInFlight = joined;
         return joined;
       }
-      const pending = api.me().then(
+      const pending = api.me({ token }).then(
         (result) => {
           if (meInFlight === pending) meInFlight = null;
           if (result.ok && !isSeedingMe(result))

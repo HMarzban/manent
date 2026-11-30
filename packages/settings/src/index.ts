@@ -36,6 +36,7 @@ export type {
   ResetReceipt,
   SetResult,
   SettingKey,
+  SettingOrigin,
   SettingValue,
   SettingsStore,
 } from "./store.ts";

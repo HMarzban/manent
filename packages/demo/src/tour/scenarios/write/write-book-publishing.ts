@@ -15,6 +15,7 @@ export const WRITE_BOOK_PUBLISHING: TourScenario = {
     {
       text: "Open Page layout in the Book format bar and switch Book layout on for Source Serif 4, book sizes and left and right margins.",
       highlight: "page",
+      cue: "toggle",
     },
     {
       text: "Open Details and expand Footnotes to review and jump to notes across the book.",

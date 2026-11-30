@@ -11,6 +11,7 @@ export const WRITE_TRUE_PAGES: TourScenario = {
     {
       text: "At the end of a speech press Enter, then type M: the names in this script are offered.",
       highlight: "page",
+      focus: { blockType: "dialogue" },
     },
     {
       text: "Press Tab for a line of dialogue, and Enter for the next element.",

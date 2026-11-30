@@ -27,6 +27,7 @@ export const RUNDOWN_PROMPTER: TourScenario = {
     {
       text: "In the prompter window, change Text size, turn Dark off and turn Mirror on.",
       highlight: "prompter:window",
+      cue: "toggle",
     },
   ],
   check:

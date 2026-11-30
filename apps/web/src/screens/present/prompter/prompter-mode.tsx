@@ -22,6 +22,8 @@ import { usePrompterFeed } from "./use-prompter-feed.ts";
 const FRAME_AREA: CSSProperties = Object.freeze({
   gridColumn: "1 / -1",
   gridRow: "1 / -1",
+  marginTop: "var(--demobar-active-h, 0px)",
+  height: "calc(100dvh - var(--demobar-active-h, 0px))",
 });
 
 function useProjectTitle(projectId: string | null): string | null {
@@ -202,7 +204,7 @@ export function PrompterMode(props: { docId: string }): ReactNode {
     <div
       data-tour="prompter:window"
       data-theme={view.dark ? "dark" : "light"}
-      className="z-10 flex h-dvh min-h-0 flex-col bg-desk text-fg"
+      className="z-10 flex min-h-0 flex-col bg-desk text-fg"
       style={FRAME_AREA}
     >
       <h1 tabIndex={-1} className="sr-only">

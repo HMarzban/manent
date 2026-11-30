@@ -19,6 +19,7 @@ export const TOGETHER_SUGGEST: TourScenario = {
     {
       text: "In scene 9, change a word in a line of dialogue.",
       highlight: "page",
+      focus: { scene: "9", blockType: "dialogue" },
     },
     {
       text: "In Dana's window, open History and choose Use this on Sam's suggestion.",

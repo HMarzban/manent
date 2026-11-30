@@ -11,10 +11,13 @@ export const WRITE_MORE_CONTD: TourScenario = {
     {
       text: "Scroll until a speech runs over the foot of a page.",
       highlight: "page",
+      cue: "look",
+      focus: { blockType: "dialogue" },
     },
     {
       text: "Type into that speech and watch the break move.",
       highlight: "page",
+      focus: { blockType: "dialogue" },
     },
   ],
   check:

@@ -17,6 +17,7 @@ export const HISTORY_EVERY_VERSION: TourScenario = {
     {
       text: "Scroll the list: every session, and every draft by its name.",
       highlight: "history_list",
+      cue: "look",
     },
   ],
   check:

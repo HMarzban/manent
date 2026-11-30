@@ -12,10 +12,12 @@ export const WRITE_NUMBERS: TourScenario = {
     {
       text: "Click the page readout: Details opens at Script, with Numbers.",
       highlight: "status:page",
+      cue: "click",
     },
     {
       text: "Read the pages, scenes, estimated runtime and dialogue by character.",
       highlight: "details:numbers",
+      cue: "look",
     },
     {
       text: "Choose Reports… in the Script menu.",

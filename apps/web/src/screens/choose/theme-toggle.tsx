@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 import { writeBootCache } from "../../boot/boot-cache.ts";
+import { writeDemoAppearance } from "../../boot/demo-appearance.ts";
 import { useEnvironment, useServices } from "../../services/context.tsx";
 import { FactsContext } from "../../state/bridge-contexts.ts";
 import { runAppearanceTransition } from "../preferences/view-transition.ts";
@@ -107,6 +108,7 @@ function ThemeToggleControl(props: {
 
 /** Inside the shell (switching person), reads and writes the signed-in person's appearance.theme setting. */
 function SignedInThemeToggle(): ReactNode {
+  const { tabStorage } = useEnvironment();
   const { settings } = useServices();
   const systemDark = useSystemDark();
   const themeSetting = useSyncExternalStore(
@@ -121,6 +123,7 @@ function SignedInThemeToggle(): ReactNode {
     themeSetting === "system" ? (systemDark ? "dark" : "light") : themeSetting;
 
   const onSelect = (next: Scheme, originEl: HTMLElement | null): void => {
+    writeDemoAppearance(tabStorage, { theme: next });
     if (themeSetting === next) return;
     if (scheme === next) {
       settings.set("appearance.theme", next);
@@ -152,6 +155,7 @@ function PreSignInThemeToggle(): ReactNode {
     picked ?? (systemDark ? "dark" : readEffectiveScheme());
 
   const onSelect = (next: Scheme, originEl: HTMLElement | null): void => {
+    writeDemoAppearance(tabStorage, { theme: next });
     if (scheme === next && picked === next) return;
     const apply = (): void => {
       const root = document.documentElement;

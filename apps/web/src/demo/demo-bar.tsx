@@ -38,8 +38,11 @@ export function DemoBar(props: {
       aria-label={DEMO_WORDS.demo}
       className="mn-bar relative flex h-demobar min-h-demobar min-w-0 max-w-full shrink-0 items-center gap-2 overflow-x-clip border-b border-line bg-chrome px-2.5 text-meta text-fg sm:gap-2.5 sm:px-3.5"
     >
-      <span className="mn-tag mn-demo-tag shrink-0" data-fill>
-        <span aria-hidden="true" className="mn-demo-dot" data-tone="accent" />
+      <span
+        className="mn-tag mn-demo-tag hidden shrink-0 sm:inline-flex"
+        data-fill
+      >
+        <span aria-hidden="true" className="mn-demo-dot" />
         {DEMO_WORDS.demo}
       </span>
       {/* controls whose code cannot load leave the bar, and the tab, as they are */}

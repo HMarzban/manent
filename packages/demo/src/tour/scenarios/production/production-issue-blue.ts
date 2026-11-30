@@ -20,6 +20,7 @@ export const PRODUCTION_ISSUE_BLUE: TourScenario = {
     {
       text: "Read the checks: page 12 now runs into 12A.",
       highlight: "send:checks",
+      cue: "look",
     },
     { text: "Choose Issue Blue.", highlight: "send:confirm" },
   ],

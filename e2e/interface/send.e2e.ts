@@ -110,6 +110,16 @@ test("the Send screen passes the accessibility rules and works by keys alone", a
   await expect(page.locator("[data-region='page'] .mn-page-view")).toBeAttached(
     { timeout: 15_000 },
   );
+  // wait for any transient toast (e.g. OfflineReadinessNotice) fade animation to settle before sampling contrast
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (a) =>
+          a.playState !== "running" ||
+          a.effect?.getComputedTiming().iterations === Infinity,
+      ),
+  );
   const axe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
     .analyze();

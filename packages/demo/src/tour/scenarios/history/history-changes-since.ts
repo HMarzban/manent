@@ -20,6 +20,8 @@ export const HISTORY_CHANGES_SINCE: TourScenario = {
     {
       text: "Read scene 8 on page 12: the new words are marked.",
       highlight: "page",
+      cue: "look",
+      focus: { scene: "8", page: 12 },
     },
   ],
   check:

@@ -248,22 +248,45 @@ const tourFloat = (page: Page): Locator =>
 const TOUR_ACTIVE_KEY = "manent.demo.tour.active";
 const STEP_OF = /^(\d+) of (\d+)$/;
 
+/** Matches `routeHasTourPanel` in `apps/web/src/shell/shell-screens.ts` for routes that mount a side panel. */
+function pathnameHasTourPanel(pathname: string): boolean {
+  if (pathname === "/" || pathname === "/__stand-in") return true;
+  if (/^\/s\/[^/]+$/.test(pathname)) return true;
+  if (/^\/s\/[^/]+\/send\/[^/]+$/.test(pathname)) return true;
+  if (/^\/r\/[^/]+$/.test(pathname)) return true;
+  return false;
+}
+
+/** Waits until the unified Demo Tour rail has mounted inside the Demo region. */
+export async function waitForDemoRail(page: Page): Promise<Locator> {
+  const chaptersBtn = page
+    .getByRole("region", { name: DEMO_WORDS.demo })
+    .getByRole("button", { name: /^Choose a chapter/ });
+  await expect(chaptersBtn).toBeVisible();
+  return chaptersBtn;
+}
+
+/** Opens the 93-check Tour side panel through the unified rail's Chapters popover (`All N checks…`). */
+export async function openTourPanel(page: Page): Promise<void> {
+  const tour = tourPanel(page);
+  if (await tour.isVisible()) return;
+  const chaptersBtn = await waitForDemoRail(page);
+  const allChecksBtn = page
+    .locator("[data-slot='popover-content'][data-surface='demo']")
+    .getByRole("button", { name: /^Open all \d+ Tour checks$/ });
+  if (!(await allChecksBtn.isVisible().catch(() => false))) {
+    await chaptersBtn.click();
+    await expect(allChecksBtn).toBeVisible();
+  }
+  await allChecksBtn.click();
+  await expect(tour).toBeVisible();
+}
+
 /** Shows the Tour in the side panel, or starts the scenario in the floating Tour bar on screens with no side panel. */
 async function openTour(page: Page, scenario: TourScenario): Promise<void> {
-  const tour = tourPanel(page);
   const floating = tourFloat(page);
-  const button = page
-    .getByRole("region", { name: DEMO_WORDS.demo })
-    .getByRole("button", { name: DEMO_WORDS.tour });
-  await expect(button).toBeVisible();
-  if (!(await tour.isVisible())) await button.click();
-  const hasPanel = await tour
-    .waitFor({ state: "visible", timeout: 2000 })
-    .then(() => true)
-    .catch(() => false);
-  if (!hasPanel) {
-    // clicking Tour on a screen with no side panel sets sideTab = "tour", which hides TourFloatingBar; toggle it off
-    await button.click();
+  await waitForDemoRail(page);
+  if (!pathnameHasTourPanel(new URL(page.url()).pathname)) {
     if (!(await floating.isVisible())) {
       await page.evaluate(
         ([key, scenarioId]) => {
@@ -271,11 +294,12 @@ async function openTour(page: Page, scenario: TourScenario): Promise<void> {
         },
         [TOUR_ACTIVE_KEY, scenario.id] as const,
       );
-      await page.reload();
+      await page.reload({ waitUntil: "domcontentloaded" });
     }
     await expect(floating).toBeVisible();
     return;
   }
+  await openTourPanel(page);
   if (scenario.steps.length > 0)
     await selectTourStep(page, scenario.promise, 0);
 }
@@ -360,16 +384,20 @@ export async function selectTourStep(
   const panel = tourPanel(page);
   const floating = tourFloat(page);
   await expect(async () => {
-    // navigating from a document with Tour open to a screen without a side panel leaves sideTab === "tour", hiding TourFloatingBar
+    if (
+      (await page
+        .locator("[data-slot='popover-content'][data-surface='demo']")
+        .count()) > 0
+    ) {
+      await page.keyboard.press("Escape");
+    }
     if (
       !(await panel.isVisible()) &&
       !(await floating.isVisible()) &&
+      pathnameHasTourPanel(new URL(page.url()).pathname) &&
       (await page.locator("[data-region='side_panel']").count()) === 0
     ) {
-      const tourBtn = page
-        .getByRole("region", { name: DEMO_WORDS.demo })
-        .getByRole("button", { name: DEMO_WORDS.tour });
-      if (await tourBtn.isVisible()) await tourBtn.click();
+      await openTourPanel(page);
     }
     await expect(panel.or(floating)).toBeVisible({ timeout: 2_000 });
     if (!(await panel.isVisible()) && (await floating.isVisible())) {

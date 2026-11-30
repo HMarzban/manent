@@ -23,3 +23,33 @@ export type { TourPreparation } from "./prepare/index.ts";
 export { TOUR_RELEASED } from "./released.ts";
 export { TOUR_HIGHLIGHTS, TOUR_TRACKS, findTourTrack } from "./tracks.ts";
 export type { TourTrack, TourTrackId } from "./tracks.ts";
+export {
+  DEMO_SHOWCASE_CHAPTERS,
+  findShowcaseChapter,
+} from "./showcase-chapters.ts";
+export {
+  createTeardownStack,
+  runShowcaseChapter,
+  scaleDuration,
+  typingStepDelays,
+} from "./showcase-runner.ts";
+export type { TypingStep } from "./showcase-runner.ts";
+export { SHOWCASE_ACTS } from "./showcase-types.ts";
+export type {
+  ActionTarget,
+  EditorBlockMatch,
+  ShowcaseActId,
+  ShowcaseAction,
+  ShowcaseChapter,
+  ShowcaseConfigPatch,
+  ShowcaseEntry,
+  ShowcaseKey,
+  ShowcaseLens,
+  ShowcasePhase,
+  ShowcaseRunHandle,
+  ShowcaseRunOptions,
+  ShowcaseRunResult,
+  ShowcaseRunnerPorts,
+  ShowcaseSpeed,
+  TeardownStack,
+} from "./showcase-types.ts";

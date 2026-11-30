@@ -17,7 +17,11 @@ export const HISTORY_NAME_DRAFT: TourScenario = {
       text: "Choose Name this draft…, call it Table read draft and press Enter.",
       highlight: "history.nameDraft",
     },
-    { text: "Read the list of drafts.", highlight: "history_list" },
+    {
+      text: "Read the list of drafts.",
+      highlight: "history_list",
+      cue: "look",
+    },
   ],
   check:
     'History lists "Table read draft" above "Second draft — Act One (for Nell)" and "First draft".',

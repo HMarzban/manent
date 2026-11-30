@@ -74,6 +74,70 @@ test("a complete scenario is valid, with one window or two", () => {
   expect(validateTour(single, DEMO_USER_IDS, PREPARE_IDS)).toEqual([]);
 });
 
+const stepWith = (extra: Record<string, unknown>) => ({
+  text: "Go.",
+  highlight: "page",
+  ...extra,
+});
+
+test("optional step cue and focus fields accept valid values and reject invalid ones", () => {
+  const ok = withScenario({
+    steps: [
+      stepWith({
+        cue: "caret",
+        focus: { text: "PIKE: FLAT · CAL: STUNG", blockType: "emote" },
+      }),
+      stepWith({
+        cue: "type",
+        focus: { page: 18, scene: "26A", character: "MRS. ADEYEMI" },
+      }),
+      stepWith({ highlight: "cards_switch", cue: "toggle" }),
+      stepWith({ highlight: "readout:element", cue: "look" }),
+    ],
+  });
+  expect(validateTour(ok, DEMO_USER_IDS, PREPARE_IDS)).toEqual([]);
+
+  const bad = (stepList: readonly Record<string, unknown>[]) =>
+    found(withScenario({ steps: stepList }));
+  expect(bad([stepWith({ cue: "hover" }), stepWith({ cue: 42 })])).toEqual([
+    ["scenarios[0].steps[0].cue", "bad_cue"],
+    ["scenarios[0].steps[1].cue", "bad_cue"],
+  ]);
+  expect(
+    bad([
+      stepWith({ focus: {} }),
+      stepWith({ focus: "line 1" }),
+      stepWith({ focus: { text: undefined } }),
+    ]),
+  ).toEqual(
+    [0, 1, 2].map((i) => [`scenarios[0].steps[${i}].focus`, "bad_focus"]),
+  );
+  expect(
+    bad([
+      stepWith({ focus: { text: "   " } }),
+      stepWith({ focus: { scene: "" } }),
+      stepWith({ focus: { blockType: 9 } }),
+      stepWith({ focus: { character: "" } }),
+    ]),
+  ).toEqual(
+    ["text", "scene", "blockType", "character"].map((k, i) => [
+      `scenarios[0].steps[${i}].focus.${k}`,
+      "bad_focus",
+    ]),
+  );
+  expect(
+    bad([0, -3, 1.5, "18"].map((page) => stepWith({ focus: { page } }))),
+  ).toEqual(
+    [0, 1, 2, 3].map((i) => [
+      `scenarios[0].steps[${i}].focus.page`,
+      "bad_focus",
+    ]),
+  );
+  expect(
+    bad([stepWith({ focus: { extra: "x" } }), stepWith({ cue: "click" })]),
+  ).toEqual([["scenarios[0].steps[0].focus.extra", "bad_focus"]]);
+});
+
 const found = (file: unknown) =>
   validateTour(file, DEMO_USER_IDS, PREPARE_IDS).map((i) => [i.path, i.code]);
 

@@ -13,7 +13,12 @@ export const HISTORY_WHO_WROTE: TourScenario = {
     shell: "any",
   },
   steps: [
-    { text: "Put the caret in scene 26A.", highlight: "page" },
+    {
+      text: "Put the caret in scene 26A.",
+      highlight: "page",
+      cue: "caret",
+      focus: { scene: "26A" },
+    },
     { text: "Choose Who wrote this?", highlight: "history.whoWrote" },
   ],
   check: 'Details reads "Written by Sam" and when.',

@@ -63,13 +63,13 @@ export function useScriptWriters(props: {
   ask: (count: WritersRequest["count"], placement: WriterPlacement) => void;
 } {
   const { docId, signedIn, unreachable } = props;
-  const { api } = useServices();
+  const { api, userId } = useServices();
   const announcer = useAnnouncer();
   const queryClient = useQueryClient();
   const facts = useContext(FactsContext);
   const canEdit = useCanEdit(docId ?? "");
   const enabled = docId !== null && signedIn && canEdit && unreachable === null;
-  const queryKey = [WRITERS_QUERY, docId];
+  const queryKey = [WRITERS_QUERY, userId, docId];
   const answer = useQuery({
     queryKey,
     queryFn: () => api.runningWriters(docId!),

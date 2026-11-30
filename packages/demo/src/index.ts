@@ -78,6 +78,8 @@ export { writerLines } from "./seed/writer-lines.ts";
 export { createDemoDirectory, createDemoSignIn } from "./sign-in.ts";
 export { bindRefusal } from "./terminal.ts";
 export {
+  DEMO_SHOWCASE_CHAPTERS,
+  SHOWCASE_ACTS,
   TOUR,
   TOUR_FEATURES,
   TOUR_GROUPS,
@@ -87,11 +89,32 @@ export {
   TOUR_RELEASED,
   TOUR_TARGETS,
   TOUR_TRACKS,
+  createTeardownStack,
+  findShowcaseChapter,
   findTourTrack,
   isShown,
+  runShowcaseChapter,
+  scaleDuration,
+  typingStepDelays,
   validateTour,
 } from "./tour/index.ts";
 export type {
+  ActionTarget,
+  EditorBlockMatch,
+  ShowcaseActId,
+  ShowcaseAction,
+  ShowcaseChapter,
+  ShowcaseConfigPatch,
+  ShowcaseEntry,
+  ShowcaseKey,
+  ShowcaseLens,
+  ShowcasePhase,
+  ShowcaseRunHandle,
+  ShowcaseRunOptions,
+  ShowcaseRunResult,
+  ShowcaseRunnerPorts,
+  ShowcaseSpeed,
+  TeardownStack,
   TourFeature,
   TourFile,
   TourGroup,
@@ -103,5 +126,7 @@ export type {
   TourTrack,
   TourTrackId,
   TourWindow,
+  TypingStep,
 } from "./tour/index.ts";
+export type { TourStep, TourStepCue, TourStepFocus } from "./tour/format.ts";
 export * from "./writers/index.ts";

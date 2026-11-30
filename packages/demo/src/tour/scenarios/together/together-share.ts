@@ -23,10 +23,12 @@ export const TOGETHER_SHARE: TourScenario = {
     {
       text: "Under Link, turn on Anyone with the link.",
       highlight: "share",
+      cue: "toggle",
     },
     {
       text: "In Leo's window, read the state bar.",
       highlight: "state_bar",
+      cue: "look",
     },
   ],
   check:

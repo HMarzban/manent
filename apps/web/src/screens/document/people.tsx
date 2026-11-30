@@ -60,6 +60,7 @@ export function People(props: {
       render={
         <Button
           variant="ghost"
+          data-demo-target="people-trigger"
           aria-label={
             people.length === 0 && viewers === 0
               ? SELECTION_WORDS.hereNow

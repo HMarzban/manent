@@ -1,0 +1,209 @@
+// Declarative Zone B priority caption renderer for the unified Demo Showcase Rail.
+// Priority: pop-up recovery > server stopped > offline > takeover > feedback > heavy book > ambient > playing > idle.
+import { Button, DEMO_WORDS, SHOWCASE_WORDS } from "@manent/ui";
+import { ExternalLinkIcon, XIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { tourActions, useTourBlockedUrl } from "../../state/tour.store.ts";
+import type { ShowcaseController } from "./use-showcase.ts";
+
+type CaptionTone = "attention" | "danger" | "takeover" | "ok";
+type DotTone = "attention" | "danger" | "accent" | "default" | "none";
+type ChapterCopyId = keyof typeof SHOWCASE_WORDS.chapters;
+
+function clearBlocked(): void {
+  tourActions.setBlockedWindow(null);
+}
+
+function CaptionRow(props: {
+  readonly tone?: CaptionTone;
+  readonly dot?: DotTone;
+  readonly text: string;
+  readonly live?: boolean;
+  readonly children?: ReactNode;
+}): ReactNode {
+  const { tone, dot = "default", text, live = true, children } = props;
+  return (
+    <div className="mn-demo-caption" data-tone={tone}>
+      {dot !== "none" ? (
+        <span
+          aria-hidden="true"
+          className="mn-demo-dot"
+          data-tone={dot === "default" ? undefined : dot}
+        />
+      ) : null}
+      <span
+        aria-live={live ? "polite" : undefined}
+        className="mn-demo-caption-text"
+        title={text}
+      >
+        {text}
+      </span>
+      {children}
+    </div>
+  );
+}
+
+function CaptionBtn(props: {
+  readonly variant: "outline" | "ghost";
+  readonly onClick: () => void;
+  readonly children: ReactNode;
+}): ReactNode {
+  const weight =
+    props.variant === "outline" ? "shrink-0 font-semibold" : "font-medium";
+  return (
+    <Button
+      variant={props.variant}
+      size="sm"
+      className={`h-6 rounded-full px-2 text-micro ${weight}`}
+      onClick={props.onClick}
+    >
+      {props.children}
+    </Button>
+  );
+}
+
+interface ShowcaseZoneBProps {
+  readonly showcase: ShowcaseController;
+  readonly serverStopped: boolean;
+  readonly hasControl: boolean;
+  readonly offline: boolean;
+  readonly isScriptedOffline: boolean;
+  readonly hasConnection: boolean;
+  readonly onReconnect: () => void;
+  readonly onEnterCleanWorkspace: () => void;
+}
+
+export function ShowcaseZoneB(props: ShowcaseZoneBProps): ReactNode {
+  const { showcase } = props;
+  const blockedWindowUrl = useTourBlockedUrl();
+  const { state: sc, chapter, totalChapters } = showcase;
+  const isActive = sc.mode === "active";
+  const isLastChapter = sc.chapterIndex >= totalChapters - 1;
+
+  if (blockedWindowUrl !== null) {
+    return (
+      <CaptionRow
+        tone="attention"
+        dot="attention"
+        text={SHOWCASE_WORDS.popupBlocked}
+        live={false}
+      >
+        <a
+          href={blockedWindowUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={clearBlocked}
+          className="inline-flex shrink-0 items-center gap-1 text-micro font-semibold text-attention underline underline-offset-2"
+        >
+          <span>{DEMO_WORDS.openInNewTab}</span>
+          <ExternalLinkIcon aria-hidden="true" className="size-3" />
+        </a>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={DEMO_WORDS.stop}
+          onClick={clearBlocked}
+          className="h-5 w-5 shrink-0 rounded-full text-fg-muted hover:text-fg"
+        >
+          <XIcon aria-hidden="true" className="size-3" />
+        </Button>
+      </CaptionRow>
+    );
+  }
+
+  if (props.serverStopped && props.hasControl) {
+    return (
+      <CaptionRow
+        tone="danger"
+        dot="danger"
+        text={SHOWCASE_WORDS.serverStopped}
+      />
+    );
+  }
+
+  if (props.offline && !props.isScriptedOffline && props.hasConnection) {
+    return (
+      <CaptionRow
+        tone="attention"
+        dot="attention"
+        text={SHOWCASE_WORDS.offlineLocal}
+      >
+        <CaptionBtn variant="outline" onClick={props.onReconnect}>
+          {DEMO_WORDS.reconnect}
+        </CaptionBtn>
+      </CaptionRow>
+    );
+  }
+
+  if (isActive && sc.phase === "paused_user_takeover") {
+    return (
+      <CaptionRow
+        tone="takeover"
+        dot="accent"
+        text={SHOWCASE_WORDS.pausedYourTurn}
+      >
+        <div className="flex shrink-0 items-center gap-1">
+          <CaptionBtn variant="outline" onClick={showcase.resume}>
+            {SHOWCASE_WORDS.resume}
+          </CaptionBtn>
+          <CaptionBtn variant="ghost" onClick={showcase.next}>
+            {isLastChapter ? SHOWCASE_WORDS.restart : SHOWCASE_WORDS.next}
+          </CaptionBtn>
+        </div>
+      </CaptionRow>
+    );
+  }
+
+  if (sc.feedbackText !== null) {
+    return <CaptionRow tone="ok" text={sc.feedbackText} />;
+  }
+
+  if (isActive && sc.heavyFallbackActive) {
+    return (
+      <CaptionRow
+        tone={sc.heavyReady ? "ok" : undefined}
+        dot={sc.heavyReady ? "default" : "accent"}
+        text={
+          sc.heavyReady
+            ? SHOWCASE_WORDS.heavyReady
+            : SHOWCASE_WORDS.heavyPreparing
+        }
+      >
+        {sc.heavyReady ? (
+          <CaptionBtn variant="outline" onClick={showcase.upgradeHeavyBook}>
+            {SHOWCASE_WORDS.openHeavyBook}
+          </CaptionBtn>
+        ) : null}
+      </CaptionRow>
+    );
+  }
+
+  if (isActive && sc.phase === "ambient") {
+    if (!isLastChapter) return <CaptionRow text={SHOWCASE_WORDS.settled} />;
+    return (
+      <CaptionRow tone="ok" text={SHOWCASE_WORDS.curtainCall}>
+        <div className="flex shrink-0 items-center gap-1">
+          <CaptionBtn variant="outline" onClick={showcase.start}>
+            {SHOWCASE_WORDS.restart}
+          </CaptionBtn>
+          <CaptionBtn variant="ghost" onClick={props.onEnterCleanWorkspace}>
+            {SHOWCASE_WORDS.cleanWorkspace}
+          </CaptionBtn>
+        </div>
+      </CaptionRow>
+    );
+  }
+
+  if (isActive) {
+    const copy =
+      SHOWCASE_WORDS.chapters[chapter.id as ChapterCopyId] ??
+      SHOWCASE_WORDS.chapters["showcase-true-pages"];
+    const caption =
+      sc.captionKey !== null
+        ? (SHOWCASE_WORDS.captions[sc.captionKey] ?? copy.caption)
+        : copy.caption;
+    return <CaptionRow dot="accent" text={caption} />;
+  }
+
+  return <CaptionRow dot="none" text={SHOWCASE_WORDS.idleHint} live={false} />;
+}

@@ -7,6 +7,7 @@ import type { DocumentServices } from "../../services/ports.ts";
 export function useOpenDocument(docId: string): DocumentServices | null {
   const { documents } = useServices();
   const [opened, setOpened] = useState<{
+    documents: typeof documents;
     docId: string;
     doc: DocumentServices;
   } | null>(null);
@@ -15,8 +16,10 @@ export function useOpenDocument(docId: string): DocumentServices | null {
       setOpened(null);
       return undefined;
     }
-    setOpened({ docId, doc: documents.open(docId) });
+    setOpened({ documents, docId, doc: documents.open(docId) });
     return () => documents.close(docId);
   }, [documents, docId]);
-  return opened?.docId === docId ? opened.doc : null;
+  return opened?.documents === documents && opened.docId === docId
+    ? opened.doc
+    : null;
 }

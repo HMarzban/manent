@@ -20,6 +20,7 @@ export const WRITE_INK_PLAY: TourScenario = {
     {
       text: "On line 24 change Four hours to Five hours.",
       highlight: "page",
+      focus: { text: "Four hours", blockType: "ink_line" },
     },
   ],
   check:

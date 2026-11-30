@@ -14,6 +14,7 @@ export const RUNDOWN_PREVIOUS_VALUE: TourScenario = {
     {
       text: "Row 8's Dur reads 8:30: Ana changed it from 9:00 earlier today.",
       highlight: "rundown:cell",
+      cue: "look",
     },
     {
       text: "Choose Previous value in row 8's row menu.",

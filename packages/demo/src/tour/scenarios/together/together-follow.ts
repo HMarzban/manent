@@ -17,6 +17,7 @@ export const TOGETHER_FOLLOW: TourScenario = {
     {
       text: "In Dana's window, go to scene 11 and type.",
       highlight: "page",
+      focus: { scene: "11" },
     },
     {
       text: "In Sam's window, type a letter.",

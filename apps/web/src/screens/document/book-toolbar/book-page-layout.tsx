@@ -145,6 +145,7 @@ export function BookPageLayoutPopover(props: {
                   size="sm"
                   aria-label={W.pageLayout}
                   data-toolbar-item=""
+                  data-demo-target="book-layout"
                   className="h-control-sm gap-0.5 px-1.5 text-fg-muted hover:text-fg"
                   onMouseDown={keepEditorFocus}
                 >
@@ -189,6 +190,7 @@ export function BookPageLayoutPopover(props: {
             </div>
             <Switch
               aria-label={W.bookPublishing}
+              data-demo-target="book-engine-v3"
               checked={isBookPublishing}
               onCheckedChange={toggleBookPublishing}
             />

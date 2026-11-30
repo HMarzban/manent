@@ -12,6 +12,8 @@ export const WRITE_GAME_SCRIPT: TourScenario = {
     {
       text: "Put the caret on the line PIKE: FLAT · CAL: STUNG.",
       highlight: "page",
+      cue: "caret",
+      focus: { text: "PIKE: FLAT · CAL: STUNG" },
     },
     {
       text: "The Element readout names what each line is.",

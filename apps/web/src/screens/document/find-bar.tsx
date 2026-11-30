@@ -1,15 +1,14 @@
-// The Find bar's row between the state bar and the Ruler: its text is looked for as it is typed, from the caret on.
+// The floating Chrome-style Find bar in the top-right corner of the page area: text is looked for as it is typed.
 import { FindBar } from "@manent/ui";
-import { useContext, useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import { useContext, useEffect, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useEnvironment, useServices } from "../../services/context.tsx";
 import { FactsContext } from "../../state/bridge-contexts.ts";
 import { useEditorFact } from "../../state/facts.store.ts";
 import { findActions, useFindBar } from "../../state/find.store.ts";
-import { useKeepPageStill } from "./document-state-bar.tsx";
 import { useCanEdit } from "./ruler-bar.tsx";
 
-const FIND_AREA = Object.freeze({ gridArea: "findbar" });
+const FIND_AREA: CSSProperties = Object.freeze({ gridArea: "page" });
 
 /**
  * The bar while open. Each opening holds the selected text, or keeps what the bar held when nothing is selected;
@@ -56,16 +55,20 @@ function OpenFindBar(props: { docId: string; openings: number }): ReactNode {
   );
 }
 
-/** Its row is 0 px high while closed; its appearing and going scroll the page by its height, so the lines stay put. */
+/** Floats in the top-right corner of the page area with zero flow height, so opening or closing never shifts the page. */
 export function FindBarRow(props: { docId: string }): ReactNode {
   const { open, openings } = useFindBar();
-  const bar = useRef<HTMLDivElement>(null);
-  useKeepPageStill(bar);
   // another document opens with the bar closed
   useEffect(() => findActions.close, [props.docId]);
+  if (!open) return null;
   return (
-    <div ref={bar} style={FIND_AREA}>
-      {open ? <OpenFindBar docId={props.docId} openings={openings} /> : null}
+    <div
+      style={FIND_AREA}
+      className="pointer-events-none z-25 max-w-[calc(100%-1.5rem)] justify-self-end self-start pt-3 pe-5"
+    >
+      <div className="pointer-events-auto max-w-full">
+        <OpenFindBar docId={props.docId} openings={openings} />
+      </div>
     </div>
   );
 }

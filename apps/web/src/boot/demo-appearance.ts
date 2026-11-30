@@ -1,0 +1,250 @@
+// Per-tab demo appearance pin, companion-tab cleanup and Chapter 11 audition suspend guard, over injected TabStorage.
+import { STUDIO_PALETTE_IDS } from "@manent/settings";
+import type {
+  SettingOrigin,
+  SettingsStore,
+  StudioPaletteId,
+} from "@manent/settings";
+import type { TabStorage } from "../session.ts";
+import { BOOT_KEY } from "./boot-cache.ts";
+
+export const DEMO_APPEARANCE_KEY = "manent.demo.appearance";
+
+const VALID_THEMES: ReadonlySet<string> = new Set(["light", "dark", "system"]);
+const VALID_PALETTES: ReadonlySet<string> = new Set(STUDIO_PALETTE_IDS);
+
+const COMPANION_SESSION_KEYS: readonly string[] = Object.freeze([
+  DEMO_APPEARANCE_KEY,
+  BOOT_KEY,
+  "manent.demo.connection",
+  "manent.demo.tour.active",
+  "manent.demo.collapsed",
+]);
+
+interface DemoAppearancePin {
+  readonly theme?: "light" | "dark" | "system";
+  readonly palette?: StudioPaletteId;
+}
+
+function isThemeChoice(value: unknown): value is "light" | "dark" | "system" {
+  return typeof value === "string" && VALID_THEMES.has(value);
+}
+
+function isPaletteId(value: unknown): value is StudioPaletteId {
+  return typeof value === "string" && VALID_PALETTES.has(value);
+}
+
+/** Reads this tab's pinned demo theme and palette; null when absent, refusing or invalid. */
+export function readDemoAppearance(
+  storage: TabStorage | null,
+): DemoAppearancePin | null {
+  if (storage === null) return null;
+  let raw: string | null;
+  try {
+    raw = storage.getItem(DEMO_APPEARANCE_KEY);
+  } catch {
+    return null;
+  }
+  if (raw === null || raw === "") return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof parsed !== "object" || parsed === null) return null;
+  const rawTheme: unknown = Reflect.get(parsed, "theme");
+  const rawPalette: unknown = Reflect.get(parsed, "palette");
+  const theme = isThemeChoice(rawTheme) ? rawTheme : undefined;
+  const palette = isPaletteId(rawPalette) ? rawPalette : undefined;
+  if (theme === undefined && palette === undefined) return null;
+  return {
+    ...(theme === undefined ? {} : { theme }),
+    ...(palette === undefined ? {} : { palette }),
+  };
+}
+
+/** Merges `patch` into this tab's pinned demo appearance; ignores invalid fields and storage refusals. */
+export function writeDemoAppearance(
+  storage: TabStorage | null,
+  patch: {
+    readonly theme?: "light" | "dark" | "system";
+    readonly palette?: string;
+  },
+): void {
+  if (storage === null) return;
+  const current = readDemoAppearance(storage) ?? {};
+  const theme = isThemeChoice(patch.theme) ? patch.theme : current.theme;
+  const palette = isPaletteId(patch.palette) ? patch.palette : current.palette;
+  if (theme === undefined && palette === undefined) return;
+  const next: DemoAppearancePin = {
+    ...(theme === undefined ? {} : { theme }),
+    ...(palette === undefined ? {} : { palette }),
+  };
+  try {
+    storage.setItem(DEMO_APPEARANCE_KEY, JSON.stringify(next));
+  } catch {
+    // refusing or full tab storage: keep working for this page load
+  }
+}
+
+/** Removes this tab's pinned demo appearance. */
+export function clearDemoAppearance(storage: TabStorage | null): void {
+  if (storage === null) return;
+  try {
+    storage.removeItem(DEMO_APPEARANCE_KEY);
+  } catch {
+    // refusing tab storage
+  }
+}
+
+/** Clears cloned opener tab state when a companion window boots with `?person=<id>&panels=closed`. */
+export function clearCompanionTabState(storage: TabStorage | null): void {
+  if (typeof document !== "undefined") {
+    document.documentElement.removeAttribute("data-theme");
+    document.documentElement.removeAttribute("data-palette");
+  }
+  if (storage === null) return;
+  for (const key of COMPANION_SESSION_KEYS) {
+    try {
+      storage.removeItem(key);
+    } catch {
+      // refusing tab storage
+    }
+  }
+}
+
+let suspendDepth = 0;
+
+/**
+ * Ref-counted guard suspending demo-appearance pin writes during automated auditions (e.g. Chapter 11).
+ * The returned disposer is idempotent so double-release can never underflow a nested suspend.
+ */
+export function beginDemoAppearanceSuspend(): () => void {
+  suspendDepth += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    suspendDepth = Math.max(0, suspendDepth - 1);
+  };
+}
+
+/** True while an automated demo appearance audition holds an active suspend token. */
+export function isDemoAppearanceSuspended(): boolean {
+  return suspendDepth > 0;
+}
+
+/**
+ * Keeps this tab's pinned demo theme and palette steady across person switches and remote CRDT updates:
+ * applies any active pin before hydration (so held writes beat stale CRDT entries) and again after `ready`,
+ * records local user writes into the pin, and re-asserts pinned fields when remote updates arrive.
+ */
+export function bindDemoAppearancePin(
+  services: {
+    readonly settings: SettingsStore;
+    readonly ready: Promise<void>;
+  },
+  storage: TabStorage | null,
+  options?: { readonly shouldPinLocal?: () => boolean },
+): () => void {
+  const { settings, ready } = services;
+  const shouldPinLocal = options?.shouldPinLocal ?? (() => true);
+  let active = true;
+  let reasserting = false;
+
+  const withReassert = (fn: () => void): void => {
+    reasserting = true;
+    try {
+      fn();
+    } finally {
+      reasserting = false;
+    }
+  };
+
+  const applyPin = (onlyIfDifferent: boolean): void => {
+    if (!active || isDemoAppearanceSuspended()) return;
+    const pin = readDemoAppearance(storage);
+    if (pin === null) return;
+    withReassert(() => {
+      if (
+        pin.theme !== undefined &&
+        (!onlyIfDifferent || settings.get("appearance.theme") !== pin.theme)
+      ) {
+        settings.set("appearance.theme", pin.theme);
+      }
+      if (
+        pin.palette !== undefined &&
+        (!onlyIfDifferent || settings.get("appearance.palette") !== pin.palette)
+      ) {
+        settings.set("appearance.palette", pin.palette);
+      }
+    });
+  };
+
+  const handleChange = (
+    kind: "theme" | "palette",
+    origin: SettingOrigin,
+  ): void => {
+    if (!active || reasserting || isDemoAppearanceSuspended()) return;
+    const key = kind === "theme" ? "appearance.theme" : "appearance.palette";
+    if (origin === "local") {
+      // Only update the tab pin when this tab is pinned or running the live tour, and this device
+      // holds the winning entry (never let a clock-skewed remote entry corrupt the pin or leak across
+      // an explicit manual person switch outside the tour).
+      if (!shouldPinLocal()) return;
+      if ((settings.explain(key).provenance?.on ?? null) !== null) return;
+      if (kind === "theme") {
+        writeDemoAppearance(storage, {
+          theme: settings.get("appearance.theme"),
+        });
+      } else {
+        writeDemoAppearance(storage, {
+          palette: settings.get("appearance.palette"),
+        });
+      }
+      return;
+    }
+    const pin = readDemoAppearance(storage);
+    if (pin === null) return;
+    if (kind === "theme") {
+      const pinned = pin.theme;
+      if (pinned !== undefined && settings.get("appearance.theme") !== pinned) {
+        withReassert(() => {
+          settings.set("appearance.theme", pinned);
+        });
+      }
+    } else {
+      const pinned = pin.palette;
+      if (
+        pinned !== undefined &&
+        settings.get("appearance.palette") !== pinned
+      ) {
+        withReassert(() => {
+          settings.set("appearance.palette", pinned);
+        });
+      }
+    }
+  };
+
+  // Unconditionally write any defined pin fields before hydration so LaterMap.held overrides stale CRDT entries
+  // even when the pin matches the unhydrated default ("system" / "studio").
+  applyPin(false);
+
+  const stopTheme = settings.subscribe("appearance.theme", (origin) =>
+    handleChange("theme", origin),
+  );
+  const stopPalette = settings.subscribe("appearance.palette", (origin) =>
+    handleChange("palette", origin),
+  );
+
+  void ready.then(() => {
+    applyPin(true);
+  });
+
+  return () => {
+    active = false;
+    stopTheme();
+    stopPalette();
+  };
+}

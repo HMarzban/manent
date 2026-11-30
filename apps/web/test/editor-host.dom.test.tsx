@@ -237,6 +237,29 @@ test("a new document is mounted after the last one is disposed, and previous fac
   app.unmount();
 });
 
+test("switching the person's mount on the same document disposes the previous mount and mounts the new one", () => {
+  const events: string[] = [];
+  const mountOf = (who: string): EditorMount => ({
+    mount(options) {
+      events.push(`mount ${who}:${options.docId}`);
+      return () => events.push(`dispose ${who}:${options.docId}`);
+    },
+  });
+  const guard = testGuard();
+  const app = render(
+    <FrameUnderTest guard={guard} mount={mountOf("dana")} docId="doc-1" />,
+  );
+  app.rerender(
+    <FrameUnderTest guard={guard} mount={mountOf("priya")} docId="doc-1" />,
+  );
+  expect(events).toEqual([
+    "mount dana:doc-1",
+    "dispose dana:doc-1",
+    "mount priya:doc-1",
+  ]);
+  app.unmount();
+});
+
 test("the placeholder's sheet is inside the pages, so White page in dark theme reaches it", () => {
   const app = render(
     <FrameUnderTest guard={testGuard()} mount={placeholderMount} />,

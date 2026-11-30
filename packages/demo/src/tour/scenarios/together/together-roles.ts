@@ -12,6 +12,7 @@ export const TOGETHER_ROLES: TourScenario = {
     {
       text: "Try to type: Leo can read and comment, not edit.",
       highlight: "state_bar",
+      cue: "look",
     },
     {
       text: "Switch person to Sam: he can edit, but issuing pages is Priya's.",

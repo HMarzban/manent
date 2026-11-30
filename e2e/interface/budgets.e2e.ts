@@ -192,12 +192,14 @@ test("the real frame replaces the static one within 300 ms", async ({
 });
 
 const DARK = labelOf("setting.appearance.theme.dark");
+const SYSTEM_THEME = labelOf("setting.appearance.theme.system");
 
 const nameOf = (userId: string): string =>
   DEMO_PEOPLE.find((person) => person.userId === userId)?.name ?? "";
 
 test("switching person takes less than one second, with no frame in the other person's theme", async ({
   page,
+  browser,
 }) => {
   await signedInAs(page, "sam");
   await expect(
@@ -205,50 +207,85 @@ test("switching person takes less than one second, with no frame in the other pe
   ).toBeFocused();
   await runFromPalette(page, DARK);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page
-    .getByRole("button", { name: DEMO_WORDS.person(nameOf("sam")) })
-    .click();
-  // each frame: the person the demo bar names, and the theme on the root
-  await page.evaluate((prefix) => {
-    const frames: [string, string | null][] = [];
-    Reflect.set(window, "__frames", frames);
-    const record = (): void => {
-      // the person control is named by its label; its text is the avatar's initials and the name
-      const person = [...document.querySelectorAll("button")].find((button) =>
-        button.getAttribute("aria-label")?.startsWith(prefix),
-      );
-      frames.push([
-        person?.getAttribute("aria-label") ?? "",
-        document.documentElement.getAttribute("data-theme"),
-      ]);
+  try {
+    await page
+      .getByRole("button", { name: DEMO_WORDS.person(nameOf("sam")) })
+      .click();
+    // each frame: the person the demo bar names, and the theme on the root
+    await page.evaluate((prefix) => {
+      const frames: [string, string | null][] = [];
+      Reflect.set(window, "__frames", frames);
+      const record = (): void => {
+        // the person control is named by its label; its text is the avatar's initials and the name
+        const person = [...document.querySelectorAll("button")].find((button) =>
+          button.getAttribute("aria-label")?.startsWith(prefix),
+        );
+        frames.push([
+          person?.getAttribute("aria-label") ?? "",
+          document.documentElement.getAttribute("data-theme"),
+        ]);
+        requestAnimationFrame(record);
+      };
       requestAnimationFrame(record);
-    };
-    requestAnimationFrame(record);
-  }, DEMO_WORDS.person(""));
-  await page
-    .getByRole("button", { name: new RegExp(`^${nameOf("leo")}`) })
-    .click();
-  await expect(
-    page.getByRole("button", { name: DEMO_WORDS.person(nameOf("leo")) }),
-  ).toBeVisible();
-  // two more frames, so the ones after the switch are recorded
-  const frames: [string, string | null][] = await page.evaluate(
-    () =>
-      new Promise((resolve) =>
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => resolve(Reflect.get(window, "__frames"))),
+    }, DEMO_WORDS.person(""));
+    await page
+      .getByRole("button", { name: new RegExp(`^${nameOf("leo")}`) })
+      .click();
+    await expect(
+      page.getByRole("button", { name: DEMO_WORDS.person(nameOf("leo")) }),
+    ).toBeVisible();
+    // two more frames, so the ones after the switch are recorded
+    const frames: [string, string | null][] = await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() =>
+              resolve(Reflect.get(window, "__frames")),
+            ),
+          ),
         ),
-      ),
-  );
-  // Leo has set no theme, so every frame that names him has none on the root
-  const asLeo = frames.filter(
-    ([person]) => person === DEMO_WORDS.person(nameOf("leo")),
-  );
-  expect(
-    asLeo.length,
-    JSON.stringify([...new Set(frames.map(([p]) => p))]),
-  ).toBeGreaterThan(0);
-  expect([...new Set(asLeo.map(([, theme]) => theme))]).toEqual([null]);
-  const switches = await markDurations(page, "ui.switch.person");
-  expect(switches.at(-1) ?? Infinity).toBeLessThan(1000);
+    );
+    // Leo has set no theme, so every frame that names him has none on the root
+    const asLeo = frames.filter(
+      ([person]) => person === DEMO_WORDS.person(nameOf("leo")),
+    );
+    expect(
+      asLeo.length,
+      JSON.stringify([...new Set(frames.map(([p]) => p))]),
+    ).toBeGreaterThan(0);
+    expect([...new Set(asLeo.map(([, theme]) => theme))]).toEqual([null]);
+    const switches = await markDurations(page, "ui.switch.person");
+    expect(switches.at(-1) ?? Infinity).toBeLessThan(1000);
+  } finally {
+    // Restore Sam's server-synced theme and confirm a fresh context observes the server round-trip
+    // (dark -> cleared) before closing the socket, so later specs never hydrate Sam as Dark.
+    await signedInAs(page, "sam");
+    await expect(
+      page.getByRole("heading", { name: LIBRARY_WORDS.title }),
+    ).toBeFocused();
+    const verify = await browser.newContext();
+    try {
+      const checkPage = await verify.newPage();
+      await signedInAs(checkPage, "sam");
+      await expect(
+        checkPage.getByRole("heading", { name: LIBRARY_WORDS.title }),
+      ).toBeFocused();
+      if ((await page.locator("html").getAttribute("data-theme")) !== "dark") {
+        await runFromPalette(page, DARK);
+      }
+      await expect(checkPage.locator("html")).toHaveAttribute(
+        "data-theme",
+        "dark",
+        { timeout: 10_000 },
+      );
+      await runFromPalette(page, SYSTEM_THEME);
+      await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+      await expect(checkPage.locator("html")).not.toHaveAttribute(
+        "data-theme",
+        { timeout: 10_000 },
+      );
+    } finally {
+      await verify.close();
+    }
+  }
 });

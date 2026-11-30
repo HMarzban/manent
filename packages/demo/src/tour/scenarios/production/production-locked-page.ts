@@ -17,10 +17,12 @@ export const PRODUCTION_LOCKED_PAGE: TourScenario = {
     {
       text: "On page 18, type at the end of Mrs. Adeyemi's speech.",
       highlight: "page",
+      focus: { page: 18, character: "MRS. ADEYEMI" },
     },
     {
       text: "Hold the pointer over the lock beside the page.",
       highlight: "page_lock",
+      cue: "look",
     },
   ],
   check:

@@ -21,6 +21,7 @@ import type { CloseGuard } from "../services/sync/close-guard.ts";
 import { CloseQuestion } from "../services/sync/close-question.tsx";
 import { choosePerson } from "../session.ts";
 import { FactsContext } from "../state/bridge-contexts.ts";
+import { showcaseActions } from "../state/showcase.store.ts";
 import type { TabPerson } from "../session.ts";
 import { TEXT, chooseHintFor, pageTitle } from "../text.ts";
 import { ChooseBodySkeleton } from "./choose/choose-skeleton.tsx";
@@ -30,6 +31,7 @@ import {
   PersonaSpotlight,
   StudioPillars,
 } from "./choose/persona-spotlight.tsx";
+import { StartLiveTourCta } from "./choose/start-live-tour-cta.tsx";
 import { StudioFooter } from "./choose/studio-footer.tsx";
 import { ThemeToggle } from "./choose/theme-toggle.tsx";
 
@@ -146,7 +148,26 @@ function useChooser(
     },
   });
 
-  return { choices, choose, clean, unreachable };
+  const startTour = useMutation({
+    mutationFn: (choice: SignInChoice) =>
+      where.shell === "desktop"
+        ? api.signIn(choice.userId)
+        : choosePerson(choice, api),
+    onSuccess: async (result) => {
+      setUnreachable(!result.ok && result.reason === "unreachable");
+      if (!result.ok) {
+        if (result.reason === "unknown_user") await choices.refetch();
+        return;
+      }
+      if (!(await mayLeave(guard.current))) return;
+      restoreDemoMode(desktop);
+      setPerson(result.person);
+      await navigate({ href: "/", replace: true });
+      showcaseActions.requestLaunch(0);
+    },
+  });
+
+  return { choices, choose, clean, startTour, unreachable };
 }
 
 export function ChooseScreen(props: {
@@ -165,7 +186,7 @@ export function ChooseScreen(props: {
   const [hoveredUserId, setHoveredUserId] = useState<string | null>(null);
   const [cleanSpotlight, setCleanSpotlight] = useState(false);
   const guard = useRef<CloseGuard | null>(null);
-  const { choices, choose, clean, unreachable } = useChooser(
+  const { choices, choose, clean, startTour, unreachable } = useChooser(
     api,
     setPerson,
     next,
@@ -190,10 +211,11 @@ export function ChooseScreen(props: {
     list[0] ??
     null;
   const youChoice = list.find((c) => !c.registered);
+  const tourChoice = list.find((c) => c.userId === "sam" && c.registered);
   const pendingUserId = choose.isPending
     ? (choose.variables?.userId ?? null)
     : null;
-  const busy = choose.isPending || clean.isPending;
+  const busy = choose.isPending || clean.isPending || startTour.isPending;
   const showStudio =
     !compact && state.kind === "ready" && activeChoice !== null;
 
@@ -213,7 +235,7 @@ export function ChooseScreen(props: {
             chosenUserId={person?.userId ?? null}
             spotlightUserId={hoveredUserId}
             pendingUserId={pendingUserId}
-            dimAll={clean.isPending}
+            dimAll={clean.isPending || startTour.isPending}
             disabled={busy}
             compact={compact}
             onChoose={(choice) => choose.mutate(choice)}
@@ -222,11 +244,23 @@ export function ChooseScreen(props: {
               if (userId !== null) setCleanSpotlight(false);
             }}
           />
+          {!compact && tourChoice !== undefined && (
+            <StartLiveTourCta
+              pending={startTour.isPending}
+              dimmed={choose.isPending || clean.isPending}
+              disabled={busy}
+              onStart={() => startTour.mutate(tourChoice)}
+              onSpotlight={(active) => {
+                setCleanSpotlight(false);
+                setHoveredUserId(active ? tourChoice.userId : null);
+              }}
+            />
+          )}
           {!compact && youChoice !== undefined && (
             <CleanWorkspaceCta
               onDesktop={onDesktop}
               pending={clean.isPending}
-              dimmed={choose.isPending}
+              dimmed={choose.isPending || startTour.isPending}
               disabled={busy}
               onEnter={() => clean.mutate(youChoice)}
               onSpotlight={(active) => {

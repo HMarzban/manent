@@ -17,7 +17,7 @@ import { useEnvironment, useServices } from "../services/context.tsx";
 import type { ProjectKind, ShellState } from "../services/ports.ts";
 import { LISTED_TOUR_SCENARIOS } from "./use-tour-progress.ts";
 
-export type DemoScreenMode =
+type DemoScreenMode =
   | "library"
   | "screenplay"
   | "locked"
@@ -29,7 +29,7 @@ export type DemoScreenMode =
   | "preferences"
   | "other";
 
-export interface NarrowedShell {
+interface NarrowedShell {
   readonly screen: ScreenId;
   readonly docId: string | null;
   readonly sideTab: string | null;
@@ -74,7 +74,7 @@ const SCREEN_SCENARIOS: Readonly<Record<DemoScreenMode, readonly string[]>> =
 /**
  * Narrowed subscription to `shellState` ignoring caret-driven `spaceBeforeSet` so typing never re-renders the Demo Bar.
  */
-export function useNarrowedShellState(): NarrowedShell {
+function useNarrowedShellState(): NarrowedShell {
   const { shellState } = useEnvironment();
   const lastRef = useRef<NarrowedShell | null>(null);
   const read = useCallback((): NarrowedShell => {
@@ -182,21 +182,17 @@ export function resolveSmartCompanion(options: {
   };
 }
 
-export interface DemoContext {
-  readonly screen: ScreenId;
+interface DemoContext {
   readonly routeId: string;
   readonly docId: string | null;
   readonly sideTab: string | null;
-  readonly docKind: DocKind | null;
-  readonly projectKind: ProjectKind | null;
-  readonly screenMode: DemoScreenMode;
   readonly companion: DemoPerson;
   readonly companionTargetPath: string | null;
   readonly companionNeedsSharedScript: boolean;
   readonly suggestedScenario: TourScenario;
 }
 
-/** Zero-keystroke-cost screen & story context for Concept A's Smart Director's Rail. */
+/** Zero-keystroke-cost screen & story context for the Showcase Rail. */
 export function useDemoContext(options: {
   readonly userId: string;
   readonly activeTrackId: TourTrackId | null;
@@ -207,8 +203,18 @@ export function useDemoContext(options: {
   const routeId = useRouterState({
     select: (state): string => state.matches.at(-1)?.routeId ?? "/",
   });
-  const docKind = useDocKind(shell.docId);
-  const projectKind = useDocProjectKind(shell.docId);
+  const routeDocId = useRouterState({
+    select: (state): string | null => {
+      const match = state.matches.at(-1);
+      const raw: unknown = match?.params
+        ? Reflect.get(match.params, "docId")
+        : null;
+      return typeof raw === "string" ? raw : null;
+    },
+  });
+  const activeDocId = routeId === "/__stand-in" ? shell.docId : routeDocId;
+  const docKind = useDocKind(activeDocId);
+  const projectKind = useDocProjectKind(activeDocId);
 
   const screenMode: DemoScreenMode = useMemo(() => {
     if (routeId === "/s/$docId/history") return "history";
@@ -220,24 +226,24 @@ export function useDemoContext(options: {
       if (docKind === "rundown") return "rundown";
       if (docKind === "ink" || projectKind === "game") return "ink";
       const seedDoc =
-        shell.docId === null
+        activeDocId === null
           ? undefined
-          : SEED_DOCS.find((d) => d.docId === shell.docId);
+          : SEED_DOCS.find((d) => d.docId === activeDocId);
       if (seedDoc !== undefined && LOCKED_SEED_KEYS.has(seedDoc.key))
         return "locked";
       return "screenplay";
     }
     return "other";
-  }, [routeId, shell.screen, shell.docId, docKind, projectKind]);
+  }, [routeId, shell.screen, activeDocId, docKind, projectKind]);
 
   const companionInfo = useMemo(
     () =>
       resolveSmartCompanion({
         currentUserId: userId,
-        docId: shell.docId,
+        docId: activeDocId,
         screen: shell.screen,
       }),
-    [userId, shell.docId, shell.screen],
+    [userId, activeDocId, shell.screen],
   );
 
   const suggestedScenario = useMemo(() => {
@@ -254,13 +260,9 @@ export function useDemoContext(options: {
   }, [activeTrackId, screenMode, doneSet]);
 
   return {
-    screen: shell.screen,
     routeId,
-    docId: shell.docId,
+    docId: activeDocId,
     sideTab: shell.sideTab,
-    docKind,
-    projectKind,
-    screenMode,
     companion: companionInfo.person,
     companionTargetPath: companionInfo.targetPath,
     companionNeedsSharedScript: companionInfo.needsSharedScript,

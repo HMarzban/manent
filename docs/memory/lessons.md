@@ -4,6 +4,86 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Derive route `docId` synchronously, await command readiness and unaborted flushes in showcase steps, and prove server teardown and settled animations in E2E
+
+- Date: 2026-11-30
+
+### What happened
+
+Follow-up three-OS, three-browser CI runs (`ubuntu-24.04`, `macos-26` and `windows-2025` across Chromium, Firefox and WebKit) exposed four additional runtime and E2E harness races: (1) `useDemoContext` read `docId` from `environment.shellState` (published inside `AppShell`'s `useLayoutEffect`), so during an atomic person-and-route switch `ShowcaseRail` / `useScriptWriters` rendered one tick with the incoming person's token and the outgoing person's private `docId` (`403 POST /api/demo/writers/running` on macOS WebKit); (2) `createShowcasePorts.runCommand` called `commands.run(id, "control")` immediately after typing three blocks onto the 120-page locked screenplay in Chapter 05, silently no-oping whenever `production.issue` (`ONLINE_AND_SYNCED`) was still disabled while edits synced on Windows Firefox, Windows WebKit and macOS Firefox; (3) `prepareChapterEntry` cleared `pendingFlushDocs` before awaiting an abortable `flushDocBeforeSwitch` (capped at `1.5 s`), dropping unflushed Chapter 01 fence reverts whenever a rapid `Prev`/`Next` mash aborted the intermediate epoch or Windows WebKit IndexedDB/WebSocket ACKs took longer than `1.5 s`, leaving duplicate text on the shared server across downstream runs; and (4) `e2e/interface/budgets.e2e.ts`'s `finally` block omitted the Library heading focus wait before running `SYSTEM_THEME` and asserted `not.toHaveAttribute("data-theme", "dark")` on a fresh context (which passed on frame 0 before WebSocket hydration), `e2e/interface/clean-workspace.e2e.ts` ran whole-page Axe without settling finite `document.getAnimations()` (sampling mid-fade `OfflineReadinessNotice` opacity at `3.54:1` on WebKit), and Windows WebKit timed out when `showcase-chapters.e2e.ts` checked Chapter 11's brief palette opening after six prior DOM round-trips or `showcase-controls-and-resilience.e2e.ts` clicked `Open second window` mid-Chapter 03 without retrying popover dismissal.
+
+### How it was caught
+
+Diagnosed directly from GitHub Actions `e2e` job logs across `ubuntu-24.04`, `macos-26` and `windows-2025` (Chromium, Firefox and WebKit), then verified locally with unit tests (`showcase-runner.dom.test.tsx`) and repeated Chromium and WebKit Playwright runs.
+
+### Rule
+
+Derive route `docId` synchronously from `useRouterState` in `useDemoContext` (falling back to `environment.shellState.docId` only on `/__stand-in`) so person switches never pair an incoming token with an outgoing document. In `createShowcasePorts.runCommand`, subscribe to `commands.subscribe` via `waitWithSignal` until `commands.state(id)` is `visible && enabled` before calling `commands.run`. Keep pre-switch fence flushes on an `8 s` ceiling (resolving immediately once `isHandleFlushed` is true) and remove each ID from `pendingFlushDocs` only after its flush finishes unaborted (`!signal.aborted && !isStale()`). In shared-server E2E teardowns, always await screen focus before palette shortcuts and prove a real server round-trip across two isolated contexts (`dark` → cleared) rather than asserting initial attribute absence; settle finite `document.getAnimations()` before every whole-page Axe scan, observe short-lived Chapter 11 palette states immediately on entry, and retry Controls popover actions when an active chapter can dismiss popovers.
+
+### Enforced by
+
+`apps/web/src/demo/demo-context.ts`, `apps/web/src/demo/showcase/showcase-ports.ts`, `apps/web/src/demo/showcase/showcase-entry.ts`, `apps/web/test/showcase-runner.dom.test.tsx`, `e2e/interface/budgets.e2e.ts`, `e2e/interface/clean-workspace.e2e.ts`, `e2e/interface/showcase-chapters.e2e.ts`, and `e2e/interface/showcase-controls-and-resilience.e2e.ts`.
+
+## Isolate companion boot caches, key `useOpenDocument` by `documents`, keep scripted typing frame-rate-independent, and pick in-viewport repeated Tour markers
+
+- Date: 2026-11-30
+
+### What happened
+
+Cross-OS, cross-browser CI runs across Chromium, Firefox and WebKit exposed five subtle runtime and harness races: (1) `BOOT_SCRIPT` replayed `sessionStorage` and `localStorage` `manent.boot` onto `<html>` even for companion launch URLs (`?person=<id>&panels=closed`), and `clearCompanionTabState` only removed `sessionStorage` keys without stripping already-applied `data-theme`/`data-palette` attributes, letting a Dark opener tab bleed into an unpinned companion window before hydration; (2) `useOpenDocument(docId)` returned `opened.doc` whenever `opened.docId === docId` without checking `opened.documents === documents`, leaking the outgoing person's `access: "edit"` handle during the transitional person-switch render so `useScriptWriters` sent `POST /api/demo/writers/running` with the incoming person's token (`403`) on WebKit; (3) `runTypingSteps` dispatched one ProseMirror transaction per character with no wall-clock catch-up, turning a 6-second Chapter 05 typing beat on a 120-page locked-page screenplay into a 90–150 second timeout on shared CI runners; (4) `resolveTourStepTarget` always picked the first DOM match for repeated virtualised markers like `[data-tour="page_lock"]`, causing `useTourRing` + `MutationObserver` on Page 18 to scroll up to an earlier mounted sheet's lock and cascade away from Page 18; and (5) `e2e/rundown/axe.e2e.ts` audited `prompter:window` without settling `[data-slot="toggle-group-item"]` colour transitions, while `e2e/interface/demo-stage.e2e.ts` went Offline before verifying blocks had mounted, `jumpToChapter` did not pause active chapters before opening the Chapters popover, and `e2e/support/showcase.ts` missed WebKit's aborted-fetch `pageerror` and stopped-server console messages.
+
+### How it was caught
+
+Diagnosed from GitHub Actions `e2e` and `demo` logs across `ubuntu-24.04`, `macos-26` and `windows-2025` (Chromium, Firefox and WebKit), then reproduced and verified locally with unit tests and three-browser Playwright runs.
+
+### Rule
+
+Skip `manent.boot` replay in `BOOT_SCRIPT` for `?person=…&panels=closed` companion launches and strip `data-theme`/`data-palette` in `clearCompanionTabState`. Always key `useOpenDocument` on both `documents` and `docId` so a person switch never returns the outgoing person's `DocumentServices` during render. Drive scripted showcase typing with wall-clock catch-up against the same injected `now`/`sleep` clock (`environment.now`) so slow devices batch behind-schedule characters into single transactions while fast devices preserve single-character cadence. When resolving repeated `[data-tour="…"]` markers across virtualised pages, prefer the visible match closest to the viewport centre rather than DOM index `0`. Settle CSS transitions before running Axe on `prompter:window`, wait for editor blocks before cutting the network in offline tests, pause active chapters before opening Demo popovers, and filter browser-specific expected stopped-server and aborted-ws-ticket messages cleanly in showcase error trackers.
+
+### Enforced by
+
+`apps/web/test/boot.test.ts`, `apps/web/test/demo-appearance.dom.test.tsx`, `apps/web/test/showcase-runner.dom.test.tsx`, `apps/web/test/tour-step-locator.dom.test.tsx`, `apps/web/src/screens/document/open-document.ts`, `e2e/rundown/axe.e2e.ts`, `e2e/interface/demo-stage.e2e.ts`, `e2e/interface/showcase-chapters.e2e.ts`, `e2e/interface/showcase-controls-and-resilience.e2e.ts`, `e2e/tour/production-locked-page.e2e.ts`, and `e2e/support/showcase.ts`.
+
+## Keep `<html>` style-free, hide unlayered Demo Bar controls in `@container`, preserve stand-in mounts across Send, scope demo pinning, and guard skipped heavy seeding and cross-browser Tour steps
+
+- Date: 2026-11-30
+
+### What happened
+
+Three-OS, three-browser CI runs (`ubuntu-24.04`, `macos-26`, `windows-2025` across Chromium, Firefox and WebKit) exposed seven distinct cross-engine and integration defects after the unified Demo Tour landed: (1) setting `--demobar-active-h` on `document.documentElement.style` broke the invariant that `<html>` carries no inline `style` attribute; (2) hiding narrow-viewport Demo Bar pills with Tailwind v4 `hidden sm:inline-flex` lost the CSS cascade to unlayered `.mn-demo-pill { display: inline-flex; }` in `theme.css`, crowding `demo:person` down to `6 × 26 px` at `375 px`; (3) switching `ShellPage` from `standInMount` to `services.mount` (and clearing `shellState.docId` on `/__stand-in` in `onBeforeRouteMount`) unmounted the stand-in editor when Send covered it, losing caret and scroll on Back; (4) pinning every local `appearance.theme` write even outside the tour hijacked manual person switches (`sam` → `leo`), while shared E2E tests left `sam` in Dark mode for downstream companion checks; (5) under `MANENT_SKIP_BACKGROUND_SEED=1`, leaving `heavy` as `seeding: null` triggered `403 POST /api/docs` for the unseeded heavy workspace index, whereas leaving `seeding.failed === false` kept every client polling `/api/me` indefinitely, and an outgoing person's `runningWriters` interval could send the incoming person's token right after `commitStaged`; (6) smooth-scrolling 10+ pages via `scrollIntoView` inside Firefox side-panel step clicks stalled before `TourSpotlightOverlay` settled; and (7) `selectTourStep` in `e2e/support/tour.ts` called `openTourPanel` while `Details` or `Beside` was open in the side panel, hiding step targets before `TourFloatingBar` finished mounting.
+
+### How it was caught
+
+Diagnosed from GitHub Actions `verify`, `e2e` and `demo` logs across all three operating systems and browsers, then reproduced and verified locally in Chromium, Firefox and WebKit Playwright runs alongside targeted DOM unit tests.
+
+### Rule
+
+Publish layout custom properties such as `--demobar-active-h` on `AppShell`'s `.mn-wco` grid container rather than `document.documentElement.style`. Put responsive `display: none` rules for unlayered `.mn-bar` pills inside unlayered `@container mn-bar (width < 40rem)` blocks so they win the cascade at `375 px`. Retain `standInMount` while a covered route displays the same stand-in `docId`, and skip `/__stand-in` in `onBeforeRouteMount`. Gate `bindDemoAppearancePin` local writes behind an existing tab pin or an active/pending showcase session (`ShowcaseSession` pins the resolved polarity on tour entry), and always restore shared-server persona theme mutations in E2E `finally` blocks. When `MANENT_SKIP_BACKGROUND_SEED=1` skips Lanternfield Studios seeding, mark `heavy` non-ready via `heavy.failed()` so clients neither open the unseeded workspace index nor poll `/api/me` forever; key `WRITERS_QUERY` by `userId` and short-circuit `runningWriters` once `usePerson` switches. Scroll `[data-region="page"]` directly with instant jumps beyond `1.5` viewports and a single post-pagination re-centre check in `useTourRing`. In E2E helpers, use `pressKeyOf(page, "edit.find")`, gate Chromium-only clipboard permissions, settle transient toast animations before Axe scans, and never click `openTourPanel` while `[data-region='side_panel']` is already showing another panel.
+
+### Enforced by
+
+`apps/web/test/atomic-person-route.dom.test.tsx`, `apps/web/test/demo-appearance.dom.test.tsx`, `apps/web/test/editor-host.dom.test.tsx`, `apps/web/test/tour-spotlight.dom.test.tsx`, `e2e/interface/appearance.e2e.ts`, `e2e/interface/budgets.e2e.ts`, `e2e/interface/demo-stage.e2e.ts`, `e2e/interface/send.e2e.ts`, `e2e/interface/ux-maturity.e2e.ts`, `e2e/interface/showcase-chapters.e2e.ts`, `e2e/interface/showcase-controls-and-resilience.e2e.ts`, and `e2e/support/tour.ts`.
+
+## Thread real settings origin, commit `?person=` atomically at route mount, never mutate ProseMirror DOM attributes for overlays, and put typed metadata on Tour steps instead of regex parsing
+
+- Date: 2026-11-30
+
+### What happened
+
+During live-browser testing and structural review of the unified Demo Tour and pinpoint Tour Spotlight, five distinct classes of subtle defects surfaced: (1) setting `data-tour-spotlight-active="true"` on a block `<p data-id>` inside `.ProseMirror` caused ProseMirror's `DOMObserver` to detach and re-render the block in a loop, making spotlighted lines unclickable; (2) inferring whether a setting change came from the user or remote hydration by spying on `guard.check("settings")` and microtasks in `services/context.tsx` leaked mid-batch CRDT partial writes and polluted shared services, even though `BagStore.changed` in `packages/settings/src/store.ts` already received `origin: "local" | "remote"`; (3) committing `usePerson.getState().setPerson(...)` inside `router.tsx` `beforeLoad` ahead of route commit caused mounted outgoing screens to render a frame with the incoming person's workspace or token (and swapping a shared `scopedApi` on `RootLayout` leaked the staged token to outgoing `api.me()` calls and bypassed `onBuildId`); (4) leaving Chapter 11 before restored user preferences flushed on `Y.Map` index docs allowed subsequent sessions to inherit `dark` + `nightfreq` because `isHandleFlushed` checked only `waiting === 0` rather than `synced && waiting === 0 && saved !== false`; and (5) parsing authored English Tour prose with a 1,014-line regex locator produced brittle edge cases on unnumbered scenes and empty virtualised page sheets while leaving six retired demo files and four >1,000-line monoliths in the tree.
+
+### How it was caught
+
+Live Chromium Playwright walkthroughs caught the ProseMirror detach loop, Chapter 11 preference flush lag and cross-person 403 race; a full structural audit and paired adviser reviews then surfaced the `BagStore` deferred-remote/hold-release origin races, `scopedApi` token leak, stale staged-person leak on superseding navigations, unnumbered `scene`/`page` locator fallbacks, `ShowcaseSession.dispose()` unmount leaks and house size/glossary/unused-export violations.
+
+### Rule
+
+Never set overlay attributes on nodes inside `[contenteditable="true"], .ProseMirror` — drive in-page highlights strictly through an external portal overlay. Expose `SettingOrigin = "local" | "remote"` directly from `SettingsStore.subscribe` (keyed by per-key `version` and `pendingRemote` across `deferRemote` and `hold()`/`release()`) rather than inferring origin through guard spies, and keep demo pinning isolated in `apps/web/src/boot/demo-appearance.ts`. Stage `?person=` switches in `router.tsx` `beforeLoad`, confirm them through per-request `api.me({ token })` without replacing `deps.api` on mounted screens, commit atomically in `onBeforeRouteMount`, and clear staged state on superseding navigations and `onResolved`. Wait for `synced && waiting === 0 && saved !== false` when flushing `Y.Map` index docs before person switches or disconnect. Store typed `cue` and `focus` metadata directly on `TourStep` (validated by `checkTourFile`) instead of regex-parsing prose, retire superseded files and CSS immediately, and keep every source file within the 400-line ceiling checked by `tools/test/size.test.ts`.
+
+### Enforced by
+
+`packages/settings/test/store.test.ts`, `apps/web/test/demo-appearance.dom.test.tsx`, `apps/web/test/atomic-person-route.dom.test.tsx`, `apps/web/test/tour-spotlight.dom.test.tsx`, `apps/web/test/tour-step-locator.dom.test.tsx`, `apps/web/test/showcase-runner.dom.test.tsx`, `packages/demo/test/tour.test.ts`, `tools/test/size.test.ts`, `tools/test/glossary.test.ts`, `e2e/interface/showcase-chapters.e2e.ts`, `e2e/interface/showcase-controls-and-resilience.e2e.ts`, `e2e/interface/demo-stage.e2e.ts` and `e2e/tour/write-game-script.e2e.ts`.
+
 ## Serialise supervisor stop/start, reset facts on editor unmount, keep O(N) book context off dispatch, pass live furniture into Export tiles, and clear `until_dismissed` receipts ahead of queued toasts
 
 - Date: 2026-11-29
@@ -702,7 +782,7 @@ Add `data-closed:hidden` to demo `PopoverContent` surfaces that navigate or swit
 
 ### Enforced by
 
-`apps/web/test/demo-stage.dom.test.tsx`, `apps/web/src/demo/demo-bar-controls.tsx`, `apps/web/src/demo/demo-lab.tsx`, `apps/web/src/demo/reset-control.tsx` and `e2e/smoke/demo-skeleton.e2e.ts`.
+`apps/web/test/demo-stage.dom.test.tsx`, `apps/web/src/demo/demo-bar-controls.tsx`, `apps/web/src/demo/showcase/showcase-controls-popover.tsx`, `apps/web/src/demo/reset-control.tsx` and `e2e/smoke/demo-skeleton.e2e.ts`.
 
 ## Forward benchmark environment overrides explicitly into Docker tier containers
 

@@ -371,11 +371,11 @@ const PLACES: Partial<Record<SurfaceId, Place>> = {
 };
 
 // the openers drawn as a control on the page their surface is used from; every other opener has none there
+// (`demo.tour` lives inside the Demo Tour Rail's Chapters popover as "All 93 checks…")
 const CONTROLLED: readonly CommandId[] = [
   "app.palette",
   "app.syncCentre",
   "alternate.show",
-  "demo.tour",
   "library.newProject",
   "room.pitch",
 ];
