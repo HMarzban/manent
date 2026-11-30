@@ -90,3 +90,5 @@ Most of the gate's time goes to the unit tests. To run one package's tests while
 - [Architecture overview](../architecture/overview.md): how the parts fit together.
 - [Testing](testing.md), [Benchmarks](benchmarks.md), [Desktop app](desktop.md).
 - [Coding standards](standards.md).
+
+<!-- docs-pr-timing-probe -->
