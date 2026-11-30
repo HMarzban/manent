@@ -217,10 +217,8 @@ export async function startServer(
   const onLog = options?.log ?? (() => {});
   const secret = await loadSessionSecret(env.dataDir);
   const renderPdf = await readServerRenderPdf();
-  const waiting =
-    process.env.MANENT_SKIP_BACKGROUND_SEED === "1"
-      ? false
-      : await isHeavyWaiting(env.dataDir);
+  const skipBackgroundSeed = process.env.MANENT_SKIP_BACKGROUND_SEED === "1";
+  const waiting = await isHeavyWaiting(env.dataDir);
   let built: ManentServer | null = null;
   // the listeners bind and the server is built in one synchronous run, so no event comes first
   const server = (): ManentServer => {
@@ -316,29 +314,30 @@ export async function startServer(
     time: () => seedTimeAt(Date.now()),
     random: Math.random,
   });
-  const background = waiting
-    ? startBackgroundSeed({
-        command: Bun.isStandaloneExecutable
-          ? [process.execPath]
-          : [process.execPath, import.meta.path],
-        dataDir: env.dataDir,
-        seedAt: Date.now(),
-        // the demo's supervisor, which may stop and start this server, keeps the seed until it ends
-        owner: env.control === null ? process.pid : process.ppid,
-        onProgress: heavy.progress,
-        onDone: () =>
-          heavy
-            .adopted(live, () => composed.config.search?.catchUpNow())
-            .then(() => {
-              cachedSeedId = null;
-              if (stopped === null && presenceRequested) startPresence();
-            }),
-        onFailed(reason) {
-          onLog(reason);
-          heavy.failed();
-        },
-      })
-    : { stop: async () => {} };
+  const background =
+    waiting && !skipBackgroundSeed
+      ? startBackgroundSeed({
+          command: Bun.isStandaloneExecutable
+            ? [process.execPath]
+            : [process.execPath, import.meta.path],
+          dataDir: env.dataDir,
+          seedAt: Date.now(),
+          // the demo's supervisor, which may stop and start this server, keeps the seed until it ends
+          owner: env.control === null ? process.pid : process.ppid,
+          onProgress: heavy.progress,
+          onDone: () =>
+            heavy
+              .adopted(live, () => composed.config.search?.catchUpNow())
+              .then(() => {
+                cachedSeedId = null;
+                if (stopped === null && presenceRequested) startPresence();
+              }),
+          onFailed(reason) {
+            onLog(reason);
+            heavy.failed();
+          },
+        })
+      : { stop: async () => {} };
   const stop = (): Promise<void> => {
     stopped ??= (async () => {
       await background.stop();

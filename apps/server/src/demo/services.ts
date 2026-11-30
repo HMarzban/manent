@@ -1,6 +1,7 @@
 // What the demo bar's controls do on the live server: writers, the Tour's preparations and Reorganise.
 import {
   DEMO_SEED,
+  DEMO_SHOWCASE_CHAPTERS,
   GENERATED_MEMBERS,
   PROFILES,
   SEED_DOCS,
@@ -87,8 +88,11 @@ function memberNamed(name: string): string {
   return member.userId;
 }
 
+const HEAVY_BOOK_DOC_ID = seedDoc("heavy/h33/manuscript").docId;
+
 const isHeavyAdopted = ({ live }: Live): boolean =>
-  live.storage.directory.placeOf(indexDocId("workspace", "heavy")) !== null;
+  live.storage.directory.placeOf(indexDocId("workspace", "heavy")) !== null &&
+  live.storage.directory.placeOf(HEAVY_BOOK_DOC_ID) !== null;
 
 const runningOn = (state: Live, docId: string): Writer[] =>
   [...state.presence, ...state.groups.values()]
@@ -312,7 +316,11 @@ function isSeeding(state: Live, open: string): boolean {
   const doc = SEED_DOCS.find((d) => docPath(d.key) === open);
   if (doc === undefined) return false;
   const heavy = seedProject(doc.projectKey).workspaceId === "heavy";
-  return heavy && !isHeavyAdopted(state);
+  return (
+    heavy &&
+    (!isHeavyAdopted(state) ||
+      state.live.storage.directory.placeOf(doc.docId) === null)
+  );
 }
 
 /**
@@ -350,10 +358,16 @@ export function createDemoServices(options: {
       state.groups.get(docId)?.answer ?? NONE,
     async prepare(_userId, { scenarioId }) {
       const scenario = TOUR.scenarios.find((s) => s.id === scenarioId);
-      if (scenario === undefined) return { ok: false, reason: "unknown" };
-      if (isSeeding(state, scenario.setup.open))
+      if (scenario !== undefined) {
+        if (isSeeding(state, scenario.setup.open))
+          return { ok: false, reason: "seeding" };
+        return prepare(scenario.setup.prepare, options.time());
+      }
+      const chapter = DEMO_SHOWCASE_CHAPTERS.find((c) => c.id === scenarioId);
+      if (chapter === undefined) return { ok: false, reason: "unknown" };
+      if (isSeeding(state, chapter.entry.open))
         return { ok: false, reason: "seeding" };
-      return prepare(scenario.setup.prepare, options.time());
+      return prepare(chapter.entry.prepare, options.time());
     },
     async rebuild(_userId, docId) {
       live.sync.requestRebuild(docId);
