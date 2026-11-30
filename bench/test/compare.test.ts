@@ -198,7 +198,7 @@ test("a baseline keeps only deterministic metrics, and only scenarios that still
   });
 });
 
-const QUICK_STEPS = [
+const SETUP_STEPS = [
   { uses: "actions/checkout@v5", with: { "persist-credentials": false } },
   { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.5" } },
   {
@@ -211,10 +211,9 @@ const QUICK_STEPS = [
   },
   { run: "bun install --frozen-lockfile" },
   { run: "bun x playwright install --with-deps chromium" },
-  { run: "bun run bench --tier ci-shared --quick" },
 ];
 
-test("the published workflow runs the quick suite on three systems and compares only on Linux", async () => {
+test("the published workflow is manual on-demand, runs headless bench tests and frame budgets on Linux, and runs cross-OS works only when requested", async () => {
   const workflow: unknown = Bun.YAML.parse(
     await Bun.file(
       join(import.meta.dir, "../../.github/workflows/bench.yml"),
@@ -222,18 +221,47 @@ test("the published workflow runs the quick suite on three systems and compares 
   );
   expect(workflow).toEqual({
     name: "bench",
-    on: { pull_request: null, workflow_dispatch: null },
+    on: {
+      workflow_dispatch: {
+        inputs: {
+          os: {
+            description: "Operating system matrix (linux or all three systems)",
+            type: "choice",
+            default: "linux",
+            options: ["linux", "all"],
+          },
+        },
+      },
+      pull_request: { types: ["labeled"] },
+      schedule: [{ cron: "0 5 * * 0" }],
+    },
     permissions: { contents: "read" },
     concurrency: {
-      group: "bench-${{ github.ref }}",
+      group: "bench-${{ github.head_ref || github.ref }}",
       "cancel-in-progress": "${{ github.ref != 'refs/heads/main' }}",
     },
     jobs: {
       deterministic: {
+        if: "github.event_name != 'pull_request' || github.event.label.name == 'ci:bench' || github.event.label.name == 'ci:full-matrix'",
         "runs-on": "ubuntu-24.04",
         "timeout-minutes": 45,
         steps: [
-          ...QUICK_STEPS,
+          ...SETUP_STEPS,
+          { run: "bun run test:bench:client" },
+          {
+            run: "bun run build:web",
+            env: { MANENT_FLAVOUR: "test" },
+          },
+          {
+            run: "bun run --filter @manent/e2e test --project=chromium --grep @frame-budget",
+            env: {
+              MANENT_FLAVOUR: "test",
+              MANENT_DEMO_SKIP_INSTALL: "1",
+              MANENT_DEMO_SKIP_BUILD: "1",
+              MANENT_SKIP_BACKGROUND_SEED: "1",
+            },
+          },
+          { run: "bun run bench --tier ci-shared --quick" },
           {
             run: 'bun run bench compare bench/baseline.json "$(ls -t bench/results/*.json | head -1)"',
           },
@@ -245,6 +273,7 @@ test("the published workflow runs the quick suite on three systems and compares 
         ],
       },
       works: {
+        if: "(github.event_name == 'workflow_dispatch' && inputs.os == 'all') || (github.event_name == 'pull_request' && github.event.label.name == 'ci:full-matrix') || github.event_name == 'schedule'",
         "timeout-minutes": 45,
         strategy: {
           "fail-fast": false,
@@ -252,7 +281,8 @@ test("the published workflow runs the quick suite on three systems and compares 
         },
         "runs-on": "${{ matrix.os }}",
         steps: [
-          ...QUICK_STEPS,
+          ...SETUP_STEPS,
+          { run: "bun run bench --tier ci-shared --quick" },
           {
             if: "always()",
             uses: "actions/upload-artifact@v4",

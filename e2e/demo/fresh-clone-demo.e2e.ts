@@ -33,10 +33,11 @@ const demos: OwnDemo[] = [];
 
 /** The demo command `args` in `demo`'s folder, as a tester runs it from the repository. */
 function cli(demo: OwnDemo, args: string[]): ChildProcess {
+  const { MANENT_DEMO_SKIP_BUILD: _skipBuild, ...env } = process.env;
   return spawn("bun", ["tools/demo/cli.ts", ...args], {
     cwd: ROOT,
     env: {
-      ...process.env,
+      ...env,
       MANENT_DATA_DIR: demo.dir,
       // never apps/web/dist, which the Tour's demo is serving
       MANENT_WEB_DIR: join(demo.dir, "web"),

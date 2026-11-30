@@ -11,6 +11,11 @@ import { tourProjects } from "./support/tour.ts";
 const TOUR_FILES = tourProjects(TOUR);
 // the Tour's own files run only in its Chromium projects
 const ENGINE_IGNORE = ["e2e/tour/**", "e2e/demo/**"];
+// CI runs fresh-clone-demo.e2e.ts in its own parallel job beside sharded Tour runs
+const TOUR_DEMO_FILES =
+  process.env.MANENT_TOUR_EXCLUDE_FRESH_CLONE === "1"
+    ? ["e2e/demo/reset-forgets.e2e.ts"]
+    : ["e2e/demo/*.e2e.ts"];
 
 export default defineConfig({
   testDir: ".",
@@ -34,7 +39,7 @@ export default defineConfig({
     {
       name: "tour",
       use: { browserName: "chromium" },
-      testMatch: [...TOUR_FILES.any, "e2e/demo/*.e2e.ts"],
+      testMatch: [...TOUR_FILES.any, ...TOUR_DEMO_FILES],
       workers: 1,
     },
     {

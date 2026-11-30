@@ -1,0 +1,346 @@
+name: e2e
+
+on:
+  workflow_dispatch:
+    inputs:
+      browser:
+        description: Browser engine matrix (chromium or all three engines)
+        type: choice
+        default: chromium
+        options:
+          - chromium
+          - all
+      os:
+        description: Operating system matrix (linux or all three systems)
+        type: choice
+        default: linux
+        options:
+          - linux
+          - all
+      include_demo:
+        description: Include seed-check, fresh-clone-demo and sharded demo Tour
+        type: boolean
+        default: false
+      shards:
+        description: Number of Playwright E2E shards per OS and browser
+        type: choice
+        default: "4"
+        options:
+          - "1"
+          - "2"
+          - "4"
+  pull_request:
+    types: [labeled]
+  schedule:
+    - cron: "0 4 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.head_ref || github.ref }}-${{ github.event.label.name || github.event_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  plan:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'ci:e2e' || github.event.label.name == 'ci:full-matrix'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      os: ${{ steps.matrix.outputs.os }}
+      browser: ${{ steps.matrix.outputs.browser }}
+      shards: ${{ steps.matrix.outputs.shards }}
+      shard_total: ${{ steps.matrix.outputs.shard_total }}
+      include_demo: ${{ steps.matrix.outputs.include_demo }}
+    steps:
+      - name: Resolve E2E matrix
+        id: matrix
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            if [[ "${{ github.event.label.name }}" == "ci:full-matrix" ]]; then
+              os='["ubuntu-24.04","macos-26","windows-2025"]'
+              browser='["chromium","firefox","webkit"]'
+              shards='[1,2,3,4]'
+              shard_total='4'
+              include_demo='true'
+            else
+              os='["ubuntu-24.04"]'
+              browser='["chromium"]'
+              shards='[1,2,3,4]'
+              shard_total='4'
+              include_demo='false'
+            fi
+          elif [[ "${{ github.event_name }}" == "schedule" ]]; then
+            os='["ubuntu-24.04"]'
+            browser='["chromium","firefox","webkit"]'
+            shards='[1,2,3,4]'
+            shard_total='4'
+            include_demo='true'
+          else
+            if [[ "${{ inputs.os }}" == "all" ]]; then
+              os='["ubuntu-24.04","macos-26","windows-2025"]'
+            else
+              os='["ubuntu-24.04"]'
+            fi
+            if [[ "${{ inputs.browser }}" == "all" ]]; then
+              browser='["chromium","firefox","webkit"]'
+            else
+              browser='["chromium"]'
+            fi
+            shard_total="${{ inputs.shards }}"
+            case "$shard_total" in
+              1) shards='[1]' ;;
+              2) shards='[1,2]' ;;
+              *) shards='[1,2,3,4]'; shard_total='4' ;;
+            esac
+            include_demo="${{ inputs.include_demo }}"
+          fi
+          echo "os=$os" >> "$GITHUB_OUTPUT"
+          echo "browser=$browser" >> "$GITHUB_OUTPUT"
+          echo "shards=$shards" >> "$GITHUB_OUTPUT"
+          echo "shard_total=$shard_total" >> "$GITHUB_OUTPUT"
+          echo "include_demo=$include_demo" >> "$GITHUB_OUTPUT"
+
+  build-web:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.5-
+      - run: bun install --frozen-lockfile
+      - name: Build test web bundle once (without source maps)
+        env:
+          MANENT_FLAVOUR: test
+        run: |
+          bun run build:web
+          find apps/web/dist -name '*.map' -delete
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist-test
+          path: apps/web/dist
+          retention-days: 1
+      - name: Build production web bundle for Tour shards (without source maps)
+        if: needs.plan.outputs.include_demo == 'true'
+        env:
+          MANENT_WEB_DIR: apps/web/dist-prod
+        run: |
+          bun run build:web
+          find apps/web/dist-prod -name '*.map' -delete
+      - if: needs.plan.outputs.include_demo == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist-prod
+          path: apps/web/dist-prod
+          retention-days: 1
+
+  e2e:
+    needs: [plan, build-web]
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.plan.outputs.os) }}
+        browser: ${{ fromJSON(needs.plan.outputs.browser) }}
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.5-
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist-test
+          path: apps/web/dist
+      - run: bun install --frozen-lockfile
+      - name: Cache Playwright browser
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/Library/Caches/ms-playwright
+            ~/AppData/Local/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ matrix.browser }}-${{ hashFiles('bun.lock') }}
+      - name: Install Playwright browser (Linux cache miss)
+        if: steps.pw-cache.outputs.cache-hit != 'true' && runner.os == 'Linux'
+        run: bun run --filter @manent/e2e install-browser ${{ matrix.browser }}
+      - name: Install Playwright browser (macOS/Windows cache miss)
+        if: steps.pw-cache.outputs.cache-hit != 'true' && runner.os != 'Linux'
+        run: bun x playwright install ${{ matrix.browser }}
+      - name: Ensure Playwright OS libraries (Linux cache hit)
+        if: steps.pw-cache.outputs.cache-hit == 'true' && runner.os == 'Linux'
+        run: |
+          if [[ "${{ matrix.browser }}" == "chromium" ]]; then
+            bin=$(find ~/.cache/ms-playwright -maxdepth 4 -type f -name chrome-headless-shell | head -n 1)
+            if [[ -n "$bin" ]] && ! ldd "$bin" | grep -q "not found"; then
+              echo "Chromium runtime libraries already present; skipping apt-get."
+              exit 0
+            fi
+          fi
+          bun x playwright install-deps ${{ matrix.browser }}
+      - run: bun run --filter @manent/e2e test --project=${{ matrix.browser }} --grep-invert @frame-budget --shard=${{ matrix.shard }}/${{ needs.plan.outputs.shard_total }}
+        env:
+          MANENT_FLAVOUR: test
+          MANENT_DEMO_SKIP_INSTALL: "1"
+          MANENT_DEMO_SKIP_BUILD: "1"
+          MANENT_SKIP_BACKGROUND_SEED: "1"
+
+  seed-check:
+    needs: plan
+    if: needs.plan.outputs.include_demo == 'true'
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.plan.outputs.os) }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.5-
+      - run: bun install --frozen-lockfile
+      - run: bun run seed:check
+
+  fresh-clone-demo:
+    needs: [plan, seed-check]
+    if: needs.plan.outputs.include_demo == 'true'
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.plan.outputs.os) }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.5-
+      - run: bun install --frozen-lockfile
+      - name: Cache Playwright Chromium
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/Library/Caches/ms-playwright
+            ~/AppData/Local/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-${{ hashFiles('bun.lock') }}
+      - if: steps.pw-cache.outputs.cache-hit != 'true' && runner.os == 'Linux'
+        run: bun run --filter @manent/e2e install-browser chromium
+      - if: steps.pw-cache.outputs.cache-hit != 'true' && runner.os != 'Linux'
+        run: bun x playwright install chromium
+      - if: steps.pw-cache.outputs.cache-hit == 'true' && runner.os == 'Linux'
+        run: |
+          bin=$(find ~/.cache/ms-playwright -maxdepth 4 -type f -name chrome-headless-shell | head -n 1)
+          if [[ -n "$bin" ]] && ! ldd "$bin" | grep -q "not found"; then
+            echo "Chromium runtime libraries already present; skipping apt-get."
+            exit 0
+          fi
+          bun x playwright install-deps chromium
+      - run: bun run --filter @manent/e2e test --project=tour demo/fresh-clone-demo.e2e.ts
+        env:
+          MANENT_DEMO_SKIP_INSTALL: "1"
+
+  demo:
+    needs: [plan, build-web, seed-check]
+    if: needs.plan.outputs.include_demo == 'true'
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.plan.outputs.os) }}
+        shard: [1, 2, 3]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.5-
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist-prod
+          path: apps/web/dist
+      - run: bun install --frozen-lockfile
+      - name: Cache Playwright Chromium
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/Library/Caches/ms-playwright
+            ~/AppData/Local/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-${{ hashFiles('bun.lock') }}
+      - if: steps.pw-cache.outputs.cache-hit != 'true' && runner.os == 'Linux'
+        run: bun run --filter @manent/e2e install-browser chromium
+      - if: steps.pw-cache.outputs.cache-hit != 'true' && runner.os != 'Linux'
+        run: bun x playwright install chromium
+      - if: steps.pw-cache.outputs.cache-hit == 'true' && runner.os == 'Linux'
+        run: |
+          bin=$(find ~/.cache/ms-playwright -maxdepth 4 -type f -name chrome-headless-shell | head -n 1)
+          if [[ -n "$bin" ]] && ! ldd "$bin" | grep -q "not found"; then
+            echo "Chromium runtime libraries already present; skipping apt-get."
+            exit 0
+          fi
+          bun x playwright install-deps chromium
+      - run: bun run --filter @manent/e2e test --project=tour --project=tour-desktop --shard=${{ matrix.shard }}/3
+        env:
+          MANENT_DEMO_SKIP_INSTALL: "1"
+          MANENT_DEMO_SKIP_BUILD: "1"
+          MANENT_TOUR_EXCLUDE_FRESH_CLONE: "1"

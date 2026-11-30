@@ -3,135 +3,234 @@ import { join } from "node:path";
 import { RELEASE_NOTES } from "../desktop/release-notes.ts";
 
 const repoRoot = join(import.meta.dir, "..", "..");
+
 type Step = {
+  id?: string;
+  name?: string;
+  if?: string;
   uses?: string;
   run?: string;
   with?: Record<string, unknown>;
   env?: Record<string, string>;
 };
+
 interface Job {
+  if?: string;
+  needs?: string | string[];
   "runs-on": string;
+  outputs?: Record<string, string>;
   strategy?: {
     "fail-fast": boolean;
-    matrix: { os: string[]; browser?: string[] };
+    matrix: Record<string, unknown>;
   };
   steps: Step[];
 }
-const ci = Bun.YAML.parse(
-  await Bun.file(join(repoRoot, ".github/workflows/ci.yml")).text(),
-) as {
-  permissions: unknown;
-  concurrency: { group: string; "cancel-in-progress": string };
-  jobs: Record<string, Job>;
-};
 
-const ALL_OS = ["ubuntu-24.04", "macos-26", "windows-2025"];
+const parseWorkflow = async (name: string) =>
+  Bun.YAML.parse(
+    await Bun.file(join(repoRoot, ".github/workflows", name)).text(),
+  ) as {
+    on: Record<string, unknown>;
+    permissions: unknown;
+    concurrency: { group: string; "cancel-in-progress": string | boolean };
+    jobs: Record<string, Job>;
+  };
 
-function expectSetupSteps(steps: Step[]): void {
+const ci = await parseWorkflow("ci.yml");
+
+function expectSetupSteps(steps: Step[], fetchDepth?: number): void {
   expect(steps[0]!.uses).toBe("actions/checkout@v5");
-  expect(steps[0]!.with).toEqual({ "persist-credentials": false });
+  expect(steps[0]!.with).toEqual(
+    fetchDepth === undefined
+      ? { "persist-credentials": false }
+      : { "persist-credentials": false, "fetch-depth": fetchDepth },
+  );
   expect(steps[1]!.uses).toBe("oven-sh/setup-bun@v2");
   expect(steps[1]!.with).toEqual({ "bun-version": "1.4.5" });
   expect(steps[2]!.uses).toBe("actions/cache@v4");
   expect(steps[2]!.with).toMatchObject({ path: "~/.bun/install/cache" });
+  expect(String(steps[2]!.with?.key)).toContain("bun-1.4.5-");
 }
 
-test("CI uses read-only permissions, cancels superseded branch runs and fans out five jobs", () => {
+test("CI avoids duplicate PR runs, uses read-only permissions, unifies concurrency and exposes ci-gate", () => {
+  expect(ci.on).toEqual({
+    push: { branches: ["main"] },
+    pull_request: { types: ["opened", "synchronize", "reopened"] },
+  });
   expect(ci.permissions).toEqual({ contents: "read" });
   expect(ci.concurrency).toEqual({
-    group: "ci-${{ github.ref }}",
+    group: "ci-${{ github.head_ref || github.ref }}",
     "cancel-in-progress": "${{ github.ref != 'refs/heads/main' }}",
   });
   expect(Object.keys(ci.jobs)).toEqual([
     "checks",
     "verify",
-    "e2e",
     "clone",
+    "ci-gate",
+  ]);
+});
+
+test("checks runs static verification, path classification and conditional site tests on Linux", () => {
+  const checks = ci.jobs.checks!;
+  expect(checks["runs-on"]).toBe("ubuntu-24.04");
+  expect(Object.keys(checks.outputs ?? {})).toEqual([
+    "run_code",
+    "run_clone",
+    "run_site",
+  ]);
+  expectSetupSteps(checks.steps, 0);
+  expect(checks.steps.some((s) => s.run === "bun run verify:checks")).toBe(
+    true,
+  );
+  const siteStep = checks.steps.find(
+    (s) => s.run === "bun test tools/test/site.test.ts",
+  );
+  expect(siteStep?.if).toBe("steps.changes.outputs.run_site == 'true'");
+});
+
+test("verify runs zero-browser test:unit:ci after checks, Linux on PRs and 3 OSes on main with Windows --smol", () => {
+  const verify = ci.jobs.verify!;
+  expect(verify.needs).toBe("checks");
+  expect(verify.if).toBe("needs.checks.outputs.run_code == 'true'");
+  expect(verify.strategy?.["fail-fast"]).toBe(false);
+  expect(String(verify.strategy?.matrix.os)).toContain("ubuntu-24.04");
+  expect(String(verify.strategy?.matrix.os)).toContain("macos-26");
+  expect(String(verify.strategy?.matrix.os)).toContain("windows-2025");
+  expectSetupSteps(verify.steps);
+
+  const runs = verify.steps.map((s) => s.run ?? "").filter(Boolean);
+  expect(
+    runs.some((r) => r.includes("playwright") || r.includes("install-browser")),
+  ).toBe(false);
+  expect(runs).not.toContain("bun run verify:checks");
+  expect(runs).not.toContain("bun run verify");
+  expect(runs).toContain("bun run test:unit:ci");
+  expect(
+    verify.steps.some(
+      (s) =>
+        s.if === "runner.os == 'Windows'" &&
+        s.run?.startsWith("bun --smol test "),
+    ),
+  ).toBe(true);
+});
+
+test("clone is path-gated after checks and ci-gate aggregates every automatic CI job", () => {
+  const clone = ci.jobs.clone!;
+  expect(clone.needs).toBe("checks");
+  expect(clone.if).toBe("needs.checks.outputs.run_clone == 'true'");
+  expectSetupSteps(clone.steps);
+  expect(clone.steps.map((s) => s.run).filter(Boolean)).toEqual([
+    "bun install --frozen-lockfile",
+    "bun run test:clone",
+  ]);
+
+  const gate = ci.jobs["ci-gate"]!;
+  expect(gate.needs).toEqual(["checks", "verify", "clone"]);
+  expect(gate.if).toBe("always()");
+  expect(gate["runs-on"]).toBe("ubuntu-24.04");
+});
+
+test("e2e workflow is manual on-demand with single web build, 4-way E2E sharding and split demo Tour", async () => {
+  const e2e = await parseWorkflow("e2e.yml");
+  expect(Object.keys(e2e.on)).toEqual([
+    "workflow_dispatch",
+    "pull_request",
+    "schedule",
+  ]);
+  expect(e2e.on.pull_request).toEqual({ types: ["labeled"] });
+  expect(e2e.permissions).toEqual({ contents: "read" });
+  expect(Object.keys(e2e.jobs)).toEqual([
+    "plan",
+    "build-web",
+    "e2e",
+    "seed-check",
+    "fresh-clone-demo",
     "demo",
   ]);
-});
 
-test("checks runs the fast parallel static gate on Linux without browsers", () => {
-  expect(ci.jobs.checks!["runs-on"]).toBe("ubuntu-24.04");
-  const steps = ci.jobs.checks!.steps;
-  expectSetupSteps(steps);
-  expect(steps.map((s) => s.run).filter(Boolean)).toEqual([
-    "bun install --frozen-lockfile",
-    "bun run verify:checks",
-  ]);
-});
+  const plan = e2e.jobs.plan!;
+  expect(plan.if).toContain("ci:e2e");
+  expect(plan.if).toContain("ci:full-matrix");
 
-test("verify runs across three systems with Bun 1.4.5, Chromium only and the full gate", () => {
-  expect(ci.jobs.verify!.strategy!.matrix.os).toEqual(ALL_OS);
-  expect(ci.jobs.verify!.strategy!["fail-fast"]).toBe(false);
-  const steps = ci.jobs.verify!.steps;
-  expectSetupSteps(steps);
-  expect(steps.map((s) => s.run).filter(Boolean)).toEqual([
-    "bun install --frozen-lockfile",
-    "bun run --filter @manent/e2e install-browser chromium",
-    "bun run verify",
-  ]);
-});
+  const buildWeb = e2e.jobs["build-web"]!;
+  expect(buildWeb.needs).toBe("plan");
+  expectSetupSteps(buildWeb.steps);
+  expect(
+    buildWeb.steps.some(
+      (s) =>
+        s.env?.MANENT_FLAVOUR === "test" &&
+        s.run?.includes("bun run build:web") &&
+        s.run?.includes("*.map"),
+    ),
+  ).toBe(true);
+  expect(
+    buildWeb.steps.some(
+      (s) =>
+        s.uses === "actions/upload-artifact@v4" &&
+        s.with?.name === "web-dist-test",
+    ),
+  ).toBe(true);
+  expect(
+    buildWeb.steps.some(
+      (s) =>
+        s.uses === "actions/upload-artifact@v4" &&
+        s.with?.name === "web-dist-prod",
+    ),
+  ).toBe(true);
 
-test("e2e fans out across three systems and three browser engines in parallel", () => {
-  expect(ci.jobs.e2e!.strategy!.matrix).toEqual({
-    os: ALL_OS,
-    browser: ["chromium", "firefox", "webkit"],
-  });
-  expect(ci.jobs.e2e!.strategy!["fail-fast"]).toBe(false);
-  const steps = ci.jobs.e2e!.steps;
-  expectSetupSteps(steps);
-  expect(steps.map((s) => s.run).filter(Boolean)).toEqual([
-    "bun install --frozen-lockfile",
-    "bun run --filter @manent/e2e install-browser ${{ matrix.browser }}",
-    "bun run build:web",
-    "bun run --filter @manent/e2e test --project ${{ matrix.browser }}",
-  ]);
-  expect(steps.at(-2)!.env).toEqual({ MANENT_FLAVOUR: "test" });
-  expect(steps.at(-1)!.env).toEqual({
+  const e2eJob = e2e.jobs.e2e!;
+  expect(e2eJob.needs).toEqual(["plan", "build-web"]);
+  expectSetupSteps(e2eJob.steps);
+  expect(
+    e2eJob.steps.some(
+      (s) =>
+        s.uses === "actions/download-artifact@v4" &&
+        s.with?.name === "web-dist-test" &&
+        s.with?.path === "apps/web/dist",
+    ),
+  ).toBe(true);
+  const runE2e = e2eJob.steps.at(-1)!;
+  expect(runE2e.run).toBe(
+    "bun run --filter @manent/e2e test --project=${{ matrix.browser }} --grep-invert @frame-budget --shard=${{ matrix.shard }}/${{ needs.plan.outputs.shard_total }}",
+  );
+  expect(runE2e.env).toEqual({
     MANENT_FLAVOUR: "test",
     MANENT_DEMO_SKIP_INSTALL: "1",
     MANENT_DEMO_SKIP_BUILD: "1",
     MANENT_SKIP_BACKGROUND_SEED: "1",
   });
-});
 
-test("clone and demo run in parallel on three systems, installing only Chromium for demo", () => {
-  expect(ci.jobs.clone!.strategy!.matrix.os).toEqual(ALL_OS);
-  expect(ci.jobs.clone!.strategy!["fail-fast"]).toBe(false);
-  expectSetupSteps(ci.jobs.clone!.steps);
-  expect(ci.jobs.clone!.steps.map((s) => s.run).filter(Boolean)).toEqual([
+  const seedCheck = e2e.jobs["seed-check"]!;
+  expect(seedCheck.needs).toBe("plan");
+  expect(seedCheck.steps.map((s) => s.run).filter(Boolean)).toEqual([
     "bun install --frozen-lockfile",
-    "bun run test:clone",
-  ]);
-
-  expect(ci.jobs.demo!.strategy!.matrix.os).toEqual(ALL_OS);
-  expect(ci.jobs.demo!.strategy!["fail-fast"]).toBe(false);
-  expectSetupSteps(ci.jobs.demo!.steps);
-  expect(ci.jobs.demo!.steps.map((s) => s.run).filter(Boolean)).toEqual([
-    "bun install --frozen-lockfile",
-    "bun run --filter @manent/e2e install-browser chromium",
     "bun run seed:check",
-    "bun run test:demo",
   ]);
-  expect(ci.jobs.demo!.steps.at(-1)!.env).toEqual({
+
+  const freshClone = e2e.jobs["fresh-clone-demo"]!;
+  expect(freshClone.needs).toEqual(["plan", "seed-check"]);
+  expect(freshClone.steps.at(-1)!.run).toBe(
+    "bun run --filter @manent/e2e test --project=tour demo/fresh-clone-demo.e2e.ts",
+  );
+  expect(freshClone.steps.at(-1)!.env).toEqual({
     MANENT_DEMO_SKIP_INSTALL: "1",
+  });
+
+  const demo = e2e.jobs.demo!;
+  expect(demo.needs).toEqual(["plan", "build-web", "seed-check"]);
+  expect(demo.strategy?.matrix.shard).toEqual([1, 2, 3]);
+  expect(demo.steps.at(-1)!.run).toBe(
+    "bun run --filter @manent/e2e test --project=tour --project=tour-desktop --shard=${{ matrix.shard }}/3",
+  );
+  expect(demo.steps.at(-1)!.env).toEqual({
+    MANENT_DEMO_SKIP_INSTALL: "1",
+    MANENT_DEMO_SKIP_BUILD: "1",
+    MANENT_TOUR_EXCLUDE_FRESH_CLONE: "1",
   });
 });
 
 test("pages deploys site/ on pushes to main touching site/** and manual dispatch, verifying site tests before upload", async () => {
-  const pages = Bun.YAML.parse(
-    await Bun.file(join(repoRoot, ".github/workflows/pages.yml")).text(),
-  ) as {
-    on: {
-      push?: { branches: string[]; paths: string[] };
-      workflow_dispatch?: unknown;
-    };
-    permissions: unknown;
-    concurrency: { group: string; "cancel-in-progress": boolean };
-    jobs: { deploy: { "runs-on": string; steps: Step[] } };
-  };
-
+  const pages = await parseWorkflow("pages.yml");
   expect(pages.on.push).toEqual({ branches: ["main"], paths: ["site/**"] });
   expect("workflow_dispatch" in pages.on).toBe(true);
   expect(pages.permissions).toEqual({
@@ -144,7 +243,7 @@ test("pages deploys site/ on pushes to main touching site/** and manual dispatch
     "cancel-in-progress": false,
   });
 
-  const steps = pages.jobs.deploy.steps;
+  const steps = pages.jobs.deploy!.steps;
   expect(steps[0]!.uses).toBe("actions/checkout@v5");
   expect(steps[0]!.with).toEqual({ "persist-credentials": false });
 
@@ -163,13 +262,29 @@ test("pages deploys site/ on pushes to main touching site/** and manual dispatch
   expect(uploadIdx).toBeGreaterThan(testIdx);
 });
 
-test("desktop workflow installs Electrobun Linux runtime libraries, uses 24-bit Xvfb and autoclose Windows setup", async () => {
-  const desktop = Bun.YAML.parse(
-    await Bun.file(join(repoRoot, ".github/workflows/desktop.yml")).text(),
-  ) as {
-    jobs: { desktop: { steps: Array<Step & { if?: string; name?: string }> } };
-  };
-  const aptStep = desktop.jobs.desktop.steps.find(
+test("desktop workflow checks shell types before building, caches devkit, reuses staged assets and keeps 24-bit Xvfb and Windows autoclose", async () => {
+  const desktop = await parseWorkflow("desktop.yml");
+  const steps = desktop.jobs.desktop!.steps;
+  expectSetupSteps(steps);
+
+  const checkIdx = steps.findIndex((s) => s.run === "bun run desktop:check");
+  const firstBuildIdx = steps.findIndex((s) =>
+    s.run?.includes("desktop:build --channel canary --version 0.0.1"),
+  );
+  const secondBuildIdx = steps.findIndex((s) =>
+    s.run?.includes("desktop:build --channel canary --version 0.0.2"),
+  );
+  expect(checkIdx).toBeGreaterThan(0);
+  expect(firstBuildIdx).toBeGreaterThan(checkIdx);
+  expect(secondBuildIdx).toBeGreaterThan(firstBuildIdx);
+  expect(steps[secondBuildIdx]!.env?.MANENT_PREBUILT_WEB_DIR).toBe(
+    "${{ runner.temp }}/stage-cache/web",
+  );
+  expect(steps[secondBuildIdx]!.env?.MANENT_PREBUILT_SEED_DIR).toBe(
+    "${{ runner.temp }}/stage-cache/seed",
+  );
+
+  const aptStep = steps.find(
     (s) =>
       s.if === "runner.os == 'Linux'" && s.run?.includes("apt-get install"),
   );
@@ -178,7 +293,7 @@ test("desktop workflow installs Electrobun Linux runtime libraries, uses 24-bit 
   expect(aptStep?.run).toContain("libayatana-appindicator3-1");
   expect(aptStep?.run).toContain("xvfb");
 
-  const linuxSmoke = desktop.jobs.desktop.steps.find(
+  const linuxSmoke = steps.find(
     (s) => s.if === "runner.os == 'Linux'" && s.run?.includes("desktop:smoke"),
   );
   expect(linuxSmoke?.run).toContain("dbus-run-session");
@@ -188,47 +303,79 @@ test("desktop workflow installs Electrobun Linux runtime libraries, uses 24-bit 
     NO_AT_BRIDGE: "1",
   });
 
-  const winInstall = desktop.jobs.desktop.steps.find(
-    (s) => s.name === "Install (Windows)",
-  );
+  const winInstall = steps.find((s) => s.name === "Install (Windows)");
   expect(winInstall?.run).toContain("ELECTROBUN_INSTALLER_UI_AUTOCLOSE");
   expect(winInstall?.run).not.toContain('"/S"');
 });
 
-test("release workflow guards concurrency, checks shell types and installer size, publishes SHA256SUMS and marks canary prereleases", async () => {
-  const release = Bun.YAML.parse(
-    await Bun.file(join(repoRoot, ".github/workflows/release.yml")).text(),
-  ) as {
-    concurrency?: { group: string; "cancel-in-progress": boolean };
-    jobs: {
-      build: { steps: Array<Step & { name?: string }> };
-      publish: { steps: Array<Step & { name?: string }> };
-    };
-  };
+test("release workflow runs fast preflight, builds web once, reuses it across desktop and server, publishes SHA256SUMS and marks canary prereleases", async () => {
+  const release = await parseWorkflow("release.yml");
   expect(release.concurrency).toEqual({
     group: "release-${{ github.ref }}",
     "cancel-in-progress": false,
   });
+  expect(Object.keys(release.jobs)).toEqual([
+    "preflight",
+    "web",
+    "build",
+    "server",
+    "publish",
+  ]);
 
-  const buildSteps = release.jobs.build.steps;
-  const checkIdx = buildSteps.findIndex(
-    (s) => s.run === "bun run desktop:check",
-  );
-  const buildIdx = buildSteps.findIndex(
+  const preflightSteps = release.jobs.preflight!.steps;
+  expectSetupSteps(preflightSteps);
+  expect(preflightSteps.map((s) => s.run).filter(Boolean)).toEqual([
+    "bun install --frozen-lockfile",
+    "bun run verify:checks",
+    "bun run desktop:check",
+  ]);
+
+  const webJob = release.jobs.web!;
+  expect(webJob.needs).toBe("preflight");
+  expectSetupSteps(webJob.steps);
+  expect(
+    webJob.steps.some(
+      (s) =>
+        s.uses === "actions/upload-artifact@v4" &&
+        s.with?.name === "web-dist-prod",
+    ),
+  ).toBe(true);
+
+  const buildJob = release.jobs.build!;
+  expect(buildJob.needs).toEqual(["preflight", "web"]);
+  const buildIdx = buildJob.steps.findIndex(
     (s) => s.name === "Build the tag's version",
   );
-  const sizeIdx = buildSteps.findIndex((s) =>
+  const sizeIdx = buildJob.steps.findIndex((s) =>
     s.run?.includes("tools/desktop/check-size.ts"),
   );
-  const uploadIdx = buildSteps.findIndex(
+  const uploadIdx = buildJob.steps.findIndex(
     (s) => s.uses === "actions/upload-artifact@v4",
   );
-  expect(checkIdx).toBeGreaterThan(0);
-  expect(buildIdx).toBeGreaterThan(checkIdx);
+  expect(buildIdx).toBeGreaterThan(0);
+  expect(buildJob.steps[buildIdx]!.env).toEqual({
+    MANENT_PREBUILT_WEB_DIR: "apps/web/dist",
+  });
   expect(sizeIdx).toBeGreaterThan(buildIdx);
   expect(uploadIdx).toBeGreaterThan(sizeIdx);
 
-  const publishSteps = release.jobs.publish.steps;
+  const serverJob = release.jobs.server!;
+  expect(serverJob.needs).toEqual(["preflight", "web"]);
+  const compileStep = serverJob.steps.find((s) =>
+    s.run?.includes("tools/build-server-release.ts"),
+  );
+  expect(compileStep?.env).toEqual({
+    MANENT_PREBUILT_WEB_DIR: "apps/web/dist",
+  });
+
+  const publishSteps = release.jobs.publish!.steps;
+  expect(
+    publishSteps.some(
+      (s) =>
+        s.uses === "actions/download-artifact@v4" &&
+        s.with?.pattern === "release-*",
+    ),
+  ).toBe(true);
   const sumsIdx = publishSteps.findIndex(
     (s) => s.run?.includes("SHA256SUMS.txt") && s.run?.includes("sha256sum"),
   );

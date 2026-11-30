@@ -22,10 +22,11 @@ const OLD_LINE = "OLD SEED LINE";
 
 /** The demo command `args` with its data and web app in `dir`, as a tester runs it from the repository. */
 function cli(dir: string, args: string[]): ChildProcess {
+  const { MANENT_DEMO_SKIP_BUILD: _skipBuild, ...env } = process.env;
   return spawn("bun", ["tools/demo/cli.ts", ...args], {
     cwd: ROOT,
     env: {
-      ...process.env,
+      ...env,
       MANENT_DATA_DIR: dir,
       // never apps/web/dist, which the Tour's demo is serving
       MANENT_WEB_DIR: join(dir, "web"),
