@@ -267,6 +267,9 @@ test("desktop workflow checks shell types before building, caches devkit, reuses
   const steps = desktop.jobs.desktop!.steps;
   expectSetupSteps(steps);
 
+  const devkitIdx = steps.findIndex(
+    (s) => s.run === "bun tools/desktop/devkit.ts",
+  );
   const checkIdx = steps.findIndex((s) => s.run === "bun run desktop:check");
   const firstBuildIdx = steps.findIndex((s) =>
     s.run?.includes("desktop:build --channel canary --version 0.0.1"),
@@ -274,7 +277,8 @@ test("desktop workflow checks shell types before building, caches devkit, reuses
   const secondBuildIdx = steps.findIndex((s) =>
     s.run?.includes("desktop:build --channel canary --version 0.0.2"),
   );
-  expect(checkIdx).toBeGreaterThan(0);
+  expect(devkitIdx).toBeGreaterThan(0);
+  expect(checkIdx).toBeGreaterThan(devkitIdx);
   expect(firstBuildIdx).toBeGreaterThan(checkIdx);
   expect(secondBuildIdx).toBeGreaterThan(firstBuildIdx);
   expect(steps[secondBuildIdx]!.env?.MANENT_PREBUILT_WEB_DIR).toBe(
@@ -327,6 +331,7 @@ test("release workflow runs fast preflight, builds web once, reuses it across de
   expect(preflightSteps.map((s) => s.run).filter(Boolean)).toEqual([
     "bun install --frozen-lockfile",
     "bun run verify:checks",
+    "bun tools/desktop/devkit.ts",
     "bun run desktop:check",
   ]);
 

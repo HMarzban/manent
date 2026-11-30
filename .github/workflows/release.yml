@@ -28,8 +28,18 @@ jobs:
           key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
           restore-keys: |
             ${{ runner.os }}-bun-1.4.5-
+      - id: hutch-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/desktop/.hutch
+            apps/desktop/.hutch-cli
+            apps/desktop/.hutch-home
+          key: ${{ runner.os }}-${{ runner.arch }}-hutch-${{ hashFiles('tools/desktop/devkit.ts') }}
       - run: bun install --frozen-lockfile
       - run: bun run verify:checks
+      - if: steps.hutch-cache.outputs.cache-hit != 'true'
+        run: bun tools/desktop/devkit.ts
       - run: bun run desktop:check
 
   web:
@@ -84,6 +94,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: |
+            apps/desktop/.hutch
             apps/desktop/.hutch-cli
             apps/desktop/.hutch-home
           key: ${{ runner.os }}-${{ runner.arch }}-hutch-${{ hashFiles('tools/desktop/devkit.ts') }}
