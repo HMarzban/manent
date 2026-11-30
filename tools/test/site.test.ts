@@ -82,12 +82,16 @@ const PAGES: Record<string, PageParts> = {
   "compare.html": await readPage(compare),
   "design-system.html": await readPage(designSystem),
 };
-const ALL = [...Object.values(PAGES), await readPage(notFound)];
+const ALL_PAGES: Record<string, PageParts> = {
+  ...PAGES,
+  "404.html": await readPage(notFound),
+};
+const ALL = Object.values(ALL_PAGES);
 const valuesIn = (read: PageParts, name: string): string[] =>
   read.elements.flatMap(({ attributes }) => attributes.get(name) ?? []);
 
 test("every in-page link and reference on each page names an element on it", () => {
-  const missing = Object.entries(PAGES).flatMap(([file, read]) => {
+  const missing = Object.entries(ALL_PAGES).flatMap(([file, read]) => {
     const ids = new Set(valuesIn(read, "id"));
     const named = [
       ...read.elements
@@ -763,6 +767,8 @@ test("every mutable local asset reference across all site/*.html pages carries i
 
 test("site stylesheets keep tab selectors scoped, directional accent borders square, and .closing theme-driven", async () => {
   const siteCss = await Bun.file(join(site, "assets", "site.css")).text();
+  const landingCss = await Bun.file(join(site, "assets", "landing.css")).text();
+  const compareCss = await Bun.file(join(site, "assets", "compare.css")).text();
   const playgroundsCss = await Bun.file(
     join(site, "assets", "playgrounds.css"),
   ).text();
@@ -779,9 +785,24 @@ test("site stylesheets keep tab selectors scoped, directional accent borders squ
   expect(closingBlock).not.toContain("--code-bg");
   expect(closingBlock).not.toContain("--code-fg");
 
+  // All active in-page spy surfaces standardize on aria-current="location" (never "true").
+  for (const [label, css] of [
+    ["landing.css", landingCss],
+    ["compare.css", compareCss],
+    ["design-system.css", dsCss],
+  ] as const) {
+    expect(css, `${label} styles aria-current=location`).toContain(
+      'aria-current="location"',
+    );
+    expect(css, `${label} retires aria-current=true`).not.toContain(
+      'aria-current="true"',
+    );
+  }
+
   // Elements with directional accent borders stay strictly square (border-radius: 0).
   const squareSelectors: [string, string, RegExp][] = [
     ["site.css .pledge", siteCss, /\.pledge\s*\{([^}]*)\}/],
+    ["landing.css .m-sheet-link", landingCss, /\.m-sheet-link\s*\{([^}]*)\}/],
     [
       "playgrounds.css .pg-pal-item",
       playgroundsCss,
@@ -812,5 +833,177 @@ test("site stylesheets keep tab selectors scoped, directional accent borders squ
     expect(body, `${label} uses border-radius: 0`).toMatch(
       /border-radius:\s*0\s*;/,
     );
+  }
+});
+
+test("all four site pages share unified navigation landmarks, masthead/sheet parity, unique scenes, and exact aria-current", async () => {
+  const htmlByFile: Record<string, string> = {
+    "index.html": index,
+    "compare.html": compare,
+    "design-system.html": designSystem,
+    "404.html": notFound,
+  };
+  const expectedCurrentHref: Record<string, string | null> = {
+    "index.html": "#top",
+    "compare.html": "compare.html",
+    "design-system.html": "design-system.html",
+    "404.html": null,
+  };
+
+  for (const [file, read] of Object.entries(ALL_PAGES)) {
+    const html = htmlByFile[file]!;
+
+    // Every <nav> has a non-empty accessible name and all <nav> names on the page are unique.
+    const navNames: string[] = [];
+    for (const { tag, attributes } of read.elements) {
+      if (tag !== "nav") continue;
+      const ariaLabel = attributes.get("aria-label")?.trim() ?? "";
+      const labelledBy = attributes.get("aria-labelledby")?.trim() ?? "";
+      const name = ariaLabel || (labelledBy ? `#${labelledBy}` : "");
+      expect(name.length, `${file} <nav> accessible name`).toBeGreaterThan(0);
+      navNames.push(name);
+    }
+    expect(
+      new Set(navNames).size,
+      `${file} unique <nav> names (${navNames.join(", ")})`,
+    ).toBe(navNames.length);
+
+    // Zero prohibited aria-label on generic <div> elements without an explicit ARIA role.
+    const bareLabeledDivs = read.elements.filter(
+      ({ tag, attributes }) =>
+        tag === "div" &&
+        attributes.has("aria-label") &&
+        !attributes.has("role"),
+    );
+    expect(bareLabeledDivs.length, `${file} bare <div aria-label>`).toBe(0);
+
+    // main#main carries tabindex="-1" for programmatic skip-link focus transfer.
+    const mainEl = read.elements.find(
+      ({ tag, attributes }) =>
+        tag === "main" && attributes.get("id") === "main",
+    );
+    expect(
+      mainEl?.attributes.get("tabindex"),
+      `${file} main#main tabindex`,
+    ).toBe("-1");
+
+    // Shared runtime & masthead/drawer parity across all 4 pages.
+    const scripts = read.elements
+      .filter(({ tag }) => tag === "script")
+      .map(({ attributes }) => attributes.get("src") ?? "");
+    expect(
+      scripts.some((src) => stripStamp(src).endsWith("assets/nav.js")),
+      `${file} loads nav.js`,
+    ).toBe(true);
+    expect(
+      read.elements.some(({ attributes }) =>
+        attributes.has("data-pg-palette-open"),
+      ),
+      `${file} has command palette trigger`,
+    ).toBe(true);
+    expect(
+      read.elements.some(({ attributes }) =>
+        attributes.has("data-motion-toggle"),
+      ),
+      `${file} has motion toggle`,
+    ).toBe(true);
+    expect(
+      read.elements.some(
+        ({ tag, attributes }) =>
+          tag === "a" &&
+          attributes.get("href") === "https://github.com/HMarzban/manent" &&
+          (attributes.get("class") ?? "").includes("lp-star-btn"),
+      ),
+      `${file} has Star on GitHub button`,
+    ).toBe(true);
+    expect(
+      read.elements.some(({ attributes }) => attributes.has("data-get")),
+      `${file} has Download CTA`,
+    ).toBe(true);
+    expect(
+      read.elements.some(
+        ({ tag, attributes }) =>
+          tag === "button" &&
+          attributes.get("aria-controls") === "site-nav-drawer",
+      ),
+      `${file} has mobile sheet button`,
+    ).toBe(true);
+    expect(
+      read.elements.some(
+        ({ tag, attributes }) =>
+          tag === "dialog" &&
+          attributes.get("id") === "site-nav-drawer" &&
+          (attributes.get("class") ?? "").includes("m-nav-sheet"),
+      ),
+      `${file} has top-layer mobile sheet dialog`,
+    ).toBe(true);
+
+    // Appearance control contract: theme popover on non-DS pages, stateless Sun/Moon on DS.
+    if (file === "design-system.html") {
+      const dsScheme = read.elements.find(({ attributes }) =>
+        attributes.has("data-ds-masthead-scheme"),
+      );
+      expect(dsScheme, `${file} has stateless scheme button`).toBeDefined();
+      expect(
+        dsScheme?.attributes.has("aria-pressed"),
+        `${file} stateless scheme button omits aria-pressed`,
+      ).toBe(false);
+    } else {
+      expect(
+        read.elements.some(({ attributes }) =>
+          attributes.has("data-theme-picker"),
+        ),
+        `${file} has studio theme picker`,
+      ).toBe(true);
+    }
+
+    // Zero legacy drawer drift or inline style attributes.
+    expect(html, `${file} retires .lp-drawer-star`).not.toContain(
+      "lp-drawer-star",
+    );
+    expect(html, `${file} retires details.nav-drawer`).not.toContain(
+      'class="nav-drawer"',
+    );
+    expect(
+      read.elements.some(({ attributes }) => attributes.has("style")),
+      `${file} zero inline style attributes`,
+    ).toBe(false);
+
+    // Exact aria-current="page" links per page (none on 404.html).
+    const currentPageLinks = read.elements.filter(
+      ({ tag, attributes }) =>
+        tag === "a" && attributes.get("aria-current") === "page",
+    );
+    const expectedHref = expectedCurrentHref[file];
+    if (expectedHref === null) {
+      expect(
+        currentPageLinks.length,
+        `${file} has zero aria-current=page`,
+      ).toBe(0);
+    } else {
+      expect(
+        currentPageLinks.length,
+        `${file} marks active page in primary nav, footer, and sheet`,
+      ).toBe(3);
+      for (const link of currentPageLinks) {
+        expect(link.attributes.get("href"), `${file} aria-current href`).toBe(
+          expectedHref,
+        );
+      }
+    }
+
+    // Zero duplicate [data-scene] or [data-footer-scene] labels within any page.
+    const scenes = [
+      ...valuesIn(read, "data-scene"),
+      ...valuesIn(read, "data-footer-scene"),
+    ];
+    expect(
+      scenes.length,
+      `${file} declares scene labels`,
+    ).toBeGreaterThanOrEqual(2);
+    expect(
+      new Set(scenes).size,
+      `${file} unique scene labels (${scenes.join(" | ")})`,
+    ).toBe(scenes.length);
   }
 });

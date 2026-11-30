@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB" data-m-sprite="assets/icons.svg?v=c5642d67">
+<html lang="en-GB" data-m-sprite="assets/icons.svg?v=bbe37890">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -89,15 +89,16 @@
       crossorigin
     />
     <link rel="stylesheet" href="assets/motion.css?v=fa62bcd6" />
-    <link rel="stylesheet" href="assets/playgrounds.css?v=e88b88cc" />
-    <link rel="stylesheet" href="assets/landing.css?v=7f521ebd" />
-    <link rel="stylesheet" href="assets/compare.css?v=6dadba64" />
+    <link rel="stylesheet" href="assets/playgrounds.css?v=50b3b75e" />
+    <link rel="stylesheet" href="assets/landing.css?v=4f6a6cf1" />
+    <link rel="stylesheet" href="assets/compare.css?v=a4ce85f5" />
 
-    <script src="assets/motion.js?v=d0c4a26b" defer></script>
-    <script src="assets/site.js?v=548b7530" defer></script>
-    <script src="assets/playgrounds.js?v=a585b1e7" defer></script>
+    <script src="assets/motion.js?v=b69b055f" defer></script>
+    <script src="assets/site.js?v=6f1cf2e6" defer></script>
+    <script src="assets/playgrounds.js?v=50e67d22" defer></script>
     <script src="assets/landing-vendor.js?v=0ba3db60" defer></script>
-    <script src="assets/compare.js?v=f38f8659" defer></script>
+    <script src="assets/nav.js?v=bf14ee51" defer></script>
+    <script src="assets/compare.js?v=3c3a786c" defer></script>
     <script src="assets/footer-sketch.js?v=cd9c125c" defer></script>
 
     <script type="application/ld+json">
@@ -200,7 +201,7 @@
     <!-- Floating Single-Row Glass Masthead -->
     <header class="masthead" data-topbar>
       <div class="wrap m-topbar-row">
-        <div class="lp-win-left">
+        <div class="m-nav-brand">
           <a class="brand brand-ligature" href="./"
             ><svg viewBox="0 0 41.1 40" fill="none" aria-hidden="true">
               <path
@@ -220,25 +221,42 @@
           >
           <span class="lp-nav-scene" aria-hidden="true">
             <span class="lp-nav-scene-dot"></span>
-            <span data-cmp-scene-readout>COMPARE · 11 TOOLS</span>
+            <span data-scene-readout>CMP · OVERVIEW</span>
           </span>
         </div>
-        <nav aria-label="Site">
+
+        <nav class="m-nav-primary" aria-label="Primary">
           <ul>
-            <li class="section-link">
-              <a class="m-link" href="./#write">Formats</a>
-            </li>
-            <li class="section-link">
-              <a class="m-link" href="compare.html" aria-current="page"
+            <li><a class="m-nav-link" href="./">Overview</a></li>
+            <li>
+              <a class="m-nav-link" href="compare.html" aria-current="page"
                 >Compare</a
               >
             </li>
-            <li class="section-link">
-              <a class="m-link" href="design-system.html">Design system</a>
+            <li>
+              <a class="m-nav-link" href="design-system.html">Design system</a>
             </li>
-            <li class="pg-theme-wrap" data-theme-picker hidden>
+          </ul>
+        </nav>
+
+        <div class="m-nav-actions">
+          <div class="m-nav-utils" hidden>
+            <button
+              class="m-nav-util m-nav-kbd"
+              type="button"
+              data-pg-palette-open
+              aria-haspopup="dialog"
+              hidden
+            >
+              <svg class="m-icon m-icon-sm" aria-hidden="true">
+                <use href="assets/icons.svg?v=bbe37890#i-search" />
+              </svg>
+              <span class="m-sr">Command palette </span>
+              <kbd data-shortcut="Ctrl+K">⌘K</kbd>
+            </button>
+            <div class="pg-theme-wrap m-nav-util-slot" data-theme-picker hidden>
               <button
-                class="pg-theme-btn"
+                class="pg-theme-btn m-nav-util"
                 type="button"
                 aria-expanded="false"
                 aria-haspopup="true"
@@ -278,86 +296,71 @@
                   >
                 </div>
               </div>
-            </li>
-            <li>
-              <button
-                class="m-motion-toggle"
-                type="button"
-                data-motion-toggle
-                aria-pressed="false"
-                hidden
-              >
-                <svg class="m-icon m-pause-glyph" aria-hidden="true">
-                  <use href="assets/icons.svg?v=c5642d67#i-pause" />
-                </svg>
-                <svg class="m-icon m-play-glyph" aria-hidden="true">
-                  <use href="assets/icons.svg?v=c5642d67#i-play" />
-                </svg>
-                <span class="m-sr">Pause animations</span>
-              </button>
-            </li>
-            <li class="github">
-              <a
-                class="button button-small button-quiet m-btn lp-star-btn"
-                href="https://github.com/HMarzban/manent"
-              >
-                <svg class="m-icon m-icon-sm lp-star-icon" aria-hidden="true">
-                  <use href="assets/icons.svg?v=c5642d67#i-star" />
-                </svg>
-                Star on GitHub
-              </a>
-            </li>
-            <li>
-              <a
-                class="button button-small m-btn"
-                href="./#download"
-                data-get
-                data-magnetic
-              >
-                <svg class="m-icon" aria-hidden="true">
-                  <use href="assets/icons.svg?v=c5642d67#i-download" />
-                </svg>
-                <span data-get-label data-handheld="Get Manent">Download</span>
-              </a>
-            </li>
-            <li>
-              <details class="nav-drawer">
-                <summary aria-label="Navigation menu">
-                  <svg class="m-icon" aria-hidden="true">
-                    <use href="assets/icons.svg?v=c5642d67#i-menu" />
-                  </svg>
-                </summary>
-                <div class="nav-drawer-panel">
-                  <a href="./#write">Formats</a>
-                  <a href="compare.html" aria-current="page">Compare</a>
-                  <a href="design-system.html">Design system</a>
-                  <a
-                    class="nav-drawer-star"
-                    href="https://github.com/HMarzban/manent"
-                  >
-                    <svg
-                      class="m-icon m-icon-sm lp-star-icon"
-                      aria-hidden="true"
-                    >
-                      <use href="assets/icons.svg?v=c5642d67#i-star" />
-                    </svg>
-                    Star on GitHub
-                  </a>
-                </div>
-              </details>
-            </li>
-          </ul>
-        </nav>
+            </div>
+            <button
+              class="m-motion-toggle m-nav-util"
+              type="button"
+              data-motion-toggle
+              aria-pressed="false"
+              hidden
+            >
+              <svg class="m-icon m-icon-sm m-pause-glyph" aria-hidden="true">
+                <use href="assets/icons.svg?v=bbe37890#i-pause" />
+              </svg>
+              <svg class="m-icon m-icon-sm m-play-glyph" aria-hidden="true">
+                <use href="assets/icons.svg?v=bbe37890#i-play" />
+              </svg>
+              <span class="m-sr">Pause animations</span>
+            </button>
+          </div>
+          <span class="m-nav-sep" aria-hidden="true"></span>
+          <div class="m-nav-ctas">
+            <a
+              class="button button-small button-quiet m-btn lp-star-btn"
+              href="https://github.com/HMarzban/manent"
+            >
+              <svg class="m-icon m-icon-sm lp-star-icon" aria-hidden="true">
+                <use href="assets/icons.svg?v=bbe37890#i-star" />
+              </svg>
+              Star on GitHub
+            </a>
+            <a
+              class="button button-small m-btn m-nav-download"
+              href="./#download"
+              data-get
+              data-magnetic
+            >
+              <svg class="m-icon m-icon-sm" aria-hidden="true">
+                <use href="assets/icons.svg?v=bbe37890#i-download" />
+              </svg>
+              <span data-get-label data-handheld="Get Manent">Download</span>
+            </a>
+          </div>
+          <button
+            class="m-nav-menu-btn"
+            type="button"
+            aria-expanded="false"
+            aria-controls="site-nav-drawer"
+            aria-haspopup="dialog"
+            aria-label="Open navigation menu"
+            hidden
+          >
+            <svg class="m-icon" aria-hidden="true">
+              <use href="assets/icons.svg?v=bbe37890#i-menu" />
+            </svg>
+          </button>
+        </div>
       </div>
+      <span class="m-scroll-rail" aria-hidden="true"></span>
     </header>
 
-    <main id="main">
+    <main id="main" tabindex="-1">
       <!-- ==================== HERO & WGA SIGNAL-AMBER OVERVIEW MAT ==================== -->
       <section
         class="cmp-hero"
         id="top"
         aria-labelledby="compare-hero-title"
-        data-cmp-scene="COMPARE · 11 TOOLS"
+        data-scene="CMP · OVERVIEW"
       >
         <div class="wrap cmp-hero-inner m-enter">
           <p class="lp-slug">
@@ -558,7 +561,7 @@
       </section>
 
       <!-- ==================== STICKY ARCHITECTURAL COMMAND & JUMP RAIL ==================== -->
-      <div class="cmp-rail-shell">
+      <div class="cmp-rail-shell m-subrail">
         <div class="wrap cmp-rail-inner">
           <nav class="cmp-jump" aria-labelledby="jump-title" data-spy>
             <span class="cmp-jump-label" id="jump-title">By kind of tool</span>
@@ -567,7 +570,7 @@
                 <a href="#named-desktop" data-cat="desktop"
                   ><span class="cmp-jump-dot" aria-hidden="true"></span
                   ><svg class="m-icon m-icon-sm" aria-hidden="true">
-                    <use href="assets/icons.svg?v=c5642d67#i-laptop" /></svg
+                    <use href="assets/icons.svg?v=bbe37890#i-laptop" /></svg
                   >Desktop</a
                 >
               </li>
@@ -576,7 +579,7 @@
                   ><span class="cmp-jump-dot" aria-hidden="true"></span
                   ><svg class="m-icon m-icon-sm" aria-hidden="true">
                     <use
-                      href="assets/icons.svg?v=c5642d67#i-cloud-check"
+                      href="assets/icons.svg?v=bbe37890#i-cloud-check"
                     /></svg
                   >Browser</a
                 >
@@ -585,7 +588,7 @@
                 <a href="#named-oss" data-cat="oss"
                   ><span class="cmp-jump-dot" aria-hidden="true"></span
                   ><svg class="m-icon m-icon-sm" aria-hidden="true">
-                    <use href="assets/icons.svg?v=c5642d67#i-code-xml" /></svg
+                    <use href="assets/icons.svg?v=bbe37890#i-code-xml" /></svg
                   >Open source</a
                 >
               </li>
@@ -593,7 +596,7 @@
                 <a href="#named-general" data-cat="general"
                   ><span class="cmp-jump-dot" aria-hidden="true"></span
                   ><svg class="m-icon m-icon-sm" aria-hidden="true">
-                    <use href="assets/icons.svg?v=c5642d67#i-file-text" /></svg
+                    <use href="assets/icons.svg?v=bbe37890#i-file-text" /></svg
                   >Document editors</a
                 >
               </li>
@@ -601,7 +604,7 @@
                 <a href="#named-newsroom" data-cat="newsroom"
                   ><span class="cmp-jump-dot" aria-hidden="true"></span
                   ><svg class="m-icon m-icon-sm" aria-hidden="true">
-                    <use href="assets/icons.svg?v=c5642d67#i-radio" /></svg
+                    <use href="assets/icons.svg?v=bbe37890#i-radio" /></svg
                   >Newsroom</a
                 >
               </li>
@@ -609,7 +612,7 @@
                 <a href="#left-out" data-cat="leftout"
                   ><span class="cmp-jump-dot" aria-hidden="true"></span
                   ><svg class="m-icon m-icon-sm" aria-hidden="true">
-                    <use href="assets/icons.svg?v=c5642d67#i-archive" /></svg
+                    <use href="assets/icons.svg?v=bbe37890#i-archive" /></svg
                   >Left out</a
                 >
               </li>
@@ -620,7 +623,7 @@
             <div class="cmp-tools">
               <div class="cmp-search-wrap">
                 <svg class="m-icon m-icon-sm" aria-hidden="true">
-                  <use href="assets/icons.svg?v=c5642d67#i-search" />
+                  <use href="assets/icons.svg?v=bbe37890#i-search" />
                 </svg>
                 <label class="m-sr" for="cmp-search">Filter feature rows</label>
                 <input
@@ -680,7 +683,7 @@
           class="named cmp-card"
           id="named-desktop"
           data-cat="desktop"
-          data-cmp-scene="01 · DESKTOP APPS"
+          data-scene="CMP. 01 · DESKTOP"
           aria-labelledby="named-desktop-title"
         >
           <div class="cmp-card-stripe" aria-hidden="true"></div>
@@ -2178,7 +2181,7 @@
           class="named cmp-card"
           id="named-cloud"
           data-cat="cloud"
-          data-cmp-scene="02 · BROWSER APPS"
+          data-scene="CMP. 02 · BROWSER"
           aria-labelledby="named-cloud-title"
         >
           <div class="cmp-card-stripe" aria-hidden="true"></div>
@@ -3677,7 +3680,7 @@
           class="named cmp-card"
           id="named-oss"
           data-cat="oss"
-          data-cmp-scene="03 · OPEN SOURCE"
+          data-scene="CMP. 03 · OPEN SOURCE"
           aria-labelledby="named-oss-title"
         >
           <div class="cmp-card-stripe" aria-hidden="true"></div>
@@ -4698,7 +4701,7 @@
           class="named cmp-card"
           id="named-general"
           data-cat="general"
-          data-cmp-scene="04 · DOCUMENT EDITORS"
+          data-scene="CMP. 04 · EDITORS"
           aria-labelledby="named-general-title"
         >
           <div class="cmp-card-stripe" aria-hidden="true"></div>
@@ -5467,7 +5470,7 @@
           class="named cmp-card"
           id="named-newsroom"
           data-cat="newsroom"
-          data-cmp-scene="05 · NEWSROOM SYSTEMS"
+          data-scene="CMP. 05 · NEWSROOM"
           aria-labelledby="named-newsroom-title"
         >
           <div class="cmp-card-stripe" aria-hidden="true"></div>
@@ -6112,7 +6115,7 @@
           class="cmp-card cmp-left-out-card"
           id="left-out"
           data-cat="leftout"
-          data-cmp-scene="06 · LEFT OUT"
+          data-scene="CMP. 06 · LEFT OUT"
           aria-labelledby="left-out-title"
         >
           <div class="cmp-card-stripe" aria-hidden="true"></div>
@@ -6166,7 +6169,7 @@
         class="cmp-closing-band"
         id="compare-cta"
         aria-labelledby="compare-cta-title"
-        data-cmp-scene="TRY MANENT"
+        data-scene="CMP · TRY MANENT"
       >
         <div class="wrap">
           <div class="cmp-cta-stage lp-sda-rise">
@@ -6239,7 +6242,7 @@
                   data-magnetic
                 >
                   <svg class="m-icon" aria-hidden="true">
-                    <use href="assets/icons.svg?v=c5642d67#i-download" />
+                    <use href="assets/icons.svg?v=bbe37890#i-download" />
                   </svg>
                   <span
                     ><span
@@ -6262,7 +6265,7 @@
                   data-magnetic
                 >
                   <svg class="m-icon" aria-hidden="true">
-                    <use href="assets/icons.svg?v=c5642d67#i-play" />
+                    <use href="assets/icons.svg?v=bbe37890#i-play" />
                   </svg>
                   Watch in 45 seconds
                 </a>
@@ -6284,7 +6287,7 @@
               <div class="cmp-proof-grid">
                 <div class="cmp-proof-item">
                   <svg class="m-icon" aria-hidden="true">
-                    <use href="assets/icons.svg?v=c5642d67#i-hard-drive" />
+                    <use href="assets/icons.svg?v=bbe37890#i-hard-drive" />
                   </svg>
                   <strong>Local-first SQLite</strong>
                   <span
@@ -6294,7 +6297,7 @@
                 </div>
                 <div class="cmp-proof-item">
                   <svg class="m-icon" aria-hidden="true">
-                    <use href="assets/icons.svg?v=c5642d67#i-shield-check" />
+                    <use href="assets/icons.svg?v=bbe37890#i-shield-check" />
                   </svg>
                   <strong>Zero AI &amp; zero lock-in</strong>
                   <span
@@ -6304,7 +6307,7 @@
                 </div>
                 <div class="cmp-proof-item">
                   <svg class="m-icon" aria-hidden="true">
-                    <use href="assets/icons.svg?v=c5642d67#i-layers" />
+                    <use href="assets/icons.svg?v=bbe37890#i-layers" />
                   </svg>
                   <strong>8 formats + rundowns</strong>
                   <span
@@ -6314,7 +6317,7 @@
                 </div>
                 <div class="cmp-proof-item">
                   <svg class="m-icon" aria-hidden="true">
-                    <use href="assets/icons.svg?v=c5642d67#i-file-output" />
+                    <use href="assets/icons.svg?v=bbe37890#i-file-output" />
                   </svg>
                   <strong>Clean import &amp; export</strong>
                   <span
@@ -6343,7 +6346,7 @@
                 href="https://github.com/HMarzban/manent"
               >
                 <svg class="m-icon m-icon-sm lp-star-icon" aria-hidden="true">
-                  <use href="assets/icons.svg?v=c5642d67#i-star" />
+                  <use href="assets/icons.svg?v=bbe37890#i-star" />
                 </svg>
                 Star on GitHub
               </a>
@@ -6403,7 +6406,7 @@
         <details class="disclosure">
           <summary>
             What the recording shows<svg class="m-icon" aria-hidden="true">
-              <use href="assets/icons.svg?v=c5642d67#i-chevron-down" />
+              <use href="assets/icons.svg?v=bbe37890#i-chevron-down" />
             </svg>
           </summary>
           <ol>
@@ -6443,7 +6446,7 @@
             data-get
           >
             <svg class="m-icon" aria-hidden="true">
-              <use href="assets/icons.svg?v=c5642d67#i-download" />
+              <use href="assets/icons.svg?v=bbe37890#i-download" />
             </svg>
             <span
               ><span data-get-label data-handheld="Get Manent for your computer"
@@ -6464,7 +6467,7 @@
     <footer
       class="lp-footer"
       data-footer-sketch
-      data-lp-footer-scene="ORBITAL TRENCH"
+      data-footer-scene="EXT. ORBITAL TRENCH"
     >
       <div class="lp-footer-backdrop" aria-hidden="true">
         <img
@@ -6515,27 +6518,27 @@
               Open-source script &amp; book studio. Local-first, invariant
               pages, no AI writing.
             </p>
-            <div class="lp-foot-quick" aria-label="Quick links">
+            <nav class="lp-foot-quick" aria-label="Quick links">
               <a
                 class="lp-foot-icon-link"
                 href="https://github.com/HMarzban/manent"
                 aria-label="GitHub repository"
                 ><svg class="m-icon m-icon-sm" aria-hidden="true">
-                  <use href="assets/icons.svg?v=c5642d67#i-code" /></svg
+                  <use href="assets/icons.svg?v=bbe37890#i-code" /></svg
               ></a>
               <a
                 class="lp-foot-icon-link"
                 href="https://github.com/HMarzban/manent/releases"
                 aria-label="GitHub Releases"
                 ><svg class="m-icon m-icon-sm" aria-hidden="true">
-                  <use href="assets/icons.svg?v=c5642d67#i-download" /></svg
+                  <use href="assets/icons.svg?v=bbe37890#i-download" /></svg
               ></a>
               <a
                 class="lp-foot-icon-link"
                 href="https://github.com/HMarzban/manent/blob/main/docs/README.md"
                 aria-label="Documentation"
                 ><svg class="m-icon m-icon-sm" aria-hidden="true">
-                  <use href="assets/icons.svg?v=c5642d67#i-book-open" /></svg
+                  <use href="assets/icons.svg?v=bbe37890#i-book-open" /></svg
               ></a>
               <a
                 class="lp-foot-icon-link"
@@ -6544,90 +6547,100 @@
                 aria-haspopup="dialog"
                 aria-label="Watch 45-second demo recording"
                 ><svg class="m-icon m-icon-sm" aria-hidden="true">
-                  <use href="assets/icons.svg?v=c5642d67#i-play" /></svg
+                  <use href="assets/icons.svg?v=bbe37890#i-play" /></svg
               ></a>
+            </nav>
+          </div>
+          <nav class="foot-sitemap" aria-label="Footer">
+            <div class="foot-col">
+              <p class="foot-col-head">Product</p>
+              <ul>
+                <li><a class="m-link" href="./">Overview</a></li>
+                <li>
+                  <a class="m-link" href="compare.html" aria-current="page"
+                    >Compare</a
+                  >
+                </li>
+                <li>
+                  <a class="m-link" href="design-system.html">Design system</a>
+                </li>
+                <li><a class="m-link" href="./#download">Download</a></li>
+                <li>
+                  <a
+                    class="m-link"
+                    href="media/demo-recording.mp4?v=78f586e0"
+                    data-watch="watch"
+                    aria-haspopup="dialog"
+                    >Watch in 45 seconds</a
+                  >
+                </li>
+              </ul>
             </div>
-          </div>
-          <div class="foot-col">
-            <p class="foot-col-head">Product</p>
-            <ul>
-              <li><a class="m-link" href="./#download">Download</a></li>
-              <li>
-                <a
-                  class="m-link"
-                  href="media/demo-recording.mp4?v=78f586e0"
-                  data-watch="watch"
-                  aria-haspopup="dialog"
-                  >Watch in 45 seconds</a
-                >
-              </li>
-              <li>
-                <a class="m-link" href="compare.html" aria-current="page"
-                  >How it compares</a
-                >
-              </li>
-              <li>
-                <a class="m-link" href="design-system.html">Design system</a>
-              </li>
-            </ul>
-          </div>
-          <div class="foot-col">
-            <p class="foot-col-head">Documentation</p>
-            <ul>
-              <li>
-                <a
-                  class="m-link"
-                  href="https://github.com/HMarzban/manent/blob/main/docs/README.md"
-                  >Documentation</a
-                >
-              </li>
-              <li>
-                <a
-                  class="m-link"
-                  href="https://github.com/HMarzban/manent/blob/main/docs/benchmark/report.md"
-                  >Benchmark report</a
-                >
-              </li>
-              <li>
-                <a
-                  class="m-link"
-                  href="https://github.com/HMarzban/manent/releases"
-                  >Release notes</a
-                >
-              </li>
-              <li>
-                <a
-                  class="m-link"
-                  href="https://github.com/HMarzban/manent/blob/main/CHANGELOG.md"
-                  >Changelog</a
-                >
-              </li>
-            </ul>
-          </div>
-          <div class="foot-col">
-            <p class="foot-col-head">Open source</p>
-            <ul>
-              <li>
-                <a class="m-link" href="https://github.com/HMarzban/manent"
-                  >Source on GitHub</a
-                >
-              </li>
-              <li>
-                <a
-                  class="m-link"
-                  href="https://github.com/HMarzban/manent/blob/main/LICENSE"
-                  >Apache License 2.0</a
-                >
-              </li>
-              <li>
-                <a
-                  class="m-link"
-                  href="https://github.com/HMarzban/manent/blob/main/NOTICE"
-                  >Copyright notice</a
-                >
-              </li>
-            </ul>
-          </div>
+            <div class="foot-col">
+              <p class="foot-col-head">Documentation</p>
+              <ul>
+                <li>
+                  <a
+                    class="m-link"
+                    href="https://github.com/HMarzban/manent/blob/main/docs/README.md"
+                    >Docs overview</a
+                  >
+                </li>
+                <li>
+                  <a
+                    class="m-link"
+                    href="https://github.com/HMarzban/manent/blob/main/docs/benchmark/report.md"
+                    >Benchmark report</a
+                  >
+                </li>
+                <li>
+                  <a
+                    class="m-link"
+                    href="https://github.com/HMarzban/manent/releases"
+                    >Release notes</a
+                  >
+                </li>
+                <li>
+                  <a
+                    class="m-link"
+                    href="https://github.com/HMarzban/manent/blob/main/CHANGELOG.md"
+                    >Changelog</a
+                  >
+                </li>
+              </ul>
+            </div>
+            <div class="foot-col">
+              <p class="foot-col-head">Open source</p>
+              <ul>
+                <li>
+                  <a class="m-link" href="https://github.com/HMarzban/manent"
+                    >Source on GitHub</a
+                  >
+                </li>
+                <li>
+                  <a
+                    class="m-link"
+                    href="https://github.com/HMarzban/manent/issues"
+                    >Issues &amp; feedback</a
+                  >
+                </li>
+                <li>
+                  <a
+                    class="m-link"
+                    href="https://github.com/HMarzban/manent/blob/main/LICENSE"
+                    >Apache License 2.0</a
+                  >
+                </li>
+                <li>
+                  <a
+                    class="m-link"
+                    href="https://github.com/HMarzban/manent/blob/main/NOTICE"
+                    >Copyright notice</a
+                  >
+                </li>
+              </ul>
+            </div>
+          </nav>
         </div>
         <div class="foot-bar">
           <p>
@@ -6655,5 +6668,205 @@
         <span class="lp-horizon-stamp lp-horizon-right">FADE OUT.</span>
       </div>
     </footer>
+
+    <!-- Top-Layer Mobile & Tablet Navigation Sheet -->
+    <dialog
+      class="m-nav-sheet"
+      id="site-nav-drawer"
+      aria-labelledby="site-nav-drawer-title"
+      aria-modal="true"
+      data-lenis-prevent
+    >
+      <div class="m-sheet-head">
+        <div class="m-sheet-brand">
+          <span class="brand brand-ligature" aria-hidden="true"
+            ><svg viewBox="0 0 41.1 40" fill="none">
+              <path
+                fill="currentColor"
+                d="M2 0H7.4C8.1 0 8.7 0.35 9.1 0.92L21.5 19.2L30.5 6.0C30.9 5.45 31.7 5.75 31.7 6.4V16.6C31.7 17.1 31.5 17.5 31.2 17.9L23.1 29.4C22.7 29.95 22.1 30.25 21.5 30.25C20.9 30.25 20.3 29.95 19.9 29.4L7.2 11.4V38.2C7.2 39.2 6.4 40 5.4 40H1.8C0.8 40 0 39.2 0 38.2V1.8C0 0.8 0.8 0 1.8 0H2Z"
+              />
+              <rect
+                x="34.3"
+                y="0"
+                width="6.8"
+                height="40"
+                rx="1.6"
+                fill="var(--accent)"
+              /></svg
+            ><span>anent</span></span
+          >
+          <span class="m-sheet-stamp" id="site-nav-drawer-title"
+            >COMPARE · 11 TOOLS</span
+          >
+        </div>
+        <button
+          class="m-sheet-close"
+          type="button"
+          data-nav-sheet-close
+          aria-label="Close navigation menu"
+        >
+          <svg class="m-icon" aria-hidden="true">
+            <use href="assets/icons.svg?v=bbe37890#i-x" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="m-sheet-body">
+        <button
+          class="m-sheet-search"
+          type="button"
+          data-pg-palette-open
+          aria-haspopup="dialog"
+          hidden
+        >
+          <svg class="m-icon m-icon-sm" aria-hidden="true">
+            <use href="assets/icons.svg?v=bbe37890#i-search" />
+          </svg>
+          <span>Search or jump…</span>
+          <kbd data-shortcut="Ctrl+K">⌘K</kbd>
+        </button>
+
+        <nav class="m-sheet-nav" aria-label="Mobile navigation">
+          <p class="m-sheet-group-label">Explore Manent</p>
+          <ul class="m-sheet-list">
+            <li><a class="m-sheet-link" href="./">Overview</a></li>
+            <li>
+              <a class="m-sheet-link" href="compare.html" aria-current="page"
+                >Compare</a
+              >
+            </li>
+            <li>
+              <a class="m-sheet-link" href="design-system.html"
+                >Design system</a
+              >
+            </li>
+          </ul>
+
+          <p class="m-sheet-group-label">On this page</p>
+          <ul class="m-sheet-list" data-spy>
+            <li>
+              <a
+                class="m-sheet-link m-sheet-section-link"
+                href="#named-desktop"
+                data-cat="desktop"
+                ><span class="cmp-jump-dot" aria-hidden="true"></span>Desktop</a
+              >
+            </li>
+            <li>
+              <a
+                class="m-sheet-link m-sheet-section-link"
+                href="#named-cloud"
+                data-cat="cloud"
+                ><span class="cmp-jump-dot" aria-hidden="true"></span>Browser</a
+              >
+            </li>
+            <li>
+              <a
+                class="m-sheet-link m-sheet-section-link"
+                href="#named-oss"
+                data-cat="oss"
+                ><span class="cmp-jump-dot" aria-hidden="true"></span>Open
+                source</a
+              >
+            </li>
+            <li>
+              <a
+                class="m-sheet-link m-sheet-section-link"
+                href="#named-general"
+                data-cat="general"
+                ><span class="cmp-jump-dot" aria-hidden="true"></span>Document
+                editors</a
+              >
+            </li>
+            <li>
+              <a
+                class="m-sheet-link m-sheet-section-link"
+                href="#named-newsroom"
+                data-cat="newsroom"
+                ><span class="cmp-jump-dot" aria-hidden="true"></span
+                >Newsroom</a
+              >
+            </li>
+            <li>
+              <a
+                class="m-sheet-link m-sheet-section-link"
+                href="#left-out"
+                data-cat="leftout"
+                ><span class="cmp-jump-dot" aria-hidden="true"></span>Left
+                out</a
+              >
+            </li>
+          </ul>
+        </nav>
+
+        <div class="m-sheet-tray">
+          <div class="m-sheet-tray-head">
+            <p class="m-sheet-group-label">Studio appearance</p>
+            <div class="pg-seg" role="group" aria-label="Colour scheme">
+              <button
+                type="button"
+                data-sheet-scheme="light"
+                aria-pressed="false"
+              >
+                Light
+              </button>
+              <button
+                type="button"
+                data-sheet-scheme="dark"
+                aria-pressed="true"
+              >
+                Dark
+              </button>
+            </div>
+          </div>
+          <div
+            class="pg-swatches m-sheet-swatches"
+            role="radiogroup"
+            aria-label="Studio palette"
+            data-sheet-swatches
+          ></div>
+          <div class="m-sheet-tray-foot">
+            <a class="m-link" href="design-system.html#themes"
+              >All 24 themes →</a
+            >
+          </div>
+          <button
+            class="m-sheet-motion"
+            type="button"
+            data-motion-toggle
+            aria-pressed="false"
+          >
+            <span class="m-sheet-motion-lead">
+              <svg class="m-icon m-icon-sm m-pause-glyph" aria-hidden="true">
+                <use href="assets/icons.svg?v=bbe37890#i-pause" />
+              </svg>
+              <svg class="m-icon m-icon-sm m-play-glyph" aria-hidden="true">
+                <use href="assets/icons.svg?v=bbe37890#i-play" />
+              </svg>
+              <span>Animations</span>
+            </span>
+            <span class="m-sheet-badge" data-sheet-motion-state>On</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="m-sheet-foot">
+        <a class="button m-btn m-sheet-cta" href="./#download" data-get>
+          <svg class="m-icon m-icon-sm" aria-hidden="true">
+            <use href="assets/icons.svg?v=bbe37890#i-download" />
+          </svg>
+          <span data-get-label data-handheld="Get Manent">Download</span>
+        </a>
+        <a
+          class="button button-quiet m-btn lp-star-btn m-sheet-cta"
+          href="https://github.com/HMarzban/manent"
+        >
+          <svg class="m-icon m-icon-sm lp-star-icon" aria-hidden="true">
+            <use href="assets/icons.svg?v=bbe37890#i-star" />
+          </svg>
+          Star on GitHub
+        </a>
+      </div>
+    </dialog>
   </body>
 </html>

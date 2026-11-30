@@ -46,20 +46,6 @@ html[data-ds-theme="light"] {
   --mark-disputed-bg: #fbe3ec;
 }
 
-html {
-  scroll-padding-top: calc(var(--cmp-sticky-top, 9.25rem) + 1.25rem);
-}
-
-@media (max-width: 47.99rem) {
-  html {
-    scroll-padding-top: 4.75rem;
-  }
-}
-
-.masthead nav a.m-link[aria-current="page"] {
-  color: var(--fg);
-}
-
 /* ---------- 2. Monumental Hero & WGA Signal-Amber Overview Mat ---------- */
 
 .cmp-hero {
@@ -351,22 +337,6 @@ html {
 
 /* ---------- 4. Sticky Architectural Command & Jump Rail ---------- */
 
-.cmp-rail-shell {
-  position: relative;
-  z-index: 30;
-  border-block: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-  background: color-mix(in srgb, var(--desk) 88%, transparent);
-  -webkit-backdrop-filter: saturate(1.25) blur(14px);
-  backdrop-filter: saturate(1.25) blur(14px);
-}
-
-@media (min-width: 48rem) {
-  .cmp-rail-shell {
-    position: sticky;
-    top: 3.75rem;
-  }
-}
-
 .cmp-rail-inner {
   display: flex;
   flex-direction: column;
@@ -384,7 +354,7 @@ html {
 .cmp-jump-label {
   flex: none;
   font-family: var(--script);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -412,33 +382,15 @@ html {
   display: none;
 }
 
-[data-strip][data-more="end"] {
-  mask-image: linear-gradient(90deg, #000 calc(100% - 2.75rem), transparent);
-}
-
-[data-strip][data-more="start"] {
-  mask-image: linear-gradient(90deg, transparent, #000 2.75rem);
-}
-
-[data-strip][data-more="start end"] {
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 2.75rem,
-    #000 calc(100% - 2.75rem),
-    transparent
-  );
-}
-
 .cmp-jump-list a {
   display: inline-flex;
   align-items: center;
   gap: 0.42rem;
-  min-height: 2.05rem;
-  padding: 0.25rem 0.75rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.72rem;
   border-radius: 999px;
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--raised) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  background: transparent;
   color: var(--fg-muted);
   font-family: var(--sans);
   font-size: 0.8rem;
@@ -454,7 +406,7 @@ html {
 
 .cmp-jump-list a:hover {
   border-color: var(--line-strong);
-  background: var(--paper);
+  background: var(--raised);
   color: var(--fg);
 }
 
@@ -466,35 +418,51 @@ html {
   flex: none;
 }
 
-.cmp-jump-list a[data-cat="desktop"] {
+.cmp-jump-list a[data-cat="desktop"],
+.m-sheet-section-link[data-cat="desktop"] {
   --dot-c: var(--cat-desktop-stripe);
 }
 
-.cmp-jump-list a[data-cat="cloud"] {
+.cmp-jump-list a[data-cat="cloud"],
+.m-sheet-section-link[data-cat="cloud"] {
   --dot-c: var(--cat-cloud-stripe);
 }
 
-.cmp-jump-list a[data-cat="oss"] {
+.cmp-jump-list a[data-cat="oss"],
+.m-sheet-section-link[data-cat="oss"] {
   --dot-c: var(--cat-oss-stripe);
 }
 
-.cmp-jump-list a[data-cat="general"] {
+.cmp-jump-list a[data-cat="general"],
+.m-sheet-section-link[data-cat="general"] {
   --dot-c: var(--cat-general-stripe);
 }
 
-.cmp-jump-list a[data-cat="newsroom"] {
+.cmp-jump-list a[data-cat="newsroom"],
+.m-sheet-section-link[data-cat="newsroom"] {
   --dot-c: var(--cat-newsroom-stripe);
 }
 
-.cmp-jump-list a[data-cat="leftout"] {
+.cmp-jump-list a[data-cat="leftout"],
+.m-sheet-section-link[data-cat="leftout"] {
   --dot-c: var(--cat-leftout-stripe);
 }
 
-.cmp-jump-list a[aria-current="true"] {
-  background: var(--cta-bg);
-  border-color: var(--cta-bg);
-  color: var(--cta-fg);
+.cmp-jump-list a[aria-current="location"] {
+  background: var(--paper);
+  border-color: color-mix(
+    in srgb,
+    var(--dot-c, var(--accent)) 62%,
+    var(--line-strong)
+  );
+  color: var(--fg);
   font-weight: 620;
+  box-shadow: var(--m-elev-1);
+}
+
+.cmp-jump-list a[aria-current="location"] .cmp-jump-dot {
+  box-shadow: 0 0 0 2.5px
+    color-mix(in srgb, var(--dot-c, var(--accent)) 24%, transparent);
 }
 
 .cmp-jump-list a[data-empty="true"] {
@@ -1312,7 +1280,8 @@ html {
 @media (prefers-contrast: more) {
   .cmp-card,
   .cmp-cta-stage,
-  .cmp-cta-deck {
+  .cmp-cta-deck,
+  .cmp-jump-list a[aria-current="location"] {
     border: 2px solid var(--fg);
   }
 
@@ -1334,10 +1303,11 @@ html {
 
   .cmp-card-stripe,
   .cmp-jump-dot {
+    forced-color-adjust: none;
     background: Highlight;
   }
 
-  .cmp-jump-list a[aria-current="true"] {
+  .cmp-jump-list a[aria-current="location"] {
     background: Highlight;
     border-color: Highlight;
     color: HighlightText;

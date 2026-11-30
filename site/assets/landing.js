@@ -1,6 +1,6 @@
-// Manent landing page: Lenis inertia scroll, animejs v4 scrollytelling & SVG choreography,
-// multi-plane parallax, sticky stacking compression, Cinema Scene Rail, mature studio playgrounds,
-// unified Production/History switcher, REST API route explorer, and canonical 24-Theme Studio Prism.
+// Manent landing page: animejs v4 scrollytelling & SVG choreography, multi-plane parallax,
+// sticky stacking compression, mature studio playgrounds, unified Production/History switcher,
+// REST API route explorer, ⌘K editor-preview provider, and canonical 24-Theme Studio Prism.
 // Strict CSP: zero inline styles via setAttribute, zero external hosts, full reduced-motion parity.
 (() => {
   "use strict";
@@ -35,70 +35,8 @@
 
   const vendor = window.ManentVendor || {};
   const anime = vendor.anime || window.ManentAnime || null;
-  const LenisCtor = vendor.Lenis || null;
 
-  // ---------- 1. Lenis Smooth Inertia Scroll + Dialog & Motion Lifecycle ----------
-  let lenis = null;
-  let rafId = 0;
-
-  const isDialogOpen = () => Boolean(doc.querySelector("dialog[open]"));
-
-  const startLoop = () => {
-    if (rafId || !lenis || doc.hidden || isStill()) return;
-    const tick = (now) => {
-      if (!lenis || doc.hidden || isStill()) {
-        rafId = 0;
-        return;
-      }
-      lenis.raf(now);
-      rafId = requestAnimationFrame(tick);
-    };
-    rafId = requestAnimationFrame(tick);
-  };
-
-  const stopLoop = () => {
-    if (!rafId) return;
-    cancelAnimationFrame(rafId);
-    rafId = 0;
-  };
-
-  const syncLenis = () => {
-    if (!LenisCtor) return;
-    if (isStill()) {
-      stopLoop();
-      if (lenis) {
-        lenis.destroy();
-        lenis = null;
-      }
-      return;
-    }
-    if (!lenis) {
-      lenis = new LenisCtor({
-        autoRaf: false,
-        lerp: 0.1,
-        smoothWheel: true,
-        syncTouch: false,
-        anchors: false,
-      });
-      lenis.on("scroll", scheduleScrollFrame);
-    }
-    if (isDialogOpen()) lenis.stop();
-    else lenis.start();
-    startLoop();
-  };
-
-  for (const dlg of all("dialog")) {
-    dlg.addEventListener("close", () => {
-      if (lenis && !isStill()) lenis.start();
-    });
-    new MutationObserver(() => {
-      if (!lenis) return;
-      if (dlg.open) lenis.stop();
-      else if (!isDialogOpen() && !isStill()) lenis.start();
-    }).observe(dlg, { attributes: true, attributeFilter: ["open"] });
-  }
-
-  // Forward declarations for cross-section deep links (#history, #series-room, #write-*)
+  // ---------- 1. Hash Deep-Link Hooks & ⌘K Editor-Command Preview Provider ----------
   let activateProdTab = null;
   let activateTvView = null;
 
@@ -130,62 +68,296 @@
     return doc.getElementById(id);
   };
 
-  // Smooth in-page anchor jumps via Lenis (honouring reduced motion, tabs & dialogs)
-  doc.addEventListener("click", (event) => {
-    const link = event.target.closest('a[href^="#"]');
-    if (!link || link.hasAttribute("data-watch")) return;
-    const hash = link.getAttribute("href");
-    if (!hash || hash === "#") return;
-    const target = prepareHashTarget(hash.slice(1));
-    if (!target) return;
-    if (lenis && !isStill()) {
-      event.preventDefault();
-      lenis.scrollTo(target, { offset: -72 });
-      try {
-        history.replaceState(null, "", hash);
-      } catch {
-        // ignore restricted history environments
-      }
-    }
-  });
+  win.ManentNav?.registerHashHook(prepareHashTarget);
 
-  // Bridge #pg-palette-dialog jumps into Act 3/Act 4 sub-tabs
-  const palDlg = doc.getElementById("pg-palette-dialog");
-  if (palDlg) {
-    const routePaletteItem = (label) => {
-      if (!label) return;
-      if (label.includes("Rundown History")) activateProdTab?.("history");
-      else if (label.includes("Issue Blue") || label.includes("The Long Night"))
-        activateProdTab?.("revisions");
-      else if (
-        label.includes("facing spreads") ||
-        label.includes("Drop cap") ||
-        label.includes("The Salt Road")
-      )
-        activateWriteTab("write-books");
-      else if (label.includes("Send story to prompter"))
-        activateWriteTab("write-news");
-    };
-    palDlg.addEventListener(
-      "click",
-      (e) => {
-        const opt = e.target.closest('[role="option"]');
-        if (opt) routePaletteItem(opt.textContent || "");
+  const toastPal = (msg) => win.ManentMotion?.toast(msg, { tone: "info" });
+  const DEMO_CONTEXTS = {
+    dialogue: {
+      caption: "Screenplay · Scene 4 · Dialogue",
+      suggested: [
+        {
+          group: "Jump to",
+          scope: "goto",
+          label: "MARA's next line (p. 7)",
+          hint: "3 more lines",
+          run: () => toastPal("Jumped to MARA's next line on page 7"),
+        },
+        {
+          group: "Suggested here",
+          scope: "commands",
+          label: "Dual dialogue",
+          hint: "⌘D",
+          run: () => toastPal("Dual dialogue applied · Undo"),
+        },
+        {
+          group: "Suggested here",
+          scope: "commands",
+          label: "Rename character…",
+          hint: "Single undo",
+          run: () =>
+            toastPal(
+              "Rename character updates cues, dialogue and action in one undo",
+            ),
+        },
+      ],
+    },
+    book: {
+      caption: "Book · Chapter 12 · Engine 3",
+      suggested: (jump) => [
+        {
+          group: "Suggested here",
+          scope: "commands",
+          label: "Export facing spreads (PDF / EPUB 3)",
+          hint: "Whole book",
+          run: () => jump("#write-books"),
+        },
+        {
+          group: "Suggested here",
+          scope: "commands",
+          label: "Open Book checks",
+          hint: "Footnotes & targets",
+          run: () =>
+            toastPal("Book checks: 0 empty footnotes, all chapters on target"),
+        },
+        {
+          group: "Suggested here",
+          scope: "commands",
+          label: "Toggle Drop cap on opening",
+          hint: "Book Format Bar",
+          run: () => jump("#write-books"),
+        },
+      ],
+    },
+    locked: {
+      caption: "Locked · Blue Revision",
+      suggested: (jump) => [
+        {
+          group: "Suggested here",
+          scope: "commands",
+          label: "Issue Blue…",
+          hint: "14 pages revised",
+          run: () => jump("#revisions"),
+        },
+        {
+          group: "Suggested here",
+          scope: "commands",
+          label: "Export Sides PDF…",
+          hint: "Locked pages",
+          run: () =>
+            toastPal(
+              "Sides PDF keeps locked page numbers with other scenes struck through",
+            ),
+        },
+        {
+          group: "Suggested here",
+          scope: "commands",
+          label: "Omit scene 18",
+          hint: "Keeps number",
+          run: () => toastPal("Scene 18 marked OMITTED — number preserved"),
+        },
+      ],
+    },
+    rundown: {
+      caption: "News Rundown · Inside Air Window",
+      suggested: (jump) => [
+        {
+          group: "Suggested here",
+          scope: "commands",
+          label: "Send story to prompter",
+          hint: "Air window held",
+          run: () => jump("#write-news"),
+        },
+        {
+          group: "Suggested here",
+          scope: "commands",
+          label: "Take control of Prompter",
+          hint: "Operator lease",
+          run: () =>
+            toastPal("Operator lease active · Play / Pause / Slow-Fast ready"),
+        },
+        {
+          group: "Suggested here",
+          scope: "commands",
+          label: "Open Rundown History",
+          hint: "In the grid",
+          run: () => jump("#history"),
+        },
+      ],
+    },
+  };
+
+  win.ManentNav?.registerPaletteProvider({
+    contexts: [
+      ["dialogue", "Dialogue"],
+      ["book", "Book"],
+      ["locked", "Locked"],
+      ["rundown", "Rundown"],
+    ],
+    getAnchors: ({ jump }) =>
+      [
+        ["Format: Film & screenplay", "#write-film"],
+        ["Format: TV & multi-cam", "#write-tv"],
+        ["Format: Stage plays", "#write-stage"],
+        ["Format: Books & Engine 3", "#write-books"],
+        ["Format: Games & Ink", "#write-games"],
+        ["Format: News & rundowns", "#write-news"],
+        ["Version History & Rundown diff", "#history"],
+      ].map(([label, hash]) => ({
+        group: "On this page",
+        scope: "page",
+        label,
+        hint: hash,
+        run: () => jump(hash),
+      })),
+    getTools: ({ switchToDemo }) => [
+      {
+        group: "Page tools",
+        scope: "tools",
+        label: "Open interactive editor ⌘K preview",
+        hint: "Dialogue · Book · Locked · Rundown",
+        run: () => switchToDemo(),
       },
-      true,
-    );
-    palDlg.addEventListener(
-      "keydown",
-      (e) => {
-        if (e.key !== "Enter") return;
-        const opt = palDlg.querySelector(
-          '[role="option"][aria-selected="true"]',
-        );
-        if (opt) routePaletteItem(opt.textContent || "");
-      },
-      true,
-    );
-  }
+    ],
+    getDemoStatus: (ctx) =>
+      (DEMO_CONTEXTS[ctx] || DEMO_CONTEXTS.dialogue).caption,
+    handleQuery: (q, { close }) => {
+      const numMatch = /^(lines|target)\s+(\d+)$/i.exec(q);
+      if (numMatch) {
+        const [, kind, num] = numMatch;
+        const isLines = kind.toLowerCase() === "lines";
+        return [
+          {
+            group: "Inline prompt",
+            scope: "settings",
+            label: isLines
+              ? `Set Lines per page to ${num}`
+              : `Set Target length to ${num} pages`,
+            hint: "Enter · Undoable",
+            run: () => {
+              close();
+              toastPal(
+                isLines
+                  ? `Lines per page set to ${num} · Undo`
+                  : `Target length set to ${num} pages · Undo`,
+              );
+            },
+          },
+        ];
+      }
+      const jumpMatch = /^(page|p|scene|sc)\s+(\d+)$/i.exec(q);
+      if (jumpMatch) {
+        const [, kind, num] = jumpMatch;
+        const label = /^p/i.test(kind)
+          ? `Go to Page ${num}`
+          : `Go to Scene ${num}`;
+        return [
+          {
+            group: "Go to",
+            scope: "goto",
+            label,
+            hint: "Exact match",
+            run: () => {
+              close();
+              toastPal(`Jumped directly to ${label.slice(6)}`);
+            },
+          },
+        ];
+      }
+      return null;
+    },
+    getDemoItems: ({ ctx, jump, render, switchToSite }) => {
+      const th = win.ManentTheme;
+      const dark = th
+        ? th.getScheme() === "dark"
+        : root.dataset.siteTheme !== "light";
+      const def = DEMO_CONTEXTS[ctx] || DEMO_CONTEXTS.dialogue;
+      const suggested =
+        typeof def.suggested === "function"
+          ? def.suggested(jump)
+          : def.suggested;
+      return [
+        ...suggested,
+        {
+          group: "Settings here",
+          scope: "settings",
+          label: "Dark mode",
+          toggle: dark,
+          run: () => {
+            th?.setScheme(
+              dark ? "light" : "dark",
+              doc.getElementById("pg-palette-dialog"),
+            );
+            render();
+          },
+        },
+        ...(th?.cyclePalette
+          ? [
+              {
+                group: "Settings here",
+                scope: "settings",
+                label: "Cycle Studio palette",
+                hint: th.getPaletteName(),
+                run: () => {
+                  th.cyclePalette(doc.getElementById("pg-palette-dialog"));
+                  render();
+                },
+              },
+            ]
+          : []),
+        {
+          group: "Settings here",
+          scope: "settings",
+          label: "Lines per page",
+          hint: "Try: lines 52",
+          keywords: "lines 52 54 55",
+          run: () => toastPal("Lines per page set to 54 · Undo"),
+        },
+        {
+          group: "Settings here",
+          scope: "settings",
+          label: "Target length",
+          hint: "Try: target 110",
+          keywords: "target 110 pages",
+          run: () => toastPal("Target length set to 110 pages · Undo"),
+        },
+        {
+          group: "Go to",
+          scope: "goto",
+          label: "Compare 11 script tools",
+          hint: "compare.html",
+          run: () => (location.href = "compare.html"),
+        },
+        {
+          group: "Go to",
+          scope: "goto",
+          label: "Design system & 24 studio themes",
+          hint: "design-system.html",
+          run: () => (location.href = "design-system.html"),
+        },
+        {
+          group: "Go to",
+          scope: "goto",
+          label: "Switch to site & page navigation",
+          hint: "Sections & pages",
+          run: () => switchToSite(),
+        },
+        {
+          group: "Scripts",
+          scope: "scripts",
+          label: "The Long Night (Feature · Blue Rev.)",
+          hint: "104 pp.",
+          run: () => jump("#revisions"),
+        },
+        {
+          group: "Scripts",
+          scope: "scripts",
+          label: "The Salt Road (Book · Engine 3)",
+          hint: "412 pp.",
+          run: () => jump("#write-books"),
+        },
+      ];
+    },
+  });
 
   // ---------- 2. Unified Scroll Engine: Parallax, Sticky Deck, Caliper & Ribbon ----------
   const parallaxEls = all("[data-parallax]");
@@ -285,70 +457,12 @@
     requestAnimationFrame(updateScrollChoreography);
   }
 
-  window.addEventListener("scroll", scheduleScrollFrame, { passive: true });
+  if (win.ManentNav?.onScroll) win.ManentNav.onScroll(scheduleScrollFrame);
+  else
+    window.addEventListener("scroll", scheduleScrollFrame, { passive: true });
   window.addEventListener("resize", scheduleScrollFrame, { passive: true });
 
-  // ---------- 3. Floating Cinema Scene Rail & Masthead Chapter Readout ----------
-  const sceneSections = all("[data-lp-scene]");
-  const sceneReadout = doc.querySelector("[data-lp-scene-readout]");
-  const railLinks = new Map(
-    all("[data-rail-target]").map((a) => [a.dataset.railTarget, a]),
-  );
-
-  if (sceneSections.length && "IntersectionObserver" in window) {
-    const visibleScenes = new Set();
-    let lastActive = sceneSections[0];
-    let inFooter = false;
-    const paintScene = (active) => {
-      if (!active) return;
-      lastActive = active;
-      if (sceneReadout) sceneReadout.textContent = active.dataset.lpScene;
-      const railKey = active.id === "download" ? "yours" : active.id;
-      for (const [id, link] of railLinks) {
-        if (id === railKey) link.setAttribute("aria-current", "true");
-        else link.removeAttribute("aria-current");
-      }
-    };
-    const sceneObs = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) visibleScenes.add(entry.target);
-          else visibleScenes.delete(entry.target);
-        }
-        if (inFooter) return;
-        const active = sceneSections.find((s) => visibleScenes.has(s));
-        if (active) paintScene(active);
-        else if (window.scrollY > 300) paintScene(lastActive);
-      },
-      { rootMargin: "-26% 0px -48% 0px" },
-    );
-    for (const s of sceneSections) sceneObs.observe(s);
-    const footerEl = doc.querySelector("footer[data-footer-sketch]");
-    const railEl = doc.querySelector("[data-lp-rail]");
-    if (footerEl) {
-      new IntersectionObserver(
-        (entries) => {
-          inFooter = entries.some((e) => e.isIntersecting);
-          if (railEl) railEl.classList.toggle("is-in-footer", inFooter);
-          if (inFooter) {
-            const label =
-              footerEl.dataset.lpFooterScene || "SC. 06 · ORBITAL TRENCH";
-            if (sceneReadout) sceneReadout.textContent = label;
-            for (const [id, link] of railLinks) {
-              if (id === "yours") link.setAttribute("aria-current", "true");
-              else link.removeAttribute("aria-current");
-            }
-          } else {
-            const active = sceneSections.find((s) => visibleScenes.has(s));
-            paintScene(active || lastActive);
-          }
-        },
-        { threshold: 0.15 },
-      ).observe(footerEl);
-    }
-  }
-
-  // ---------- 4. Anime.js v4 Kinetic Masked Headlines & SVG Stroke-Draw ----------
+  // ---------- 3. Anime.js v4 Kinetic Masked Headlines & SVG Stroke-Draw ----------
   const kineticHeads = all("[data-kinetic-head]");
   const finishHead = (heading) => {
     for (const el of all(".lp-rise", heading)) el.style.transform = "";
@@ -2515,31 +2629,18 @@
   if (location.hash && location.hash.length > 1) {
     prepareHashTarget(location.hash.slice(1));
   }
-  window.addEventListener("hashchange", () => {
-    if (location.hash && location.hash.length > 1) {
-      prepareHashTarget(location.hash.slice(1));
-    }
-  });
 
   new MutationObserver(() => {
     flushHeadsIfStill();
-    syncLenis();
     scheduleScrollFrame();
   }).observe(root, { attributes: true, attributeFilter: ["data-motion"] });
-
-  doc.addEventListener("visibilitychange", () => {
-    if (doc.hidden) stopLoop();
-    else startLoop();
-  });
 
   if (typeof reducedMedia.addEventListener === "function") {
     reducedMedia.addEventListener("change", () => {
       flushHeadsIfStill();
-      syncLenis();
       scheduleScrollFrame();
     });
   }
 
-  syncLenis();
   updateScrollChoreography();
 })();

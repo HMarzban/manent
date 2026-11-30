@@ -263,16 +263,20 @@
     if (tip && !tip.contains(relatedTarget)) delete tip.dataset.dismissed;
   };
 
+  const toggleMotion = () => {
+    const state = still() ? "play" : "paused";
+    remember(state);
+    root.dataset.motion = state;
+    window.dispatchEvent(new Event("manent:motion-change"));
+    return state;
+  };
+
   const listen = () => {
     on("click", ({ target }) => {
       const button = target.closest("[data-copy], [data-copy-text]");
       if (button) copy(button);
       const toggle = target.closest("[data-motion-toggle]");
-      if (toggle) {
-        const state = still() ? "play" : "paused";
-        remember(state);
-        root.dataset.motion = state;
-      }
+      if (toggle) toggleMotion();
       if (!target.closest(".m-note")) closeNotes();
     });
     on(
@@ -318,7 +322,7 @@
 
   // set at once, before vignettes.js and site.js read it
   show();
-  window.ManentMotion = { toast, reduced, still };
+  window.ManentMotion = { toast, reduced, still, toggle: toggleMotion };
   if (doc.readyState === "loading") on("DOMContentLoaded", start);
   else start();
 })();

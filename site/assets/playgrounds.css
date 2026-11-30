@@ -1089,7 +1089,8 @@ dialog.pg-palette[open] {
 }
 
 dialog.pg-palette::backdrop {
-  background: rgb(18 18 17 / 0.52);
+  background: color-mix(in srgb, var(--desk-deep) 64%, transparent);
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
 

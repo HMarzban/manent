@@ -48,9 +48,9 @@
     : SYSTEMS.find(({ pattern }) => pattern.test(platform));
   const all = (selector) => document.querySelectorAll(selector);
   // the landing page's Download section, as the bar's Download names it from this page
-  const downloads = document
-    .querySelector(".masthead [data-get]")
-    .getAttribute("href");
+  const downloads =
+    document.querySelector(".masthead [data-get]")?.getAttribute("href") ||
+    "#download";
 
   const applyDownloads = (arch) => {
     for (const button of all("[data-get]")) {
@@ -181,34 +181,6 @@
       left: item.offsetLeft - (strip.clientWidth - item.offsetWidth) / 2,
     });
   };
-
-  // ---------- a long page's contents: the link to the part in view is marked current ----------
-  // a part is in view while it crosses a band just above the middle of the screen; above or below them all, none is
-  for (const nav of all("[data-spy]")) {
-    const links = new Map(
-      [...nav.querySelectorAll('a[href^="#"]')]
-        .map((link) => [document.getElementById(link.hash.slice(1)), link])
-        .filter(([part]) => part),
-    );
-    const crossing = new Set();
-    let current;
-    const spy = new IntersectionObserver(
-      (entries) => {
-        for (const { target, isIntersecting } of entries)
-          if (isIntersecting) crossing.add(target);
-          else crossing.delete(target);
-        const part = [...links.keys()].find((key) => crossing.has(key));
-        if (part === current) return;
-        links.get(current)?.removeAttribute("aria-current");
-        current = part;
-        if (!part) return;
-        links.get(part).setAttribute("aria-current", "true");
-        reach(links.get(part));
-      },
-      { rootMargin: "-40% 0px -55% 0px" },
-    );
-    for (const part of links.keys()) spy.observe(part);
-  }
 
   // ---------- who it's for: one panel at a time ----------
   const tabs = document.querySelector("[data-tabs]");

@@ -69,16 +69,6 @@ html[data-ds-theme="light"] .lp-footer-art-light {
   opacity: 1;
 }
 
-html {
-  scroll-padding-top: calc(var(--ds-sticky-top, 7.75rem) + 1.25rem);
-}
-
-@media (max-width: 47.99rem) {
-  html {
-    scroll-padding-top: 4.75rem;
-  }
-}
-
 html[data-ds-switching] *,
 html[data-ds-switching] *::before,
 html[data-ds-switching] *::after {
@@ -99,16 +89,35 @@ html[data-ds-switching] *::after {
   z-index: 2;
 }
 
-.masthead nav a.m-link[aria-current="page"] {
-  color: var(--fg);
+.ds-masthead-scheme {
+  display: inline-grid;
+  place-items: center;
 }
 
-.ds-masthead-scheme .pg-theme-dot {
-  transition: transform 220ms var(--lp-ease-expo);
+.ds-masthead-scheme > svg {
+  grid-area: 1 / 1;
+  width: 0.9375rem;
+  height: 0.9375rem;
+  --m-icon-stroke: 1.85;
 }
 
-html[data-ds-theme="light"] .ds-masthead-scheme .pg-theme-dot {
-  transform: rotate(180deg);
+html:not([data-ds-theme="light"]) .ds-masthead-scheme .ds-moon-glyph,
+html[data-ds-theme="light"] .ds-masthead-scheme .ds-sun-glyph {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]):not([data-motion="paused"]) {
+    .ds-masthead-scheme > svg {
+      transition: transform 200ms var(--lp-ease-expo);
+    }
+
+    @media (hover: hover) {
+      .ds-masthead-scheme:hover > svg {
+        transform: rotate(-14deg) scale(1.06);
+      }
+    }
+  }
 }
 
 /* ---------- 2. Monumental Editorial Hero & Live Telemetry Mat (#top) ---------- */
@@ -238,22 +247,6 @@ html[data-ds-theme="light"] .ds-masthead-scheme .pg-theme-dot {
 
 /* ---------- 3. Sticky Frosted Architectural Command & Jump Rail ---------- */
 
-.ds-rail-shell {
-  position: relative;
-  z-index: 30;
-  border-block: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-  background: color-mix(in srgb, var(--desk) 88%, transparent);
-  -webkit-backdrop-filter: saturate(1.25) blur(14px);
-  backdrop-filter: saturate(1.25) blur(14px);
-}
-
-@media (min-width: 48rem) {
-  .ds-rail-shell {
-    position: sticky;
-    top: 3.75rem;
-  }
-}
-
 .ds-rail-inner {
   display: flex;
   flex-wrap: wrap;
@@ -274,7 +267,7 @@ html[data-ds-theme="light"] .ds-masthead-scheme .pg-theme-dot {
 .ds-jump-label {
   flex: none;
   font-family: var(--script);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -302,33 +295,15 @@ html[data-ds-theme="light"] .ds-masthead-scheme .pg-theme-dot {
   display: none;
 }
 
-[data-strip][data-more="end"] {
-  mask-image: linear-gradient(90deg, #000 calc(100% - 2.75rem), transparent);
-}
-
-[data-strip][data-more="start"] {
-  mask-image: linear-gradient(90deg, transparent, #000 2.75rem);
-}
-
-[data-strip][data-more="start end"] {
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 2.75rem,
-    #000 calc(100% - 2.75rem),
-    transparent
-  );
-}
-
 .ds-jump-list a {
   display: inline-flex;
   align-items: center;
   gap: 0.42rem;
-  min-height: 2.05rem;
-  padding: 0.25rem 0.75rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.72rem;
   border-radius: 999px;
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--raised) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  background: transparent;
   color: var(--fg-muted);
   font-family: var(--sans);
   font-size: 0.8rem;
@@ -343,7 +318,7 @@ html[data-ds-theme="light"] .ds-masthead-scheme .pg-theme-dot {
 
 .ds-jump-list a:hover {
   border-color: var(--line-strong);
-  background: var(--paper);
+  background: var(--raised);
   color: var(--fg);
 }
 
@@ -355,31 +330,46 @@ html[data-ds-theme="light"] .ds-masthead-scheme .pg-theme-dot {
   flex: none;
 }
 
-.ds-jump-list a[data-cat="brand"] {
+.ds-jump-list a[data-cat="brand"],
+.m-sheet-section-link[data-cat="brand"] {
   --dot-c: var(--ds-brand-stripe);
 }
 
-.ds-jump-list a[data-cat="themes"] {
+.ds-jump-list a[data-cat="themes"],
+.m-sheet-section-link[data-cat="themes"] {
   --dot-c: var(--ds-themes-stripe);
 }
 
-.ds-jump-list a[data-cat="surfaces"] {
+.ds-jump-list a[data-cat="surfaces"],
+.m-sheet-section-link[data-cat="surfaces"] {
   --dot-c: var(--ds-surfaces-stripe);
 }
 
-.ds-jump-list a[data-cat="eye"] {
+.ds-jump-list a[data-cat="eye"],
+.m-sheet-section-link[data-cat="eye"] {
   --dot-c: var(--ds-eye-stripe);
 }
 
-.ds-jump-list a[data-cat="rules"] {
+.ds-jump-list a[data-cat="rules"],
+.m-sheet-section-link[data-cat="rules"] {
   --dot-c: var(--ds-rules-stripe);
 }
 
 .ds-jump-list a[aria-current="location"] {
-  background: var(--cta-bg);
-  border-color: var(--cta-bg);
-  color: var(--cta-fg);
+  background: var(--paper);
+  border-color: color-mix(
+    in srgb,
+    var(--dot-c, var(--accent)) 62%,
+    var(--line-strong)
+  );
+  color: var(--fg);
   font-weight: 620;
+  box-shadow: var(--m-elev-1);
+}
+
+.ds-jump-list a[aria-current="location"] .ds-jump-dot {
+  box-shadow: 0 0 0 2.5px
+    color-mix(in srgb, var(--dot-c, var(--accent)) 24%, transparent);
 }
 
 .ds-rail-controls {
@@ -1976,7 +1966,7 @@ html[data-ds-gems="off"] .ds-gem-only {
   .ds-theme-card,
   .ds-gem-svg,
   .ds-explored-fill,
-  .ds-masthead-scheme .pg-theme-dot,
+  .ds-masthead-scheme > svg,
   .ds-jump-list a,
   .ds-rail-chip,
   .ds-scale-stage,
@@ -2008,7 +1998,8 @@ html[data-motion="reduce"] .ds-theme-card:hover {
   .ds-contrast-card,
   .ds-rule-card,
   .ds-credits-card,
-  .ds-cta-stage {
+  .ds-cta-stage,
+  .ds-jump-list a[aria-current="location"] {
     border: 2px solid var(--fg);
   }
 }
@@ -2036,6 +2027,7 @@ html[data-motion="reduce"] .ds-theme-card:hover {
 
   .ds-panel-stripe,
   .ds-jump-dot {
+    forced-color-adjust: none;
     background: Highlight;
   }
 

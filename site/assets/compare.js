@@ -1,6 +1,5 @@
-// Manent compare page: Lenis inertia scroll, dynamic sticky-header offset,
-// smooth hash jumps, global/per-table Expand all notes coordinator, per-category
-// filter feedback, masthead chapter readout, kinetic reveals, and magnetic CTAs.
+// Manent compare page: global/per-table Expand all notes coordinator, per-category
+// filter feedback, ⌘K compare tools, kinetic reveals, and magnetic CTAs.
 // Strict CSP: zero setAttribute("style"), zero external hosts, full reduced-motion parity.
 (() => {
   "use strict";
@@ -13,156 +12,20 @@
   const reducedMedia = matchMedia("(prefers-reduced-motion: reduce)");
   const forcedColors = matchMedia("(forced-colors: active)");
   const hoverFine = matchMedia("(hover: hover) and (pointer: fine)");
-  const stickyRailMedia = matchMedia("(min-width: 48rem)");
 
   const isStill = () =>
     reducedMedia.matches ||
     forcedColors.matches ||
     root.dataset.motion === "reduce" ||
     root.dataset.motion === "paused";
+  const isDialogOpen = () =>
+    win.ManentNav?.isDialogOpen?.() ||
+    Boolean(doc.querySelector("dialog[open]"));
 
   const vendor = win.ManentVendor || {};
   const anime = vendor.anime || win.ManentAnime || null;
-  const LenisCtor = vendor.Lenis || null;
 
-  // ---------- 1. Dynamic Sticky Masthead + Command Rail Offset ----------
-  const mastheadEl = doc.querySelector(".masthead");
-  const railShellEl = doc.querySelector(".cmp-rail-shell");
-  let stickyOffsetPx = 148;
-
-  const measureStickyOffset = () => {
-    const mastH = mastheadEl ? mastheadEl.getBoundingClientRect().height : 60;
-    const railH =
-      railShellEl && stickyRailMedia.matches
-        ? railShellEl.getBoundingClientRect().height
-        : 0;
-    stickyOffsetPx = Math.max(0, Math.floor(mastH + railH) - 1);
-    root.style.setProperty("--cmp-sticky-top", `${stickyOffsetPx}px`);
-  };
-
-  measureStickyOffset();
-  if ("ResizeObserver" in win) {
-    const ro = new ResizeObserver(measureStickyOffset);
-    if (mastheadEl) ro.observe(mastheadEl);
-    if (railShellEl) ro.observe(railShellEl);
-  }
-  win.addEventListener("resize", measureStickyOffset, { passive: true });
-  stickyRailMedia.addEventListener?.("change", measureStickyOffset);
-
-  // ---------- 2. Lenis Smooth Inertia Scroll + Dialog & Motion Lifecycle ----------
-  let lenis = null;
-  let rafId = 0;
-
-  const isDialogOpen = () => Boolean(doc.querySelector("dialog[open]"));
-
-  const startLoop = () => {
-    if (rafId || !lenis || doc.hidden || isStill()) return;
-    const tick = (now) => {
-      if (!lenis || doc.hidden || isStill()) {
-        rafId = 0;
-        return;
-      }
-      lenis.raf(now);
-      rafId = requestAnimationFrame(tick);
-    };
-    rafId = requestAnimationFrame(tick);
-  };
-
-  const stopLoop = () => {
-    if (!rafId) return;
-    cancelAnimationFrame(rafId);
-    rafId = 0;
-  };
-
-  const syncLenis = () => {
-    if (!LenisCtor) return;
-    if (isStill()) {
-      stopLoop();
-      if (lenis) {
-        lenis.destroy();
-        lenis = null;
-      }
-      return;
-    }
-    if (!lenis) {
-      lenis = new LenisCtor({
-        autoRaf: false,
-        lerp: 0.1,
-        smoothWheel: true,
-        syncTouch: false,
-        anchors: false,
-      });
-    }
-    if (isDialogOpen()) lenis.stop();
-    else lenis.start();
-    startLoop();
-  };
-
-  for (const dlg of all("dialog")) {
-    dlg.addEventListener("close", () => {
-      if (lenis && !isStill()) lenis.start();
-    });
-    new MutationObserver(() => {
-      if (!lenis) return;
-      if (dlg.open) lenis.stop();
-      else if (!isDialogOpen() && !isStill()) lenis.start();
-    }).observe(dlg, { attributes: true, attributeFilter: ["open"] });
-  }
-
-  // Smooth in-page hash jumps with masthead + command rail clearance
-  const scrollToTarget = (target, instant) => {
-    if (!target) return;
-    const clearance = -(stickyOffsetPx + 18);
-    if (lenis && !isStill() && !instant) {
-      lenis.scrollTo(target, { offset: clearance });
-      return;
-    }
-    const y = Math.max(
-      0,
-      target.getBoundingClientRect().top + win.scrollY + clearance,
-    );
-    win.scrollTo({
-      top: y,
-      behavior: instant || isStill() ? "auto" : "smooth",
-    });
-  };
-
-  doc.addEventListener("click", (event) => {
-    const link = event.target.closest('a[href^="#"]');
-    if (!link || link.hasAttribute("data-watch")) return;
-    const hash = link.getAttribute("href");
-    if (!hash || hash === "#") return;
-    const target = doc.getElementById(hash.slice(1));
-    if (!target) return;
-    event.preventDefault();
-    if (hash === "#top") {
-      if (lenis && !isStill()) lenis.scrollTo(0);
-      else win.scrollTo({ top: 0, behavior: isStill() ? "auto" : "smooth" });
-    } else {
-      scrollToTarget(target, false);
-    }
-    try {
-      history.replaceState(null, "", hash);
-    } catch {
-      // ignore restricted history environments
-    }
-  });
-
-  if (location.hash && location.hash.length > 1) {
-    const initialTarget = doc.getElementById(location.hash.slice(1));
-    if (initialTarget) {
-      win.addEventListener(
-        "load",
-        () => {
-          measureStickyOffset();
-          setTimeout(() => scrollToTarget(initialTarget, true), 40);
-        },
-        { once: true },
-      );
-    }
-  }
-
-  // ---------- 3. Global & Per-Table Expand/Collapse Notes Coordinator ----------
+  // ---------- 1. Global & Per-Table Expand/Collapse Notes Coordinator ----------
   const expandAllBtn = doc.querySelector("[data-cmp-expand-all]");
   const allNotes = all(".compare-table details.m-note");
   const namedSections = all("section.named");
@@ -313,7 +176,7 @@
     if (globalEmptyEl) {
       globalEmptyEl.hidden = totalVisible > 0;
     }
-    measureStickyOffset();
+    win.ManentNav?.measureSticky?.();
   };
 
   if (searchInput) {
@@ -373,57 +236,54 @@
 
   syncCategoryFilterState();
 
-  // ---------- 5. Masthead Dynamic Chapter Readout ----------
-  const sceneReadout = doc.querySelector("[data-cmp-scene-readout]");
-  const sceneSections = all("[data-cmp-scene]");
-  const footerEl = doc.querySelector("footer[data-footer-sketch]");
+  // Register compare-specific tools in the shared ⌘K Command Palette
+  win.ManentNav?.registerPaletteProvider({
+    getTools: ({ close, render }) => {
+      const tools = [];
+      if (searchInput) {
+        tools.push({
+          group: "Page tools",
+          scope: "tools",
+          label: "Filter feature rows",
+          hint: "/",
+          run: () => {
+            close();
+            searchInput.focus();
+            searchInput.select();
+          },
+        });
+      }
+      if (diffBtn) {
+        const active = diffBtn.getAttribute("aria-pressed") === "true";
+        tools.push({
+          group: "Page tools",
+          scope: "tools",
+          label: "Differences only",
+          toggle: active,
+          run: () => {
+            diffBtn.click();
+            render();
+          },
+        });
+      }
+      if (expandAllBtn && allNotes.length > 0) {
+        const expanded = expandAllBtn.getAttribute("aria-pressed") === "true";
+        tools.push({
+          group: "Page tools",
+          scope: "tools",
+          label: expanded ? "Collapse all notes" : "Expand all notes",
+          hint: `${allNotes.length} notes`,
+          run: () => {
+            expandAllBtn.click();
+            render();
+          },
+        });
+      }
+      return tools;
+    },
+  });
 
-  if (sceneReadout && sceneSections.length && "IntersectionObserver" in win) {
-    const visible = new Set();
-    let inFooter = false;
-    let lastActive = sceneSections[0];
-
-    const paintScene = (el) => {
-      if (!el) return;
-      lastActive = el;
-      sceneReadout.textContent = el.dataset.cmpScene;
-    };
-
-    const obs = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) visible.add(entry.target);
-          else visible.delete(entry.target);
-        }
-        if (inFooter) return;
-        const active = sceneSections.find((s) => visible.has(s));
-        if (active) paintScene(active);
-        else if (win.scrollY < 160) paintScene(sceneSections[0]);
-        else paintScene(lastActive);
-      },
-      { rootMargin: "-25% 0px -55% 0px" },
-    );
-
-    for (const s of sceneSections) obs.observe(s);
-
-    if (footerEl) {
-      new IntersectionObserver(
-        (entries) => {
-          inFooter = entries.some((e) => e.isIntersecting);
-          if (inFooter) {
-            sceneReadout.textContent =
-              footerEl.dataset.lpFooterScene || "ORBITAL TRENCH";
-          } else {
-            const active = sceneSections.find((s) => visible.has(s));
-            paintScene(active || lastActive);
-          }
-        },
-        { threshold: 0.15 },
-      ).observe(footerEl);
-    }
-  }
-
-  // ---------- 6. Subtle Kinetic Masked Headlines & Magnetic CTAs ----------
+  // ---------- 3. Subtle Kinetic Masked Headlines & Magnetic CTAs ----------
   const kineticHeads = all("[data-kinetic-head]");
   const finishHead = (heading) => {
     for (const el of all(".lp-rise", heading)) el.style.transform = "";
@@ -502,30 +362,11 @@
     }
   }
 
-  // ---------- 7. Motion & Theme Reactivity Lifecycle ----------
-  new MutationObserver(() => {
-    flushHeadsIfStill();
-    syncLenis();
-  }).observe(root, {
+  // ---------- 4. Motion Reactivity Lifecycle ----------
+  new MutationObserver(flushHeadsIfStill).observe(root, {
     attributes: true,
     attributeFilter: ["data-motion"],
   });
-  new MutationObserver(measureStickyOffset).observe(root, {
-    attributes: true,
-    attributeFilter: ["data-site-theme", "data-ds-theme"],
-  });
-  reducedMedia.addEventListener?.("change", () => {
-    flushHeadsIfStill();
-    syncLenis();
-  });
-  forcedColors.addEventListener?.("change", () => {
-    flushHeadsIfStill();
-    syncLenis();
-  });
-  doc.addEventListener("visibilitychange", () => {
-    if (doc.hidden) stopLoop();
-    else syncLenis();
-  });
-
-  syncLenis();
+  reducedMedia.addEventListener?.("change", flushHeadsIfStill);
+  forcedColors.addEventListener?.("change", flushHeadsIfStill);
 })();

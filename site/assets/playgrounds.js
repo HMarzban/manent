@@ -1,5 +1,5 @@
 // Manent site: Studio Instruments (Book Engine 3, Ink Play Beside, Revisions 12A),
-// compact studio theme switcher, contextual ⌘K palette dialog, compare filter and scroll rail.
+// compact studio theme switcher and compare filter.
 // Progressive enhancement only: zero external dependencies, strict CSP, full keyboard & reduced-motion parity.
 (() => {
   const doc = document;
@@ -10,51 +10,7 @@
     matchMedia("(prefers-reduced-motion: reduce)").matches ||
     matchMedia("(forced-colors: active)").matches;
 
-  // ---------- 1. Subtle scroll-progress reading rail ----------
-  const bar = doc.querySelector("[data-topbar]");
-  if (bar && !bar.querySelector(".m-scroll-rail")) {
-    const rail = doc.createElement("span");
-    rail.className = "m-scroll-rail";
-    rail.setAttribute("aria-hidden", "true");
-    bar.append(rail);
-    let ticking = false;
-    const paint = () => {
-      ticking = false;
-      const max = doc.documentElement.scrollHeight - window.innerHeight;
-      const ratio =
-        max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-      rail.style.setProperty("--m-scroll", ratio.toFixed(4));
-    };
-    window.addEventListener(
-      "scroll",
-      () => {
-        if (!ticking) {
-          ticking = true;
-          requestAnimationFrame(paint);
-        }
-      },
-      { passive: true },
-    );
-    window.addEventListener("resize", paint, { passive: true });
-    paint();
-  }
-
-  // Close mobile nav drawer when a link is chosen or Escape is pressed
-  for (const drawer of all(".nav-drawer")) {
-    for (const link of all("a", drawer)) {
-      link.addEventListener("click", () => {
-        drawer.open = false;
-      });
-    }
-    doc.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && drawer.open) drawer.open = false;
-    });
-    doc.addEventListener("click", (e) => {
-      if (drawer.open && !drawer.contains(e.target)) drawer.open = false;
-    });
-  }
-
-  // ---------- 2. Compact Studio Theme & Polarity Switcher ----------
+  // ---------- 1. Compact Studio Theme & Polarity Switcher ----------
   const SCHEME_KEY = "manent.site.scheme";
   const PALETTE_KEY = "manent.site.palette";
   const PALETTES = [
@@ -284,6 +240,7 @@
     }
     syncThemeUI();
     for (const fn of onThemeChangeListeners) fn();
+    window.dispatchEvent(new Event("manent:theme-change"));
   };
 
   const transitionTheme = (originEl, kind, mutate) => {
@@ -418,6 +375,7 @@
     };
     themeTrigger.addEventListener("click", () => {
       const open = themePop.hidden;
+      if (open) window.ManentNav?.closeOverlays?.("theme");
       themePop.hidden = !open;
       themeTrigger.setAttribute("aria-expanded", String(open));
       if (open) syncThemeUI();
@@ -431,8 +389,29 @@
         themeTrigger.focus();
       }
     });
+    window.ManentTheme = {
+      getScheme: () => activeScheme,
+      setScheme: (scheme, originEl) => setSiteTheme(scheme, null, originEl),
+      getPalette: () => activePalette,
+      setPalette: (id, originEl) => setSiteTheme(null, id, originEl),
+      getPalettes: () => PALETTES,
+      getPaletteName: () =>
+        PALETTES.find((p) => p.id === activePalette)?.name || "Studio",
+      cyclePalette: (originEl) => {
+        const idx = PALETTES.findIndex((p) => p.id === activePalette);
+        const next = PALETTES[(idx + 1) % PALETTES.length];
+        setSiteTheme(null, next.id, originEl);
+      },
+      onChange: (fn) => {
+        if (typeof fn === "function") onThemeChangeListeners.push(fn);
+      },
+      closePopover: closePop,
+    };
     if (readStore(SCHEME_KEY) || readStore(PALETTE_KEY)) applyThemeTokens();
-    else syncThemeUI();
+    else {
+      syncThemeUI();
+      window.dispatchEvent(new Event("manent:theme-change"));
+    }
   }
 
   // ---------- 3. Instrument 1: Book Engine 3 Studio (replaces static vignette in #write-books) ----------
@@ -1372,464 +1351,6 @@
       });
 
     renderFile();
-  }
-
-  // ---------- 8. Contextual ⌘K Command Palette Dialog ----------
-  const palDialog = doc.getElementById("pg-palette-dialog");
-  if (palDialog) {
-    const openers = all("[data-pg-palette-open]");
-    for (const op of openers) op.hidden = false;
-    const input = palDialog.querySelector("[data-pal-input]");
-    const list = palDialog.querySelector("[data-pal-list]");
-    const status = palDialog.querySelector("[data-pal-status]");
-    const closeBtn = palDialog.querySelector("[data-pal-close]");
-
-    const CONTEXTS = {
-      dialogue: {
-        caption: "Screenplay · Scene 4 · Dialogue",
-        suggested: [
-          {
-            id: "jump-next",
-            group: "Jump to",
-            scope: "goto",
-            label: "MARA's next line (p. 7)",
-            hint: "3 more lines",
-            run: () => toastPal("Jumped to MARA's next line on page 7"),
-          },
-          {
-            id: "dual",
-            group: "Suggested here",
-            scope: "commands",
-            label: "Dual dialogue",
-            hint: "⌘D",
-            run: () => toastPal("Dual dialogue applied · Undo"),
-          },
-          {
-            id: "rename",
-            group: "Suggested here",
-            scope: "commands",
-            label: "Rename character…",
-            hint: "Single undo",
-            run: () =>
-              toastPal(
-                "Rename character updates cues, dialogue and action in one undo",
-              ),
-          },
-        ],
-      },
-      book: {
-        caption: "Book · Chapter 12 · Engine 3",
-        suggested: [
-          {
-            id: "spread",
-            group: "Suggested here",
-            scope: "commands",
-            label: "Export facing spreads (PDF / EPUB 3)",
-            hint: "Whole book",
-            run: () => jumpSection("#write-books"),
-          },
-          {
-            id: "checks",
-            group: "Suggested here",
-            scope: "commands",
-            label: "Open Book checks",
-            hint: "Footnotes & targets",
-            run: () =>
-              toastPal(
-                "Book checks: 0 empty footnotes, all chapters on target",
-              ),
-          },
-          {
-            id: "dropcap",
-            group: "Suggested here",
-            scope: "commands",
-            label: "Toggle Drop cap on opening",
-            hint: "Book Format Bar",
-            run: () => jumpSection("#write-books"),
-          },
-        ],
-      },
-      locked: {
-        caption: "Locked · Blue Revision",
-        suggested: [
-          {
-            id: "issue",
-            group: "Suggested here",
-            scope: "commands",
-            label: "Issue Blue…",
-            hint: "14 pages revised",
-            run: () => jumpSection("#revisions"),
-          },
-          {
-            id: "sides",
-            group: "Suggested here",
-            scope: "commands",
-            label: "Export Sides PDF…",
-            hint: "Locked pages",
-            run: () =>
-              toastPal(
-                "Sides PDF keeps locked page numbers with other scenes struck through",
-              ),
-          },
-          {
-            id: "omit",
-            group: "Suggested here",
-            scope: "commands",
-            label: "Omit scene 18",
-            hint: "Keeps number",
-            run: () => toastPal("Scene 18 marked OMITTED — number preserved"),
-          },
-        ],
-      },
-      rundown: {
-        caption: "News Rundown · Inside Air Window",
-        suggested: [
-          {
-            id: "send-p",
-            group: "Suggested here",
-            scope: "commands",
-            label: "Send story to prompter",
-            hint: "Air window held",
-            run: () => jumpSection("#write-news"),
-          },
-          {
-            id: "take",
-            group: "Suggested here",
-            scope: "commands",
-            label: "Take control of Prompter",
-            hint: "Operator lease",
-            run: () =>
-              toastPal(
-                "Operator lease active · Play / Pause / Slow-Fast ready",
-              ),
-          },
-          {
-            id: "rhist",
-            group: "Suggested here",
-            scope: "commands",
-            label: "Open Rundown History",
-            hint: "In the grid",
-            run: () => jumpSection("#history"),
-          },
-        ],
-      },
-    };
-
-    let ctxKey = "dialogue";
-    let scope = "all";
-    let selIdx = 0;
-    let lastOpener = null;
-
-    const toastPal = (msg) => {
-      window.ManentMotion?.toast(msg, { tone: "info" });
-    };
-    const jumpSection = (hash) => {
-      palDialog.close();
-      const target = doc.querySelector(hash);
-      if (target) target.scrollIntoView();
-    };
-
-    const buildRows = () => {
-      let raw = input.value.trim();
-      let effScope = scope;
-      if (raw.startsWith(">")) {
-        effScope = "commands";
-        raw = raw.slice(1).trim();
-      } else if (raw.startsWith(",")) {
-        effScope = "settings";
-        raw = raw.slice(1).trim();
-      } else if (raw.startsWith("#")) {
-        effScope = "goto";
-        raw = raw.slice(1).trim();
-      } else if (raw.startsWith("/")) {
-        effScope = "scripts";
-        raw = raw.slice(1).trim();
-      }
-      const q = raw.toLowerCase();
-
-      const items = [
-        ...CONTEXTS[ctxKey].suggested,
-        {
-          id: "set-dark",
-          group: "Settings here",
-          scope: "settings",
-          label: "Dark mode",
-          toggle: activeScheme === "dark",
-          run: () => {
-            setSiteTheme(
-              activeScheme === "dark" ? "light" : "dark",
-              null,
-              palDialog,
-            );
-            renderPal();
-          },
-        },
-        {
-          id: "set-pal",
-          group: "Settings here",
-          scope: "settings",
-          label: "Cycle Studio palette",
-          hint: PALETTES.find((p) => p.id === activePalette)?.name || "Studio",
-          run: () => {
-            const idx = PALETTES.findIndex((p) => p.id === activePalette);
-            const next = PALETTES[(idx + 1) % PALETTES.length];
-            setSiteTheme(null, next.id, palDialog);
-            renderPal();
-          },
-        },
-        {
-          id: "num-lines",
-          group: "Settings here",
-          scope: "settings",
-          label: "Lines per page",
-          hint: "Try: lines 52",
-          keywords: "lines 52 54 55",
-          run: (val) => toastPal(`Lines per page set to ${val || 54} · Undo`),
-        },
-        {
-          id: "num-target",
-          group: "Settings here",
-          scope: "settings",
-          label: "Target length",
-          hint: "Try: target 110",
-          keywords: "target 110 pages",
-          run: (val) =>
-            toastPal(`Target length set to ${val || 110} pages · Undo`),
-        },
-        {
-          id: "go-compare",
-          group: "Go to",
-          scope: "goto",
-          label: "Compare 11 script tools",
-          hint: "compare.html",
-          run: () => (location.href = "compare.html"),
-        },
-        {
-          id: "go-ds",
-          group: "Go to",
-          scope: "goto",
-          label: "Design system & 24 studio themes",
-          hint: "design-system.html",
-          run: () => (location.href = "design-system.html"),
-        },
-        {
-          id: "scr-1",
-          group: "Scripts",
-          scope: "scripts",
-          label: "The Long Night (Feature · Blue Rev.)",
-          hint: "104 pp.",
-          run: () => jumpSection("#revisions"),
-        },
-        {
-          id: "scr-2",
-          group: "Scripts",
-          scope: "scripts",
-          label: "The Salt Road (Book · Engine 3)",
-          hint: "412 pp.",
-          run: () => jumpSection("#write-books"),
-        },
-      ];
-
-      const numMatch = /^(lines|target)\s+(\d+)$/i.exec(q);
-      if (numMatch) {
-        const [, kind, num] = numMatch;
-        const isLines = kind.toLowerCase() === "lines";
-        return [
-          {
-            id: "num-prefill",
-            group: "Inline prompt",
-            scope: "settings",
-            label: isLines
-              ? `Set Lines per page to ${num}`
-              : `Set Target length to ${num} pages`,
-            hint: "Enter · Undoable",
-            run: () => {
-              palDialog.close();
-              toastPal(
-                isLines
-                  ? `Lines per page set to ${num} · Undo`
-                  : `Target length set to ${num} pages · Undo`,
-              );
-            },
-          },
-        ];
-      }
-
-      const jumpMatch = /^(page|p|scene|sc)\s+(\d+)$/i.exec(q);
-      if (jumpMatch) {
-        const [, kind, num] = jumpMatch;
-        const label = /^p/i.test(kind)
-          ? `Go to Page ${num}`
-          : `Go to Scene ${num}`;
-        return [
-          {
-            id: "exact-jump",
-            group: "Go to",
-            scope: "goto",
-            label,
-            hint: "Exact match",
-            run: () => {
-              palDialog.close();
-              toastPal(`Jumped directly to ${label.slice(6)}`);
-            },
-          },
-        ];
-      }
-
-      return items.filter((it) => {
-        if (effScope !== "all" && it.scope !== effScope) return false;
-        if (!q) return true;
-        const hay =
-          `${it.label} ${it.hint || ""} ${it.keywords || ""} ${it.group}`.toLowerCase();
-        return q.split(/\s+/).every((part) => hay.includes(part));
-      });
-    };
-
-    let currentRows = [];
-
-    const renderPal = () => {
-      for (const b of all("[data-pal-ctx]", palDialog))
-        b.setAttribute("aria-pressed", String(b.dataset.palCtx === ctxKey));
-      for (const b of all("[data-pal-scope]", palDialog))
-        b.setAttribute("aria-selected", String(b.dataset.palScope === scope));
-      currentRows = buildRows();
-      if (selIdx >= currentRows.length) selIdx = 0;
-      list.innerHTML = "";
-      let lastGroup = "";
-      currentRows.forEach((row, i) => {
-        if (row.group !== lastGroup) {
-          lastGroup = row.group;
-          const g = doc.createElement("li");
-          g.className = "pg-pal-group";
-          g.setAttribute("role", "presentation");
-          g.textContent = row.group;
-          list.append(g);
-        }
-        const li = doc.createElement("li");
-        li.id = `pg-pal-opt-${i}`;
-        li.className = "pg-pal-item";
-        li.setAttribute("role", "option");
-        li.setAttribute("aria-selected", String(i === selIdx));
-        const left = doc.createElement("span");
-        left.className = "pg-pal-label";
-        left.textContent = row.label;
-        const right = doc.createElement("span");
-        right.className = "pg-pal-meta";
-        if (typeof row.toggle === "boolean") {
-          const sw = doc.createElement("span");
-          sw.className = "pg-pal-switch";
-          sw.dataset.on = String(row.toggle);
-          const lbl = doc.createElement("span");
-          lbl.textContent = row.toggle ? "On" : "Off";
-          const track = doc.createElement("span");
-          track.className = "pg-pal-track";
-          track.setAttribute("aria-hidden", "true");
-          sw.append(lbl, track);
-          right.append(sw);
-        } else if (row.hint) {
-          if (/^(⌘|Ctrl|Enter\b)/i.test(row.hint)) {
-            const k = doc.createElement("kbd");
-            k.textContent = row.hint;
-            right.append(k);
-          } else {
-            right.textContent = row.hint;
-          }
-        }
-        li.append(left, right);
-        li.addEventListener("mouseenter", () => {
-          selIdx = i;
-          updatePalSelection();
-        });
-        li.addEventListener("click", () => row.run());
-        list.append(li);
-      });
-      if (currentRows.length === 0) {
-        const empty = doc.createElement("li");
-        empty.className = "pg-pal-group";
-        empty.textContent =
-          "No matching commands — try 'lines 52', 'page 12', or 'dark'";
-        list.append(empty);
-      }
-      updatePalSelection();
-      status.textContent = `${CONTEXTS[ctxKey].caption} · ${currentRows.length} shown`;
-    };
-
-    const updatePalSelection = () => {
-      const opts = all('[role="option"]', list);
-      opts.forEach((el, i) =>
-        el.setAttribute("aria-selected", String(i === selIdx)),
-      );
-      if (opts[selIdx]) {
-        input.setAttribute("aria-activedescendant", opts[selIdx].id);
-        opts[selIdx].scrollIntoView({ block: "nearest" });
-      } else {
-        input.removeAttribute("aria-activedescendant");
-      }
-    };
-
-    const openPalette = (opener) => {
-      lastOpener = opener || doc.activeElement;
-      input.value = "";
-      selIdx = 0;
-      palDialog.showModal();
-      renderPal();
-      input.focus();
-    };
-
-    for (const op of openers)
-      op.addEventListener("click", () => openPalette(op));
-    closeBtn.addEventListener("click", () => palDialog.close());
-    palDialog.addEventListener("click", (e) => {
-      if (e.target === palDialog) palDialog.close();
-    });
-    palDialog.addEventListener("close", () => lastOpener?.focus?.());
-    for (const b of all("[data-pal-ctx]", palDialog))
-      b.addEventListener("click", () => {
-        ctxKey = b.dataset.palCtx;
-        selIdx = 0;
-        renderPal();
-      });
-    for (const b of all("[data-pal-scope]", palDialog))
-      b.addEventListener("click", () => {
-        scope = b.dataset.palScope;
-        selIdx = 0;
-        renderPal();
-      });
-    input.addEventListener("input", () => {
-      selIdx = 0;
-      renderPal();
-    });
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowDown" && currentRows.length) {
-        e.preventDefault();
-        selIdx = (selIdx + 1) % currentRows.length;
-        updatePalSelection();
-      } else if (e.key === "ArrowUp" && currentRows.length) {
-        e.preventDefault();
-        selIdx = (selIdx - 1 + currentRows.length) % currentRows.length;
-        updatePalSelection();
-      } else if (e.key === "Enter" && currentRows[selIdx]) {
-        e.preventDefault();
-        currentRows[selIdx].run();
-      } else if (e.key === "Tab") {
-        e.preventDefault();
-        const order = ["all", "commands", "settings", "goto", "scripts"];
-        const i = order.indexOf(scope);
-        scope = order[(i + (e.shiftKey ? order.length - 1 : 1)) % order.length];
-        selIdx = 0;
-        renderPal();
-      }
-    });
-    doc.addEventListener("keydown", (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        if (palDialog.open) palDialog.close();
-        else openPalette(doc.activeElement);
-      }
-    });
-    onThemeChangeListeners.push(() => {
-      if (palDialog.open) renderPal();
-    });
   }
 
   // ---------- 7. compare.html static filter bar & quiet section-head note toggles ----------
