@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Thread real settings origin, commit `?person=` atomically at route mount, never mutate ProseMirror DOM attributes for overlays, and put typed metadata on Tour steps instead of regex parsing
+
+- Date: 2026-11-30
+
+### What happened
+
+During live-browser testing and structural review of the unified Demo Tour and pinpoint Tour Spotlight, five distinct classes of subtle defects surfaced: (1) setting `data-tour-spotlight-active="true"` on a block `<p data-id>` inside `.ProseMirror` caused ProseMirror's `DOMObserver` to detach and re-render the block in a loop, making spotlighted lines unclickable; (2) inferring whether a setting change came from the user or remote hydration by spying on `guard.check("settings")` and microtasks in `services/context.tsx` leaked mid-batch CRDT partial writes and polluted shared services, even though `BagStore.changed` in `packages/settings/src/store.ts` already received `origin: "local" | "remote"`; (3) committing `usePerson.getState().setPerson(...)` inside `router.tsx` `beforeLoad` ahead of route commit caused mounted outgoing screens to render a frame with the incoming person's workspace or token (and swapping a shared `scopedApi` on `RootLayout` leaked the staged token to outgoing `api.me()` calls and bypassed `onBuildId`); (4) leaving Chapter 11 before restored user preferences flushed on `Y.Map` index docs allowed subsequent sessions to inherit `dark` + `nightfreq` because `isHandleFlushed` checked only `waiting === 0` rather than `synced && waiting === 0 && saved !== false`; and (5) parsing authored English Tour prose with a 1,014-line regex locator produced brittle edge cases on unnumbered scenes and empty virtualised page sheets while leaving six retired demo files and four >1,000-line monoliths in the tree.
+
+### How it was caught
+
+Live Chromium Playwright walkthroughs caught the ProseMirror detach loop, Chapter 11 preference flush lag and cross-person 403 race; a full structural audit and paired adviser reviews then surfaced the `BagStore` deferred-remote/hold-release origin races, `scopedApi` token leak, stale staged-person leak on superseding navigations, unnumbered `scene`/`page` locator fallbacks, `ShowcaseSession.dispose()` unmount leaks and house size/glossary/unused-export violations.
+
+### Rule
+
+Never set overlay attributes on nodes inside `[contenteditable="true"], .ProseMirror` — drive in-page highlights strictly through an external portal overlay. Expose `SettingOrigin = "local" | "remote"` directly from `SettingsStore.subscribe` (keyed by per-key `version` and `pendingRemote` across `deferRemote` and `hold()`/`release()`) rather than inferring origin through guard spies, and keep demo pinning isolated in `apps/web/src/boot/demo-appearance.ts`. Stage `?person=` switches in `router.tsx` `beforeLoad`, confirm them through per-request `api.me({ token })` without replacing `deps.api` on mounted screens, commit atomically in `onBeforeRouteMount`, and clear staged state on superseding navigations and `onResolved`. Wait for `synced && waiting === 0 && saved !== false` when flushing `Y.Map` index docs before person switches or disconnect. Store typed `cue` and `focus` metadata directly on `TourStep` (validated by `checkTourFile`) instead of regex-parsing prose, retire superseded files and CSS immediately, and keep every source file within the 400-line ceiling checked by `tools/test/size.test.ts`.
+
+### Enforced by
+
+`packages/settings/test/store.test.ts`, `apps/web/test/demo-appearance.dom.test.tsx`, `apps/web/test/atomic-person-route.dom.test.tsx`, `apps/web/test/tour-spotlight.dom.test.tsx`, `apps/web/test/tour-step-locator.dom.test.tsx`, `apps/web/test/showcase-runner.dom.test.tsx`, `packages/demo/test/tour.test.ts`, `tools/test/size.test.ts`, `tools/test/glossary.test.ts`, `e2e/interface/showcase-chapters.e2e.ts`, `e2e/interface/showcase-controls-and-resilience.e2e.ts`, `e2e/interface/demo-stage.e2e.ts` and `e2e/tour/write-game-script.e2e.ts`.
+
 ## Serialise supervisor stop/start, reset facts on editor unmount, keep O(N) book context off dispatch, pass live furniture into Export tiles, and clear `until_dismissed` receipts ahead of queued toasts
 
 - Date: 2026-11-29
@@ -702,7 +722,7 @@ Add `data-closed:hidden` to demo `PopoverContent` surfaces that navigate or swit
 
 ### Enforced by
 
-`apps/web/test/demo-stage.dom.test.tsx`, `apps/web/src/demo/demo-bar-controls.tsx`, `apps/web/src/demo/demo-lab.tsx`, `apps/web/src/demo/reset-control.tsx` and `e2e/smoke/demo-skeleton.e2e.ts`.
+`apps/web/test/demo-stage.dom.test.tsx`, `apps/web/src/demo/demo-bar-controls.tsx`, `apps/web/src/demo/showcase/showcase-controls-popover.tsx`, `apps/web/src/demo/reset-control.tsx` and `e2e/smoke/demo-skeleton.e2e.ts`.
 
 ## Forward benchmark environment overrides explicitly into Docker tier containers
 

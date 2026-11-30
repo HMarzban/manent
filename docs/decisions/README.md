@@ -137,3 +137,4 @@ The evidence or event that would reopen this.
 - [0089. Custom desktop window chrome, display-aware studio sizing and offline-first cloud reachability](0089-desktop-window-chrome-studio-sizing-and-offline-status.md)
 - [0090. Clean workspace mode and dismissing Demo and Tour](0090-clean-workspace-mode-and-demo-dismissal.md)
 - [0091. Landing-page motion stack and asset isolation](0091-landing-page-motion-stack-and-asset-isolation.md)
+- [0092. Unified live Demo Tour and declarative behavioural engine](0092-unified-live-demo-tour-and-behavioural-engine.md)
