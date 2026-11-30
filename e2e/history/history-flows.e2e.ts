@@ -16,7 +16,7 @@ import {
   setDemoConnection,
 } from "../support/interface.ts";
 import { openMadeScript } from "../support/made-script.ts";
-import { signedInAs } from "../support/tour.ts";
+import { signedInAs, waitForDemoRail } from "../support/tour.ts";
 import { openHarness, until } from "../sync/support.ts";
 
 const HEADING = "INT. LAMP ROOM - NIGHT";
@@ -155,10 +155,7 @@ async function samsWindow(
   const sam = await context.newPage();
   await keepEveryHooks(sam);
   await signedInAs(sam, "sam", "/preferences/writing");
-  await sam
-    .getByRole("region", { name: "Demo" })
-    .getByRole("button", { name: "Tour" })
-    .waitFor();
+  await waitForDemoRail(sam);
   await sam.goto(`/s/${docId}`);
   await expect(sam.locator(EDITABLE)).toBeVisible();
   await expect.poll(() => lines(sam)).toEqual(shown);

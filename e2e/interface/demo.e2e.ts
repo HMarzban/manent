@@ -1,18 +1,24 @@
 import { TOUR, isShown } from "@manent/demo";
+import { DOCUMENT_WORDS } from "@manent/ui";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { pressKeyOf } from "../support/interface.ts";
-import { reseedDemo, signedInAs } from "../support/tour.ts";
+import { openTourPanel, reseedDemo, signedInAs } from "../support/tour.ts";
 
 const tourTab = (page: Page) =>
   page
     .locator("[data-region='side_panel']")
     .getByRole("tabpanel", { name: "Tour" });
 
+const closeSidePanel = (page: Page) =>
+  page
+    .locator("[data-region='side_panel']")
+    .getByRole("button", { name: DOCUMENT_WORDS.closeSidePanel });
+
 const theme = (page: Page) =>
   page.evaluate(() => document.documentElement.getAttribute("data-theme"));
 
-test("the Tour opens the first time a person reaches the Library, and the Tour button shows and hides it", async ({
+test("the Tour opens the first time a person reaches the Library, and Chapters opens all Tour checks again", async ({
   page,
   request,
 }) => {
@@ -23,9 +29,6 @@ test("the Tour opens the first time a person reaches the Library, and the Tour b
   await page.goto("/");
   await page.getByRole("button", { name: /^Sam Okafor/ }).click();
   const library = page.getByRole("heading", { name: "Library" });
-  const tourButton = page
-    .getByRole("region", { name: "Demo" })
-    .getByRole("button", { name: "Tour" });
   const groups = TOUR.groups.filter((group) =>
     TOUR.scenarios.some((s) => s.group === group && isShown(s)),
   );
@@ -35,12 +38,12 @@ test("the Tour opens the first time a person reaches the Library, and the Tour b
     await expect(tourTab(page).getByRole("heading")).toHaveText(groups);
     // the Tour never takes focus
     await expect(library).toBeFocused();
-    await tourButton.click();
+    await closeSidePanel(page).click();
   } else await expect(library).toBeFocused();
   await expect(tourTab(page)).toHaveCount(0);
-  await tourButton.click();
+  await openTourPanel(page);
   await expect(tourTab(page)).toBeVisible();
-  await tourButton.click();
+  await closeSidePanel(page).click();
   await expect(tourTab(page)).toHaveCount(0);
   // only the first time
   await page.reload();

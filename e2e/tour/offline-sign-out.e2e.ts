@@ -1,10 +1,11 @@
 // The Tour's offline-sign-out scenario: signing out with three waiting offline changes asks first, keeps them on the device, and syncs on return.
-import { ACCOUNT_WORDS, DEMO_WORDS, DOCUMENT_WORDS } from "@manent/ui";
+import { ACCOUNT_WORDS } from "@manent/ui";
 import { expect, test } from "@playwright/test";
 import { settled } from "../editor/support.ts";
 import {
   committedOnDevice,
   expectEvidence,
+  openTourPanel,
   selectTourStep,
   tourScenario,
 } from "../support/tour.ts";
@@ -94,16 +95,7 @@ tourScenario("offline-sign-out", async ({ page, scenario, step }) => {
   }
   for (const line of LINES) await expect(page.getByText(line)).toBeVisible();
 
-  const tour = page
-    .locator("[data-region='side_panel']")
-    .getByRole("tabpanel", { name: DOCUMENT_WORDS.tourTab });
-  if (!(await tour.isVisible())) {
-    await page
-      .getByRole("region", { name: DEMO_WORDS.demo })
-      .getByRole("button", { name: DEMO_WORDS.tour })
-      .click();
-    await expect(tour).toBeVisible();
-  }
+  await openTourPanel(page);
 
   await (await step(3)).getByRole("button", { name: "Online" }).click();
   await expectEvidence([page], { ...scenario, evidence: [synced!] });

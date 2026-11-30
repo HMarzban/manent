@@ -5,6 +5,7 @@ import { settled } from "../editor/support.ts";
 import {
   committedOnDevice,
   expectEvidence,
+  openTourPanel,
   selectTourStep,
   tourScenario,
 } from "../support/tour.ts";
@@ -72,12 +73,10 @@ tourScenario("write-inline-graphics", async ({ page, scenario, step }) => {
     await expect(heightSpin).toHaveAttribute("aria-valuenow", "8");
 
     // Step 2: Switch Connection to Offline, pick a PNG image onto the graphic, and reload.
-    await page
-      .getByRole("region", { name: DEMO_WORDS.demo })
-      .getByRole("button", { name: DEMO_WORDS.tour })
-      .click();
+    await openTourPanel(page);
     await (await step(2)).getByRole("button", { name: "Offline" }).click();
     wentOffline = true;
+    await page.keyboard.press("Escape");
 
     await page.locator("[data-tour='tab:details']").click();
     await expect(graphicDetails).toBeVisible();

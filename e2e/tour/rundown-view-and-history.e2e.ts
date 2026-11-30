@@ -1,7 +1,6 @@
 // The Tour's rundown-view-and-history scenario: Leo opens Can view read-only rundown, inspects History In the grid / Side by side / Next change, then Ana restores a row safely.
 import { docPath } from "@manent/demo";
 import {
-  DEMO_WORDS,
   HISTORY_WORDS,
   RUNDOWN_HISTORY_WORDS,
   RUNDOWN_WORDS,
@@ -10,6 +9,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import {
   expectEvidence,
+  openTourPanel,
   selectTourStep,
   tourScenario,
 } from "../support/tour.ts";
@@ -22,11 +22,7 @@ async function ensureTourTab(page: Page): Promise<void> {
     .getByRole("tabpanel", { name: "Tour" });
   const floating = page.locator("aside[data-tour-chrome='true']");
   if ((await tour.isVisible()) || (await floating.isVisible())) return;
-  await page
-    .getByRole("region", { name: DEMO_WORDS.demo })
-    .getByRole("button", { name: DEMO_WORDS.tour })
-    .click();
-  await expect(tour.or(floating)).toBeVisible();
+  await openTourPanel(page);
 }
 
 tourScenario("rundown-view-and-history", async ({ page, scenario, step }) => {
