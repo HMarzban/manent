@@ -6,7 +6,6 @@ export const DEMO_WORDS = {
   /** Shown in capitals by the stylesheet; also the bar region's accessible name. */
   demo: "Demo",
   person: (name: string): string => `Person: ${name}`,
-  tour: "Tour",
   /** The Connection control and its three choices. */
   connection: "Connection",
   online: "Online",
@@ -17,8 +16,6 @@ export const DEMO_WORDS = {
    * its line, and, while writers run, Stop writers.
    */
   addWriters: "Add writers",
-  addWritersHint:
-    "Demo writers type in this script, each in a scene of its own or all in the scene you are in.",
   writersChoice: "Writers typing in other scenes",
   writersHereChoice: "Writers typing in this scene",
   writersOtherScenes: "Other scenes",
@@ -56,7 +53,6 @@ export const DEMO_WORDS = {
   bytes: (kb: number): string =>
     `${kb < 10 ? kb.toFixed(1) : formatCount(Math.round(kb))} KB`,
   nothingMeasured: "—",
-  timingsNote: "Measured in this window since it opened.",
   /** The control and its tooltip; its consequence dialog's title, its confirming button (drawn destructive) and its body. */
   reset: "Reset",
   resetHint:
@@ -71,10 +67,9 @@ export const DEMO_WORDS = {
     "Every workspace goes back to its seeded state for everyone using this demo. Changes made since it was seeded are not kept. Each browser and the desktop app clear their copies when they next connect.",
   /** The workspace switcher's second line for a workspace whose seed stopped. */
   seedingFailed: "Couldn't get ready. Reset the demo to try again.",
-  /** Studio Stage toolbar: zero-learning-curve storytelling, live timings instrument and three-tier Demo controls. */
+  /** Demo rail, live timings instrument and three-tier Demo controls. */
   chooseStageHint:
     "Pick a person to start — open a second tab at any time to see changes merge live.",
-  tryProof: "Try it live",
   proofLab: "Demo controls",
   proofLabSubtitle: "Each control placed by what it can affect.",
   scopeWindow: "01 · This window",
@@ -85,7 +80,6 @@ export const DEMO_WORDS = {
   scopeAllHint: "Shared",
   switchDesk: "Switch person",
   allPeople: "All demo people…",
-  openSecondWindow: (name: string): string => `Open a second window as ${name}`,
   openSecondWindowHint: "See live cursors and changes merge side by side.",
   popupBlocked: "Allow pop-ups to open a second window, or open a new tab.",
   live: "Live",
@@ -102,7 +96,6 @@ export const DEMO_WORDS = {
   pausedOffline: "Paused offline",
   pausedServer: "Paused while the server is stopped",
   openScriptPrompt: "Open a script",
-  needsScriptLab: "Open any script to try live writers.",
   hideDemoBar: "Hide demo bar",
   showDemoBar: "Show demo bar",
   writersRefused: "Couldn't change demo writers right now.",
@@ -114,18 +107,9 @@ export const DEMO_WORDS = {
   serverPaused: "Server stopped",
   stop: "Stop",
   msShort: (ms: number): string => `${ms.toFixed(1)} ms`,
-  /** Concept A Smart Director's Rail + Unified Stage Sheet + Story Tracks. */
-  stageTabControls: "Demo controls",
-  stageTabTours: "Tour",
-  chooseTourHeading: "Choose a tour",
-  highlightsVerified: (done: number, total: number): string =>
-    `${formatCount(done)} of ${formatCount(total)} highlights verified`,
-  trackParts: (count: number): string =>
-    count === 1 ? "1 part" : `${formatCount(count)} parts`,
+  /** Tour panel story tracks and recovery actions. */
   trackProgress: (done: number, total: number): string =>
     `${formatCount(done)} of ${formatCount(total)} verified`,
-  allTourParts: (total: number): string =>
-    `See all ${formatCount(total)} Tour parts`,
   trackOverviewTitle: "Highlights",
   trackOverviewBody:
     "Pages as they print, live writers, room views, offline writing, locked page numbers and live rundowns.",
@@ -146,28 +130,8 @@ export const DEMO_WORDS = {
   trackResilienceTitle: "Offline and long scripts",
   trackResilienceBody:
     "Offline review, server stops, twenty writers and a long book.",
-  quickSecondWindow: "Second window",
-  quickFiveWriters: "5 writers",
-  quickPrompter: "Prompter",
-  quickDropFeed: "Drop feed",
-  quickPlayInk: "Play Ink",
-  quickIssuePages: "Issue pages",
-  missionStart: "Start",
-  missionTry: "Try",
-  missionNext: "Next",
-  verifiedOffline: "Verified: offline changes synced",
-  verifiedWriters: (ms: string, count: number): string =>
-    `Verified: ${ms} with ${formatCount(count)} writers`,
-  verifiedServer: "Verified: kept everything while server stopped",
   openInNewTab: "Open in a new tab",
   continueTrack: (title: string): string => `Next in ${title}`,
-  tryFormatsHeading: "Jump to a format",
-  formatBook: "Book",
-  formatStagePlay: "Stage play",
-  formatMulticam: "Multi-camera",
-  formatAnimation: "Animation",
-  formatPodcast: "Podcast",
-  formatBroadcastGraphics: "Graphics",
 } as const;
 
 const DESKTOP_CHOOSE_STAGE_HINT =

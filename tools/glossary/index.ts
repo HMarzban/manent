@@ -80,15 +80,18 @@ export const NAMES: readonly string[] = Object.freeze([
   "GitHub",
   "Mac",
   "Windows",
+  "Lily",
+  "Finn",
+  "Mara Kerr",
 ]);
 
 /** Words of the interface that name a part of Manent and are not yet listed terms; allowed until they are listed. */
 export const PENDING_TERMS: readonly string[] = listOf(`
-  access, acknowledgements, align, all-caps, animation, announce, appearance, author, avatars, bold, canary,
+  access, acknowledgements, align, all-caps, animation, announce, appearance, author, auto-advance, autocomplete, avatars, bold, canary,
   collated, cont'd, contents, continued, continueds, copyright, cover, dark, dedication, desk, desktop, docx, driving, editors, elsewhere, epub,
   exported, exporting, fdx, font, footnote, fountain, help, highlight, interface, italic, keyboard, kind, light, manuscript,
-  margin, markdown, md, mores, multi-camera, paper, pdf, picker, probe, reconnect, redo, rename, same-speaker, screenplay, setup,
-  size, spelling, spread, stable, strikethrough, subtitle, syncing, tabs, underline, undo, variety
+  margin, markdown, md, mores, multi-camera, paper, pdf, picker, playback, polarity, probe, recompile, reconnect, redo, rename, same-speaker, screenplay, setup,
+  size, spelling, spread, stable, strikethrough, subtitle, syncing, tabs, toggle, trim, underline, undo, variety, vitrine
 `);
 
 export const ENGINEERING_WORDS: readonly string[] = Object.freeze([

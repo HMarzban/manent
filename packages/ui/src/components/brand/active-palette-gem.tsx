@@ -69,6 +69,7 @@ export function ActivePaletteGem(props: {
   readonly onVisitPalette?: (palette: StudioPaletteId) => void;
   readonly soundEnabled?: boolean;
   readonly onToggleSound?: () => void;
+  readonly demoTarget?: string;
 }): ReactNode {
   const palette = useActiveStudioPalette();
   const [open, setOpen] = useState(false);
@@ -106,6 +107,7 @@ export function ActivePaletteGem(props: {
         ref={anchorRef}
         aria-hidden="true"
         data-palette-gem={palette}
+        data-demo-target={props.demoTarget}
         data-open={open ? "" : undefined}
         onClick={() => setOpen((prev) => !prev)}
         className={cn("mn-gem-only mn-app-gem", props.className)}

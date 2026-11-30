@@ -6,6 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from "../stock/toggle-group.tsx";
 
 interface SegmentedOption extends Choice<string> {
   icon?: ReactNode;
+  demoTarget?: string;
 }
 
 interface SegmentedProps {
@@ -77,6 +78,7 @@ export function Segmented({
         <ToggleGroupItem
           key={option.value}
           value={option.value}
+          data-demo-target={option.demoTarget}
           className={cn(
             // pressed: the selected fill and the full-strength word, never hover's fill
             "gap-1.5 text-ui text-fg-muted aria-pressed:bg-selected aria-pressed:text-fg",
