@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Verify Playwright shard parity with `--list`, mark large stateless E2E files `mode: "parallel"`, and pass `--project=<name>` with file filters
+
+- Date: 2026-12-01
+
+### What happened
+
+When adding 4-way Playwright sharding (`--shard=1/4..4/4`) to `.github/workflows/e2e.yml` and `tools/e2e-parallel.ts`, two Playwright CLI traps surfaced immediately: (1) `e2e/interface/focus.e2e.ts` holds 147 independent tests in a single file without `mode: "parallel"`, so Playwright's file-level sharder assigned 237 tests to shard `1/4` and **0 tests** to shard `2/4` (which causes Playwright to exit non-zero); and (2) Playwright's `--project` flag is variadic, so `--project tour demo/fresh-clone-demo.e2e.ts` consumed the file path as an unknown second project name instead of a file filter.
+
+### How it was caught
+
+Running `bun run --filter @manent/e2e test --list` across every `--shard=1/4..4/4`, `--grep @frame-budget`, `--grep-invert @frame-budget`, and standalone `fresh-clone-demo` invocation locally before pushing the workflow changes.
+
+### Rule
+
+Whenever sharding or filtering Playwright suites, verify exact test-count parity and per-shard balance locally with `--list` before pushing. Declare `test.describe.configure({ mode: "parallel" })` on large stateless E2E files (while keeping `workers: 1` in `e2e/playwright.config.ts` so intra-shard execution remains serial against one demo server) so Playwright balances shards evenly (`105 × 4 = 420` + `2` `@frame-budget` = `422`), and always pass `--project=<name>` with `=` when combining a project selector with positional file filters. Also strip `MANENT_DEMO_SKIP_BUILD` inside tests (`fresh-clone-demo.e2e.ts`, `reset-forgets.e2e.ts`) that spawn isolated child demos against fresh `MANENT_WEB_DIR` folders.
+
+### Enforced by
+
+`e2e/interface/focus.e2e.ts`, `e2e/offline/sentences.e2e.ts`, `e2e/playwright.config.ts`, `e2e/demo/reset-forgets.e2e.ts`, `e2e/demo/fresh-clone-demo.e2e.ts`, `tools/test/ci-workflow.test.ts`, and `tools/test/parallel-runners.test.ts`.
+
+## Audit every transitive browser caller before running browserless CI unit tests (`test:unit:ci`)
+
+- Date: 2026-12-01
+
+### What happened
+
+While removing Playwright Chromium installation from `.github/workflows/ci.yml`'s `verify` job by routing `bench/test/client-scenarios.test.ts` to `bench.yml`, an import-and-spawn audit of `bench/test/` revealed two additional unit test files that launch real headless Chromium: `bench/test/typing-bench.test.ts` (calling `typingScenario().run()` directly) and `bench/test/driver.test.ts` (spawning `bench/run.ts --child client/typing/typing-30.bench.ts`). Leaving either file inside `test:unit:ci` would stop browserless CI runners and waste several minutes on Chromium work outside `bench.yml`.
+
+### How it was caught
+
+Grepping all workspace test directories for `driver.ts` imports and `run.ts` subprocess spawns, then running `PLAYWRIGHT_BROWSERS_PATH=/nonexistent` against the remaining `bench/test/` suites and verifying quoted `--path-ignore-patterns='...'` syntax in `package.json` so shells do not expand `**`.
+
+### Rule
+
+Any browserless CI unit-test script must exclude every test file that launches a real browser (directly or through a child process), route all of them together into the Chromium-equipped workflow (`test:bench:client` in `.github/workflows/bench.yml`), single-quote `--path-ignore-patterns='...'` in `package.json`, and be verified under `PLAYWRIGHT_BROWSERS_PATH=/nonexistent`.
+
+### Enforced by
+
+`package.json` (`test:unit:ci`, `test:bench:client`), `tools/test/ci-workflow.test.ts`, and `bench/test/compare.test.ts`.
+
 ## Derive route `docId` synchronously, await command readiness and unaborted flushes in showcase steps, and prove server teardown and settled animations in E2E
 
 - Date: 2026-11-30

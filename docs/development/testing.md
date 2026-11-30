@@ -15,7 +15,10 @@ Manent has four kinds of test. The unit tests run in the gate (`bun run verify`)
 
 ```sh
 bun run verify:checks                                     # all seven static checks in parallel
-bun run test:unit                                         # all unit tests in parallel, as the gate runs them
+bun run test:unit                                         # all unit tests in parallel, as the gate runs them (--no-orphans)
+bun run test:unit:ci                                      # zero-browser unit suite used by CI verify
+bun run test:bench:client                                 # the three headless-Chromium benchmark test files
+bun run test:changed                                      # unit tests affected by changes since origin/main
 bun test --parallel packages/schema                       # one workspace (implies --isolate)
 bun test --isolate packages/schema/test/validate.test.ts  # one file
 ```
@@ -45,11 +48,13 @@ MANENT_FLAVOUR=test bun run --filter @manent/e2e test editor/flow --project chro
 
 The words after `test` filter by file path; `--project` is `chromium`, `firefox` or `webkit`.
 
-The fast way to run the whole suite is all three engines at once with `bun run test:e2e:parallel` (`tools/e2e-parallel.ts`), which starts Chromium, Firefox and WebKit concurrently on ports `4800`, `4810` and `4820` with isolated temporary build folders (`MANENT_WEB_DIR`) and cleans them up on exit. Extra Playwright filters pass straight through:
+The fast way to run the whole suite locally is `bun run test:e2e:parallel` (`tools/e2e-parallel.ts`), which builds the test web bundle once, clones isolated temporary web folders (`MANENT_WEB_DIR`) and runs either all three browser engines concurrently on ports `4800`, `4810` and `4820` or one engine across `N` concurrent Playwright shards (`--engine=chromium --shards=4` on ports `4800`, `4810`, `4820` and `4830`), cleaning up every temporary folder on exit. Extra Playwright filters pass straight through:
 
 ```sh
 bun run test:e2e:parallel
 bun run test:e2e:parallel smoke
+bun run test:e2e:parallel --engine=chromium --shards=4
+bun run test:e2e:parallel --engine=chromium --shards=4 -- --grep-invert @frame-budget
 ```
 
 You can still run one engine at a time on a chosen port and folder:
@@ -107,9 +112,14 @@ Some tests take a count from the environment, so CI stays quick and a long run i
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every push and pull request, cancelling superseded non-`main` runs and caching `~/.bun/install/cache`. It fans out five parallel jobs with Bun 1.4.5 and a frozen lockfile: `checks` (fast parallel static gate on Ubuntu with no browser download), `verify` (Ubuntu, macOS and Windows with Chromium only for benchmark tests), `e2e` (three OSes × three browser engines in parallel, each installing only its own browser), `clone` (three OSes, no browsers) and `demo` (three OSes, Chromium only, running `seed:check` and `test:demo`). A unit test pins the workflow, so a change to it is a deliberate one.
+Six non-overlapping workflows run with Bun 1.4.5 and a frozen lockfile (see [ADR 0093](../decisions/0093-bun-145-zero-redundancy-ci-and-manual-e2e.md)):
 
-CI does not pass on every system yet. Until it does, run `bun run verify` and the end-to-end tests that cover a change on your own machine.
+- **`.github/workflows/ci.yml` (automatic fast gate):** Runs on `pull_request` (`opened`, `synchronize`, `reopened`) and `push` to `main`, cancelling superseded non-`main` runs under unified concurrency `ci-${{ github.head_ref || github.ref }}`. `checks` runs all seven static checks, classifies changed paths (`run_code`, `run_clone`, `run_site`) and runs `tools/test/site.test.ts` when `site/**` changes. `verify` (`needs: checks`) runs zero-browser `test:unit:ci` (Ubuntu on pull requests; Ubuntu, macOS and Windows on `main` with `--smol` on Windows); `clone` runs only when install or boot files change on pull requests (all three systems on `main`); and `ci-gate` (`if: always()`) aggregates them as the single required check.
+- **`.github/workflows/e2e.yml` (manual on-demand + nightly `main`):** Runs zero jobs automatically on pull-request commits. Trigger via `workflow_dispatch` (`browser`, `os`, `include_demo`, `shards`), pull-request labels `ci:e2e` (Linux Chromium, 4 Playwright shards) or `ci:full-matrix` (3 systems × 3 browsers + `demo`), or the nightly `main` schedule. Builds `apps/web/dist` once per run (stripped of `*.map`), shards E2E `1/4..4/4` excluding `@frame-budget` (`105 × 4 = 420` tests), and runs `seed-check` ahead of standalone `fresh-clone-demo` (`3` tests) and 3-way sharded Tour (`32 + 31 + 31 = 94` tests).
+- **`.github/workflows/bench.yml` (manual on-demand + weekly `main`):** Triggers via `workflow_dispatch` (`os: linux | all`), pull-request labels `ci:bench` or `ci:full-matrix`, or the weekly schedule. Linux `deterministic` runs `test:bench:client`, the two `@frame-budget` Chromium checks (`e2e/editor/budgets.e2e.ts` and `e2e/editor/remote.e2e.ts`) and `--quick` benchmark comparison; macOS and Windows `works` run only when `os == 'all'`, `ci:full-matrix` or scheduled.
+- **`.github/workflows/desktop.yml`, `.github/workflows/pages.yml` and `.github/workflows/release.yml`:** Path-filtered desktop smoke (`desktop:check` before `desktop:build`, Linux on pull requests, 3 systems on `main`/`workflow_dispatch`/`ci:full-matrix`, staged web/seed reuse across `0.0.1` → `0.0.2`), GitHub Pages `site/` publishing, and tag-triggered releases (`preflight` → single `web` artifact → parallel 3-OS desktop `build` and 6-target `server` → `publish`).
+
+Unit tests in `tools/test/ci-workflow.test.ts` and `bench/test/compare.test.ts` pin all six workflows so any workflow change is deliberate. Always run `bun run verify` locally before pushing, and trigger `ci:e2e`, `ci:full-matrix` or `ci:bench` when changing browser or performance paths.
 
 ## Manual screen-reader audit checklist
 
