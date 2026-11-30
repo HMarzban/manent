@@ -268,27 +268,34 @@ test("handles 10x rapid Prev/Next mash, mid-chapter Controls, companion isolatio
     rail.getByRole("button", { name: DEMO_WORDS.timings }),
   ).toContainText(DEMO_WORDS.live, { timeout: 10_000 });
 
-  // Flip Writers 5 / 0 mid-chapter (ensure writers stop cleanly afterwards)
-  await ensureControlsOpen();
+  // Flip Writers 5 / 0 mid-chapter (ensure writers stop cleanly afterwards, tolerating concurrent Ch. 03 clicks/placement)
   const stopWritersBtn = popover.getByRole("button", {
     name: DEMO_WORDS.stopWriters,
   });
-  if (await stopWritersBtn.isVisible().catch(() => false)) {
-    await clickInControls(stopWritersBtn);
-    await expect(
-      popover.getByRole("group", { name: DEMO_WORDS.writersChoice }),
-    ).toBeVisible({ timeout: 10_000 });
-  }
+  const writersGroup = popover.getByRole("group", {
+    name: new RegExp(
+      `${DEMO_WORDS.writersChoice}|${DEMO_WORDS.writersHereChoice}`,
+    ),
+  });
+  await expect(async () => {
+    await ensureControlsOpen();
+    if (await stopWritersBtn.isVisible().catch(() => false)) {
+      await stopWritersBtn.click({ timeout: 2_500 });
+    }
+    await expect(writersGroup).toBeVisible({ timeout: 2_500 });
+  }).toPass({ timeout: 20_000 });
   await clickInControls(
-    popover
-      .getByRole("group", { name: DEMO_WORDS.writersChoice })
-      .getByRole("button", { name: "5", exact: true }),
+    writersGroup.getByRole("button", { name: "5", exact: true }),
   );
-  await expect(stopWritersBtn).toBeVisible({ timeout: 10_000 });
+  await expect(async () => {
+    await ensureControlsOpen();
+    await expect(stopWritersBtn).toBeVisible({ timeout: 2_500 });
+  }).toPass({ timeout: 15_000 });
   await clickInControls(stopWritersBtn);
-  await expect(
-    popover.getByRole("group", { name: DEMO_WORDS.writersChoice }),
-  ).toBeVisible({ timeout: 10_000 });
+  await expect(async () => {
+    await ensureControlsOpen();
+    await expect(writersGroup).toBeVisible({ timeout: 2_500 });
+  }).toPass({ timeout: 15_000 });
 
   // Flip Server Stop -> Start mid-chapter, guaranteed recovery in finally
   try {

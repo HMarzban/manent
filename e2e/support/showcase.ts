@@ -26,7 +26,9 @@ function isExpectedStoppedServerError(text: string): boolean {
   return (
     text.includes("ERR_CONNECTION_REFUSED") ||
     text.includes("Connection refused") ||
+    text.includes("Could not connect to the server") ||
     text.includes("The network connection was lost") ||
+    text.includes("was interrupted while the page was loading") ||
     text.includes("NetworkError")
   );
 }

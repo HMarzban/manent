@@ -199,6 +199,7 @@ const nameOf = (userId: string): string =>
 
 test("switching person takes less than one second, with no frame in the other person's theme", async ({
   page,
+  browser,
 }) => {
   await signedInAs(page, "sam");
   await expect(
@@ -256,9 +257,22 @@ test("switching person takes less than one second, with no frame in the other pe
     const switches = await markDurations(page, "ui.switch.person");
     expect(switches.at(-1) ?? Infinity).toBeLessThan(1000);
   } finally {
-    // Restore Sam's server-synced theme so subsequent specs on the shared demo server start clean.
+    // Restore Sam's server-synced theme and confirm the server received it before closing the socket,
+    // so subsequent specs on the shared demo server never hydrate Sam as Dark.
     await signedInAs(page, "sam");
     await runFromPalette(page, SYSTEM_THEME);
     await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+    const verify = await browser.newContext();
+    try {
+      const checkPage = await verify.newPage();
+      await signedInAs(checkPage, "sam");
+      await expect(checkPage.locator("html")).not.toHaveAttribute(
+        "data-theme",
+        "dark",
+        { timeout: 10_000 },
+      );
+    } finally {
+      await verify.close();
+    }
   }
 });

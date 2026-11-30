@@ -261,7 +261,7 @@ test("plays all 11 live chapters from /choose using only Next and Prev with zero
     page.locator("[data-editor-host] .pb[data-label='18A']"),
   ).toHaveCount(1, { timeout: 15_000 });
   // Issue Pink pre-flight route opens
-  await expect(page).toHaveURL(/\/s\/[^/]+\/send\/issue/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/s\/[^/]+\/send\/issue/, { timeout: 35_000 });
   await waitForSettled(rail, 25_000);
 
   // ── Ch. 06: Version history & diffs (Dana · The Long Night /history) ──

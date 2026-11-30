@@ -203,8 +203,18 @@ export function useDemoContext(options: {
   const routeId = useRouterState({
     select: (state): string => state.matches.at(-1)?.routeId ?? "/",
   });
-  const docKind = useDocKind(shell.docId);
-  const projectKind = useDocProjectKind(shell.docId);
+  const routeDocId = useRouterState({
+    select: (state): string | null => {
+      const match = state.matches.at(-1);
+      const raw: unknown = match?.params
+        ? Reflect.get(match.params, "docId")
+        : null;
+      return typeof raw === "string" ? raw : null;
+    },
+  });
+  const activeDocId = routeId === "/__stand-in" ? shell.docId : routeDocId;
+  const docKind = useDocKind(activeDocId);
+  const projectKind = useDocProjectKind(activeDocId);
 
   const screenMode: DemoScreenMode = useMemo(() => {
     if (routeId === "/s/$docId/history") return "history";
@@ -216,24 +226,24 @@ export function useDemoContext(options: {
       if (docKind === "rundown") return "rundown";
       if (docKind === "ink" || projectKind === "game") return "ink";
       const seedDoc =
-        shell.docId === null
+        activeDocId === null
           ? undefined
-          : SEED_DOCS.find((d) => d.docId === shell.docId);
+          : SEED_DOCS.find((d) => d.docId === activeDocId);
       if (seedDoc !== undefined && LOCKED_SEED_KEYS.has(seedDoc.key))
         return "locked";
       return "screenplay";
     }
     return "other";
-  }, [routeId, shell.screen, shell.docId, docKind, projectKind]);
+  }, [routeId, shell.screen, activeDocId, docKind, projectKind]);
 
   const companionInfo = useMemo(
     () =>
       resolveSmartCompanion({
         currentUserId: userId,
-        docId: shell.docId,
+        docId: activeDocId,
         screen: shell.screen,
       }),
-    [userId, shell.docId, shell.screen],
+    [userId, activeDocId, shell.screen],
   );
 
   const suggestedScenario = useMemo(() => {
@@ -251,7 +261,7 @@ export function useDemoContext(options: {
 
   return {
     routeId,
-    docId: shell.docId,
+    docId: activeDocId,
     sideTab: shell.sideTab,
     companion: companionInfo.person,
     companionTargetPath: companionInfo.targetPath,
