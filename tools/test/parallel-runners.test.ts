@@ -9,7 +9,12 @@ import {
   serverCompileArgs,
 } from "../build-server-release.ts";
 import { prebuiltSource, stageSeed, stageWeb } from "../desktop/build.ts";
-import { E2E_ENGINES, planE2eRuns } from "../e2e-parallel.ts";
+import {
+  E2E_ENGINES,
+  parseE2eParallelArgs,
+  planE2eRuns,
+  planShardedE2eRuns,
+} from "../e2e-parallel.ts";
 
 const trees = createTempTrees("manent-parallel-runners-");
 afterAll(() => trees.removeAll());
@@ -67,6 +72,144 @@ test("planE2eRuns assigns distinct ports, web build dirs and project flags per e
         "webkit",
         "smoke",
       ],
+    },
+  ]);
+});
+
+test("parseE2eParallelArgs and planShardedE2eRuns plan isolated ports and shards for single-engine runs", () => {
+  expect(parseE2eParallelArgs([])).toEqual({
+    engine: null,
+    shards: 1,
+    extraArgs: [],
+  });
+  expect(
+    parseE2eParallelArgs([
+      "--engine=chromium",
+      "--shards=4",
+      "--grep-invert",
+      "@frame-budget",
+    ]),
+  ).toEqual({
+    engine: "chromium",
+    shards: 4,
+    extraArgs: ["--grep-invert", "@frame-budget"],
+  });
+  expect(parseE2eParallelArgs(["--engine", "webkit", "--shards", "2"])).toEqual(
+    {
+      engine: "webkit",
+      shards: 2,
+      extraArgs: [],
+    },
+  );
+  expect(() => parseE2eParallelArgs(["--shards=4"])).toThrow(
+    "--shards requires --engine=<chromium|firefox|webkit>",
+  );
+  expect(() => parseE2eParallelArgs(["--engine=safari"])).toThrow(
+    '--engine must be one of chromium, firefox, webkit, not "safari"',
+  );
+  expect(() =>
+    parseE2eParallelArgs(["--engine=chromium", "--shards=0"]),
+  ).toThrow('--shards must be a positive integer, not "0"');
+
+  expect(
+    planShardedE2eRuns({
+      engine: "chromium",
+      shards: 4,
+      basePort: 4800,
+      webDirs: ["/tmp/s1", "/tmp/s2", "/tmp/s3", "/tmp/s4"],
+      extraArgs: ["--grep-invert", "@frame-budget"],
+    }),
+  ).toEqual([
+    {
+      label: "chromium#1/4",
+      engine: "chromium",
+      shard: 1,
+      totalShards: 4,
+      port: 4800,
+      webDir: "/tmp/s1",
+      args: [
+        "run",
+        "--filter",
+        "@manent/e2e",
+        "test",
+        "--project=chromium",
+        "--shard=1/4",
+        "--grep-invert",
+        "@frame-budget",
+      ],
+    },
+    {
+      label: "chromium#2/4",
+      engine: "chromium",
+      shard: 2,
+      totalShards: 4,
+      port: 4810,
+      webDir: "/tmp/s2",
+      args: [
+        "run",
+        "--filter",
+        "@manent/e2e",
+        "test",
+        "--project=chromium",
+        "--shard=2/4",
+        "--grep-invert",
+        "@frame-budget",
+      ],
+    },
+    {
+      label: "chromium#3/4",
+      engine: "chromium",
+      shard: 3,
+      totalShards: 4,
+      port: 4820,
+      webDir: "/tmp/s3",
+      args: [
+        "run",
+        "--filter",
+        "@manent/e2e",
+        "test",
+        "--project=chromium",
+        "--shard=3/4",
+        "--grep-invert",
+        "@frame-budget",
+      ],
+    },
+    {
+      label: "chromium#4/4",
+      engine: "chromium",
+      shard: 4,
+      totalShards: 4,
+      port: 4830,
+      webDir: "/tmp/s4",
+      args: [
+        "run",
+        "--filter",
+        "@manent/e2e",
+        "test",
+        "--project=chromium",
+        "--shard=4/4",
+        "--grep-invert",
+        "@frame-budget",
+      ],
+    },
+  ]);
+
+  expect(
+    planShardedE2eRuns({
+      engine: "firefox",
+      shards: 1,
+      basePort: 4800,
+      webDirs: ["/tmp/f1"],
+    }),
+  ).toEqual([
+    {
+      label: "firefox",
+      engine: "firefox",
+      shard: 1,
+      totalShards: 1,
+      port: 4800,
+      webDir: "/tmp/f1",
+      args: ["run", "--filter", "@manent/e2e", "test", "--project=firefox"],
     },
   ]);
 });
