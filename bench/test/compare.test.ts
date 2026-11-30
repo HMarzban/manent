@@ -267,15 +267,6 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
             },
           },
           {
-            run: "bun run --filter @manent/e2e test --project=chromium --grep @frame-budget",
-            env: {
-              MANENT_FLAVOUR: "test",
-              MANENT_DEMO_SKIP_INSTALL: "1",
-              MANENT_DEMO_SKIP_BUILD: "1",
-              MANENT_SKIP_BACKGROUND_SEED: "1",
-            },
-          },
-          {
             run: "bun run bench --tier ci-shared --quick",
             env: {
               MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
@@ -283,6 +274,16 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
           },
           {
             run: 'bun run bench compare bench/baseline.json "$(ls -t bench/results/*.json | head -1)"',
+          },
+          {
+            run: "bun run --filter @manent/e2e test --project=chromium --grep @frame-budget",
+            "continue-on-error": true,
+            env: {
+              MANENT_FLAVOUR: "test",
+              MANENT_DEMO_SKIP_INSTALL: "1",
+              MANENT_DEMO_SKIP_BUILD: "1",
+              MANENT_SKIP_BACKGROUND_SEED: "1",
+            },
           },
           {
             if: "always()",

@@ -223,12 +223,14 @@ export async function launchProfile(
 export const statusButton = (page: Page) =>
   page.locator("button:has([data-tour='status:server'])");
 
-/** The status's accessible name: its whole sentence, as a screen reader reads it. */
+/** The status's accessible name: its whole sentence, as a screen reader reads it; empty while the button is remounting. */
 export async function readStatus(page: Page): Promise<string> {
   const snapshot = await statusButton(page).ariaSnapshot();
   const quoted = /^- button "((?:[^"\\]|\\.)*)"/.exec(snapshot)?.[1];
-  if (quoted === undefined)
+  if (quoted === undefined) {
+    if (snapshot.trim() === "") return "";
     throw new Error(`the status reads as ${snapshot}, not a named button`);
+  }
   return String(JSON.parse(`"${quoted}"`));
 }
 
