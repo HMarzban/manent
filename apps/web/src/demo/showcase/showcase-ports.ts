@@ -36,10 +36,12 @@ import {
   applyShowcaseSettingsPatch,
   docIdFromPath,
   sleepAbortable,
+  waitWithSignal,
 } from "./showcase-entry.ts";
 import { resolveOrWaitDomTarget, waitForDomTarget } from "./target-resolver.ts";
 
 const DOM_WAIT_MS = 8_000;
+const COMMAND_WAIT_MS = 12_000;
 
 interface ShowcasePortsContext {
   readonly chapter: ShowcaseChapter;
@@ -272,6 +274,18 @@ export function createShowcasePorts(
         await glideAndPress(fromTarget, glideMs(380), signal, label);
         if (signal.aborted) return false;
       }
+      const ready = await waitWithSignal(
+        () => {
+          const st = getServices().commands.state(id);
+          return st.visible && st.enabled ? true : null;
+        },
+        (check) => getServices().commands.subscribe(check),
+        COMMAND_WAIT_MS,
+        signal,
+        schedule,
+        () => false,
+      );
+      if (!live(signal) || !ready) return false;
       getServices().commands.run(id, "control");
       return true;
     },

@@ -48,6 +48,7 @@ import {
   sleepAbortable,
   waitWithSignal,
 } from "../src/demo/showcase/showcase-entry.ts";
+import { createShowcasePorts } from "../src/demo/showcase/showcase-ports.ts";
 import {
   ShowcaseSession,
   flushDocBeforeSwitch,
@@ -2364,4 +2365,91 @@ test("runTypingSteps types char-by-char on fast writes and batches behind-schedu
   expect(slowOut).toBe(sample);
   expect(slowChunks.length).toBeLessThan(sample.length / 2);
   expect(slowChunks.some((c) => c.length > 1)).toBe(true);
+});
+
+test("createShowcasePorts.runCommand waits until a temporarily disabled command becomes ready", async () => {
+  const clock = createClock();
+  const environment = testEnvironment({
+    now: clock.now,
+    schedule: clock.schedule,
+    storage: new MemoryStorage(),
+    tabStorage: new MemoryStorage(),
+    dom: createShellDom(document),
+  });
+  bindGuard(environment.guard);
+  const epoch = showcaseActions.bumpEpoch();
+  let enabled = false;
+  const listeners = new Set<() => void>();
+  const ran: string[] = [];
+  const fakeServices = {
+    commands: {
+      state: (id: string) => ({
+        id,
+        label: id,
+        visible: true,
+        enabled,
+        whyNot: enabled ? null : "waiting",
+        checked: null,
+        keys: [],
+      }),
+      subscribe: (listener: () => void) => {
+        listeners.add(listener);
+        return () => void listeners.delete(listener);
+      },
+      run: (id: string) => {
+        ran.push(id);
+        return "ran" as const;
+      },
+    },
+  } as unknown as PersonServices;
+  const runtime = {
+    activeCaptionKey: null,
+    lastActionIndex: -1,
+    lastCaretBlockId: null,
+    lastTypedBlock: null,
+    guards: new Set<string>(),
+    spawnedWriterDocs: new Set<string>(),
+    getActiveDocId: () => null,
+    setExpectedDocId: () => {},
+    ensureFence: () => ({ docId: "d", blocks: new Map() }),
+    captureOriginalIda: async () => {},
+    pushCleanup: () => {},
+  };
+  const ports = createShowcasePorts({
+    chapter: DEMO_SHOWCASE_CHAPTERS[4]!,
+    epoch,
+    environment,
+    runtime,
+    navigateHref: async () => {},
+    getServices: () => fakeServices,
+    getConnection: () => null,
+    getPointer: () => null,
+    closePopovers: () => {},
+  });
+
+  const controller = new AbortController();
+  const pending = ports.runCommand(
+    "production.issue",
+    undefined,
+    controller.signal,
+  );
+  await Promise.resolve();
+  expect(ran).toEqual([]);
+
+  enabled = true;
+  for (const listener of listeners) listener();
+  expect(await pending).toBe(true);
+  expect(ran).toEqual(["production.issue"]);
+
+  // Aborting while still disabled returns false without invoking commands.run
+  enabled = false;
+  const abortController = new AbortController();
+  const aborted = ports.runCommand(
+    "production.issue",
+    undefined,
+    abortController.signal,
+  );
+  abortController.abort();
+  expect(await aborted).toBe(false);
+  expect(ran).toEqual(["production.issue"]);
 });

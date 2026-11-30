@@ -477,64 +477,71 @@ test("pauses Ch. 01 on trusted workspace click (Your turn takeover), hides point
   await rail
     .getByRole("button", { name: SHOWCASE_WORDS.startTourLabel })
     .click();
-  await waitForChapterPill(rail, 1, "showcase-true-pages");
-  const editorPage = page.locator("[data-tour='page']");
-  await expect(editorPage).toBeVisible({ timeout: 15_000 });
-  await expect(
-    rail.getByRole("button", { name: SHOWCASE_WORDS.pauseLabel }),
-  ).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator("[data-tour-spotlight-layer]")).toHaveAttribute(
-    "data-visible",
-    "true",
-    { timeout: 15_000 },
-  );
+  try {
+    await waitForChapterPill(rail, 1, "showcase-true-pages");
+    const editorPage = page.locator("[data-tour='page']");
+    await expect(editorPage).toBeVisible({ timeout: 15_000 });
+    await expect(
+      rail.getByRole("button", { name: SHOWCASE_WORDS.pauseLabel }),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("[data-tour-spotlight-layer]")).toHaveAttribute(
+      "data-visible",
+      "true",
+      { timeout: 15_000 },
+    );
 
-  // Real trusted click on the screenplay page triggers "Paused — your turn" and clears BOTH pointer & spotlight
-  await editorPage.click({ position: { x: 120, y: 120 } });
-  await expect(rail).toContainText(SHOWCASE_WORDS.pausedYourTurn);
-  const resumeInlineBtn = rail.getByRole("button", {
-    name: SHOWCASE_WORDS.resume,
-    exact: true,
-  });
-  await expect(resumeInlineBtn).toBeVisible();
-  await expect(
-    rail.getByRole("button", { name: SHOWCASE_WORDS.next, exact: true }),
-  ).toBeVisible();
-  await expectPointerHidden(page);
-  await expect(page.locator("[data-tour-spotlight-layer]")).toHaveAttribute(
-    "data-visible",
-    "false",
-  );
+    // Real trusted click on the screenplay page triggers "Paused — your turn" and clears BOTH pointer & spotlight
+    await editorPage.click({ position: { x: 120, y: 120 } });
+    await expect(rail).toContainText(SHOWCASE_WORDS.pausedYourTurn);
+    const resumeInlineBtn = rail.getByRole("button", {
+      name: SHOWCASE_WORDS.resume,
+      exact: true,
+    });
+    await expect(resumeInlineBtn).toBeVisible();
+    await expect(
+      rail.getByRole("button", { name: SHOWCASE_WORDS.next, exact: true }),
+    ).toBeVisible();
+    await expectPointerHidden(page);
+    await expect(page.locator("[data-tour-spotlight-layer]")).toHaveAttribute(
+      "data-visible",
+      "false",
+    );
 
-  const pausedCh01Text = (await editorPage.textContent()) ?? "";
-  expect(
-    countOccurrences(pausedCh01Text, "Play the top C once more."),
-  ).toBeLessThanOrEqual(1);
+    const pausedCh01Text = (await editorPage.textContent()) ?? "";
+    expect(
+      countOccurrences(pausedCh01Text, "Play the top C once more."),
+    ).toBeLessThanOrEqual(1);
 
-  // Resume finishes the chapter cleanly with exact single copies of demo text (zero duplicates)
-  await resumeInlineBtn.click();
-  await waitForSettled(rail, 30_000);
-  const settledCh01Text = (await editorPage.textContent()) ?? "";
-  expect(
-    countOccurrences(
-      settledCh01Text,
-      "Play the top C once more. Let me hear when they stop.",
-    ),
-  ).toBe(1);
-  expect(
-    countOccurrences(
-      settledCh01Text,
-      "Mira rests two fingers on the spruce soundboard and listens with her hand.",
-    ),
-  ).toBe(1);
-
-  // Advance off Ch. 01 so fenced edits revert and flush cleanly on the shared server
-  await rail.getByRole("button", { name: SHOWCASE_WORDS.nextLabel }).click();
-  await waitForChapterPill(rail, 2, "showcase-organise-studio");
-  await expect(page.getByRole("heading", { name: "Library" })).toBeVisible({
-    timeout: 15_000,
-  });
-  await pauseIfPlaying(rail);
+    // Resume finishes the chapter cleanly with exact single copies of demo text (zero duplicates)
+    await resumeInlineBtn.click();
+    await waitForSettled(rail, 30_000);
+    const settledCh01Text = (await editorPage.textContent()) ?? "";
+    expect(
+      countOccurrences(
+        settledCh01Text,
+        "Play the top C once more. Let me hear when they stop.",
+      ),
+    ).toBe(1);
+    expect(
+      countOccurrences(
+        settledCh01Text,
+        "Mira rests two fingers on the spruce soundboard and listens with her hand.",
+      ),
+    ).toBe(1);
+  } finally {
+    // Advance off Ch. 01 so fenced edits always revert and flush cleanly on the shared server
+    const next = rail.getByRole("button", { name: SHOWCASE_WORDS.nextLabel });
+    if (await next.isVisible().catch(() => false)) {
+      await next.click().catch(() => {});
+      await waitForChapterPill(rail, 2, "showcase-organise-studio").catch(
+        () => {},
+      );
+      await expect(page.getByRole("heading", { name: "Library" }))
+        .toBeVisible({ timeout: 15_000 })
+        .catch(() => {});
+      await pauseIfPlaying(rail).catch(() => {});
+    }
+  }
 
   expectNoRuntimeErrors(errors);
 });

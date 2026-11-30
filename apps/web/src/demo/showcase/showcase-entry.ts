@@ -23,7 +23,7 @@ import type { ShowcaseOverrideKind } from "./chapter-cleanups.ts";
 import type { ShowcasePointerHandle } from "./pointer-overlay.tsx";
 
 const PERSON_WAIT_MS = 6_000;
-const REVERT_FLUSH_MS = 1_500;
+const REVERT_FLUSH_MS = 8_000;
 
 export type Scheduler = (fn: () => void, delayMs: number) => () => void;
 

@@ -257,18 +257,31 @@ test("switching person takes less than one second, with no frame in the other pe
     const switches = await markDurations(page, "ui.switch.person");
     expect(switches.at(-1) ?? Infinity).toBeLessThan(1000);
   } finally {
-    // Restore Sam's server-synced theme and confirm the server received it before closing the socket,
-    // so subsequent specs on the shared demo server never hydrate Sam as Dark.
+    // Restore Sam's server-synced theme and confirm a fresh context observes the server round-trip
+    // (dark -> cleared) before closing the socket, so later specs never hydrate Sam as Dark.
     await signedInAs(page, "sam");
-    await runFromPalette(page, SYSTEM_THEME);
-    await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+    await expect(
+      page.getByRole("heading", { name: LIBRARY_WORDS.title }),
+    ).toBeFocused();
     const verify = await browser.newContext();
     try {
       const checkPage = await verify.newPage();
       await signedInAs(checkPage, "sam");
-      await expect(checkPage.locator("html")).not.toHaveAttribute(
+      await expect(
+        checkPage.getByRole("heading", { name: LIBRARY_WORDS.title }),
+      ).toBeFocused();
+      if ((await page.locator("html").getAttribute("data-theme")) !== "dark") {
+        await runFromPalette(page, DARK);
+      }
+      await expect(checkPage.locator("html")).toHaveAttribute(
         "data-theme",
         "dark",
+        { timeout: 10_000 },
+      );
+      await runFromPalette(page, SYSTEM_THEME);
+      await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+      await expect(checkPage.locator("html")).not.toHaveAttribute(
+        "data-theme",
         { timeout: 10_000 },
       );
     } finally {

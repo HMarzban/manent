@@ -8,6 +8,16 @@ import type { Page } from "@playwright/test";
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag22aa"];
 
 async function expectPageAxeClean(page: Page): Promise<void> {
+  // wait for any transient fade animation (e.g. OfflineReadinessNotice) to settle before sampling contrast
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (a) =>
+          a.playState !== "running" ||
+          a.effect?.getComputedTiming().iterations === Infinity,
+      ),
+  );
   const results = await new AxeBuilder({ page })
     .exclude("[data-base-ui-focus-guard]")
     .withTags(AXE_TAGS)
