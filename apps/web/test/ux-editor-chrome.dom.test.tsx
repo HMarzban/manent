@@ -261,9 +261,12 @@ test("Share button is demoted for commenter, Details Script settings starts coll
   ).not.toBeNull();
 
   // Opening Details via side panel shows collapsed Script settings with concise summary
+  // Preload the lazy ScriptSettings chunk so parallel disk I/O never leaves Suspense pending.
+  await import("../src/screens/document/script-settings.tsx");
   await act(async () => {
     frame.services.commands.run("view.sidePanel", "control");
     await Promise.resolve();
+    await Bun.sleep(0);
   });
   const sideRegion = region(frame.container, "side_panel");
   const settingsToggle = buttonNamed(

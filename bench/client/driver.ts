@@ -194,10 +194,29 @@ async function signIn(page: Page, url: string, userId: string): Promise<void> {
     );
     await Reflect.apply(Reflect.get(sync, "createScript"), sync, [id]);
   }, docId);
-  await page.goto(`${url}/s/${docId}`);
-  await page
-    .locator(PAGE_VIEW)
-    .waitFor({ state: "attached", timeout: 120_000 });
+  const target = `${url}/s/${docId}`;
+  await page.goto(target);
+  try {
+    await page
+      .locator(PAGE_VIEW)
+      .waitFor({ state: "attached", timeout: 45_000 });
+  } catch {
+    // Under heavy multi-browser load an initial cold navigation can stall before mounting the editor; retry once.
+    await page.goto(target);
+    try {
+      await page
+        .locator(PAGE_VIEW)
+        .waitFor({ state: "attached", timeout: 75_000 });
+    } catch (retryError) {
+      const text = await page
+        .evaluate(() => document.body?.innerText?.slice(0, 300) ?? "")
+        .catch(() => "");
+      throw new Error(
+        `signIn(${userId}) did not attach ${PAGE_VIEW} at ${page.url()}: ${String(retryError)}\n${text}`,
+        { cause: retryError },
+      );
+    }
+  }
 }
 
 /** A session token for `userId` from the demo at `url`, retrying transient loopback resets. */
