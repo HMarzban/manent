@@ -17,6 +17,9 @@ export interface Provenance {
   was: unknown;
 }
 
+/** Whether a setting change came from this tab ("local") or from another tab or device ("remote"). */
+export type SettingOrigin = "local" | "remote";
+
 /**
  * The stored values of one scope. `write` applies a patch at once, a value or UNSET per key, and tells every
  * subscriber with origin "local"; a change made in another tab or on another device arrives as "remote".
@@ -26,7 +29,7 @@ export interface Bag {
   provenance(key: string): Provenance | null;
   write(patch: Readonly<Record<string, unknown>>): void;
   subscribe(
-    listener: (keys: readonly string[], origin: "local" | "remote") => void,
+    listener: (keys: readonly string[], origin: SettingOrigin) => void,
   ): () => void;
   canWrite(key: string): boolean;
 }
@@ -82,7 +85,10 @@ export interface SettingsStore<R extends AnyRegistry = typeof SETTINGS> {
   /** Puts back each entry whose key still holds no value of its own since the reset. */
   restore(receipt: ResetReceipt): void;
   /** Per key; there is no listener for every key. */
-  subscribe(key: KeyOf<R>, listener: () => void): () => void;
+  subscribe(
+    key: KeyOf<R>,
+    listener: (origin: SettingOrigin) => void,
+  ): () => void;
   /** The keys of a scope whose own value differs from the default. */
   modified(scope: Scope): readonly KeyOf<R>[];
 }
@@ -92,13 +98,20 @@ interface Resolved {
   source: "own" | "default";
 }
 
+interface HeldState {
+  preview: Resolved | null;
+  pendingOrigin: SettingOrigin | null;
+}
+
 interface KeyState {
   readonly def: SettingDefinition;
   readonly bag: Bag | null;
   /** The bag's value as last applied: a remote change lands when `deferRemote` says so. */
   stored: Resolved;
-  held: { preview: Resolved | null } | null;
-  readonly listeners: Set<() => void>;
+  held: HeldState | null;
+  version: number;
+  pendingRemote: boolean;
+  readonly listeners: Set<(origin: SettingOrigin) => void>;
 }
 
 interface StoreOptions<R extends AnyRegistry> {
@@ -126,13 +139,13 @@ function isModified(state: KeyState): boolean {
   return source === "own" && !state.def.type.equals(value, state.def.default);
 }
 
-function notify(state: KeyState): void {
-  for (const listener of state.listeners) listener();
+function notify(state: KeyState, origin: SettingOrigin): void {
+  for (const listener of state.listeners) listener(origin);
 }
 
-function apply(state: KeyState): void {
+function apply(state: KeyState, origin: SettingOrigin): void {
   state.stored = resolve(state.def, state.bag);
-  notify(state);
+  notify(state, origin);
 }
 
 const readOnly = (def: SettingDefinition): Refusal => ({
@@ -159,6 +172,8 @@ class BagStore<R extends AnyRegistry> implements SettingsStore<R> {
           bag,
           stored: resolve(def, bag),
           held: null,
+          version: 0,
+          pendingRemote: false,
           listeners: new Set(),
         };
         return [def.key, state];
@@ -195,7 +210,10 @@ class BagStore<R extends AnyRegistry> implements SettingsStore<R> {
 
   hold<K extends KeyOf<R>>(key: K): Hold<ValueOf<R, K>> {
     const state = this.stateOf(key);
-    const held: { preview: Resolved | null } = { preview: null };
+    const held: HeldState = {
+      preview: null,
+      pendingOrigin: state.held?.pendingOrigin ?? null,
+    };
     state.held = held;
     // false once this hold has ended, or a later hold of the key has replaced it
     const release = (): boolean => {
@@ -203,20 +221,29 @@ class BagStore<R extends AnyRegistry> implements SettingsStore<R> {
       state.held = null;
       return true;
     };
+    const applyRelease = (): void => {
+      const origin =
+        held.pendingOrigin ?? (state.pendingRemote ? "remote" : "local");
+      if (state.pendingRemote) {
+        state.version += 1;
+        state.pendingRemote = false;
+      }
+      apply(state, origin);
+    };
     return {
       preview: (value) => {
         if (state.held !== held) return;
         held.preview = { value, source: "own" };
-        notify(state);
+        notify(state, "local");
       },
       commit: () => {
         if (!release()) return;
         const { preview } = held;
         if (preview === null || !this.put(state, preview.value).ok)
-          apply(state);
+          applyRelease();
       },
       cancel: () => {
-        if (release()) apply(state);
+        if (release()) applyRelease();
       },
     };
   }
@@ -244,7 +271,10 @@ class BagStore<R extends AnyRegistry> implements SettingsStore<R> {
     }
   }
 
-  subscribe(key: KeyOf<R>, listener: () => void): () => void {
+  subscribe(
+    key: KeyOf<R>,
+    listener: (origin: SettingOrigin) => void,
+  ): () => void {
     const { listeners } = this.stateOf(key);
     listeners.add(listener);
     return () => {
@@ -302,19 +332,42 @@ class BagStore<R extends AnyRegistry> implements SettingsStore<R> {
   private changed(
     bag: Bag,
     keys: readonly string[],
-    origin: "local" | "remote",
+    origin: SettingOrigin,
   ): void {
     // a key the registry does not hold is carried by the bag and ignored here; a held key waits for release
-    const changed = keys.flatMap((key) => {
+    if (origin === "local") {
+      for (const key of keys) {
+        const state = this.states.get(key);
+        if (state?.bag !== bag) continue;
+        state.version += 1;
+        state.pendingRemote = false;
+        if (state.held !== null) state.held.pendingOrigin = "local";
+        else apply(state, "local");
+      }
+      return;
+    }
+    const deferred: { state: KeyState; seq: number }[] = [];
+    for (const key of keys) {
       const state = this.states.get(key);
-      return state?.bag === bag && state.held === null ? [state] : [];
+      if (state?.bag !== bag) continue;
+      state.version += 1;
+      if (state.held !== null) {
+        state.pendingRemote = false;
+        state.held.pendingOrigin = "remote";
+      } else {
+        state.pendingRemote = true;
+        deferred.push({ state, seq: state.version });
+      }
+    }
+    if (deferred.length === 0) return;
+    this.options.deferRemote(() => {
+      for (const { state, seq } of deferred) {
+        if (state.version !== seq) continue;
+        state.pendingRemote = false;
+        if (state.held !== null) state.held.pendingOrigin = "remote";
+        else apply(state, "remote");
+      }
     });
-    if (changed.length === 0) return;
-    if (origin === "local") changed.forEach(apply);
-    else
-      this.options.deferRemote(() =>
-        changed.filter((state) => state.held === null).forEach(apply),
-      );
   }
 }
 

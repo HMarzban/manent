@@ -6,7 +6,7 @@ import {
   setting,
   t,
 } from "../src/index.ts";
-import type { Bag, SetResult } from "../src/index.ts";
+import type { Bag, SetResult, SettingOrigin } from "../src/index.ts";
 
 const registry = createRegistry(
   [
@@ -266,4 +266,174 @@ test("resetting one setting puts back its default and keeps what it held", () =>
     writable: true,
     provenance: null,
   });
+});
+
+test("subscribe delivers local origin for set, reset and restore and remote origin for immediate and deferred updates", () => {
+  const personal = memory();
+  const waiting: (() => void)[] = [];
+  const s = store({ personal, deferRemote: (apply) => waiting.push(apply) });
+  const origins: SettingOrigin[] = [];
+  let zeroArgCalls = 0;
+
+  const stopOrigin = s.subscribe("writing.flag", (origin) => {
+    origins.push(origin);
+  });
+  const stopZeroArg = s.subscribe("writing.flag", () => {
+    zeroArgCalls += 1;
+  });
+
+  expect(s.set("writing.flag", true)).toEqual({ ok: true });
+  const receipt = s.reset("writing.flag");
+  s.restore(receipt);
+  personal.receive({ "writing.flag": false }, null);
+  expect(origins).toEqual(["local", "local", "local"]);
+  expect(zeroArgCalls).toBe(3);
+
+  waiting[0]!();
+  expect(origins).toEqual(["local", "local", "local", "remote"]);
+  expect(zeroArgCalls).toBe(4);
+  expect(s.get("writing.flag")).toBe(false);
+
+  stopOrigin();
+  stopZeroArg();
+
+  // Immediate remote updates also deliver "remote" synchronously.
+  const immediateBag = memory();
+  const immediate = store({ personal: immediateBag });
+  const immediateOrigins: SettingOrigin[] = [];
+  immediate.subscribe("writing.flag", (origin) =>
+    immediateOrigins.push(origin),
+  );
+  immediateBag.receive({ "writing.flag": true }, null);
+  expect(immediateOrigins).toEqual(["remote"]);
+});
+
+test("held keys report local on preview and local release, and remote when release exposes a waiting remote change", () => {
+  const personal = memory();
+  const script = memory();
+  const waiting: (() => void)[] = [];
+  let lockedPaper = false;
+  const s = store({
+    personal,
+    script,
+    deferRemote: (apply) => waiting.push(apply),
+    locked: (key) => lockedPaper && key === "script.paperLike",
+  });
+  const flagOrigins: SettingOrigin[] = [];
+  const paperOrigins: SettingOrigin[] = [];
+  s.subscribe("writing.flag", (origin) => flagOrigins.push(origin));
+  s.subscribe("script.paperLike", (origin) => paperOrigins.push(origin));
+
+  // 1. Local preview then cancel without any remote arrival -> both "local".
+  const first = s.hold("writing.flag");
+  first.preview(true);
+  first.cancel();
+  expect(flagOrigins).toEqual(["local", "local"]);
+
+  // 2. Remote arrives while held, then cancel -> release applies remote value with "remote".
+  const second = s.hold("writing.flag");
+  second.preview(false);
+  personal.receive({ "writing.flag": true }, null);
+  expect(waiting).toHaveLength(0);
+  second.cancel();
+  expect(flagOrigins).toEqual(["local", "local", "local", "remote"]);
+  expect(s.get("writing.flag")).toBe(true);
+
+  // 3. Remote arrives while held, then valid commit -> commit writes locally and emits "local".
+  const third = s.hold("writing.flag");
+  third.preview(false);
+  personal.receive({ "writing.flag": true }, null);
+  third.commit();
+  expect(flagOrigins).toEqual([
+    "local",
+    "local",
+    "local",
+    "remote",
+    "local",
+    "local",
+  ]);
+  expect(s.get("writing.flag")).toBe(false);
+
+  // 4. Remote arrives while held with no preview, then commit falls back to bag -> emits "remote".
+  const fourth = s.hold("writing.flag");
+  personal.receive({ "writing.flag": true }, null);
+  fourth.commit();
+  expect(flagOrigins.at(-1)).toBe("remote");
+  expect(s.get("writing.flag")).toBe(true);
+
+  // 5. Deferred remote flushes while a hold is active, then cancel -> emits "remote".
+  personal.receive({ "writing.flag": false }, null);
+  expect(waiting).toHaveLength(1);
+  const fifth = s.hold("writing.flag");
+  waiting.shift()!();
+  expect(s.get("writing.flag")).toBe(true);
+  fifth.cancel();
+  expect(flagOrigins.at(-1)).toBe("remote");
+  expect(s.get("writing.flag")).toBe(false);
+
+  // 6. Refused commit (locked layout key) while remote waits -> emits "remote".
+  lockedPaper = true;
+  const sixth = s.hold("script.paperLike");
+  sixth.preview("a4");
+  script.receive({ "script.paperLike": "a4" }, "u_sam");
+  sixth.commit();
+  expect(paperOrigins).toEqual(["local", "remote"]);
+  expect(s.get("script.paperLike")).toBe("a4");
+});
+
+test("a newer local write or hold commit drops a stale queued deferRemote without emitting a spurious remote", () => {
+  const personal = memory();
+  const waiting: (() => void)[] = [];
+  const s = store({ personal, deferRemote: (apply) => waiting.push(apply) });
+  const origins: SettingOrigin[] = [];
+  s.subscribe("writing.flag", (origin) => origins.push(origin));
+
+  // 1. Deferred remote superseded by local set before flush: flush must be a no-op.
+  personal.receive({ "writing.flag": true }, null);
+  expect(waiting).toHaveLength(1);
+  expect(s.set("writing.flag", false)).toEqual({ ok: true });
+  expect(origins).toEqual(["local"]);
+  waiting.shift()!();
+  expect(origins).toEqual(["local"]);
+  expect(s.get("writing.flag")).toBe(false);
+
+  // 2. Deferred remote superseded by hold().preview().commit() before flush: flush must not fire remote.
+  personal.receive({ "writing.flag": true }, null);
+  expect(waiting).toHaveLength(1);
+  const h = s.hold("writing.flag");
+  h.preview(false);
+  h.commit();
+  expect(origins).toEqual(["local", "local", "local"]);
+  waiting.shift()!();
+  expect(origins).toEqual(["local", "local", "local"]);
+  expect(s.get("writing.flag")).toBe(false);
+});
+
+test("cancelling or fallback-committing a hold before deferRemote flushes emits remote once for the waiting remote value", () => {
+  const personal = memory();
+  const waiting: (() => void)[] = [];
+  const s = store({ personal, deferRemote: (apply) => waiting.push(apply) });
+  const origins: SettingOrigin[] = [];
+  s.subscribe("writing.flag", (origin) => origins.push(origin));
+
+  // 1. Remote queued in deferRemote -> hold -> cancel BEFORE flush: emits "remote", later flush is a no-op.
+  personal.receive({ "writing.flag": true }, null);
+  expect(waiting).toHaveLength(1);
+  const first = s.hold("writing.flag");
+  first.preview(false);
+  first.cancel();
+  expect(origins).toEqual(["local", "remote"]);
+  expect(s.get("writing.flag")).toBe(true);
+  waiting.shift()!();
+  expect(origins).toEqual(["local", "remote"]);
+
+  // 2. Remote queued in deferRemote -> hold with no preview -> commit BEFORE flush: emits "remote", later flush is a no-op.
+  personal.receive({ "writing.flag": false }, null);
+  expect(waiting).toHaveLength(1);
+  const second = s.hold("writing.flag");
+  second.commit();
+  expect(origins).toEqual(["local", "remote", "remote"]);
+  expect(s.get("writing.flag")).toBe(false);
+  waiting.shift()!();
+  expect(origins).toEqual(["local", "remote", "remote"]);
 });
