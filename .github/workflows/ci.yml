@@ -84,6 +84,7 @@ jobs:
       fail-fast: false
       matrix:
         os: ${{ github.event_name == 'push' && fromJSON('["ubuntu-24.04", "macos-26", "windows-2025"]') || fromJSON('["ubuntu-24.04"]') }}
+        shard: [1, 2, 3, 4]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -101,11 +102,34 @@ jobs:
           key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
           restore-keys: |
             ${{ runner.os }}-bun-1.4.5-
+      - uses: actions/cache@v4
+        with:
+          path: bench/corpus/cache
+          key: bench-corpus-cache-${{ hashFiles('bench/corpus/**', 'bench/crdt/aged*.ts', 'bench/crdt/daily*.ts', 'packages/crdt/**', 'packages/schema/**') }}
+          restore-keys: |
+            bench-corpus-cache-
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/manent-bun-timings
+          key: bun-timings-merged-
+          restore-keys: |
+            bun-timings-merged-
       - run: bun install --frozen-lockfile
       - if: runner.os != 'Windows'
-        run: bun run test:unit:ci
+        run: |
+          mkdir -p "$HOME/.cache/manent-bun-timings"
+          bun run test:unit:ci --shard=${{ matrix.shard }}/4 --timings="$HOME/.cache/manent-bun-timings/shard-${{ matrix.shard }}.json" --timings="$HOME/.cache/manent-bun-timings/merged.json" --update-timings
       - if: runner.os == 'Windows'
-        run: bun --smol test --parallel --no-orphans --path-ignore-patterns='**/client-scenarios.test.ts' --path-ignore-patterns='**/typing-bench.test.ts' --path-ignore-patterns='**/driver.test.ts' ./bench ./tools ./packages ./apps
+        run: |
+          mkdir -p "$HOME/.cache/manent-bun-timings"
+          bun --smol test --parallel --no-orphans --shard=${{ matrix.shard }}/4 --timings="$HOME/.cache/manent-bun-timings/shard-${{ matrix.shard }}.json" --timings="$HOME/.cache/manent-bun-timings/merged.json" --update-timings --path-ignore-patterns='**/client-scenarios.test.ts' --path-ignore-patterns='**/typing-bench.test.ts' --path-ignore-patterns='**/driver.test.ts' ./bench ./tools ./packages ./apps
+      - if: always() && matrix.os == 'ubuntu-24.04'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bun-timings-${{ matrix.shard }}
+          path: ~/.cache/manent-bun-timings/shard-${{ matrix.shard }}.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   clone:
     needs: checks
@@ -159,3 +183,25 @@ jobs:
             echo "clone did not pass ($clone)"
             exit 1
           fi
+      - name: Download unit test shard timings
+        if: needs.verify.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: bun-timings-*
+          path: ${{ runner.temp }}/bun-timings
+          merge-multiple: true
+      - name: Merge unit test shard timings
+        if: needs.verify.result == 'success'
+        run: |
+          mkdir -p "$HOME/.cache/manent-bun-timings"
+          shopt -s nullglob
+          files=("${{ runner.temp }}/bun-timings"/shard-*.json)
+          if [[ "${#files[@]}" -gt 0 ]]; then
+            jq -s '{version: 1, files: (map(.files // {}) | add // {})}' "${files[@]}" > "$HOME/.cache/manent-bun-timings/merged.json"
+          fi
+      - name: Cache merged unit test timings
+        if: needs.verify.result == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/manent-bun-timings/merged.json
+          key: bun-timings-merged-${{ github.run_id }}

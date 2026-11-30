@@ -88,11 +88,12 @@ test("checks runs static verification, path classification and conditional site 
   expect(siteStep?.if).toBe("steps.changes.outputs.run_site == 'true'");
 });
 
-test("verify runs zero-browser test:unit:ci after checks, Linux on PRs and 3 OSes on main with Windows --smol", () => {
+test("verify runs 4-way sharded zero-browser test:unit:ci with merged timings and corpus cache", () => {
   const verify = ci.jobs.verify!;
   expect(verify.needs).toBe("checks");
   expect(verify.if).toBe("needs.checks.outputs.run_code == 'true'");
   expect(verify.strategy?.["fail-fast"]).toBe(false);
+  expect(verify.strategy?.matrix.shard).toEqual([1, 2, 3, 4]);
   expect(String(verify.strategy?.matrix.os)).toContain("ubuntu-24.04");
   expect(String(verify.strategy?.matrix.os)).toContain("macos-26");
   expect(String(verify.strategy?.matrix.os)).toContain("windows-2025");
@@ -104,12 +105,26 @@ test("verify runs zero-browser test:unit:ci after checks, Linux on PRs and 3 OSe
   ).toBe(false);
   expect(runs).not.toContain("bun run verify:checks");
   expect(runs).not.toContain("bun run verify");
-  expect(runs).toContain("bun run test:unit:ci");
+  expect(
+    verify.steps.some(
+      (s) =>
+        s.if === "runner.os != 'Windows'" &&
+        s.run?.includes("bun run test:unit:ci --shard=${{ matrix.shard }}/4") &&
+        s.run?.includes("--update-timings"),
+    ),
+  ).toBe(true);
   expect(
     verify.steps.some(
       (s) =>
         s.if === "runner.os == 'Windows'" &&
-        s.run?.startsWith("bun --smol test "),
+        s.run?.includes("bun --smol test ") &&
+        s.run?.includes("--shard=${{ matrix.shard }}/4"),
+    ),
+  ).toBe(true);
+  expect(
+    verify.steps.some(
+      (s) =>
+        s.uses === "actions/cache@v4" && s.with?.path === "bench/corpus/cache",
     ),
   ).toBe(true);
 });

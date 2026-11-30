@@ -209,6 +209,14 @@ const SETUP_STEPS = [
       "restore-keys": "${{ runner.os }}-bun-1.4.5-\n",
     },
   },
+  {
+    uses: "actions/cache@v4",
+    with: {
+      path: "bench/corpus/cache",
+      key: "bench-corpus-cache-${{ hashFiles('bench/corpus/**', 'bench/crdt/aged*.ts', 'bench/crdt/daily*.ts', 'packages/crdt/**', 'packages/schema/**') }}",
+      "restore-keys": "bench-corpus-cache-\n",
+    },
+  },
   { run: "bun install --frozen-lockfile" },
   { run: "bun x playwright install --with-deps chromium" },
 ];
