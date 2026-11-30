@@ -110,8 +110,8 @@ jobs:
             bench-corpus-cache-
       - uses: actions/cache/restore@v4
         with:
-          path: ~/.cache/manent-bun-timings
-          key: bun-timings-merged-
+          path: ~/.cache/manent-bun-timings/merged.json
+          key: bun-timings-merged-${{ github.run_id }}
           restore-keys: |
             bun-timings-merged-
       - run: bun install --frozen-lockfile

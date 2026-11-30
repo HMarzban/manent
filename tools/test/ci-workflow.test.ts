@@ -127,6 +127,16 @@ test("verify runs 4-way sharded zero-browser test:unit:ci with merged timings an
         s.uses === "actions/cache@v4" && s.with?.path === "bench/corpus/cache",
     ),
   ).toBe(true);
+  const timingsRestore = verify.steps.find(
+    (s) => s.uses === "actions/cache/restore@v4",
+  );
+  const timingsSave = ci.jobs["ci-gate"]!.steps.find(
+    (s) => s.uses === "actions/cache/save@v4",
+  );
+  expect(timingsRestore?.with?.path).toBe(
+    "~/.cache/manent-bun-timings/merged.json",
+  );
+  expect(timingsSave?.with?.path).toBe(timingsRestore?.with?.path);
 });
 
 test("clone is path-gated after checks and ci-gate aggregates every automatic CI job", () => {
