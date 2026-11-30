@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Derive route `docId` synchronously, await command readiness and unaborted flushes in showcase steps, and prove server teardown and settled animations in E2E
+
+- Date: 2026-11-30
+
+### What happened
+
+Follow-up three-OS, three-browser CI runs (`ubuntu-24.04`, `macos-26` and `windows-2025` across Chromium, Firefox and WebKit) exposed four additional runtime and E2E harness races: (1) `useDemoContext` read `docId` from `environment.shellState` (published inside `AppShell`'s `useLayoutEffect`), so during an atomic person-and-route switch `ShowcaseRail` / `useScriptWriters` rendered one tick with the incoming person's token and the outgoing person's private `docId` (`403 POST /api/demo/writers/running` on macOS WebKit); (2) `createShowcasePorts.runCommand` called `commands.run(id, "control")` immediately after typing three blocks onto the 120-page locked screenplay in Chapter 05, silently no-oping whenever `production.issue` (`ONLINE_AND_SYNCED`) was still disabled while edits synced on Windows Firefox, Windows WebKit and macOS Firefox; (3) `prepareChapterEntry` cleared `pendingFlushDocs` before awaiting an abortable `flushDocBeforeSwitch` (capped at `1.5 s`), dropping unflushed Chapter 01 fence reverts whenever a rapid `Prev`/`Next` mash aborted the intermediate epoch or Windows WebKit IndexedDB/WebSocket ACKs took longer than `1.5 s`, leaving duplicate text on the shared server across downstream runs; and (4) `e2e/interface/budgets.e2e.ts`'s `finally` block omitted the Library heading focus wait before running `SYSTEM_THEME` and asserted `not.toHaveAttribute("data-theme", "dark")` on a fresh context (which passed on frame 0 before WebSocket hydration), `e2e/interface/clean-workspace.e2e.ts` ran whole-page Axe without settling finite `document.getAnimations()` (sampling mid-fade `OfflineReadinessNotice` opacity at `3.54:1` on WebKit), and Windows WebKit timed out when `showcase-chapters.e2e.ts` checked Chapter 11's brief palette opening after six prior DOM round-trips or `showcase-controls-and-resilience.e2e.ts` clicked `Open second window` mid-Chapter 03 without retrying popover dismissal.
+
+### How it was caught
+
+Diagnosed directly from GitHub Actions `e2e` job logs across `ubuntu-24.04`, `macos-26` and `windows-2025` (Chromium, Firefox and WebKit), then verified locally with unit tests (`showcase-runner.dom.test.tsx`) and repeated Chromium and WebKit Playwright runs.
+
+### Rule
+
+Derive route `docId` synchronously from `useRouterState` in `useDemoContext` (falling back to `environment.shellState.docId` only on `/__stand-in`) so person switches never pair an incoming token with an outgoing document. In `createShowcasePorts.runCommand`, subscribe to `commands.subscribe` via `waitWithSignal` until `commands.state(id)` is `visible && enabled` before calling `commands.run`. Keep pre-switch fence flushes on an `8 s` ceiling (resolving immediately once `isHandleFlushed` is true) and remove each ID from `pendingFlushDocs` only after its flush finishes unaborted (`!signal.aborted && !isStale()`). In shared-server E2E teardowns, always await screen focus before palette shortcuts and prove a real server round-trip across two isolated contexts (`dark` → cleared) rather than asserting initial attribute absence; settle finite `document.getAnimations()` before every whole-page Axe scan, observe short-lived Chapter 11 palette states immediately on entry, and retry Controls popover actions when an active chapter can dismiss popovers.
+
+### Enforced by
+
+`apps/web/src/demo/demo-context.ts`, `apps/web/src/demo/showcase/showcase-ports.ts`, `apps/web/src/demo/showcase/showcase-entry.ts`, `apps/web/test/showcase-runner.dom.test.tsx`, `e2e/interface/budgets.e2e.ts`, `e2e/interface/clean-workspace.e2e.ts`, `e2e/interface/showcase-chapters.e2e.ts`, and `e2e/interface/showcase-controls-and-resilience.e2e.ts`.
+
 ## Isolate companion boot caches, key `useOpenDocument` by `documents`, keep scripted typing frame-rate-independent, and pick in-viewport repeated Tour markers
 
 - Date: 2026-11-30

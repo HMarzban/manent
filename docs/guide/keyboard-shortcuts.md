@@ -74,7 +74,7 @@ You can also jump straight to panels, settings panes and numeric figures from th
 
 ## Find and Go to
 
-**Find** (Ctrl+F) opens the Find bar above the page, holding the selected text if there is any. It looks as you type and counts the matches ("3 of 17"). Enter goes to the next match and Shift+Enter to the previous one; Escape closes the bar. **Replace** opens a second field with **Replace** and **Replace all**; it is there only for people who can edit the script.
+**Find** (Ctrl+F) opens a floating Find bar in the top-right corner over the page without shifting the script, holding the selected text if there is any. It looks as you type and counts the matches ("3 of 17"). Enter goes to the next match and Shift+Enter to the previous one; Escape closes the bar. **Replace** opens a second field with **Replace** and **Replace all**; it is there only for people who can edit the script.
 
 **Go to** (Ctrl+G) opens the command palette on places: the script's scenes ("Sc. 12 · INT. LIGHTHOUSE - NIGHT"), its pages, a character's next line, your scripts and projects, and the people in the script. Type to narrow the list, and Enter goes there.
 
