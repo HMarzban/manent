@@ -14,6 +14,7 @@ import {
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { settled } from "../editor/support.ts";
+import { pressKeyOf } from "../support/interface.ts";
 import { signedInAs } from "../support/tour.ts";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag22aa"];
@@ -63,9 +64,26 @@ async function expectRailSingleRow(demoBar: Locator): Promise<void> {
 test("Unified Demo Tour Rail handles Idle and Active modes, DEMO badge, persona chip, 1-click Online/Offline, Copy link & session isolation, Controls, Hide/Show, responsive fit and Axe Light & Dark", async ({
   page,
   context,
+  browserName,
 }) => {
   test.setTimeout(150_000);
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  if (browserName === "chromium") {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  } else {
+    // WebKit and Firefox reject Chromium's clipboard permission names; intercept writeText so we still assert exact URLs.
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: async (text: string) => {
+            Reflect.set(window, "__copiedText", text);
+          },
+          readText: async () =>
+            String(Reflect.get(window, "__copiedText") ?? ""),
+        },
+      });
+    });
+  }
   await page.setViewportSize({ width: 1440, height: 900 });
   const shotDir = process.env.POLISH_SHOT_DIR ?? null;
   const errors = trackErrors(page);
@@ -581,7 +599,7 @@ test("Floating Chrome-style Find & Replace shifts page 0 px, clears Side Panel, 
   expect(pageBefore).not.toBeNull();
   expect(regionClosed).not.toBeNull();
 
-  await page.keyboard.press("ControlOrMeta+f");
+  await pressKeyOf(page, "edit.find");
   const findCard = page.getByRole("search", { name: FIND_WORDS.find });
   await expect(findCard).toBeVisible();
   const findBoxClosed = await findCard.boundingBox();

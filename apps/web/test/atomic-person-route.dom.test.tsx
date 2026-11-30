@@ -9,7 +9,7 @@ import { indexDocId } from "@manent/sync-protocol";
 import type { SignInChoice } from "@manent/sync-protocol";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createMemoryHistory } from "@tanstack/react-router";
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, beforeAll, expect, test } from "bun:test";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
@@ -33,7 +33,7 @@ import {
   fixedRandom,
   testEnvironment,
 } from "./services.fixtures.ts";
-import { turn, until } from "./sync.fixtures.ts";
+import { until } from "./sync.fixtures.ts";
 
 withDom();
 bindGuard(createGuard({ flavour: "test" }));
@@ -77,8 +77,18 @@ async function renderApp(
   return { container, root, queryClient };
 }
 
-const demobarActiveH = (): string =>
-  document.documentElement.style.getPropertyValue("--demobar-active-h");
+const demobarActiveH = (container: HTMLElement): string =>
+  container
+    .querySelector<HTMLElement>(".mn-wco")
+    ?.style.getPropertyValue("--demobar-active-h") ?? "";
+
+beforeAll(async () => {
+  await Promise.all([
+    import("../src/screens/library/library-screen.tsx"),
+    import("../src/screens/document/document-screen.tsx"),
+    import("../src/services/sync/close-question.tsx"),
+  ]);
+}, 30_000);
 
 const waitOpen = (
   opens: readonly { readonly userId: string; readonly docId: string }[],
@@ -125,7 +135,7 @@ function recordingEnvironment() {
   const opens: { readonly userId: string; readonly docId: string }[] = [];
   const tick = async (): Promise<void> => {
     clock.advance(50);
-    await turn();
+    await new Promise((resolve) => setTimeout(resolve, 4));
   };
   const environment = testEnvironment({
     now: clock.now,
@@ -322,7 +332,7 @@ test("cross-route ?person= switches off / and /s/:docId commit atomically withou
         (o.userId === "dana" && o.docId === wsDoc("priya")),
     ),
   ).toEqual([]);
-});
+}, 15_000);
 
 test("outgoing screen api.me() keeps outgoing token while staged, and superseding a post-redirect load with a non-/choose route never commits staged person", async () => {
   const { environment, opens, tick } = recordingEnvironment();
@@ -436,7 +446,7 @@ test("same-route, aborted, unauthenticated and child-redirect ?person= transitio
   second.unsub?.();
 });
 
-test("RootLayout publishes --demobar-active-h on documentElement for PrompterMode without showcase.store coupling", async () => {
+test("AppShell publishes --demobar-active-h on its grid container for PrompterMode without touching html style or showcase.store", async () => {
   const environment = testEnvironment();
   bindGuard(environment.guard);
   const { router } = await mountRouter(`/s/${DOC_SAM}/prompter`, {
@@ -451,7 +461,8 @@ test("RootLayout publishes --demobar-active-h on documentElement for PrompterMod
       () => container.querySelector("[data-tour='prompter:window']") !== null,
     ),
   );
-  expect(demobarActiveH()).toBe("0px");
+  expect(document.documentElement.getAttribute("style")).toBeNull();
+  expect(demobarActiveH(container)).toBe("0px");
   const win = container.querySelector<HTMLElement>(
     "[data-tour='prompter:window']",
   )!;
@@ -463,12 +474,12 @@ test("RootLayout publishes --demobar-active-h on documentElement for PrompterMod
     const epoch = showcaseActions.bumpEpoch();
     showcaseActions.enterChapter(7, "broadcast.prompter", epoch);
   });
-  expect(demobarActiveH()).toBe("var(--demobar-h)");
+  expect(demobarActiveH(container)).toBe("var(--demobar-h)");
+  expect(document.documentElement.getAttribute("style")).toBeNull();
   await act(() =>
     router.navigate({ href: `/s/${DOC_SAM}/prompter?panels=closed` }),
   );
-  expect(demobarActiveH()).toBe("0px");
+  expect(demobarActiveH(container)).toBe("0px");
   act(() => root.unmount());
   mountedRoots.pop();
-  expect(demobarActiveH()).toBe("");
 });

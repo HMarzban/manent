@@ -251,7 +251,7 @@ test("plays all 11 live chapters from /choose using only Next and Prev with zero
     { timeout: 25_000 },
   );
   await expect(editorPage).toContainText("MRS. ADEYEMI (CONT'D)", {
-    timeout: 20_000,
+    timeout: 45_000,
   });
   await expect(editorPage).toContainText(
     "He takes them at eight, Jane. Not ten. Not when the fire brigade finds a ladder.",

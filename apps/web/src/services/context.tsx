@@ -11,10 +11,14 @@ import {
 import type { ReactNode } from "react";
 import type { Api } from "../api.ts";
 import { writeBootCache } from "../boot/boot-cache.ts";
-import { bindDemoAppearancePin } from "../boot/demo-appearance.ts";
+import {
+  bindDemoAppearancePin,
+  readDemoAppearance,
+} from "../boot/demo-appearance.ts";
 import type { Navigation } from "../handlers/index.ts";
 import type { TabPerson } from "../session.ts";
 import type { PersonStore } from "../state/person.store.ts";
+import { selectors as showcaseSelectors } from "../state/showcase.store.ts";
 import { INITIAL_SHELL_STATE } from "./ports.ts";
 import type { Environment, PersonServices, ShellState } from "./ports.ts";
 import { createPersonServices } from "./services.ts";
@@ -93,6 +97,23 @@ export function usePersonServices(options: {
     // Start each person's services with a neutral shellState until layout commit so a cross-route person switch
     // never opens the outgoing route's document under the incoming person before AppShell publishes the new route.
     const shellState = createValue<ShellState>(INITIAL_SHELL_STATE);
+    // Guard outgoing person's background writers poll if `usePerson` has already flipped to the incoming person.
+    const scopedApi: Api = {
+      ...api,
+      runningWriters(docId) {
+        const active = usePerson.getState().person;
+        if (active !== null && active.userId !== person.userId) {
+          return Promise.resolve({
+            asked: 0,
+            count: 0,
+            names: [],
+            endsAt: null,
+            placement: null,
+          });
+        }
+        return api.runningWriters(docId);
+      },
+    };
     return {
       startedAt: markStart(),
       shellState,
@@ -101,7 +122,7 @@ export function usePersonServices(options: {
         shellState,
         person,
         demo: demoValue,
-        api,
+        api: scopedApi,
         usePerson,
         router,
       }),
@@ -112,7 +133,12 @@ export function usePersonServices(options: {
   // and reacts if `demo` arrives asynchronously without disposing services.
   useLayoutEffect(() => {
     if (built === null || !demo) return;
-    return bindDemoAppearancePin(built.services, environment.tabStorage);
+    return bindDemoAppearancePin(built.services, environment.tabStorage, {
+      shouldPinLocal: () =>
+        readDemoAppearance(environment.tabStorage) !== null ||
+        showcaseSelectors.isActive() ||
+        showcaseSelectors.get().pendingLaunchChapter !== null,
+    });
   }, [built, demo, environment.tabStorage]);
   useLayoutEffect(() => {
     if (built === null) return;

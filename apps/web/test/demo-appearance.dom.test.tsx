@@ -68,6 +68,7 @@ import { FactsContext } from "../src/state/bridge-contexts.ts";
 import { createFactsStore } from "../src/state/facts.store.ts";
 import { bindGuard, createGuard } from "../src/state/guard.ts";
 import { createPersonStore } from "../src/state/person.store.ts";
+import { showcaseActions } from "../src/state/showcase.store.ts";
 import { tourActions, useTourBlockedUrl } from "../src/state/tour.store.ts";
 import {
   FullStorage,
@@ -561,50 +562,32 @@ test("demo pin keeps theme and palette steady across sam -> dana -> priya -> ana
     });
   };
 
-  // Start as Sam, pick Light + Clothbound locally.
-  await renderPerson({ token: "tok-sam", userId: "sam", name: "Sam Okafor" });
-  await act(async () => {
-    await activeServices!.ready;
-    activeServices!.settings.set("appearance.theme", "light");
-    activeServices!.settings.set("appearance.palette", "clothbound");
-  });
-  expect(readDemoAppearance(tabStorage)).toEqual({
-    theme: "light",
-    palette: "clothbound",
-  });
-  expect(document.documentElement.getAttribute("data-theme")).toBe("light");
-  expect(document.documentElement.getAttribute("data-palette")).toBe(
-    "clothbound",
-  );
+  // Start as Sam inside the live demo tour, pick Light + Clothbound locally.
+  const epoch = showcaseActions.bumpEpoch();
+  showcaseActions.enterChapter(0, "pages.intro", epoch);
+  try {
+    await renderPerson({ token: "tok-sam", userId: "sam", name: "Sam Okafor" });
+    await act(async () => {
+      await activeServices!.ready;
+      activeServices!.settings.set("appearance.theme", "light");
+      activeServices!.settings.set("appearance.palette", "clothbound");
+    });
+    expect(readDemoAppearance(tabStorage)).toEqual({
+      theme: "light",
+      palette: "clothbound",
+    });
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    expect(document.documentElement.getAttribute("data-palette")).toBe(
+      "clothbound",
+    );
 
-  // Switch to Dana: must remain Light + Clothbound immediately and after Dana's Dark+Nightfreq CRDT hydrates.
-  clock.advance(500);
-  await renderPerson({ token: "tok-dana", userId: "dana", name: "Dana Reyes" });
-  expect(document.documentElement.getAttribute("data-theme")).toBe("light");
-  expect(document.documentElement.getAttribute("data-palette")).toBe(
-    "clothbound",
-  );
-  await act(async () => {
-    await activeServices!.ready;
-  });
-  expect(activeServices!.settings.get("appearance.theme")).toBe("light");
-  expect(activeServices!.settings.get("appearance.palette")).toBe("clothbound");
-  expect(document.documentElement.getAttribute("data-theme")).toBe("light");
-  expect(document.documentElement.getAttribute("data-palette")).toBe(
-    "clothbound",
-  );
-  expect(readDemoAppearance(tabStorage)).toEqual({
-    theme: "light",
-    palette: "clothbound",
-  });
-
-  // Switch to Priya and Ana: theme and palette remain identical.
-  for (const person of [
-    { token: "tok-priya", userId: "priya", name: "Priya Nair" },
-    { token: "tok-ana", userId: "ana", name: "Ana Costa" },
-  ] satisfies TabPerson[]) {
+    // Switch to Dana: must remain Light + Clothbound immediately and after Dana's Dark+Nightfreq CRDT hydrates.
     clock.advance(500);
-    await renderPerson(person);
+    await renderPerson({
+      token: "tok-dana",
+      userId: "dana",
+      name: "Dana Reyes",
+    });
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
     expect(document.documentElement.getAttribute("data-palette")).toBe(
       "clothbound",
@@ -616,6 +599,36 @@ test("demo pin keeps theme and palette steady across sam -> dana -> priya -> ana
     expect(activeServices!.settings.get("appearance.palette")).toBe(
       "clothbound",
     );
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    expect(document.documentElement.getAttribute("data-palette")).toBe(
+      "clothbound",
+    );
+    expect(readDemoAppearance(tabStorage)).toEqual({
+      theme: "light",
+      palette: "clothbound",
+    });
+
+    // Switch to Priya and Ana: theme and palette remain identical.
+    for (const person of [
+      { token: "tok-priya", userId: "priya", name: "Priya Nair" },
+      { token: "tok-ana", userId: "ana", name: "Ana Costa" },
+    ] satisfies TabPerson[]) {
+      clock.advance(500);
+      await renderPerson(person);
+      expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+      expect(document.documentElement.getAttribute("data-palette")).toBe(
+        "clothbound",
+      );
+      await act(async () => {
+        await activeServices!.ready;
+      });
+      expect(activeServices!.settings.get("appearance.theme")).toBe("light");
+      expect(activeServices!.settings.get("appearance.palette")).toBe(
+        "clothbound",
+      );
+    }
+  } finally {
+    showcaseActions.reset();
   }
 
   // Also test pinning "system" + "studio" (matching unhydrated defaults) against a person whose CRDT holds Dark.
@@ -901,8 +914,9 @@ test("together-settings parity: Sam's second tab syncs Dark via CRDT while Dana'
     await until(() => sam2!.settings.get("appearance.theme") === "dark", tick);
   });
 
+  // Outside the live tour without an explicit /choose pin, switching person shows each person's own theme.
   expect(sam1!.settings.get("appearance.theme")).toBe("dark");
-  expect(readDemoAppearance(tab1Storage)).toEqual({ theme: "dark" });
+  expect(readDemoAppearance(tab1Storage)).toBeNull();
 
   expect(sam2!.settings.get("appearance.theme")).toBe("dark");
   // Remote CRDT sync in Tab 2 must NOT fabricate a tab pin!
@@ -980,37 +994,43 @@ test("command palette writes, settings reset, and remote CRDT updates while pinn
     );
   });
 
-  // Command palette theme command writes through openScriptStore/personal bag and pins Tab 1 to Light.
-  clock.advance(500);
-  act(() => {
-    const ran = dana1!.commands.run(
-      "setting.appearance.theme.light",
-      "palette",
-    );
-    expect(ran).toBe("ran");
-  });
-  expect(dana1!.settings.get("appearance.theme")).toBe("light");
-  expect(readDemoAppearance(tab1Storage)).toEqual({ theme: "light" });
+  // While the live tour is active, command palette theme commands write through personal bag and pin Tab 1 to Light.
+  const epoch = showcaseActions.bumpEpoch();
+  showcaseActions.enterChapter(0, "pages.intro", epoch);
+  try {
+    clock.advance(500);
+    act(() => {
+      const ran = dana1!.commands.run(
+        "setting.appearance.theme.light",
+        "palette",
+      );
+      expect(ran).toBe("ran");
+    });
+    expect(dana1!.settings.get("appearance.theme")).toBe("light");
+    expect(readDemoAppearance(tab1Storage)).toEqual({ theme: "light" });
 
-  // A remote CRDT update arriving from peer Tab 2 with Dark must NOT flip pinned Tab 1 or pollute Tab 1's pin.
-  clock.advance(500);
-  const relayedBefore = server.relayedUpdates();
-  await act(async () => {
-    dana2!.settings.set("appearance.theme", "dark");
-    await until(() => server.relayedUpdates() > relayedBefore, tick);
-    await tick();
-  });
-  expect(server.relayedUpdates()).toBeGreaterThan(relayedBefore);
-  expect(readDemoAppearance(tab1Storage)).toEqual({ theme: "light" });
-  expect(dana1!.settings.get("appearance.theme")).toBe("light");
+    // A remote CRDT update arriving from peer Tab 2 with Dark must NOT flip pinned Tab 1 or pollute Tab 1's pin.
+    clock.advance(500);
+    const relayedBefore = server.relayedUpdates();
+    await act(async () => {
+      dana2!.settings.set("appearance.theme", "dark");
+      await until(() => server.relayedUpdates() > relayedBefore, tick);
+      await tick();
+    });
+    expect(server.relayedUpdates()).toBeGreaterThan(relayedBefore);
+    expect(readDemoAppearance(tab1Storage)).toEqual({ theme: "light" });
+    expect(dana1!.settings.get("appearance.theme")).toBe("light");
 
-  // Local settings.reset("appearance.theme") updates the tab pin back to "system".
-  clock.advance(500);
-  act(() => {
-    dana1!.settings.reset("appearance.theme");
-  });
-  expect(dana1!.settings.get("appearance.theme")).toBe("system");
-  expect(readDemoAppearance(tab1Storage)).toEqual({ theme: "system" });
+    // Local settings.reset("appearance.theme") updates the tab pin back to "system".
+    clock.advance(500);
+    act(() => {
+      dana1!.settings.reset("appearance.theme");
+    });
+    expect(dana1!.settings.get("appearance.theme")).toBe("system");
+    expect(readDemoAppearance(tab1Storage)).toEqual({ theme: "system" });
+  } finally {
+    showcaseActions.reset();
+  }
 });
 
 test("single remote CRDT batch carrying conflicting theme and palette never leaks remote palette into a partial theme pin", async () => {

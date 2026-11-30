@@ -25,6 +25,13 @@ export function trackErrors(page: Page): RuntimeErrorTracker {
     if (msg.type() !== "error") return;
     const text = msg.text();
     if (serverStopped && text.includes("ERR_CONNECTION_REFUSED")) return;
+    // WebKit emits an aborted-fetch console line when chapter switches or Offline transitions cancel an in-flight ws-ticket request.
+    if (
+      text.includes("/api/ws-ticket") &&
+      text.includes("due to access control checks")
+    ) {
+      return;
+    }
     consoleErrors.push(text);
   });
   page.on("pageerror", (err) => {

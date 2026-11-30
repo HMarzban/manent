@@ -394,7 +394,8 @@ export async function selectTourStep(
     if (
       !(await panel.isVisible()) &&
       !(await floating.isVisible()) &&
-      pathnameHasTourPanel(new URL(page.url()).pathname)
+      pathnameHasTourPanel(new URL(page.url()).pathname) &&
+      (await page.locator("[data-region='side_panel']").count()) === 0
     ) {
       await openTourPanel(page);
     }

@@ -57,6 +57,7 @@ export function useTourRing(
     let scrolledTarget: Element | null = null;
     let settled = false;
     let pendingRaf: number | null = null;
+    let recenterTimer: ReturnType<typeof setTimeout> | null = null;
     let asyncLocateStarted = false;
 
     const resolveDocId = (): string | null =>
@@ -120,7 +121,36 @@ export function useTourRing(
         const laidOut = scrollTargetToCenter(resolved.element, {
           force: forcePulse || resolved.pinpointed,
         });
-        if (laidOut) scrolledTarget = resolved.element;
+        if (laidOut) {
+          scrolledTarget = resolved.element;
+          if (recenterTimer !== null) clearTimeout(recenterTimer);
+          // If initial pagination shifts a newly opened long script right after centering, recenter once before settling.
+          if (isPageStep && !settled) {
+            const targetEl = resolved.element;
+            recenterTimer = setTimeout(() => {
+              recenterTimer = null;
+              if (
+                abortController.signal.aborted ||
+                settled ||
+                currentTarget !== targetEl ||
+                !targetEl.isConnected
+              )
+                return;
+              const scroller = targetEl.closest('[data-region="page"]');
+              const sr = scroller?.getBoundingClientRect?.();
+              const tr = targetEl.getBoundingClientRect?.();
+              const outside =
+                sr &&
+                tr &&
+                sr.height > 0 &&
+                (tr.bottom <= sr.top + 4 || tr.top >= sr.bottom - 4);
+              if (outside) {
+                scrollTargetToCenter(targetEl, { force: true });
+                tourSpotlightController.sync();
+              }
+            }, 420);
+          }
+        }
       }
 
       tourSpotlightController.show("tour", {
@@ -256,6 +286,10 @@ export function useTourRing(
 
     return () => {
       abortController.abort();
+      if (recenterTimer !== null) {
+        clearTimeout(recenterTimer);
+        recenterTimer = null;
+      }
       if (pendingRaf !== null && typeof cancelAnimationFrame === "function") {
         cancelAnimationFrame(pendingRaf);
         pendingRaf = null;

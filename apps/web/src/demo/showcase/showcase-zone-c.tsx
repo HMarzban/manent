@@ -66,7 +66,7 @@ function ConnectionTogglePill(props: {
             data-tone={offline || slow ? "attention" : "raised"}
             aria-label={copy.aria}
             onClick={onToggle}
-            className="mn-demo-pill hidden shrink-0 cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-focus sm:inline-flex"
+            className="mn-demo-pill shrink-0 cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-focus"
           />
         }
       >

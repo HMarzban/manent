@@ -244,6 +244,8 @@ export async function startServer(
   const { storage, ids } = sync;
   const config = buildServerConfig(env, secret, port);
   const heavy = createHeavyState(waiting, env.dataDir, storage);
+  // When background seeding is explicitly disabled (E2E/bench), mark heavy non-ready without leaving clients polling /api/me forever.
+  if (waiting && skipBackgroundSeed) heavy.failed();
   const composed = composeServices({
     storage,
     sync: () => serving.sync!,

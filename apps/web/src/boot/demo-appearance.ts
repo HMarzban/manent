@@ -142,8 +142,10 @@ export function bindDemoAppearancePin(
     readonly ready: Promise<void>;
   },
   storage: TabStorage | null,
+  options?: { readonly shouldPinLocal?: () => boolean },
 ): () => void {
   const { settings, ready } = services;
+  const shouldPinLocal = options?.shouldPinLocal ?? (() => true);
   let active = true;
   let reasserting = false;
 
@@ -183,8 +185,10 @@ export function bindDemoAppearancePin(
     if (!active || reasserting || isDemoAppearanceSuspended()) return;
     const key = kind === "theme" ? "appearance.theme" : "appearance.palette";
     if (origin === "local") {
-      // Only update the tab pin when this device holds the winning entry (never let a clock-skewed
-      // remote entry that beat a replayed held write corrupt the visitor's tab pin or loop).
+      // Only update the tab pin when this tab is pinned or running the live tour, and this device
+      // holds the winning entry (never let a clock-skewed remote entry corrupt the pin or leak across
+      // an explicit manual person switch outside the tour).
+      if (!shouldPinLocal()) return;
       if ((settings.explain(key).provenance?.on ?? null) !== null) return;
       if (kind === "theme") {
         writeDemoAppearance(storage, {

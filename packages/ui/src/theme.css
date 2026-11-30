@@ -3281,6 +3281,10 @@ body:has([data-editor-host]:focus-within)
   .mn-bar .mn-demo-rail-btn[data-icon-only] {
     padding-inline: 0;
   }
+  .mn-bar [data-connection-toggle="online"],
+  .mn-bar [data-tour="demo:timings"]:not([data-tour-ring]) {
+    display: none;
+  }
 }
 
 /* Simulated GPU pointer overlay for the live Demo Tour: compositor-only WAAPI motion. */

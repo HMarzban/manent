@@ -45,6 +45,8 @@ export function RootLayout(props: {
       router.subscribe("onBeforeRouteMount", () => {
         const match = router.state.matches.at(-1);
         const routeId = match?.routeId ?? null;
+        // `/__stand-in` publishes its synthetic docId inside AppShell; leave shellState intact across Back from Send.
+        if (routeId === "/__stand-in") return;
         const screen =
           SHELL_SCREENS.find((row) => row.routeId === routeId)?.screen ??
           "library";
@@ -121,15 +123,6 @@ export function RootLayout(props: {
   };
   const showDemoBar =
     !isAbout && demo !== null && (!bare || resetting || keepRailOnPrompter);
-  useLayoutEffect(() => {
-    document.documentElement.style.setProperty(
-      "--demobar-active-h",
-      showDemoBar ? "var(--demobar-h)" : "0px",
-    );
-    return () => {
-      document.documentElement.style.removeProperty("--demobar-active-h");
-    };
-  }, [showDemoBar]);
   const demoBar = showDemoBar && (
     <DemoBar
       person={person}
@@ -182,7 +175,7 @@ export function RootLayout(props: {
   return (
     <>
       <ServicesProvider services={services}>
-        <AppShell windowBar={windowBar}>
+        <AppShell windowBar={windowBar} demoBarActive={showDemoBar}>
           {demoBar && (
             <ShellRegion region="demo_bar" className="min-w-0">
               {demoBar}

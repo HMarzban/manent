@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Keep `<html>` style-free, hide unlayered Demo Bar controls in `@container`, preserve stand-in mounts across Send, scope demo pinning, and guard skipped heavy seeding and cross-browser Tour steps
+
+- Date: 2026-11-30
+
+### What happened
+
+Three-OS, three-browser CI runs (`ubuntu-24.04`, `macos-26`, `windows-2025` across Chromium, Firefox and WebKit) exposed seven distinct cross-engine and integration defects after the unified Demo Tour landed: (1) setting `--demobar-active-h` on `document.documentElement.style` broke the invariant that `<html>` carries no inline `style` attribute; (2) hiding narrow-viewport Demo Bar pills with Tailwind v4 `hidden sm:inline-flex` lost the CSS cascade to unlayered `.mn-demo-pill { display: inline-flex; }` in `theme.css`, crowding `demo:person` down to `6 × 26 px` at `375 px`; (3) switching `ShellPage` from `standInMount` to `services.mount` (and clearing `shellState.docId` on `/__stand-in` in `onBeforeRouteMount`) unmounted the stand-in editor when Send covered it, losing caret and scroll on Back; (4) pinning every local `appearance.theme` write even outside the tour hijacked manual person switches (`sam` → `leo`), while shared E2E tests left `sam` in Dark mode for downstream companion checks; (5) under `MANENT_SKIP_BACKGROUND_SEED=1`, leaving `heavy` as `seeding: null` triggered `403 POST /api/docs` for the unseeded heavy workspace index, whereas leaving `seeding.failed === false` kept every client polling `/api/me` indefinitely, and an outgoing person's `runningWriters` interval could send the incoming person's token right after `commitStaged`; (6) smooth-scrolling 10+ pages via `scrollIntoView` inside Firefox side-panel step clicks stalled before `TourSpotlightOverlay` settled; and (7) `selectTourStep` in `e2e/support/tour.ts` called `openTourPanel` while `Details` or `Beside` was open in the side panel, hiding step targets before `TourFloatingBar` finished mounting.
+
+### How it was caught
+
+Diagnosed from GitHub Actions `verify`, `e2e` and `demo` logs across all three operating systems and browsers, then reproduced and verified locally in Chromium, Firefox and WebKit Playwright runs alongside targeted DOM unit tests.
+
+### Rule
+
+Publish layout custom properties such as `--demobar-active-h` on `AppShell`'s `.mn-wco` grid container rather than `document.documentElement.style`. Put responsive `display: none` rules for unlayered `.mn-bar` pills inside unlayered `@container mn-bar (width < 40rem)` blocks so they win the cascade at `375 px`. Retain `standInMount` while a covered route displays the same stand-in `docId`, and skip `/__stand-in` in `onBeforeRouteMount`. Gate `bindDemoAppearancePin` local writes behind an existing tab pin or an active/pending showcase session (`ShowcaseSession` pins the resolved polarity on tour entry), and always restore shared-server persona theme mutations in E2E `finally` blocks. When `MANENT_SKIP_BACKGROUND_SEED=1` skips Lanternfield Studios seeding, mark `heavy` non-ready via `heavy.failed()` so clients neither open the unseeded workspace index nor poll `/api/me` forever; key `WRITERS_QUERY` by `userId` and short-circuit `runningWriters` once `usePerson` switches. Scroll `[data-region="page"]` directly with instant jumps beyond `1.5` viewports and a single post-pagination re-centre check in `useTourRing`. In E2E helpers, use `pressKeyOf(page, "edit.find")`, gate Chromium-only clipboard permissions, settle transient toast animations before Axe scans, and never click `openTourPanel` while `[data-region='side_panel']` is already showing another panel.
+
+### Enforced by
+
+`apps/web/test/atomic-person-route.dom.test.tsx`, `apps/web/test/demo-appearance.dom.test.tsx`, `apps/web/test/editor-host.dom.test.tsx`, `apps/web/test/tour-spotlight.dom.test.tsx`, `e2e/interface/appearance.e2e.ts`, `e2e/interface/budgets.e2e.ts`, `e2e/interface/demo-stage.e2e.ts`, `e2e/interface/send.e2e.ts`, `e2e/interface/ux-maturity.e2e.ts`, `e2e/interface/showcase-chapters.e2e.ts`, `e2e/interface/showcase-controls-and-resilience.e2e.ts`, and `e2e/support/tour.ts`.
+
 ## Thread real settings origin, commit `?person=` atomically at route mount, never mutate ProseMirror DOM attributes for overlays, and put typed metadata on Tour steps instead of regex parsing
 
 - Date: 2026-11-30

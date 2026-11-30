@@ -3,6 +3,10 @@ import { DEMO_SHOWCASE_CHAPTERS, runShowcaseChapter } from "@manent/demo";
 import type { ShowcaseRunHandle, ShowcaseSpeed } from "@manent/demo";
 import { SHOWCASE_WORDS } from "@manent/ui";
 import { closeBeside } from "../../beside/open-beside.ts";
+import {
+  readDemoAppearance,
+  writeDemoAppearance,
+} from "../../boot/demo-appearance.ts";
 import type {
   DemoEditFence,
   EditorDemoPort,
@@ -213,6 +217,19 @@ export class ShowcaseSession implements ShowcasePortRuntime {
       signal.aborted || showcaseSelectors.get().runEpoch !== epoch;
 
     if (!skipEntry) {
+      if (readDemoAppearance(this.host.environment.tabStorage) === null) {
+        const current = this.liveServices().settings.get("appearance.theme");
+        const resolved =
+          current === "light" || current === "dark"
+            ? current
+            : typeof document !== "undefined" &&
+                document.documentElement.getAttribute("data-theme") === "dark"
+              ? "dark"
+              : "light";
+        writeDemoAppearance(this.host.environment.tabStorage, {
+          theme: resolved,
+        });
+      }
       this.teardownCurrentSync();
       this.userOverrides.clear();
       this.lastActionIndex = -1;

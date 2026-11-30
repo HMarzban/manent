@@ -68,6 +68,14 @@ const GRID: CSSProperties = Object.freeze({
   gridTemplateColumns: "auto minmax(0, 1fr) auto",
   gridTemplateRows: "auto auto auto auto auto auto minmax(0, 1fr) auto",
 });
+const GRID_DEMOBAR_ON: CSSProperties = Object.freeze({
+  ...GRID,
+  "--demobar-active-h": "var(--demobar-h)",
+} as CSSProperties);
+const GRID_DEMOBAR_OFF: CSSProperties = Object.freeze({
+  ...GRID,
+  "--demobar-active-h": "0px",
+} as CSSProperties);
 const WINDOW_BAR_AREA: CSSProperties = Object.freeze({
   gridArea: "windowbar",
 });
@@ -128,7 +136,7 @@ function useShellDocKind(docId: string | null): DocKind | null {
   return useSubscribable(source);
 }
 
-/** The test build's stand-in document of this person on this device, once it is made; null until then and off its route. */
+/** The test build's stand-in document of this person on this device, once it is made; retained while covered (e.g. Send). */
 function useStandInDocId(standIn: boolean): string | null {
   const { userId } = useServices();
   const { storage, randomId, schedule } = useEnvironment();
@@ -153,7 +161,7 @@ function useStandInDocId(standIn: boolean): string | null {
       stop?.();
     };
   }, [standIn, userId, storage, randomId, schedule]);
-  return standIn && made?.userId === userId ? made.docId : null;
+  return made?.userId === userId ? made.docId : null;
 }
 
 /** Where the route's screen draws: over the frame while it is not a document; a document draws its parts in their own areas. */
@@ -277,6 +285,7 @@ function ProjectPaletteBridge(props: {
  */
 export function AppShell(props: {
   windowBar?: ReactNode;
+  demoBarActive?: boolean;
   children: ReactNode;
 }): ReactNode {
   const services = useServices();
@@ -287,6 +296,9 @@ export function AppShell(props: {
   const docId = standIn ? standInDocId : route.docId;
   const docKind = useShellDocKind(docId);
   const covered = isPageCovered(route, docKind);
+  // Keep standInMount mounted when Send covers `/__stand-in` for the same stand-in docId so Back keeps caret & scroll.
+  const useStandInMount =
+    standIn || (covered && docId !== null && docId === standInDocId);
   const { facts, outline, people } = useBridgeStores();
   const timing = useMemo(() => ({ now, schedule }), [now, schedule]);
   const writers = useMemo(
@@ -316,7 +328,9 @@ export function AppShell(props: {
               <PeopleContext value={people.selectors}>
                 <div
                   className={shellClass}
-                  style={GRID}
+                  style={
+                    props.demoBarActive ? GRID_DEMOBAR_ON : GRID_DEMOBAR_OFF
+                  }
                   {...(screen === "reader" ? {} : drop)}
                 >
                   {props.windowBar === undefined ||
@@ -329,7 +343,7 @@ export function AppShell(props: {
                     docId={docId}
                     covered={covered}
                     bare={page === "bare"}
-                    standIn={standIn}
+                    standIn={useStandInMount}
                     writers={writers}
                   />
                   {props.children}

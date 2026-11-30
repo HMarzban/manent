@@ -250,6 +250,27 @@ export function scrollTargetToCenter(
     r.top >= 72 && r.bottom <= vh - 48 && r.left >= 0 && r.right <= vw;
   if (!options?.force && inView) return true;
   const behavior = prefersReducedMotion() ? "auto" : "smooth";
+  const scroller = element.closest<HTMLElement>('[data-region="page"]');
+  if (
+    scroller &&
+    scroller.scrollHeight > scroller.clientHeight &&
+    typeof scroller.scrollTo === "function"
+  ) {
+    const sr = boxOf(scroller);
+    if (sr) {
+      const targetTop = Math.max(
+        0,
+        scroller.scrollTop + (r.top - sr.top) - (sr.height - r.height) / 2,
+      );
+      // Use instant scroll for large multi-page jumps so virtualised layout and Firefox smooth-scroll never stall off-target.
+      const jumpBehavior =
+        Math.abs(targetTop - scroller.scrollTop) > sr.height * 1.5
+          ? "auto"
+          : behavior;
+      scroller.scrollTo({ top: targetTop, behavior: jumpBehavior });
+      return true;
+    }
+  }
   try {
     element.scrollIntoView?.({ block: "center", inline: "nearest", behavior });
   } catch {
