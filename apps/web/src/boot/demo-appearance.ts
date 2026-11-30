@@ -100,6 +100,10 @@ export function clearDemoAppearance(storage: TabStorage | null): void {
 
 /** Clears cloned opener tab state when a companion window boots with `?person=<id>&panels=closed`. */
 export function clearCompanionTabState(storage: TabStorage | null): void {
+  if (typeof document !== "undefined") {
+    document.documentElement.removeAttribute("data-theme");
+    document.documentElement.removeAttribute("data-palette");
+  }
   if (storage === null) return;
   for (const key of COMPANION_SESSION_KEYS) {
     try {

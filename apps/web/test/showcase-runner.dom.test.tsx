@@ -37,6 +37,7 @@ import {
   clickDomElement,
   moveLibraryProjectToFolder,
   resolveTargetElement,
+  runTypingSteps,
   toggleDomElement,
   typeIntoDomControl,
   waitForDomTarget,
@@ -2300,4 +2301,67 @@ test("ShowcaseSession.dispose drains held handles/cleanups/timers/writers on unm
 
   expect(conn1Sets).toEqual([]);
   expect(conn2Sets).toEqual(["online"]);
+});
+
+test("runTypingSteps types char-by-char on fast writes and batches behind-schedule chars on slow writes while honouring typo backspaces", async () => {
+  const sample = "He takes them at eight, Jane. Not ten.";
+
+  // Fast device (0 ms per write): every character and backspace fires individually.
+  let fastNow = 0;
+  const fastChunks: string[] = [];
+  let fastOut = "";
+  const fastOk = await runTypingSteps({
+    text: sample,
+    seedKey: "fast-catchup",
+    cadence: "human",
+    speed: 1,
+    typo: { at: 9, wrong: "tehm" },
+    now: () => fastNow,
+    sleep: async (ms) => {
+      fastNow += ms;
+    },
+    signal: new AbortController().signal,
+    isLive: () => true,
+    onChars: (chunk) => {
+      fastChunks.push(chunk);
+      fastOut += chunk;
+    },
+    onBackspace: (count) => {
+      fastOut = fastOut.slice(0, -count);
+    },
+  });
+  expect(fastOk).toBe(true);
+  expect(fastOut).toBe(sample);
+  expect(fastChunks.every((c) => c.length === 1)).toBe(true);
+
+  // Slow device (320 ms per write): behind-schedule chars batch into fewer writes with exact output.
+  let slowNow = 0;
+  const slowChunks: string[] = [];
+  let slowOut = "";
+  const slowOk = await runTypingSteps({
+    text: sample,
+    seedKey: "slow-catchup",
+    cadence: "human",
+    speed: 1,
+    typo: { at: 9, wrong: "tehm" },
+    now: () => slowNow,
+    sleep: async (ms) => {
+      slowNow += ms;
+    },
+    signal: new AbortController().signal,
+    isLive: () => true,
+    onChars: (chunk) => {
+      slowNow += 320;
+      slowChunks.push(chunk);
+      slowOut += chunk;
+    },
+    onBackspace: (count) => {
+      slowNow += 320;
+      slowOut = slowOut.slice(0, -count);
+    },
+  });
+  expect(slowOk).toBe(true);
+  expect(slowOut).toBe(sample);
+  expect(slowChunks.length).toBeLessThan(sample.length / 2);
+  expect(slowChunks.some((c) => c.length > 1)).toBe(true);
 });

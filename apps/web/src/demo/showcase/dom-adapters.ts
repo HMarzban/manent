@@ -200,7 +200,7 @@ export function setControlledInputValue(
   }
 }
 
-/** Executes deterministic human-cadence typing steps shared by DOM inputs and editor blocks. */
+/** Executes deterministic human-cadence typing steps, catching up behind-schedule characters on slow devices. */
 export async function runTypingSteps(options: {
   readonly text: string;
   readonly seedKey: string;
@@ -210,7 +210,9 @@ export async function runTypingSteps(options: {
   readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
   readonly signal: AbortSignal;
   readonly isLive: () => boolean;
-  readonly onStep: (step: ReturnType<typeof typingStepDelays>[number]) => void;
+  readonly now?: () => number;
+  readonly onChars: (text: string) => void;
+  readonly onBackspace: (count: number) => void;
 }): Promise<boolean> {
   const steps = typingStepDelays(
     options.text,
@@ -219,11 +221,50 @@ export async function runTypingSteps(options: {
     options.speed,
     options.typo,
   );
-  for (const step of steps) {
+  const readNow = options.now ?? null;
+  let dueAt = readNow ? readNow() : 0;
+  let i = 0;
+  while (i < steps.length) {
     if (options.signal.aborted || !options.isLive()) return false;
-    if (step.delayMs > 0) await options.sleep(step.delayMs, options.signal);
+    const first = steps[i]!;
+    if (readNow === null) {
+      if (first.delayMs > 0) await options.sleep(first.delayMs, options.signal);
+      if (options.signal.aborted || !options.isLive()) return false;
+      i += 1;
+      if (first.kind === "backspace") options.onBackspace(1);
+      else options.onChars(first.char);
+      continue;
+    }
+    dueAt += first.delayMs;
+    const waitMs = dueAt - readNow();
+    if (waitMs > 0) await options.sleep(waitMs, options.signal);
     if (options.signal.aborted || !options.isLive()) return false;
-    options.onStep(step);
+    const current = readNow();
+    if (first.kind === "backspace") {
+      let count = 1;
+      i += 1;
+      while (
+        i < steps.length &&
+        steps[i]!.kind === "backspace" &&
+        dueAt + steps[i]!.delayMs <= current
+      ) {
+        dueAt += steps[i]!.delayMs;
+        count += 1;
+        i += 1;
+      }
+      options.onBackspace(count);
+    } else {
+      let chunk = first.char;
+      i += 1;
+      while (i < steps.length && dueAt + steps[i]!.delayMs <= current) {
+        const next = steps[i]!;
+        if (next.kind !== "char") break;
+        dueAt += next.delayMs;
+        chunk += next.char;
+        i += 1;
+      }
+      options.onChars(chunk);
+    }
   }
   return !options.signal.aborted;
 }
@@ -238,6 +279,7 @@ export async function typeIntoDomControl(options: {
   readonly typo?: { readonly at: number; readonly wrong: string };
   readonly replace?: boolean;
   readonly submit?: boolean;
+  readonly now?: () => number;
   readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
   readonly signal: AbortSignal;
 }): Promise<boolean> {
@@ -256,9 +298,12 @@ export async function typeIntoDomControl(options: {
   const ok = await runTypingSteps({
     ...options,
     isLive: () => input.isConnected,
-    onStep: (step) => {
-      current =
-        step.kind === "backspace" ? current.slice(0, -1) : current + step.char;
+    onChars: (text) => {
+      current += text;
+      setControlledInputValue(input, current);
+    },
+    onBackspace: (count) => {
+      current = current.slice(0, -count);
       setControlledInputValue(input, current);
     },
   });

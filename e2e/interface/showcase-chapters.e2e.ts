@@ -255,7 +255,7 @@ test("plays all 11 live chapters from /choose using only Next and Prev with zero
   });
   await expect(editorPage).toContainText(
     "He takes them at eight, Jane. Not ten. Not when the fire brigade finds a ladder.",
-    { timeout: 25_000 },
+    { timeout: 45_000 },
   );
   await expect(
     page.locator("[data-editor-host] .pb[data-label='18A']"),

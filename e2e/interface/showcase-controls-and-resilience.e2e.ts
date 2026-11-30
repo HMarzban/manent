@@ -108,15 +108,19 @@ async function jumpToChapter(
   rail: Locator,
   chapterId: ShowcaseChapterId,
 ): Promise<void> {
+  await pauseIfPlaying(rail);
   const chaptersBtn = rail.getByRole("button", { name: /^Choose a chapter/ });
   const popover = demoPopovers(page).first();
-  await chaptersBtn.click();
-  await expect(popover).toBeVisible();
-  await popover
-    .getByRole("button", {
-      name: new RegExp(SHOWCASE_WORDS.chapters[chapterId].title),
-    })
-    .click();
+  const target = popover.getByRole("button", {
+    name: new RegExp(SHOWCASE_WORDS.chapters[chapterId].title),
+  });
+  await expect(async () => {
+    if (!(await target.isVisible().catch(() => false))) {
+      await chaptersBtn.click({ timeout: 5_000 });
+      await expect(target).toBeVisible({ timeout: 5_000 });
+    }
+    await target.click({ timeout: 2_500 });
+  }).toPass({ timeout: 20_000 });
 }
 
 test("handles 10x rapid Prev/Next mash, mid-chapter Controls, companion isolation, reduced motion and Axe Light & Dark", async ({

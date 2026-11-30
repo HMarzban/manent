@@ -370,7 +370,9 @@ test("demo-appearance helpers validate, merge, clear, survive refusing storage a
   clearDemoAppearance(storage);
   expect(readDemoAppearance(storage)).toBeNull();
 
-  // Companion cleanup clears cloned opener keys and keeps unrelated keys.
+  // Companion cleanup clears cloned opener keys, strips root boot attributes, and keeps unrelated keys.
+  document.documentElement.setAttribute("data-theme", "dark");
+  document.documentElement.setAttribute("data-palette", "nightfreq");
   storage.setItem(DEMO_APPEARANCE_KEY, JSON.stringify({ theme: "dark" }));
   storage.setItem(BOOT_KEY, JSON.stringify([["a", "data-theme", "dark"]]));
   storage.setItem("manent.demo.connection", "offline");
@@ -378,6 +380,8 @@ test("demo-appearance helpers validate, merge, clear, survive refusing storage a
   storage.setItem("manent.demo.collapsed", "1");
   storage.setItem("unrelated.key", "keep");
   clearCompanionTabState(storage);
+  expect(document.documentElement.getAttribute("data-theme")).toBeNull();
+  expect(document.documentElement.getAttribute("data-palette")).toBeNull();
   expect(storage.getItem(DEMO_APPEARANCE_KEY)).toBeNull();
   expect(storage.getItem(BOOT_KEY)).toBeNull();
   expect(storage.getItem("manent.demo.connection")).toBeNull();

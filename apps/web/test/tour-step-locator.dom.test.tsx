@@ -376,3 +376,23 @@ test("scrollTargetToCenter centres off-screen elements and respects prefers-redu
     window.matchMedia = original;
   }
 });
+
+test("resolveTourStepTarget prefers the in-viewport match nearest the vertical centre for repeated markers like page_lock", () => {
+  const lock16 = document.createElement("button");
+  lock16.dataset.tour = "page_lock";
+  mockRect(lock16, { left: 900, top: -480, width: 24, height: 24 });
+  const lock17 = document.createElement("button");
+  lock17.dataset.tour = "page_lock";
+  mockRect(lock17, { left: 900, top: 80, width: 24, height: 24 });
+  const lock18 = document.createElement("button");
+  lock18.dataset.tour = "page_lock";
+  mockRect(lock18, { left: 900, top: 380, width: 24, height: 24 });
+  const lock19 = document.createElement("button");
+  lock19.dataset.tour = "page_lock";
+  mockRect(lock19, { left: 900, top: 1200, width: 24, height: 24 });
+  document.body.append(lock16, lock17, lock18, lock19);
+
+  const hit = resolveTourStepTarget(stepOf("production-locked-page", 1));
+  expect(hit?.element).toBe(lock18);
+  expect(hit?.exactMatch).toBe(true);
+});

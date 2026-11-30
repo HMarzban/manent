@@ -15,6 +15,22 @@ interface RuntimeErrorTracker {
   setServerStopped(stopped: boolean): void;
 }
 
+function isWebKitAbortedWsTicket(text: string): boolean {
+  return (
+    text.includes("/api/ws-ticket") &&
+    text.includes("due to access control checks")
+  );
+}
+
+function isExpectedStoppedServerError(text: string): boolean {
+  return (
+    text.includes("ERR_CONNECTION_REFUSED") ||
+    text.includes("Connection refused") ||
+    text.includes("The network connection was lost") ||
+    text.includes("NetworkError")
+  );
+}
+
 /** Captures console errors, uncaught page errors, and HTTP 4xx/5xx responses on `page`. */
 export function trackErrors(page: Page): RuntimeErrorTracker {
   const consoleErrors: string[] = [];
@@ -24,18 +40,15 @@ export function trackErrors(page: Page): RuntimeErrorTracker {
   page.on("console", (msg) => {
     if (msg.type() !== "error") return;
     const text = msg.text();
-    if (serverStopped && text.includes("ERR_CONNECTION_REFUSED")) return;
-    // WebKit emits an aborted-fetch console line when chapter switches or Offline transitions cancel an in-flight ws-ticket request.
-    if (
-      text.includes("/api/ws-ticket") &&
-      text.includes("due to access control checks")
-    ) {
-      return;
-    }
+    if (serverStopped && isExpectedStoppedServerError(text)) return;
+    // WebKit emits an aborted-fetch line when chapter switches or Offline transitions cancel an in-flight ws-ticket request.
+    if (isWebKitAbortedWsTicket(text)) return;
     consoleErrors.push(text);
   });
   page.on("pageerror", (err) => {
-    pageErrors.push(String(err));
+    const text = String(err);
+    if (isWebKitAbortedWsTicket(text)) return;
+    pageErrors.push(text);
   });
   page.on("response", (res) => {
     if (res.status() >= 400) {

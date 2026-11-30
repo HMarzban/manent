@@ -306,9 +306,9 @@ test("Unified Demo Tour Rail handles Idle and Active modes, DEMO badge, persona 
   ).toBeVisible();
   await nextBtn.click();
   await expect(activeChaptersBtn).toBeVisible();
-  await expect(page.locator("[data-tour='page']")).toBeVisible({
-    timeout: 15_000,
-  });
+  await expect(
+    page.locator("[data-tour='page'] [data-type='action']").first(),
+  ).toBeVisible({ timeout: 15_000 });
 
   // Pause before toggling Offline manually so chapter writers do not collide
   if (await pauseBtn.isVisible().catch(() => false)) {
@@ -537,6 +537,11 @@ test("Unified Demo Tour Rail handles Idle and Active modes, DEMO badge, persona 
   await popover
     .getByRole("button", { name: SHOWCASE_WORDS.controls.themeLight })
     .click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.getAttribute("data-theme")),
+    )
+    .toBe("light");
   await page.keyboard.press("Escape");
   await page.emulateMedia({ colorScheme: "light" });
 

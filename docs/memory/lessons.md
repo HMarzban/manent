@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Isolate companion boot caches, key `useOpenDocument` by `documents`, keep scripted typing frame-rate-independent, and pick in-viewport repeated Tour markers
+
+- Date: 2026-11-30
+
+### What happened
+
+Cross-OS, cross-browser CI runs across Chromium, Firefox and WebKit exposed five subtle runtime and harness races: (1) `BOOT_SCRIPT` replayed `sessionStorage` and `localStorage` `manent.boot` onto `<html>` even for companion launch URLs (`?person=<id>&panels=closed`), and `clearCompanionTabState` only removed `sessionStorage` keys without stripping already-applied `data-theme`/`data-palette` attributes, letting a Dark opener tab bleed into an unpinned companion window before hydration; (2) `useOpenDocument(docId)` returned `opened.doc` whenever `opened.docId === docId` without checking `opened.documents === documents`, leaking the outgoing person's `access: "edit"` handle during the transitional person-switch render so `useScriptWriters` sent `POST /api/demo/writers/running` with the incoming person's token (`403`) on WebKit; (3) `runTypingSteps` dispatched one ProseMirror transaction per character with no wall-clock catch-up, turning a 6-second Chapter 05 typing beat on a 120-page locked-page screenplay into a 90–150 second timeout on shared CI runners; (4) `resolveTourStepTarget` always picked the first DOM match for repeated virtualised markers like `[data-tour="page_lock"]`, causing `useTourRing` + `MutationObserver` on Page 18 to scroll up to an earlier mounted sheet's lock and cascade away from Page 18; and (5) `e2e/rundown/axe.e2e.ts` audited `prompter:window` without settling `[data-slot="toggle-group-item"]` colour transitions, while `e2e/interface/demo-stage.e2e.ts` went Offline before verifying blocks had mounted, `jumpToChapter` did not pause active chapters before opening the Chapters popover, and `e2e/support/showcase.ts` missed WebKit's aborted-fetch `pageerror` and stopped-server console messages.
+
+### How it was caught
+
+Diagnosed from GitHub Actions `e2e` and `demo` logs across `ubuntu-24.04`, `macos-26` and `windows-2025` (Chromium, Firefox and WebKit), then reproduced and verified locally with unit tests and three-browser Playwright runs.
+
+### Rule
+
+Skip `manent.boot` replay in `BOOT_SCRIPT` for `?person=…&panels=closed` companion launches and strip `data-theme`/`data-palette` in `clearCompanionTabState`. Always key `useOpenDocument` on both `documents` and `docId` so a person switch never returns the outgoing person's `DocumentServices` during render. Drive scripted showcase typing with wall-clock catch-up against the same injected `now`/`sleep` clock (`environment.now`) so slow devices batch behind-schedule characters into single transactions while fast devices preserve single-character cadence. When resolving repeated `[data-tour="…"]` markers across virtualised pages, prefer the visible match closest to the viewport centre rather than DOM index `0`. Settle CSS transitions before running Axe on `prompter:window`, wait for editor blocks before cutting the network in offline tests, pause active chapters before opening Demo popovers, and filter browser-specific expected stopped-server and aborted-ws-ticket messages cleanly in showcase error trackers.
+
+### Enforced by
+
+`apps/web/test/boot.test.ts`, `apps/web/test/demo-appearance.dom.test.tsx`, `apps/web/test/showcase-runner.dom.test.tsx`, `apps/web/test/tour-step-locator.dom.test.tsx`, `apps/web/src/screens/document/open-document.ts`, `e2e/rundown/axe.e2e.ts`, `e2e/interface/demo-stage.e2e.ts`, `e2e/interface/showcase-chapters.e2e.ts`, `e2e/interface/showcase-controls-and-resilience.e2e.ts`, `e2e/tour/production-locked-page.e2e.ts`, and `e2e/support/showcase.ts`.
+
 ## Keep `<html>` style-free, hide unlayered Demo Bar controls in `@container`, preserve stand-in mounts across Send, scope demo pinning, and guard skipped heavy seeding and cross-browser Tour steps
 
 - Date: 2026-11-30

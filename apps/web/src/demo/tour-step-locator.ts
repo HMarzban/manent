@@ -195,9 +195,26 @@ export function resolveTourStepTarget(
   if (typeof document === "undefined") return null;
   const cue = classifyTourStepCue(step);
   const nodes = qAll(document, `[data-tour="${escapeCss(step.highlight)}"]`);
+  const visibleNodes = nodes.filter((el) => isElementVisible(el) && boxOf(el));
+  const inViewNodes =
+    visibleNodes.length > 1
+      ? visibleNodes.filter((el) =>
+          inBand(el, 0, window.innerHeight, window.innerWidth),
+        )
+      : visibleNodes;
+  const centerY = window.innerHeight / 2;
   const ring =
-    nodes.find((el) => isElementVisible(el) && boxOf(el)) ??
-    firstVisibleElement(nodes);
+    (inViewNodes.length > 1
+      ? inViewNodes.reduce((best, el) => {
+          const rb = boxOf(best);
+          const re = boxOf(el);
+          if (!rb || !re) return best;
+          return Math.abs((re.top + re.bottom) / 2 - centerY) <
+            Math.abs((rb.top + rb.bottom) / 2 - centerY)
+            ? el
+            : best;
+        })
+      : (inViewNodes[0] ?? visibleNodes[0])) ?? firstVisibleElement(nodes);
   const out = (el: Element, host: Element, pin: boolean, exact: boolean) => ({
     element: el,
     ringElement: host,

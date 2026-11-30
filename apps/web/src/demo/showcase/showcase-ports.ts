@@ -244,6 +244,7 @@ export function createShowcasePorts(
         element: el,
         seedKey: `${chapter.id}:dom:${action.text.slice(0, 12)}`,
         speed,
+        now,
         sleep,
         signal,
       });

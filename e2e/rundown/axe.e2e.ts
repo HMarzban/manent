@@ -133,6 +133,7 @@ test("prompter window passes axe in dark and light themes", async ({
       );
     }, PROMPTER_WINDOW_WORDS.live);
 
+    await settleAnimations(page, "[data-tour='prompter:window']");
     const findings: { surface: string; violations: unknown[] }[] = [];
     const darkFound = await violationsOf(page);
     if (darkFound.length > 0)
@@ -150,6 +151,7 @@ test("prompter window passes axe in dark and light themes", async ({
           .querySelector("[data-tour='prompter:window']")
           ?.getAttribute("data-theme") === "light",
     );
+    await settleAnimations(page, "[data-tour='prompter:window']");
     const lightFound = await violationsOf(page);
     if (lightFound.length > 0)
       findings.push({

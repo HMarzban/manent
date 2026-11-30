@@ -282,6 +282,14 @@ export function createShowcaseEditorActions(deps: {
       );
       if (!aimed || !isEpochCurrent()) return false;
       let bound = anchor.element !== null;
+      const bindMounted = (): void => {
+        if (bound) return;
+        const mounted = editorBlockElement(blockId);
+        if (mounted) {
+          bound = true;
+          getPointer()?.highlight(mounted, { label, pulse: false });
+        }
+      };
       return runTypingSteps({
         text: action.text,
         seedKey: `${chapter.id}:${blockId}:${action.text.slice(0, 12)}`,
@@ -290,17 +298,15 @@ export function createShowcaseEditorActions(deps: {
         typo: action.typo,
         sleep,
         signal,
+        now,
         isLive: isEpochCurrent,
-        onStep: (step) => {
-          if (step.kind === "backspace") port.deleteBack(blockId, 1, fence);
-          else port.insertText(blockId, step.char, fence);
-          if (!bound) {
-            const mounted = editorBlockElement(blockId);
-            if (mounted) {
-              bound = true;
-              getPointer()?.highlight(mounted, { label, pulse: false });
-            }
-          }
+        onChars: (text) => {
+          port.insertText(blockId, text, fence);
+          bindMounted();
+        },
+        onBackspace: (count) => {
+          port.deleteBack(blockId, count, fence);
+          bindMounted();
         },
       });
     },
