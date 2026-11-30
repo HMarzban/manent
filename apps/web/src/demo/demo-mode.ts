@@ -2,16 +2,19 @@
 import type { SignInChoice } from "@manent/sync-protocol";
 import { useSyncExternalStore } from "react";
 import type { Api, SignInResult } from "../api.ts";
+import { clearDemoAppearance } from "../boot/demo-appearance.ts";
 import type { DesktopHost } from "../desktop/host.ts";
 import {
   choosePerson,
   clearDemoStorageState,
   readCleanWorkspaceFlag,
   subscribeCleanWorkspaceStorage,
+  tabStorage,
   writeCleanWorkspaceFlag,
 } from "../session.ts";
 import type { TabPerson } from "../session.ts";
 import { panelsActions } from "../state/panels.store.ts";
+import { showcaseActions } from "../state/showcase.store.ts";
 import { tourActions } from "../state/tour.store.ts";
 
 const listeners = new Set<() => void>();
@@ -69,9 +72,11 @@ export function useCleanWorkspace(): boolean {
   );
 }
 
-/** Dismisses any active Tour step, floating bar, and open Tour side tab immediately. */
+/** Dismisses any active showcase chapter, Tour step, floating bar, pinned demo appearance, and open Tour side tab immediately. */
 export function clearTourUiState(): void {
+  showcaseActions.stop();
   tourActions.suppress();
+  clearDemoAppearance(tabStorage());
   if (panelsActions.get().side.tab === "tour") panelsActions.close("side");
 }
 

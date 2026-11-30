@@ -17,7 +17,7 @@ import { useEnvironment, useServices } from "../services/context.tsx";
 import type { ProjectKind, ShellState } from "../services/ports.ts";
 import { LISTED_TOUR_SCENARIOS } from "./use-tour-progress.ts";
 
-export type DemoScreenMode =
+type DemoScreenMode =
   | "library"
   | "screenplay"
   | "locked"
@@ -29,7 +29,7 @@ export type DemoScreenMode =
   | "preferences"
   | "other";
 
-export interface NarrowedShell {
+interface NarrowedShell {
   readonly screen: ScreenId;
   readonly docId: string | null;
   readonly sideTab: string | null;
@@ -74,7 +74,7 @@ const SCREEN_SCENARIOS: Readonly<Record<DemoScreenMode, readonly string[]>> =
 /**
  * Narrowed subscription to `shellState` ignoring caret-driven `spaceBeforeSet` so typing never re-renders the Demo Bar.
  */
-export function useNarrowedShellState(): NarrowedShell {
+function useNarrowedShellState(): NarrowedShell {
   const { shellState } = useEnvironment();
   const lastRef = useRef<NarrowedShell | null>(null);
   const read = useCallback((): NarrowedShell => {
@@ -182,21 +182,17 @@ export function resolveSmartCompanion(options: {
   };
 }
 
-export interface DemoContext {
-  readonly screen: ScreenId;
+interface DemoContext {
   readonly routeId: string;
   readonly docId: string | null;
   readonly sideTab: string | null;
-  readonly docKind: DocKind | null;
-  readonly projectKind: ProjectKind | null;
-  readonly screenMode: DemoScreenMode;
   readonly companion: DemoPerson;
   readonly companionTargetPath: string | null;
   readonly companionNeedsSharedScript: boolean;
   readonly suggestedScenario: TourScenario;
 }
 
-/** Zero-keystroke-cost screen & story context for Concept A's Smart Director's Rail. */
+/** Zero-keystroke-cost screen & story context for the Showcase Rail. */
 export function useDemoContext(options: {
   readonly userId: string;
   readonly activeTrackId: TourTrackId | null;
@@ -254,13 +250,9 @@ export function useDemoContext(options: {
   }, [activeTrackId, screenMode, doneSet]);
 
   return {
-    screen: shell.screen,
     routeId,
     docId: shell.docId,
     sideTab: shell.sideTab,
-    docKind,
-    projectKind,
-    screenMode,
     companion: companionInfo.person,
     companionTargetPath: companionInfo.targetPath,
     companionNeedsSharedScript: companionInfo.needsSharedScript,

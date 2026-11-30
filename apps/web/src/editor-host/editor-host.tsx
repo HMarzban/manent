@@ -15,20 +15,20 @@ interface EditorHostProps {
 
 const COVERED = Object.freeze({ visibility: "hidden" });
 
-/** Re-renders only when `docId` or `covered` changes; `mount` and `ports` are read when `docId` does. */
+/** Re-renders only when `docId`, `mount`, `covered` or `bare` changes; `ports` are read on each mount. */
 export const EditorHost = memo(
   function EditorHost(props: EditorHostProps): ReactNode {
     const ref = useRef<HTMLDivElement>(null);
-    const { docId } = props;
+    const { docId, mount } = props;
     useEffect(() => {
       const element = ref.current;
       if (docId === null || element === null) return;
-      const dispose = props.mount.mount({ element, docId, ...props.ports });
+      const dispose = mount.mount({ element, docId, ...props.ports });
       return () => {
         dispose();
         props.ports.facts.reset?.();
       };
-    }, [docId, props.ports.bare]);
+    }, [docId, mount, props.ports.bare]);
     return (
       // the desk around the sheets, which sit in its middle; its padding stays one size at every zoom, so Fit width
       // never measures a moving edge
@@ -44,6 +44,7 @@ export const EditorHost = memo(
   },
   (before, after) =>
     before.docId === after.docId &&
+    before.mount === after.mount &&
     before.covered === after.covered &&
     before.ports.bare === after.ports.bare,
 );

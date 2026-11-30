@@ -58,6 +58,7 @@ export function ProjectRow(props: {
     <div
       draggable={draggable}
       data-drag-source={isDragging ? "true" : undefined}
+      data-demo-project={project.title}
       className="mn-drag-row"
       {...dragHandlers}
     >

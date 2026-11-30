@@ -23,6 +23,21 @@ const SET_UP_FAILED: SetupOutcome = Object.freeze({
   reason: "unknown",
 });
 
+/**
+ * Opens a companion tab without `"noopener"` in window features (which makes browsers return `null` even on success
+ * and breaks pop-up block detection), then immediately severs `opener` so the companion stays isolated.
+ */
+function openCompanionWindow(url: string): boolean {
+  const opened = window.open(url, "_blank");
+  if (opened === null) return false;
+  try {
+    opened.opener = null;
+  } catch {
+    // restricted window proxy: opener cannot be written
+  }
+  return true;
+}
+
 /** `open` with `?person=<userId>` added, which the app reads to make the tab that person. */
 export function asPersonPath(open: string, userId: string): string {
   const url = new URL(open, "http://manent.invalid");
@@ -93,8 +108,7 @@ export function useRunTourScenario(options?: {
           if (!switchedPerson) void router.navigate({ href: path });
         },
         openWindow(url) {
-          const opened = window.open(url, "_blank");
-          if (opened === null) {
+          if (!openCompanionWindow(url)) {
             tourActions.setBlockedWindow(url);
             announcer.announce(DEMO_WORDS.popupBlocked);
             return false;
@@ -223,7 +237,7 @@ export function useDemoWindowActions(options: {
           : companionTargetPath;
       void router.navigate({ href: ownHref });
     }
-    if (window.open(url, "_blank") === null) {
+    if (!openCompanionWindow(url)) {
       tourActions.setBlockedWindow(url);
       announcer.announce(DEMO_WORDS.popupBlocked);
     } else {

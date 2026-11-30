@@ -258,6 +258,7 @@ export function TourPanel(props?: {
           onDone={(ticked) => progress.mark(selected.id, ticked)}
           setUp={setUp}
           currentUserId={services.userId}
+          docId={props?.docId}
         />
         <StepperFooter
           scenario={selected}

@@ -295,6 +295,7 @@ export function PrompterControlBar(props: {
           type="button"
           variant="ghost"
           size="sm"
+          data-demo-target="prompter-jump"
           aria-disabled={!canJump ? true : undefined}
           aria-describedby={!canJump ? jumpReasonId : undefined}
           title={

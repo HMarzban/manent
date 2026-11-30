@@ -32,6 +32,8 @@ export function MentionField(props: {
   people: readonly CommentPerson[];
   peopleState: "idle" | "loaded" | "offline";
   leadingAction?: ReactNode;
+  inputDemoTarget?: string;
+  submitDemoTarget?: string;
   onLoadPeople?: () => void;
   onSubmit(payload: {
     body: string;
@@ -46,6 +48,8 @@ export function MentionField(props: {
     people,
     peopleState,
     leadingAction,
+    inputDemoTarget,
+    submitDemoTarget,
     onLoadPeople,
     onSubmit,
   } = props;
@@ -240,6 +244,7 @@ export function MentionField(props: {
         ref={fieldRef}
         rows={2}
         value={value}
+        data-demo-target={inputDemoTarget}
         placeholder={placeholder}
         aria-label={placeholder}
         aria-expanded={mentions ? mentionActive : undefined}
@@ -270,7 +275,12 @@ export function MentionField(props: {
         }
       >
         {leadingAction}
-        <Button size="sm" disabled={value.trim() === ""} onClick={submit}>
+        <Button
+          size="sm"
+          data-demo-target={submitDemoTarget}
+          disabled={value.trim() === ""}
+          onClick={submit}
+        >
           {submitLabel}
         </Button>
       </div>

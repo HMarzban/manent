@@ -88,6 +88,12 @@ function SidebarProjectRow(props: {
       style={indent(depth)}
       draggable={draggable}
       data-drag-source={isDragging ? "true" : undefined}
+      data-demo-project={project.title}
+      data-demo-target={
+        project.title === "The Lamp Room"
+          ? "library-project-lamp-room"
+          : undefined
+      }
       className="mn-drag-row"
       {...dragHandlers}
     >
@@ -133,6 +139,10 @@ function FolderBranch(props: {
       size="icon-sm"
       aria-label={folder.name}
       aria-expanded={isOpen}
+      data-demo-folder-toggle={folder.name}
+      data-demo-target={
+        folder.name === "Scripted" ? "library-folder-scripted" : undefined
+      }
       className="size-4 cursor-pointer text-fg-muted hover:text-fg"
       onClick={(e) => {
         e.stopPropagation();
@@ -152,6 +162,10 @@ function FolderBranch(props: {
       <div
         style={indent(depth)}
         data-folder-id={folder.id}
+        data-demo-folder={folder.name}
+        data-demo-target={
+          folder.name === "Features" ? "library-folder-features" : undefined
+        }
         data-drop-target={isOver ? "active" : undefined}
         {...dropHandlers}
       >

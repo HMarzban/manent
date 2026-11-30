@@ -21,6 +21,10 @@ import {
 import { ChevronDownIcon, GaugeIcon } from "lucide-react";
 import { useEffect, useMemo, useReducer, useState } from "react";
 import type { ReactNode } from "react";
+import {
+  lastTypingActivityAt,
+  noteTypingActivity,
+} from "../editor-host/typing-activity.ts";
 import { afterNextPaint } from "../next-paint.ts";
 import { useEnvironment, useServices } from "../services/context.tsx";
 import type { ConnectionMode } from "../services/sync/device-memory.ts";
@@ -37,14 +41,12 @@ const FRAME_BUDGET_MS = 16.6;
 const PASSIVE_POLL_MS = 2_000;
 const TYPING_QUIET_MS = 1_500;
 
-let lastKeystrokeAt = 0;
-
 /** Each key pressed in the page, timed from the press to the paint of the next frame. */
 function markKeystroke(event: KeyboardEvent): void {
   const { target } = event;
   if (!(target instanceof Element) || !target.closest("[data-editor-host]"))
     return;
-  lastKeystrokeAt = performance.now();
+  noteTypingActivity(performance.now());
   const token = markStart();
   if (token !== -1) afterNextPaint(() => markEnd("editor.keystroke", token));
 }
@@ -60,8 +62,8 @@ export function useLiveKeystrokeP50(): number | null {
     setMarksEnabled(true);
     document.addEventListener("keydown", markKeystroke, { capture: true });
     let cancel = schedule(function tick() {
-      // Never re-render the DemoBar while the writer is actively typing (ADR 0031).
-      if (performance.now() - lastKeystrokeAt >= TYPING_QUIET_MS) {
+      // Never re-render the DemoBar while the writer (or live showcase) is actively typing (ADR 0031).
+      if (performance.now() - lastTypingActivityAt() >= TYPING_QUIET_MS) {
         const next = readKeystrokeP50(readMarks());
         setP50((prev) => (prev === next ? prev : next));
       }

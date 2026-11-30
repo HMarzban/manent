@@ -11,12 +11,13 @@ import {
 import type { ReactNode } from "react";
 import type { Api } from "../api.ts";
 import { writeBootCache } from "../boot/boot-cache.ts";
+import { bindDemoAppearancePin } from "../boot/demo-appearance.ts";
 import type { Navigation } from "../handlers/index.ts";
 import type { TabPerson } from "../session.ts";
 import type { PersonStore } from "../state/person.store.ts";
-import type { PersonServices } from "./ports.ts";
+import { INITIAL_SHELL_STATE } from "./ports.ts";
+import type { Environment, PersonServices, ShellState } from "./ports.ts";
 import { createPersonServices } from "./services.ts";
-import type { Environment } from "./ports.ts";
 
 const EnvironmentContext = createContext<Environment | null>(null);
 const ServicesContext = createContext<PersonServices | null>(null);
@@ -87,27 +88,40 @@ export function usePersonServices(options: {
   const token = person?.token ?? null;
   const [demoValue] = useState(() => createValue(demo));
   useLayoutEffect(() => demoValue.set(demo), [demoValue, demo]);
-  const built = useMemo(
-    () =>
-      person === null
-        ? null
-        : {
-            startedAt: markStart(),
-            services: createPersonServices({
-              ...environment,
-              person,
-              demo: demoValue,
-              api,
-              usePerson,
-              router,
-            }),
-          },
+  const built = useMemo(() => {
+    if (person === null) return null;
+    // Start each person's services with a neutral shellState until layout commit so a cross-route person switch
+    // never opens the outgoing route's document under the incoming person before AppShell publishes the new route.
+    const shellState = createValue<ShellState>(INITIAL_SHELL_STATE);
+    return {
+      startedAt: markStart(),
+      shellState,
+      services: createPersonServices({
+        ...environment,
+        shellState,
+        person,
+        demo: demoValue,
+        api,
+        usePerson,
+        router,
+      }),
+    };
     // signing in starts the person's services again with the token; a new name keeps them, and the store is read for it
-    [userId, token, demoValue, environment, api, usePerson, router],
-  );
+  }, [userId, token, demoValue, environment, api, usePerson, router]);
+  // Runs BEFORE applyAppearance so a pinned demo theme/palette is written onto services.settings prior to first paint,
+  // and reacts if `demo` arrives asynchronously without disposing services.
+  useLayoutEffect(() => {
+    if (built === null || !demo) return;
+    return bindDemoAppearancePin(built.services, environment.tabStorage);
+  }, [built, demo, environment.tabStorage]);
   useLayoutEffect(() => {
     if (built === null) return;
-    const { services, startedAt } = built;
+    const { services, startedAt, shellState } = built;
+    shellState.set(environment.shellState.get());
+    const stopShellState = environment.shellState.subscribe((next) => {
+      if (usePerson.getState().person?.userId !== services.userId) return;
+      shellState.set(next);
+    });
     const stop = applyAppearance({
       store: services.settings,
       root: document.documentElement,
@@ -120,10 +134,11 @@ export function usePersonServices(options: {
     markEnd("ui.switch.person", startedAt);
     environment.personServices.set(services);
     return () => {
+      stopShellState();
       stop();
       environment.personServices.set(null);
       services.dispose();
     };
-  }, [built, environment]);
+  }, [built, environment, usePerson]);
   return built?.services ?? null;
 }

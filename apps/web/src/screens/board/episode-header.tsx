@@ -101,6 +101,11 @@ export function EpisodeHeader(props: EpisodeHeaderProps): ReactNode {
               render={
                 <button
                   type="button"
+                  data-demo-target={
+                    String(episode.number) === "206"
+                      ? "board-ep206-outline"
+                      : undefined
+                  }
                   onClick={() => onOpenDoc(primaryDocId)}
                   className="group/ep-open flex min-h-6 min-w-0 flex-1 cursor-pointer items-center gap-1 rounded-control text-start text-ui font-semibold text-fg transition-colors duration-(--dur-fast) hover:text-fg-accent focus-visible:outline-2 focus-visible:outline-focus"
                 />

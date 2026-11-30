@@ -9,6 +9,7 @@ import { browserStores, createDeviceMemory } from "./sync/device-memory.ts";
 /** The person's workspaces; a server that cannot list them throws, so the query keeps the last list it heard. */
 function listWorkspaces(
   api: Api,
+  userId: string,
   onListed?: (workspaces: readonly WorkspaceRef[]) => void,
 ): () => Promise<readonly WorkspaceRef[]> {
   return async () => {
@@ -17,6 +18,9 @@ function listWorkspaces(
       throw new Error(
         `the server did not list the workspaces: ${answer.reason}`,
       );
+    }
+    if (answer.me.userId !== userId) {
+      throw new Error("the server answered for another person");
     }
     onListed?.(answer.me.workspaces);
     return answer.me.workspaces;
@@ -47,7 +51,7 @@ export function useWorkspaces(
     remembered !== null && remembered.length > 0 ? remembered : undefined;
   return useQuery({
     queryKey: ["me", userId],
-    queryFn: listWorkspaces(api, options?.onListed),
+    queryFn: listWorkspaces(api, userId, options?.onListed),
     enabled,
     initialData: fallback,
     initialDataUpdatedAt: fallback !== undefined ? 0 : undefined,

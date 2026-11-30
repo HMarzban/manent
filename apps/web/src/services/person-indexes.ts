@@ -37,6 +37,8 @@ function askWorkspaces(
       .catch(() => ({ ok: false, reason: "unreachable" }) as const)
       .then((answer) => {
         if (stopped) return;
+        // Never apply a mid-switch /api/me response belonging to another person to this person's Library.
+        if (answer.ok && answer.me.userId !== options.person.userId) return;
         if (answer.ok) heard(answer.me.workspaces);
         const again = answer.ok
           ? answer.me.workspaces.some((w) => w.seeding?.failed === false)

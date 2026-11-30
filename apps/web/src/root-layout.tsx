@@ -2,7 +2,7 @@
 
 import type { TrustEvent } from "@manent/ui";
 import { Outlet, useRouter, useRouterState } from "@tanstack/react-router";
-import { useEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 import type { Api } from "./api.ts";
 import { DemoBar } from "./demo/demo-bar.tsx";
@@ -12,11 +12,17 @@ import { useDemo, useServerState } from "./demo/use-demo.ts";
 import { DesktopTitleBar } from "./desktop/desktop-title-bar.tsx";
 import type { Navigation } from "./handlers/index.ts";
 import { OfflineReadinessNotice } from "./pwa/offline-readiness-notice.tsx";
-import { ServicesProvider, usePersonServices } from "./services/context.tsx";
+import {
+  ServicesProvider,
+  useEnvironment,
+  usePersonServices,
+} from "./services/context.tsx";
 import { chooseUrl } from "./session.ts";
 import { AppShell, ScreenArea, useShellScreen } from "./shell/app-shell.tsx";
 import { ShellRegion } from "./shell/regions.tsx";
+import { SHELL_SCREENS } from "./shell/shell-screens.ts";
 import type { PersonStore } from "./state/person.store.ts";
+import { useShowcaseActive } from "./state/showcase.store.ts";
 
 // why a control or a key did nothing belongs to the screen it was pressed on, and leaves with it
 const SCREEN_REASON: TrustEvent["kind"] = "command_unavailable";
@@ -31,8 +37,28 @@ export function RootLayout(props: {
   usePerson: PersonStore;
 }): ReactNode {
   const { api, usePerson } = props;
+  const environment = useEnvironment();
   const person = usePerson((s) => s.person);
   const router = useRouter();
+  useLayoutEffect(
+    () =>
+      router.subscribe("onBeforeRouteMount", () => {
+        const match = router.state.matches.at(-1);
+        const routeId = match?.routeId ?? null;
+        const screen =
+          SHELL_SCREENS.find((row) => row.routeId === routeId)?.screen ??
+          "library";
+        const rawDocId: unknown = match?.params
+          ? Reflect.get(match.params, "docId")
+          : null;
+        const docId = typeof rawDocId === "string" ? rawDocId : null;
+        const prev = environment.shellState.get();
+        if (prev.screen !== screen || prev.docId !== docId) {
+          environment.shellState.set({ ...prev, screen, docId });
+        }
+      }),
+    [router, environment.shellState],
+  );
   const location = useRouterState({ select: (s) => s.location });
   const cleanWorkspace = useCleanWorkspace();
   const { demo, control } = useDemo({
@@ -48,7 +74,15 @@ export function RootLayout(props: {
     if (cleanWorkspace) clearTourUiState();
   }, [cleanWorkspace]);
   const isAbout = location.pathname === "/about";
-  const bare = useShellScreen().page === "bare" || isAbout;
+  const shellScreen = useShellScreen();
+  const showcaseActive = useShowcaseActive();
+  const panelsClosed =
+    new URLSearchParams(location.searchStr).get("panels") === "closed";
+  const bare = shellScreen.page === "bare" || isAbout;
+  const keepRailOnPrompter =
+    showcaseActive &&
+    shellScreen.routeId === "/s/$docId/prompter" &&
+    !panelsClosed;
   const navigation = useMemo(
     (): Navigation => ({
       navigate(href) {
@@ -85,7 +119,18 @@ export function RootLayout(props: {
     if (location.pathname === "/choose") return;
     navigation.navigate(chooseUrl(location.href));
   };
-  const demoBar = demo !== null && (!bare || resetting) && (
+  const showDemoBar =
+    !isAbout && demo !== null && (!bare || resetting || keepRailOnPrompter);
+  useLayoutEffect(() => {
+    document.documentElement.style.setProperty(
+      "--demobar-active-h",
+      showDemoBar ? "var(--demobar-h)" : "0px",
+    );
+    return () => {
+      document.documentElement.style.removeProperty("--demobar-active-h");
+    };
+  }, [showDemoBar]);
+  const demoBar = showDemoBar && (
     <DemoBar
       person={person}
       onPersonClick={openChooser}

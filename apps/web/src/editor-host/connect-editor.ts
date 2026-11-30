@@ -3,6 +3,8 @@ import type { CrdtDoc } from "@manent/crdt";
 import type { PresencePort, ScriptEditor } from "@manent/editor";
 import { actionOf } from "./command-actions.ts";
 import type { EditorControl } from "./control.ts";
+import { registerEditorDemoPort } from "./demo-port.ts";
+import { createEditorDemoPort } from "./editor-demo-impl.ts";
 import { registerLiveEditor } from "./live-editor.ts";
 import { remoteCursorsOf } from "./margin-people.ts";
 
@@ -35,8 +37,16 @@ export function connectEditor(options: {
     furniture: () => editor.furniture(),
     remoteCursors: () => remoteCursorsOf(editor.view),
   });
+  const unregisterDemo = registerEditorDemoPort(
+    createEditorDemoPort({
+      docId: options.docId,
+      doc: options.doc,
+      editor,
+    }),
+  );
   return () => {
     detach();
     unregister();
+    unregisterDemo();
   };
 }

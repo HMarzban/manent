@@ -24,6 +24,7 @@ import type { TourRefusal } from "../state/tour.store.ts";
 import { otherWindowNameOfStep } from "./tour-highlights.ts";
 import { useTourRing } from "./tour-ring.ts";
 import type { SetupOutcome } from "./tour-setup.ts";
+import { TourSpotlightOverlay } from "./tour-spotlight.tsx";
 import { ScopeNotice } from "./tour-stepper-chrome.tsx";
 import { SERVER_STATUS_QUERY } from "./use-demo.ts";
 
@@ -103,8 +104,9 @@ export function TourScenarioRow(props: {
   onDone: (done: boolean) => void;
   setUp: (scenario: TourScenario) => Promise<SetupOutcome>;
   currentUserId?: string;
+  docId?: string | null;
 }): ReactNode {
-  const { scenario, hold, done, onDone, setUp, currentUserId } = props;
+  const { scenario, hold, done, onDone, setUp, currentUserId, docId } = props;
   const server = useServerState();
   const announcer = useAnnouncer();
   const promiseId = useId();
@@ -118,13 +120,15 @@ export function TourScenarioRow(props: {
     activeStepText === null
       ? null
       : otherWindowNameOfStep(activeStepText, scenario);
-  useTourRing(scenario.steps, at, otherWindow === null, locateNonce);
 
   const currentStep = useRef<HTMLElement | null>(null);
-  // the step the person is on stays in view, whichever screen drew the Tour again
+  // Keep the active step row visible inside the Tour list BEFORE scrolling the page target to centre
+  // so browser scroll calls in the side panel never cancel the target's smooth scroll.
   useLayoutEffect(() => {
-    currentStep.current?.scrollIntoView({ block: "center" });
+    currentStep.current?.scrollIntoView({ block: "nearest" });
   }, [at]);
+
+  useTourRing(scenario.steps, at, otherWindow === null, locateNonce, docId);
 
   const run = async (): Promise<void> => {
     setRunning(true);
@@ -220,6 +224,7 @@ export function TourScenarioRow(props: {
         </dt>
         <dd className="text-ui text-fg">{scenario.check}</dd>
       </dl>
+      <TourSpotlightOverlay />
     </div>
   );
 }

@@ -94,6 +94,13 @@ export function BookPaperSection(props: {
             type="button"
             variant={paperValue === trim ? "secondary" : "outline"}
             size="sm"
+            data-demo-target={
+              trim === "trade_5_5x8_5"
+                ? "book-trim-55x85"
+                : trim === "trade_6x9"
+                  ? "book-trim-6x9"
+                  : undefined
+            }
             className="h-control-sm px-2 text-meta"
             aria-pressed={paperValue === trim}
             onClick={() => onPaper(trim)}

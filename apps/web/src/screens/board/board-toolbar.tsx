@@ -143,6 +143,7 @@ export function BoardToolbar(props: BoardToolbarProps): ReactNode {
                   type="button"
                   variant="outline"
                   size="sm"
+                  data-demo-target="board-storylines"
                   aria-pressed={selectedCount > 0 ? true : undefined}
                   className="max-w-44 cursor-pointer gap-1.5 text-ui"
                 />
@@ -169,6 +170,9 @@ export function BoardToolbar(props: BoardToolbarProps): ReactNode {
                 return (
                   <DropdownMenuCheckboxItem
                     key={storyline.id}
+                    data-demo-target={
+                      storyline.id === "c" ? "board-filter-c" : undefined
+                    }
                     checked={selectedStorylineIds.has(storyline.id)}
                     onCheckedChange={() =>
                       props.onToggleStoryline(storyline.id)

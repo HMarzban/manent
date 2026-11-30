@@ -113,7 +113,11 @@ function VersionRow(props: {
             menu={handle ?? undefined}
             onActivate={props.onShow}
           >
-            <span title={title} className={named ? "font-semibold" : "tnum"}>
+            <span
+              title={title}
+              data-draft={row.item.name ?? undefined}
+              className={named ? "font-semibold" : "tnum"}
+            >
               {title}
             </span>
           </Row>

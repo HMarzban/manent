@@ -1,7 +1,7 @@
+import { withDom } from "@manent/testkit/dom";
 import { paginate, profileFor } from "@manent/pagination";
 import type { Pagination } from "@manent/pagination";
 import { block } from "@manent/pagination/testing";
-import { withDom } from "@manent/testkit/dom";
 import { expect, test } from "bun:test";
 import { act } from "react";
 import { createRoot } from "react-dom/client";

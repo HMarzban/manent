@@ -149,6 +149,9 @@ export function AlternatesPopover(props: AlternatesPopoverProps): ReactNode {
     submitDraft();
   };
 
+  const firstPitchIndex = rows.findIndex((r) => r.pitched);
+  const altTargetIndex = firstPitchIndex === -1 ? 0 : firstPitchIndex;
+
   return (
     <div
       ref={root}
@@ -192,7 +195,7 @@ export function AlternatesPopover(props: AlternatesPopoverProps): ReactNode {
         </div>
         {rows.length === 0 ? null : (
           <ul className="flex min-h-0 flex-col overflow-y-auto overscroll-contain">
-            {rows.map((row) => (
+            {rows.map((row, index) => (
               <li
                 key={row.id}
                 className="flex items-start gap-3 border-b border-line px-4 py-3 last:border-b-0"
@@ -213,6 +216,9 @@ export function AlternatesPopover(props: AlternatesPopoverProps): ReactNode {
                   variant="outline"
                   size="sm"
                   data-alternate-stop=""
+                  data-demo-target={
+                    index === altTargetIndex ? "alt-use-1" : undefined
+                  }
                   aria-describedby={`alternate-${row.id}`}
                   onClick={() => onUse(row.id)}
                 >

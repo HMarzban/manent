@@ -81,6 +81,7 @@ export function SearchField(): ReactNode {
         ref={inputRef}
         type="search"
         data-search-field="library"
+        data-demo-target="library-search"
         aria-label={SEARCH_WORDS.fieldLabel}
         placeholder={SEARCH_WORDS.placeholder}
         value={value}

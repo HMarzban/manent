@@ -13,6 +13,7 @@ import { useEffect } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { routeHasTourPanel } from "../shell/shell-screens.ts";
 import { panelsActions, usePanel } from "../state/panels.store.ts";
+import { useShowcaseActive } from "../state/showcase.store.ts";
 import {
   tourActions,
   useTourActive,
@@ -35,13 +36,15 @@ export function TourFloatingBar(props: {
 }): ReactNode {
   const routeId = props.routeId;
   const hasTourPanel = routeId === undefined || routeHasTourPanel(routeId);
+  const showcaseActive = useShowcaseActive();
   const active = useTourActive();
   const activeTrackId = useTourTrack();
   const { tab: sideTab, widthPx } = usePanel("side");
   const railWidthPx =
     routeId === "/s/$docId/history" ? Math.max(300, widthPx) : null;
   const locateNonce = useTourLocateNonce();
-  const showing = active !== null && (!hasTourPanel || sideTab !== "tour");
+  const showing =
+    !showcaseActive && active !== null && (!hasTourPanel || sideTab !== "tour");
   const scenario =
     showing && active !== null
       ? (TOUR.scenarios.find((s) => s.id === active.scenarioId && isShown(s)) ??

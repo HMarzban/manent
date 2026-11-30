@@ -411,12 +411,12 @@ test("the demo bar offers the Tour once the tab has a person", async () => {
       .setPerson({ token: null, userId: "dana", name: "Dana Reyes" }),
   );
   expect(buttons(bar() ?? container).map(nameOf)).toEqual([
+    "Choose a chapter",
+    "Start live tour at chapter 1",
     "Person: Dana Reyes",
-    "Try it live",
-    "Start",
+    "Online — click to switch offline",
     "Timings",
     "Demo controls",
-    "Tour",
     "Hide demo bar",
   ]);
 });

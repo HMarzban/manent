@@ -132,6 +132,9 @@ export function HistoryModeStrip<M extends ChangesMode>(props: {
               type="button"
               role="radio"
               data-mode={option.value}
+              data-demo-target={
+                option.value === "side" ? "history-mode-side" : undefined
+              }
               data-disabled={option.disabled ? "" : undefined}
               aria-checked={checked}
               aria-disabled={option.disabled ? "true" : undefined}

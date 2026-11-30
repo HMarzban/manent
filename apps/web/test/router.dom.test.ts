@@ -140,6 +140,51 @@ test("on desktop ?person=you signs in at the local node so the tab holds a node 
   expect(router.state.location.href).toBe("/");
 });
 
+test("an aborted ?person= navigation superseded while api.choices() is in flight never overwrites usePerson", async () => {
+  const dana = { token: "tok-dana", userId: "dana", name: "Dana Reyes" };
+  const choicesGate = Promise.withResolvers<
+    readonly {
+      userId: string;
+      name: string;
+      title: string;
+      registered: boolean;
+    }[]
+  >();
+  let signInCalls = 0;
+  const api = {
+    ...fakeApi(),
+    choices: () => choicesGate.promise,
+    signIn: async (userId: string) => {
+      signInCalls += 1;
+      return {
+        ok: true as const,
+        person: { token: `tok-${userId}`, userId, name: userId },
+      };
+    },
+  };
+  const usePerson = createPersonStore(storageOf(JSON.stringify(dana)));
+  const router = createAppRouter({ api, fetch, usePerson });
+  router.update({
+    ...router.options,
+    history: createMemoryHistory({ initialEntries: ["/choose"] }),
+  });
+  await router.load();
+
+  const firstNav = router
+    .navigate({ href: `${DOC}?person=sam` })
+    .catch(() => {});
+  const secondNav = router.navigate({ href: "/choose" });
+  await secondNav;
+
+  choicesGate.resolve([
+    { userId: "sam", name: "Sam Okafor", title: "Writer", registered: true },
+  ]);
+  await firstNav;
+
+  expect(signInCalls).toBe(0);
+  expect(usePerson.getState().person).toEqual(dana);
+});
+
 test("a screen of preferences is drawn only once they have been read from the device", async () => {
   const { promise, resolve } = Promise.withResolvers<void>();
   const services = { ...testServices({ userId: "sam" }), ready: promise };

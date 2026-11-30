@@ -140,6 +140,7 @@ export function ThreadBody(props: {
     <Button
       variant="outline"
       size="sm"
+      data-demo-target="comment-resolve"
       onClick={() => {
         if (inRoundOutcome) setResolving(true);
         else confirmResolve();
@@ -307,6 +308,8 @@ export function ThreadBody(props: {
             <MentionField
               placeholder={COMMENTS_WORDS.replyPlaceholder}
               submitLabel={COMMENTS_WORDS.reply}
+              inputDemoTarget="comment-reply-input"
+              submitDemoTarget="comment-submit"
               mentions
               people={state.people}
               peopleState={state.peopleState}
