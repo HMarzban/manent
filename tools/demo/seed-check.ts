@@ -86,8 +86,10 @@ export async function compareSeeds(
     [1, 2].map(() => mkdtemp(join(tmpdir(), "manent-seed-check-"))),
   );
   try {
-    await runSeedChild(dirs[0]!, firstAt);
-    await runSeedChild(dirs[1]!, secondAt);
+    await Promise.all([
+      runSeedChild(dirs[0]!, firstAt),
+      runSeedChild(dirs[1]!, secondAt),
+    ]);
     const [first, second] = dirs.map((dir) =>
       openSqliteStorage({ dir: join(dir, "data"), now: () => 0 }),
     );
