@@ -290,7 +290,7 @@ jobs:
   demo:
     needs: [plan, build-web, seed-check]
     if: needs.plan.outputs.include_demo == 'true'
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:

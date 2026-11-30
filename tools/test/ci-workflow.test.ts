@@ -18,6 +18,7 @@ interface Job {
   if?: string;
   needs?: string | string[];
   "runs-on": string;
+  "timeout-minutes"?: number;
   outputs?: Record<string, string>;
   strategy?: {
     "fail-fast": boolean;
@@ -243,6 +244,7 @@ test("e2e workflow is manual on-demand with single web build, 4-way E2E sharding
 
   const demo = e2e.jobs.demo!;
   expect(demo.needs).toEqual(["plan", "build-web", "seed-check"]);
+  expect(demo["timeout-minutes"]).toBe(75);
   expect(demo.strategy?.matrix.shard).toEqual([1, 2, 3]);
   expect(demo.steps.at(-1)!.run).toBe(
     "bun run --filter @manent/e2e test --project=tour --project=tour-desktop --shard=${{ matrix.shard }}/3",

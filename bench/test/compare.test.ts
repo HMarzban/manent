@@ -250,10 +250,10 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
       "cancel-in-progress": "${{ github.ref != 'refs/heads/main' }}",
     },
     jobs: {
-      deterministic: {
+      "client-scenarios": {
         if: "github.event_name != 'pull_request' || github.event.label.name == 'ci:bench' || github.event.label.name == 'ci:full-matrix'",
         "runs-on": "ubuntu-24.04",
-        "timeout-minutes": 45,
+        "timeout-minutes": 30,
         steps: [
           ...SETUP_STEPS,
           {
@@ -267,15 +267,6 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
             },
           },
           {
-            run: "bun run bench --tier ci-shared --quick",
-            env: {
-              MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
-            },
-          },
-          {
-            run: 'bun run bench compare bench/baseline.json "$(ls -t bench/results/*.json | head -1)"',
-          },
-          {
             run: "bun run --filter @manent/e2e test --project=chromium --grep @frame-budget",
             "continue-on-error": true,
             env: {
@@ -284,6 +275,34 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
               MANENT_DEMO_SKIP_BUILD: "1",
               MANENT_SKIP_BACKGROUND_SEED: "1",
             },
+          },
+        ],
+      },
+      deterministic: {
+        if: "github.event_name != 'pull_request' || github.event.label.name == 'ci:bench' || github.event.label.name == 'ci:full-matrix'",
+        "runs-on": "ubuntu-24.04",
+        "timeout-minutes": 60,
+        steps: [
+          ...SETUP_STEPS,
+          {
+            run: "bun run build:web",
+            env: { MANENT_FLAVOUR: "test" },
+          },
+          {
+            run: "bun -e 'const { ensureSeed } = await import(\"./tools/demo/seed.ts\"); await ensureSeed(process.env.MANENT_BENCH_SEED_DIR!);'",
+            env: {
+              MANENT_BENCH_SEED_DIR: "${{ runner.temp }}/manent-bench-seed",
+            },
+          },
+          {
+            run: "bun run bench --tier ci-shared --quick",
+            env: {
+              MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
+              MANENT_BENCH_SEED_DIR: "${{ runner.temp }}/manent-bench-seed",
+            },
+          },
+          {
+            run: 'bun run bench compare bench/baseline.json "$(ls -t bench/results/*.json | head -1)"',
           },
           {
             if: "always()",
@@ -294,7 +313,7 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
       },
       works: {
         if: "(github.event_name == 'workflow_dispatch' && inputs.os == 'all') || (github.event_name == 'pull_request' && github.event.label.name == 'ci:full-matrix') || github.event_name == 'schedule'",
-        "timeout-minutes": 45,
+        "timeout-minutes": 60,
         strategy: {
           "fail-fast": false,
           matrix: { os: ["windows-2025", "macos-26"] },
@@ -307,9 +326,16 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
             env: { MANENT_FLAVOUR: "test" },
           },
           {
+            run: "bun -e 'const { ensureSeed } = await import(\"./tools/demo/seed.ts\"); await ensureSeed(process.env.MANENT_BENCH_SEED_DIR!);'",
+            env: {
+              MANENT_BENCH_SEED_DIR: "${{ runner.temp }}/manent-bench-seed",
+            },
+          },
+          {
             run: "bun run bench --tier ci-shared --quick",
             env: {
               MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
+              MANENT_BENCH_SEED_DIR: "${{ runner.temp }}/manent-bench-seed",
             },
           },
           {
