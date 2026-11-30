@@ -239,19 +239,25 @@ export async function prepareChapterEntry(p: {
     entry.userId !== activeServices.userId ||
     (p.lastRequestedUserId !== null && p.lastRequestedUserId !== entry.userId);
   const toFlush = [...p.pendingFlushDocs];
-  p.pendingFlushDocs.clear();
-  if (toFlush.length > 0 && p.getHost().connection?.mode.get() !== "offline") {
-    const { schedule } = environment;
-    const flush = (id: string) =>
-      flushDocBeforeSwitch(
-        activeServices,
-        id,
-        REVERT_FLUSH_MS,
-        p.signal,
-        schedule,
-      );
-    await Promise.all(toFlush.map(flush));
-    if (p.isStale()) return null;
+  if (toFlush.length > 0) {
+    if (p.getHost().connection?.mode.get() === "offline") {
+      for (const id of toFlush) p.pendingFlushDocs.delete(id);
+    } else {
+      const { schedule } = environment;
+      const flush = async (id: string): Promise<void> => {
+        await flushDocBeforeSwitch(
+          activeServices,
+          id,
+          REVERT_FLUSH_MS,
+          p.signal,
+          schedule,
+        );
+        // Only clear after an unaborted flush so rapid Prev/Next mashes never drop unflushed reverts.
+        if (!p.signal.aborted && !p.isStale()) p.pendingFlushDocs.delete(id);
+      };
+      await Promise.all(toFlush.map(flush));
+      if (p.isStale()) return null;
+    }
   }
   p.onRouteTarget(entry.userId, docIdFromPath(entry.open));
   const href = needsSwitch

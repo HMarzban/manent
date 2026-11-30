@@ -45,6 +45,7 @@ import {
 import { ShowcasePointerOverlay } from "../src/demo/showcase/pointer-overlay.tsx";
 import type { ShowcasePointerHandle } from "../src/demo/showcase/pointer-overlay.tsx";
 import {
+  prepareChapterEntry,
   sleepAbortable,
   waitWithSignal,
 } from "../src/demo/showcase/showcase-entry.ts";
@@ -2452,4 +2453,104 @@ test("createShowcasePorts.runCommand waits until a temporarily disabled command 
   abortController.abort();
   expect(await aborted).toBe(false);
   expect(ran).toEqual(["production.issue"]);
+});
+
+test("prepareChapterEntry keeps pendingFlushDocs when a flush is aborted by a rapid switch and clears after completing", async () => {
+  const clock = createClock();
+  const environment = testEnvironment({
+    now: clock.now,
+    schedule: clock.schedule,
+    storage: new MemoryStorage(),
+    tabStorage: new MemoryStorage(),
+    dom: createShellDom(document),
+  });
+  bindGuard(environment.guard);
+  const queryClient = new QueryClient();
+  const docId = seedDoc("small/every-key-but-one/script").docId;
+  const docStatus = createValue({
+    link: "online" as const,
+    synced: false,
+    saved: false,
+    neverSynced: false,
+    waiting: 1,
+    parked: null,
+    side: [] as readonly never[],
+    lastSyncedAt: null,
+  });
+  const baseServices = testServices({
+    userId: "sam",
+    api: fakeApi(),
+    environment,
+  });
+  const services: PersonServices = {
+    ...baseServices,
+    openHandle: async () =>
+      ({
+        status: docStatus,
+        close: async () => {},
+      }) as unknown as Awaited<ReturnType<PersonServices["openHandle"]>>,
+  };
+  const host = {
+    environment,
+    queryClient,
+    announcer: { announce: () => {} },
+    initialServices: services,
+    connection: { mode: createValue("online" as const), set: () => {} },
+    control: null,
+    navigateHref: async () => {},
+    getPointer: () => null,
+    closePopovers: () => {},
+  };
+
+  // First rapid switch aborts mid-flush -> docId MUST stay queued in pendingFlushDocs
+  const pendingFlushDocs = new Set([docId]);
+  const abort1 = new AbortController();
+  const epoch1 = showcaseActions.bumpEpoch();
+  const first = prepareChapterEntry({
+    chapter: DEMO_SHOWCASE_CHAPTERS[1]!,
+    epoch: epoch1,
+    signal: abort1.signal,
+    isStale: () => abort1.signal.aborted,
+    getHost: () => host,
+    initialServices: services,
+    lastRequestedUserId: "sam",
+    pendingFlushDocs,
+    userOverrides: new Set(),
+    onRouteTarget: () => {},
+    onCleanup: () => {},
+    onSetIdaCapturer: () => {},
+  });
+  await Promise.resolve();
+  await Promise.resolve();
+  abort1.abort("rapid-switch");
+  expect(await first).toBeNull();
+  expect(pendingFlushDocs.has(docId)).toBe(true);
+
+  // Subsequent surviving switch finishes flushing -> docId is removed cleanly
+  const abort2 = new AbortController();
+  const epoch2 = showcaseActions.bumpEpoch();
+  const second = prepareChapterEntry({
+    chapter: DEMO_SHOWCASE_CHAPTERS[1]!,
+    epoch: epoch2,
+    signal: abort2.signal,
+    isStale: () => abort2.signal.aborted,
+    getHost: () => host,
+    initialServices: services,
+    lastRequestedUserId: "sam",
+    pendingFlushDocs,
+    userOverrides: new Set(),
+    onRouteTarget: () => {},
+    onCleanup: () => {},
+    onSetIdaCapturer: () => {},
+  });
+  await Promise.resolve();
+  await Promise.resolve();
+  docStatus.set({ ...docStatus.get(), synced: true, saved: true, waiting: 0 });
+  await Promise.resolve();
+  await Promise.resolve();
+  // Stop person-switch wait cleanly now that flush already finished
+  abort2.abort("done");
+  await second;
+  expect(pendingFlushDocs.has(docId)).toBe(false);
+  services.dispose();
 });

@@ -394,16 +394,16 @@ test("plays all 11 live chapters from /choose using only Next and Prev with zero
   // ── Ch. 11: Commands & 24 themes (Dana · 205 Slack Water) ──
   await nextBtn.click();
   await waitForChapterPill(rail, 11, "showcase-commands-themes");
+  // Observe the opening Command Palette immediately before Ch. 11 dismisses it (no person switch from Ch. 10).
+  await expect(page.locator("[data-demo-target='palette-input']")).toHaveValue(
+    "App theme",
+    { timeout: 15_000 },
+  );
   await expect(
     rail.getByRole("button", { name: DEMO_WORDS.person("Dana Reyes") }),
   ).toBeVisible({ timeout: 15_000 });
   await expect(editorPage).toBeVisible({ timeout: 15_000 });
-  // Verify Ch. 03 teardown restored Ida's original Scene 6 dialogue on 205 Slack Water
-  await expect(editorPage).toContainText(
-    "I'll take her over on one shaft if I have to.",
-    { timeout: 15_000 },
-  );
-  // Capture baseline pagination labels in Light mode before palette & Dark theme switches
+  // Capture baseline pagination labels before Dark theme settles, and verify Ch. 03 restored Ida's Scene 6 line
   await expect(
     page.locator("[data-editor-host] .pb[data-label]").first(),
   ).toBeVisible({ timeout: 15_000 });
@@ -411,9 +411,8 @@ test("plays all 11 live chapters from /choose using only Next and Prev with zero
     .locator("[data-editor-host] .pb[data-label]")
     .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-label")));
   expect(baselinePageLabels.length).toBeGreaterThan(0);
-
-  await expect(page.locator("[data-demo-target='palette-input']")).toHaveValue(
-    "App theme",
+  await expect(editorPage).toContainText(
+    "I'll take her over on one shaft if I have to.",
     { timeout: 15_000 },
   );
   await expect

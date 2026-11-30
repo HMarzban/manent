@@ -228,11 +228,25 @@ test("handles 10x rapid Prev/Next mash, mid-chapter Controls, companion isolatio
   ).toContainText(DEMO_WORDS.offline, { timeout: 10_000 });
 
   // Companion isolation mid-chapter: opening a second window while Tab 1 is Dark + Offline starts Online & unpinned
-  await ensureControlsOpen();
-  const [companion] = await Promise.all([
-    context.waitForEvent("page"),
-    popover.getByRole("button", { name: /^Open second window as / }).click(),
-  ]);
+  const openSecondCompanion = async () => {
+    const openBtn = popover.getByRole("button", {
+      name: /^Open second window as /,
+    });
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await ensureControlsOpen();
+      try {
+        const [popup] = await Promise.all([
+          context.waitForEvent("page", { timeout: 10_000 }),
+          openBtn.click({ timeout: 5_000 }),
+        ]);
+        return popup;
+      } catch (err) {
+        if (attempt === 2) throw err;
+      }
+    }
+    throw new Error("unreachable");
+  };
+  const companion = await openSecondCompanion();
   try {
     await companion.waitForURL((at) => !at.searchParams.has("person"), {
       waitUntil: "domcontentloaded",
