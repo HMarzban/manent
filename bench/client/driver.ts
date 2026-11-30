@@ -195,26 +195,13 @@ async function signIn(page: Page, url: string, userId: string): Promise<void> {
     await Reflect.apply(Reflect.get(sync, "createScript"), sync, [id]);
   }, docId);
   const target = `${url}/s/${docId}`;
-  await page.goto(target);
-  try {
-    await page
-      .locator(PAGE_VIEW)
-      .waitFor({ state: "attached", timeout: 45_000 });
-  } catch {
-    // Under heavy multi-browser load an initial cold navigation can stall before mounting the editor; retry once.
+  for (const timeout of [45_000, 75_000]) {
     await page.goto(target);
     try {
-      await page
-        .locator(PAGE_VIEW)
-        .waitFor({ state: "attached", timeout: 75_000 });
-    } catch (retryError) {
-      const text = await page
-        .evaluate(() => document.body?.innerText?.slice(0, 300) ?? "")
-        .catch(() => "");
-      throw new Error(
-        `signIn(${userId}) did not attach ${PAGE_VIEW} at ${page.url()}: ${String(retryError)}\n${text}`,
-        { cause: retryError },
-      );
+      await page.locator(PAGE_VIEW).waitFor({ state: "attached", timeout });
+      return;
+    } catch (error) {
+      if (timeout === 75_000) throw error;
     }
   }
 }
