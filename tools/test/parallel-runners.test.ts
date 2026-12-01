@@ -252,11 +252,9 @@ test("archiveWebBundle reuses MANENT_PREBUILT_WEB_DIR with canonical apps/web/di
   ).toBe(resolve(root, "prebuilt"));
 
   await archiveWebBundle("out", root, { MANENT_PREBUILT_WEB_DIR: "prebuilt" });
-  const list = Bun.spawnSync([
-    "tar",
-    "-tzf",
-    join(outDir, "manent-web.tar.gz"),
-  ]);
+  const list = Bun.spawnSync(["tar", "-tzf", "manent-web.tar.gz"], {
+    cwd: outDir,
+  });
   expect(list.exitCode).toBe(0);
   const entries = list.stdout.toString().trim().split(/\r?\n/).toSorted();
   expect(entries).toContain("apps/web/dist/index.html");

@@ -147,11 +147,20 @@ const isGone = (pid) => {
     return error.code === "ESRCH";
   }
 };
+const TRANSIENT = new Set(["EPERM", "EACCES", "EBUSY"]);
+let transientMisses = 0;
 const isOwnRecord = () => {
   try {
-    return JSON.parse(readFileSync(${JSON.stringify(join(stagingDir, STAGING_RUN))}, "utf8")).pid === process.pid;
-  } catch {
-    // no record there: the folder was moved away or removed
+    const parsed = JSON.parse(readFileSync(${JSON.stringify(join(stagingDir, STAGING_RUN))}, "utf8"));
+    transientMisses = 0;
+    return parsed.pid === process.pid;
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? error.code : null;
+    if (code === "ENOENT") return false;
+    if ((typeof code === "string" && TRANSIENT.has(code)) || error instanceof SyntaxError) {
+      transientMisses += 1;
+      return transientMisses < 5;
+    }
     return false;
   }
 };

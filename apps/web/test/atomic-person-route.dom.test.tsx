@@ -83,11 +83,23 @@ const demobarActiveH = (container: HTMLElement): string =>
     ?.style.getPropertyValue("--demobar-active-h") ?? "";
 
 beforeAll(async () => {
-  await Promise.all([
-    import("../src/screens/library/library-screen.tsx"),
-    import("../src/screens/document/document-screen.tsx"),
+  const { router } = await mountRouter("/");
+  const preloads: Promise<unknown>[] = [
     import("../src/services/sync/close-question.tsx"),
-  ]);
+  ];
+  for (const id of ["/", "/choose", "/s/$docId", "/present/$docId"]) {
+    const comp: unknown = Reflect.get(
+      Object(router.routesById[id as keyof typeof router.routesById]?.options),
+      "component",
+    );
+    const preload: unknown =
+      typeof comp === "function" || (typeof comp === "object" && comp !== null)
+        ? Reflect.get(comp, "preload")
+        : null;
+    if (typeof preload === "function")
+      preloads.push(Promise.resolve(Reflect.apply(preload, comp, [])));
+  }
+  await Promise.all(preloads);
 }, 30_000);
 
 const waitOpen = (
