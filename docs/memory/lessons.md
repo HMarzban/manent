@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Keep `#watch` video transport below the frame, centre the three-zone masthead with CSS Grid, and verify chapter seeks over Range `206`
+
+- Date: 2026-12-01
+
+### What happened
+
+During the public-site navigation redesign and 105-second flagship demo video build, three layout and media pitfalls surfaced under live browser inspection: (1) rendering Chromium's native `<video controls>` bar over a video carrying a burned-in lower-third subtitle dock painted a dark bottom gradient scrim whenever the viewer paused or hovered, dimming and colliding with the hard subtitles; (2) laying out the wide desktop masthead with flex `space-between` pulled `.m-nav-primary` `+88.7 px` right of viewport centre whenever the left scene readout and right CTA capsule differed in width; and (3) previewing `<video>` chapter seeks via `python3 -m http.server` (which omits `Accept-Ranges: bytes` / `206 Partial Content`) caused Chromium to snap `video.currentTime` back to `0` on programmatic seeks even though the media file and `site.js` seek handler were sound.
+
+### How it was caught
+
+Directly from full-resolution dark-mode browser inspection screenshots and DOM bounding-box audits at `1440 × 900` and `1280 × 720`, paired with network header checks (`curl -sI -r 0-1023`) against the local preview server.
+
+### Rule
+
+Keep native `controls` in static `<video>` markup for no-JS and fullscreen fallback, then disable native inline controls in `site/assets/site.js` (`video.controls = false`) and expose a dedicated below-video `.watch-controls` transport strip (`Play/Pause`, `tabular-nums` time readout, range scrubber, Fullscreen) outside the video canvas so burned-in lower-third subtitles stay crisp and unobstructed at rest and when paused. Lay out wide-desktop three-zone mastheads (`>= 84rem`) with `grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)` so primary links remain optically dead-centred (`0 px` offset) regardless of utility-capsule width. Always verify `<video>` chapter seeking locally over an `Accept-Ranges: bytes` (`206 Partial Content`) static server, and keep `tools/test/site.test.ts` locking exact video duration copy, JSON-LD `VideoObject.duration`, WebVTT cue end time, chapter seek timestamps and `?v=<sha256>` asset stamps together.
+
+### Enforced by
+
+`site/index.html`, `site/compare.html`, `site/design-system.html`, `site/404.html`, `site/assets/landing.css`, `site/assets/site.js`, `site/assets/nav.js`, `docs/development/design-system.md`, and `tools/test/site.test.ts`.
+
 ## Flush local store durability on non-final shared handle closes and drain React scheduler callbacks before unregistering happy-dom
 
 - Date: 2026-12-01

@@ -1,5 +1,5 @@
 // Interactive 24-theme studio, two-tier View Transition switcher, live contrast telemetry,
-// interactive component specimens, Lenis inertia scroll, and scroll-spy for site/design-system.html.
+// interactive component specimens, and ⌘K tools for site/design-system.html.
 // Strict CSP: zero setAttribute("style"), zero external hosts, full reduced-motion parity.
 (() => {
   "use strict";
@@ -896,7 +896,6 @@
   const forcedColors = matchMedia("(forced-colors: active)");
   const contrastMore = matchMedia("(prefers-contrast: more)");
   const hoverFine = matchMedia("(hover: hover) and (pointer: fine)");
-  const stickyRailMedia = matchMedia("(min-width: 48rem)");
 
   const isStill = () =>
     reducedMedia.matches ||
@@ -1109,6 +1108,7 @@
   let renderedFilter = null;
   let renderedScheme = null;
   let copyTimer = 0;
+  const themeListeners = [];
 
   const setScheme = (nextScheme, originEl) => {
     if (nextScheme === state.scheme) return;
@@ -1122,6 +1122,16 @@
     runTransition(originEl, "crossfade", () => {
       state.palette = nextId;
     });
+  };
+
+  win.ManentTheme = {
+    getScheme: () => state.scheme,
+    setScheme: (nextScheme, originEl) => setScheme(nextScheme, originEl),
+    getPalette: () => state.palette,
+    getPaletteName: () => themeOf(state.palette).name,
+    onChange: (fn) => {
+      if (typeof fn === "function") themeListeners.push(fn);
+    },
   };
 
   function render() {
@@ -1148,26 +1158,16 @@
       applyMiniVars(sqLight, active.l);
     }
 
-    // Masthead & sticky rail scheme controls
+    // Stateless masthead polarity button (dynamic aria-label, no aria-pressed)
     const mastSchemeBtn = doc.querySelector("[data-ds-masthead-scheme]");
     if (mastSchemeBtn) {
       const nextLabel =
         state.scheme === "dark"
-          ? "Switch to Light mode"
-          : "Switch to Dark mode";
+          ? "Switch to light mode"
+          : "Switch to dark mode";
       mastSchemeBtn.setAttribute("aria-label", nextLabel);
       mastSchemeBtn.setAttribute("title", nextLabel);
-      mastSchemeBtn.setAttribute(
-        "aria-pressed",
-        String(state.scheme === "light"),
-      );
-    }
-
-    for (const btn of all("[data-ds-rail-scheme]")) {
-      btn.setAttribute(
-        "aria-pressed",
-        String(btn.dataset.dsRailScheme === state.scheme),
-      );
+      mastSchemeBtn.removeAttribute("aria-pressed");
     }
 
     const railName = doc.querySelector("[data-ds-rail-name]");
@@ -1422,232 +1422,15 @@
     const ptog = byId("ds-print-toggle");
     if (pp) pp.classList.toggle("is-print", state.printProof);
     if (ptog) ptog.setAttribute("aria-pressed", String(state.printProof));
+
+    for (const fn of themeListeners) fn();
+    win.dispatchEvent(new Event("manent:theme-change"));
   }
 
-  // ---------- Lenis Inertia Scroll, Sticky Offset, Scroll-Spy & Interactive Specimens ----------
+  // ---------- Interactive Specimens, 24-Theme Deck & ⌘K Tools ----------
   doc.addEventListener("DOMContentLoaded", () => {
-    const mastheadEl = doc.querySelector(".masthead");
-    const railShellEl = doc.querySelector(".ds-rail-shell");
-    let stickyOffsetPx = 124;
-
-    const measureStickyOffset = () => {
-      const mastH = mastheadEl ? mastheadEl.getBoundingClientRect().height : 60;
-      const railH =
-        railShellEl && stickyRailMedia.matches
-          ? railShellEl.getBoundingClientRect().height
-          : 0;
-      stickyOffsetPx = Math.max(0, Math.floor(mastH + railH) - 1);
-      root.style.setProperty("--ds-sticky-top", stickyOffsetPx + "px");
-    };
-    measureStickyOffset();
-    if ("ResizeObserver" in win) {
-      const ro = new ResizeObserver(measureStickyOffset);
-      if (mastheadEl) ro.observe(mastheadEl);
-      if (railShellEl) ro.observe(railShellEl);
-    }
-    win.addEventListener("resize", measureStickyOffset, { passive: true });
-    stickyRailMedia.addEventListener?.("change", measureStickyOffset);
-
-    // Lenis smooth scroll
     const vendor = win.ManentVendor || {};
     const anime = vendor.anime || win.ManentAnime || null;
-    const LenisCtor = vendor.Lenis || null;
-    let lenis = null;
-    let rafId = 0;
-    const isDialogOpen = () => Boolean(doc.querySelector("dialog[open]"));
-
-    const startLoop = () => {
-      if (rafId || !lenis || doc.hidden || isStill()) return;
-      const tick = (now) => {
-        if (!lenis || doc.hidden || isStill()) {
-          rafId = 0;
-          return;
-        }
-        lenis.raf(now);
-        rafId = requestAnimationFrame(tick);
-      };
-      rafId = requestAnimationFrame(tick);
-    };
-    const stopLoop = () => {
-      if (!rafId) return;
-      cancelAnimationFrame(rafId);
-      rafId = 0;
-    };
-    const syncLenis = () => {
-      if (!LenisCtor) return;
-      if (isStill()) {
-        stopLoop();
-        if (lenis) {
-          lenis.destroy();
-          lenis = null;
-        }
-        return;
-      }
-      if (!lenis) {
-        lenis = new LenisCtor({
-          autoRaf: false,
-          lerp: 0.1,
-          smoothWheel: true,
-          syncTouch: false,
-          anchors: false,
-        });
-      }
-      if (isDialogOpen()) lenis.stop();
-      else lenis.start();
-      startLoop();
-    };
-
-    for (const dlg of all("dialog")) {
-      dlg.addEventListener("close", () => {
-        if (lenis && !isStill()) lenis.start();
-      });
-      new MutationObserver(() => {
-        if (!lenis) return;
-        if (dlg.open) lenis.stop();
-        else if (!isDialogOpen() && !isStill()) lenis.start();
-      }).observe(dlg, { attributes: true, attributeFilter: ["open"] });
-    }
-
-    const scrollToTarget = (target, instant) => {
-      if (!target) return;
-      const clearance = -(stickyOffsetPx + 18);
-      if (lenis && !isStill() && !instant) {
-        lenis.scrollTo(target, { offset: clearance });
-        return;
-      }
-      const y = Math.max(
-        0,
-        target.getBoundingClientRect().top + win.scrollY + clearance,
-      );
-      win.scrollTo({
-        top: y,
-        behavior: instant || isStill() ? "auto" : "smooth",
-      });
-    };
-
-    doc.addEventListener("click", (event) => {
-      const link = event.target.closest('a[href^="#"]');
-      if (!link || link.hasAttribute("data-watch")) return;
-      const hash = link.getAttribute("href");
-      if (!hash || hash === "#") return;
-      const target = byId(hash.slice(1));
-      if (!target) return;
-      event.preventDefault();
-      if (hash === "#top") {
-        if (lenis && !isStill()) lenis.scrollTo(0);
-        else win.scrollTo({ top: 0, behavior: isStill() ? "auto" : "smooth" });
-      } else {
-        scrollToTarget(target, false);
-      }
-      try {
-        history.replaceState(null, "", hash);
-      } catch {
-        // ignore restricted history environments
-      }
-    });
-
-    if (location.hash && location.hash.length > 1) {
-      const initialTarget = byId(location.hash.slice(1));
-      if (initialTarget) {
-        win.addEventListener(
-          "load",
-          () => {
-            measureStickyOffset();
-            setTimeout(() => scrollToTarget(initialTarget, true), 40);
-          },
-          { once: true },
-        );
-      }
-    }
-
-    // Section scroll-spy (aria-current="location") + masthead scene readout
-    const sceneReadout = doc.querySelector("[data-ds-scene-readout]");
-    const jumpLinks = new Map(
-      all('.ds-jump-list a[href^="#"]').map((a) => [
-        a.getAttribute("href").slice(1),
-        a,
-      ]),
-    );
-    const spySections = [...jumpLinks.keys()]
-      .map((id) => byId(id))
-      .filter(Boolean);
-    const sceneSections = all("[data-ds-scene]");
-    const footerEl = doc.querySelector("footer[data-footer-sketch]");
-
-    if ("IntersectionObserver" in win && spySections.length) {
-      const crossing = new Set();
-      let currentSpy = null;
-      const spyObs = new IntersectionObserver(
-        (entries) => {
-          for (const { target, isIntersecting } of entries) {
-            if (isIntersecting) crossing.add(target);
-            else crossing.delete(target);
-          }
-          const active = spySections.find((s) => crossing.has(s));
-          if (active === currentSpy) return;
-          if (currentSpy) {
-            jumpLinks.get(currentSpy.id)?.removeAttribute("aria-current");
-          }
-          currentSpy = active || null;
-          if (!currentSpy) return;
-          const link = jumpLinks.get(currentSpy.id);
-          if (link) {
-            link.setAttribute("aria-current", "location");
-            const strip = link.closest("[data-strip]");
-            if (strip && strip.scrollWidth > strip.clientWidth) {
-              strip.scrollTo({
-                left:
-                  link.offsetLeft - (strip.clientWidth - link.offsetWidth) / 2,
-              });
-            }
-          }
-        },
-        { rootMargin: "-32% 0px -56% 0px" },
-      );
-      for (const s of spySections) spyObs.observe(s);
-    }
-
-    if (sceneReadout && sceneSections.length && "IntersectionObserver" in win) {
-      const visibleScenes = new Set();
-      let inFooter = false;
-      let lastScene = sceneSections[0];
-      const paintScene = (el) => {
-        if (!el) return;
-        lastScene = el;
-        sceneReadout.textContent = el.dataset.dsScene;
-      };
-      const sceneObs = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) visibleScenes.add(entry.target);
-            else visibleScenes.delete(entry.target);
-          }
-          if (inFooter) return;
-          const active = sceneSections.find((s) => visibleScenes.has(s));
-          if (active) paintScene(active);
-          else if (win.scrollY < 160) paintScene(sceneSections[0]);
-          else paintScene(lastScene);
-        },
-        { rootMargin: "-25% 0px -55% 0px" },
-      );
-      for (const s of sceneSections) sceneObs.observe(s);
-
-      if (footerEl) {
-        new IntersectionObserver(
-          (entries) => {
-            inFooter = entries.some((e) => e.isIntersecting);
-            if (inFooter) {
-              sceneReadout.textContent =
-                footerEl.dataset.lpFooterScene || "DS. 06 · ORBITAL TRENCH";
-            } else {
-              const active = sceneSections.find((s) => visibleScenes.has(s));
-              paintScene(active || lastScene);
-            }
-          },
-          { threshold: 0.15 },
-        ).observe(footerEl);
-      }
-    }
 
     // Theme & polarity controls
     const sqDark = byId("ds-sq-dark");
@@ -1660,12 +1443,6 @@
     if (mastSchemeBtn) {
       mastSchemeBtn.addEventListener("click", () => {
         setScheme(state.scheme === "dark" ? "light" : "dark", mastSchemeBtn);
-      });
-    }
-
-    for (const btn of all("[data-ds-rail-scheme]")) {
-      btn.addEventListener("click", () => {
-        setScheme(btn.dataset.dsRailScheme, btn);
       });
     }
 
@@ -1894,29 +1671,49 @@
       }
     }
 
+    // Register Design System tools in shared ⌘K Command Palette
+    win.ManentNav?.registerPaletteProvider({
+      getTools: ({ jump, render: renderPal }) => [
+        {
+          group: "Page tools",
+          scope: "tools",
+          label: "Surprise studio theme",
+          hint: themeOf(state.palette).name,
+          run: () => {
+            surpriseBtn?.click();
+            renderPal();
+          },
+        },
+        {
+          group: "Page tools",
+          scope: "tools",
+          label: "Hidden gems",
+          toggle: state.gems,
+          run: () => {
+            state.gems = !state.gems;
+            render();
+            renderPal();
+          },
+        },
+        {
+          group: "Page tools",
+          scope: "tools",
+          label: "Explore all 24 themes",
+          hint: "#themes",
+          run: () => jump("#themes"),
+        },
+      ],
+    });
+
     // Lifecycle observers
-    new MutationObserver(() => {
-      flushHeadsIfStill();
-      syncLenis();
-    }).observe(root, {
+    new MutationObserver(flushHeadsIfStill).observe(root, {
       attributes: true,
       attributeFilter: ["data-motion"],
     });
-    reducedMedia.addEventListener?.("change", () => {
-      flushHeadsIfStill();
-      syncLenis();
-    });
-    forcedColors.addEventListener?.("change", () => {
-      flushHeadsIfStill();
-      syncLenis();
-    });
+    reducedMedia.addEventListener?.("change", flushHeadsIfStill);
+    forcedColors.addEventListener?.("change", flushHeadsIfStill);
     contrastMore.addEventListener?.("change", render);
-    doc.addEventListener("visibilitychange", () => {
-      if (doc.hidden) stopLoop();
-      else syncLenis();
-    });
 
     render();
-    syncLenis();
   });
 })();

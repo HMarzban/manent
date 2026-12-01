@@ -48,9 +48,9 @@
     : SYSTEMS.find(({ pattern }) => pattern.test(platform));
   const all = (selector) => document.querySelectorAll(selector);
   // the landing page's Download section, as the bar's Download names it from this page
-  const downloads = document
-    .querySelector(".masthead [data-get]")
-    .getAttribute("href");
+  const downloads =
+    document.querySelector(".masthead [data-get]")?.getAttribute("href") ||
+    "#download";
 
   const applyDownloads = (arch) => {
     for (const button of all("[data-get]")) {
@@ -132,32 +132,6 @@
       item.parentElement.prepend(item);
   }
 
-  // ---------- the recording, in a dialog ----------
-  // [data-watch] names the dialog; without this script the link opens the recording itself
-  const openers = new Map();
-  for (const opener of all("[data-watch]")) {
-    const dialog = document.getElementById(opener.dataset.watch);
-    const video = dialog.querySelector("video");
-    opener.addEventListener("click", (event) => {
-      event.preventDefault();
-      openers.set(dialog, opener);
-      dialog.showModal();
-      // a browser may refuse to start it; the controls are there to press play
-      video.play().catch(() => {});
-    });
-    if (openers.has(dialog)) continue;
-    openers.set(dialog, opener);
-    // a click on the dialog itself, outside its body, is a click on the backdrop
-    dialog.addEventListener("click", ({ target }) => {
-      if (target === dialog || target.closest("[data-watch-close]"))
-        dialog.close();
-    });
-    dialog.addEventListener("close", () => {
-      video.pause();
-      openers.get(dialog)?.focus();
-    });
-  }
-
   // ---------- a strip that scrolls sideways on a phone ----------
   // data-more names the edges with items past them; reach brings an item into the strip's view, only sideways,
   // so the page itself does not move
@@ -175,39 +149,399 @@
   }
 
   const reach = (item) => {
-    const strip = item.closest("[data-strip]");
+    const strip = item?.closest?.("[data-strip]");
     if (!strip || strip.scrollWidth <= strip.clientWidth) return;
     strip.scrollTo({
       left: item.offsetLeft - (strip.clientWidth - item.offsetWidth) / 2,
     });
   };
 
-  // ---------- a long page's contents: the link to the part in view is marked current ----------
-  // a part is in view while it crosses a band just above the middle of the screen; above or below them all, none is
-  for (const nav of all("[data-spy]")) {
-    const links = new Map(
-      [...nav.querySelectorAll('a[href^="#"]')]
-        .map((link) => [document.getElementById(link.hash.slice(1)), link])
-        .filter(([part]) => part),
+  // ---------- the recording, in a dialog ----------
+  // [data-watch] names the dialog; without this script the link opens the recording itself
+  const MUTE_KEY = "manent.site.watchMuted";
+  const openers = new Map();
+  const watchControllers = new WeakMap();
+  const setupWatch = (dialog, video) => {
+    const liveEl = dialog.querySelector("[data-watch-live]");
+    const audioBtn = dialog.querySelector("[data-watch-audio]");
+    const audioLabel = dialog.querySelector("[data-watch-audio-label]");
+    const controlsEl = dialog.querySelector("[data-watch-controls]");
+    const playBtn = dialog.querySelector("[data-watch-play]");
+    const timeEl = dialog.querySelector("[data-watch-time]");
+    const rangeEl = dialog.querySelector("[data-watch-range]");
+    const fsBtn = dialog.querySelector("[data-watch-fs]");
+    const chapStrip = dialog.querySelector("[data-watch-chapters]");
+    const chapters = [...dialog.querySelectorAll("[data-watch-seek]")].map(
+      (btn) => ({
+        btn,
+        start: Number(btn.dataset.watchSeek) || 0,
+      }),
     );
-    const crossing = new Set();
-    let current;
-    const spy = new IntersectionObserver(
-      (entries) => {
-        for (const { target, isIntersecting } of entries)
-          if (isIntersecting) crossing.add(target);
-          else crossing.delete(target);
-        const part = [...links.keys()].find((key) => crossing.has(key));
-        if (part === current) return;
-        links.get(current)?.removeAttribute("aria-current");
-        current = part;
-        if (!part) return;
-        links.get(part).setAttribute("aria-current", "true");
-        reach(links.get(part));
+
+    if (controlsEl) {
+      video.controls = false;
+      controlsEl.hidden = false;
+    }
+
+    let lastCue = liveEl?.textContent?.trim() || "";
+    let mutedPref = false;
+    try {
+      mutedPref = localStorage.getItem(MUTE_KEY) === "1";
+    } catch {
+      // storage can be blocked
+    }
+    let syncingTrack = false;
+    let expectedMuted = mutedPref;
+    let activeChapIdx = 0;
+    let pendingSeek = null;
+
+    const fmtTime = (sec) => {
+      const s = Math.max(0, Math.floor(sec));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    };
+
+    const getDur = () =>
+      Number.isFinite(video.duration) && video.duration > 0
+        ? video.duration
+        : 105;
+
+    const saveMuted = (muted) => {
+      mutedPref = Boolean(muted);
+      try {
+        localStorage.setItem(MUTE_KEY, mutedPref ? "1" : "0");
+      } catch {
+        // storage can be blocked
+      }
+    };
+
+    const syncAudioUI = () => {
+      if (!audioBtn) return;
+      const soundOn = !video.muted && video.volume > 0;
+      audioBtn.setAttribute("aria-pressed", String(soundOn));
+      if (audioLabel)
+        audioLabel.textContent = soundOn ? "Sound on" : "Sound muted";
+    };
+
+    const syncPlayUI = () => {
+      if (!playBtn) return;
+      const playing = !video.paused && !video.ended;
+      playBtn.dataset.state = playing ? "playing" : "paused";
+      playBtn.setAttribute(
+        "aria-label",
+        playing ? "Pause recording" : "Play recording",
+      );
+    };
+
+    const startPlay = () => {
+      const p = video.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (!video.muted) {
+            expectedMuted = true;
+            video.muted = true;
+            syncAudioUI();
+            video.play().catch(() => {});
+          }
+        });
+      }
+    };
+
+    const togglePlay = () => {
+      if (video.paused || video.ended) {
+        if (video.ended) video.currentTime = 0;
+        startPlay();
+      } else {
+        video.pause();
+      }
+    };
+
+    const toggleMute = () => {
+      const nextMuted = !video.muted && video.volume > 0;
+      expectedMuted = nextMuted;
+      video.muted = nextMuted;
+      if (!nextMuted && video.volume === 0) video.volume = 0.55;
+      saveMuted(nextMuted);
+      syncAudioUI();
+    };
+
+    const toggleFullscreen = () => {
+      if (
+        document.fullscreenElement === video ||
+        document.webkitFullscreenElement === video
+      ) {
+        (document.exitFullscreen || document.webkitExitFullscreen)
+          ?.call(document)
+          ?.catch?.(() => {});
+      } else if (video.requestFullscreen) {
+        video.requestFullscreen().catch(() => {});
+      } else if (video.webkitEnterFullscreen) {
+        video.webkitEnterFullscreen();
+      }
+    };
+
+    const seekTo = (time, playAfter = false) => {
+      const target = Math.max(0, Math.min(getDur(), time));
+      syncTransport(target);
+      if (video.readyState === 0) {
+        pendingSeek = target;
+        video.load();
+        if (playAfter) startPlay();
+        return;
+      }
+      video.currentTime = target;
+      if (playAfter) startPlay();
+    };
+
+    const getTrack = () => {
+      const tracks = video.textTracks ? [...video.textTracks] : [];
+      return (
+        tracks.find((t) => t.kind === "captions" || t.kind === "subtitles") ||
+        tracks[0] ||
+        null
+      );
+    };
+
+    const hideTrack = () => {
+      const track = getTrack();
+      if (!track || track.mode === "hidden") return;
+      syncingTrack = true;
+      track.mode = "hidden";
+      syncingTrack = false;
+    };
+
+    const syncLiveCue = () => {
+      if (!liveEl) return;
+      const track = getTrack();
+      const cues = track?.activeCues ? [...track.activeCues] : [];
+      const text = cues
+        .map((c) => (c.text || "").replace(/\s*\n\s*/g, " ").trim())
+        .filter(Boolean)
+        .join(" ");
+      if (text && text !== lastCue) {
+        lastCue = text;
+        liveEl.textContent = text;
+      }
+    };
+
+    const syncChapters = (time, forceEnd = false) => {
+      if (!chapters.length) return;
+      const dur = getDur();
+      let idx = 0;
+      for (let i = 0; i < chapters.length; i++) {
+        if (time >= chapters[i].start - 0.05) idx = i;
+      }
+      if (forceEnd) idx = chapters.length - 1;
+      const cur = chapters[idx];
+      const nextStart = chapters[idx + 1]?.start ?? dur;
+      const progress = forceEnd
+        ? 1
+        : Math.max(
+            0,
+            Math.min(
+              1,
+              (time - cur.start) / Math.max(0.1, nextStart - cur.start),
+            ),
+          );
+      chapters.forEach((ch, i) => {
+        if (i === idx) {
+          ch.btn.setAttribute("aria-current", "step");
+          ch.btn.style.setProperty("--chap-p", progress.toFixed(3));
+        } else {
+          ch.btn.removeAttribute("aria-current");
+          ch.btn.style.setProperty("--chap-p", "0");
+        }
+      });
+      if (idx !== activeChapIdx) {
+        activeChapIdx = idx;
+        reach(cur.btn);
+      }
+    };
+
+    const syncTransport = (time, forceEnd = false) => {
+      const dur = getDur();
+      const cur = forceEnd ? dur : Math.max(0, Math.min(dur, time));
+      const pct = dur > 0 ? Math.max(0, Math.min(100, (cur / dur) * 100)) : 0;
+      if (timeEl) timeEl.textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
+      if (rangeEl) {
+        rangeEl.max = String(dur);
+        rangeEl.value = cur.toFixed(1);
+        rangeEl.style.setProperty("--range-p", `${pct.toFixed(2)}%`);
+        rangeEl.setAttribute(
+          "aria-valuetext",
+          `${fmtTime(cur)} of ${fmtTime(dur)}`,
+        );
+      }
+      syncChapters(cur, forceEnd);
+    };
+
+    const boundTracks = new WeakSet();
+    const bindTrack = () => {
+      const track = getTrack();
+      if (!track || boundTracks.has(track)) return;
+      boundTracks.add(track);
+      track.addEventListener("cuechange", syncLiveCue);
+    };
+
+    if (video.textTracks) {
+      video.textTracks.addEventListener("addtrack", () => {
+        bindTrack();
+        hideTrack();
+      });
+      video.textTracks.addEventListener("change", () => {
+        if (syncingTrack) return;
+        const track = getTrack();
+        if (!track) return;
+        bindTrack();
+        if (track.mode === "showing") hideTrack();
+      });
+    }
+
+    const onFsChange = () => {
+      const fs = Boolean(
+        document.fullscreenElement === video ||
+        document.webkitFullscreenElement === video ||
+        video.webkitDisplayingFullscreen,
+      );
+      if (controlsEl) video.controls = fs;
+      if (fsBtn)
+        fsBtn.setAttribute(
+          "aria-label",
+          fs ? "Exit full screen" : "Enter full screen",
+        );
+      hideTrack();
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    document.addEventListener("webkitfullscreenchange", onFsChange);
+    video.addEventListener("webkitbeginfullscreen", onFsChange);
+    video.addEventListener("webkitendfullscreen", onFsChange);
+
+    video.addEventListener("click", togglePlay);
+    if (playBtn) playBtn.addEventListener("click", togglePlay);
+    if (audioBtn) audioBtn.addEventListener("click", toggleMute);
+    if (fsBtn) fsBtn.addEventListener("click", toggleFullscreen);
+    if (rangeEl) {
+      rangeEl.addEventListener("input", () => {
+        seekTo(Number(rangeEl.value) || 0, false);
+      });
+    }
+
+    dialog.addEventListener("keydown", (event) => {
+      if (!dialog.open || event.metaKey || event.ctrlKey || event.altKey)
+        return;
+      if (event.target?.closest?.("input, textarea, select")) return;
+      const onControl = Boolean(event.target?.closest?.("button, a, summary"));
+      const key = event.key.toLowerCase();
+      if (key === "k" || (event.key === " " && !onControl)) {
+        event.preventDefault();
+        togglePlay();
+      } else if (key === "m") {
+        event.preventDefault();
+        toggleMute();
+      } else if (key === "f") {
+        event.preventDefault();
+        toggleFullscreen();
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        seekTo((video.currentTime || 0) - 5, false);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        seekTo((video.currentTime || 0) + 5, false);
+      }
+    });
+
+    video.addEventListener("volumechange", () => {
+      const actualMuted = video.muted || video.volume === 0;
+      if (actualMuted !== expectedMuted) {
+        expectedMuted = actualMuted;
+        saveMuted(actualMuted);
+      }
+      syncAudioUI();
+    });
+    video.addEventListener("play", syncPlayUI);
+    video.addEventListener("pause", syncPlayUI);
+
+    for (const ch of chapters) {
+      ch.btn.addEventListener("click", () => seekTo(ch.start, true));
+    }
+
+    video.addEventListener("loadedmetadata", () => {
+      bindTrack();
+      hideTrack();
+      if (pendingSeek !== null) {
+        video.currentTime = pendingSeek;
+        pendingSeek = null;
+      }
+      syncTransport(video.currentTime || 0);
+      syncLiveCue();
+    });
+    video.addEventListener("timeupdate", () =>
+      syncTransport(video.currentTime || 0),
+    );
+    video.addEventListener("seeked", () => {
+      syncTransport(video.currentTime || 0);
+      syncLiveCue();
+    });
+    video.addEventListener("ended", () => {
+      syncPlayUI();
+      syncTransport(getDur(), true);
+    });
+
+    return {
+      onOpen() {
+        expectedMuted = mutedPref;
+        video.volume = 0.55;
+        video.muted = mutedPref;
+        syncAudioUI();
+        bindTrack();
+        hideTrack();
+        syncLiveCue();
+        syncTransport(video.currentTime || 0);
+        syncPlayUI();
+        if (chapStrip) edges(chapStrip);
+        if (playBtn && !controlsEl?.hidden) playBtn.focus();
+        startPlay();
       },
-      { rootMargin: "-40% 0px -55% 0px" },
-    );
-    for (const part of links.keys()) spy.observe(part);
+    };
+  };
+
+  for (const opener of all("[data-watch]")) {
+    const dialog = document.getElementById(opener.dataset.watch);
+    if (!dialog) continue;
+    const video = dialog.querySelector("video");
+    if (!video) continue;
+    let ctrl = watchControllers.get(dialog);
+    const openDialog = (returnTo) => {
+      window.ManentNav?.closeOverlays?.("watch");
+      openers.set(dialog, returnTo);
+      if (!dialog.open) dialog.showModal();
+      ctrl.onOpen();
+    };
+    if (!ctrl) {
+      ctrl = setupWatch(dialog, video);
+      watchControllers.set(dialog, ctrl);
+      // a click on the dialog itself, outside its body, is a click on the backdrop
+      dialog.addEventListener("click", ({ target }) => {
+        if (target === dialog || target.closest("[data-watch-close]"))
+          dialog.close();
+      });
+      dialog.addEventListener("close", () => {
+        video.pause();
+        if (dialog.dataset.watchNoFocus === "1") {
+          delete dialog.dataset.watchNoFocus;
+          return;
+        }
+        openers.get(dialog)?.focus?.();
+      });
+      if (dialog.id === "watch") {
+        window.ManentWatch = {
+          open: (returnTo) => openDialog(returnTo || document.activeElement),
+        };
+      }
+    }
+    opener.addEventListener("click", (event) => {
+      event.preventDefault();
+      openDialog(opener);
+    });
   }
 
   // ---------- who it's for: one panel at a time ----------
@@ -259,7 +593,7 @@
   select(linked >= 0 ? linked : Math.max(remembered, 0), false);
   tabs.classList.add("is-ready");
   // after the browser's own jump to the linked panel, which comes after load, so the tabs end up under the bar
-  if (linked >= 0)
+  if (linked >= 0 && !window.ManentNav)
     addEventListener("load", () =>
       setTimeout(() => tabs.scrollIntoView({ behavior: "instant" })),
     );
@@ -267,7 +601,7 @@
     const index = fromHash();
     if (index < 0) return;
     select(index, false);
-    tabs.scrollIntoView();
+    if (!window.ManentNav) tabs.scrollIntoView();
   });
 
   list.forEach((tab, i) => {
