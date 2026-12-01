@@ -1,8 +1,8 @@
 // bun tools/desktop/build.ts [--dev] [--open] [--channel stable|canary] [--version <semver>] [--update-url <url>]:
 // stages the web app, the cloud, the seed and the notices, then builds this system's unsigned installer.
 import { existsSync } from "node:fs";
-import { copyFile, cp, readFile, rm, writeFile } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { copyFile, cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { ENGINE_VERSIONS, TABLE_VERSION } from "@manent/pagination";
 import { SCHEMA_VERSION } from "@manent/schema";
@@ -198,31 +198,86 @@ async function bundle(entry: string, out: string): Promise<void> {
 async function stageCloud(root: string, entry: string): Promise<void> {
   const server = join(root, "apps/server");
   const cloudDir = dirname(entry);
-  await bundle(join(server, "src/main.ts"), entry);
-  await bundle(
-    join(server, "src/checkpoint-worker.ts"),
-    join(cloudDir, "checkpoint-worker.ts"),
-  );
   const font = "@fontsource/courier-prime";
-  await cp(
-    dirname(Bun.resolveSync(`${font}/package.json`, server)),
-    join(cloudDir, "node_modules", font),
-    { recursive: true },
-  );
+  await mkdir(cloudDir, { recursive: true });
+  await Promise.all([
+    bundle(join(server, "src/main.ts"), entry),
+    bundle(
+      join(server, "src/checkpoint-worker.ts"),
+      join(cloudDir, "checkpoint-worker.ts"),
+    ),
+    cp(
+      dirname(Bun.resolveSync(`${font}/package.json`, server)),
+      join(cloudDir, "node_modules", font),
+      { recursive: true },
+    ),
+  ]);
+}
+
+/** Resolves an optional prebuilt directory override from `env[key]`, or null when unset. */
+export function prebuiltSource(
+  env: Readonly<Record<string, string | undefined>>,
+  key: "MANENT_PREBUILT_WEB_DIR" | "MANENT_PREBUILT_SEED_DIR",
+  root: string,
+): string | null {
+  const raw = env[key]?.trim();
+  return raw ? resolve(root, raw) : null;
+}
+
+/** Copies a prebuilt web directory into `webDir` when supplied, otherwise builds `apps/web/build.ts`. */
+export async function stageWeb(
+  webDir: string,
+  root: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Promise<void> {
+  const prebuilt = prebuiltSource(env, "MANENT_PREBUILT_WEB_DIR", root);
+  if (prebuilt === null) {
+    await run([process.execPath, "apps/web/build.ts"], root, {
+      MANENT_WEB_DIR: webDir,
+    });
+    return;
+  }
+  for (const required of ["index.html", "third-party-notices.txt"])
+    if (!existsSync(join(prebuilt, required)))
+      throw new RangeError(
+        `MANENT_PREBUILT_WEB_DIR (${prebuilt}) is missing ${required}`,
+      );
+  if (prebuilt !== resolve(webDir))
+    await cp(prebuilt, webDir, { recursive: true });
+}
+
+/** Copies a prebuilt seed directory into `seedDir` when supplied, otherwise runs `resetSeed`. */
+export async function stageSeed(
+  seedDir: string,
+  root: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Promise<void> {
+  const prebuilt = prebuiltSource(env, "MANENT_PREBUILT_SEED_DIR", root);
+  if (prebuilt === null) {
+    await resetSeed(seedDir);
+    return;
+  }
+  if (!existsSync(join(prebuilt, "data", "seed.json")))
+    throw new RangeError(
+      `MANENT_PREBUILT_SEED_DIR (${prebuilt}) is missing data/seed.json`,
+    );
+  if (prebuilt !== resolve(seedDir))
+    await cp(prebuilt, seedDir, { recursive: true });
 }
 
 /** Everything the app packs, under `plan.stage`; resolves to the toolkit notices that are missing. */
 async function stageApp(plan: BuildPlan, root: string): Promise<string[]> {
   await rm(plan.stage, { recursive: true, force: true });
-  await run([process.execPath, "apps/web/build.ts"], root, {
-    MANENT_WEB_DIR: plan.web,
-  });
-  await stageCloud(root, plan.cloudEntry);
-  await resetSeed(plan.seed);
-  await writeFile(
-    join(plan.stage, "build.json"),
-    JSON.stringify({ repository: REPOSITORY, versions: VERSIONS }),
-  );
+  await mkdir(plan.stage, { recursive: true });
+  await Promise.all([
+    stageWeb(plan.web, root),
+    stageCloud(root, plan.cloudEntry),
+    stageSeed(plan.seed, root),
+    writeFile(
+      join(plan.stage, "build.json"),
+      JSON.stringify({ repository: REPOSITORY, versions: VERSIONS }),
+    ),
+  ]);
   const notices = desktopNotices(
     await readFile(join(plan.web, "third-party-notices.txt"), "utf8"),
     join(root, "tools/notices/desktop"),

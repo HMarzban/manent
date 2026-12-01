@@ -194,10 +194,16 @@ async function signIn(page: Page, url: string, userId: string): Promise<void> {
     );
     await Reflect.apply(Reflect.get(sync, "createScript"), sync, [id]);
   }, docId);
-  await page.goto(`${url}/s/${docId}`);
-  await page
-    .locator(PAGE_VIEW)
-    .waitFor({ state: "attached", timeout: 120_000 });
+  const target = `${url}/s/${docId}`;
+  for (const timeout of [45_000, 75_000]) {
+    await page.goto(target);
+    try {
+      await page.locator(PAGE_VIEW).waitFor({ state: "attached", timeout });
+      return;
+    } catch (error) {
+      if (timeout === 75_000) throw error;
+    }
+  }
 }
 
 /** A session token for `userId` from the demo at `url`, retrying transient loopback resets. */

@@ -1,10 +1,23 @@
-import { expect, test } from "bun:test";
-import { join } from "node:path";
+import { afterAll, expect, test } from "bun:test";
+import { mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { createTempTrees } from "@manent/testkit";
 import {
   SERVER_RELEASE_TARGETS,
+  archiveWebBundle,
+  resolvePrebuiltWebDir,
   serverCompileArgs,
 } from "../build-server-release.ts";
-import { E2E_ENGINES, planE2eRuns } from "../e2e-parallel.ts";
+import { prebuiltSource, stageSeed, stageWeb } from "../desktop/build.ts";
+import {
+  E2E_ENGINES,
+  parseE2eParallelArgs,
+  planE2eRuns,
+  planShardedE2eRuns,
+} from "../e2e-parallel.ts";
+
+const trees = createTempTrees("manent-parallel-runners-");
+afterAll(() => trees.removeAll());
 
 test("planE2eRuns assigns distinct ports, web build dirs and project flags per engine", () => {
   const plans = planE2eRuns({
@@ -63,6 +76,144 @@ test("planE2eRuns assigns distinct ports, web build dirs and project flags per e
   ]);
 });
 
+test("parseE2eParallelArgs and planShardedE2eRuns plan isolated ports and shards for single-engine runs", () => {
+  expect(parseE2eParallelArgs([])).toEqual({
+    engine: null,
+    shards: 1,
+    extraArgs: [],
+  });
+  expect(
+    parseE2eParallelArgs([
+      "--engine=chromium",
+      "--shards=4",
+      "--grep-invert",
+      "@frame-budget",
+    ]),
+  ).toEqual({
+    engine: "chromium",
+    shards: 4,
+    extraArgs: ["--grep-invert", "@frame-budget"],
+  });
+  expect(parseE2eParallelArgs(["--engine", "webkit", "--shards", "2"])).toEqual(
+    {
+      engine: "webkit",
+      shards: 2,
+      extraArgs: [],
+    },
+  );
+  expect(() => parseE2eParallelArgs(["--shards=4"])).toThrow(
+    "--shards requires --engine=<chromium|firefox|webkit>",
+  );
+  expect(() => parseE2eParallelArgs(["--engine=safari"])).toThrow(
+    '--engine must be one of chromium, firefox, webkit, not "safari"',
+  );
+  expect(() =>
+    parseE2eParallelArgs(["--engine=chromium", "--shards=0"]),
+  ).toThrow('--shards must be a positive integer, not "0"');
+
+  expect(
+    planShardedE2eRuns({
+      engine: "chromium",
+      shards: 4,
+      basePort: 4800,
+      webDirs: ["/tmp/s1", "/tmp/s2", "/tmp/s3", "/tmp/s4"],
+      extraArgs: ["--grep-invert", "@frame-budget"],
+    }),
+  ).toEqual([
+    {
+      label: "chromium#1/4",
+      engine: "chromium",
+      shard: 1,
+      totalShards: 4,
+      port: 4800,
+      webDir: "/tmp/s1",
+      args: [
+        "run",
+        "--filter",
+        "@manent/e2e",
+        "test",
+        "--project=chromium",
+        "--shard=1/4",
+        "--grep-invert",
+        "@frame-budget",
+      ],
+    },
+    {
+      label: "chromium#2/4",
+      engine: "chromium",
+      shard: 2,
+      totalShards: 4,
+      port: 4810,
+      webDir: "/tmp/s2",
+      args: [
+        "run",
+        "--filter",
+        "@manent/e2e",
+        "test",
+        "--project=chromium",
+        "--shard=2/4",
+        "--grep-invert",
+        "@frame-budget",
+      ],
+    },
+    {
+      label: "chromium#3/4",
+      engine: "chromium",
+      shard: 3,
+      totalShards: 4,
+      port: 4820,
+      webDir: "/tmp/s3",
+      args: [
+        "run",
+        "--filter",
+        "@manent/e2e",
+        "test",
+        "--project=chromium",
+        "--shard=3/4",
+        "--grep-invert",
+        "@frame-budget",
+      ],
+    },
+    {
+      label: "chromium#4/4",
+      engine: "chromium",
+      shard: 4,
+      totalShards: 4,
+      port: 4830,
+      webDir: "/tmp/s4",
+      args: [
+        "run",
+        "--filter",
+        "@manent/e2e",
+        "test",
+        "--project=chromium",
+        "--shard=4/4",
+        "--grep-invert",
+        "@frame-budget",
+      ],
+    },
+  ]);
+
+  expect(
+    planShardedE2eRuns({
+      engine: "firefox",
+      shards: 1,
+      basePort: 4800,
+      webDirs: ["/tmp/f1"],
+    }),
+  ).toEqual([
+    {
+      label: "firefox",
+      engine: "firefox",
+      shard: 1,
+      totalShards: 1,
+      port: 4800,
+      webDir: "/tmp/f1",
+      args: ["run", "--filter", "@manent/e2e", "test", "--project=firefox"],
+    },
+  ]);
+});
+
 test("serverCompileArgs targets all six release platforms with deterministic outfiles", () => {
   expect(SERVER_RELEASE_TARGETS).toEqual([
     "bun-darwin-arm64",
@@ -78,10 +229,80 @@ test("serverCompileArgs targets all six release platforms with deterministic out
     "--minify",
     "--bytecode",
     "--format=esm",
+    "--no-compile-autoload-dotenv",
+    "--no-compile-autoload-bunfig",
     "--target=bun-linux-arm64",
     "apps/server/src/main.ts",
     "apps/server/src/checkpoint-worker.ts",
     "--outfile",
     join("server", "manent-linux-arm64"),
   ]);
+});
+
+test("archiveWebBundle reuses MANENT_PREBUILT_WEB_DIR with canonical apps/web/dist tar layout", async () => {
+  const root = await trees.tree({
+    "prebuilt/index.html": "<!doctype html><title>ok</title>",
+    "prebuilt/chunk.js": "console.log(1);",
+  });
+  const outDir = join(root, "out");
+  mkdirSync(outDir, { recursive: true });
+  expect(resolvePrebuiltWebDir({}, root)).toBeNull();
+  expect(
+    resolvePrebuiltWebDir({ MANENT_PREBUILT_WEB_DIR: "prebuilt" }, root),
+  ).toBe(resolve(root, "prebuilt"));
+
+  await archiveWebBundle("out", root, { MANENT_PREBUILT_WEB_DIR: "prebuilt" });
+  const list = Bun.spawnSync([
+    "tar",
+    "-tzf",
+    join(outDir, "manent-web.tar.gz"),
+  ]);
+  expect(list.exitCode).toBe(0);
+  const entries = list.stdout.toString().trim().split(/\r?\n/).toSorted();
+  expect(entries).toContain("apps/web/dist/index.html");
+  expect(entries).toContain("apps/web/dist/chunk.js");
+
+  await expect(
+    archiveWebBundle("out", root, { MANENT_PREBUILT_WEB_DIR: "missing" }),
+  ).rejects.toThrow("is missing index.html");
+});
+
+test("desktop staging reuses MANENT_PREBUILT_WEB_DIR and MANENT_PREBUILT_SEED_DIR without rebuilding", async () => {
+  const root = await trees.tree({
+    "web-src/index.html": "<!doctype html>",
+    "web-src/third-party-notices.txt": "notices",
+    "seed-src/data/seed.json": '{"seedId":"abc"}',
+  });
+  const webDest = join(root, "stage/web");
+  const seedDest = join(root, "stage/seed");
+
+  expect(prebuiltSource({}, "MANENT_PREBUILT_WEB_DIR", root)).toBeNull();
+  expect(
+    prebuiltSource(
+      { MANENT_PREBUILT_WEB_DIR: "web-src" },
+      "MANENT_PREBUILT_WEB_DIR",
+      root,
+    ),
+  ).toBe(resolve(root, "web-src"));
+
+  await Promise.all([
+    stageWeb(webDest, root, { MANENT_PREBUILT_WEB_DIR: "web-src" }),
+    stageSeed(seedDest, root, { MANENT_PREBUILT_SEED_DIR: "seed-src" }),
+  ]);
+  expect(await Bun.file(join(webDest, "index.html")).text()).toBe(
+    "<!doctype html>",
+  );
+  expect(await Bun.file(join(webDest, "third-party-notices.txt")).text()).toBe(
+    "notices",
+  );
+  expect(await Bun.file(join(seedDest, "data/seed.json")).text()).toBe(
+    '{"seedId":"abc"}',
+  );
+
+  await expect(
+    stageWeb(webDest, root, { MANENT_PREBUILT_WEB_DIR: "seed-src" }),
+  ).rejects.toThrow("is missing index.html");
+  await expect(
+    stageSeed(seedDest, root, { MANENT_PREBUILT_SEED_DIR: "web-src" }),
+  ).rejects.toThrow("is missing data/seed.json");
 });

@@ -32,8 +32,8 @@ import {
   typeIn,
 } from "./support.ts";
 
-// two people in browsers of their own, each signing in, take longer than the default
-test.describe.configure({ timeout: 120_000 });
+// two people in browsers of their own, each signing in, take longer than the default; parallel mode lets Playwright shard this 40-test file evenly across shards while workers: 1 keeps intra-shard runs serial
+test.describe.configure({ mode: "parallel", timeout: 120_000 });
 
 interface Row {
   sentence: string;

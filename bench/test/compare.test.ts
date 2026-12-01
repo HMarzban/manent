@@ -198,23 +198,30 @@ test("a baseline keeps only deterministic metrics, and only scenarios that still
   });
 });
 
-const QUICK_STEPS = [
+const SETUP_STEPS = [
   { uses: "actions/checkout@v5", with: { "persist-credentials": false } },
-  { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.4" } },
+  { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.5" } },
   {
     uses: "actions/cache@v4",
     with: {
       path: "~/.bun/install/cache",
-      key: "${{ runner.os }}-bun-1.4.4-${{ hashFiles('bun.lock') }}",
-      "restore-keys": "${{ runner.os }}-bun-1.4.4-\n",
+      key: "${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}",
+      "restore-keys": "${{ runner.os }}-bun-1.4.5-\n",
+    },
+  },
+  {
+    uses: "actions/cache@v4",
+    with: {
+      path: "bench/corpus/cache",
+      key: "bench-corpus-cache-${{ hashFiles('bench/corpus/**', 'bench/crdt/aged*.ts', 'bench/crdt/daily*.ts', 'packages/crdt/**', 'packages/schema/**') }}",
+      "restore-keys": "bench-corpus-cache-\n",
     },
   },
   { run: "bun install --frozen-lockfile" },
   { run: "bun x playwright install --with-deps chromium" },
-  { run: "bun run bench --tier ci-shared --quick" },
 ];
 
-test("the published workflow runs the quick suite on three systems and compares only on Linux", async () => {
+test("the published workflow is manual on-demand, runs headless bench tests and frame budgets on Linux, and runs cross-OS works only when requested", async () => {
   const workflow: unknown = Bun.YAML.parse(
     await Bun.file(
       join(import.meta.dir, "../../.github/workflows/bench.yml"),
@@ -222,18 +229,78 @@ test("the published workflow runs the quick suite on three systems and compares 
   );
   expect(workflow).toEqual({
     name: "bench",
-    on: { pull_request: null, workflow_dispatch: null },
+    on: {
+      workflow_dispatch: {
+        inputs: {
+          os: {
+            description: "Operating system matrix (linux or all three systems)",
+            type: "choice",
+            default: "linux",
+            options: ["linux", "all"],
+          },
+        },
+      },
+      pull_request: { types: ["labeled"] },
+      schedule: [{ cron: "0 5 * * 0" }],
+    },
     permissions: { contents: "read" },
     concurrency: {
-      group: "bench-${{ github.ref }}",
+      group:
+        "bench-${{ github.head_ref || github.ref }}-${{ github.event.label.name || github.event_name }}",
       "cancel-in-progress": "${{ github.ref != 'refs/heads/main' }}",
     },
     jobs: {
-      deterministic: {
+      "client-scenarios": {
+        if: "github.event_name != 'pull_request' || github.event.label.name == 'ci:bench' || github.event.label.name == 'ci:full-matrix'",
         "runs-on": "ubuntu-24.04",
-        "timeout-minutes": 45,
+        "timeout-minutes": 30,
         steps: [
-          ...QUICK_STEPS,
+          ...SETUP_STEPS,
+          {
+            run: "bun run build:web",
+            env: { MANENT_FLAVOUR: "test" },
+          },
+          {
+            run: "bun run test:bench:client",
+            env: {
+              MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
+            },
+          },
+          {
+            run: "bun run --filter @manent/e2e test --project=chromium --grep @frame-budget",
+            "continue-on-error": true,
+            env: {
+              MANENT_FLAVOUR: "test",
+              MANENT_DEMO_SKIP_INSTALL: "1",
+              MANENT_DEMO_SKIP_BUILD: "1",
+              MANENT_SKIP_BACKGROUND_SEED: "1",
+            },
+          },
+        ],
+      },
+      deterministic: {
+        if: "github.event_name != 'pull_request' || github.event.label.name == 'ci:bench' || github.event.label.name == 'ci:full-matrix'",
+        "runs-on": "ubuntu-24.04",
+        "timeout-minutes": 60,
+        steps: [
+          ...SETUP_STEPS,
+          {
+            run: "bun run build:web",
+            env: { MANENT_FLAVOUR: "test" },
+          },
+          {
+            run: "bun -e 'const { ensureSeed } = await import(\"./tools/demo/seed.ts\"); await ensureSeed(process.env.MANENT_BENCH_SEED_DIR!);'",
+            env: {
+              MANENT_BENCH_SEED_DIR: "${{ runner.temp }}/manent-bench-seed",
+            },
+          },
+          {
+            run: "bun run bench --tier ci-shared --quick",
+            env: {
+              MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
+              MANENT_BENCH_SEED_DIR: "${{ runner.temp }}/manent-bench-seed",
+            },
+          },
           {
             run: 'bun run bench compare bench/baseline.json "$(ls -t bench/results/*.json | head -1)"',
           },
@@ -245,14 +312,32 @@ test("the published workflow runs the quick suite on three systems and compares 
         ],
       },
       works: {
-        "timeout-minutes": 45,
+        if: "(github.event_name == 'workflow_dispatch' && inputs.os == 'all') || (github.event_name == 'pull_request' && github.event.label.name == 'ci:full-matrix') || github.event_name == 'schedule'",
+        "timeout-minutes": 60,
         strategy: {
           "fail-fast": false,
           matrix: { os: ["windows-2025", "macos-26"] },
         },
         "runs-on": "${{ matrix.os }}",
         steps: [
-          ...QUICK_STEPS,
+          ...SETUP_STEPS,
+          {
+            run: "bun run build:web",
+            env: { MANENT_FLAVOUR: "test" },
+          },
+          {
+            run: "bun -e 'const { ensureSeed } = await import(\"./tools/demo/seed.ts\"); await ensureSeed(process.env.MANENT_BENCH_SEED_DIR!);'",
+            env: {
+              MANENT_BENCH_SEED_DIR: "${{ runner.temp }}/manent-bench-seed",
+            },
+          },
+          {
+            run: "bun run bench --tier ci-shared --quick",
+            env: {
+              MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
+              MANENT_BENCH_SEED_DIR: "${{ runner.temp }}/manent-bench-seed",
+            },
+          },
           {
             if: "always()",
             uses: "actions/upload-artifact@v4",

@@ -19,18 +19,34 @@ const webDir = await trees.tree({});
 // strip FORCE_COLOR from bun test --parallel workers so CLI stderr stays deterministic plain text
 const { FORCE_COLOR: _ignoredForceColor, ...baseEnv } = process.env;
 const demoEnv = { ...baseEnv, MANENT_WEB_DIR: webDir, NO_COLOR: "1" };
-// seeded once for the file and copied into each demo's folder, so that no test seeds more than once
+// seeded once for the file (with a fast-reset snapshot alongside data/) and copied into each demo's folder
 const seeded = await trees.tree({});
 // what that first seed of an empty folder answered
 let seededAs = "";
 beforeAll(async () => {
-  seededAs = await ensureSeed(seeded);
+  const prev = process.env["MANENT_DEMO_FAST_RESET"];
+  process.env["MANENT_DEMO_FAST_RESET"] = "1";
+  try {
+    seededAs = await ensureSeed(seeded);
+  } finally {
+    if (prev === undefined) delete process.env["MANENT_DEMO_FAST_RESET"];
+    else process.env["MANENT_DEMO_FAST_RESET"] = prev;
+  }
 }, RUN);
 
 /** A new folder holding a copy of the file's seeded data. */
 async function seededCopy(): Promise<string> {
   const dir = await trees.tree({});
   await cp(join(seeded, "data"), join(dir, "data"), { recursive: true });
+  return dir;
+}
+
+/** A new folder holding both the seeded data and its fast-reset snapshot for CLI-plumbing reset tests. */
+async function seededFastCopy(): Promise<string> {
+  const dir = await seededCopy();
+  await cp(join(seeded, ".seed-snapshot"), join(dir, ".seed-snapshot"), {
+    recursive: true,
+  });
   return dir;
 }
 
@@ -218,19 +234,27 @@ test(
 test(
   "resetSeed revokes an active staging run record without signalling any process",
   async () => {
-    const dir = await seededCopy();
-    const stagingDir = join(dir, "data", "staging", "heavy");
-    const markerDir = await trees.tree({});
+    const [activeDir, staleDir, markerDir] = await Promise.all([
+      seededFastCopy(),
+      seededFastCopy(),
+      trees.tree({}),
+    ]);
+    const activeStaging = join(activeDir, "data", "staging", "heavy");
+    const staleStaging = join(staleDir, "data", "staging", "heavy");
     const markerPath = join(markerDir, "revoked.txt");
-    await mkdir(stagingDir, { recursive: true });
-    const runFile = join(stagingDir, "run.json");
+    await Promise.all([
+      mkdir(activeStaging, { recursive: true }),
+      mkdir(staleStaging, { recursive: true }),
+    ]);
+    const activeRunFile = join(activeStaging, "run.json");
+    const staleRunFile = join(staleStaging, "run.json");
     const watcher = Bun.spawn(
       [
         process.execPath,
         "-e",
         [
           'import { readFileSync, writeFileSync } from "node:fs";',
-          `const runFile = ${JSON.stringify(runFile)};`,
+          `const runFile = ${JSON.stringify(activeRunFile)};`,
           `const marker = ${JSON.stringify(markerPath)};`,
           `writeFileSync(runFile, JSON.stringify({ pid: process.pid, startedAt: Date.now(), beatAt: Date.now(), progress: null, failed: null, owner: null }));`,
           'console.log("ready");',
@@ -253,6 +277,8 @@ test(
       [process.execPath, "-e", "setTimeout(() => {}, 600_000);"],
       { stdout: "ignore", stderr: "ignore" },
     );
+    const prev = process.env["MANENT_DEMO_FAST_RESET"];
+    process.env["MANENT_DEMO_FAST_RESET"] = "1";
     try {
       const reader = watcher.stdout.getReader();
       let seen = "";
@@ -263,16 +289,9 @@ test(
       }
       reader.releaseLock();
 
-      const fresh = await resetSeed(dir);
-      expect(await watcher.exited).toBe(0);
-      expect(watcher.signalCode).toBeNull();
-      expect(await Bun.file(markerPath).text()).toBe("0:stopped");
-      expect(fresh.seedId).toMatch(/^[0-9a-f-]{36}$/);
-
       // A stale staging record carrying another live process's id is never signalled.
-      await mkdir(stagingDir, { recursive: true });
       await Bun.write(
-        runFile,
+        staleRunFile,
         JSON.stringify({
           pid: sleeper.pid,
           startedAt: 1,
@@ -282,9 +301,18 @@ test(
           owner: null,
         }),
       );
-      await resetSeed(dir);
+      const [fresh] = await Promise.all([
+        resetSeed(activeDir),
+        resetSeed(staleDir),
+      ]);
+      expect(await watcher.exited).toBe(0);
+      expect(watcher.signalCode).toBeNull();
+      expect(await Bun.file(markerPath).text()).toBe("0:stopped");
+      expect(fresh.seedId).toMatch(/^[0-9a-f-]{36}$/);
       expect(isAlive(sleeper.pid)).toBe(true);
     } finally {
+      if (prev === undefined) delete process.env["MANENT_DEMO_FAST_RESET"];
+      else process.env["MANENT_DEMO_FAST_RESET"] = prev;
       watcher.kill("SIGKILL");
       sleeper.kill("SIGKILL");
       await Promise.all([watcher.exited, sleeper.exited]);
@@ -296,8 +324,7 @@ test(
 test(
   "a seed.json with another fingerprint is reported stale",
   async () => {
-    const dir = await trees.tree({});
-    await ensureSeed(dir);
+    const dir = await seededCopy();
     await writeSeed(dir, {
       ...(await readSeed(dir)),
       fingerprint: "0".repeat(64),
@@ -315,10 +342,10 @@ test(
     const prev = process.env["MANENT_DEMO_FAST_RESET"];
     process.env["MANENT_DEMO_FAST_RESET"] = "1";
     try {
-      const dir = await trees.tree({});
-      expect(await ensureSeed(dir)).toBe("created");
+      expect(seededAs).toBe("created");
+      const dir = await seededFastCopy();
       const first = await readSeed(dir);
-      // Verify the snapshot folder was saved and dirty runtime files vanish on reset.
+      // Verify the snapshot folder was saved by ensureSeed and dirty runtime files vanish on reset.
       const snapshotSeed = join(dir, ".seed-snapshot", "seed.json");
       expect(await Bun.file(snapshotSeed).exists()).toBe(true);
       const marker = join(dir, "data", "dirty-marker.txt");
@@ -343,11 +370,19 @@ test(
 test(
   "/api/demo carries a seedId that changes on reset",
   async () => {
-    const at = await place();
-    await startDemo(at);
+    const at = {
+      dir: await seededFastCopy(),
+      port: freePort(),
+      controlPort: freePort(),
+    };
+    await startDemo(at, [], { MANENT_DEMO_FAST_RESET: "1" });
     const before = (await demoInfo(at.port)).seedId;
     expect(before).toMatch(/^[0-9a-f-]{36}$/);
-    expect(await cli(["reset", "--data-dir", at.dir])).toEqual({
+    expect(
+      await cli(["reset", "--data-dir", at.dir], {
+        MANENT_DEMO_FAST_RESET: "1",
+      }),
+    ).toEqual({
       exitCode: 0,
       stdout: "The demo data was seeded again.\n",
       stderr: "",
@@ -575,8 +610,10 @@ test("stop says so when nothing is running", async () => {
 test(
   "reset says what it did",
   async () => {
-    const dir = await trees.tree({});
-    expect(await cli(["reset", "--data-dir", dir])).toEqual({
+    const dir = await seededFastCopy();
+    expect(
+      await cli(["reset", "--data-dir", dir], { MANENT_DEMO_FAST_RESET: "1" }),
+    ).toEqual({
       exitCode: 0,
       stdout: "The demo data was seeded again.\n",
       stderr: "",

@@ -17,7 +17,7 @@ An open-source, offline-first collaborative writing studio for screenplays, mult
 
 ## Quick start
 
-You need Git and [Bun](https://bun.com) 1.4.4 (or later for the demo) — `make demo` installs or updates Bun and all project packages automatically if they are missing. Manent targets macOS, Linux and Windows (CI runs across all three; Windows has not yet been tested by hand) and modern browsers supporting CSS `light-dark()` (Chrome 123+, Safari 17.5+, Firefox 120+).
+You need Git and [Bun](https://bun.com) 1.4.5 (or later for the demo) — `make demo` installs or updates Bun and all project packages automatically if they are missing. Manent targets macOS, Linux and Windows (CI runs across all three; Windows has not yet been tested by hand) and modern browsers supporting CSS `light-dark()` (Chrome 123+, Safari 17.5+, Firefox 120+).
 
 ```sh
 git clone https://github.com/HMarzban/manent.git
@@ -58,7 +58,7 @@ Manent is pre-1.0 and currently runs locally as a browser PWA or desktop app (a 
 
 ## Architecture at a glance
 
-Manent is a 25-workspace Bun 1.4.4 monorepo with strict one-way layer boundaries enforced by `bun run verify`:
+Manent is a 25-workspace Bun 1.4.5 monorepo with strict one-way layer boundaries enforced by `bun run verify`:
 
 - **Editor & UI (`apps/web`, `packages/ui`, `packages/editor`, `packages/commands`):** React 19, plain ProseMirror (no wrapper framework), Tailwind CSS tokens in `theme.css`, and zero React renders on the keystroke path.
 - **Domain engines (`packages/schema`, `packages/pagination`, `packages/revisions`, `packages/crdt`, `packages/formats`):** Pure TypeScript document model (Schema v5), versioned layout engines (`v1`–`v3`), block/row compare and three-way merge, Yjs isolated strictly inside `crdt`/`crdt-binding`, and offline file readers/writers.

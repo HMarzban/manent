@@ -12,7 +12,63 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.5-
+      - id: hutch-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/desktop/.hutch
+            apps/desktop/.hutch-cli
+            apps/desktop/.hutch-home
+          key: ${{ runner.os }}-${{ runner.arch }}-hutch-${{ hashFiles('tools/desktop/devkit.ts') }}
+      - run: bun install --frozen-lockfile
+      - run: bun run verify:checks
+      - if: steps.hutch-cache.outputs.cache-hit != 'true'
+        run: bun tools/desktop/devkit.ts
+      - run: bun run desktop:check
+
+  web:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.5-
+      - run: bun install --frozen-lockfile
+      - run: bun run build:web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist-prod
+          path: apps/web/dist
+          retention-days: 1
+
   build:
+    needs: [preflight, web]
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -28,16 +84,28 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - uses: actions/cache@v4
         with:
           path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-1.4.4-${{ hashFiles('bun.lock') }}
+          key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
           restore-keys: |
-            ${{ runner.os }}-bun-1.4.4-
+            ${{ runner.os }}-bun-1.4.5-
+      - uses: actions/cache@v4
+        with:
+          path: |
+            apps/desktop/.hutch
+            apps/desktop/.hutch-cli
+            apps/desktop/.hutch-home
+          key: ${{ runner.os }}-${{ runner.arch }}-hutch-${{ hashFiles('tools/desktop/devkit.ts') }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist-prod
+          path: apps/web/dist
       - run: bun install --frozen-lockfile
-      - run: bun run desktop:check
       - name: Build the tag's version
+        env:
+          MANENT_PREBUILT_WEB_DIR: apps/web/dist
         run: |
           tag="${GITHUB_REF_NAME#v}"
           channel=stable
@@ -55,6 +123,7 @@ jobs:
           path: apps/desktop/artifacts/
 
   server:
+    needs: [preflight, web]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -63,15 +132,22 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - uses: actions/cache@v4
         with:
           path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-1.4.4-${{ hashFiles('bun.lock') }}
+          key: ${{ runner.os }}-bun-1.4.5-compile-${{ hashFiles('bun.lock') }}
           restore-keys: |
-            ${{ runner.os }}-bun-1.4.4-
+            ${{ runner.os }}-bun-1.4.5-compile-
+            ${{ runner.os }}-bun-1.4.5-
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist-prod
+          path: apps/web/dist
       - run: bun install --frozen-lockfile
-      - name: Compile the six server targets and archive the web app in parallel
+      - name: Compile the six server targets and archive the shared web bundle in parallel
+        env:
+          MANENT_PREBUILT_WEB_DIR: apps/web/dist
         run: bun tools/build-server-release.ts server
       - uses: actions/upload-artifact@v4
         with:
@@ -91,11 +167,16 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - uses: actions/download-artifact@v4
         with:
+          pattern: release-*
           path: artifacts
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: server
+          path: artifacts
       - name: Choose the channel
         run: |
           channel=stable

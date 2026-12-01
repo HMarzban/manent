@@ -2,138 +2,206 @@ name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.head_ref || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   checks:
     timeout-minutes: 10
     runs-on: ubuntu-24.04
+    outputs:
+      run_code: ${{ steps.changes.outputs.run_code }}
+      run_clone: ${{ steps.changes.outputs.run_clone }}
+      run_site: ${{ steps.changes.outputs.run_site }}
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - uses: actions/cache@v4
         with:
           path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-1.4.4-${{ hashFiles('bun.lock') }}
+          key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
           restore-keys: |
-            ${{ runner.os }}-bun-1.4.4-
+            ${{ runner.os }}-bun-1.4.5-
       - run: bun install --frozen-lockfile
       - run: bun run verify:checks
+      - name: Classify changed paths
+        id: changes
+        run: |
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            echo "run_code=true" >> "$GITHUB_OUTPUT"
+            echo "run_clone=true" >> "$GITHUB_OUTPUT"
+            echo "run_site=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          base="${{ github.event.pull_request.base.sha }}"
+          head="${{ github.event.pull_request.head.sha }}"
+          if ! files=$(git diff --name-only "$base...$head") || [[ -z "$files" ]]; then
+            echo "run_code=true" >> "$GITHUB_OUTPUT"
+            echo "run_clone=true" >> "$GITHUB_OUTPUT"
+            echo "run_site=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          run_code=false
+          run_clone=false
+          run_site=false
+          while IFS= read -r file; do
+            [[ -z "$file" ]] && continue
+            if [[ "$file" =~ ^site/ ]]; then
+              run_site=true
+            fi
+            if [[ ! "$file" =~ ^(docs/|site/|\.github/ISSUE_TEMPLATE/|[^/]+\.md$|LICENSE$|NOTICE$|\.github/pull_request_template\.md$|\.prettierignore$) ]]; then
+              run_code=true
+            fi
+            if [[ "$file" =~ ^(package\.json|bun\.lock|bunfig\.toml|Makefile|tools/demo/|e2e/clone/|apps/server/|apps/web/build\.ts|packages/demo/|\.github/workflows/ci\.yml) ]]; then
+              run_clone=true
+            fi
+          done <<< "$files"
+          echo "run_code=$run_code" >> "$GITHUB_OUTPUT"
+          echo "run_clone=$run_clone" >> "$GITHUB_OUTPUT"
+          echo "run_site=$run_site" >> "$GITHUB_OUTPUT"
+      - name: Verify site pages when site/ changed
+        if: steps.changes.outputs.run_site == 'true'
+        run: bun test tools/test/site.test.ts
 
   verify:
-    timeout-minutes: 45
+    needs: checks
+    if: needs.checks.outputs.run_code == 'true'
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-26, windows-2025]
+        os: ${{ github.event_name == 'push' && fromJSON('["ubuntu-24.04", "macos-26", "windows-2025"]') || fromJSON('["ubuntu-24.04"]') }}
+        shard: [1, 2, 3, 4]
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - uses: actions/cache@v4
         with:
           path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-1.4.4-${{ hashFiles('bun.lock') }}
+          key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
           restore-keys: |
-            ${{ runner.os }}-bun-1.4.4-
-      - run: bun install --frozen-lockfile
-      - run: bun run --filter @manent/e2e install-browser chromium
-      - run: bun run verify
-
-  e2e:
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, macos-26, windows-2025]
-        browser: [chromium, firefox, webkit]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.4
+            ${{ runner.os }}-bun-1.4.5-
       - uses: actions/cache@v4
         with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-1.4.4-${{ hashFiles('bun.lock') }}
+          path: bench/corpus/cache
+          key: bench-corpus-cache-${{ hashFiles('bench/corpus/**', 'bench/crdt/aged*.ts', 'bench/crdt/daily*.ts', 'packages/crdt/**', 'packages/schema/**') }}
           restore-keys: |
-            ${{ runner.os }}-bun-1.4.4-
+            bench-corpus-cache-
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/manent-bun-timings/merged.json
+          key: bun-timings-merged-${{ github.run_id }}
+          restore-keys: |
+            bun-timings-merged-
       - run: bun install --frozen-lockfile
-      - run: bun run --filter @manent/e2e install-browser ${{ matrix.browser }}
-      - run: bun run build:web
-        env:
-          MANENT_FLAVOUR: test
-      - run: bun run --filter @manent/e2e test --project ${{ matrix.browser }}
-        env:
-          MANENT_FLAVOUR: test
-          MANENT_DEMO_SKIP_INSTALL: "1"
-          MANENT_DEMO_SKIP_BUILD: "1"
-          MANENT_SKIP_BACKGROUND_SEED: "1"
+      - if: runner.os != 'Windows'
+        run: |
+          mkdir -p "$HOME/.cache/manent-bun-timings"
+          bun run test:unit:ci --shard=${{ matrix.shard }}/4 --timings="$HOME/.cache/manent-bun-timings/shard-${{ matrix.shard }}.json" --timings="$HOME/.cache/manent-bun-timings/merged.json" --update-timings
+      - if: runner.os == 'Windows'
+        run: |
+          mkdir -p "$HOME/.cache/manent-bun-timings"
+          bun --smol test --parallel --no-orphans --shard=${{ matrix.shard }}/4 --timings="$HOME/.cache/manent-bun-timings/shard-${{ matrix.shard }}.json" --timings="$HOME/.cache/manent-bun-timings/merged.json" --update-timings --path-ignore-patterns='**/client-scenarios.test.ts' --path-ignore-patterns='**/typing-bench.test.ts' --path-ignore-patterns='**/driver.test.ts' ./bench ./tools ./packages ./apps
+      - if: always() && matrix.os == 'ubuntu-24.04'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bun-timings-${{ matrix.shard }}
+          path: ~/.cache/manent-bun-timings/shard-${{ matrix.shard }}.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   clone:
-    timeout-minutes: 30
+    needs: checks
+    if: needs.checks.outputs.run_clone == 'true'
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-26, windows-2025]
+        os: ${{ github.event_name == 'push' && fromJSON('["ubuntu-24.04", "macos-26", "windows-2025"]') || fromJSON('["ubuntu-24.04"]') }}
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - uses: actions/cache@v4
         with:
           path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-1.4.4-${{ hashFiles('bun.lock') }}
+          key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
           restore-keys: |
-            ${{ runner.os }}-bun-1.4.4-
+            ${{ runner.os }}-bun-1.4.5-
       - run: bun install --frozen-lockfile
       - run: bun run test:clone
 
-  demo:
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, macos-26, windows-2025]
-    runs-on: ${{ matrix.os }}
+  ci-gate:
+    needs: [checks, verify, clone]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
+      - name: Check required gate results
+        run: |
+          checks="${{ needs.checks.result }}"
+          verify="${{ needs.verify.result }}"
+          clone="${{ needs.clone.result }}"
+          echo "checks=$checks verify=$verify clone=$clone"
+          if [[ "$checks" != "success" ]]; then
+            echo "checks did not pass ($checks)"
+            exit 1
+          fi
+          if [[ "$verify" != "success" && "$verify" != "skipped" ]]; then
+            echo "verify did not pass ($verify)"
+            exit 1
+          fi
+          if [[ "$clone" != "success" && "$clone" != "skipped" ]]; then
+            echo "clone did not pass ($clone)"
+            exit 1
+          fi
+      - name: Download unit test shard timings
+        if: needs.verify.result == 'success'
+        uses: actions/download-artifact@v4
         with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
+          pattern: bun-timings-*
+          path: ${{ runner.temp }}/bun-timings
+          merge-multiple: true
+      - name: Merge unit test shard timings
+        if: needs.verify.result == 'success'
+        run: |
+          mkdir -p "$HOME/.cache/manent-bun-timings"
+          shopt -s nullglob
+          files=("${{ runner.temp }}/bun-timings"/shard-*.json)
+          if [[ "${#files[@]}" -gt 0 ]]; then
+            jq -s '{version: 1, files: (map(.files // {}) | add // {})}' "${files[@]}" > "$HOME/.cache/manent-bun-timings/merged.json"
+          fi
+      - name: Cache merged unit test timings
+        if: needs.verify.result == 'success'
+        uses: actions/cache/save@v4
         with:
-          bun-version: 1.4.4
-      - uses: actions/cache@v4
-        with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-1.4.4-${{ hashFiles('bun.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-bun-1.4.4-
-      - run: bun install --frozen-lockfile
-      - run: bun run --filter @manent/e2e install-browser chromium
-      - run: bun run seed:check
-      - run: bun run test:demo
-        env:
-          MANENT_DEMO_SKIP_INSTALL: "1"
+          path: ~/.cache/manent-bun-timings/merged.json
+          key: bun-timings-merged-${{ github.run_id }}

@@ -10,7 +10,7 @@ Thank you for wanting to help. This page says how to propose a change and what h
 
 ## Set up
 
-You need Bun 1.4.4 (the version CI uses; the demo accepts later ones) and Git. [Set up a development copy](docs/development/setup.md) has the details.
+You need Bun 1.4.5 (the version CI uses; the demo accepts later ones) and Git. [Set up a development copy](docs/development/setup.md) has the details.
 
 ```sh
 git clone https://github.com/HMarzban/manent.git

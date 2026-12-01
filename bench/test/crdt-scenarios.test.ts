@@ -102,9 +102,11 @@ test("the crdt scenarios are found and measure what the report reads", async () 
     "crdt.loro",
     "crdt.traces",
   ]);
-  const aged = await quickRun("crdt/aged-");
-  const daily = await quickRun("crdt/daily-reuse");
-  const traces = await quickRun("crdt/traces");
+  const [aged, daily, traces] = await Promise.all([
+    quickRun("crdt/aged-"),
+    quickRun("crdt/daily-reuse"),
+    quickRun("crdt/traces"),
+  ]);
   expect(readOut([...aged, ...daily, ...traces])).toEqual([
     {
       id: "crdt.aged",

@@ -9,6 +9,7 @@ on:
       - tools/desktop/**
       - .github/workflows/desktop.yml
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - apps/desktop/**
       - packages/local-node/**
@@ -20,16 +21,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: desktop-${{ github.ref }}
+  group: desktop-${{ github.head_ref || github.ref }}-${{ github.event.label.name || github.event_name }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   desktop:
+    if: github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'ci:full-matrix'
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, windows-2025, ubuntu-24.04]
+        os: ${{ (github.event_name == 'pull_request' && github.event.label.name != 'ci:full-matrix') && fromJSON('["ubuntu-24.04"]') || fromJSON('["macos-26", "windows-2025", "ubuntu-24.04"]') }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -40,21 +42,36 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - uses: actions/cache@v4
         with:
           path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-1.4.4-${{ hashFiles('bun.lock') }}
+          key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
           restore-keys: |
-            ${{ runner.os }}-bun-1.4.4-
+            ${{ runner.os }}-bun-1.4.5-
+      - id: hutch-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/desktop/.hutch
+            apps/desktop/.hutch-cli
+            apps/desktop/.hutch-home
+          key: ${{ runner.os }}-${{ runner.arch }}-hutch-${{ hashFiles('tools/desktop/devkit.ts') }}
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y dbus libgtk-3-0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1 librsvg2-2 libnss3 libgbm1 libasound2t64 xvfb
       - run: bun install --frozen-lockfile
+      - if: steps.hutch-cache.outputs.cache-hit != 'true'
+        run: bun tools/desktop/devkit.ts
+      - run: bun run desktop:check
       - run: bun test --parallel ./packages/local-node/test/instance-lock.test.ts ./packages/local-node/test/open-store.test.ts
       - run: bun run desktop:build --channel canary --version 0.0.1 --update-url http://127.0.0.1:47471/
         env:
           MANENT_CEF_DISABLE_GPU: ${{ runner.os == 'Linux' && '1' || '' }}
-      - run: bun run desktop:check
+      - name: Reuse staged web and seed for 0.0.2
+        run: |
+          mkdir -p "$RUNNER_TEMP/stage-cache"
+          cp -R apps/desktop/build/stage/web "$RUNNER_TEMP/stage-cache/web"
+          cp -R apps/desktop/build/stage/seed "$RUNNER_TEMP/stage-cache/seed"
       - run: bun tools/desktop/check-size.ts apps/desktop/artifacts/Manent-0.0.1-canary-*
       - name: Keep the installer
         run: mkdir -p "$RUNNER_TEMP/installers" && cp apps/desktop/artifacts/Manent-0.0.1-canary-* "$RUNNER_TEMP/installers/"
@@ -105,6 +122,8 @@ jobs:
       - run: bun run desktop:build --channel canary --version 0.0.2 --update-url http://127.0.0.1:47471/
         env:
           MANENT_CEF_DISABLE_GPU: ${{ runner.os == 'Linux' && '1' || '' }}
+          MANENT_PREBUILT_WEB_DIR: ${{ runner.temp }}/stage-cache/web
+          MANENT_PREBUILT_SEED_DIR: ${{ runner.temp }}/stage-cache/seed
       - name: Keep the update
         run: |
           mkdir -p "${{ runner.temp }}/update-0.0.2"

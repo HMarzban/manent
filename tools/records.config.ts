@@ -108,7 +108,7 @@ export const NOTE_REF = new RegExp(
   String.raw`\bthe design\b(?!\s+(?:system|tokens?)\b)|\bthe spec\b|\b(?:plan|task|spike)\s+#?\d`,
   "i",
 );
-/** An address such as name@example.org; a version such as bun@1.4.4 is not one. */
+/** An address such as name@example.org; a version such as bun@1.4.5 is not one. */
 export const EMAIL = new RegExp(
   String.raw`[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b`,
   "i",

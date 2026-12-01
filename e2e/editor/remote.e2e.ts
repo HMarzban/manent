@@ -361,20 +361,22 @@ test("the same in a 2,000-page script", async ({ page }) => {
   }).toEqual({ sameLine: before.id, lineStays: true });
 });
 
-test("in Chromium that edit's frame does its work within the remote edit's hard fail", async ({
-  page,
-  browserName,
-}) => {
-  test.skip(
-    browserName !== "chromium",
-    "the frame's work is held to its budget in Chromium",
-  );
-  test.setTimeout(300_000);
-  const { dispatched } = await editFarAbove(page);
-  // no dispatch measured reads as a fail, never as a pass
-  const longest = dispatched.length === 0 ? Infinity : Math.max(...dispatched);
-  expect(longest).toBeLessThan(16);
-});
+test(
+  "in Chromium that edit's frame does its work within the remote edit's hard fail",
+  { tag: "@frame-budget" },
+  async ({ page, browserName }) => {
+    test.skip(
+      browserName !== "chromium",
+      "the frame's work is held to its budget in Chromium",
+    );
+    test.setTimeout(300_000);
+    const { dispatched } = await editFarAbove(page);
+    // no dispatch measured reads as a fail, never as a pass
+    const longest =
+      dispatched.length === 0 ? Infinity : Math.max(...dispatched);
+    expect(longest).toBeLessThan(16);
+  },
+);
 
 /** An action that reads "The tide turns, line `n`." */
 const tideLine = (n: number) =>

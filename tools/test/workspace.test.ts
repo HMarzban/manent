@@ -32,7 +32,7 @@ function dirOf(key: string): string {
 
 test("the root pins Bun and lists the workspaces", () => {
   const root = manifestAt(".");
-  expect(root.packageManager).toBe("bun@1.4.4");
+  expect(root.packageManager).toBe("bun@1.4.5");
   expect(root.workspaces?.packages).toEqual([
     "packages/*",
     "apps/*",

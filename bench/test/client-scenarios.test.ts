@@ -147,6 +147,8 @@ afterAll(async () => {
 }, 30_000);
 
 async function buildSharedWeb(): Promise<string> {
+  const prebuilt = process.env.MANENT_BENCH_WEB_DIR?.trim();
+  if (prebuilt) return prebuilt;
   const dir = await mkdtemp(join(tmpdir(), "manent bench web shared "));
   sharedWebDir = dir;
   const build = Bun.spawn([process.execPath, "apps/web/build.ts"], {
@@ -166,6 +168,8 @@ async function buildSharedWeb(): Promise<string> {
 
 /** Seeds the demo data once so parallel client scenarios copy it instead of seeding 12 times concurrently. */
 async function buildSharedSeed(): Promise<string> {
+  const prebuilt = process.env.MANENT_BENCH_SEED_DIR?.trim();
+  if (prebuilt) return prebuilt;
   const dir = await mkdtemp(join(tmpdir(), "manent bench seed shared "));
   sharedSeedDir = dir;
   const code = `const { ensureSeed } = await import("./tools/demo/seed.ts"); await ensureSeed(${JSON.stringify(dir)});`;

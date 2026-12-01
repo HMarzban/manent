@@ -133,9 +133,9 @@ test("Makefile wires demo to auto-install Bun and other targets to locate Bun", 
   }
 });
 
-test("uses an existing Bun 1.4.4+ on PATH without calling curl", async () => {
+test("uses an existing Bun 1.4.5+ on PATH without calling curl", async () => {
   if (process.platform === "win32") return;
-  for (const version of ["1.4.4", "1.4.5", "1.10.0", "2.0.0"]) {
+  for (const version of ["1.4.5", "1.4.6", "1.10.0", "2.0.0"]) {
     const sandbox = await createSandbox({
       bun: fakeBun(version),
       curl: "#!/bin/sh\necho unexpected-curl >&2\nexit 99\n",
@@ -152,10 +152,10 @@ test("uses an existing Bun 1.4.4+ on PATH without calling curl", async () => {
   }
 });
 
-test("finds Bun 1.4.4+ in HOME/.bun/bin or BUN_INSTALL/bin even when PATH lacks it or has an older Bun", async () => {
+test("finds Bun 1.4.5+ in HOME/.bun/bin or BUN_INSTALL/bin even when PATH lacks it or has an older Bun", async () => {
   if (process.platform === "win32") return;
   const sandbox = await createSandbox({
-    bun: fakeBun("1.4.3"),
+    bun: fakeBun("1.4.4"),
     curl: "#!/bin/sh\necho unexpected-curl >&2\nexit 99\n",
   });
   await writeExecutable(
@@ -183,10 +183,10 @@ test("check-only mode reports missing or older Bun without installing", async ()
     exitCode: 1,
     stdout: "",
     stderr:
-      "Manent needs Bun 1.4.4 or later. Run make demo to install it, or install it with: curl -fsSL https://bun.com/install | bash\n",
+      "Manent needs Bun 1.4.5 or later. Run make demo to install it, or install it with: curl -fsSL https://bun.com/install | bash\n",
   });
 
-  for (const oldVersion of ["1.4.3", "1.4.4-canary.1"]) {
+  for (const oldVersion of ["1.4.4", "1.4.5-canary.1"]) {
     const older = await createSandbox({
       bun: fakeBun(oldVersion),
       curl: "#!/bin/sh\necho unexpected-curl >&2\nexit 99\n",
@@ -195,7 +195,7 @@ test("check-only mode reports missing or older Bun without installing", async ()
     expect(olderRes).toEqual({
       exitCode: 1,
       stdout: "",
-      stderr: `Manent needs Bun 1.4.4 or later (found ${oldVersion}). Run make demo to update it, or install it with: curl -fsSL https://bun.com/install | bash\n`,
+      stderr: `Manent needs Bun 1.4.5 or later (found ${oldVersion}). Run make demo to update it, or install it with: curl -fsSL https://bun.com/install | bash\n`,
     });
   }
 });
@@ -229,7 +229,7 @@ test("installs Bun automatically when missing and then runs the target command",
   expect(res).toEqual({
     exitCode: 0,
     stdout: [
-      "Bun 1.4.4 or later was not found. Installing Bun...",
+      "Bun 1.4.5 or later was not found. Installing Bun...",
       "Installed Bun 1.4.5.",
       "ran:1.4.5:run demo",
       "",
@@ -241,7 +241,7 @@ test("installs Bun automatically when missing and then runs the target command",
 test("updates an older Bun automatically and prefers the newly installed binary", async () => {
   if (process.platform === "win32") return;
   const sandbox = await createSandbox({
-    bun: fakeBun("1.4.3"),
+    bun: fakeBun("1.4.4"),
     unzip: "#!/bin/sh\nexit 0\n",
     bash: '#!/bin/sh\nexec /bin/sh "$@"\n',
     curl:
@@ -268,7 +268,7 @@ test("updates an older Bun automatically and prefers the newly installed binary"
   expect(res).toEqual({
     exitCode: 0,
     stdout: [
-      "Bun 1.4.3 is older than 1.4.4. Installing a newer Bun...",
+      "Bun 1.4.4 is older than 1.4.5. Installing a newer Bun...",
       "Installed Bun 1.4.5.",
       "ran:1.4.5:run demo",
       "",
@@ -319,7 +319,7 @@ test("installs missing installer prerequisites via an available package manager 
     exitCode: 0,
     stdout: [
       "Installing missing tools needed for Bun: unzip...",
-      "Bun 1.4.4 or later was not found. Installing Bun...",
+      "Bun 1.4.5 or later was not found. Installing Bun...",
       "Installed Bun 1.4.5.",
       "ran:1.4.5:run demo",
       "",
@@ -377,7 +377,7 @@ test("installs missing curl, unzip and ca-certificates via apt-get when running 
     exitCode: 0,
     stdout: [
       "Installing missing tools needed for Bun: curl unzip...",
-      "Bun 1.4.4 or later was not found. Installing Bun...",
+      "Bun 1.4.5 or later was not found. Installing Bun...",
       "Installed Bun 1.4.5.",
       "ran:1.4.5:run demo",
       "",
@@ -400,7 +400,7 @@ test("reports missing prerequisites cleanly when no package manager can run non-
     exitCode: 1,
     stdout: "",
     stderr:
-      "Manent needs unzip to install Bun 1.4.4 or later. Install it, then run make demo again.\n",
+      "Manent needs unzip to install Bun 1.4.5 or later. Install it, then run make demo again.\n",
   });
 });
 
@@ -436,7 +436,7 @@ test("reports download and installer problems cleanly without silently succeedin
     await runScript(["--install", "--", "bun", "run", "demo"], offline),
   ).toEqual({
     exitCode: 1,
-    stdout: "Bun 1.4.4 or later was not found. Installing Bun...\n",
+    stdout: "Bun 1.4.5 or later was not found. Installing Bun...\n",
     stderr:
       "Could not download the Bun installer. Check your connection and run make demo again.\n",
   });
@@ -456,9 +456,9 @@ test("reports download and installer problems cleanly without silently succeedin
     await runScript(["--install", "--", "bun", "run", "demo"], brokenInstaller),
   ).toEqual({
     exitCode: 1,
-    stdout: "Bun 1.4.4 or later was not found. Installing Bun...\n",
+    stdout: "Bun 1.4.5 or later was not found. Installing Bun...\n",
     stderr:
-      "Bun 1.4.4 or later could not be installed. Install it with: curl -fsSL https://bun.com/install | bash\n",
+      "Bun 1.4.5 or later could not be installed. Install it with: curl -fsSL https://bun.com/install | bash\n",
   });
 
   const missingAfterInstall = await createSandbox({
@@ -479,9 +479,9 @@ test("reports download and installer problems cleanly without silently succeedin
     ),
   ).toEqual({
     exitCode: 1,
-    stdout: "Bun 1.4.4 or later was not found. Installing Bun...\n",
+    stdout: "Bun 1.4.5 or later was not found. Installing Bun...\n",
     stderr:
-      "Bun 1.4.4 or later could not be verified after installation. Install it with: curl -fsSL https://bun.com/install | bash\n",
+      "Bun 1.4.5 or later could not be verified after installation. Install it with: curl -fsSL https://bun.com/install | bash\n",
   });
 });
 
@@ -512,7 +512,7 @@ test("uses PowerShell to install Bun on Windows shells (Git Bash / MSYS)", async
   expect(res).toEqual({
     exitCode: 0,
     stdout: [
-      "Bun 1.4.4 or later was not found. Installing Bun...",
+      "Bun 1.4.5 or later was not found. Installing Bun...",
       "Installed Bun 1.4.5.",
       "ran:1.4.5:run demo",
       "",

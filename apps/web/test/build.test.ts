@@ -56,10 +56,27 @@ function staticReachOf(chunks: readonly Chunk[], start: Chunk): Chunk[] {
   return reached;
 }
 
-const productionBuild = async (): Promise<{ outDir: string; built: Built }> => {
+interface BuiltDir {
+  outDir: string;
+  built: Built;
+}
+
+const buildFlavour = async (
+  flavour: "production" | "test",
+): Promise<BuiltDir> => {
   const outDir = await trees.tree({});
-  return { outDir, built: await buildWeb({ outDir, flavour: "production" }) };
+  return { outDir, built: await buildWeb({ outDir, flavour }) };
 };
+
+// Every test below is strictly read-only on outDir, so one lazy build per flavour is shared across the file.
+let productionPromise: Promise<BuiltDir> | null = null;
+let testPromise: Promise<BuiltDir> | null = null;
+
+const productionBuild = (): Promise<BuiltDir> =>
+  (productionPromise ??= buildFlavour("production"));
+
+const testBuild = (): Promise<BuiltDir> =>
+  (testPromise ??= buildFlavour("test"));
 
 const entryText = async (built: Built, outDir: string): Promise<string> => {
   const entry = chunksOf(built, outDir).find((c) => c.entry);
@@ -101,19 +118,22 @@ test("the static frame stands in the page until the app replaces it", async () =
 }, 30_000);
 
 test("the test flavour is a build of its own", async () => {
-  const outDir = await trees.tree({});
-  const built = await buildWeb({ outDir, flavour: "test" });
-  const production = await productionBuild();
+  const [testing, production] = await Promise.all([
+    testBuild(),
+    productionBuild(),
+  ]);
   const [testEntry, productionEntry] = await Promise.all([
-    entryText(built, outDir),
+    entryText(testing.built, testing.outDir),
     entryText(production.built, production.outDir),
   ]);
-  expect([testEntry === productionEntry, built.ok]).toEqual([false, true]);
+  expect([testEntry === productionEntry, testing.built.ok]).toEqual([
+    false,
+    true,
+  ]);
 }, 60_000);
 
 test("the build writes a service worker holding the whole shell, fonts included", async () => {
-  const outDir = await trees.tree({});
-  const built = await buildWeb({ outDir, flavour: "production" });
+  const { outDir, built } = await productionBuild();
   if (!built.ok) throw new TypeError(built.logs.join("\n"));
   const sw = await Bun.file(join(outDir, "sw.js")).text();
   const chunks = chunksOf(built, outDir);
@@ -196,8 +216,7 @@ test("the build writes a service worker holding the whole shell, fonts included"
 }, 60_000);
 
 test("the entry and its static chunks hold none of the editor's code", async () => {
-  const outDir = await trees.tree({});
-  const built = await buildWeb({ outDir, flavour: "test" });
+  const { outDir, built } = await testBuild();
   const chunks = chunksOf(built, outDir);
   const entry = chunks.find((chunk) => chunk.entry);
   if (entry === undefined) throw new TypeError("no entry chunk");
@@ -221,8 +240,7 @@ test("the entry and its static chunks hold none of the editor's code", async () 
 }, 30_000);
 
 test("the document screen and palette chunks hold none of the editor's code", async () => {
-  const outDir = await trees.tree({});
-  const built = await buildWeb({ outDir, flavour: "test" });
+  const { outDir, built } = await testBuild();
   const chunks = chunksOf(built, outDir);
   for (const suffix of [
     "screens/document/document-screen.tsx",

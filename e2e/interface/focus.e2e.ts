@@ -44,6 +44,9 @@ const BESIDE = "[data-beside='script']";
 const CARET_LIST = "#mn-complete";
 const WAYS = ["key", "palette", "control"] as const;
 
+// Each test opens a fresh page; parallel mode lets Playwright shard this 147-test file evenly across shards while workers: 1 keeps intra-shard runs serial.
+test.describe.configure({ mode: "parallel" });
+
 /**
  * Where a surface a command opens is shown, the element it is drawn in, the part whose first control takes focus when
  * a command opens it to use it (a panel's shown tab, the body of what is beside the page), its close control and the
