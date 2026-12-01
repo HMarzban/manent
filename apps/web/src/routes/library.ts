@@ -85,6 +85,10 @@ const LibraryScreen = lazyRouteComponent(
   "LibraryScreen",
 );
 
+/** Warms the lazy Library and Choose route components so tests never observe mid-render Suspense on first mount. */
+export const preloadLibraryScreens = (): Promise<unknown> =>
+  Promise.all([ChooseScreen.preload?.(), LibraryScreen.preload?.()]);
+
 export function libraryRoutes(
   root: AnyRoute,
   deps: AppRouterDeps,

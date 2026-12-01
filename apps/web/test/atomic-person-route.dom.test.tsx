@@ -16,6 +16,7 @@ import type { Root } from "react-dom/client";
 import { createApi } from "../src/api.ts";
 import type { Api } from "../src/api.ts";
 import { createAppRouter } from "../src/router.tsx";
+import { preloadLibraryScreens } from "../src/routes/library.ts";
 import { EnvironmentProvider } from "../src/services/context.tsx";
 import { createPersonSync } from "../src/services/sync/create-sync.ts";
 import type { PersonSync } from "../src/services/sync/create-sync.ts";
@@ -89,9 +90,10 @@ beforeAll(async () => {
     usePerson: createPersonStore(null),
   });
   const preloads: Promise<unknown>[] = [
+    preloadLibraryScreens(),
     import("../src/services/sync/close-question.tsx"),
   ];
-  for (const id of ["/", "/choose", "/s/$docId", "/present/$docId"]) {
+  for (const id of ["/s/$docId", "/s/$docId/present", "/s/$docId/prompter"]) {
     const comp: unknown = Reflect.get(
       Object(router.routesById[id as keyof typeof router.routesById]?.options),
       "component",
