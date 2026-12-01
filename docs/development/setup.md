@@ -27,19 +27,19 @@ make demo            # or: bun run demo
 
 [Getting started](../guide/getting-started.md) says what `make demo` does, its options for other ports and folders, and what to try. It builds the web app into `apps/web/dist`.
 
-| Command                               | What it does                                                                                      |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `make demo` / `bun run demo`          | Install missing dependencies (`make demo` also installs Bun), build, seed, start and open the app |
-| `make demo LAN=1`                     | The same, and listen on one private address for a second machine                                  |
-| `make desktop` / `bun run desktop`    | Build and open the Electrobun desktop app against the running demo                                |
-| `make stop` / `bun run stop`          | Stop the server and the supervisor                                                                |
-| `make reset` / `bun run reset`        | Delete the demo data and create it again                                                          |
-| `bun run build:web`                   | Build the web app only                                                                            |
-| `bun run demo:gems`                   | Open the standalone 24-gem Museum showcase (`--out <file>` exports HTML)                          |
-| `bun tools/build-site-vendor.ts`      | Bundle self-hosted MIT `animejs` + `lenis` into `site/assets/landing-vendor.js` and notices       |
-| `bun tools/stamp-site.ts`             | Stamp `?v=<sha256>` hashes across `site/` (`--check` verifies)                                    |
-| `python3 -m http.server 4780 -d site` | Preview the static public site locally at `http://localhost:4780/`                                |
-| `make` (no target)                    | List the targets                                                                                  |
+| Command                               | What it does                                                                                                                          |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `make demo` / `bun run demo`          | Install missing dependencies (`make demo` also installs Bun), build, seed, start and open the app                                     |
+| `make demo LAN=1`                     | The same, and listen on one private address for a second machine                                                                      |
+| `make desktop` / `bun run desktop`    | Build and open the Electrobun desktop app against the running demo                                                                    |
+| `make stop` / `bun run stop`          | Stop the server and the supervisor                                                                                                    |
+| `make reset` / `bun run reset`        | Delete the demo data and create it again                                                                                              |
+| `bun run build:web`                   | Build the web app only                                                                                                                |
+| `bun run demo:gems`                   | Open the standalone 24-gem Museum showcase (`--out <file>` exports HTML)                                                              |
+| `bun tools/build-site-vendor.ts`      | Bundle self-hosted MIT `animejs` + `lenis` into `site/assets/landing-vendor.js` and notices                                           |
+| `bun tools/stamp-site.ts`             | Stamp `?v=<sha256>` hashes across `site/` (`--check` verifies)                                                                        |
+| `python3 -m http.server 4780 -d site` | Preview static `site/` pages at `http://localhost:4780/` (use an `Accept-Ranges: bytes` static server to test `#watch` video seeking) |
+| `make` (no target)                    | List the targets                                                                                                                      |
 
 After a change to the web app, stop the demo and run `make demo` again: it rebuilds the app before it starts. There is no watch mode.
 
@@ -82,7 +82,7 @@ One command decides whether a change is finished. It runs the seven static check
 
 Each step is also a script of its own, so `bun run lint` runs one. Some repository rules are unit tests and so run in the last step: the size limit of a source file (400 lines), the interface rules, the colour rule (every colour is a token in `packages/ui/src/theme.css`) and the glossary of interface words.
 
-Most of the gate's time goes to the unit tests. To run one package's tests while you work, see [Testing](testing.md).
+Most of the gate's time goes to the unit tests. To run one package's tests while you work, see [Testing](testing.md). Once `bun run verify` passes cleanly, maintainers and AI agents commit and push directly to `main` without opening pull requests (see [AGENTS.md](../../AGENTS.md)).
 
 ## Find your way around
 

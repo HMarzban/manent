@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Invalidate in-flight retries on close, release shared-handle waiters on shutdown, and synchronise Lenis, modal dialogs, palette DOM and async media events
+
+- Date: 2026-12-01
+
+### What happened
+
+Code review of the sharded-CI sync hardening and public-site navigation changes uncovered six distinct async-lifecycle and interactive-DOM defects: (1) `DocSubscription.close()` (`packages/sync-client/src/session/subscription.ts`) cancelled pending `CreateRetry` timers without incrementing `connection`, clearing `online` or invalidating an in-flight `transport.createDocument` promise, allowing a late `ConnectError("unreachable")` rejection to schedule a leaked retry timer on a closed handle; (2) `shareHandles.close()` (`apps/web/src/services/sync/shared-handles.ts`) delegated directly to `client.close()` without notifying `entry.released` waiters, hanging non-final `handle.close()` awaits during client teardown; (3) in `site/assets/nav.js`, opening `#pg-palette-dialog` or `#site-nav-drawer` called `lenis.stop()`, and calling `scrollTo()` synchronously after `.close()` ran before `MutationObserver` or `"close"` resumed Lenis, causing Lenis to drop every section jump silently; (4) `closeOverlays()` omitted `#watch`, letting `⌘K` open over the playing modal and throwing `InvalidStateError` when `"Watch in 105 seconds"` called `dialog.showModal()` unconditionally; (5) rebuilding `⌘K` scope tabs and context chips via `innerHTML` on every render detached the focused button, while `#watch`'s `keydown` listener returned early for any `<button>` target (making `k`/`m`/`f`/arrow shortcuts dead whenever focus sat on a control); and (6) toggling `video.muted` inside a synchronous `syncingAudio` boolean raced the asynchronous HTML `volumechange` task, permanently persisting autoplay-blocked muting into `localStorage`, while stale `"Watch 45-second demo recording"` footer `aria-label`s slipped past `tools/test/site.test.ts`'s `index.html`-only space-separated regex.
+
+### How it was caught
+
+By line-by-line review before merging, reproduced deterministically with test-first unit tests in `packages/sync-client/test/session.test.ts` and `apps/web/test/sync-services.test.ts`, widened static assertions in `tools/test/site.test.ts`, and live headless Chromium checks against `site/index.html`.
+
+### Rule
+
+Guard every cancellable async retry helper with a monotonic `run` counter checked on promise settlement and invalidate session `connection` and `online` in `close()`; release and clear every shared-handle waiter set inside `shareHandles.close()`. On `site/`, call `lenis.start()` synchronously in `closeOverlays()` and before `lenis.scrollTo()` whenever no modal dialog stays open, coordinate every modal `<dialog>` (`#watch`, `#site-nav-drawer`, `#pg-palette-dialog`) in `closeOverlays()` with `!dialog.open` guards, update palette scope/context buttons in place without replacing focused DOM nodes, allow non-Space `#watch` shortcuts (`k`, `m`, `f`, `ArrowLeft`, `ArrowRight`) when focus sits on buttons while focusing Play/Pause on open, compare `video.muted || video.volume === 0` against an explicit `expectedMuted` state in `volumechange` instead of a synchronous flag, and check every content page for both `N seconds` and `N-second` duration copy in `tools/test/site.test.ts`.
+
+### Enforced by
+
+`packages/sync-client/src/session/create-retry.ts`, `packages/sync-client/src/session/subscription.ts`, `packages/sync-client/test/session.test.ts`, `apps/web/src/services/sync/shared-handles.ts`, `apps/web/test/sync-services.test.ts`, `site/assets/nav.js`, `site/assets/site.js`, `site/assets/landing.js`, `site/assets/landing.css`, and `tools/test/site.test.ts`.
+
 ## Keep `#watch` video transport below the frame, centre the three-zone masthead with CSS Grid, and verify chapter seeks over Range `206`
 
 - Date: 2026-12-01

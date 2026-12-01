@@ -16,7 +16,7 @@ manent/
 ├── .prettierignore         files the formatter skips
 ├── .gitattributes          LF line endings everywhere; the record files merge by keeping both sides
 ├── .github/                CI, desktop, release, benchmark and Pages workflows, issue and PR templates
-├── site/                   public landing, comparison and design-system pages on a self-hosted MIT motion stack (published via pages.yml)
+├── site/                   public landing, comparison, design-system and 404 pages on a unified three-zone nav stack, 105-second `#watch` theatre and self-hosted MIT motion runtime (published via pages.yml)
 ├── LICENSE, NOTICE         the licence terms and the copyright line
 ├── README.md               what Manent is, quick start, truthful status and documentation map
 ├── AGENTS.md               the rules for anyone who changes the repository
@@ -89,7 +89,7 @@ apps/
 
 ```text
 bench/
-├── harness.ts, budgets.ts, measure.ts, run.ts  harness: fresh processes, bootstrap percentiles, quiet checks
+├── harness.ts, budgets.ts, measure.ts, shard.ts, run.ts  harness: fresh processes, round-robin sharding/merging, bootstrap percentiles, quiet checks
 ├── env.ts, tiers/                              tier, slowdown, mode and Docker tier orchestration
 ├── budgets.json                                budgets and hard limits, judged on each area's reference tier
 ├── client/  crdt/  server/  corpus/  demo/     scenarios, *.bench.ts

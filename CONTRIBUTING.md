@@ -30,7 +30,7 @@ bun run verify
 7. If the change alters what works, update the README's status table and [the architecture overview](docs/architecture/overview.md) in the same change.
 8. Commit as `<type>(<scope>): <summary>`, where the type is `feat`, `fix` or `chore` and the scope is the workspace. See [Commits](docs/development/standards.md#commits).
 
-Then open a pull request. The template asks what changed, why, and how you checked it.
+Then open a pull request. The template asks what changed, why, and how you checked it. (Repository maintainers and AI agents follow [AGENTS.md](AGENTS.md) and push verified commits directly to `main` without opening pull requests.)
 
 ## How a change is reviewed
 
