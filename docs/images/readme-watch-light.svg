@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="66" viewBox="0 0 960 66" fill="none" role="img" aria-labelledby="watch-title watch-desc">
+  <title id="watch-title">Watch the 105-second demo film</title>
+  <desc id="watch-desc">8 chapters · Real studio footage · With audio and captions · Watch on site.</desc>
+  <defs>
+    <clipPath id="strip-clip">
+      <rect x="1.5" y="1.5" width="957" height="63" rx="9.5"/>
+    </clipPath>
+    <radialGradient id="play-glow" cx="38" cy="33" r="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2450BE" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#F6F4F0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect x="1" y="1" width="958" height="64" rx="10" fill="#F6F4F0" stroke="#D8D3CA" stroke-width="1"/>
+
+  <g clip-path="url(#strip-clip)">
+    <rect x="1" y="1" width="958" height="64" fill="url(#play-glow)"/>
+  </g>
+
+  <circle cx="38" cy="33" r="18" fill="#FDFCFA" stroke="#D8D3CA" stroke-width="1"/>
+  <path d="M33.6 26.8C33.6 26.1 34.4 25.65 35.0 26.0L45.2 32.2C45.8 32.55 45.8 33.45 45.2 33.8L35.0 40.0C34.4 40.35 33.6 39.9 33.6 39.2V26.8Z" fill="#2450BE"/>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif">
+    <text x="72" y="29" font-size="14.5" font-weight="600" letter-spacing="-0.01em" fill="#1F1D1A">Watch the 105-second demo film</text>
+    <text x="72" y="48" font-size="12.5" font-weight="400" fill="#5A564F">8 chapters · Real studio footage · With audio &amp; captions</text>
+
+    <rect x="794" y="16" width="146" height="34" rx="8" fill="#1F1D1A"/>
+    <text x="859" y="37.4" text-anchor="middle" font-size="13" font-weight="600" fill="#FDFCFA">Watch on site</text>
+    <path d="M907 33H918M913.5 29L918 33L913.5 37" stroke="#FDFCFA" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -18,13 +18,13 @@ manent/
 ├── .github/                CI, desktop, release, benchmark and Pages workflows, issue and PR templates
 ├── site/                   public landing, comparison, design-system and 404 pages on a unified three-zone nav stack, 105-second `#watch` theatre and self-hosted MIT motion runtime (published via pages.yml)
 ├── LICENSE, NOTICE         the licence terms and the copyright line
-├── README.md               what Manent is, quick start, truthful status and documentation map
+├── README.md               dual-theme studio showcase, quick start, truthful status, architecture diagram and documentation map
 ├── AGENTS.md               the rules for anyone who changes the repository
 ├── CONTRIBUTING.md         how to propose a change, and how it is reviewed
 ├── SECURITY.md             how to report a vulnerability
 ├── CODE_OF_CONDUCT.md      how people treat each other here
 ├── CHANGELOG.md            what changed, newest first
-├── docs/                   these documents (see the index in docs/README.md)
+├── docs/                   these documents and docs/images/ dual-theme studio captures & brand plates (see docs/README.md)
 ├── packages/               libraries
 ├── apps/                   entry points; nothing imports an app
 ├── bench/                  the benchmark suite

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="296" viewBox="0 0 960 296" fill="none" role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">Manent — Write anywhere. Lose nothing.</title>
+  <desc id="hero-desc">Open-source, offline-first collaborative writing studio — true pages on screen, print and PDF.</desc>
+  <defs>
+    <clipPath id="plate-clip">
+      <rect x="1.5" y="1.5" width="957" height="293" rx="13.5"/>
+    </clipPath>
+    <pattern id="draft-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1" fill="#ECEEF2" opacity="0.055"/>
+    </pattern>
+    <radialGradient id="desk-lamp" cx="50%" cy="0%" r="72%" fx="50%" fy="0%">
+      <stop offset="0%" stop-color="#FF8C38" stop-opacity="0.11"/>
+      <stop offset="48%" stop-color="#FF8C38" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#0C0D0F" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mark-wash" cx="50%" cy="32%" r="42%">
+      <stop offset="0%" stop-color="#8DAEFF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0C0D0F" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect x="1" y="1" width="958" height="294" rx="14" fill="#0C0D0F" stroke="#333842" stroke-width="1"/>
+
+  <g clip-path="url(#plate-clip)">
+    <rect x="1" y="1" width="958" height="294" fill="url(#draft-dots)"/>
+    <rect x="1" y="1" width="958" height="294" fill="url(#desk-lamp)"/>
+    <rect x="1" y="1" width="958" height="294" fill="url(#mark-wash)"/>
+    <line x1="28" y1="1" x2="28" y2="295" stroke="#333842" stroke-width="1" opacity="0.25"/>
+    <line x1="932" y1="1" x2="932" y2="295" stroke="#333842" stroke-width="1" opacity="0.25"/>
+  </g>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif">
+    <rect x="377" y="46" width="48" height="48" rx="11" fill="#141619" stroke="#333842" stroke-width="1"/>
+    <svg x="380" y="49" width="42" height="42" viewBox="0 0 64 64" fill="none">
+      <path fill="#ECEEF2" d="M11 12H17.5C18.2 12 18.8 12.3 19.2 12.9L32 31.2L41.3 17.8C41.7 17.2 42.5 17.5 42.5 18.2V29.8C42.5 30.3 42.3 30.7 42 31.1L33.7 42.6C33.3 43.1 32.7 43.4 32 43.4C31.3 43.4 30.7 43.1 30.3 42.6L17.5 24.8V50C17.5 51.1 16.6 52 15.5 52H11C9.9 52 9 51.1 9 50V14C9 12.9 9.9 12 11 12Z"/>
+      <rect x="46.5" y="12" width="8.5" height="40" rx="2" fill="#8DAEFF"/>
+    </svg>
+    <text x="439" y="85.5" font-size="44" font-weight="600" letter-spacing="-0.025em" fill="#ECEEF2">Manent</text>
+
+    <text x="480" y="142" text-anchor="middle" font-size="24" font-weight="600" letter-spacing="-0.015em">
+      <tspan fill="#ECEEF2">Write anywhere. </tspan><tspan fill="#FF8C38">Lose nothing.</tspan>
+    </text>
+
+    <text x="480" y="176" text-anchor="middle" font-size="14.5" font-weight="400" fill="#A7AEB8">Open-source, offline-first collaborative writing studio — true pages on screen, print &amp; PDF</text>
+
+    <g font-size="12" font-weight="500" fill="#ECEEF2">
+      <rect x="171" y="214" width="104" height="30" rx="7" fill="#141619" stroke="#333842" stroke-width="1"/>
+      <text x="223" y="233.2" text-anchor="middle">Apache-2.0</text>
+
+      <rect x="285" y="214" width="90" height="30" rx="7" fill="#141619" stroke="#333842" stroke-width="1"/>
+      <text x="330" y="233.2" text-anchor="middle">Bun 1.4.5</text>
+
+      <rect x="385" y="214" width="96" height="30" rx="7" fill="#141619" stroke="#333842" stroke-width="1"/>
+      <text x="433" y="233.2" text-anchor="middle">8 Formats</text>
+
+      <rect x="491" y="214" width="120" height="30" rx="7" fill="#141619" stroke="#333842" stroke-width="1"/>
+      <circle cx="512" cy="229" r="3" fill="#6FCF9A"/>
+      <text x="522.5" y="233.2">Offline-First</text>
+
+      <rect x="621" y="214" width="168" height="30" rx="7" fill="#141619" stroke="#333842" stroke-width="1"/>
+      <circle cx="642" cy="229" r="3" fill="#FF8C38"/>
+      <text x="652.5" y="233.2">No AI · No Telemetry</text>
+    </g>
+  </g>
+</svg>
