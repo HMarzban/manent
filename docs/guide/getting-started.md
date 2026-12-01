@@ -6,7 +6,7 @@ How to run Manent on your own machine and find your way around the demo.
 
 - [Bun](https://bun.com) 1.4.5, the version CI uses; `make demo` accepts later ones and installs or updates Bun automatically if it is missing or older (along with missing installer tools such as `curl`, `unzip` and `bash` when a supported package manager is available).
 - Git, to get the code.
-- macOS, Linux or Windows. CI is set up to test all three; it does not pass on every one yet, and Windows has not been tried by hand.
+- macOS, Linux or Windows. CI runs the gate, desktop smoke and end-to-end suites across all three; Windows has not yet been tested by hand.
 - Chrome 123, Safari 17.5 or Firefox 120, or a later version. The end-to-end tests run in Chromium, Firefox and WebKit.
 - `make` is optional. If you already have Bun 1.4.5 or later, every `make` target runs a `bun run` script of the same name, so `bun run demo` does the same as `make demo`.
 

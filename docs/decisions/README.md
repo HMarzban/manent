@@ -139,3 +139,4 @@ The evidence or event that would reopen this.
 - [0091. Landing-page motion stack and asset isolation](0091-landing-page-motion-stack-and-asset-isolation.md)
 - [0092. Unified live Demo Tour and declarative behavioural engine](0092-unified-live-demo-tour-and-behavioural-engine.md)
 - [0093. Bun 1.4.5 toolchain, zero-redundancy CI split and on-demand E2E and benchmarks](0093-bun-145-zero-redundancy-ci-and-manual-e2e.md)
+- [0094. Sharded CI benchmarks, balanced 6-shard E2E and direct-to-main workflow](0094-sharded-ci-benchmarks-balanced-e2e-and-direct-main.md)

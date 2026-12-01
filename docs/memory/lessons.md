@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Hold the sync coalescer across reconnect handshakes, keep floating notices full-opacity, and keep Windows background seeds free of `chdir` and Blob workers
+
+- Date: 2026-12-01
+
+### What happened
+
+Cross-OS `e2e.yml` run `46618347571` exposed four distinct product and test-harness classes of defect: (1) during reconnect after remote deletions, `DocSubscription` fed Frame 1 (`SYNC update` deletions) into `LocalCopy`'s coalescer before Frame 2 (`SYNC step2`) arrived; under CI load, a `50 ms` fallback flush applied deletions before `subscription.ts` snapshotted `before_reconnect` and `setAside = copy.recovered.length`, silently dropping `"kept in Recovered text"` receipts; (2) `OfflineReadinessNotice` (`.mn-offline-prompt`) mounted after `250 ms` with `fade-in-0` and exited via `opacity: 0`, so whole-page Axe scans running during transition measured partial-opacity foreground contrast (`1.36:1`–`1.52:1`); (3) `ServerStatusControl` called `onAction?.()` (unmounting the popover) before `action.mutate(kind)`, causing TanStack Query to drop `onSettled` invalidation and `onError` announcements; and (4) on Windows, `startBackgroundSeed` spawned a child with `stderr: "ignore"`, `process.chdir(stagingDir)` across drives and a `blob:` Web Worker watcher (`watchSeed`), failing within 1 s on every start, while `e2e/playwright.config.ts` launched a competing outer `webServer` heavy seed during `fresh-clone-demo.e2e.ts` and `signedInAs` / `isTourStepActive` raced post-redirect `sessionStorage` commits and side-panel DOM swaps.
+
+### How it was caught
+
+By inspecting the raw logs of all nine red cross-OS jobs in `e2e.yml` run `46618347571`, reproducing the sync Frame 1/Frame 2 race, unmount mutation drop, `.mn-offline-prompt` opacity and background-seed failures in deterministic TDD unit and DOM tests, and re-running all affected Playwright suites.
+
+### Rule
+
+Hold `LocalCopy`'s coalescer (without blocking `StepTwo` merge) from `subscribed()` until `merge()` snapshots `before_reconnect` and `setAside`, releasing on `stepTwo` handoff and every disconnect/close path. Keep floating status notices such as `.mn-offline-prompt` at full `opacity: 1` on every animation frame (motion via transform only) so live Axe audits never see sub-contrast fade frames. When a popover button closes its own popover on click, invoke `action.mutate(...)` first and keep required cache invalidations and accessibility announcements inside `mutationFn`'s `try`/`catch`/`finally` so unmount cannot drop them. For cross-OS background workers, pass the owner PID explicitly, use `node:worker_threads` with `.unref()` instead of `blob:` Web Workers, pass working directories explicitly instead of `process.chdir` on Windows, capture bounded child `stderr` diagnostics on failure, and in Playwright omit outer `webServer` for self-spawning specs while waiting atomically for post-redirect session persistence and panel state.
+
+### Enforced by
+
+`packages/sync-client/src/session/step-two.ts`, `packages/sync-client/src/session/local-copy.ts`, `packages/sync-client/src/session/subscription.ts`, `packages/sync-client/test/overlaps.test.ts`, `apps/web/src/pwa/offline-readiness-notice.tsx`, `packages/ui/src/theme.css`, `apps/web/test/offline-readiness-notice.dom.test.tsx`, `apps/web/src/demo/server-status-control.tsx`, `apps/web/test/demo-stage.dom.test.tsx`, `apps/server/src/seed/command.ts`, `apps/server/src/seed/background.ts`, `apps/server/test/background-seed.test.ts`, `e2e/playwright.config.ts`, and `e2e/support/tour.ts`.
+
+## Scope CI benchmark corpus cache hashes to `src/**`, verify release toolkits on cache miss, and resolve CLI output directories with `resolve()`
+
+- Date: 2026-12-01
+
+### What happened
+
+Pre-`v0.1.0` release dry-runs and live CI runs surfaced four operational traps: (1) `.github/workflows/bench.yml` and `.github/workflows/ci.yml` hashed `packages/crdt/**` and `packages/schema/**` for `bench/corpus/cache`, so a test-only edit (`packages/crdt/test/convergence.test.ts`) busted every shard's aged fixture cache on `main`, forcing Shard 1's cold `server.rebuild-stall` (`aged-2000-400x150-s7`) past the 45-minute timeout (`46630918296`) before `actions/cache@v4` could save the warmed cache; (2) `tools/build-server-release.ts` used `join(cwd, outDir)` instead of `resolve(cwd, outDir)`, turning absolute `--out` paths into `<cwd>/tmp/...` and breaking `tar`; (3) `.github/workflows/release.yml`'s `build` job omitted `bun tools/desktop/devkit.ts` on Hutch cache miss, allowing unverified devkit fetches before `desktop:build`, while keeping a dead `macos-x64` unversioned alias loop matching a stale Intel `.dmg` link in `site/assets/site.js` and `site/index.html`; and (4) `tools/notices/packages/{fontkit@2.0.4,brotli@1.3.3,dfa@1.2.0}.txt` still carried unfilled `<year> <copyright holders>` template placeholders instead of upstream attributions.
+
+### How it was caught
+
+Through live `bench.yml` run `46630918296` log inspection, an empirical dry-run of `tools/build-server-release.ts` to an absolute temp directory, line-by-line release-workflow auditing against pinned `hutch v0.29.0`, and full generated `THIRD-PARTY-NOTICES.txt` placeholder scanning ahead of tagging `v0.1.0`.
+
+### Rule
+
+Scope CI fixture cache keys to production source paths (`packages/crdt/src/**`, `packages/schema/src/**`) and set shard ceilings (`60 m`) above the worst cold-cache build so a fresh cache populates and saves on the first run. Resolve user-supplied CLI output paths with `path.resolve(cwd, outDir)` (never `path.join`) and handle cross-root `tar` staging cleanly. In `.github/workflows/release.yml`, run checksum-verified `bun tools/desktop/devkit.ts` on cache miss in `build`, explicitly assert every shipped stable unversioned alias exists (`test -f`), keep `channel-$CHANNEL` marked `--prerelease` so `/releases/latest` points at the stable tag, and keep `site/assets/site.js`, `site/index.html`, `README.md` and `tools/notices/packages/` free of unbuilt platform claims and unfilled copyright templates.
+
+### Enforced by
+
+`.github/workflows/bench.yml`, `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `bench/test/compare.test.ts`, `tools/build-server-release.ts`, `tools/test/parallel-runners.test.ts`, `tools/test/ci-workflow.test.ts`, `site/assets/site.js`, `site/index.html`, `tools/test/site.test.ts`, and `tools/test/notices.test.ts`.
+
 ## Pair static Dark/Light SVGs in `README.md`, audit HTML asset paths and tracked SVGs, and keep Mermaid theme-neutral
 
 - Date: 2026-12-01

@@ -12,7 +12,7 @@ The report is visible only to you and the maintainers. You will get an answer in
 
 ## What is supported
 
-Manent has made no release. Only the `main` branch is supported, and a fix lands there.
+Manent is pre-1.0. Security fixes land on `main` and ship in the next `0.1.x` release (starting with `v0.1.0`); older releases are not backported.
 
 ## What the demo is, and is not
 
