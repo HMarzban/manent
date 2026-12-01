@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Match cache restore and save paths exactly, split shared-seed bench jobs, preload lazy DOM chunks, and let empty status snapshots retry
+
+- Date: 2026-12-01
+
+### What happened
+
+Live GitHub Actions runs across the zero-redundancy CI workflows surfaced four subtle classes of defects: (1) `actions/cache/restore@v4` in `.github/workflows/ci.yml` pointed at `~/.cache/manent-bun-timings` while `actions/cache/save@v4` saved `~/.cache/manent-bun-timings/merged.json` — because `actions/cache` hashes the `path` input into its internal cache version, every restore missed silently and left `verify` shard 4 unbalanced; (2) `readStatus()` in `e2e/offline/support.ts` threw whenever `ariaSnapshot()` returned empty during a `ServicesProvider` remount after `"Sign in to sync"`, aborting `expect.poll()` on its first tick across Chromium, Firefox and WebKit; (3) `.github/workflows/bench.yml` ran `test:bench:client` and `bench --tier ci-shared --quick` serially inside one 45-minute job without pre-seeding `MANENT_BENCH_SEED_DIR` (repeating foreground seeding across 44 client scenarios until the 45-minute ceiling hit), while running hard millisecond `@frame-budget` assertions on multi-tenant `ci-shared` VMs ahead of deterministic `bench compare`; and (4) `apps/web/test/ux-editor-chrome.dom.test.tsx` asserted synchronous presence of `Script settings` immediately after opening `DetailsPanel`, racing `React.lazy(() => import("./script-settings.tsx"))` under parallel disk I/O.
+
+### How it was caught
+
+Directly from live GitHub Actions logs across `ci.yml`, `e2e.yml` (`ci:full-matrix`) and `bench.yml` (`ci:bench`), confirmed by inspecting cache version hashes, Playwright traces and `details-tab.tsx`.
+
+### Rule
+
+Keep `actions/cache/restore@v4` and `actions/cache/save@v4` `path` strings identical (and assert exact path equality in `tools/test/ci-workflow.test.ts`). Inside polling helpers such as `readStatus()`, return `""` on transient empty ARIA snapshots during provider remounts so `expect.poll()` retries cleanly. In `.github/workflows/bench.yml`, run `client-scenarios` (`test:bench:client` plus advisory shared-VM `@frame-budget`, keeping hard assertions locally) in parallel beside `deterministic` (`bench --tier ci-shared --quick` + `bench compare`), and pre-seed `MANENT_BENCH_SEED_DIR` once before `bench --tier ci-shared --quick` across Linux, macOS and Windows. Preload any `React.lazy` chunk tested synchronously in `*.dom.test.tsx` (`await import(...)`) before invoking the command that opens its `<Suspense>` boundary.
+
+### Enforced by
+
+`.github/workflows/ci.yml`, `.github/workflows/bench.yml`, `tools/test/ci-workflow.test.ts`, `bench/test/compare.test.ts`, `e2e/offline/support.ts`, and `apps/web/test/ux-editor-chrome.dom.test.tsx`.
+
 ## Prepare Electrobun devkit before `desktop:check`, scope `labeled` concurrency keys by label, and keep Chromium bench test files serial on 4-vCPU runners
 
 - Date: 2026-12-01
