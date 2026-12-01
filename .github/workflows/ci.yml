@@ -105,7 +105,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: bench/corpus/cache
-          key: bench-corpus-cache-${{ hashFiles('bench/corpus/**', 'bench/crdt/aged*.ts', 'bench/crdt/daily*.ts', 'packages/crdt/**', 'packages/schema/**') }}
+          key: bench-corpus-cache-${{ hashFiles('bench/corpus/**', 'bench/crdt/aged*.ts', 'bench/crdt/daily*.ts', 'packages/crdt/src/**', 'packages/schema/src/**') }}
           restore-keys: |
             bench-corpus-cache-
       - uses: actions/cache/restore@v4

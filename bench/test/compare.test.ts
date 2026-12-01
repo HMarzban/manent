@@ -199,7 +199,7 @@ test("a baseline keeps only deterministic metrics, and only scenarios that still
 });
 
 const CORPUS_HASH =
-  "${{ hashFiles('bench/corpus/**', 'bench/crdt/aged*.ts', 'bench/crdt/daily*.ts', 'packages/crdt/**', 'packages/schema/**') }}";
+  "${{ hashFiles('bench/corpus/**', 'bench/crdt/aged*.ts', 'bench/crdt/daily*.ts', 'packages/crdt/src/**', 'packages/schema/src/**') }}";
 
 const setupSteps = (corpusPrefix?: string) => [
   { uses: "actions/checkout@v5", with: { "persist-credentials": false } },
@@ -290,7 +290,7 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
       deterministic: {
         if: "github.event_name != 'pull_request' || github.event.label.name == 'ci:bench' || github.event.label.name == 'ci:full-matrix'",
         "runs-on": "ubuntu-24.04",
-        "timeout-minutes": 45,
+        "timeout-minutes": 60,
         strategy: {
           "fail-fast": false,
           matrix: { shard: [1, 2, 3, 4, 5, 6] },
@@ -369,7 +369,7 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
       },
       works: {
         if: "(github.event_name == 'workflow_dispatch' && inputs.os == 'all') || (github.event_name == 'pull_request' && github.event.label.name == 'ci:full-matrix') || github.event_name == 'schedule'",
-        "timeout-minutes": 45,
+        "timeout-minutes": 60,
         strategy: {
           "fail-fast": false,
           matrix: { os: ["windows-2025", "macos-26"], shard: [1, 2, 3, 4] },
