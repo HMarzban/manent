@@ -1,28 +1,170 @@
 {
   "formatVersion": 2,
-  "startedAt": 1795346298159,
-  "finishedAt": 1795349348181,
+  "startedAt": 1796115603004,
+  "finishedAt": 1796117202888,
   "environment": {
     "tier": "ci-shared",
     "throttle": 1,
     "mode": "quick",
     "prove": false,
     "bun": "1.4.5",
-    "platform": "darwin",
-    "arch": "arm64",
-    "cpus": 18,
-    "memoryBytes": 51539607552,
+    "platform": "linux",
+    "arch": "x64",
+    "cpus": 4,
+    "memoryBytes": 16760320000,
     "limits": {
       "cpus": null,
       "memoryBytes": null
     },
     "chromium": null,
-    "commit": "073225cda2835e8a81e879f12354824984416727",
-    "dirty": true,
+    "commit": "19213c6362ec1e29578b84c6756e8e60023588c8",
+    "dirty": false,
     "corpusVersion": 1,
-    "command": "bun bench/run.ts --tier ci-shared --quick --filter crdt/rebuild-size"
+    "command": "bun bench/run.ts --tier ci-shared --quick --shard 1/6"
   },
   "scenarios": [
+    {
+      "id": "crdt.aged",
+      "area": "crdt",
+      "workload": "W1",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "bytes_ratio_400",
+          "unit": "count",
+          "samples": 1,
+          "p50": 8.826102346526914,
+          "p95": 8.826102346526914,
+          "p99": 8.826102346526914,
+          "max": 8.826102346526914,
+          "intervals": {
+            "p50": [8.826102346526914, 8.826102346526914],
+            "p95": [8.826102346526914, 8.826102346526914],
+            "p99": [8.826102346526914, 8.826102346526914]
+          },
+          "processP50": [8.826102346526914, 8.826102346526914],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[8.826102346526914]]
+        },
+        {
+          "metric": "client_ids_400",
+          "unit": "count",
+          "samples": 1,
+          "p50": 401,
+          "p95": 401,
+          "p99": 401,
+          "max": 401,
+          "intervals": {
+            "p50": [401, 401],
+            "p95": [401, 401],
+            "p99": [401, 401]
+          },
+          "processP50": [401, 401],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[401]]
+        },
+        {
+          "metric": "state_vector_bytes_400",
+          "unit": "bytes",
+          "samples": 1,
+          "p50": 1484,
+          "p95": 1484,
+          "p99": 1484,
+          "max": 1484,
+          "intervals": {
+            "p50": [1484, 1484],
+            "p95": [1484, 1484],
+            "p99": [1484, 1484]
+          },
+          "processP50": [1484, 1484],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[1484]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 399
+    },
+    {
+      "id": "crdt.daily-reuse",
+      "area": "crdt",
+      "workload": null,
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "bytes_ratio_reused",
+          "unit": "count",
+          "samples": 1,
+          "p50": 3.2694001100715466,
+          "p95": 3.2694001100715466,
+          "p99": 3.2694001100715466,
+          "max": 3.2694001100715466,
+          "intervals": {
+            "p50": [3.2694001100715466, 3.2694001100715466],
+            "p95": [3.2694001100715466, 3.2694001100715466],
+            "p99": [3.2694001100715466, 3.2694001100715466]
+          },
+          "processP50": [3.2694001100715466, 3.2694001100715466],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[3.2694001100715466]]
+        },
+        {
+          "metric": "bytes_ratio_fresh",
+          "unit": "count",
+          "samples": 3,
+          "p50": 3.1909774850497423,
+          "p95": 3.2752508902557462,
+          "p99": 3.2752508902557462,
+          "max": 3.2752508902557462,
+          "intervals": {
+            "p50": [3.1642119788764163, 3.2752508902557462],
+            "p95": [3.1642119788764163, 3.2752508902557462],
+            "p99": [3.1642119788764163, 3.2752508902557462]
+          },
+          "processP50": [3.1909774850497423, 3.1909774850497423],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[3.2752508902557462, 3.1642119788764163, 3.1909774850497423]]
+        },
+        {
+          "metric": "client_ids_reused",
+          "unit": "count",
+          "samples": 1,
+          "p50": 781,
+          "p95": 781,
+          "p99": 781,
+          "max": 781,
+          "intervals": {
+            "p50": [781, 781],
+            "p95": [781, 781],
+            "p99": [781, 781]
+          },
+          "processP50": [781, 781],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[781]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 1503
+    },
     {
       "id": "crdt.rebuild-size",
       "area": "crdt",
@@ -34,21 +176,21 @@
           "metric": "bytes_ratio_before",
           "unit": "count",
           "samples": 1,
-          "p50": 8.413009385124406,
-          "p95": 8.413009385124406,
-          "p99": 8.413009385124406,
-          "max": 8.413009385124406,
+          "p50": 8.826102346526914,
+          "p95": 8.826102346526914,
+          "p99": 8.826102346526914,
+          "max": 8.826102346526914,
           "intervals": {
-            "p50": [8.413009385124406, 8.413009385124406],
-            "p95": [8.413009385124406, 8.413009385124406],
-            "p99": [8.413009385124406, 8.413009385124406]
+            "p50": [8.826102346526914, 8.826102346526914],
+            "p95": [8.826102346526914, 8.826102346526914],
+            "p99": [8.826102346526914, 8.826102346526914]
           },
-          "processP50": [8.413009385124406, 8.413009385124406],
+          "processP50": [8.826102346526914, 8.826102346526914],
           "warmup": 0,
           "verdict": "no_budget",
           "verdictReason": null,
           "judgedStat": null,
-          "raw": [[8.413009385124406]]
+          "raw": [[8.826102346526914]]
         },
         {
           "metric": "client_ids_before",
@@ -74,21 +216,21 @@
           "metric": "bytes_ratio_before_12k",
           "unit": "count",
           "samples": 1,
-          "p50": 8.891537656029536,
-          "p95": 8.891537656029536,
-          "p99": 8.891537656029536,
-          "max": 8.891537656029536,
+          "p50": 9.298913016759501,
+          "p95": 9.298913016759501,
+          "p99": 9.298913016759501,
+          "max": 9.298913016759501,
           "intervals": {
-            "p50": [8.891537656029536, 8.891537656029536],
-            "p95": [8.891537656029536, 8.891537656029536],
-            "p99": [8.891537656029536, 8.891537656029536]
+            "p50": [9.298913016759501, 9.298913016759501],
+            "p95": [9.298913016759501, 9.298913016759501],
+            "p99": [9.298913016759501, 9.298913016759501]
           },
-          "processP50": [8.891537656029536, 8.891537656029536],
+          "processP50": [9.298913016759501, 9.298913016759501],
           "warmup": 0,
           "verdict": "no_budget",
           "verdictReason": null,
           "judgedStat": null,
-          "raw": [[8.891537656029536]]
+          "raw": [[9.298913016759501]]
         },
         {
           "metric": "client_ids_before_12k",
@@ -114,21 +256,21 @@
           "metric": "bytes_ratio_after",
           "unit": "count",
           "samples": 1,
-          "p50": 5.422266686987173,
-          "p95": 5.422266686987173,
-          "p99": 5.422266686987173,
-          "max": 5.422266686987173,
+          "p50": 5.862954568918473,
+          "p95": 5.862954568918473,
+          "p99": 5.862954568918473,
+          "max": 5.862954568918473,
           "intervals": {
-            "p50": [5.422266686987173, 5.422266686987173],
-            "p95": [5.422266686987173, 5.422266686987173],
-            "p99": [5.422266686987173, 5.422266686987173]
+            "p50": [5.862954568918473, 5.862954568918473],
+            "p95": [5.862954568918473, 5.862954568918473],
+            "p99": [5.862954568918473, 5.862954568918473]
           },
-          "processP50": [5.422266686987173, 5.422266686987173],
+          "processP50": [5.862954568918473, 5.862954568918473],
           "warmup": 0,
-          "verdict": "no_budget",
+          "verdict": "over_budget",
           "verdictReason": null,
-          "judgedStat": null,
-          "raw": [[5.422266686987173]]
+          "judgedStat": "p99",
+          "raw": [[5.862954568918473]]
         },
         {
           "metric": "client_ids_after",
@@ -145,14 +287,885 @@
           },
           "processP50": [1, 1],
           "warmup": 0,
-          "verdict": "no_budget",
+          "verdict": "pass",
           "verdictReason": null,
-          "judgedStat": null,
+          "judgedStat": "p99",
           "raw": [[1]]
         }
       ],
+      "quiet": {
+        "load": 0.08,
+        "spread": 1.125743754742054
+      },
+      "elapsedMs": 1010453
+    },
+    {
+      "id": "convergence-120",
+      "area": "client",
+      "workload": "W1",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 1916,
+          "p95": 1916,
+          "p99": 1916,
+          "max": 1916,
+          "intervals": {
+            "p50": [1916, 1916],
+            "p95": [1916, 1916],
+            "p99": [1916, 1916]
+          },
+          "processP50": [1916, 1916],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[1916]]
+        }
+      ],
       "quiet": null,
-      "elapsedMs": 3049974
+      "elapsedMs": 9632
+    },
+    {
+      "id": "crowd-120",
+      "area": "client",
+      "workload": "W1",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 1916,
+          "p95": 1916,
+          "p99": 1916,
+          "max": 1916,
+          "intervals": {
+            "p50": [1916, 1916],
+            "p95": [1916, 1916],
+            "p99": [1916, 1916]
+          },
+          "processP50": [1916, 1916],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[1916]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 14684
+    },
+    {
+      "id": "export.pdf-120",
+      "area": "client",
+      "workload": "W1",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 1916,
+          "p95": 1916,
+          "p99": 1916,
+          "max": 1916,
+          "intervals": {
+            "p50": [1916, 1916],
+            "p95": [1916, 1916],
+            "p99": [1916, 1916]
+          },
+          "processP50": [1916, 1916],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[1916]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 2700
+    },
+    {
+      "id": "interface",
+      "area": "client",
+      "workload": "W1",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 1916,
+          "p95": 1916,
+          "p99": 1916,
+          "max": 1916,
+          "intervals": {
+            "p50": [1916, 1916],
+            "p95": [1916, 1916],
+            "p99": [1916, 1916]
+          },
+          "processP50": [1916, 1916],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[1916]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 15648
+    },
+    {
+      "id": "interface-2000",
+      "area": "client",
+      "workload": "W7",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 32199,
+          "p95": 32199,
+          "p99": 32199,
+          "max": 32199,
+          "intervals": {
+            "p50": [32199, 32199],
+            "p95": [32199, 32199],
+            "p99": [32199, 32199]
+          },
+          "processP50": [32199, 32199],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[32199]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 62527
+    },
+    {
+      "id": "locked-120",
+      "area": "client",
+      "workload": "W1",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 5999,
+          "p95": 5999,
+          "p99": 5999,
+          "max": 5999,
+          "intervals": {
+            "p50": [5999, 5999],
+            "p95": [5999, 5999],
+            "p99": [5999, 5999]
+          },
+          "processP50": [5999, 5999],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[5999]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 19612
+    },
+    {
+      "id": "merge-offline-120",
+      "area": "client",
+      "workload": "W1",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 1916,
+          "p95": 1916,
+          "p99": 1916,
+          "max": 1916,
+          "intervals": {
+            "p50": [1916, 1916],
+            "p95": [1916, 1916],
+            "p99": [1916, 1916]
+          },
+          "processP50": [1916, 1916],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[1916]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 9023
+    },
+    {
+      "id": "merge-offline-book-2000",
+      "area": "client",
+      "workload": "W7",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 9837,
+          "p95": 9837,
+          "p99": 9837,
+          "max": 9837,
+          "intervals": {
+            "p50": [9837, 9837],
+            "p95": [9837, 9837],
+            "p99": [9837, 9837]
+          },
+          "processP50": [9837, 9837],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[9837]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 40108
+    },
+    {
+      "id": "open-120",
+      "area": "client",
+      "workload": "W1",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 1916,
+          "p95": 1916,
+          "p99": 1916,
+          "max": 1916,
+          "intervals": {
+            "p50": [1916, 1916],
+            "p95": [1916, 1916],
+            "p99": [1916, 1916]
+          },
+          "processP50": [1916, 1916],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[1916]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 9019
+    },
+    {
+      "id": "open-2000",
+      "area": "client",
+      "workload": "W7",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 32199,
+          "p95": 32199,
+          "p99": 32199,
+          "max": 32199,
+          "intervals": {
+            "p50": [32199, 32199],
+            "p95": [32199, 32199],
+            "p99": [32199, 32199]
+          },
+          "processP50": [32199, 32199],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[32199]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 104693
+    },
+    {
+      "id": "open-300",
+      "area": "client",
+      "workload": null,
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 4773,
+          "p95": 4773,
+          "p99": 4773,
+          "max": 4773,
+          "intervals": {
+            "p50": [4773, 4773],
+            "p95": [4773, 4773],
+            "p99": [4773, 4773]
+          },
+          "processP50": [4773, 4773],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[4773]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 21239
+    },
+    {
+      "id": "repaginate-120",
+      "area": "client",
+      "workload": "W1",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 1916,
+          "p95": 1916,
+          "p99": 1916,
+          "max": 1916,
+          "intervals": {
+            "p50": [1916, 1916],
+            "p95": [1916, 1916],
+            "p99": [1916, 1916]
+          },
+          "processP50": [1916, 1916],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[1916]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 5856
+    },
+    {
+      "id": "repaginate-2000",
+      "area": "client",
+      "workload": "W7",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 32199,
+          "p95": 32199,
+          "p99": 32199,
+          "max": 32199,
+          "intervals": {
+            "p50": [32199, 32199],
+            "p95": [32199, 32199],
+            "p99": [32199, 32199]
+          },
+          "processP50": [32199, 32199],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[32199]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 51777
+    },
+    {
+      "id": "scroll-120",
+      "area": "client",
+      "workload": "W1",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 1916,
+          "p95": 1916,
+          "p99": 1916,
+          "max": 1916,
+          "intervals": {
+            "p50": [1916, 1916],
+            "p95": [1916, 1916],
+            "p99": [1916, 1916]
+          },
+          "processP50": [1916, 1916],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[1916]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 5232
+    },
+    {
+      "id": "scroll-2000",
+      "area": "client",
+      "workload": "W7",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 32199,
+          "p95": 32199,
+          "p99": 32199,
+          "max": 32199,
+          "intervals": {
+            "p50": [32199, 32199],
+            "p95": [32199, 32199],
+            "p99": [32199, 32199]
+          },
+          "processP50": [32199, 32199],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[32199]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 52936
+    },
+    {
+      "id": "select-all-2000",
+      "area": "client",
+      "workload": "W7",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 32199,
+          "p95": 32199,
+          "p99": 32199,
+          "max": 32199,
+          "intervals": {
+            "p50": [32199, 32199],
+            "p95": [32199, 32199],
+            "p99": [32199, 32199]
+          },
+          "processP50": [32199, 32199],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[32199]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 56767
+    },
+    {
+      "id": "soak-client-120",
+      "area": "client",
+      "workload": "W1",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 1916,
+          "p95": 1916,
+          "p99": 1916,
+          "max": 1916,
+          "intervals": {
+            "p50": [1916, 1916],
+            "p95": [1916, 1916],
+            "p99": [1916, 1916]
+          },
+          "processP50": [1916, 1916],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[1916]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 66483
+    },
+    {
+      "id": "storage-quota-120",
+      "area": "client",
+      "workload": "W1",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 1916,
+          "p95": 1916,
+          "p99": 1916,
+          "max": 1916,
+          "intervals": {
+            "p50": [1916, 1916],
+            "p95": [1916, 1916],
+            "p99": [1916, 1916]
+          },
+          "processP50": [1916, 1916],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[1916]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 10237
+    },
+    {
+      "id": "storage-unpersisted-120",
+      "area": "client",
+      "workload": "W1",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 1916,
+          "p95": 1916,
+          "p99": 1916,
+          "max": 1916,
+          "intervals": {
+            "p50": [1916, 1916],
+            "p95": [1916, 1916],
+            "p99": [1916, 1916]
+          },
+          "processP50": [1916, 1916],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[1916]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 8318
+    },
+    {
+      "id": "typing-1000",
+      "area": "client",
+      "workload": null,
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 16051,
+          "p95": 16051,
+          "p99": 16051,
+          "max": 16051,
+          "intervals": {
+            "p50": [16051, 16051],
+            "p95": [16051, 16051],
+            "p99": [16051, 16051]
+          },
+          "processP50": [16051, 16051],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[16051]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 36114
+    },
+    {
+      "id": "typing-120",
+      "area": "client",
+      "workload": "W1",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 1916,
+          "p95": 1916,
+          "p99": 1916,
+          "max": 1916,
+          "intervals": {
+            "p50": [1916, 1916],
+            "p95": [1916, 1916],
+            "p99": [1916, 1916]
+          },
+          "processP50": [1916, 1916],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[1916]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 6628
+    },
+    {
+      "id": "typing-2000",
+      "area": "client",
+      "workload": "W7",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 32199,
+          "p95": 32199,
+          "p99": 32199,
+          "max": 32199,
+          "intervals": {
+            "p50": [32199, 32199],
+            "p95": [32199, 32199],
+            "p99": [32199, 32199]
+          },
+          "processP50": [32199, 32199],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[32199]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 48850
+    },
+    {
+      "id": "typing-30",
+      "area": "client",
+      "workload": null,
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 456,
+          "p95": 456,
+          "p99": 456,
+          "max": 456,
+          "intervals": {
+            "p50": [456, 456],
+            "p95": [456, 456],
+            "p99": [456, 456]
+          },
+          "processP50": [456, 456],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[456]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 3765
+    },
+    {
+      "id": "typing-300",
+      "area": "client",
+      "workload": null,
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 4773,
+          "p95": 4773,
+          "p99": 4773,
+          "max": 4773,
+          "intervals": {
+            "p50": [4773, 4773],
+            "p95": [4773, 4773],
+            "p99": [4773, 4773]
+          },
+          "processP50": [4773, 4773],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[4773]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 8706
+    },
+    {
+      "id": "typing-book-1000",
+      "area": "client",
+      "workload": "W7",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 4957,
+          "p95": 4957,
+          "p99": 4957,
+          "max": 4957,
+          "intervals": {
+            "p50": [4957, 4957],
+            "p95": [4957, 4957],
+            "p99": [4957, 4957]
+          },
+          "processP50": [4957, 4957],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[4957]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 16358
+    },
+    {
+      "id": "typing-book-2000",
+      "area": "client",
+      "workload": "W7",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 9837,
+          "p95": 9837,
+          "p99": 9837,
+          "max": 9837,
+          "intervals": {
+            "p50": [9837, 9837],
+            "p95": [9837, 9837],
+            "p99": [9837, 9837]
+          },
+          "processP50": [9837, 9837],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[9837]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 46437
+    },
+    {
+      "id": "typing-boundary-2000",
+      "area": "client",
+      "workload": "W7",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 32199,
+          "p95": 32199,
+          "p99": 32199,
+          "max": 32199,
+          "intervals": {
+            "p50": [32199, 32199],
+            "p95": [32199, 32199],
+            "p99": [32199, 32199]
+          },
+          "processP50": [32199, 32199],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[32199]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 83147
+    },
+    {
+      "id": "typing-flat-1000",
+      "area": "client",
+      "workload": "W6",
+      "processes": 1,
+      "outcome": "measured",
+      "metrics": [
+        {
+          "metric": "input_blocks",
+          "unit": "count",
+          "samples": 1,
+          "p50": 16051,
+          "p95": 16051,
+          "p99": 16051,
+          "max": 16051,
+          "intervals": {
+            "p50": [16051, 16051],
+            "p95": [16051, 16051],
+            "p99": [16051, 16051]
+          },
+          "processP50": [16051, 16051],
+          "warmup": 0,
+          "verdict": "no_budget",
+          "verdictReason": null,
+          "judgedStat": null,
+          "raw": [[16051]]
+        }
+      ],
+      "quiet": null,
+      "elapsedMs": 28404
     }
   ],
   "unmatched": [],

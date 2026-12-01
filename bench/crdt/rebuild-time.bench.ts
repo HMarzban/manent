@@ -5,6 +5,7 @@ import {
   applyBlockOps,
   blockIds,
   loadDoc,
+  rebuildDoc,
   scriptBody,
 } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
@@ -14,7 +15,7 @@ import { cached } from "../corpus/cache.ts";
 import { benchMode } from "../env.ts";
 import type { Measurement, Scenario } from "../harness.ts";
 import { sampleMs } from "../measure.ts";
-import { ageScript, editOffline, rebuildAged } from "./aged.ts";
+import { ageScript, editOffline } from "./aged.ts";
 
 const AGED = { pages: 120, sessions: 400, editsPerSession: 150, seed: 7 };
 const REBUILDS = 20;
@@ -45,8 +46,15 @@ async function makingTimes(
   return samples;
 }
 
+function rebuildDeterministic(aged: CrdtDoc): CrdtDoc {
+  const built = rebuildDoc(aged, { clientId: AGED.sessions + 2 });
+  if (!built.ok)
+    throw new Error(`the aged script was not rebuilt: ${built.code}`);
+  return built.doc;
+}
+
 const rebuildTimes = (aged: CrdtDoc): Promise<number[]> =>
-  makingTimes(REBUILDS, () => rebuildAged(aged));
+  makingTimes(REBUILDS, () => rebuildDeterministic(aged));
 
 const loadTimes = (state: Uint8Array): Promise<number[]> =>
   makingTimes(LOADS, () => loadDoc(state));
@@ -123,7 +131,7 @@ const scenario: Scenario = {
       () => ageScript(AGED),
     );
     const agedState = aged.encodeState();
-    const built = rebuildAged(aged);
+    const built = rebuildDeterministic(aged);
     const builtState = built.encodeState();
     built.destroy();
     const rebuilds = await rebuildTimes(aged);

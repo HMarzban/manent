@@ -1,8 +1,11 @@
 import { afterAll, expect, test } from "bun:test";
 import { join } from "node:path";
+import { measureDoc } from "@manent/crdt";
 import { createTempTrees } from "@manent/testkit";
 import { isRecord, readBudgets } from "../budgets.ts";
 import type { Budget } from "../budgets.ts";
+import { ageScript, rebuildAged } from "../crdt/aged.ts";
+import { beforeAndAfter } from "../crdt/rebuild-size.bench.ts";
 import { runSuite } from "../harness.ts";
 import type { SuiteRun } from "../harness.ts";
 
@@ -84,6 +87,21 @@ test("the rebuild scenarios are found, named and budgeted as the table says", as
     ["rebuild_stall_ms", "p99", 20, 100],
     ["replay_stall_ms", "p99", 20, 100],
   ]);
+});
+
+test("rebuilding a cached aged script uses a deterministic client id so bytes_ratio_after matches an uncached run", async () => {
+  const dir = await trees.tree({});
+  const small = { pages: 1, sessions: 3, editsPerSession: 2, seed: 7 };
+  const directAged = ageScript(small);
+  const directBuilt = rebuildAged(directAged);
+  const expectedAfter = measureDoc(directBuilt);
+  directAged.destroy();
+  directBuilt.destroy();
+  const cachedResult = beforeAndAfter(small, dir);
+  expect(cachedResult.after).toEqual({
+    bytesRatio: expectedAfter.liveBytes / expectedAfter.plainBytes,
+    clientIds: expectedAfter.clientIds,
+  });
 });
 
 // building the 12,000-session aged script takes about 13 minutes, so it runs only with MANENT_AGED=1
