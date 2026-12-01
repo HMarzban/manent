@@ -203,7 +203,7 @@
     const getDur = () =>
       Number.isFinite(video.duration) && video.duration > 0
         ? video.duration
-        : 75;
+        : 105;
 
     const saveMuted = (muted) => {
       mutedPref = Boolean(muted);

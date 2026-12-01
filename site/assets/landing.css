@@ -5261,7 +5261,7 @@ dialog.watch::backdrop {
   display: block;
   width: 100%;
   height: auto;
-  max-height: min(54dvh, 29.75rem);
+  max-height: min(51dvh, 29rem);
   aspect-ratio: 1920 / 928;
   object-fit: contain;
   border-radius: 8px;
@@ -5424,7 +5424,7 @@ dialog.watch::backdrop {
   justify-content: center;
   gap: 0.14rem;
   min-height: 2.75rem;
-  min-width: 7.75rem;
+  min-width: 7.5rem;
   flex: 0 0 auto;
   padding: 0.36rem 0.65rem 0.44rem;
   border-radius: 8px;
@@ -5494,7 +5494,6 @@ dialog.watch::backdrop {
 
 .watch-chap-time {
   margin-inline-start: auto;
-  opacity: 0.85;
 }
 
 .watch-chap-label {
@@ -5507,16 +5506,18 @@ dialog.watch::backdrop {
   max-width: 100%;
 }
 
-@media (min-width: 56rem) {
+@media (min-width: 60rem) {
   .watch-chapters {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
+    gap: 0.4rem;
     overflow-x: visible;
   }
 
   .watch-chap {
     min-width: 0;
+    padding: 0.36rem 0.55rem 0.44rem;
   }
 }
 

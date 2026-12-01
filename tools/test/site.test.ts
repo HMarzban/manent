@@ -1008,7 +1008,7 @@ test("all four site pages share unified navigation landmarks, masthead/sheet par
   }
 });
 
-test("watch recording theatre shares audio toggle, SR live track, 7 chapter seek points, 1920x928 video, and token-only CSS across content pages", async () => {
+test("watch recording theatre shares audio toggle, SR live track, 8 chapter seek points, 1920x928 video, and token-only CSS across content pages", async () => {
   for (const [file, read] of Object.entries(PAGES)) {
     const dialog = read.elements.find(
       ({ tag, attributes }) =>
@@ -1071,6 +1071,9 @@ test("watch recording theatre shares audio toggle, SR live track, 7 chapter seek
     expect(rangeInput?.attributes.get("type"), `${file} seek range`).toBe(
       "range",
     );
+    expect(rangeInput?.attributes.get("max"), `${file} seek range max`).toBe(
+      "105",
+    );
     expect(
       read.elements.some(({ attributes }) =>
         attributes.has("data-watch-caption-bar"),
@@ -1091,8 +1094,8 @@ test("watch recording theatre shares audio toggle, SR live track, 7 chapter seek
     );
     expect(
       chapButtons.map(({ attributes }) => attributes.get("data-watch-seek")),
-      `${file} 7 chapter timestamps`,
-    ).toEqual(["0", "14", "24", "30", "40", "50", "60"]);
+      `${file} 8 chapter timestamps`,
+    ).toEqual(["0", "15", "27", "42", "54", "66", "81", "90"]);
     expect(
       chapButtons[0]?.attributes.get("aria-current"),
       `${file} first chapter active step`,
