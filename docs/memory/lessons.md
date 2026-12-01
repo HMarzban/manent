@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Guard Windows NTFS sharing locks in background seeding, keep tar paths relative, and call TanStack `lazyRouteComponent.preload()` in DOM tests
+
+- Date: 2026-12-01
+
+### What happened
+
+Cross-OS runs on `windows-2025` exposed three Windows-specific classes of failure: (1) `writeSeedRun` in `apps/server/src/seed/adopt.ts` wrote to a fixed `run.json.tmp` and called `renameSync` while `watchSeed` (`apps/server/src/seed/command.ts`) called `readFileSync` every 100 ms — on Windows NTFS, concurrent readers cause transient `EPERM`/`EACCES`/`EBUSY` sharing violations that `watchSeed` treated as a removed folder, killing the background heavy seed (`Lanternfield Studios`) within ~90 seconds; (2) `archiveWebBundle` in `tools/build-server-release.ts` passed an absolute `D:\...` archive path to MSYS/GNU `tar -czf`, which interpreted `D:` as a remote host and exited 2; and (3) `apps/web/test/atomic-person-route.dom.test.tsx` warmed modules with bare `import(...)` rather than calling TanStack Router's `lazyRouteComponent.preload()`, leaving React 19's `Lazy` wrapper suspending mid-render under slower NTFS I/O (`trackUsedThenable`). Separately, `bench/desktop/wake.bench.ts` posted `/api/local/sign-in-to-sync` without retrying initial `503` boot responses, and running all 73 `ci-shared` benchmark scenarios serially exceeded 60 minutes on a single 4-vCPU runner.
+
+### How it was caught
+
+From live `windows-2025` logs on `e2e.yml` (`fresh-clone-demo` and `demo` Tour), the first 3-OS `main` `ci.yml` push (`verify` shards 1 and 4), `ubuntu-24.04` `verify` shard 3 (`desktop.wake` 503), and `bench.yml` (`deterministic`).
+
+### Rule
+
+Write `run.json` through a per-process temp path (`run.json.<pid>.tmp`) wrapped in `retryTransientFs` (`EPERM`/`EACCES`/`EBUSY`) for both `writeSeedRun` and `readSeedRun`, and distinguish permanent `ENOENT` or mismatched `pid` from brief transient sharing locks in `watchSeed`. Never pass absolute Windows paths with drive letters to `tar`: run `tar` from the staging or workspace root with relative forward-slash paths. Warm TanStack Router `lazyRouteComponent` singletons via `.preload()` in `beforeAll` of DOM router tests. Retry transient `503` responses in `signInToSync` (`bench/desktop/wake.bench.ts`), expand Tour scenario groups directly by `scenario.group` in `selectTourStep`, and shard `bench --tier ci-shared --quick` round-robin (`--shard <k>/<n>`) with `bench merge` ahead of `bench compare`.
+
+### Enforced by
+
+`apps/server/src/seed/adopt.ts`, `apps/server/src/seed/command.ts`, `apps/server/test/seed-adopt.test.ts`, `tools/build-server-release.ts`, `tools/test/parallel-runners.test.ts`, `apps/web/test/atomic-person-route.dom.test.tsx`, `bench/desktop/wake.bench.ts`, `e2e/support/tour.ts`, `bench/shard.ts`, `bench/test/shard.test.ts`, `bench/test/compare.test.ts`, and `tools/test/ci-workflow.test.ts`.
+
 ## Match cache restore and save paths exactly, split shared-seed bench jobs, preload lazy DOM chunks, and let empty status snapshots retry
 
 - Date: 2026-12-01
