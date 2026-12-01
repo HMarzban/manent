@@ -746,7 +746,7 @@ html[data-nav-ready="1"] .m-nav-primary {
 }
 
 @media (min-width: 48rem) {
-  .m-nav-sep {
+  .m-nav-utils:not([hidden]) + .m-nav-sep {
     display: block;
   }
 }
@@ -5117,7 +5117,11 @@ html[data-site-theme="light"] .lp-footer-art-light {
 
 /* ---------- 17. Recording Modal Dialog (#watch) ---------- */
 
-html:has(dialog.watch[open]) {
+html:has(
+  dialog.watch[open],
+  dialog.m-nav-sheet[open],
+  dialog.pg-palette[open]
+) {
   overflow: hidden;
 }
 

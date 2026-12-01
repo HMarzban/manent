@@ -192,6 +192,7 @@
     { instant = false, focus = false, hash = null } = {},
   ) => {
     const behavior = instant || isStill() ? "auto" : "smooth";
+    if (lenis && !isDialogOpen() && !isStill()) lenis.start();
     if (target === "#top" || target === 0) {
       if (lenis && !isStill() && !instant) lenis.scrollTo(0);
       else win.scrollTo({ top: 0, behavior });
@@ -254,7 +255,7 @@
       if (!active) return;
       last = active;
       if (readout) readout.textContent = active.dataset.scene;
-      const key = active.dataset.sceneRail || active.id;
+      const key = active.id;
       for (const [id, links] of spyMap)
         for (const a of links) {
           if (id === key) {
@@ -348,6 +349,12 @@
       palNoFocus = true;
       palDlg.close();
     }
+    const watchDlg = doc.getElementById("watch");
+    if (keep !== "watch" && watchDlg?.open) {
+      watchDlg.dataset.watchNoFocus = "1";
+      watchDlg.close();
+    }
+    if (lenis && !isDialogOpen() && !isStill()) lenis.start();
   };
   if (sheet && menuBtn) {
     watchDialog(sheet);
@@ -356,7 +363,7 @@
       closeOverlays("sheet");
       syncSheet();
       sheetNoFocus = false;
-      sheet.showModal();
+      if (!sheet.open) sheet.showModal();
       menuBtn.setAttribute("aria-expanded", "true");
     });
     sheet.addEventListener("click", (e) => {
@@ -508,7 +515,7 @@
     add(
       "Appearance & motion",
       "theme",
-      paused ? "Resume animations" : "Pause animations",
+      "Pause animations",
       () => {
         win.ManentMotion?.toggle?.();
         renderPal();
@@ -544,8 +551,10 @@
         "tools",
         "Watch in 105 seconds",
         () => {
+          const returnEl = palOpener;
           api.close();
-          watch.click();
+          if (win.ManentWatch) win.ManentWatch.open(returnEl);
+          else watch.click();
         },
         { hint: "Recording" },
       );
@@ -579,6 +588,9 @@
     } else palInput.removeAttribute("aria-activedescendant");
   };
 
+  let builtScopeMode = "";
+  let builtCtxList = null;
+
   const renderPal = () => {
     palInput.placeholder =
       palMode === "demo"
@@ -586,34 +598,49 @@
         : is404
           ? "Jump to a page, change theme, or run an action…"
           : "Jump to a section, page, theme, or tool…";
-    palScopes.innerHTML = SCOPES[palMode]
-      .map(
-        ([id, pre, lbl]) =>
-          `<button type="button" class="pg-pal-scope" role="tab" data-pal-scope="${id}" aria-selected="${id === palScope}" tabindex="${id === palScope ? 0 : -1}">${pre ? `<span class="pg-pal-prefix" aria-hidden="true">${pre}</span>` : ""}${lbl}</button>`,
-      )
-      .join("");
-    for (const b of all("[data-pal-scope]", palScopes))
-      b.addEventListener("click", () => {
-        palScope = b.dataset.palScope;
-        palIdx = 0;
-        renderPal();
-      });
+    if (builtScopeMode !== palMode) {
+      builtScopeMode = palMode;
+      palScopes.innerHTML = SCOPES[palMode]
+        .map(
+          ([id, pre, lbl]) =>
+            `<button type="button" class="pg-pal-scope" role="tab" data-pal-scope="${id}">${pre ? `<span class="pg-pal-prefix" aria-hidden="true">${pre}</span>` : ""}${lbl}</button>`,
+        )
+        .join("");
+      for (const b of all("[data-pal-scope]", palScopes))
+        b.addEventListener("click", (e) => {
+          palScope = b.dataset.palScope;
+          palIdx = 0;
+          renderPal();
+          if (e.detail > 0) palInput.focus();
+        });
+    }
+    for (const b of all("[data-pal-scope]", palScopes)) {
+      const selected = b.dataset.palScope === palScope;
+      b.setAttribute("aria-selected", String(selected));
+      b.tabIndex = selected ? 0 : -1;
+    }
 
     const ctxs = palMode === "demo" ? palProv?.contexts : null;
     palCtxEl.hidden = !ctxs;
     if (ctxs) {
-      palCtxEl.innerHTML = ctxs
-        .map(
-          ([id, lbl]) =>
-            `<button type="button" class="pg-pal-ctx" data-pal-ctx="${id}" aria-pressed="${id === palCtx}">${lbl}</button>`,
-        )
-        .join("");
+      if (builtCtxList !== ctxs) {
+        builtCtxList = ctxs;
+        palCtxEl.innerHTML = ctxs
+          .map(
+            ([id, lbl]) =>
+              `<button type="button" class="pg-pal-ctx" data-pal-ctx="${id}">${lbl}</button>`,
+          )
+          .join("");
+        for (const b of all("[data-pal-ctx]", palCtxEl))
+          b.addEventListener("click", (e) => {
+            palCtx = b.dataset.palCtx;
+            palIdx = 0;
+            renderPal();
+            if (e.detail > 0) palInput.focus();
+          });
+      }
       for (const b of all("[data-pal-ctx]", palCtxEl))
-        b.addEventListener("click", () => {
-          palCtx = b.dataset.palCtx;
-          palIdx = 0;
-          renderPal();
-        });
+        b.setAttribute("aria-pressed", String(b.dataset.palCtx === palCtx));
     }
 
     let raw = palInput.value.trim();
@@ -648,7 +675,8 @@
         renderPal();
       },
     };
-    const special = q ? palProv?.handleQuery?.(q, api) : null;
+    const special =
+      palMode === "demo" && q ? palProv?.handleQuery?.(q, api) : null;
     const pool = special?.length
       ? special
       : palMode === "demo" && palProv?.getDemoItems
@@ -733,7 +761,7 @@
     palInput.value = "";
     palIdx = 0;
     palNoFocus = false;
-    palDlg.showModal();
+    if (!palDlg.open) palDlg.showModal();
     renderPal();
     palInput.focus();
   };
@@ -768,16 +796,18 @@
     palIdx = 0;
     renderPal();
   });
-  palInput.addEventListener("keydown", (e) => {
+  palDlg.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown" && palRows.length) {
       e.preventDefault();
+      if (doc.activeElement !== palInput) palInput.focus();
       palIdx = (palIdx + 1) % palRows.length;
       updateSel();
     } else if (e.key === "ArrowUp" && palRows.length) {
       e.preventDefault();
+      if (doc.activeElement !== palInput) palInput.focus();
       palIdx = (palIdx - 1 + palRows.length) % palRows.length;
       updateSel();
-    } else if (e.key === "Enter" && palRows[palIdx]) {
+    } else if (e.key === "Enter" && e.target === palInput && palRows[palIdx]) {
       e.preventDefault();
       palRows[palIdx].run();
     }

@@ -191,7 +191,7 @@
       // storage can be blocked
     }
     let syncingTrack = false;
-    let syncingAudio = false;
+    let expectedMuted = mutedPref;
     let activeChapIdx = 0;
     let pendingSeek = null;
 
@@ -237,9 +237,8 @@
       if (p && typeof p.catch === "function") {
         p.catch(() => {
           if (!video.muted) {
-            syncingAudio = true;
+            expectedMuted = true;
             video.muted = true;
-            syncingAudio = false;
             syncAudioUI();
             video.play().catch(() => {});
           }
@@ -258,10 +257,9 @@
 
     const toggleMute = () => {
       const nextMuted = !video.muted && video.volume > 0;
-      syncingAudio = true;
+      expectedMuted = nextMuted;
       video.muted = nextMuted;
       if (!nextMuted && video.volume === 0) video.volume = 0.55;
-      syncingAudio = false;
       saveMuted(nextMuted);
       syncAudioUI();
     };
@@ -430,12 +428,10 @@
     dialog.addEventListener("keydown", (event) => {
       if (!dialog.open || event.metaKey || event.ctrlKey || event.altKey)
         return;
-      const interactive = Boolean(
-        event.target?.closest?.("input, button, a, summary, textarea, select"),
-      );
-      if (interactive) return;
+      if (event.target?.closest?.("input, textarea, select")) return;
+      const onControl = Boolean(event.target?.closest?.("button, a, summary"));
       const key = event.key.toLowerCase();
-      if (key === "k" || event.key === " ") {
+      if (key === "k" || (event.key === " " && !onControl)) {
         event.preventDefault();
         togglePlay();
       } else if (key === "m") {
@@ -454,7 +450,11 @@
     });
 
     video.addEventListener("volumechange", () => {
-      if (!syncingAudio) saveMuted(video.muted || video.volume === 0);
+      const actualMuted = video.muted || video.volume === 0;
+      if (actualMuted !== expectedMuted) {
+        expectedMuted = actualMuted;
+        saveMuted(actualMuted);
+      }
       syncAudioUI();
     });
     video.addEventListener("play", syncPlayUI);
@@ -488,10 +488,9 @@
 
     return {
       onOpen() {
-        syncingAudio = true;
+        expectedMuted = mutedPref;
         video.volume = 0.55;
         video.muted = mutedPref;
-        syncingAudio = false;
         syncAudioUI();
         bindTrack();
         hideTrack();
@@ -499,6 +498,7 @@
         syncTransport(video.currentTime || 0);
         syncPlayUI();
         if (chapStrip) edges(chapStrip);
+        if (playBtn && !controlsEl?.hidden) playBtn.focus();
         startPlay();
       },
     };
@@ -510,6 +510,12 @@
     const video = dialog.querySelector("video");
     if (!video) continue;
     let ctrl = watchControllers.get(dialog);
+    const openDialog = (returnTo) => {
+      window.ManentNav?.closeOverlays?.("watch");
+      openers.set(dialog, returnTo);
+      if (!dialog.open) dialog.showModal();
+      ctrl.onOpen();
+    };
     if (!ctrl) {
       ctrl = setupWatch(dialog, video);
       watchControllers.set(dialog, ctrl);
@@ -520,14 +526,21 @@
       });
       dialog.addEventListener("close", () => {
         video.pause();
-        openers.get(dialog)?.focus();
+        if (dialog.dataset.watchNoFocus === "1") {
+          delete dialog.dataset.watchNoFocus;
+          return;
+        }
+        openers.get(dialog)?.focus?.();
       });
+      if (dialog.id === "watch") {
+        window.ManentWatch = {
+          open: (returnTo) => openDialog(returnTo || document.activeElement),
+        };
+      }
     }
     opener.addEventListener("click", (event) => {
       event.preventDefault();
-      openers.set(dialog, opener);
-      dialog.showModal();
-      ctrl.onOpen();
+      openDialog(opener);
     });
   }
 
@@ -580,7 +593,7 @@
   select(linked >= 0 ? linked : Math.max(remembered, 0), false);
   tabs.classList.add("is-ready");
   // after the browser's own jump to the linked panel, which comes after load, so the tabs end up under the bar
-  if (linked >= 0)
+  if (linked >= 0 && !window.ManentNav)
     addEventListener("load", () =>
       setTimeout(() => tabs.scrollIntoView({ behavior: "instant" })),
     );
@@ -588,7 +601,7 @@
     const index = fromHash();
     if (index < 0) return;
     select(index, false);
-    tabs.scrollIntoView();
+    if (!window.ManentNav) tabs.scrollIntoView();
   });
 
   list.forEach((tab, i) => {

@@ -234,15 +234,27 @@ test("the landing page's structured data is JSON", () => {
   expect(parsed).toMatchObject({ "@context": "https://schema.org" });
 });
 
-test("every length the landing page gives the recording is the length its captions run to", async () => {
+test("every length any content page gives the recording is the length its captions run to", async () => {
   const captions = await Bun.file(
     join(site, "media", "demo-recording.vtt"),
   ).text();
   const [, minutes = "", seconds = "", millis = ""] =
     [...captions.matchAll(/--> (\d+):(\d+)\.(\d+)/g)].at(-1) ?? [];
   const length = Number(minutes) * 60 + Number(seconds) + Number(millis) / 1000;
-  const said = [...index.matchAll(/(\d+) seconds/g)].map(([, n]) => n);
-  expect(new Set(said)).toEqual(new Set([String(Math.ceil(length))]));
+  const expected = String(Math.ceil(length));
+  const pages: Record<string, string> = {
+    "index.html": index,
+    "compare.html": compare,
+    "design-system.html": designSystem,
+  };
+  for (const [file, html] of Object.entries(pages)) {
+    const said = [...html.matchAll(/(\d+)(?:\s+seconds|-second)\b/g)].map(
+      ([, n]) => n,
+    );
+    expect(new Set(said), `${file} recording duration mentions`).toEqual(
+      new Set([expected]),
+    );
+  }
 });
 
 const SITE_ORIGIN = "https://hmarzban.github.io/manent/";
@@ -1140,4 +1152,35 @@ test("watch recording theatre shares audio toggle, SR live track, 8 chapter seek
   expect(watchSection, "watch CSS has zero hardcoded hex or rgb()").not.toMatch(
     /#[0-9a-f]{3,8}\b|rgb\(/i,
   );
+  expect(
+    watchSection,
+    "landing.css locks scroll for sheet and palette dialogs too",
+  ).toContain("dialog.m-nav-sheet[open]");
+  expect(watchSection, "landing.css locks scroll for palette dialog").toContain(
+    "dialog.pg-palette[open]",
+  );
+  expect(
+    landingCss,
+    "landing.css gates .m-nav-sep behind visible .m-nav-utils",
+  ).toContain(".m-nav-utils:not([hidden]) + .m-nav-sep");
+
+  const navJs = await Bun.file(join(site, "assets", "nav.js")).text();
+  expect(navJs, "nav.js coordinates #watch in closeOverlays").toContain(
+    'doc.getElementById("watch")',
+  );
+  expect(navJs, "nav.js guards palMode === demo for handleQuery").toContain(
+    'palMode === "demo" && q ? palProv?.handleQuery',
+  );
+  expect(navJs, "nav.js keeps invariant Pause animations label").not.toContain(
+    '"Resume animations"',
+  );
+
+  const siteJs = await Bun.file(join(site, "assets", "site.js")).text();
+  expect(siteJs, "site.js guards showModal against open dialog").toContain(
+    "if (!dialog.open) dialog.showModal()",
+  );
+  expect(
+    siteJs,
+    "site.js compares expectedMuted instead of synchronous syncingAudio",
+  ).not.toContain("syncingAudio");
 });

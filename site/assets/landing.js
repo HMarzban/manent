@@ -2541,14 +2541,20 @@
       const lbl = doc.createElement("span");
       lbl.textContent = t.name;
       btn.append(dot, lbl);
-      btn.addEventListener("click", () => applyPrism(null, t.id));
+      btn.addEventListener("click", () => {
+        if (MASTHEAD_PALETTES.has(t.id) && window.ManentTheme?.setPalette)
+          window.ManentTheme.setPalette(t.id, btn);
+        else applyPrism(null, t.id);
+      });
       gridEl.append(btn);
     }
 
     for (const b of schemeBtns) {
-      b.addEventListener("click", () =>
-        applyPrism(b.dataset.prismScheme, null),
-      );
+      b.addEventListener("click", () => {
+        if (window.ManentTheme?.setScheme)
+          window.ManentTheme.setScheme(b.dataset.prismScheme, b);
+        else applyPrism(b.dataset.prismScheme, null);
+      });
     }
 
     // Keep Prism synced with masthead theme picker (preserving all 18 Prism-only palettes across Light/Dark flips)
