@@ -4575,6 +4575,21 @@ html[data-site-theme="light"] .lp-shot-light {
   background: color-mix(in srgb, var(--accent) 22%, var(--raised));
 }
 
+.lp-dl-releases {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.lp-dl-releases a {
+  color: var(--fg-muted);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.lp-dl-releases a:hover {
+  color: var(--accent);
+}
+
 .lp-dl-proof {
   width: 100%;
   display: grid;

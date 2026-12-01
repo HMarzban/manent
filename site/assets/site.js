@@ -11,7 +11,8 @@
     {
       key: "mac",
       name: "Mac",
-      files: { arm: "Manent-macos-arm64.dmg" },
+      files: { arm: "Manent-macos-arm64.dmg", x86: null },
+      defaultFile: "Manent-macos-arm64.dmg",
       pattern: /mac/i,
     },
     {
@@ -31,7 +32,10 @@
   ];
   const fileFor = (system, arch) => {
     if (!DIRECT_DOWNLOADS || !system) return RELEASES;
-    const file = (arch && system.files?.[arch]) || system.defaultFile;
+    const file =
+      arch && system.files && Object.hasOwn(system.files, arch)
+        ? system.files[arch]
+        : system.defaultFile;
     return file ? `${RELEASES}/latest/download/${file}` : `${RELEASES}/latest`;
   };
 

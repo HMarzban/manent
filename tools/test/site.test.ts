@@ -538,7 +538,22 @@ test("site.js links to shipped release artifacts and never non-existent .AppImag
   expect(js).toContain("Manent-windows-x64-setup.zip");
   expect(js).toContain("Manent-linux-x64.tar.gz");
   expect(js).toContain("const DIRECT_DOWNLOADS = true;");
+  expect(js).toContain('defaultFile: "Manent-macos-arm64.dmg"');
+  expect(js).toContain("x86: null");
+  expect(index).toContain(
+    'href="https://github.com/HMarzban/manent/releases/latest/download/Manent-macos-arm64.dmg"',
+  );
+  expect(index).toContain(
+    'href="https://github.com/HMarzban/manent/releases/latest/download/Manent-windows-x64-setup.zip"',
+  );
+  expect(index).toContain(
+    'href="https://github.com/HMarzban/manent/releases/latest/download/Manent-linux-x64.tar.gz"',
+  );
+  expect(index).toContain(
+    'href="https://github.com/HMarzban/manent/releases/latest"',
+  );
   const indexNorm = index.replace(/\s+/g, " ");
+  expect(indexNorm).toContain("Mac (Apple Silicon) · .dmg");
   expect(indexNorm).toContain("<b>Mac (Apple Silicon <code>.dmg</code>).</b>");
   expect(indexNorm).not.toContain("Apple Silicon or Intel");
   expect(indexNorm).toContain("GTK 3, WebKitGTK 4.1 and the Ayatana");
