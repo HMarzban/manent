@@ -3,11 +3,10 @@
 // audience tabs. Each part acts only on the pages that have its elements.
 (() => {
   // ---------- Download: the file for the visitor's system ----------
-  // Flip DIRECT_DOWNLOADS to true once the first stable GitHub Release publishes the unversioned
-  // aliases from .github/workflows/release.yml. While false (or when an architecture has no direct
-  // installer), visitors land on the releases page instead of a dead link.
+  // Direct downloads point to the unversioned stable aliases published on /releases/latest/download/.
+  // Architectures without a direct installer (such as Intel Macs) fall back to /releases/latest.
   const RELEASES = "https://github.com/HMarzban/manent/releases";
-  const DIRECT_DOWNLOADS = false;
+  const DIRECT_DOWNLOADS = true;
   const SYSTEMS = [
     {
       key: "mac",

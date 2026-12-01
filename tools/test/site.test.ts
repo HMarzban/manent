@@ -537,7 +537,7 @@ test("site.js links to shipped release artifacts and never non-existent .AppImag
   expect(js).toContain("Manent-macos-arm64.dmg");
   expect(js).toContain("Manent-windows-x64-setup.zip");
   expect(js).toContain("Manent-linux-x64.tar.gz");
-  expect(js).toContain("const DIRECT_DOWNLOADS = false;");
+  expect(js).toContain("const DIRECT_DOWNLOADS = true;");
   const indexNorm = index.replace(/\s+/g, " ");
   expect(indexNorm).toContain("<b>Mac (Apple Silicon <code>.dmg</code>).</b>");
   expect(indexNorm).not.toContain("Apple Silicon or Intel");

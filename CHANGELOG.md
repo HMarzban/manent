@@ -4,6 +4,10 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ## [Unreleased]
 
+### Changed
+
+- 2026-12-01 — Enabled direct installer downloads on the public site (`site/assets/site.js`, `site/*.html`, `tools/test/site.test.ts`) pointing Apple Silicon macOS, Windows x64 and Linux x64 visitors straight to `/releases/latest/download/` following publication of `v0.1.0`.
+
 ## [0.1.0] - 2026-12-01
 
 ### Added
