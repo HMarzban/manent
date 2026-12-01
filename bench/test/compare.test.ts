@@ -198,7 +198,10 @@ test("a baseline keeps only deterministic metrics, and only scenarios that still
   });
 });
 
-const SETUP_STEPS = [
+const CORPUS_HASH =
+  "${{ hashFiles('bench/corpus/**', 'bench/crdt/aged*.ts', 'bench/crdt/daily*.ts', 'packages/crdt/**', 'packages/schema/**') }}";
+
+const setupSteps = (corpusPrefix?: string) => [
   { uses: "actions/checkout@v5", with: { "persist-credentials": false } },
   { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.5" } },
   {
@@ -213,8 +216,14 @@ const SETUP_STEPS = [
     uses: "actions/cache@v4",
     with: {
       path: "bench/corpus/cache",
-      key: "bench-corpus-cache-${{ hashFiles('bench/corpus/**', 'bench/crdt/aged*.ts', 'bench/crdt/daily*.ts', 'packages/crdt/**', 'packages/schema/**') }}",
-      "restore-keys": "bench-corpus-cache-\n",
+      key:
+        corpusPrefix === undefined
+          ? `bench-corpus-cache-${CORPUS_HASH}`
+          : `bench-corpus-cache-${corpusPrefix}-\${{ matrix.shard }}-${CORPUS_HASH}`,
+      "restore-keys":
+        corpusPrefix === undefined
+          ? "bench-corpus-cache-\n"
+          : `bench-corpus-cache-${corpusPrefix}-\${{ matrix.shard }}-\nbench-corpus-cache-\n`,
     },
   },
   { run: "bun install --frozen-lockfile" },
@@ -255,7 +264,7 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
         "runs-on": "ubuntu-24.04",
         "timeout-minutes": 30,
         steps: [
-          ...SETUP_STEPS,
+          ...setupSteps(),
           {
             run: "bun run build:web",
             env: { MANENT_FLAVOUR: "test" },
@@ -284,10 +293,10 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
         "timeout-minutes": 45,
         strategy: {
           "fail-fast": false,
-          matrix: { shard: [1, 2, 3, 4] },
+          matrix: { shard: [1, 2, 3, 4, 5, 6] },
         },
         steps: [
-          ...SETUP_STEPS,
+          ...setupSteps("d6"),
           {
             run: "bun run build:web",
             env: { MANENT_FLAVOUR: "test" },
@@ -299,7 +308,7 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
             },
           },
           {
-            run: "bun run bench --tier ci-shared --quick --shard ${{ matrix.shard }}/4",
+            run: "bun run bench --tier ci-shared --quick --shard ${{ matrix.shard }}/6",
             env: {
               MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
               MANENT_BENCH_SEED_DIR: "${{ runner.temp }}/manent-bench-seed",
@@ -363,11 +372,11 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
         "timeout-minutes": 45,
         strategy: {
           "fail-fast": false,
-          matrix: { os: ["windows-2025", "macos-26"], shard: [1, 2] },
+          matrix: { os: ["windows-2025", "macos-26"], shard: [1, 2, 3, 4] },
         },
         "runs-on": "${{ matrix.os }}",
         steps: [
-          ...SETUP_STEPS,
+          ...setupSteps("w4"),
           {
             run: "bun run build:web",
             env: { MANENT_FLAVOUR: "test" },
@@ -379,7 +388,7 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
             },
           },
           {
-            run: "bun run bench --tier ci-shared --quick --shard ${{ matrix.shard }}/2",
+            run: "bun run bench --tier ci-shared --quick --shard ${{ matrix.shard }}/4",
             env: {
               MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
               MANENT_BENCH_SEED_DIR: "${{ runner.temp }}/manent-bench-seed",

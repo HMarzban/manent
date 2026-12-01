@@ -243,6 +243,7 @@ export async function setConnection(
   page: Page,
   mode: "online" | "offline" | "slow",
 ): Promise<void> {
+  await page.bringToFront();
   const group = page.getByRole("group", { name: DEMO_WORDS.connection });
   if (!(await group.isVisible().catch(() => false))) {
     await page
@@ -454,6 +455,7 @@ export async function syncHook(
 
 /** Selects from the end of the first scene's speech to the end of the script, the whole second scene, and deletes it. */
 export async function deleteSecondScene(page: Page): Promise<void> {
+  await page.bringToFront();
   await caretAt(page, await lineId(page, SPEECH), "end");
   const last = (await drawnBlocks(page)).at(-1);
   if (last === undefined) throw new Error("the script holds no line");

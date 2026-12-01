@@ -2,6 +2,7 @@
 // after a rebuild: one aged by a few long sessions, one by very many short ones.
 import { measureDoc } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
+import { cached } from "../corpus/cache.ts";
 import type { Measurement, Scenario } from "../harness.ts";
 import { ageScript, rebuildAged } from "./aged.ts";
 
@@ -33,7 +34,8 @@ function beforeAndAfter(options: Parameters<typeof ageScript>[0]): {
   before: Sized;
   after: Sized;
 } {
-  const aged = ageScript(options);
+  const key = `aged-${options.pages}-${options.sessions}x${options.editsPerSession}-s${options.seed}`;
+  const aged = cached(key, () => ageScript(options));
   const built = rebuildAged(aged);
   const before = sized(aged);
   const after = sized(built);

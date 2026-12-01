@@ -10,6 +10,7 @@ import {
 import type { CrdtDoc } from "@manent/crdt";
 import { mergeThrough } from "@manent/revisions";
 import type { DocJSON } from "@manent/schema";
+import { cached } from "../corpus/cache.ts";
 import { benchMode } from "../env.ts";
 import type { Measurement, Scenario } from "../harness.ts";
 import { sampleMs } from "../measure.ts";
@@ -117,7 +118,10 @@ const scenario: Scenario = {
   workload: null,
   processes: 5,
   async run(): Promise<Measurement[]> {
-    const aged = ageScript(AGED);
+    const aged = cached(
+      `aged-${AGED.pages}-${AGED.sessions}x${AGED.editsPerSession}-s${AGED.seed}`,
+      () => ageScript(AGED),
+    );
     const agedState = aged.encodeState();
     const built = rebuildAged(aged);
     const builtState = built.encodeState();

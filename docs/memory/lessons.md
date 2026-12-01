@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Retry `createDocument` on transient unreachable responses, cache every aged benchmark fixture under shard-scoped CI keys, and focus multi-tab E2E helpers
+
+- Date: 2026-12-01
+
+### What happened
+
+Live sharded `bench.yml` and `e2e.yml` runs on Linux exposed three separate classes of issue: (1) `DocSubscription.createThenSubscribe` (`packages/sync-client/src/session/subscription.ts`) caught `ConnectError("unreachable")` from `POST /api/docs` and dropped it silently without scheduling a retry, leaving a never-synced document permanently local whenever a transient loopback reset or `429 busy` occurred while the WebSocket remained open; (2) `bench/crdt/rebuild-size.bench.ts` and `bench/crdt/rebuild-time.bench.ts` called `ageScript(...)` directly without `cached(...)` (regenerating the 12,000-session script for ~13+ minutes on every run), `bench/server/rebuild-stall.bench.ts` ran five 100,000-row iterations even in `--quick` mode (~23 minutes alone), and sharing one `actions/cache@v4` key across parallel matrix shards allowed fast shards to save an incomplete cache before slower shards wrote their aged fixtures; and (3) `deleteSecondScene` and `setConnection` (`e2e/offline/support.ts`) acted on background Playwright tabs without `page.bringToFront()`, allowing Chromium timer throttling to race multi-context offline sync checks.
+
+### How it was caught
+
+From live GitHub Actions logs and downloaded shard artifacts on `bench.yml` (`deterministic (3)` and `deterministic (4)`) and `e2e.yml` (`shard 5/6`).
+
+### Rule
+
+Retry `transport.createDocument` with bounded exponential backoff on `ConnectError("unreachable")` while the connection stays open (`CreateRetry`), cancelling the timer on disconnect, stop or close. Wrap every slow deterministic aged-script fixture in `cached(...)`, scope `bench/corpus/cache` CI cache keys per matrix shard with a shared fallback restore-key, and keep `--quick` sample counts single-pass where `standard` and `full` retain full statistical sample counts. Call `await page.bringToFront()` at the start of every multi-context E2E interaction helper (`deleteSecondScene`, `setConnection`, `typeIn`) and await `committedOnDevice` before polling synced status across contexts.
+
+### Enforced by
+
+`packages/sync-client/src/session/create-retry.ts`, `packages/sync-client/test/session.test.ts`, `bench/crdt/rebuild-size.bench.ts`, `bench/crdt/rebuild-time.bench.ts`, `bench/server/rebuild-stall.bench.ts`, `bench/test/compare.test.ts`, `e2e/offline/support.ts`, and `e2e/offline/scenarios.ts`.
+
 ## Guard Windows NTFS sharing locks in background seeding, keep tar paths relative, and call TanStack `lazyRouteComponent.preload()` in DOM tests
 
 - Date: 2026-12-01
