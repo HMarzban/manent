@@ -145,6 +145,8 @@ class DocSubscription implements Subscription {
 
   close(): void {
     this.createRetry.cancel();
+    this.connection += 1;
+    this.online = false;
     this.move?.stop();
   }
 

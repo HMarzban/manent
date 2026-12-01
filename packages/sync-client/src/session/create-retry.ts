@@ -14,6 +14,7 @@ export interface CreateRetryCallbacks {
 /** Retries `transport.createDocument` with bounded backoff on transient unreachable errors until cancelled. */
 export class CreateRetry {
   private cancelTimer: (() => void) | null = null;
+  private run = 0;
 
   constructor(
     private readonly docId: string,
@@ -27,10 +28,11 @@ export class CreateRetry {
     attempt = 0,
   ): void {
     this.cancel();
+    const run = this.run;
     const request = { docId: this.docId, ...create };
     this.transport.createDocument(request).then(
       (result) => {
-        if (!callbacks.stillCurrent()) return;
+        if (run !== this.run || !callbacks.stillCurrent()) return;
         if (result.ok) callbacks.onCreated();
         else
           callbacks.onRefused(
@@ -39,11 +41,16 @@ export class CreateRetry {
       },
       (error: unknown) => {
         if (!(error instanceof ConnectError)) throw error;
-        if (error.code !== "unreachable" || !callbacks.stillCurrent()) return;
+        if (
+          run !== this.run ||
+          error.code !== "unreachable" ||
+          !callbacks.stillCurrent()
+        )
+          return;
         const delayMs = Math.min(MAX_DELAY_MS, INITIAL_DELAY_MS * 2 ** attempt);
         this.cancelTimer = this.clock.schedule(() => {
           this.cancelTimer = null;
-          if (callbacks.stillCurrent())
+          if (run === this.run && callbacks.stillCurrent())
             this.start(create, callbacks, attempt + 1);
         }, delayMs);
       },
@@ -51,6 +58,7 @@ export class CreateRetry {
   }
 
   cancel(): void {
+    this.run += 1;
     this.cancelTimer?.();
     this.cancelTimer = null;
   }

@@ -513,4 +513,31 @@ test("closing a shared handle while another holder keeps it open waits for local
   expect(nodeRaw.closes()).toBe(0);
   await n2.close();
   expect(nodeRaw.closes()).toBe(1);
+
+  // closing the shared client releases any non-final handle close still awaiting local save
+  const shutdownRaw = fakeHandle(DOC, createDoc());
+  const shutdownClient = fakeClient(() => shutdownRaw);
+  const shutdownShared = shareHandles(
+    shutdownClient,
+    NO_OVERLAY,
+    shutdownClient.link,
+    new Set(),
+  );
+  const s1 = await shutdownShared.open(DOC);
+  await shutdownShared.open(DOC);
+  shutdownRaw.status.set({
+    ...SYNCED_STATUS,
+    saved: false,
+    synced: false,
+    waiting: 1,
+  });
+  let s1Closed = false;
+  const closingS1 = s1.close().then(() => {
+    s1Closed = true;
+  });
+  await turn();
+  expect(s1Closed).toBe(false);
+  await shutdownShared.close();
+  await closingS1;
+  expect(s1Closed).toBe(true);
 });

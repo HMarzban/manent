@@ -902,3 +902,33 @@ test("a transient unreachable createDocument retries while the socket stays open
     h.status.get().synced,
   ]).toEqual([3, 1, true]);
 });
+
+test("closing a handle while createDocument is in flight cancels retries and late subscribe", async () => {
+  const w = await setup();
+  const transport = w.network.transport("dana");
+  let attempts = 0;
+  const firstCall = Promise.withResolvers<never>();
+  const client = w.makeClient({
+    transport: {
+      connect: (handlers) => transport.connect(handlers),
+      async createDocument(request) {
+        attempts += 1;
+        if (attempts === 1) return firstCall.promise;
+        return transport.createDocument(request);
+      },
+      replay: (request) => transport.replay(request),
+    },
+  });
+  const docId = "01950000-0000-7000-8000-00000000c002";
+  const h = await client.open(docId, {
+    create: { kind: "script", home: `project:${docId}`, workspaceId: null },
+  });
+  await w.online();
+  expect(attempts).toBe(1);
+  await h.close();
+  firstCall.reject(new ConnectError("unreachable"));
+  await w.settle();
+  w.fake.advance(5_000);
+  await w.settle();
+  expect([attempts, w.server.got("SUBSCRIBE").length]).toEqual([1, 0]);
+});

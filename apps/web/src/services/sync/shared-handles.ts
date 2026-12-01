@@ -179,6 +179,14 @@ export function shareHandles(
     prompter: (rundownId) => client.prompter(rundownId),
     privateCopy: (docId) => client.privateCopy(docId),
     driver: (docId) => client.driver(docId),
-    close: () => client.close(),
+    close: () => {
+      for (const entry of held.values()) {
+        entry.stop?.();
+        for (const notify of entry.released) notify();
+        entry.released.clear();
+      }
+      held.clear();
+      return client.close();
+    },
   };
 }
