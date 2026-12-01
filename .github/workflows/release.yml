@@ -91,7 +91,8 @@ jobs:
           key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
           restore-keys: |
             ${{ runner.os }}-bun-1.4.5-
-      - uses: actions/cache@v4
+      - id: hutch-cache
+        uses: actions/cache@v4
         with:
           path: |
             apps/desktop/.hutch
@@ -103,6 +104,8 @@ jobs:
           name: web-dist-prod
           path: apps/web/dist
       - run: bun install --frozen-lockfile
+      - if: steps.hutch-cache.outputs.cache-hit != 'true'
+        run: bun tools/desktop/devkit.ts
       - name: Build the tag's version
         env:
           MANENT_PREBUILT_WEB_DIR: apps/web/dist
@@ -187,9 +190,11 @@ jobs:
         run: |
           shopt -s nullglob
           for f in artifacts/Manent-*-stable-macos-arm64.dmg; do cp "$f" artifacts/Manent-macos-arm64.dmg; done
-          for f in artifacts/Manent-*-stable-macos-x64.dmg; do cp "$f" artifacts/Manent-macos-x64.dmg; done
           for f in artifacts/Manent-*-stable-windows-x64-setup.zip; do cp "$f" artifacts/Manent-windows-x64-setup.zip; done
           for f in artifacts/Manent-*-stable-linux-x64.tar.gz; do cp "$f" artifacts/Manent-linux-x64.tar.gz; done
+          test -f artifacts/Manent-macos-arm64.dmg
+          test -f artifacts/Manent-windows-x64-setup.zip
+          test -f artifacts/Manent-linux-x64.tar.gz
       - name: Write SHA-256 checksums
         run: |
           cd artifacts
@@ -209,7 +214,13 @@ jobs:
             gh release create "channel-$CHANNEL" --title "channel-$CHANNEL" --notes-file release-notes.md --prerelease --target "$GITHUB_SHA"
       - name: Upload the channel's bundles
         run: |
-          find artifacts -maxdepth 1 -type f -name "$CHANNEL-*" ! -name '*-update-v2.json' ! -name '*-update.json' -print0 |
-            xargs -0 gh release upload "channel-$CHANNEL" --clobber
+          shopt -s nullglob
+          bundles=(artifacts/"$CHANNEL"-*.tar.zst artifacts/"$CHANNEL"-*.patch)
+          test "${#bundles[@]}" -gt 0
+          gh release upload "channel-$CHANNEL" --clobber "${bundles[@]}"
       - name: Upload the channel's update manifests
-        run: gh release upload "channel-$CHANNEL" --clobber artifacts/"$CHANNEL"-*-update-v2.json artifacts/"$CHANNEL"-*-update.json
+        run: |
+          shopt -s nullglob
+          manifests=(artifacts/"$CHANNEL"-*-update-v2.json artifacts/"$CHANNEL"-*-update.json)
+          test "${#manifests[@]}" -gt 0
+          gh release upload "channel-$CHANNEL" --clobber "${manifests[@]}"

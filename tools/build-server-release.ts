@@ -36,6 +36,11 @@ export function serverCompileArgs(
   ];
 }
 
+/** Resolves the release output directory relative to `cwd`, preserving absolute paths. */
+export function resolveReleaseOutDir(cwd: string, outDir: string): string {
+  return resolve(cwd, outDir);
+}
+
 /** Resolves an optional `MANENT_PREBUILT_WEB_DIR` override relative to `cwd`, or null when unset. */
 export function resolvePrebuiltWebDir(
   env: Readonly<Record<string, string | undefined>>,
@@ -59,41 +64,15 @@ async function runChecked(
   if (code !== 0) throw new Error(`${label} exited with code ${code}`);
 }
 
-/** Archives the web bundle as `manent-web.tar.gz` under `outDir`, reusing `MANENT_PREBUILT_WEB_DIR` when set. */
-export async function archiveWebBundle(
-  outDir: string,
-  cwd: string,
-  env: Readonly<Record<string, string | undefined>> = process.env,
+async function tarStagedDist(
+  sourceDir: string,
+  archive: string,
 ): Promise<void> {
-  const prebuilt = resolvePrebuiltWebDir(env, cwd);
-  const defaultDist = resolve(cwd, "apps/web/dist");
-  const archive = resolve(cwd, outDir, "manent-web.tar.gz");
-  // Relative tar archive path so MSYS/GNU tar on Windows never treats `D:\...` as a remote host.
-  const relArchive = relative(cwd, archive).replaceAll("\\", "/");
-  if (prebuilt === null) {
-    await runChecked([process.execPath, "apps/web/build.ts"], "web", cwd);
-    await runChecked(
-      ["tar", "-czf", relArchive, "apps/web/dist"],
-      "web-archive",
-      cwd,
-    );
-    return;
-  }
-  if (!existsSync(join(prebuilt, "index.html")))
-    throw new RangeError(
-      `MANENT_PREBUILT_WEB_DIR (${prebuilt}) is missing index.html`,
-    );
-  if (prebuilt === defaultDist) {
-    await runChecked(
-      ["tar", "-czf", relArchive, "apps/web/dist"],
-      "web-archive",
-      cwd,
-    );
-    return;
-  }
   const stage = await mkdtemp(join(tmpdir(), "manent-web-archive-"));
   try {
-    await cp(prebuilt, join(stage, "apps", "web", "dist"), { recursive: true });
+    await cp(sourceDir, join(stage, "apps", "web", "dist"), {
+      recursive: true,
+    });
     await runChecked(
       ["tar", "-czf", "manent-web.tar.gz", "apps/web/dist"],
       "web-archive",
@@ -105,8 +84,53 @@ export async function archiveWebBundle(
   }
 }
 
+async function tarDefaultDist(
+  cwd: string,
+  archive: string,
+  relArchive: string,
+): Promise<void> {
+  // Use a relative tar path when safe so MSYS/GNU tar on Windows never treats `D:\...` as a remote host.
+  if (!relArchive.includes(":") && !relArchive.startsWith("/")) {
+    await runChecked(
+      ["tar", "-czf", relArchive, "apps/web/dist"],
+      "web-archive",
+      cwd,
+    );
+    return;
+  }
+  await tarStagedDist(join(cwd, "apps/web/dist"), archive);
+}
+
+/** Archives the web bundle as `manent-web.tar.gz` under `outDir`, reusing `MANENT_PREBUILT_WEB_DIR` when set. */
+export async function archiveWebBundle(
+  outDir: string,
+  cwd: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Promise<void> {
+  const prebuilt = resolvePrebuiltWebDir(env, cwd);
+  if (prebuilt !== null && !existsSync(join(prebuilt, "index.html")))
+    throw new RangeError(
+      `MANENT_PREBUILT_WEB_DIR (${prebuilt}) is missing index.html`,
+    );
+  const resolvedOutDir = resolveReleaseOutDir(cwd, outDir);
+  mkdirSync(resolvedOutDir, { recursive: true });
+  const defaultDist = resolve(cwd, "apps/web/dist");
+  const archive = resolve(resolvedOutDir, "manent-web.tar.gz");
+  const relArchive = relative(cwd, archive).replaceAll("\\", "/");
+  if (prebuilt === null) {
+    await runChecked([process.execPath, "apps/web/build.ts"], "web", cwd);
+    await tarDefaultDist(cwd, archive, relArchive);
+    return;
+  }
+  if (prebuilt === defaultDist) {
+    await tarDefaultDist(cwd, archive, relArchive);
+    return;
+  }
+  await tarStagedDist(prebuilt, archive);
+}
+
 async function buildRelease(outDir: string, cwd: string): Promise<void> {
-  mkdirSync(join(cwd, outDir), { recursive: true });
+  mkdirSync(resolveReleaseOutDir(cwd, outDir), { recursive: true });
   await Promise.all([
     ...SERVER_RELEASE_TARGETS.map((target) =>
       runChecked(

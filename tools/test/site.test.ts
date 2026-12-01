@@ -528,13 +528,20 @@ test("every site page has one h1, one main landmark, a skip link, and valid head
   expect(index).not.toContain('<nav class="mv-side">');
 });
 
-test("site.js links to shipped release artifacts and never non-existent .AppImage or .exe installers", async () => {
+test("site.js links to shipped release artifacts and never non-existent .AppImage, .exe or Intel macOS installers", async () => {
   const js = await Bun.file(join(site, "assets", "site.js")).text();
   expect(js).not.toMatch(/\.AppImage\b/);
   expect(js).not.toMatch(/Manent-windows\.exe\b/);
   expect(js).not.toMatch(/Manent-mac\.dmg\b/);
+  expect(js).not.toContain("Manent-macos-x64.dmg");
   expect(js).toContain("Manent-macos-arm64.dmg");
-  expect(js).toContain("Manent-macos-x64.dmg");
+  expect(js).toContain("Manent-windows-x64-setup.zip");
+  expect(js).toContain("Manent-linux-x64.tar.gz");
+  expect(js).toContain("const DIRECT_DOWNLOADS = false;");
+  const indexNorm = index.replace(/\s+/g, " ");
+  expect(indexNorm).toContain("<b>Mac (Apple Silicon <code>.dmg</code>).</b>");
+  expect(indexNorm).not.toContain("Apple Silicon or Intel");
+  expect(indexNorm).toContain("GTK 3, WebKitGTK 4.1 and the Ayatana");
 });
 
 test("neither index.html nor compare.html contains stale MOS refusal claims", async () => {

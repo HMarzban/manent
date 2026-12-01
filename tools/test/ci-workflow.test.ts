@@ -388,6 +388,14 @@ test("release workflow runs fast preflight, builds web once, reuses it across de
 
   const buildJob = release.jobs.build!;
   expect(buildJob.needs).toEqual(["preflight", "web"]);
+  const buildHutchCacheIdx = buildJob.steps.findIndex(
+    (s) => s.id === "hutch-cache" && s.uses === "actions/cache@v4",
+  );
+  const buildDevkitIdx = buildJob.steps.findIndex(
+    (s) =>
+      s.if === "steps.hutch-cache.outputs.cache-hit != 'true'" &&
+      s.run === "bun tools/desktop/devkit.ts",
+  );
   const buildIdx = buildJob.steps.findIndex(
     (s) => s.name === "Build the tag's version",
   );
@@ -397,7 +405,9 @@ test("release workflow runs fast preflight, builds web once, reuses it across de
   const uploadIdx = buildJob.steps.findIndex(
     (s) => s.uses === "actions/upload-artifact@v4",
   );
-  expect(buildIdx).toBeGreaterThan(0);
+  expect(buildHutchCacheIdx).toBeGreaterThan(0);
+  expect(buildDevkitIdx).toBeGreaterThan(buildHutchCacheIdx);
+  expect(buildIdx).toBeGreaterThan(buildDevkitIdx);
   expect(buildJob.steps[buildIdx]!.env).toEqual({
     MANENT_PREBUILT_WEB_DIR: "apps/web/dist",
   });
@@ -421,18 +431,58 @@ test("release workflow runs fast preflight, builds web once, reuses it across de
         s.with?.pattern === "release-*",
     ),
   ).toBe(true);
+  const aliasStep = publishSteps.find(
+    (s) => s.name === "Add stable unversioned download aliases",
+  );
+  expect(aliasStep?.if).toBe("env.CHANNEL == 'stable'");
+  expect(aliasStep?.run).toContain("Manent-macos-arm64.dmg");
+  expect(aliasStep?.run).toContain("Manent-windows-x64-setup.zip");
+  expect(aliasStep?.run).toContain("Manent-linux-x64.tar.gz");
+  expect(aliasStep?.run).toContain("test -f artifacts/Manent-macos-arm64.dmg");
+  expect(aliasStep?.run).toContain(
+    "test -f artifacts/Manent-windows-x64-setup.zip",
+  );
+  expect(aliasStep?.run).toContain("test -f artifacts/Manent-linux-x64.tar.gz");
+  expect(aliasStep?.run).not.toContain("Manent-macos-x64.dmg");
+
   const sumsIdx = publishSteps.findIndex(
     (s) => s.run?.includes("SHA256SUMS.txt") && s.run?.includes("sha256sum"),
   );
   const createIdx = publishSteps.findIndex(
     (s) => s.name === "Create the release with the installers and the server",
   );
+  const channelReleaseIdx = publishSteps.findIndex(
+    (s) => s.name === "Make sure the channel's release exists",
+  );
+  const bundlesIdx = publishSteps.findIndex(
+    (s) => s.name === "Upload the channel's bundles",
+  );
+  const manifestsIdx = publishSteps.findIndex(
+    (s) => s.name === "Upload the channel's update manifests",
+  );
   expect(sumsIdx).toBeGreaterThan(0);
   expect(createIdx).toBeGreaterThan(sumsIdx);
+  expect(channelReleaseIdx).toBeGreaterThan(createIdx);
+  expect(bundlesIdx).toBeGreaterThan(channelReleaseIdx);
+  expect(manifestsIdx).toBeGreaterThan(bundlesIdx);
+
   const createStep = publishSteps[createIdx];
   expect(createStep?.run).toContain('if [[ "$CHANNEL" == canary ]]');
   expect(createStep?.run).toContain("--prerelease");
   expect(createStep?.run).toContain("artifacts/SHA256SUMS.txt");
+
+  const channelReleaseStep = publishSteps[channelReleaseIdx];
+  expect(channelReleaseStep?.run).toContain("--prerelease");
+
+  const bundlesStep = publishSteps[bundlesIdx];
+  expect(bundlesStep?.run).toContain('artifacts/"$CHANNEL"-*.tar.zst');
+  expect(bundlesStep?.run).toContain('artifacts/"$CHANNEL"-*.patch');
+  expect(bundlesStep?.run).toContain('test "${#bundles[@]}" -gt 0');
+
+  const manifestsStep = publishSteps[manifestsIdx];
+  expect(manifestsStep?.run).toContain('artifacts/"$CHANNEL"-*-update-v2.json');
+  expect(manifestsStep?.run).toContain('artifacts/"$CHANNEL"-*-update.json');
+  expect(manifestsStep?.run).toContain('test "${#manifests[@]}" -gt 0');
 });
 
 test("release notes explain unsigned first-open steps, SHA256SUMS verification and avoid banned words", () => {

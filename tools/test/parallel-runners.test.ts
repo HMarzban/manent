@@ -6,6 +6,7 @@ import {
   SERVER_RELEASE_TARGETS,
   archiveWebBundle,
   resolvePrebuiltWebDir,
+  resolveReleaseOutDir,
   serverCompileArgs,
 } from "../build-server-release.ts";
 import { prebuiltSource, stageSeed, stageWeb } from "../desktop/build.ts";
@@ -263,6 +264,18 @@ test("archiveWebBundle reuses MANENT_PREBUILT_WEB_DIR with canonical apps/web/di
   await expect(
     archiveWebBundle("out", root, { MANENT_PREBUILT_WEB_DIR: "missing" }),
   ).rejects.toThrow("is missing index.html");
+
+  const absOut = resolve(root, "abs-out");
+  expect(resolveReleaseOutDir(root, "server")).toBe(resolve(root, "server"));
+  expect(resolveReleaseOutDir(root, absOut)).toBe(absOut);
+  await archiveWebBundle(absOut, root, { MANENT_PREBUILT_WEB_DIR: "prebuilt" });
+  const absList = Bun.spawnSync(["tar", "-tzf", "manent-web.tar.gz"], {
+    cwd: absOut,
+  });
+  expect(absList.exitCode).toBe(0);
+  expect(absList.stdout.toString().trim().split(/\r?\n/).toSorted()).toContain(
+    "apps/web/dist/index.html",
+  );
 });
 
 test("desktop staging reuses MANENT_PREBUILT_WEB_DIR and MANENT_PREBUILT_SEED_DIR without rebuilding", async () => {
