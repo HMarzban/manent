@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Pair static Dark/Light SVGs in `README.md`, audit HTML asset paths and tracked SVGs, and keep Mermaid theme-neutral
+
+- Date: 2026-12-01
+
+### What happened
+
+During the dual-theme `README.md` redesign and `docs/images/` refresh, five GitHub-rendering and gate subtleties surfaced: (1) GitHub renders repository-local SVGs through `<img>` (blocking web fonts and making internal SVG `@media (prefers-color-scheme)` unreliable), so a single adaptive SVG or mixed vector-letter + live-text wordmark shifts kerning across platforms; (2) `bun run records` (`scanTracked`) scans every git-tracked UTF-8 file including `docs/images/*.svg` for private terms and private paths, whereas `linkHit` checks Markdown `](target)` links only and ignores HTML `<img src>`, `<source srcset>`, and `<a href>` paths; (3) `site/compare.html` links directly to `README.md#why-manent`, `#what-works-today`, and `#licence`, while `bun run records` pins `## Acknowledgement` and `## Licence` by exact SHA-256 through EOF (any trailing line or HTML comment after `## Licence` breaks the checksum); (4) Markdown tables placed inside `<details><summary>` need a blank line after `</summary>` and before `</details>` so both GitHub Flavoured Markdown and `bun fmt` parse them cleanly; and (5) inline links at the end of narrow two-column HTML gallery cells can leave an orphan trailing arrow (`→`) wrapped onto its own line.
+
+### How it was caught
+
+Through pre-implementation audits of `tools/records-status.ts`, `tools/records-privacy.ts`, `tools/records.config.ts` and `site/compare.html`, paired with full-page headless Chromium renders of `README.md` in GitHub Dark (`#0d1117`) and GitHub Light (`#ffffff`) modes.
+
+### Rule
+
+Use paired static `-dark.svg` and `-light.svg` plates inside `<picture>` (with a framed `ManentMark` medallion plus system sans or outlined paths, zero external badge hosts, and zero banned or private terms inside SVG source) for dual-theme GitHub README visuals, and leave Mermaid blocks free of hardcoded `style`/`classDef` hex fills so GitHub Light and Dark render readable contrast automatically. Keep `## Why Manent`, `## What works today`, and `## Licence` intact, leave `## Acknowledgement` and `## Licence` verbatim as the final two sections with nothing after `## Licence`, put blank lines around Markdown tables inside `<details>`, place gallery card links on their own line with `&nbsp;→`, explicitly verify every HTML `src`/`srcset`/`href` path is git-tracked with exact case, and keep refreshed `docs/images/` captures aligned with `docs/guide/getting-started.md`, `docs/guide/keyboard-shortcuts.md`, and `docs/development/design-system.md`.
+
+### Enforced by
+
+`tools/check-records.ts`, `tools/records-status.ts`, `tools/records-privacy.ts`, `tools/test/check-records.test.ts`, `tools/test/check-tracked.test.ts`, `README.md`, and `docs/development/design-system.md`.
+
 ## Keep `#watch` video transport below the frame, centre the three-zone masthead with CSS Grid, and verify chapter seeks over Range `206`
 
 - Date: 2026-12-01

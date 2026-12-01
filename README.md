@@ -1,23 +1,136 @@
-# Manent
+<div align="center">
 
-**Write anywhere. Lose nothing.**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-hero-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/readme-hero-light.svg" />
+  <img src="docs/images/readme-hero-light.svg" width="100%" alt="Manent — Write anywhere. Lose nothing." />
+</picture>
 
-An open-source, offline-first collaborative writing studio for screenplays, multi-camera and animation scripts, stage plays, book manuscripts, variety and podcast scripts, game scripts, Ink, and broadcast rundowns — on true pages laid out as they print, in the browser and on desktop.
+<p>An open-source, offline-first collaborative writing studio for screenplays, TV, stage, books, games and broadcast — on true pages laid out identically on screen, in print and in PDF.</p>
 
-**[Overview & downloads](https://hmarzban.github.io/manent/)** · **[How it compares](https://hmarzban.github.io/manent/compare.html)** · **[Design system](https://hmarzban.github.io/manent/design-system.html)** · **[Documentation](docs/README.md)** · **[Benchmark report](docs/benchmark/report.md)** · **[Public API](docs/guide/api.md)**
+**[Watch 105s demo film](https://hmarzban.github.io/manent/#watch)** · **[Overview & downloads](https://hmarzban.github.io/manent/)** · **[How it compares](https://hmarzban.github.io/manent/compare.html)** · **[Design system](https://hmarzban.github.io/manent/design-system.html)** · **[Docs](docs/README.md)** · **[Benchmarks](docs/benchmark/report.md)** · **[Public API](docs/guide/api.md)**
 
-![A screenplay open in Manent: a scene heading, action, two speeches and a transition on a script page, with "Saved · Synced" beside the title](docs/images/editor.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/editor-dark.webp" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/editor.png" />
+  <img src="docs/images/editor.png" width="100%" alt="204 The Ferry open in Manent: a screenplay page with scene heading, action, dual dialogue, a margin comment badge and Saved · Synced beside the title" />
+</picture>
+
+<br />
+
+<a href="https://hmarzban.github.io/manent/#watch">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-watch-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/readme-watch-light.svg" />
+    <img src="docs/images/readme-watch-light.svg" width="100%" alt="Watch the 105-second demo film — 8 chapters of real studio footage with audio and captions" />
+  </picture>
+</a>
+
+</div>
+
+---
 
 ## Why Manent
 
-- **One layout engine for screen, print and PDF.** Page breaks, `(MORE)` / `(CONT'D)`, locked pages, and proportional book trims are computed by one versioned pure engine, so what you write on screen matches what prints and exports.
-- **Device-first durability and real-time collaboration.** Every change saves locally first (IndexedDB on the web, SQLite in the desktop app), works without a connection, and merges cleanly through a CRDT (Yjs behind Manent's own interface) backed by an authoritative Bun + SQLite sync server.
-- **Built for real productions, not just single drafts.** From writers' rooms, series boards and locked production revisions to broadcast rundowns, live remote-scrolled prompters, book publishing (EPUB 3, Word, Markdown, spreads) and interactive Ink / Game Script playback.
-- **No AI writing features, no telemetry.** Manent never writes for you, never sends usage data, and never trains on your scripts.
+- **One layout engine for screen, print and PDF.** Page breaks, `(MORE)` / `(CONT'D)`, locked A-pages and paperback book trims come from one versioned pure engine (`v1`–`v3`) pinned per document, so every device and export agrees to the line.
+- **Device-first durability and live collaboration.** Every keystroke saves locally first (IndexedDB in the browser PWA; durable SQLite on desktop), works with no signal, and merges cleanly over a CRDT (`@manent/crdt`) backed by one authoritative Bun + SQLite server (`0` acknowledged updates lost across `200` forced kills on `D-small`).
+- **One studio from first line to production.** Eight formats plus Show and News rundowns, Series Boards, locked production revisions, dedicated Version History, Book publishing (EPUB 3, Word, Markdown, facing spreads), interactive Game Script & live Ink playback, and live prompters with MOS.
+- **No AI writing features. No telemetry.** Manent never writes for you, never sends usage analytics, and never trains on your scripts. Your work stays yours in open formats (`.fdx`, `.fountain`, `.docx`, `.epub`, `.md`, `.ink`, PDF and `.zip` archives).
+
+## Inside the studio
+
+<table width="100%">
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/showcase-sync-dark.webp" />
+        <source media="(prefers-color-scheme: light)" srcset="docs/images/showcase-sync-light.webp" />
+        <img src="docs/images/showcase-sync-light.webp" width="100%" alt="Split-screen live collaboration and offline sync in Manent, with Dana online beside Sam working offline with queued edits" />
+      </picture>
+      <br />
+      <strong>Live Room &amp; Offline Sync</strong>
+      <br />
+      Split-screen co-writing with named cursors, Ghost Follow, margin comments and clean offline reconnect merging.
+      <br />
+      <a href="docs/guide/working-together.md">Working together&nbsp;→</a>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/showcase-book-dark.webp" />
+        <source media="(prefers-color-scheme: light)" srcset="docs/images/showcase-book-light.webp" />
+        <img src="docs/images/showcase-book-light.webp" width="100%" alt="The Salt Almanac open in Manent's Book Publishing Studio with Source Serif 4 typography, floating Book Format Bar, drop cap and footnote" />
+      </picture>
+      <br />
+      <strong>Book Studio &amp; Facing Spreads</strong>
+      <br />
+      Opt-in Layout Engine 3 with Source Serif 4, paperback trims, mirrored gutters, footnotes, EPUB 3, Word and spreads.
+      <br />
+      <a href="docs/guide/writing.md#writing-a-book-manuscript">Writing a book&nbsp;→</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/showcase-ink-dark.webp" />
+        <source media="(prefers-color-scheme: light)" srcset="docs/images/showcase-ink-light.webp" />
+        <img src="docs/images/showcase-ink-light.webp" width="100%" alt="The Keeper's Logbook open in Manent with Ink script editing, visited gutter marks and the live Play Beside branching player" />
+      </picture>
+      <br />
+      <strong>Game Script &amp; Live Ink Play Beside</strong>
+      <br />
+      Live branching playback beside the script with visited gutter marks, live variable editing and shared Reader links.
+      <br />
+      <a href="docs/architecture/workspace-search-and-ink.md">Ink &amp; Game Script&nbsp;→</a>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/showcase-rundown-dark.webp" />
+        <source media="(prefers-color-scheme: light)" srcset="docs/images/showcase-rundown-light.webp" />
+        <img src="docs/images/showcase-rundown-light.webp" width="100%" alt="Lannick One News broadcast rundown open in Manent with collaborative timing columns, air-window banner, act subtotals and live Prompter status" />
+      </picture>
+      <br />
+      <strong>Broadcast Rundowns &amp; Live Prompter</strong>
+      <br />
+      Collaborative Show and News timing grids, remote-scrolled Prompter windows and an external MOS 2.8.5 / WinPlus-IP bridge.
+      <br />
+      <a href="docs/architecture/rundowns.md">Rundowns</a> · <a href="docs/architecture/prompter.md">Prompter&nbsp;→</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/showcase-revisions-dark.webp" />
+        <source media="(prefers-color-scheme: light)" srcset="docs/images/showcase-revisions-light.webp" />
+        <img src="docs/images/showcase-revisions-light.webp" width="100%" alt="The Long Night open on locked Blue revision page 9 with right-margin asterisks, lock icon and Ghost Follow active in the Scenes sidebar" />
+      </picture>
+      <br />
+      <strong>Locked Revisions, Ghost Follow &amp; History</strong>
+      <br />
+      Locked WGA revision pages, right-margin asterisks, Ghost Follow, dedicated Version History and <kbd>⌘K</kbd> commands.
+      <br />
+      <a href="docs/guide/working-together.md#production-revisions">Production</a> · <a href="docs/guide/saving-and-syncing.md#versions">Versions&nbsp;→</a>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/showcase-themes-dark.webp" />
+        <source media="(prefers-color-scheme: light)" srcset="docs/images/showcase-themes-light.webp" />
+        <img src="docs/images/showcase-themes-light.webp" width="100%" alt="Manent Preferences Appearance gallery showing curated Light and Dark studio palettes and the Active Theme Showcase Banner" />
+      </picture>
+      <br />
+      <strong>24 Calibrated Studio Themes</strong>
+      <br />
+      Twenty-four Light and Dark studio palettes with the Collector Vitrine, WCAG 2.2 AA contrast and invariant white print paper.
+      <br />
+      <a href="docs/guide/preferences-and-accessibility.md">Themes &amp; a11y&nbsp;→</a>
+    </td>
+  </tr>
+</table>
+
+**8 formats:** Screenplay · Multi-camera · Animation · Stage play · Book manuscript · Variety & Podcast · Game Script · Ink — alongside **Show & News rundowns** and **Series Boards**.
 
 ## Quick start
 
-You need Git and [Bun](https://bun.com) 1.4.5 (or later for the demo) — `make demo` installs or updates Bun and all project packages automatically if they are missing. Manent targets macOS, Linux and Windows (CI runs across all three; Windows has not yet been tested by hand) and modern browsers supporting CSS `light-dark()` (Chrome 123+, Safari 17.5+, Firefox 120+).
+Try the full studio locally in 30 seconds — no account, no password, no external database. You only need Git; `make demo` installs or updates [Bun](https://bun.com) 1.4.5+ and workspace packages automatically if missing.
 
 ```sh
 git clone https://github.com/HMarzban/manent.git
@@ -25,17 +138,35 @@ cd manent
 make demo        # without make: bun run demo
 ```
 
-Manent opens `http://localhost:4747`:
+Manent opens `http://localhost:4747` with three ways in:
 
-1. **Choose how to start.** Click **Start live tour** beneath the cards for a zero-keyboard 11-chapter live tour across Manent's real studio surfaces, pick any of the six demo people with one click to explore freely (no password; anyone except **You** syncs live across tabs), or click **Start in a clean workspace** to dismiss the Demo bar and Tour and land in an empty personal Library (`Your desk`). You can restore Demo and Tour any time from **Preferences**.
-2. **Follow the live tour, explore or write.** Step through chapters with **Prev** and **Next** (clicking, scrolling or typing on the canvas pauses cleanly for your turn, and **Controls** lets you switch Offline, writers, server state or studio themes mid-chapter), or open any seeded project in Sam's desk, Writers' room (all eight project kinds and formats) or Lanternfield Studios — or click **New script**, type `INT. LIGHTHOUSE - NIGHT`, press `Escape`, then `Enter`, and keep writing with `Tab` and `Enter`.
-3. **Try the desktop app (optional).** With the demo running, run `make desktop` (or `bun run desktop`) in a second terminal to launch the Electrobun desktop shell against the local server.
+1. **Start live tour** — Watch 11 zero-keyboard live chapters step through real scripts, Library organisation, writers' room collaboration, Series Board, locked revisions, Version History, Book publishing, broadcast prompter, Game/Ink, offline scale and 24 themes. Click, scroll or type anywhere to take over (`Paused — your turn`), or open **Controls** to switch Offline, add simulated writers or change studio themes mid-chapter.
+2. **Pick a demo person** — One-click sign-in across six personas and three seeded workspaces holding all eight formats (open a second tab or companion link to watch live cursors and offline reconnects, or write straight on the page with <kbd>Tab</kbd>, <kbd>Enter</kbd>, <kbd>⌘D</kbd> and <kbd>⌘K</kbd>).
+3. **Start in a clean workspace** — Dismisses the Demo bar and Tour (restorable any time in **Preferences**) and lands in an empty local **Your desk** Library.
 
-Stop the demo with `Ctrl+C` or `make stop`. See [Getting started](docs/guide/getting-started.md#what-to-try) for offline tests, multi-tab collaboration and export walkthroughs.
+> [!TIP]
+> **Desktop app (optional):** With the demo running, run `make desktop` (or `bun run desktop`) in a second terminal to launch the Electrobun desktop shell locally — or download unsigned canary installers (`macOS .dmg`, `Windows -setup.zip`, `Linux .tar.gz` with `SHA256SUMS.txt`) from [GitHub Releases](https://github.com/HMarzban/manent/releases).
+
+Stop the demo with <kbd>Ctrl</kbd>+<kbd>C</kbd> or `make stop`. Manent targets macOS, Linux and Windows (CI runs across all three; Windows has not yet been tested by hand) and modern browsers supporting CSS `light-dark()` (Chrome 123+, Safari 17.5+, Firefox 120+). See [Getting started](docs/guide/getting-started.md#what-to-try) for offline tests, multi-tab collaboration and export walkthroughs.
 
 ## What works today
 
-Manent is pre-1.0 and currently runs locally as a browser PWA or desktop app (a hosted service with real accounts is planned). Every capability below is verified on `main`, alongside its honest current limits. See the [architecture overview](docs/architecture/overview.md) for package-by-package status.
+> [!NOTE]
+> Manent is pre-1.0 and currently runs locally as a browser PWA or desktop app (a hosted service with real accounts is planned; desktop installers are unsigned canary builds). Every capability below is verified on `main` alongside its honest current limits. See the [architecture overview](docs/architecture/overview.md) for package-by-package status.
+
+| Area                                         | Status                   | Summary & key limits                                                                                                                                                                                                                                            | Guide                                                                                                                                        |
+| -------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Writing & exact pagination**               | **Works**                | All 8 formats, <kbd>Tab</kbd>/<kbd>Enter</kbd> flow, inline graphics/chyrons, versioned `v1`–`v3` engines pinned per script. _(Limits: out-of-font characters flagged, not typeset.)_                                                                           | [Writing](docs/guide/writing.md) · [Pages](docs/architecture/overview.md#pages)                                                              |
+| **Book publishing studio**                   | **Works**                | Floating format bar, cover & front/back matter, footnotes, opt-in Engine 3 (`Source Serif 4`, trims, mirrored gutters, automatic TOC, facing spreads), multi-part compile.                                                                                      | [Writing a book](docs/guide/writing.md#writing-a-book-manuscript)                                                                            |
+| **Collaboration, Series & Revisions**        | **Works**                | Live cursors, Ghost Follow, comments/rounds, Room window, Series Board, locked pages, WGA colours, Sides PDF, Version History minimap.                                                                                                                          | [Working together](docs/guide/working-together.md) · [Versions](docs/guide/saving-and-syncing.md#versions)                                   |
+| **Broadcast, Prompter & Game/Ink**           | **Works · limits noted** | Collaborative Show/News rundowns, remote-scrolled Prompter, MOS 2.8.5 / WinPlus-IP bridge (mock-verified only); live Game Script & Ink Play Beside + `/r/<token>` reader.                                                                                       | [Rundowns](docs/architecture/rundowns.md) · [Prompter](docs/architecture/prompter.md) · [Ink](docs/architecture/workspace-search-and-ink.md) |
+| **Offline-first sync, PWA & Desktop**        | **Works · unsigned**     | Local-first IndexedDB PWA & Electrobun SQLite desktop app (macOS/Windows/Linux, custom chrome, offline FTS5, `manent://`, auto-updates; installers unsigned).                                                                                                   | [Saving & syncing](docs/guide/saving-and-syncing.md) · [Desktop](docs/development/desktop.md)                                                |
+| **Import, export, search & API**             | **Works · limits noted** | PDF, EPUB 3, `.docx`, `.md`, `.fdx`, `.fountain`, `.ink`, CSV/PDF reports, `.zip`; full-text search, `/api/v1/` REST API, webhooks/Slack/email. _(Limits: no `.fdr`, Ink does not print, browser offline search matches synced titles, Slack unverified live.)_ | [Export & import](docs/guide/export-and-print.md) · [API](docs/guide/api.md)                                                                 |
+| **Keyboard <kbd>⌘K</kbd>, 24 themes & a11y** | **Works · limits noted** | Context-aware <kbd>⌘K</kbd>, rebindable shortcuts, 24 Light/Dark themes with Collector Vitrine, WCAG 2.2 AA axe-checked _(assistive-tech user audit pending)_.                                                                                                  | [Shortcuts](docs/guide/keyboard-shortcuts.md) · [Preferences & a11y](docs/guide/preferences-and-accessibility.md)                            |
+| **Demo Tour, benchmarks & hosting**          | **Partial / Planned**    | 11-chapter live tour + 93 checks (**Works**); 17 clean benchmark runs with open budget gaps (**Partial coverage**); hosted real accounts (**Planned**).                                                                                                         | [Getting started](docs/guide/getting-started.md#the-demo-bar) · [Benchmarks](docs/benchmark/report.md) · [Security](SECURITY.md)             |
+
+<details>
+<summary><strong>Full capability &amp; current limits ledger (all 16 areas)</strong></summary>
 
 | Capability                                    | Status and current limits                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Learn more                                                                                                                |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -48,7 +179,7 @@ Manent is pre-1.0 and currently runs locally as a browser PWA or desktop app (a 
 | **Version history & production revisions**    | **Works.** Dedicated read-only `/s/<doc>/history` screen with floating Change-Aware Minimap TOC, script/rundown comparisons, named drafts, who-wrote-what, whole or single-scene/row restore; locked pages, revision colours, asterisks, Issue/Recall, Sides PDF and try-lock-on-copy.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | [Versions](docs/guide/saving-and-syncing.md#versions) · [Production](docs/guide/working-together.md#production-revisions) |
 | **Rundowns, timing & live prompter**          | **Works (limits noted).** Variety/Podcast read-rate and `T=m:ss` timing; collaborative Show/News rundowns with server durations, air windows, live `Can view` grids, Rundown History and 6 rundown exports; remote-scrolled Prompter window, desktop Prompter files folder output, and external MOS 2.8.5 / Autoscript WinPlus-IP bridge (with Desktop LAN relay). **Limits:** rundowns are not reorganised on the server; MOS and desktop Prompter files are verified against Manent's mock/reader only, not physical studio hardware yet.                                                                                                                                                                                                                                                                                                                                                                                                                                                        | [Rundowns](docs/architecture/rundowns.md) · [Prompter](docs/architecture/prompter.md)                                     |
 | **Game Script & Ink**                         | **Works.** Live Game Script player Beside (choices, gathers, `#set` flags, `{condition}` gates, stage cues) plus JSON/XML line data; Web Worker Ink compiler, inline problems, live Ink player Beside, standalone shared Ink Reader Player (`/r/<token>`), whole-project `.ink` and compiled Ink JSON export.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | [Workspace, search & Ink](docs/architecture/workspace-search-and-ink.md)                                                  |
-| **Import, export & print**                    | **Works (limits noted).** Export PDF, EPUB 3 (`.epub`), Word (`.docx`), Markdown (`.md`), Sides PDF, FDX, Fountain, reports (CSV/PDF), Animation Pickup lines CSV and Project archive `.zip`. Import FDX, Fountain, text-based PDF, Word, Markdown and plain text offline. **Limits:** legacy Final Draft `.fdr` files are not read (convert to `.fdx` in Final Draft 8+); Ink scripts do not print directly.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | [Export, print and import](docs/guide/export-and-print.md)                                                                |
+| **Import, export & print**                    | **Works (limits noted).** Export PDF, EPUB 3 (`.epub`), Word (`.docx`), Markdown (`.md`), Sides PDF, FDX, Fountain, reports (CSV/PDF), Animation Pickup lines CSV and Project archive `.zip`. Import FDX, Fountain, text-based PDF, Word, Markdown and plain text offline. **Limits:** legacy `.fdr` files are not read (convert to `.fdx` first); Ink scripts do not print directly.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | [Export, print and import](docs/guide/export-and-print.md)                                                                |
 | **Search, organisation, API & notifications** | **Works (limits noted).** Full-text workspace search (`type:`, `folder:`, `after:`, `before:`), desktop offline FTS5 search, nested folders, Favourites, Private folder, 30-day Trash, `Can also` permissions, read-only `/api/v1/` REST API and outbox-backed webhook, Slack and Resend email notifications. **Limits:** browser offline search matches synced titles only; Slack is built against its public API and not yet verified against a real Slack workspace.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | [Public API & notifications](docs/guide/api.md)                                                                           |
 | **Command palette, themes & accessibility**   | **Works (limits noted).** Context-aware Command Palette (`Ctrl+K` / `⌘K`) with in-place settings, quick jumps and inline numeric prompts; rebindable shortcuts; 24 Light/Dark studio palettes with optional Hidden Gem Collector Vitrine; WCAG 2.2 AA checked via axe across Chromium, Firefox and WebKit. **Limits:** not yet audited with assistive-technology users (manual VoiceOver/NVDA checklist documented).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | [Shortcuts](docs/guide/keyboard-shortcuts.md) · [Preferences & a11y](docs/guide/preferences-and-accessibility.md)         |
 | **Desktop app (Electrobun)**                  | **Works (unsigned).** Installers and live auto-update feeds verified across macOS (`.dmg`), Windows (`-setup.zip`) and Linux (`.tar.gz`), with custom theme-matched window chrome (macOS & Windows), bespoke About window, local-node SQLite with full offline resilience and clean-workspace persistence, offline FTS5 search, 6-hour update checks, `manent://` links and `.fdx`/`.fountain`/`.ink`/`.docx` file associations. **Limit:** installers are currently unsigned.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | [Desktop app](docs/development/desktop.md)                                                                                |
@@ -56,13 +187,88 @@ Manent is pre-1.0 and currently runs locally as a browser PWA or desktop app (a 
 | **Benchmarks**                                | **Partial coverage.** Published from 17 clean runs across commits `a44b0bc8`, `bf863fb8` and `eced8d43` (`D-modest`, `D-small` and `host` standard runs, 6-tier proof runs, and macOS/Windows/Linux desktop smoke). `typing-120` (10.1 / 14.3 / 17.2 ms keystroke to paint on `D-modest`), `typing-2000` position spread (3.9% p50), `export.pdf-120` (275 ms p95), `desktop.saved-fsync` (4.8 ms p95), `rundown.w4` list (62.5 ms p95), `prompter.staleness` (251 ms p99), `server.durability` (0 acknowledged updates lost across 200 kills) and macOS desktop idle memory (220.6 MB) meet their budgets. **Limits:** 2,000-page typing paint/dispatch, cold repagination and storage checkpoint stall exceed hard limits; Windows (407.2 MB) and Linux (537.7 MB) desktop idle memory, `rundown.w4` fan-out/lag, `demo.seed` foreground time and post-compaction byte ratio remain over budget; remaining standard `D-modest`/`D-typical`/`rundown.w5` and full soak rows are not yet measured. | [Benchmark report](docs/benchmark/report.md)                                                                              |
 | **Hosted service with real accounts**         | **Planned.** Password/passkey accounts, multi-tenant hosting and managed backups are not built yet; the current server runs the local password-less demo only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | [Security](SECURITY.md)                                                                                                   |
 
+</details>
+
 ## Architecture at a glance
 
-Manent is a 25-workspace Bun 1.4.5 monorepo with strict one-way layer boundaries enforced by `bun run verify`:
+Manent is a 25-workspace Bun 1.4.5 monorepo (`10` pure, `6` browser, `9` Bun) with strict one-way layer boundaries enforced by `bun run verify`:
+
+```mermaid
+flowchart TB
+  subgraph L4["Layer 4 · Entry Points & Presentation"]
+    direction LR
+    WEB["apps/web<br/>React 19 PWA · 0 renders/keystroke<br/>packages/ui (24 themes) · packages/demo"]
+    DESK["apps/desktop<br/>Electrobun shell · custom chrome<br/>auto-updater · OS file hooks"]
+    SRV["apps/server<br/>Single Bun process entry<br/>MANENT_* env · worker host"]
+  end
+
+  subgraph L3["Layer 3 · Application"]
+    direction LR
+    APP_ED["packages/editor · plain ProseMirror<br/>packages/crdt-binding · sole y-prosemirror<br/>packages/commands · pure keymap & palette"]
+  end
+
+  subgraph L2["Layer 2 · Services"]
+    direction LR
+    SYNC["packages/sync-client · pure state machine<br/>packages/client-web · IndexedDB & Web Locks"]
+    NODE["packages/local-node<br/>Desktop loopback · SQLite v2<br/>offline FTS5 · LAN MOS relay"]
+    CORE["packages/server-core · HTTP/WS authority<br/>packages/storage · SQLite v13 & FTS5"]
+  end
+
+  subgraph L1["Layer 1 · Pure Domain Engines (zero DOM / Bun / Node)"]
+    direction LR
+    ENG["packages/pagination · v1–v3 layout & timing<br/>packages/revisions · diff, 3-way merge, locks<br/>packages/crdt · sole Yjs home<br/>packages/formats · PDF, EPUB 3, DOCX, MD, FDX, Ink, MOS"]
+  end
+
+  subgraph L0["Layer 0 · Pure Kernel"]
+    direction LR
+    KERN["packages/schema (v5 · 8 formats) · packages/settings<br/>packages/sync-protocol (binary frames) · packages/perf"]
+  end
+
+  WEB --> APP_ED
+  WEB --> SYNC
+  DESK --> NODE
+  SRV --> CORE
+  NODE --> CORE
+  NODE --> SYNC
+  SYNC -. "HTTP + binary /ws" .-> CORE
+  APP_ED --> ENG
+  SYNC --> ENG
+  CORE --> ENG
+  ENG --> KERN
+```
+
+_Tooling outside the layers (never imported by product code): `packages/testkit`, `bench`, `e2e`, `tools` — enforced on every check by `bun run boundaries` (0 violations)._
 
 - **Editor & UI (`apps/web`, `packages/ui`, `packages/editor`, `packages/commands`):** React 19, plain ProseMirror (no wrapper framework), Tailwind CSS tokens in `theme.css`, and zero React renders on the keystroke path.
 - **Domain engines (`packages/schema`, `packages/pagination`, `packages/revisions`, `packages/crdt`, `packages/formats`):** Pure TypeScript document model (Schema v5), versioned layout engines (`v1`–`v3`), block/row compare and three-way merge, Yjs isolated strictly inside `crdt`/`crdt-binding`, and offline file readers/writers.
 - **Sync, storage & desktop (`packages/sync-client`, `packages/client-web`, `packages/storage`, `packages/server-core`, `packages/local-node`, `apps/server`, `apps/desktop`):** One authoritative Bun + SQLite server (Schema v13), IndexedDB browser driver, and a desktop loopback node (`@manent/local-node`) with offline FTS5 search and automatic cloud handoff.
+
+### Measured performance & open limits
+
+Highlights from 17 clean published runs across commits `a44b0bc8`, `bf863fb8` and `eced8d43` (see the collapsible ledger below and [Benchmark report](docs/benchmark/report.md) for full conditions and open budget gaps):
+
+| Scenario                                   | Tier & conditions                                             | Measured                              | Budget & status                     |
+| ------------------------------------------ | ------------------------------------------------------------- | ------------------------------------- | ----------------------------------- |
+| `typing-120` (keystroke to paint)          | `D-modest` (2 vCPU, 4.3 GB, headless Chromium, 2,700 samples) | `10.1 / 14.3 / 17.2 ms` (p50/p95/p99) | `≤ 16 / 33 / 50 ms` · within budget |
+| `pagination-engine` (120 & 400 pp)         | `D-modest` (3,000 samples)                                    | `0.4 ms` p95                          | `≤ 0.5 ms` · within budget          |
+| `export.pdf-120` (120-page PDF)            | `D-modest` (50 samples)                                       | `275 ms` p95                          | `≤ 3 s` · **pass**                  |
+| `server.push-cost` (120 & 2,000 pp)        | `D-small` (1 vCPU, 1.07 GB, 1,000 samples)                    | `0.1 ms` p95                          | `≤ 2 ms` · **pass**                 |
+| `prompter.staleness` (rundown to prompter) | `D-small` (1,100 samples)                                     | `251 ms` p99                          | `≤ 1 s` · **pass**                  |
+| `server.durability` (200 forced kills)     | `D-small`                                                     | `0` acknowledged updates lost         | `0` lost · **pass**                 |
+| `desktop.saved-fsync` (SQLite commit)      | `host` (macOS arm64, 1,035 samples)                           | `3.1 ms` p50 · `4.8 ms` p95           | `≤ 150 ms` · within budget          |
+| Desktop cold start (CI smoke)              | macOS / Windows / Linux runners                               | `1,394 / 1,240 / 1,861 ms`            | `≤ 2.0 s` · **pass**                |
+
+<details>
+<summary><strong>Measurement conditions, hardware tiers &amp; open budget gaps</strong></summary>
+
+- **Methodology & tally:** Nearest-rank `p50`/`p95`/`p99` with 1,000-resample bootstrap confidence intervals, fresh processes pooled and quiet-machine gated. Across 40 total budgets: **4** pass (`export.pdf-120`, `prompter.staleness`, `server.durability`, `server.push-cost`), **6** are over budget, **5** exceed hard limits, **0** are undecided and **25** are not yet measured — alongside **3** held directly by automated tests (bundle size budget, `0` React commits per keystroke and `0 px` caret jump).
+- **Hardware tiers:** `D-modest` (Linux arm64 container, 2 vCPU, 4,295 MB RAM, headless Chromium, no GPU), `D-small` (1 vCPU, 1,073.7 MB RAM, clients share server core) and `host` (uncapped Apple-silicon macOS arm64, 18 cores, 51.5 GB RAM).
+- **Additional measured wins:** `open-120` warm `525 ms` / offline `445 ms` p95 (`32.5 MB` JS heap), `typing-2000` position spread `3.9%` p50, `server.fanout` (200 clients) `2.5 ms` p99 (`3.5 ms` event-loop lag), `server.room-memory` `0` idle rooms retained (`9.1 MB` p99 per loaded 120-page room), 5,000-version history list `1.0 ms` p95 / 120-page restore `211 ms` p95, `rundown.w4` list `62.5 ms` p95, macOS desktop idle memory `220.6 MB`, `desktop.wake` reconnect `813 ms` p50 / `1,195 ms` p95.
+- **Exceed hard limits (5):** 2,000-page typing paint (`117 / 342 / 444 ms`) and remote extra (`444 ms` p50) on `D-modest`; keystroke dispatch (`9.6 ms` at 120 pp, `124 ms` at 2,000 pp p95 vs `≤ 4 ms`); cold repagination (`50.4 / 179 / 787 ms` p95 for 120/400/2,000 pp); storage checkpoint stall on serving thread (`61.3 ms` p99 on `D-small` vs `0 ms`) and log growth (`1.5 MB`/typist-hr vs `≤ 1 MB`).
+- **Over budget (6):** 120-page position spread (`44.3%` vs `≤ 20%`), 2,000-page engine work (`1.6 ms` p95 vs `≤ 0.5 ms`), post-compaction byte ratio (`5.9×` vs `≤ 5×`), `rundown.w4` fan-out (`103 ms` p99) and lag (`91.2 ms` p99), Windows (`407.2 MB`) and Linux (`537.7 MB`) desktop idle memory (vs `≤ 400 MB`), and `demo.seed` foreground time on `host` (`30.2 s` p50 / `30.6 s` p95 vs `≤ 30 s`; Lanternfield background `7.2 min` p50 ≤ `10 min`).
+- **Not yet measured (25):** remaining standard `D-modest` client/history/soak scenarios, `D-typical`, `rundown.w5`, and full 8 h / 24 h soaks. See [Benchmark report](docs/benchmark/report.md) and [Benchmarks](docs/development/benchmarks.md).
+
+</details>
 
 ## Documentation
 
@@ -77,21 +283,30 @@ The [documentation index](docs/README.md) lists every page.
 
 ## Roadmap
 
-Manent has published unsigned canary prereleases (`v0.1.x-canary` and live `channel-canary` auto-update feeds across macOS, Windows and Linux), with no stable release yet. Next, in rough order (subject to change):
+Manent currently ships unsigned canary prereleases (`v0.1.x-canary` and live `channel-canary` auto-update feeds across macOS, Windows and Linux), with no stable release yet. Next, in rough order (subject to change):
 
-1. Publish the remaining standard benchmark tiers (`D-modest` remaining client/history/soak scenarios, `D-typical`, `rundown.w5`) and close open 2,000-page, storage and Windows/Linux desktop memory budget gaps.
-2. Ship signed desktop installers and cut the first stable release.
-3. Build a hosted service with real accounts and managed backups.
+1. **Close benchmark coverage & budget gaps:** Publish the remaining standard tiers (`D-modest` client/history/soak scenarios, `D-typical`, `rundown.w5`) and bring 2,000-page typing/pagination, storage checkpoint stalls and Windows/Linux desktop idle memory within budget.
+2. **Signed desktop releases & first stable cut:** Code-sign macOS, Windows and Linux installers, complete hands-on Windows testing and assistive-technology audits, and tag the first stable release.
+3. **Hosted service with real accounts:** Add password/passkey accounts, multi-tenant hosting and managed off-machine backups on top of the same authoritative server.
 
-[CHANGELOG.md](CHANGELOG.md) records every change, newest first.
+[CHANGELOG.md](CHANGELOG.md) records every merged change, newest first.
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and review checklist, [AGENTS.md](AGENTS.md) for repository rules, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community expectations.
+Contributions are welcome. The single verification gate is `bun run verify` (static boundary, record and formatting checks plus parallel unit tests):
+
+```sh
+bun install
+bun run verify
+```
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for workflow and review expectations, [AGENTS.md](AGENTS.md) for repository rules and layer boundaries, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community standards.
 
 ## Security
 
 Report vulnerabilities privately through GitHub's **Report a vulnerability** form in the repository's Security tab, never in a public issue. See [SECURITY.md](SECURITY.md) for scope and what the local password-less demo does and does not protect.
+
+---
 
 ## Acknowledgement
 
