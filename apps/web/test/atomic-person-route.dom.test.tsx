@@ -16,6 +16,7 @@ import type { Root } from "react-dom/client";
 import { createApi } from "../src/api.ts";
 import type { Api } from "../src/api.ts";
 import { createAppRouter } from "../src/router.tsx";
+import { preloadLibraryScreens } from "../src/routes/library.ts";
 import { EnvironmentProvider } from "../src/services/context.tsx";
 import { createPersonSync } from "../src/services/sync/create-sync.ts";
 import type { PersonSync } from "../src/services/sync/create-sync.ts";
@@ -83,11 +84,28 @@ const demobarActiveH = (container: HTMLElement): string =>
     ?.style.getPropertyValue("--demobar-active-h") ?? "";
 
 beforeAll(async () => {
-  await Promise.all([
-    import("../src/screens/library/library-screen.tsx"),
-    import("../src/screens/document/document-screen.tsx"),
+  const router = createAppRouter({
+    api: fakeApi(),
+    fetch: globalThis.fetch,
+    usePerson: createPersonStore(null),
+  });
+  const preloads: Promise<unknown>[] = [
+    preloadLibraryScreens(),
     import("../src/services/sync/close-question.tsx"),
-  ]);
+  ];
+  for (const id of ["/s/$docId", "/s/$docId/present", "/s/$docId/prompter"]) {
+    const comp: unknown = Reflect.get(
+      Object(router.routesById[id as keyof typeof router.routesById]?.options),
+      "component",
+    );
+    const preload: unknown =
+      typeof comp === "function" || (typeof comp === "object" && comp !== null)
+        ? Reflect.get(comp, "preload")
+        : null;
+    if (typeof preload === "function")
+      preloads.push(Promise.resolve(Reflect.apply(preload, comp, [])));
+  }
+  await Promise.all(preloads);
 }, 30_000);
 
 const waitOpen = (

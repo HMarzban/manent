@@ -66,7 +66,11 @@ jobs:
   deterministic:
     if: github.event_name != 'pull_request' || github.event.label.name == 'ci:bench' || github.event.label.name == 'ci:full-matrix'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -83,8 +87,9 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: bench/corpus/cache
-          key: bench-corpus-cache-${{ hashFiles('bench/corpus/**', 'bench/crdt/aged*.ts', 'bench/crdt/daily*.ts', 'packages/crdt/**', 'packages/schema/**') }}
+          key: bench-corpus-cache-d6-${{ matrix.shard }}-${{ hashFiles('bench/corpus/**', 'bench/crdt/aged*.ts', 'bench/crdt/daily*.ts', 'packages/crdt/**', 'packages/schema/**') }}
           restore-keys: |
+            bench-corpus-cache-d6-${{ matrix.shard }}-
             bench-corpus-cache-
       - run: bun install --frozen-lockfile
       - run: bun x playwright install --with-deps chromium
@@ -94,24 +99,55 @@ jobs:
       - run: bun -e 'const { ensureSeed } = await import("./tools/demo/seed.ts"); await ensureSeed(process.env.MANENT_BENCH_SEED_DIR!);'
         env:
           MANENT_BENCH_SEED_DIR: ${{ runner.temp }}/manent-bench-seed
-      - run: bun run bench --tier ci-shared --quick
+      - run: bun run bench --tier ci-shared --quick --shard ${{ matrix.shard }}/6
         env:
           MANENT_BENCH_WEB_DIR: ${{ github.workspace }}/apps/web/dist
           MANENT_BENCH_SEED_DIR: ${{ runner.temp }}/manent-bench-seed
-      - run: bun run bench compare bench/baseline.json "$(ls -t bench/results/*.json | head -1)"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-shard-linux-${{ matrix.shard }}
+          path: bench/results/
+          retention-days: 1
+
+  compare:
+    needs: deterministic
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.5-
+      - run: bun install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bench-shard-linux-*
+          path: bench/shards
+      - run: bun run bench merge bench/results/ci-shared-linux.json bench/shards/*/*.json
+      - run: bun run bench compare bench/baseline.json bench/results/ci-shared-linux.json
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: bench-results-linux
-          path: bench/results/
+          path: bench/results/ci-shared-linux.json
 
   works:
     if: (github.event_name == 'workflow_dispatch' && inputs.os == 'all') || (github.event_name == 'pull_request' && github.event.label.name == 'ci:full-matrix') || github.event_name == 'schedule'
-    timeout-minutes: 60
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         os: [windows-2025, macos-26]
+        shard: [1, 2, 3, 4]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -129,8 +165,9 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: bench/corpus/cache
-          key: bench-corpus-cache-${{ hashFiles('bench/corpus/**', 'bench/crdt/aged*.ts', 'bench/crdt/daily*.ts', 'packages/crdt/**', 'packages/schema/**') }}
+          key: bench-corpus-cache-w4-${{ matrix.shard }}-${{ hashFiles('bench/corpus/**', 'bench/crdt/aged*.ts', 'bench/crdt/daily*.ts', 'packages/crdt/**', 'packages/schema/**') }}
           restore-keys: |
+            bench-corpus-cache-w4-${{ matrix.shard }}-
             bench-corpus-cache-
       - run: bun install --frozen-lockfile
       - run: bun x playwright install --with-deps chromium
@@ -140,12 +177,12 @@ jobs:
       - run: bun -e 'const { ensureSeed } = await import("./tools/demo/seed.ts"); await ensureSeed(process.env.MANENT_BENCH_SEED_DIR!);'
         env:
           MANENT_BENCH_SEED_DIR: ${{ runner.temp }}/manent-bench-seed
-      - run: bun run bench --tier ci-shared --quick
+      - run: bun run bench --tier ci-shared --quick --shard ${{ matrix.shard }}/4
         env:
           MANENT_BENCH_WEB_DIR: ${{ github.workspace }}/apps/web/dist
           MANENT_BENCH_SEED_DIR: ${{ runner.temp }}/manent-bench-seed
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bench-results-${{ matrix.os }}
+          name: bench-results-${{ matrix.os }}-${{ matrix.shard }}
           path: bench/results/

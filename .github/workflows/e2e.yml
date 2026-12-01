@@ -24,11 +24,12 @@ on:
       shards:
         description: Number of Playwright E2E shards per OS and browser
         type: choice
-        default: "4"
+        default: "6"
         options:
           - "1"
           - "2"
           - "4"
+          - "6"
   pull_request:
     types: [labeled]
   schedule:
@@ -66,15 +67,15 @@ jobs:
             else
               os='["ubuntu-24.04"]'
               browser='["chromium"]'
-              shards='[1,2,3,4]'
-              shard_total='4'
+              shards='[1,2,3,4,5,6]'
+              shard_total='6'
               include_demo='false'
             fi
           elif [[ "${{ github.event_name }}" == "schedule" ]]; then
             os='["ubuntu-24.04"]'
             browser='["chromium","firefox","webkit"]'
-            shards='[1,2,3,4]'
-            shard_total='4'
+            shards='[1,2,3,4,5,6]'
+            shard_total='6'
             include_demo='true'
           else
             if [[ "${{ inputs.os }}" == "all" ]]; then
@@ -91,7 +92,8 @@ jobs:
             case "$shard_total" in
               1) shards='[1]' ;;
               2) shards='[1,2]' ;;
-              *) shards='[1,2,3,4]'; shard_total='4' ;;
+              4) shards='[1,2,3,4]' ;;
+              *) shards='[1,2,3,4,5,6]'; shard_total='6' ;;
             esac
             include_demo="${{ inputs.include_demo }}"
           fi

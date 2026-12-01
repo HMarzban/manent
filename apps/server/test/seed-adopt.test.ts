@@ -10,7 +10,10 @@ import { createTempTrees } from "@manent/testkit";
 import {
   STAGING_DONE,
   adoptStaging,
+  readSeedRun,
   resumeStaging,
+  retryTransientFs,
+  writeSeedRun,
 } from "../src/seed/adopt.ts";
 import { createSeedServer } from "../src/seed/server.ts";
 
@@ -240,4 +243,51 @@ test("adoptStaging keeps live user:dana untouched when her home holds another do
   });
   mergedDoc.destroy();
   liveB.close();
+});
+
+test("retryTransientFs retries Windows sharing errors and propagates permanent errors immediately", () => {
+  let attempts = 0;
+  const result = retryTransientFs(
+    () => {
+      attempts += 1;
+      if (attempts < 3) {
+        const err = new Error("busy") as NodeJS.ErrnoException;
+        err.code = attempts === 1 ? "EPERM" : "EBUSY";
+        throw err;
+      }
+      return "ok";
+    },
+    { maxAttempts: 5, delayMs: 0 },
+  );
+  expect(result).toBe("ok");
+  expect(attempts).toBe(3);
+
+  let enoentAttempts = 0;
+  expect(() =>
+    retryTransientFs(
+      () => {
+        enoentAttempts += 1;
+        const err = new Error("missing") as NodeJS.ErrnoException;
+        err.code = "ENOENT";
+        throw err;
+      },
+      { maxAttempts: 5, delayMs: 0 },
+    ),
+  ).toThrow("missing");
+  expect(enoentAttempts).toBe(1);
+});
+
+test("writeSeedRun writes via a process-scoped temp file and round-trips cleanly through readSeedRun", async () => {
+  const dir = await trees.tree({});
+  const run = {
+    pid: process.pid,
+    startedAt: 1000,
+    beatAt: 2000,
+    progress: { done: 3, total: 41 },
+    failed: null,
+    owner: process.pid,
+  };
+  writeSeedRun(dir, run);
+  expect(readSeedRun(dir)).toEqual(run);
+  expect(existsSync(join(dir, `run.json.${process.pid}.tmp`))).toBe(false);
 });

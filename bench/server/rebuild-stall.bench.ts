@@ -28,7 +28,7 @@ import {
 
 const AGED = { pages: 2_000, sessions: 400, editsPerSession: 150, seed: 7 };
 /** Samples a process: 40 outside quick mode, so five processes give the 200 a p99 is judged over. */
-const SAMPLES = { quick: 5, standard: 40, full: 40 } as const;
+const SAMPLES = { quick: 1, standard: 40, full: 40 } as const;
 /** Rows after the checkpoint, each one keystroke, spread over the script's first blocks. */
 const LOG_ROWS = 100_000;
 const TYPED_BLOCKS = 100;

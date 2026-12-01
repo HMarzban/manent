@@ -4,6 +4,66 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Flush local store durability on non-final shared handle closes and drain React scheduler callbacks before unregistering happy-dom
+
+- Date: 2026-12-01
+
+### What happened
+
+Two subtle asynchronous teardown races surfaced under live CI runs: (1) `shareHandles` (`apps/web/src/services/sync/shared-handles.ts`) returned immediately from `handle.close()` whenever `entry.opens > 0` without waiting for local store writes to settle. Whenever `startDrain` opened a newly created `neverSynced` script as the WebSocket transitioned online during `createScript`, `createScript`'s `await handle.close()` returned while `startScript`'s strict IndexedDB `store.append` transactions were still in flight; an immediate `page.goto('/s/<docId>')` aborted those transactions, leaving the document with zero blocks locally and on the server (`Synced`, `seq=0`) so `<EditorHost>` remained on `"Opening…"` indefinitely; and (2) `apps/web/test/workspace-settings.dom.test.tsx` clicked a `@base-ui/react` `<Select>` combobox in its final test using only `await Promise.resolve()`, leaving Floating UI and React 19 `scheduler` macrotasks queued when `withDom()` (`packages/testkit/src/dom.ts`) tore down `globalThis.window` in `afterAll`, throwing `ReferenceError: window is not defined` between files under `bun test --parallel`.
+
+### How it was caught
+
+From live GitHub Actions `bench.yml` timeout diagnostics (`merge-offline-120` in Shard 3 and `open-2000` in Shard 6) and `ci.yml` `verify (ubuntu-24.04, 1)` logs, then reproduced deterministically in local unit tests before applying fixes.
+
+### Rule
+
+In `shareHandles`, non-final `close()` calls on server-backed leading handles (`via !== "local_node"`) must wait until local store writes have settled (`status.saved || status.side.includes("not_saved") || !client.link.get().leader`) and any overlapping final close finishes, preserving `DocHandle.close()`'s durability contract while background drains or sibling holders keep the document open. In DOM tests that open Base UI or Floating UI popups, flush a macrotask (`setTimeout(..., 0)`) inside `act(...)`, and yield one macrotask in `withDom()`'s `afterAll` before calling `GlobalRegistrator.unregister()` so queued React scheduler callbacks finish while `window` is still registered.
+
+### Enforced by
+
+`apps/web/src/services/sync/shared-handles.ts`, `apps/web/src/services/sync/create-sync.ts`, `apps/web/test/sync-services.test.ts`, `packages/testkit/src/dom.ts`, and `apps/web/test/workspace-settings.dom.test.tsx`.
+
+## Retry `createDocument` on transient unreachable responses, cache every aged benchmark fixture under shard-scoped CI keys, and focus multi-tab E2E helpers
+
+- Date: 2026-12-01
+
+### What happened
+
+Live sharded `bench.yml` and `e2e.yml` runs on Linux exposed three separate classes of issue: (1) `DocSubscription.createThenSubscribe` (`packages/sync-client/src/session/subscription.ts`) caught `ConnectError("unreachable")` from `POST /api/docs` and dropped it silently without scheduling a retry, leaving a never-synced document permanently local whenever a transient loopback reset or `429 busy` occurred while the WebSocket remained open; (2) `bench/crdt/rebuild-size.bench.ts` and `bench/crdt/rebuild-time.bench.ts` called `ageScript(...)` directly without `cached(...)` (regenerating the 12,000-session script for ~13+ minutes on every run), `bench/server/rebuild-stall.bench.ts` ran five 100,000-row iterations even in `--quick` mode (~23 minutes alone), and sharing one `actions/cache@v4` key across parallel matrix shards allowed fast shards to save an incomplete cache before slower shards wrote their aged fixtures; and (3) `deleteSecondScene` and `setConnection` (`e2e/offline/support.ts`) acted on background Playwright tabs without `page.bringToFront()`, allowing Chromium timer throttling to race multi-context offline sync checks.
+
+### How it was caught
+
+From live GitHub Actions logs and downloaded shard artifacts on `bench.yml` (`deterministic (3)` and `deterministic (4)`) and `e2e.yml` (`shard 5/6`).
+
+### Rule
+
+Retry `transport.createDocument` with bounded exponential backoff on `ConnectError("unreachable")` while the connection stays open (`CreateRetry`), cancelling the timer on disconnect, stop or close. Wrap every slow deterministic aged-script fixture in `cached(...)`, scope `bench/corpus/cache` CI cache keys per matrix shard with a shared fallback restore-key, and keep `--quick` sample counts single-pass where `standard` and `full` retain full statistical sample counts. Call `await page.bringToFront()` at the start of every multi-context E2E interaction helper (`deleteSecondScene`, `setConnection`, `typeIn`) and await `committedOnDevice` before polling synced status across contexts.
+
+### Enforced by
+
+`packages/sync-client/src/session/create-retry.ts`, `packages/sync-client/test/session.test.ts`, `bench/crdt/rebuild-size.bench.ts`, `bench/crdt/rebuild-time.bench.ts`, `bench/server/rebuild-stall.bench.ts`, `bench/test/compare.test.ts`, `e2e/offline/support.ts`, and `e2e/offline/scenarios.ts`.
+
+## Guard Windows NTFS sharing locks in background seeding, keep tar paths relative, and call TanStack `lazyRouteComponent.preload()` in DOM tests
+
+- Date: 2026-12-01
+
+### What happened
+
+Cross-OS runs on `windows-2025` exposed three Windows-specific classes of failure: (1) `writeSeedRun` in `apps/server/src/seed/adopt.ts` wrote to a fixed `run.json.tmp` and called `renameSync` while `watchSeed` (`apps/server/src/seed/command.ts`) called `readFileSync` every 100 ms — on Windows NTFS, concurrent readers cause transient `EPERM`/`EACCES`/`EBUSY` sharing violations that `watchSeed` treated as a removed folder, killing the background heavy seed (`Lanternfield Studios`) within ~90 seconds; (2) `archiveWebBundle` in `tools/build-server-release.ts` passed an absolute `D:\...` archive path to MSYS/GNU `tar -czf`, which interpreted `D:` as a remote host and exited 2; and (3) `apps/web/test/atomic-person-route.dom.test.tsx` warmed modules with bare `import(...)` rather than calling TanStack Router's `lazyRouteComponent.preload()`, leaving React 19's `Lazy` wrapper suspending mid-render under slower NTFS I/O (`trackUsedThenable`). Separately, `bench/desktop/wake.bench.ts` posted `/api/local/sign-in-to-sync` without retrying initial `503` boot responses, and running all 73 `ci-shared` benchmark scenarios serially exceeded 60 minutes on a single 4-vCPU runner.
+
+### How it was caught
+
+From live `windows-2025` logs on `e2e.yml` (`fresh-clone-demo` and `demo` Tour), the first 3-OS `main` `ci.yml` push (`verify` shards 1 and 4), `ubuntu-24.04` `verify` shard 3 (`desktop.wake` 503), and `bench.yml` (`deterministic`).
+
+### Rule
+
+Write `run.json` through a per-process temp path (`run.json.<pid>.tmp`) wrapped in `retryTransientFs` (`EPERM`/`EACCES`/`EBUSY`) for both `writeSeedRun` and `readSeedRun`, and distinguish permanent `ENOENT` or mismatched `pid` from brief transient sharing locks in `watchSeed`. Never pass absolute Windows paths with drive letters to `tar`: run `tar` from the staging or workspace root with relative forward-slash paths. Warm TanStack Router `lazyRouteComponent` singletons via `.preload()` in `beforeAll` of DOM router tests. Retry transient `503` responses in `signInToSync` (`bench/desktop/wake.bench.ts`), expand Tour scenario groups directly by `scenario.group` in `selectTourStep`, and shard `bench --tier ci-shared --quick` round-robin (`--shard <k>/<n>`) with `bench merge` ahead of `bench compare`.
+
+### Enforced by
+
+`apps/server/src/seed/adopt.ts`, `apps/server/src/seed/command.ts`, `apps/server/test/seed-adopt.test.ts`, `tools/build-server-release.ts`, `tools/test/parallel-runners.test.ts`, `apps/web/test/atomic-person-route.dom.test.tsx`, `bench/desktop/wake.bench.ts`, `e2e/support/tour.ts`, `bench/shard.ts`, `bench/test/shard.test.ts`, `bench/test/compare.test.ts`, and `tools/test/ci-workflow.test.ts`.
+
 ## Match cache restore and save paths exactly, split shared-seed bench jobs, preload lazy DOM chunks, and let empty status snapshots retry
 
 - Date: 2026-12-01

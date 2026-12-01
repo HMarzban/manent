@@ -82,12 +82,13 @@ export async function waitForServer(
   at: { userId: string; docId: string; blocks: number },
 ): Promise<void> {
   const deadline = performance.now() + SYNC_TIMEOUT_MS;
+  const token = await demo.token(at.userId);
   let held = 0;
   while (performance.now() < deadline) {
     const bot = createBot({
       server: { url: demo.url },
       userId: at.userId,
-      token: await demo.token(at.userId),
+      token,
     });
     try {
       const handle = await bot.open(at.docId);

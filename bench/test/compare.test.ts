@@ -198,7 +198,10 @@ test("a baseline keeps only deterministic metrics, and only scenarios that still
   });
 });
 
-const SETUP_STEPS = [
+const CORPUS_HASH =
+  "${{ hashFiles('bench/corpus/**', 'bench/crdt/aged*.ts', 'bench/crdt/daily*.ts', 'packages/crdt/**', 'packages/schema/**') }}";
+
+const setupSteps = (corpusPrefix?: string) => [
   { uses: "actions/checkout@v5", with: { "persist-credentials": false } },
   { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.5" } },
   {
@@ -213,8 +216,14 @@ const SETUP_STEPS = [
     uses: "actions/cache@v4",
     with: {
       path: "bench/corpus/cache",
-      key: "bench-corpus-cache-${{ hashFiles('bench/corpus/**', 'bench/crdt/aged*.ts', 'bench/crdt/daily*.ts', 'packages/crdt/**', 'packages/schema/**') }}",
-      "restore-keys": "bench-corpus-cache-\n",
+      key:
+        corpusPrefix === undefined
+          ? `bench-corpus-cache-${CORPUS_HASH}`
+          : `bench-corpus-cache-${corpusPrefix}-\${{ matrix.shard }}-${CORPUS_HASH}`,
+      "restore-keys":
+        corpusPrefix === undefined
+          ? "bench-corpus-cache-\n"
+          : `bench-corpus-cache-${corpusPrefix}-\${{ matrix.shard }}-\nbench-corpus-cache-\n`,
     },
   },
   { run: "bun install --frozen-lockfile" },
@@ -255,7 +264,7 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
         "runs-on": "ubuntu-24.04",
         "timeout-minutes": 30,
         steps: [
-          ...SETUP_STEPS,
+          ...setupSteps(),
           {
             run: "bun run build:web",
             env: { MANENT_FLAVOUR: "test" },
@@ -281,46 +290,13 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
       deterministic: {
         if: "github.event_name != 'pull_request' || github.event.label.name == 'ci:bench' || github.event.label.name == 'ci:full-matrix'",
         "runs-on": "ubuntu-24.04",
-        "timeout-minutes": 60,
-        steps: [
-          ...SETUP_STEPS,
-          {
-            run: "bun run build:web",
-            env: { MANENT_FLAVOUR: "test" },
-          },
-          {
-            run: "bun -e 'const { ensureSeed } = await import(\"./tools/demo/seed.ts\"); await ensureSeed(process.env.MANENT_BENCH_SEED_DIR!);'",
-            env: {
-              MANENT_BENCH_SEED_DIR: "${{ runner.temp }}/manent-bench-seed",
-            },
-          },
-          {
-            run: "bun run bench --tier ci-shared --quick",
-            env: {
-              MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
-              MANENT_BENCH_SEED_DIR: "${{ runner.temp }}/manent-bench-seed",
-            },
-          },
-          {
-            run: 'bun run bench compare bench/baseline.json "$(ls -t bench/results/*.json | head -1)"',
-          },
-          {
-            if: "always()",
-            uses: "actions/upload-artifact@v4",
-            with: { name: "bench-results-linux", path: "bench/results/" },
-          },
-        ],
-      },
-      works: {
-        if: "(github.event_name == 'workflow_dispatch' && inputs.os == 'all') || (github.event_name == 'pull_request' && github.event.label.name == 'ci:full-matrix') || github.event_name == 'schedule'",
-        "timeout-minutes": 60,
+        "timeout-minutes": 45,
         strategy: {
           "fail-fast": false,
-          matrix: { os: ["windows-2025", "macos-26"] },
+          matrix: { shard: [1, 2, 3, 4, 5, 6] },
         },
-        "runs-on": "${{ matrix.os }}",
         steps: [
-          ...SETUP_STEPS,
+          ...setupSteps("d6"),
           {
             run: "bun run build:web",
             env: { MANENT_FLAVOUR: "test" },
@@ -332,7 +308,7 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
             },
           },
           {
-            run: "bun run bench --tier ci-shared --quick",
+            run: "bun run bench --tier ci-shared --quick --shard ${{ matrix.shard }}/6",
             env: {
               MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
               MANENT_BENCH_SEED_DIR: "${{ runner.temp }}/manent-bench-seed",
@@ -342,7 +318,87 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
             if: "always()",
             uses: "actions/upload-artifact@v4",
             with: {
-              name: "bench-results-${{ matrix.os }}",
+              name: "bench-shard-linux-${{ matrix.shard }}",
+              path: "bench/results/",
+              "retention-days": 1,
+            },
+          },
+        ],
+      },
+      compare: {
+        needs: "deterministic",
+        "runs-on": "ubuntu-24.04",
+        "timeout-minutes": 10,
+        steps: [
+          {
+            uses: "actions/checkout@v5",
+            with: { "persist-credentials": false },
+          },
+          { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.5" } },
+          {
+            uses: "actions/cache@v4",
+            with: {
+              path: "~/.bun/install/cache",
+              key: "${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}",
+              "restore-keys": "${{ runner.os }}-bun-1.4.5-\n",
+            },
+          },
+          { run: "bun install --frozen-lockfile" },
+          {
+            uses: "actions/download-artifact@v4",
+            with: {
+              pattern: "bench-shard-linux-*",
+              path: "bench/shards",
+            },
+          },
+          {
+            run: "bun run bench merge bench/results/ci-shared-linux.json bench/shards/*/*.json",
+          },
+          {
+            run: "bun run bench compare bench/baseline.json bench/results/ci-shared-linux.json",
+          },
+          {
+            if: "always()",
+            uses: "actions/upload-artifact@v4",
+            with: {
+              name: "bench-results-linux",
+              path: "bench/results/ci-shared-linux.json",
+            },
+          },
+        ],
+      },
+      works: {
+        if: "(github.event_name == 'workflow_dispatch' && inputs.os == 'all') || (github.event_name == 'pull_request' && github.event.label.name == 'ci:full-matrix') || github.event_name == 'schedule'",
+        "timeout-minutes": 45,
+        strategy: {
+          "fail-fast": false,
+          matrix: { os: ["windows-2025", "macos-26"], shard: [1, 2, 3, 4] },
+        },
+        "runs-on": "${{ matrix.os }}",
+        steps: [
+          ...setupSteps("w4"),
+          {
+            run: "bun run build:web",
+            env: { MANENT_FLAVOUR: "test" },
+          },
+          {
+            run: "bun -e 'const { ensureSeed } = await import(\"./tools/demo/seed.ts\"); await ensureSeed(process.env.MANENT_BENCH_SEED_DIR!);'",
+            env: {
+              MANENT_BENCH_SEED_DIR: "${{ runner.temp }}/manent-bench-seed",
+            },
+          },
+          {
+            run: "bun run bench --tier ci-shared --quick --shard ${{ matrix.shard }}/4",
+            env: {
+              MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
+              MANENT_BENCH_SEED_DIR: "${{ runner.temp }}/manent-bench-seed",
+            },
+          },
+          {
+            if: "always()",
+            uses: "actions/upload-artifact@v4",
+            with: {
+              name: "bench-results-${{ matrix.os }}-${{ matrix.shard }}",
               path: "bench/results/",
             },
           },

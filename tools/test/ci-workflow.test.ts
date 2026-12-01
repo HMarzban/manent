@@ -156,7 +156,7 @@ test("clone is path-gated after checks and ci-gate aggregates every automatic CI
   expect(gate["runs-on"]).toBe("ubuntu-24.04");
 });
 
-test("e2e workflow is manual on-demand with single web build, 4-way E2E sharding and split demo Tour", async () => {
+test("e2e workflow is manual on-demand with single web build, balanced 6-way ci:e2e sharding and split demo Tour", async () => {
   const e2e = await parseWorkflow("e2e.yml");
   expect(Object.keys(e2e.on)).toEqual([
     "workflow_dispatch",
@@ -164,6 +164,13 @@ test("e2e workflow is manual on-demand with single web build, 4-way E2E sharding
     "schedule",
   ]);
   expect(e2e.on.pull_request).toEqual({ types: ["labeled"] });
+  expect(
+    (
+      e2e.on.workflow_dispatch as {
+        inputs: { shards: { default: string; options: string[] } };
+      }
+    ).inputs.shards,
+  ).toMatchObject({ default: "6", options: ["1", "2", "4", "6"] });
   expect(e2e.permissions).toEqual({ contents: "read" });
   expect(Object.keys(e2e.jobs)).toEqual([
     "plan",
@@ -177,6 +184,7 @@ test("e2e workflow is manual on-demand with single web build, 4-way E2E sharding
   const plan = e2e.jobs.plan!;
   expect(plan.if).toContain("ci:e2e");
   expect(plan.if).toContain("ci:full-matrix");
+  expect(plan.steps[0]!.run).toContain("shards='[1,2,3,4,5,6]'");
 
   const buildWeb = e2e.jobs["build-web"]!;
   expect(buildWeb.needs).toBe("plan");

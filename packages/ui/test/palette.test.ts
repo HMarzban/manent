@@ -240,10 +240,17 @@ test("a command hidden from the palette or absent here is not listed", () => {
 });
 
 test("3,000 places are filtered within 50 ms", () => {
-  search("int", { places: THREE_THOUSAND_SCENES });
-  const t0 = performance.now();
-  const found = search("int", { places: THREE_THOUSAND_SCENES });
-  expect(performance.now() - t0).toBeLessThan(50);
+  // Warm up JIT before taking a median of five samples so single-sample CI preemption cannot skew the budget check.
+  for (let i = 0; i < 3; i++) search("int", { places: THREE_THOUSAND_SCENES });
+  let found = search("int", { places: THREE_THOUSAND_SCENES });
+  const samples: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    const t0 = performance.now();
+    found = search("int", { places: THREE_THOUSAND_SCENES });
+    samples.push(performance.now() - t0);
+  }
+  const median = samples.toSorted((a, b) => a - b)[2]!;
+  expect(median).toBeLessThan(50);
   expect(found.filter((r) => r.kind === "place").length).toBe(1714);
 });
 
