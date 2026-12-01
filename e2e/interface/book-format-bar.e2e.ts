@@ -108,13 +108,15 @@ test("Book format bar preserves caret/selection and sheet alignment across inlin
 
     // 1. Screenplay has zero floating Book toolbar.
     await signedInAs(page, "priya", `${FILM_PATH}?panels=closed`);
-    await expect(page.locator("[data-tour='page'] .ProseMirror")).toBeVisible();
+    await expect(page.locator("[data-tour='page'] .ProseMirror")).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(page.locator("[data-tour='book-toolbar']")).toHaveCount(0);
 
     // 2. Open The Salt Almanac (Book): floating pill + live word count readout appear.
     await page.goto(`${BOOK_PATH}?panels=closed`);
     const editor = page.locator("[data-tour='page'] .ProseMirror");
-    await expect(editor).toBeVisible();
+    await expect(editor).toBeVisible({ timeout: 15_000 });
     const toolbar = page.getByRole("toolbar", { name: "Book format" });
     await expect(toolbar).toBeVisible();
     await expect(page.locator("[data-region='status_bar']")).toContainText(

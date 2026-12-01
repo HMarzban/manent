@@ -26,8 +26,10 @@ import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { resolveSmartCompanion } from "../src/demo/demo-context.ts";
 import { ResetControl } from "../src/demo/reset-control.tsx";
+import { ServerStatusControl } from "../src/demo/server-status-control.tsx";
 import { useCopyCompanionLink } from "../src/demo/showcase/use-copy-companion-link.ts";
 import { TOUR_SHARED_KEY } from "../src/demo/tour-progress.ts";
+import { SERVER_STATUS_QUERY } from "../src/demo/use-demo.ts";
 import { WritersControl } from "../src/demo/writers-control.tsx";
 import { RootLayout } from "../src/root-layout.tsx";
 import { FindBarRow } from "../src/screens/document/find-bar.tsx";
@@ -37,6 +39,7 @@ import {
 } from "../src/services/context.tsx";
 import { createPersonSync } from "../src/services/sync/create-sync.ts";
 import { createDeviceMemory } from "../src/services/sync/device-memory.ts";
+import { AnnouncerRegion } from "../src/shell/announcer-region.tsx";
 import { createShellDom } from "../src/shell/regions.tsx";
 import { FactsContext } from "../src/state/bridge-contexts.ts";
 import { createFactsStore } from "../src/state/facts.store.ts";
@@ -450,6 +453,101 @@ test("Demo controls auto-opens for demo:server Tour step and stays closed when t
     `button[aria-label='${DEMO_WORDS.proofLab}']`,
   );
   expect(labTrigger?.getAttribute("aria-expanded")).toBe("false");
+});
+
+test("ServerStatusControl invalidates status and announces refusal even when onAction unmounts it immediately", async () => {
+  const { useState } = await import("react");
+  for (const outcome of ["ok", "refused"] as const) {
+    let stopCalls = 0;
+    let resolveStop!: () => void;
+    let rejectStop!: (err: Error) => void;
+    const controlId = `http://127.0.0.1:4748/${outcome}`;
+    const serverClient = {
+      status: async () =>
+        stopCalls > 0 && outcome === "ok"
+          ? ("stopped" as const)
+          : ("running" as const),
+      stop: () => {
+        stopCalls += 1;
+        return new Promise<void>((resolve, reject) => {
+          resolveStop = resolve;
+          rejectStop = reject;
+        });
+      },
+      start: async () => {},
+      reset: async () => "running" as const,
+    };
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const invalidated: unknown[] = [];
+    const origInvalidate = queryClient.invalidateQueries.bind(queryClient);
+    queryClient.invalidateQueries = ((filters?: unknown) => {
+      invalidated.push(filters);
+      return origInvalidate(filters as Parameters<typeof origInvalidate>[0]);
+    }) as typeof queryClient.invalidateQueries;
+    queryClient.setQueryData([SERVER_STATUS_QUERY, controlId], "running");
+
+    function Harness() {
+      const [open, setOpen] = useState(true);
+      return (
+        <>
+          <AnnouncerRegion />
+          {open ? (
+            <ServerStatusControl
+              id={controlId}
+              client={serverClient}
+              resetting={false}
+              inline={false}
+              onAction={() => setOpen(false)}
+            />
+          ) : null}
+        </>
+      );
+    }
+
+    const container = document.createElement("div");
+    document.body.append(container);
+    mounted = createRoot(container);
+    await act(async () => {
+      mounted?.render(
+        <QueryClientProvider client={queryClient}>
+          <Harness />
+        </QueryClientProvider>,
+      );
+    });
+
+    const stopBtn = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Stop the server"),
+    ) as HTMLButtonElement | undefined;
+    expect(stopBtn).toBeDefined();
+
+    await act(async () => {
+      stopBtn?.click();
+    });
+    // Popover closed and unmounted ServerStatusControl immediately after firing stop.
+    expect(container.querySelector("[data-tour='demo:server']")).toBeNull();
+    expect(stopCalls).toBe(1);
+
+    await act(async () => {
+      if (outcome === "ok") resolveStop();
+      else rejectStop(new Error("refused"));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(invalidated).toContainEqual({
+      queryKey: [SERVER_STATUS_QUERY, controlId],
+    });
+    const polite =
+      container.querySelector("[data-announcer] [aria-live='polite']")
+        ?.textContent ?? "";
+    expect(polite).toBe(outcome === "refused" ? DEMO_WORDS.serverRefused : "");
+
+    act(() => mounted?.unmount());
+    mounted = null;
+    container.remove();
+  }
 });
 
 test("WritersControl renders an inline 3-step slider (1, 5, 20), switches placement and stops writers", async () => {

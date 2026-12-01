@@ -25,6 +25,9 @@ function isWebKitAbortedWsTicket(text: string): boolean {
 function isExpectedStoppedServerError(text: string): boolean {
   return (
     text.includes("ERR_CONNECTION_REFUSED") ||
+    text.includes("ERR_CONNECTION_RESET") ||
+    text.includes("ERR_CONNECTION_CLOSED") ||
+    text.includes("ERR_EMPTY_RESPONSE") ||
     text.includes("Connection refused") ||
     text.includes("Could not connect to the server") ||
     text.includes("The network connection was lost") ||

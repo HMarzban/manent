@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { E2E_PORT } from "../support/ports.ts";
-import { expectEvidence, tourScenario } from "../support/tour.ts";
-
-// Lanternfield Studios is seeded in the background: at most the hard fail of its seeding budget
-const HEAVY_READY_MS = 1_200_000;
-const POLL_MS = 5000;
+import {
+  HEAVY_READY_MS,
+  expectEvidence,
+  tourScenario,
+  waitForHeavyWorkspace,
+} from "../support/tour.ts";
 
 // before the scenario's windows open, so they open on the workspace as it is when ready
 test.beforeAll(async ({ playwright }) => {
@@ -13,30 +14,11 @@ test.beforeAll(async ({ playwright }) => {
   const api = await playwright.request.newContext({
     baseURL: `http://localhost:${E2E_PORT}`,
   });
-  const signIn = await api.post("/api/sign-in", { data: { userId: "dana" } });
-  const token: unknown = Reflect.get(Object(await signIn.json()), "token");
-  if (typeof token !== "string")
-    throw new Error("the demo did not sign dana in");
-  await expect
-    .poll(
-      async () => {
-        const me: unknown = await (
-          await api.get("/api/me", {
-            headers: { Authorization: `Bearer ${token}` },
-          })
-        ).json();
-        const workspaces: unknown = Reflect.get(Object(me), "workspaces");
-        return Array.isArray(workspaces)
-          ? workspaces.map((w: unknown) => [
-              Reflect.get(Object(w), "id"),
-              Reflect.get(Object(w), "seeding"),
-            ])
-          : workspaces;
-      },
-      { timeout: HEAVY_READY_MS, intervals: [POLL_MS] },
-    )
-    .toContainEqual(["heavy", null]);
-  await api.dispose();
+  try {
+    await waitForHeavyWorkspace(api);
+  } finally {
+    await api.dispose();
+  }
 });
 
 tourScenario("long-busy-workspace", async ({ page, scenario, step }) => {

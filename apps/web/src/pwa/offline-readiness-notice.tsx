@@ -324,8 +324,8 @@ export function OfflineReadinessNotice(props: {
           onKeyDown={onKeyDown}
           className={
             inShell
-              ? "mn-offline-prompt fixed start-4 bottom-10 z-20 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2.5 rounded-surface border border-line bg-overlay p-3 text-ui text-fg animate-in fade-in-0 slide-in-from-bottom-2 duration-(--dur-base) ease-out"
-              : "mn-offline-prompt fixed start-4 bottom-4 z-20 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2.5 rounded-surface border border-line bg-overlay p-3 text-ui text-fg animate-in fade-in-0 slide-in-from-bottom-2 duration-(--dur-base) ease-out"
+              ? "mn-offline-prompt fixed start-4 bottom-10 z-20 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2.5 rounded-surface border border-line bg-overlay p-3 text-ui text-fg animate-in slide-in-from-bottom-2 duration-(--dur-base) ease-out"
+              : "mn-offline-prompt fixed start-4 bottom-4 z-20 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2.5 rounded-surface border border-line bg-overlay p-3 text-ui text-fg animate-in slide-in-from-bottom-2 duration-(--dur-base) ease-out"
           }
         >
           <div className="flex items-start gap-2.5">

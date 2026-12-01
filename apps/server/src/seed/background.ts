@@ -3,7 +3,9 @@ import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  BEAT_LIMIT_MS,
   STAGING_DONE,
+  isAlive,
   isSeedRunning,
   readSeedRun,
   writeSeedRun,
@@ -14,6 +16,19 @@ import { isFields } from "./link.ts";
 const FOLLOW_EVERY_MS = 1_000;
 /** How often a stopped seed's record is read until it no longer shows it running. */
 const GONE_POLL_MS = 20;
+/** Max wait for a revoked background seed to exit on Windows when rename hits open SQLite handles. */
+const RETIRE_REVOKE_WAIT_MS = 10_000;
+/** Bounded stderr tail captured from a background seed child for diagnostic logging. */
+const STDERR_TAIL_LIMIT = 4_096;
+const TRANSIENT_FS_CODES = new Set(["EPERM", "EACCES", "EBUSY"]);
+const REVOKED_RUN = {
+  pid: 0,
+  startedAt: 0,
+  beatAt: 0,
+  progress: null,
+  failed: "stopped",
+  owner: null,
+} as const;
 /** A background seed still running this long after it started is stopped and counts as failed. */
 const SEED_RUN_LIMIT_MS = 1_200_000;
 const TIMED_OUT = "the server did not answer in time";
@@ -25,17 +40,56 @@ export const stagingDirOf = (dataDir: string): string =>
 
 /**
  * Stops a seed this server did not start without signalling any process: its staging folder is
- * moved off its path, which the seed's watch ends it on, and is removed once the record there no
- * longer shows a running seed.
+ * moved off its path (which ends its watch), or on Windows where open SQLite files refuse rename,
+ * revokes `run.json` (`pid: 0`) and waits for the claimed process to exit before removing it.
  */
 async function retire(stagingDir: string): Promise<void> {
+  const claim = readSeedRun(stagingDir);
   const aside = `${stagingDir}-stopped-${Date.now()}`;
   try {
     await rename(stagingDir, aside);
   } catch (error) {
     // ENOENT: the folder is gone already, and a seed exits once its folder is
     if (isFields(error) && error.code === "ENOENT") return;
-    throw error;
+    const code =
+      isFields(error) && typeof error.code === "string" ? error.code : null;
+    if (code === null || !TRANSIENT_FS_CODES.has(code)) throw error;
+    try {
+      writeSeedRun(stagingDir, REVOKED_RUN);
+    } catch {
+      // stagingDir disappeared or refused writes while retiring
+    }
+    const now = Date.now();
+    if (
+      claim !== null &&
+      claim.failed === null &&
+      claim.pid > 0 &&
+      claim.pid !== process.pid &&
+      claim.beatAt <= now &&
+      now - claim.beatAt < BEAT_LIMIT_MS
+    ) {
+      const deadline = Math.min(
+        now + RETIRE_REVOKE_WAIT_MS,
+        claim.beatAt + BEAT_LIMIT_MS,
+      );
+      while (Date.now() < deadline && isAlive(claim.pid)) {
+        if (readSeedRun(stagingDir)?.pid === claim.pid) {
+          try {
+            writeSeedRun(stagingDir, REVOKED_RUN);
+          } catch {
+            // ignore transient lock while child exits
+          }
+        }
+        await Bun.sleep(GONE_POLL_MS);
+      }
+    }
+    await rm(stagingDir, {
+      recursive: true,
+      force: true,
+      maxRetries: 20,
+      retryDelay: 100,
+    });
+    return;
   }
   for (
     let run = readSeedRun(aside);
@@ -43,13 +97,47 @@ async function retire(stagingDir: string): Promise<void> {
     run = readSeedRun(aside)
   )
     await Bun.sleep(GONE_POLL_MS);
-  await rm(aside, { recursive: true, force: true });
+  await rm(aside, {
+    recursive: true,
+    force: true,
+    maxRetries: 10,
+    retryDelay: 50,
+  });
 }
 
-/** A seed's start, and its child process when this server started it, else null. */
+/** A seed's start, its child process when this server started it, and its bounded stderr capture. */
 interface Seed {
   startedAt: number;
   child: Bun.Subprocess | null;
+  readStderr: () => Promise<string>;
+}
+
+function captureStderr(
+  stream: ReadableStream<Uint8Array>,
+): () => Promise<string> {
+  let tail = "";
+  const decoder = new TextDecoder();
+  const done = (async () => {
+    const reader = stream.getReader();
+    try {
+      for (;;) {
+        const { done: eof, value } = await reader.read();
+        if (eof) break;
+        tail += decoder.decode(value, { stream: true });
+        if (tail.length > STDERR_TAIL_LIMIT)
+          tail = tail.slice(-STDERR_TAIL_LIMIT);
+      }
+      tail += decoder.decode();
+      if (tail.length > STDERR_TAIL_LIMIT)
+        tail = tail.slice(-STDERR_TAIL_LIMIT);
+    } catch {
+      // pipe closed when child was killed
+    } finally {
+      reader.releaseLock();
+    }
+    return tail.trim();
+  })();
+  return () => Promise.race([done, Bun.sleep(500).then(() => tail.trim())]);
 }
 
 /**
@@ -80,8 +168,9 @@ function spawnSeed(options: {
       "--owner",
       String(options.owner),
     ],
-    { env, stdin: "ignore", stdout: "ignore", stderr: "ignore" },
+    { env, stdin: "ignore", stdout: "ignore", stderr: "pipe" },
   );
+  const readStderr = captureStderr(child.stderr);
   const startedAt = Date.now();
   writeSeedRun(stagingDir, {
     pid: child.pid,
@@ -91,7 +180,7 @@ function spawnSeed(options: {
     failed: null,
     owner: options.owner,
   });
-  return { startedAt, child };
+  return { startedAt, child, readStderr };
 }
 
 /**
@@ -114,18 +203,24 @@ export function startBackgroundSeed(options: {
   onProgress(done: number, total: number): void;
   onDone(): Promise<void>;
   onFailed(reason: string): void;
+  /** Optional diagnostic sink for child exit code and stderr tail. */
+  onLog?(message: string): void;
 }): { stop(): Promise<void> } {
   const stagingDir = stagingDirOf(options.dataDir);
   const found = readSeedRun(stagingDir);
-  const { startedAt, child }: Seed =
+  const { startedAt, child, readStderr }: Seed =
     found !== null &&
     found.owner === options.owner &&
     isSeedRunning(found, Date.now())
-      ? { startedAt: found.startedAt, child: null }
+      ? { startedAt: found.startedAt, child: null, readStderr: async () => "" }
       : spawnSeed(options);
   let exited = false;
-  void child?.exited.then(() => {
+  let exitCode: number | null = null;
+  let exitSignal: string | number | null = null;
+  void child?.exited.then((code) => {
     exited = true;
+    exitCode = code;
+    exitSignal = child.signalCode;
   });
   // a failure and a stop may both end the seed: the second waits for the first
   let halting: Promise<void> | null = null;
@@ -134,7 +229,12 @@ export function startBackgroundSeed(options: {
       if (child === null) return retire(stagingDir);
       child.kill("SIGKILL");
       await child.exited;
-      await rm(stagingDir, { recursive: true, force: true });
+      await rm(stagingDir, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 50,
+      });
     })());
   let adopting: Promise<void> | null = null;
   let ended = false;
@@ -145,6 +245,15 @@ export function startBackgroundSeed(options: {
   const fail = async (reason: string) => {
     end();
     await halt();
+    if (child !== null && options.onLog !== undefined) {
+      const detail = await readStderr();
+      const status = `code=${String(exitCode)} signal=${String(exitSignal)}`;
+      options.onLog(
+        detail.length > 0
+          ? `background seed stopped (${status}):\n${detail}`
+          : `background seed stopped (${status})`,
+      );
+    }
     options.onFailed(reason);
   };
   const follow = () => {

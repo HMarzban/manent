@@ -22,18 +22,20 @@ async function appendToBlock(
   block: Locator,
   text: string,
 ): Promise<void> {
+  await page.bringToFront();
   await block.scrollIntoViewIfNeeded();
-  const end = await block.evaluate((node) => {
+  const editable = page.locator("[data-editor-host] .ProseMirror");
+  await block.evaluate((node) => {
+    const editor = node.closest<HTMLElement>(".ProseMirror");
+    editor?.focus();
     const range = document.createRange();
     range.selectNodeContents(node);
-    const last = [...range.getClientRects()].at(-1);
-    if (last === undefined) {
-      const box = node.getBoundingClientRect();
-      return { x: box.right - 2, y: box.top + box.height / 2 };
-    }
-    return { x: last.right - 1, y: last.top + last.height / 2 };
+    range.collapse(false);
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
   });
-  await page.mouse.click(end.x, end.y);
+  await expect(editable).toBeFocused();
   await settled(page);
   await page.keyboard.type(text);
   await settled(page);

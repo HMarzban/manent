@@ -287,3 +287,19 @@ test("defers phase transitions and auto-dismiss while typing inside [data-editor
   });
   expect(aside() === null).toBe(true);
 });
+
+test("keeps full opacity on enter and exit classes so contrast stays intact on every frame", () => {
+  const clock = createClock(10_000);
+  const fake = createFakeReadiness(
+    { status: "warming", cached: 2, total: 5 },
+    true,
+  );
+  const container = mountNotice({ readiness: fake.port, clock, inShell: true });
+  act(() => clock.advance(250));
+  const aside = container.querySelector("aside");
+  expect(aside).not.toBeNull();
+  const classes = aside!.className.split(/\s+/);
+  expect(classes).toContain("mn-offline-prompt");
+  expect(classes).toContain("slide-in-from-bottom-2");
+  expect(classes).not.toContain("fade-in-0");
+});

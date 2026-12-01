@@ -1,52 +1,18 @@
 // The Tour's long-folders-trash scenario: Dana browses 40 projects in folders, Favourites, and restores The Glassblower from Trash.
 import { expect, test } from "@playwright/test";
-import { E2E_PORT } from "../support/ports.ts";
-import { expectEvidence, tourScenario } from "../support/tour.ts";
-
-const HEAVY_READY_MS = 1_200_000;
-const POLL_MS = 5000;
+import {
+  HEAVY_READY_MS,
+  expectEvidence,
+  tourScenario,
+  waitForHeavyWorkspace,
+} from "../support/tour.ts";
 
 test.describe.configure({ timeout: HEAVY_READY_MS + 180_000 });
-
-async function waitForHeavyReady(
-  request: Parameters<typeof test>[1] extends never
-    ? never
-    : import("@playwright/test").APIRequestContext,
-): Promise<void> {
-  const signIn = await request.post(
-    `http://localhost:${E2E_PORT}/api/sign-in`,
-    {
-      data: { userId: "dana" },
-    },
-  );
-  const token: unknown = Reflect.get(Object(await signIn.json()), "token");
-  if (typeof token !== "string")
-    throw new Error("the demo did not sign dana in");
-  await expect
-    .poll(
-      async () => {
-        const me: unknown = await (
-          await request.get(`http://localhost:${E2E_PORT}/api/me`, {
-            headers: { Authorization: `Bearer ${token}` },
-          })
-        ).json();
-        const workspaces: unknown = Reflect.get(Object(me), "workspaces");
-        return Array.isArray(workspaces)
-          ? workspaces.map((w: unknown) => [
-              Reflect.get(Object(w), "id"),
-              Reflect.get(Object(w), "seeding"),
-            ])
-          : workspaces;
-      },
-      { timeout: HEAVY_READY_MS, intervals: [POLL_MS] },
-    )
-    .toContainEqual(["heavy", null]);
-}
 
 tourScenario("long-folders-trash", async ({ page, scenario, step }) => {
   test.setTimeout(HEAVY_READY_MS + 180_000);
   const [folderName, daysLeft, restoredMsg] = scenario.evidence;
-  await waitForHeavyReady(page.request);
+  await waitForHeavyWorkspace(page.request);
 
   const switcher = await step(0);
   await switcher.click();

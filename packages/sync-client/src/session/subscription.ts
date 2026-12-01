@@ -27,13 +27,7 @@ import type { LocalCopy } from "./local-copy.ts";
 import { Receipt } from "./receipt.ts";
 import type { Ending } from "./refusals.ts";
 
-/**
- * `side`: what the server's answers set aside from syncing. `connection`
- * counts connections made and lost, so that an answer for an older one is
- * dropped. `readOnly` is set when the server answered 4408 or 4403
- * `read_only_role`. `moving`: a move to a new generation is under way;
- * `left`: the document a move left, while something may still write to it.
- */
+/** Subscription state: parked sides, connection epoch, read-only handle, and active generation move. */
 export interface Subscription extends HandshakeHost {
   readonly handshake: Handshake;
   readonly side: ReadonlySet<SideState>;
@@ -136,22 +130,19 @@ class DocSubscription implements Subscription {
   }
 
   disconnected(): void {
-    this.createRetry.cancel();
-    this.connection += 1;
-    this.online = false;
+    this.drop();
     this.handshake.disconnect();
     this.options.changed();
   }
 
   close(): void {
-    this.createRetry.cancel();
-    this.connection += 1;
-    this.online = false;
+    this.drop();
     this.move?.stop();
   }
 
   /** A recovery subscribes under its new client ID, and a move under the new generation's, with an empty state vector, to be sent the whole state. With own entries waiting, step 1 carries the synced base's vector, so that step 2 is everything the server holds beyond it. */
   subscription(): ReturnType<HandshakeHost["subscription"]> {
+    this.options.copy.holdHandshake(false);
     const loading = this.move?.subscription() ?? null;
     if (loading !== null) return loading;
     const { fresh } = this.recovery;
@@ -198,7 +189,8 @@ class DocSubscription implements Subscription {
   /** During a move, or a recovery a move redirected, the generation changes with the new document only. */
   subscribed(m: Extract<DocumentMessage, { type: "SUBSCRIBED" }>): void {
     this.headSeq = m.headSeq;
-    const { journal } = this.options;
+    const { journal, copy } = this.options;
+    copy.holdHandshake(true);
     if (
       this.move === null &&
       !this.recovery.redirected &&
@@ -210,15 +202,17 @@ class DocSubscription implements Subscription {
   /** The server's step 2; one that changes nothing is not stored and takes no local sequence. */
   stepTwo(update: Uint8Array): void {
     const { fresh } = this.recovery;
+    const { journal, copy } = this.options;
     if (this.move !== null) {
+      copy.holdHandshake(false);
       this.move.loaded(update, this.headSeq, this.base.content());
       this.move = null;
       this.base.reset(update);
     } else if (fresh !== null) {
+      copy.holdHandshake(false);
       const { base, headSeq } = this;
       base.reset(this.recovery.loaded(fresh, update, base, headSeq));
     } else this.merge(update);
-    const { journal } = this.options;
     const syncedAt = this.hasWaiting() ? null : this.options.syncedAt();
     journal.patch({
       neverSynced: false,
@@ -254,6 +248,7 @@ class DocSubscription implements Subscription {
 
   ended(ending: Ending): void {
     const { journal, copy } = this.options;
+    copy.holdHandshake(false);
     switch (ending.type) {
       case "stopped":
         if (ending.side === "rejected")
@@ -293,11 +288,10 @@ class DocSubscription implements Subscription {
     }
   }
 
-  awareness(update: Uint8Array): void {
-    this.options.copy.awareness(update);
-  }
+  awareness = (update: Uint8Array): void => this.options.copy.awareness(update);
 
   replaceConnection(reason: string): void {
+    this.options.copy.holdHandshake(false);
     this.options.replaceConnection(reason);
   }
 
@@ -309,6 +303,8 @@ class DocSubscription implements Subscription {
         ? copy.recordVersion("device", "before_reconnect").content
         : null;
     const setAside = copy.recovered.length;
+    // Flush deletions queued since SUBSCRIBED after snapshotting `mine` and `setAside`, before step 2 merges.
+    copy.holdHandshake(false);
     const { clientIds } = journal.meta;
     copy.merge(update, this.base.stepTwo(update, mine, clientIds));
     // a first sync is told only when it files something: before it, the server held nothing of this device's to overlap
@@ -388,9 +384,14 @@ class DocSubscription implements Subscription {
     if (!this.hasWaiting()) this.receipt.tell(this.options.copy);
   }
 
-  private hasWaiting(): boolean {
-    return this.options.journal.waiting() > 0;
+  private drop(): void {
+    this.createRetry.cancel();
+    this.connection += 1;
+    this.online = false;
+    this.options.copy.holdHandshake(false);
   }
+
+  private hasWaiting = (): boolean => this.options.journal.waiting() > 0;
 }
 
 export function createSubscription(options: SubscriptionOptions): Subscription {

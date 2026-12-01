@@ -33,7 +33,11 @@ const demos: OwnDemo[] = [];
 
 /** The demo command `args` in `demo`'s folder, as a tester runs it from the repository. */
 function cli(demo: OwnDemo, args: string[]): ChildProcess {
-  const { MANENT_DEMO_SKIP_BUILD: _skipBuild, ...env } = process.env;
+  const {
+    MANENT_DEMO_SKIP_BUILD: _skipBuild,
+    MANENT_SKIP_BACKGROUND_SEED: _skipBackgroundSeed,
+    ...env
+  } = process.env;
   return spawn("bun", ["tools/demo/cli.ts", ...args], {
     cwd: ROOT,
     env: {
@@ -147,7 +151,16 @@ async function heavySeeding(
   const heavy: unknown = workspaces.find(
     (w: unknown) => Reflect.get(Object(w), "id") === "heavy",
   );
-  return Reflect.get(Object(heavy), "seeding");
+  const seeding: unknown = Reflect.get(Object(heavy), "seeding");
+  if (
+    typeof seeding === "object" &&
+    seeding !== null &&
+    Reflect.get(seeding, "failed") === true
+  )
+    throw new Error(
+      `Lanternfield Studios background seeding stopped unexpectedly: ${JSON.stringify(seeding)}`,
+    );
+  return seeding;
 }
 
 async function seedIdOf(api: APIRequestContext): Promise<unknown> {

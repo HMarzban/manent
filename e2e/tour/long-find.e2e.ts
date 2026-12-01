@@ -3,13 +3,12 @@ import { FIND_WORDS } from "@manent/ui";
 import { expect, test } from "@playwright/test";
 import { E2E_PORT } from "../support/ports.ts";
 import {
+  HEAVY_READY_MS,
   expectEvidence,
   selectTourStep,
   tourScenario,
+  waitForHeavyWorkspace,
 } from "../support/tour.ts";
-
-const HEAVY_READY_MS = 1_200_000;
-const POLL_MS = 5000;
 
 test.describe.configure({ timeout: 180_000 });
 
@@ -18,30 +17,11 @@ test.beforeAll(async ({ playwright }) => {
   const api = await playwright.request.newContext({
     baseURL: `http://localhost:${E2E_PORT}`,
   });
-  const signIn = await api.post("/api/sign-in", { data: { userId: "dana" } });
-  const token: unknown = Reflect.get(Object(await signIn.json()), "token");
-  if (typeof token !== "string")
-    throw new Error("the demo did not sign dana in");
-  await expect
-    .poll(
-      async () => {
-        const me: unknown = await (
-          await api.get("/api/me", {
-            headers: { Authorization: `Bearer ${token}` },
-          })
-        ).json();
-        const workspaces: unknown = Reflect.get(Object(me), "workspaces");
-        return Array.isArray(workspaces)
-          ? workspaces.map((w: unknown) => [
-              Reflect.get(Object(w), "id"),
-              Reflect.get(Object(w), "seeding"),
-            ])
-          : workspaces;
-      },
-      { timeout: HEAVY_READY_MS, intervals: [POLL_MS] },
-    )
-    .toContainEqual(["heavy", null]);
-  await api.dispose();
+  try {
+    await waitForHeavyWorkspace(api);
+  } finally {
+    await api.dispose();
+  }
 });
 
 tourScenario("long-find", async ({ page, scenario, step }) => {

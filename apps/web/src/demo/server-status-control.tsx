@@ -217,10 +217,17 @@ export function ServerStatusControl(
   const announcer = useAnnouncer();
 
   const action = useMutation({
-    mutationFn: (kind: "stop" | "start") =>
-      kind === "stop" ? client.stop() : client.start(),
-    onError: () => announcer.announce(DEMO_WORDS.serverRefused),
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+    mutationFn: async (kind: "stop" | "start") => {
+      try {
+        if (kind === "stop") await client.stop();
+        else await client.start();
+      } catch (err) {
+        announcer.announce(DEMO_WORDS.serverRefused);
+        throw err;
+      } finally {
+        void queryClient.invalidateQueries({ queryKey });
+      }
+    },
   });
 
   const known = useRef(state);
@@ -313,8 +320,8 @@ export function ServerStatusControl(
           hint={kind === "stop" ? DEMO_WORDS.stopServerHint : undefined}
           disabled={action.isPending}
           onClick={() => {
-            onAction?.();
             action.mutate(kind);
+            onAction?.();
           }}
         />
       ) : null}

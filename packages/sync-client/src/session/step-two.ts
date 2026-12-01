@@ -25,6 +25,8 @@ export interface StepTwoHost {
 export class StepTwo {
   /** The holds of remote updates the app has not released. */
   private holding = 0;
+  /** Whether a reconnect handshake is holding remote updates until step 2 lands. */
+  private handshake = false;
   /** Step 2s that arrived while remote updates were held, in order. */
   private waiting: { update: Uint8Array; overlaps: Leftover[] }[] = [];
   private remoteChanged = false;
@@ -34,6 +36,14 @@ export class StepTwo {
   /** Whether the app holds remote updates. */
   get held(): boolean {
     return this.holding > 0;
+  }
+
+  /** Idempotently holds or releases the coalescer across a handshake without blocking step 2. */
+  holdHandshake(held: boolean): void {
+    if (this.handshake === held) return;
+    this.handshake = held;
+    if (held) this.host.coalescer().hold();
+    else this.host.coalescer().release();
   }
 
   hold(): void {
@@ -53,6 +63,7 @@ export class StepTwo {
   /** A coalescer bound in place of the last one takes the holds still open. */
   holdAll(coalescer: Coalescer): void {
     for (let i = 0; i < this.holding; i++) coalescer.hold();
+    if (this.handshake) coalescer.hold();
   }
 
   merge(update: Uint8Array, overlaps: Leftover[]): void {
@@ -64,6 +75,7 @@ export class StepTwo {
   flushAll(): void {
     const coalescer = this.host.coalescer();
     for (let i = 0; i < this.holding; i++) coalescer.release();
+    if (this.handshake) coalescer.release();
     coalescer.flushNow();
     this.mergeHeld();
     this.holdAll(coalescer);

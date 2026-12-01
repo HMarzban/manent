@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
+import { deletionsOf } from "@manent/crdt";
 import type { BlockWriter } from "@manent/crdt";
-import { blockText, blockView } from "@manent/schema";
+import { blockText, blockView, blocksOf } from "@manent/schema";
 import type { BlockJSON, DocJSON } from "@manent/schema";
 import { findOverlaps } from "../src/index.ts";
 import type { DocHandle, RecoveredItem } from "../src/index.ts";
@@ -12,6 +13,8 @@ import {
   block,
   listen,
   setup,
+  subscribed,
+  textOf as docTextOf,
   typeIn,
 } from "./scripted-server.ts";
 import type { World } from "./scripted-server.ts";
@@ -397,4 +400,80 @@ test("a recovered item stored before overlaps carried wordings reads with none",
   expect(await store.recovered(DOC)).toEqual([
     { ...older, mine: null, theirs: null, otherClientIds: [] },
   ]);
+});
+
+test("a frame firing between the server's handshake deletions and step 2 keeps both before_reconnect and the setAside receipt count", async () => {
+  const { w, h, events } = await typedOffline((typing) =>
+    typeIn(typing, B1, "mine"),
+  );
+  const { server } = w;
+  server.answer.subscribe = false;
+  const deleted = server.writeAs(DOC, DANA, (writer) => writer.deleteBlock(B1));
+  w.fake.advance(30_000);
+  await w.settle();
+  const step1 = server
+    .got("SYNC")
+    .filter((m) => m.step === "step1")
+    .at(-1)!;
+  const sync = (step: "step1" | "update" | "step2", data: Uint8Array) =>
+    server.send({ type: "SYNC", docId: DOC, generation: 1, step, data });
+  server.send(subscribed(DOC, server.head));
+  sync("step1", server.doc(DOC).encodeStateVector());
+  sync("update", deletionsOf([deleted])!);
+  await w.settle();
+  // Both a browser frame and the coalescer fallback timer fire before step 2 lands.
+  w.frames.fire();
+  w.fake.advance(100);
+  await w.settle();
+  sync("step2", server.doc(DOC).diff(step1.data));
+  await w.settle();
+  server.ackAll(DOC);
+  await w.settle();
+  expect(h.recovered.get()).toMatchObject([
+    { cause: "merge", blockId: B1, text: "mine", mine: null, theirs: null },
+  ]);
+  expect(events.filter((event) => event.type === "receipt")).toEqual([
+    { type: "receipt", sent: 1, setAside: 1, overlaps: 0 },
+  ]);
+  const versions = await w.store.versions(DOC);
+  const before = versions.find((v) => v.label === "before_reconnect");
+  expect(before).toBeDefined();
+  expect(blocksOf(before!.content).map(blockText)).toEqual(["mine", ""]);
+});
+
+test("a disconnect mid-handshake does not leave remote updates held on the next connection", async () => {
+  const w = await setup();
+  const { server } = w;
+  const client = w.makeClient();
+  const h = await client.open(DOC);
+  await w.settle();
+  server.answer.subscribe = false;
+  client.setOnline(false);
+  await w.settle();
+  client.setOnline(true);
+  await w.settle();
+  server.send(subscribed(DOC, server.head));
+  server.send({
+    type: "SYNC",
+    docId: DOC,
+    generation: 1,
+    step: "step1",
+    data: server.doc(DOC).encodeStateVector(),
+  });
+  await w.settle();
+  // Drop before step 2 ever arrives, then reconnect cleanly and receive a live update.
+  w.network.partition(true);
+  await w.settle();
+  server.answer.subscribe = true;
+  w.network.partition(false);
+  w.fake.advance(30_000);
+  await w.settle();
+  const live = server.writeAs(DOC, DANA, (writer) =>
+    writer.insertText(B2, 0, "after drop"),
+  );
+  server.syncUpdate(DOC, live);
+  await w.settle();
+  w.frames.fire();
+  await w.settle();
+  expect(docTextOf(h.doc())).toBe("\nafter drop");
 });

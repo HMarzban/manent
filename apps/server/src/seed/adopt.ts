@@ -133,7 +133,7 @@ export function isAlive(pid: number): boolean {
  * A record not rewritten for this long is a seed that has stopped, however it ended. The seed
  * beats every second, but building a project can hold it for most of a minute.
  */
-const BEAT_LIMIT_MS = 300_000;
+export const BEAT_LIMIT_MS = 300_000;
 
 /**
  * True while the seed the record names may still run at `now`: it has not failed, has rewritten its

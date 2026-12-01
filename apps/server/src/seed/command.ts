@@ -3,6 +3,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { Worker } from "node:worker_threads";
 import {
   DEMO_SEED,
   SEED_DOCS,
@@ -138,13 +139,15 @@ const WATCH_EVERY_MS = 100;
 function watchSeed(owner: number | null, stagingDir: string): void {
   const watch = `import { readFileSync } from "node:fs";
 const OWNER = ${JSON.stringify(owner)};
+const SELF = ${JSON.stringify(process.pid)};
 const isGone = (pid) => {
+  if (!(pid > 0)) return false;
   try {
     process.kill(pid, 0);
     return false;
   } catch (error) {
     // EPERM: it exists, run by another user; ESRCH: it has exited
-    return error.code === "ESRCH";
+    return error && typeof error === "object" && error.code === "ESRCH";
   }
 };
 const TRANSIENT = new Set(["EPERM", "EACCES", "EBUSY"]);
@@ -153,7 +156,7 @@ const isOwnRecord = () => {
   try {
     const parsed = JSON.parse(readFileSync(${JSON.stringify(join(stagingDir, STAGING_RUN))}, "utf8"));
     transientMisses = 0;
-    return parsed.pid === process.pid;
+    return parsed.pid === SELF;
   } catch (error) {
     const code = error && typeof error === "object" && "code" in error ? error.code : null;
     if (code === "ENOENT") return false;
@@ -165,13 +168,10 @@ const isOwnRecord = () => {
   }
 };
 setInterval(() => {
-  if ((OWNER !== null && isGone(OWNER)) || !isOwnRecord()) process.kill(process.pid, "SIGKILL");
+  if ((OWNER !== null && isGone(OWNER)) || !isOwnRecord()) process.kill(SELF, "SIGKILL");
 }, ${WATCH_EVERY_MS});`;
-  void new Worker(
-    URL.createObjectURL(new Blob([watch], { type: "text/javascript" })),
-    // the seed exits once its work is done, whatever the watch is doing
-    { ref: false },
-  );
+  // node:worker_threads eval works identically in direct Bun and compiled binaries without Blob URLs
+  new Worker(watch, { eval: true }).unref();
 }
 
 /** The phase's steps through a seed server writing in `dir`; resolves with what the build could not do. */
@@ -229,12 +229,15 @@ type Tell = (change: Partial<Pick<SeedRun, "progress" | "failed">>) => void;
 async function enterStaging(
   dataDir: string,
   owner: number | null,
-): Promise<Tell> {
+): Promise<{ tell: Tell; workDir: string }> {
   const stagingDir = resolve(stagingDirOf(dataDir));
   await mkdir(stagingDir, { recursive: true });
-  process.chdir(stagingDir);
+  // On Windows, chdir locks stagingDir against rename/rm and can switch drives; use explicit paths there.
+  const useRelative = process.platform !== "win32";
+  if (useRelative) process.chdir(stagingDir);
+  const workDir = useRelative ? "." : stagingDir;
   const startedAt = Date.now();
-  const claimed = readSeedRun(".");
+  const claimed = readSeedRun(workDir);
   if (claimed !== null && claimed.pid !== process.pid) process.exit(1);
   let run: SeedRun = claimed ?? {
     pid: process.pid,
@@ -246,7 +249,7 @@ async function enterStaging(
   };
   const write = (base: SeedRun, change: Parameters<Tell>[0]) => {
     run = { ...base, ...change, beatAt: Date.now() };
-    writeSeedRun(".", run);
+    writeSeedRun(workDir, run);
   };
   write(run, {});
   watchSeed(owner, stagingDir);
@@ -264,7 +267,7 @@ async function enterStaging(
     process.exit(1);
   };
   setInterval(() => tell({}), BEAT_EVERY_MS).unref();
-  return tell;
+  return { tell, workDir };
 }
 
 /**
@@ -301,16 +304,17 @@ export async function runSeedCommand(argv: readonly string[]): Promise<number> {
         `--seed-at must be epoch milliseconds, not ${values["seed-at"]}`,
       );
     const owner = values.owner === undefined ? null : Number(values.owner);
-    if (owner !== null && !Number.isSafeInteger(owner))
+    if (owner !== null && (!Number.isSafeInteger(owner) || owner <= 0))
       throw new TypeError(`--owner must be a process id, not ${values.owner}`);
     const steps =
       values.steps === undefined ? null : await readSteps(values.steps);
-    if (phase === "background") tell = await enterStaging(dataDir, owner);
-    const staged = tell;
+    const staged =
+      phase === "background" ? await enterStaging(dataDir, owner) : null;
+    tell = staged?.tell ?? null;
     const skipped = await seedPhase(
       {
         phase,
-        dir: staged === null ? join(dataDir, "data") : ".",
+        dir: staged === null ? join(dataDir, "data") : staged.workDir,
         seedAt,
         steps,
       },
@@ -319,10 +323,11 @@ export async function runSeedCommand(argv: readonly string[]): Promise<number> {
       },
       (done, total) => {
         // nothing hears the foreground's progress
-        if (staged !== null) staged({ progress: { done, total } });
+        if (staged !== null) staged.tell({ progress: { done, total } });
       },
     );
-    if (staged !== null) await writeFile(STAGING_DONE, "");
+    if (staged !== null)
+      await writeFile(join(staged.workDir, STAGING_DONE), "");
     else console.log(JSON.stringify({ seedAt, skipped }));
     return 0;
   } catch (error) {

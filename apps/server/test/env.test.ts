@@ -8,6 +8,7 @@ test("the defaults are loopback and port 4747", () => {
     dataDir: ".manent-demo",
     webDir: "apps/web/dist",
     control: null,
+    owner: null,
     resendApiKey: null,
     resendFrom: null,
   });
@@ -22,6 +23,7 @@ test("every setting is read from its variable", () => {
       MANENT_WEB_DIR: "/tmp/w",
       MANENT_CONTROL_URL: "http://127.0.0.1:4748",
       MANENT_CONTROL_TOKEN: "abc",
+      MANENT_DEMO_OWNER: "12345",
       MANENT_RESEND_API_KEY: "re_test_123",
       MANENT_RESEND_FROM: "Manent <notify@example.com>",
     }),
@@ -31,6 +33,7 @@ test("every setting is read from its variable", () => {
     dataDir: "/tmp/d",
     webDir: "/tmp/w",
     control: { url: "http://127.0.0.1:4748", token: "abc" },
+    owner: 12345,
     resendApiKey: "re_test_123",
     resendFrom: "Manent <notify@example.com>",
   });
@@ -87,6 +90,11 @@ test("a bad port or half a control pair is refused in one sentence", () => {
   ).toThrow(
     "MANENT_CONTROL_URL and MANENT_CONTROL_TOKEN must be set together.",
   );
+  for (const owner of ["0", "-1", "abc", "12.5", " 42"]) {
+    expect(() =>
+      readServerEnv({ MANENT_DEMO: "1", MANENT_DEMO_OWNER: owner }),
+    ).toThrow("MANENT_DEMO_OWNER must be a process id.");
+  }
 });
 
 test("a loopback LAN host is no LAN host", () => {

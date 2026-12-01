@@ -82,11 +82,19 @@ export async function stopFromBar(page: Page): Promise<void> {
       .getByRole("region", { name: "Demo" })
       .getByRole("button", { name: "Demo controls" })
       .click();
+    await expect(stopBtn).toBeVisible();
   }
   markServerStopped();
-  await stopBtn.click();
   whenDone(() => serverTo(page.request, "running"));
-  await expect.poll(() => readStatus(page)).toBe("Saved · Can't reach Manent");
+  const stopped = page.waitForResponse(
+    (res) =>
+      res.request().method() === "POST" && res.url().endsWith("/stop-server"),
+  );
+  await stopBtn.click();
+  await stopped;
+  await expect
+    .poll(() => readStatus(page), { timeout: 15_000 })
+    .toBe("Saved · Can't reach Manent");
 }
 
 /** Dana's script, named, with the server stopped and `lines` of her changes waiting: one in the speech, then one more. */

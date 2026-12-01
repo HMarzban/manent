@@ -9,6 +9,8 @@ export interface ServerEnv {
   dataDir: string;
   webDir: string;
   control: { url: string; token: string } | null;
+  /** Supervisor process id that owns background seeding across restarts; null when absent. */
+  owner: number | null;
   /** Resend API key for outbound email notifications; null keeps email off. */
   resendApiKey: string | null;
   /** Resend sender address for outbound email notifications; null keeps email off. */
@@ -16,6 +18,7 @@ export interface ServerEnv {
 }
 
 const PORT = /^[1-9]\d{0,4}$/;
+const POSITIVE_INT = /^[1-9]\d*$/;
 const IPV4_MAPPED = /^\[::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/;
 
 /** An IPv4-mapped IPv6 address in its IPv4 form, as a browser names it; any other host unchanged. */
@@ -64,6 +67,17 @@ export function readServerEnv(
     );
   }
 
+  let owner: number | null = null;
+  if (env.MANENT_DEMO_OWNER !== undefined && env.MANENT_DEMO_OWNER !== "") {
+    owner = Number(env.MANENT_DEMO_OWNER);
+    if (
+      !POSITIVE_INT.test(env.MANENT_DEMO_OWNER) ||
+      !Number.isSafeInteger(owner)
+    ) {
+      throw new Error("MANENT_DEMO_OWNER must be a process id.");
+    }
+  }
+
   const resendApiKey = env.MANENT_RESEND_API_KEY?.trim() || null;
   const resendFrom = env.MANENT_RESEND_FROM?.trim() || null;
 
@@ -73,6 +87,7 @@ export function readServerEnv(
     dataDir: env.MANENT_DATA_DIR || ".manent-demo",
     webDir: env.MANENT_WEB_DIR || "apps/web/dist",
     control: url !== null && token !== null ? { url, token } : null,
+    owner,
     resendApiKey,
     resendFrom,
   };

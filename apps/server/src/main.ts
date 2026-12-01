@@ -325,7 +325,13 @@ export async function startServer(
           dataDir: env.dataDir,
           seedAt: Date.now(),
           // the demo's supervisor, which may stop and start this server, keeps the seed until it ends
-          owner: env.control === null ? process.pid : process.ppid,
+          owner:
+            env.owner ??
+            (env.control === null
+              ? process.pid
+              : process.ppid > 0
+                ? process.ppid
+                : process.pid),
           onProgress: heavy.progress,
           onDone: () =>
             heavy
@@ -338,6 +344,7 @@ export async function startServer(
             onLog(reason);
             heavy.failed();
           },
+          onLog,
         })
       : { stop: async () => {} };
   const stop = (): Promise<void> => {

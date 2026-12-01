@@ -49,6 +49,8 @@ export interface LocalCopy {
   edit(edit: UnsavedEdit): Promise<void>;
   /** A server update is stored at once and shown at the next frame. */
   update(update: Uint8Array): void;
+  /** Holds or releases buffered server updates across a reconnect handshake. */
+  holdHandshake(held: boolean): void;
   /** The server's step 2: applied now, or once remote updates are no longer held, after the updates buffered; stored only when it changes something, and then with the reconnect's `overlaps` filed in the same write. */
   merge(update: Uint8Array, overlaps: Leftover[]): void;
   /** The document's content before it is replaced. Server updates still buffered or held are applied first, so what they set aside is filed as merged, not lost with the document. */
@@ -189,6 +191,10 @@ class BoundCopy implements LocalCopy {
     const localSeq = this.options.journal.appendServer(update, false);
     this.storedThrough = localSeq;
     this.coalescer.push(update, localSeq);
+  }
+
+  holdHandshake(held: boolean): void {
+    this.steps.holdHandshake(held);
   }
 
   merge(update: Uint8Array, overlaps: Leftover[]): void {
@@ -375,21 +381,14 @@ class BoundCopy implements LocalCopy {
   private setSetting(key: string, value: unknown): void {
     const text = JSON.stringify(value);
     if (text === undefined)
-      throw new TypeError(
-        `a setting must be a JSON value, not ${String(value)}`,
-      );
+      throw new TypeError(`a setting must be JSON, not ${String(value)}`);
     const entry = this.options.journal.appendSetting(key, text);
     this.overlay.request(entry);
     this.options.changed();
   }
 
-  private newId(): string {
-    return this.options.ports.random.bytes(16).toHex();
-  }
-
-  private now(): number {
-    return this.options.ports.clock.now();
-  }
+  private newId = (): string => this.options.ports.random.bytes(16).toHex();
+  private now = (): number => this.options.ports.clock.now();
 }
 
 export function createLocalCopy(options: LocalCopyOptions): LocalCopy {

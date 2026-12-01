@@ -31,6 +31,25 @@ function asPerson(open: string, userId: string): string {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
+/** Waits until the route mount commits `userId` to tab sessionStorage so an immediate reload keeps the person. */
+async function waitForSessionCommitted(
+  page: Page,
+  userId: string,
+): Promise<void> {
+  await page.waitForFunction(
+    (id) => {
+      try {
+        const raw = sessionStorage.getItem("manent.demo.session");
+        return raw !== null && JSON.parse(raw)?.userId === id;
+      } catch {
+        return false;
+      }
+    },
+    userId,
+    { timeout: 15_000 },
+  );
+}
+
 /**
  * Opens `open` (default `/`) with `?person=<userId>` added and waits until the app drops `?person=`, which it does once
  * the tab is that person, so a next navigation or action cannot overtake the sign-in. You's first visit to the Library
@@ -48,6 +67,7 @@ export async function signedInAs(
   await page.waitForURL((at) => !at.searchParams.has("person"), {
     waitUntil: "domcontentloaded",
   });
+  await waitForSessionCommitted(page, userId);
   if (userId !== "you" || new URL(open, "http://localhost").pathname !== "/")
     return;
   // the first launch opens its script; a later visit lists in Continue the script the first one opened
@@ -351,7 +371,7 @@ async function selectFloatingStep(
   }
 }
 
-/** Whether step `index` is already selected in the Tour (checked via DOM attributes so modal aria-hidden does not hide it). */
+/** Whether step `index` is already selected in the Tour (evaluated atomically so panel tab switches cannot TOCTOU). */
 async function isTourStepActive(
   page: Page,
   promise: string,
@@ -362,16 +382,25 @@ async function isTourStepActive(
     const current = await floatingStepIndex(floating).catch(() => -1);
     if (current === index) return true;
   }
-  const panel = page.locator("[data-region='side_panel'] [role='tabpanel']");
-  if (await panel.isVisible()) {
-    const hasPromise =
-      (await panel.getByText(promise, { exact: true }).count()) > 0;
-    const row = panel.locator("ol > li > div").nth(index);
-    if (hasPromise && (await row.count()) > 0) {
-      return (await row.getAttribute("aria-current")) === "true";
-    }
-  }
-  return false;
+  return page.evaluate(
+    ({ targetPromise, targetIndex }) => {
+      const panel = document.querySelector(
+        "[data-region='side_panel'] [role='tabpanel']",
+      );
+      if (!(panel instanceof HTMLElement)) return false;
+      const rect = panel.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return false;
+      const hasPromise = [...panel.querySelectorAll("*")].some(
+        (el) =>
+          el.childElementCount === 0 &&
+          el.textContent?.trim() === targetPromise,
+      );
+      if (!hasPromise) return false;
+      const rows = panel.querySelectorAll("ol > li > div");
+      return rows[targetIndex]?.getAttribute("aria-current") === "true";
+    },
+    { targetPromise: promise, targetIndex: index },
+  );
 }
 
 /** Selects step `index` in the Tour (side panel or floating bar) before opening a menu or popover whose blur would otherwise dismiss it. */
@@ -444,7 +473,8 @@ export async function selectTourStep(
       await card.first().click();
     }
     const row = stepRows.nth(index);
-    if ((await row.getAttribute("aria-current")) !== "true") await row.click();
+    if ((await row.getAttribute("aria-current", { timeout: 1_000 })) !== "true")
+      await row.click({ timeout: 2_000 });
     await expect(row).toHaveAttribute("aria-current", "true", {
       timeout: 2_000,
     });
@@ -516,6 +546,7 @@ async function setUpScenario(
     await page.goto(`${node.nodeUrl}/?launch=${node.launchToken}`);
     await page.goto(`${node.nodeUrl}${asPerson(setup.open, setup.userId)}`);
     await page.waitForURL((at) => !at.searchParams.has("person"));
+    await waitForSessionCommitted(page, setup.userId);
   }
   await openTour(page, scenario);
   const windows = [page];
@@ -525,9 +556,61 @@ async function setUpScenario(
     contexts.push(context);
     const window = await context.newPage();
     await signedInAs(window, extra.userId, `${extra.open}?panels=closed`);
+    if (/^\/s\/[^/]+$/.test(extra.open)) {
+      await expect(
+        window.locator("[data-tour='page'], [data-rundown-page]").first(),
+      ).toBeVisible({ timeout: 15_000 });
+      const status = window.locator("button:has([data-tour='status:server'])");
+      await expect(status).toBeVisible({ timeout: 15_000 });
+      await expect(status).toContainText(/Synced|View only|Comment only/, {
+        timeout: 15_000,
+      });
+    }
     windows.push(window);
   }
+  if (setup.extraWindows.length > 0) await page.bringToFront();
   return { windows, contexts };
+}
+
+export const HEAVY_READY_MS = 1_200_000;
+const HEAVY_POLL_MS = 5_000;
+
+/** Polls `/api/me` until Lanternfield Studios finishes background seeding, failing fast if seeding reports failure. */
+export async function waitForHeavyWorkspace(
+  api: APIRequestContext,
+  timeout = HEAVY_READY_MS,
+): Promise<void> {
+  const token = await signInToken(api, "dana");
+  await expect
+    .poll(
+      async () => {
+        const me: unknown = await (
+          await api.get("/api/me", {
+            headers: { Authorization: `Bearer ${token}` },
+          })
+        ).json();
+        const workspaces: unknown = Reflect.get(Object(me), "workspaces");
+        if (!Array.isArray(workspaces)) return workspaces;
+        const heavy: unknown = workspaces.find(
+          (w: unknown) => Reflect.get(Object(w), "id") === "heavy",
+        );
+        const seeding: unknown = Reflect.get(Object(heavy), "seeding");
+        if (
+          typeof seeding === "object" &&
+          seeding !== null &&
+          Reflect.get(seeding, "failed") === true
+        )
+          throw new Error(
+            `Lanternfield Studios background seeding stopped unexpectedly: ${JSON.stringify(seeding)}`,
+          );
+        return workspaces.map((w: unknown) => [
+          Reflect.get(Object(w), "id"),
+          Reflect.get(Object(w), "seeding"),
+        ]);
+      },
+      { timeout, intervals: [HEAVY_POLL_MS] },
+    )
+    .toContainEqual(["heavy", null]);
 }
 
 type TourBody = (args: {

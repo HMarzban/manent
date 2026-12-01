@@ -241,6 +241,7 @@ async function serve(
       MANENT_LAN_HOST: lanHost ?? "",
       MANENT_CONTROL_URL: controlUrl,
       MANENT_CONTROL_TOKEN: token,
+      MANENT_DEMO_OWNER: String(process.pid),
     },
     cwd: ROOT,
     healthUrl: `http://127.0.0.1:${port}/health`,
