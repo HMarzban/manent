@@ -1045,6 +1045,13 @@ test("watch recording theatre shares audio toggle, SR live track, 7 chapter seek
     const liveCue = read.elements.find(({ attributes }) =>
       attributes.has("data-watch-live"),
     );
+    const controlsBar = read.elements.find(({ attributes }) =>
+      attributes.has("data-watch-controls"),
+    );
+    const rangeInput = read.elements.find(
+      ({ tag, attributes }) =>
+        tag === "input" && attributes.has("data-watch-range"),
+    );
     expect(
       audioBtn?.attributes.get("aria-pressed"),
       `${file} audio default`,
@@ -1053,6 +1060,17 @@ test("watch recording theatre shares audio toggle, SR live track, 7 chapter seek
       liveCue,
       `${file} has visually-hidden live cue status`,
     ).toBeDefined();
+    expect(
+      controlsBar,
+      `${file} has custom archival transport strip`,
+    ).toBeDefined();
+    expect(
+      controlsBar?.attributes.has("hidden"),
+      `${file} transport strip hidden until JS hydrates`,
+    ).toBe(true);
+    expect(rangeInput?.attributes.get("type"), `${file} seek range`).toBe(
+      "range",
+    );
     expect(
       read.elements.some(({ attributes }) =>
         attributes.has("data-watch-caption-bar"),
@@ -1103,6 +1121,12 @@ test("watch recording theatre shares audio toggle, SR live track, 7 chapter seek
   );
   expect(watchSection, "landing.css styles .watch-audio-btn").toContain(
     ".watch-audio-btn",
+  );
+  expect(watchSection, "landing.css styles .watch-controls").toContain(
+    ".watch-controls",
+  );
+  expect(watchSection, "landing.css styles .watch-range").toContain(
+    ".watch-range",
   );
   expect(watchSection, "landing.css retires .watch-caption-bar").not.toContain(
     ".watch-caption-bar",

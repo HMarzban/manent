@@ -165,6 +165,11 @@
     const liveEl = dialog.querySelector("[data-watch-live]");
     const audioBtn = dialog.querySelector("[data-watch-audio]");
     const audioLabel = dialog.querySelector("[data-watch-audio-label]");
+    const controlsEl = dialog.querySelector("[data-watch-controls]");
+    const playBtn = dialog.querySelector("[data-watch-play]");
+    const timeEl = dialog.querySelector("[data-watch-time]");
+    const rangeEl = dialog.querySelector("[data-watch-range]");
+    const fsBtn = dialog.querySelector("[data-watch-fs]");
     const chapStrip = dialog.querySelector("[data-watch-chapters]");
     const chapters = [...dialog.querySelectorAll("[data-watch-seek]")].map(
       (btn) => ({
@@ -172,6 +177,11 @@
         start: Number(btn.dataset.watchSeek) || 0,
       }),
     );
+
+    if (controlsEl) {
+      video.controls = false;
+      controlsEl.hidden = false;
+    }
 
     let lastCue = liveEl?.textContent?.trim() || "";
     let mutedPref = false;
@@ -184,6 +194,16 @@
     let syncingAudio = false;
     let activeChapIdx = 0;
     let pendingSeek = null;
+
+    const fmtTime = (sec) => {
+      const s = Math.max(0, Math.floor(sec));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    };
+
+    const getDur = () =>
+      Number.isFinite(video.duration) && video.duration > 0
+        ? video.duration
+        : 75;
 
     const saveMuted = (muted) => {
       mutedPref = Boolean(muted);
@@ -202,6 +222,16 @@
         audioLabel.textContent = soundOn ? "Sound on" : "Sound muted";
     };
 
+    const syncPlayUI = () => {
+      if (!playBtn) return;
+      const playing = !video.paused && !video.ended;
+      playBtn.dataset.state = playing ? "playing" : "paused";
+      playBtn.setAttribute(
+        "aria-label",
+        playing ? "Pause recording" : "Play recording",
+      );
+    };
+
     const startPlay = () => {
       const p = video.play();
       if (p && typeof p.catch === "function") {
@@ -215,6 +245,53 @@
           }
         });
       }
+    };
+
+    const togglePlay = () => {
+      if (video.paused || video.ended) {
+        if (video.ended) video.currentTime = 0;
+        startPlay();
+      } else {
+        video.pause();
+      }
+    };
+
+    const toggleMute = () => {
+      const nextMuted = !video.muted && video.volume > 0;
+      syncingAudio = true;
+      video.muted = nextMuted;
+      if (!nextMuted && video.volume === 0) video.volume = 0.55;
+      syncingAudio = false;
+      saveMuted(nextMuted);
+      syncAudioUI();
+    };
+
+    const toggleFullscreen = () => {
+      if (
+        document.fullscreenElement === video ||
+        document.webkitFullscreenElement === video
+      ) {
+        (document.exitFullscreen || document.webkitExitFullscreen)
+          ?.call(document)
+          ?.catch?.(() => {});
+      } else if (video.requestFullscreen) {
+        video.requestFullscreen().catch(() => {});
+      } else if (video.webkitEnterFullscreen) {
+        video.webkitEnterFullscreen();
+      }
+    };
+
+    const seekTo = (time, playAfter = false) => {
+      const target = Math.max(0, Math.min(getDur(), time));
+      syncTransport(target);
+      if (video.readyState === 0) {
+        pendingSeek = target;
+        video.load();
+        if (playAfter) startPlay();
+        return;
+      }
+      video.currentTime = target;
+      if (playAfter) startPlay();
     };
 
     const getTrack = () => {
@@ -250,10 +327,7 @@
 
     const syncChapters = (time, forceEnd = false) => {
       if (!chapters.length) return;
-      const dur =
-        Number.isFinite(video.duration) && video.duration > 0
-          ? video.duration
-          : 75;
+      const dur = getDur();
       let idx = 0;
       for (let i = 0; i < chapters.length; i++) {
         if (time >= chapters[i].start - 0.05) idx = i;
@@ -285,6 +359,23 @@
       }
     };
 
+    const syncTransport = (time, forceEnd = false) => {
+      const dur = getDur();
+      const cur = forceEnd ? dur : Math.max(0, Math.min(dur, time));
+      const pct = dur > 0 ? Math.max(0, Math.min(100, (cur / dur) * 100)) : 0;
+      if (timeEl) timeEl.textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
+      if (rangeEl) {
+        rangeEl.max = String(dur);
+        rangeEl.value = cur.toFixed(1);
+        rangeEl.style.setProperty("--range-p", `${pct.toFixed(2)}%`);
+        rangeEl.setAttribute(
+          "aria-valuetext",
+          `${fmtTime(cur)} of ${fmtTime(dur)}`,
+        );
+      }
+      syncChapters(cur, forceEnd);
+    };
+
     const boundTracks = new WeakSet();
     const bindTrack = () => {
       const track = getTrack();
@@ -307,41 +398,70 @@
       });
     }
 
-    const onFsChange = () => hideTrack();
+    const onFsChange = () => {
+      const fs = Boolean(
+        document.fullscreenElement === video ||
+        document.webkitFullscreenElement === video ||
+        video.webkitDisplayingFullscreen,
+      );
+      if (controlsEl) video.controls = fs;
+      if (fsBtn)
+        fsBtn.setAttribute(
+          "aria-label",
+          fs ? "Exit full screen" : "Enter full screen",
+        );
+      hideTrack();
+    };
     document.addEventListener("fullscreenchange", onFsChange);
     document.addEventListener("webkitfullscreenchange", onFsChange);
     video.addEventListener("webkitbeginfullscreen", onFsChange);
     video.addEventListener("webkitendfullscreen", onFsChange);
 
-    if (audioBtn) {
-      audioBtn.addEventListener("click", () => {
-        const nextMuted = !video.muted && video.volume > 0;
-        syncingAudio = true;
-        video.muted = nextMuted;
-        if (!nextMuted && video.volume === 0) video.volume = 0.55;
-        syncingAudio = false;
-        saveMuted(nextMuted);
-        syncAudioUI();
+    video.addEventListener("click", togglePlay);
+    if (playBtn) playBtn.addEventListener("click", togglePlay);
+    if (audioBtn) audioBtn.addEventListener("click", toggleMute);
+    if (fsBtn) fsBtn.addEventListener("click", toggleFullscreen);
+    if (rangeEl) {
+      rangeEl.addEventListener("input", () => {
+        seekTo(Number(rangeEl.value) || 0, false);
       });
     }
+
+    dialog.addEventListener("keydown", (event) => {
+      if (!dialog.open || event.metaKey || event.ctrlKey || event.altKey)
+        return;
+      const interactive = Boolean(
+        event.target?.closest?.("input, button, a, summary, textarea, select"),
+      );
+      if (interactive) return;
+      const key = event.key.toLowerCase();
+      if (key === "k" || event.key === " ") {
+        event.preventDefault();
+        togglePlay();
+      } else if (key === "m") {
+        event.preventDefault();
+        toggleMute();
+      } else if (key === "f") {
+        event.preventDefault();
+        toggleFullscreen();
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        seekTo((video.currentTime || 0) - 5, false);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        seekTo((video.currentTime || 0) + 5, false);
+      }
+    });
 
     video.addEventListener("volumechange", () => {
       if (!syncingAudio) saveMuted(video.muted || video.volume === 0);
       syncAudioUI();
     });
+    video.addEventListener("play", syncPlayUI);
+    video.addEventListener("pause", syncPlayUI);
 
     for (const ch of chapters) {
-      ch.btn.addEventListener("click", () => {
-        syncChapters(ch.start);
-        if (video.readyState === 0) {
-          pendingSeek = ch.start;
-          video.load();
-          startPlay();
-          return;
-        }
-        video.currentTime = ch.start;
-        startPlay();
-      });
+      ch.btn.addEventListener("click", () => seekTo(ch.start, true));
     }
 
     video.addEventListener("loadedmetadata", () => {
@@ -351,17 +471,20 @@
         video.currentTime = pendingSeek;
         pendingSeek = null;
       }
-      syncChapters(video.currentTime || 0);
+      syncTransport(video.currentTime || 0);
       syncLiveCue();
     });
     video.addEventListener("timeupdate", () =>
-      syncChapters(video.currentTime || 0),
+      syncTransport(video.currentTime || 0),
     );
     video.addEventListener("seeked", () => {
-      syncChapters(video.currentTime || 0);
+      syncTransport(video.currentTime || 0);
       syncLiveCue();
     });
-    video.addEventListener("ended", () => syncChapters(75, true));
+    video.addEventListener("ended", () => {
+      syncPlayUI();
+      syncTransport(getDur(), true);
+    });
 
     return {
       onOpen() {
@@ -373,7 +496,8 @@
         bindTrack();
         hideTrack();
         syncLiveCue();
-        syncChapters(video.currentTime || 0);
+        syncTransport(video.currentTime || 0);
+        syncPlayUI();
         if (chapStrip) edges(chapStrip);
         startPlay();
       },

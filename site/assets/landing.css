@@ -5252,20 +5252,152 @@ dialog.watch::backdrop {
   padding: 0.55rem 0.75rem;
   background: var(--desk-deep);
   border-bottom: 1px solid var(--line);
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .watch-video {
   display: block;
   width: 100%;
   height: auto;
-  max-height: min(60dvh, 32.5rem);
+  max-height: min(54dvh, 29.75rem);
   aspect-ratio: 1920 / 928;
   object-fit: contain;
   border-radius: 8px;
   border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
   background: var(--desk-deep);
+  cursor: pointer;
+}
+
+.watch-controls {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  min-height: 2.5rem;
+  margin-top: 0.5rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+}
+
+.watch-controls[hidden] {
+  display: none;
+}
+
+.watch-ctrl-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.watch-ctrl-btn:is(:hover, :focus-visible) {
+  border-color: var(--line);
+  background: var(--paper);
+  color: var(--accent);
+}
+
+.watch-ctrl-btn[data-state="playing"] .watch-play-glyph,
+.watch-ctrl-btn:not([data-state="playing"]) .watch-pause-glyph {
+  display: none;
+}
+
+.watch-time {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.watch-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 1.5rem;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.watch-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--accent) var(--range-p, 0%),
+    var(--line-strong) var(--range-p, 0%)
+  );
+}
+
+.watch-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 999px;
+  border: 2px solid var(--paper);
+  background: var(--fg);
+  box-shadow: var(--m-elev-1);
+  transition:
+    transform 120ms ease,
+    background-color 120ms ease;
+}
+
+.watch-range:hover::-webkit-slider-thumb,
+.watch-range:focus-visible::-webkit-slider-thumb {
+  background: var(--accent);
+  transform: scale(1.12);
+}
+
+.watch-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--accent) var(--range-p, 0%),
+    var(--line-strong) var(--range-p, 0%)
+  );
+}
+
+.watch-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 2px solid var(--paper);
+  background: var(--fg);
+  box-shadow: var(--m-elev-1);
+  transition:
+    transform 120ms ease,
+    background-color 120ms ease;
+}
+
+.watch-range:hover::-moz-range-thumb,
+.watch-range:focus-visible::-moz-range-thumb {
+  background: var(--accent);
+  transform: scale(1.12);
+}
+
+.watch-range:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .watch-chapters {
@@ -5718,6 +5850,9 @@ dialog.watch::backdrop {
   dialog.watch,
   dialog.watch::backdrop,
   .watch-audio-btn,
+  .watch-ctrl-btn,
+  .watch-range::-webkit-slider-thumb,
+  .watch-range::-moz-range-thumb,
   .watch-chap,
   .watch-chap::after,
   .watch-transcript > summary,
@@ -5752,6 +5887,8 @@ html[data-motion="paused"] dialog.watch,
 html[data-motion="reduce"] dialog.watch,
 html[data-motion="paused"] .watch-audio-btn,
 html[data-motion="reduce"] .watch-audio-btn,
+html[data-motion="paused"] .watch-ctrl-btn,
+html[data-motion="reduce"] .watch-ctrl-btn,
 html[data-motion="paused"] .watch-chap,
 html[data-motion="reduce"] .watch-chap,
 html[data-motion="paused"] .watch-chap::after,
@@ -5796,6 +5933,8 @@ html[data-motion="reduce"] [data-kinetic-head] .lp-mask {
   dialog.m-nav-sheet,
   dialog.watch,
   .watch-video,
+  .watch-controls,
+  .watch-ctrl-btn,
   .watch-close,
   .watch-audio-btn[aria-pressed="true"],
   .watch-chap[aria-current="step"] {
@@ -5803,6 +5942,7 @@ html[data-motion="reduce"] [data-kinetic-head] .lp-mask {
   }
 
   .watch-head,
+  .watch-controls,
   .watch-foot {
     background: var(--paper);
   }
@@ -5851,6 +5991,7 @@ html[data-motion="reduce"] [data-kinetic-head] .lp-mask {
   dialog.watch,
   .watch-head,
   .watch-stage,
+  .watch-controls,
   .watch-chapters,
   .watch-foot,
   .m-nav-utils,
@@ -5866,11 +6007,33 @@ html[data-motion="reduce"] [data-kinetic-head] .lp-mask {
   }
 
   .watch-audio-btn,
+  .watch-ctrl-btn,
   .watch-chap,
   .watch-close {
     background: ButtonFace;
     color: ButtonText;
     border: 1px solid ButtonBorder;
+  }
+
+  .watch-range {
+    accent-color: Highlight;
+  }
+
+  .watch-range::-webkit-slider-runnable-track,
+  .watch-range::-moz-range-track {
+    forced-color-adjust: none;
+    background: linear-gradient(
+      to right,
+      Highlight var(--range-p, 0%),
+      CanvasText var(--range-p, 0%)
+    );
+  }
+
+  .watch-range::-webkit-slider-thumb,
+  .watch-range::-moz-range-thumb {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Canvas;
   }
 
   .m-scroll-rail,
