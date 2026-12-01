@@ -170,8 +170,8 @@ export function scriptedServer(network: MemoryNetwork): ScriptedServer {
 export const turn = (): Promise<void> =>
   new Promise((resolve) => setImmediate(resolve));
 
-// within the test runner's five seconds, and as long as loading a module takes on a busy machine
-const UNTIL_MS = 4_000;
+// long enough for parallel module loading on a busy 4-vCPU CI runner while resolving immediately once done() holds
+const UNTIL_MS = 10_000;
 
 /**
  * Passes turns (each one `pass`, a plain turn unless given) until `done` holds, for as long as loading a

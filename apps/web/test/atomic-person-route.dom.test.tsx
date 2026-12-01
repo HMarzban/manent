@@ -83,7 +83,11 @@ const demobarActiveH = (container: HTMLElement): string =>
     ?.style.getPropertyValue("--demobar-active-h") ?? "";
 
 beforeAll(async () => {
-  const { router } = await mountRouter("/");
+  const router = createAppRouter({
+    api: fakeApi(),
+    fetch: globalThis.fetch,
+    usePerson: createPersonStore(null),
+  });
   const preloads: Promise<unknown>[] = [
     import("../src/services/sync/close-question.tsx"),
   ];

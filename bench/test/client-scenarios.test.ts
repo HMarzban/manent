@@ -124,8 +124,8 @@ const SCENARIOS: Readonly<
     metrics: ["pdf_ms", "pdf_bytes"],
   },
 };
-/** Scenarios run at once: each starts its own demo and Chromium. */
-const AT_ONCE = process.env.CI ? 2 : 3;
+/** Scenarios run at once: each starts its own demo and Chromium (serial on 4-vCPU CI so open-2000 never starves open-300). */
+const AT_ONCE = process.env.CI ? 1 : 3;
 
 /** What a scenario told the harness: each metric and its samples, or why it did not measure. */
 type Told =
