@@ -158,34 +158,64 @@
 
   // ---------- the recording, in a dialog ----------
   // [data-watch] names the dialog; without this script the link opens the recording itself
-  const CC_KEY = "manent.site.captions";
+  const MUTE_KEY = "manent.site.watchMuted";
   const openers = new Map();
   const watchControllers = new WeakMap();
   const setupWatch = (dialog, video) => {
-    const captionBar = dialog.querySelector("[data-watch-caption-bar]");
-    const captionEl = dialog.querySelector("[data-watch-caption]");
-    const cueNumEl = dialog.querySelector("[data-watch-cue-num]");
-    const ccBtn = dialog.querySelector("[data-watch-cc]");
+    const liveEl = dialog.querySelector("[data-watch-live]");
+    const audioBtn = dialog.querySelector("[data-watch-audio]");
+    const audioLabel = dialog.querySelector("[data-watch-audio-label]");
     const chapStrip = dialog.querySelector("[data-watch-chapters]");
     const chapters = [...dialog.querySelectorAll("[data-watch-seek]")].map(
-      (btn, i) => ({
+      (btn) => ({
         btn,
         start: Number(btn.dataset.watchSeek) || 0,
-        code: btn.dataset.watchChap || String(i + 1).padStart(2, "0"),
       }),
     );
 
-    const initialCaption = captionEl?.textContent?.trim() || "";
-    let lastCaption = initialCaption;
-    let captionsOn = true;
+    let lastCue = liveEl?.textContent?.trim() || "";
+    let mutedPref = false;
     try {
-      if (localStorage.getItem(CC_KEY) === "off") captionsOn = false;
+      mutedPref = localStorage.getItem(MUTE_KEY) === "1";
     } catch {
       // storage can be blocked
     }
     let syncingTrack = false;
+    let syncingAudio = false;
     let activeChapIdx = 0;
     let pendingSeek = null;
+
+    const saveMuted = (muted) => {
+      mutedPref = Boolean(muted);
+      try {
+        localStorage.setItem(MUTE_KEY, mutedPref ? "1" : "0");
+      } catch {
+        // storage can be blocked
+      }
+    };
+
+    const syncAudioUI = () => {
+      if (!audioBtn) return;
+      const soundOn = !video.muted && video.volume > 0;
+      audioBtn.setAttribute("aria-pressed", String(soundOn));
+      if (audioLabel)
+        audioLabel.textContent = soundOn ? "Sound on" : "Sound muted";
+    };
+
+    const startPlay = () => {
+      const p = video.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (!video.muted) {
+            syncingAudio = true;
+            video.muted = true;
+            syncingAudio = false;
+            syncAudioUI();
+            video.play().catch(() => {});
+          }
+        });
+      }
+    };
 
     const getTrack = () => {
       const tracks = video.textTracks ? [...video.textTracks] : [];
@@ -196,49 +226,25 @@
       );
     };
 
-    const isFullscreen = () =>
-      document.fullscreenElement === video ||
-      document.webkitFullscreenElement === video ||
-      Boolean(video.webkitDisplayingFullscreen);
-
-    const setCaptionText = (text) => {
-      if (!captionEl || !text || text === lastCaption) return;
-      lastCaption = text;
-      captionEl.textContent = text;
+    const hideTrack = () => {
+      const track = getTrack();
+      if (!track || track.mode === "hidden") return;
+      syncingTrack = true;
+      track.mode = "hidden";
+      syncingTrack = false;
     };
 
-    const renderCaption = () => {
-      if (captionBar) captionBar.dataset.captions = captionsOn ? "on" : "off";
-      if (ccBtn) ccBtn.setAttribute("aria-pressed", String(captionsOn));
-      if (!captionsOn) {
-        setCaptionText("Captions hidden — press CC to show.");
-        return;
-      }
+    const syncLiveCue = () => {
+      if (!liveEl) return;
       const track = getTrack();
       const cues = track?.activeCues ? [...track.activeCues] : [];
       const text = cues
         .map((c) => (c.text || "").replace(/\s*\n\s*/g, " ").trim())
         .filter(Boolean)
         .join(" ");
-      if (text) setCaptionText(text);
-      else if (lastCaption === "Captions hidden — press CC to show.")
-        setCaptionText(initialCaption);
-    };
-
-    const syncTrackMode = () => {
-      const track = getTrack();
-      if (!track) return;
-      const want = isFullscreen()
-        ? captionsOn
-          ? "showing"
-          : "disabled"
-        : captionsOn
-          ? "hidden"
-          : "disabled";
-      if (track.mode !== want) {
-        syncingTrack = true;
-        track.mode = want;
-        syncingTrack = false;
+      if (text && text !== lastCue) {
+        lastCue = text;
+        liveEl.textContent = text;
       }
     };
 
@@ -247,7 +253,7 @@
       const dur =
         Number.isFinite(video.duration) && video.duration > 0
           ? video.duration
-          : 45;
+          : 75;
       let idx = 0;
       for (let i = 0; i < chapters.length; i++) {
         if (time >= chapters[i].start - 0.05) idx = i;
@@ -273,18 +279,9 @@
           ch.btn.style.setProperty("--chap-p", "0");
         }
       });
-      if (cueNumEl) cueNumEl.textContent = cur.code;
       if (idx !== activeChapIdx) {
         activeChapIdx = idx;
         reach(cur.btn);
-      }
-    };
-
-    const saveCaptions = () => {
-      try {
-        localStorage.setItem(CC_KEY, captionsOn ? "on" : "off");
-      } catch {
-        // storage can be blocked
       }
     };
 
@@ -293,50 +290,45 @@
       const track = getTrack();
       if (!track || boundTracks.has(track)) return;
       boundTracks.add(track);
-      track.addEventListener("cuechange", renderCaption);
+      track.addEventListener("cuechange", syncLiveCue);
     };
 
     if (video.textTracks) {
       video.textTracks.addEventListener("addtrack", () => {
         bindTrack();
-        syncTrackMode();
+        hideTrack();
       });
       video.textTracks.addEventListener("change", () => {
         if (syncingTrack) return;
         const track = getTrack();
         if (!track) return;
         bindTrack();
-        if (!isFullscreen() && track.mode === "showing") {
-          captionsOn = true;
-          saveCaptions();
-          syncTrackMode();
-          renderCaption();
-        } else if (track.mode === "disabled" && captionsOn) {
-          captionsOn = false;
-          saveCaptions();
-          renderCaption();
-        }
+        if (track.mode === "showing") hideTrack();
       });
     }
 
-    const onFsChange = () => {
-      syncTrackMode();
-      renderCaption();
-    };
+    const onFsChange = () => hideTrack();
     document.addEventListener("fullscreenchange", onFsChange);
     document.addEventListener("webkitfullscreenchange", onFsChange);
     video.addEventListener("webkitbeginfullscreen", onFsChange);
     video.addEventListener("webkitendfullscreen", onFsChange);
 
-    if (ccBtn) {
-      ccBtn.addEventListener("click", () => {
-        captionsOn = !captionsOn;
-        saveCaptions();
-        bindTrack();
-        syncTrackMode();
-        renderCaption();
+    if (audioBtn) {
+      audioBtn.addEventListener("click", () => {
+        const nextMuted = !video.muted && video.volume > 0;
+        syncingAudio = true;
+        video.muted = nextMuted;
+        if (!nextMuted && video.volume === 0) video.volume = 0.55;
+        syncingAudio = false;
+        saveMuted(nextMuted);
+        syncAudioUI();
       });
     }
+
+    video.addEventListener("volumechange", () => {
+      if (!syncingAudio) saveMuted(video.muted || video.volume === 0);
+      syncAudioUI();
+    });
 
     for (const ch of chapters) {
       ch.btn.addEventListener("click", () => {
@@ -344,40 +336,46 @@
         if (video.readyState === 0) {
           pendingSeek = ch.start;
           video.load();
-          video.play().catch(() => {});
+          startPlay();
           return;
         }
         video.currentTime = ch.start;
-        video.play().catch(() => {});
+        startPlay();
       });
     }
 
     video.addEventListener("loadedmetadata", () => {
       bindTrack();
-      syncTrackMode();
+      hideTrack();
       if (pendingSeek !== null) {
         video.currentTime = pendingSeek;
         pendingSeek = null;
       }
       syncChapters(video.currentTime || 0);
-      renderCaption();
+      syncLiveCue();
     });
     video.addEventListener("timeupdate", () =>
       syncChapters(video.currentTime || 0),
     );
     video.addEventListener("seeked", () => {
       syncChapters(video.currentTime || 0);
-      renderCaption();
+      syncLiveCue();
     });
-    video.addEventListener("ended", () => syncChapters(45, true));
+    video.addEventListener("ended", () => syncChapters(75, true));
 
     return {
       onOpen() {
+        syncingAudio = true;
+        video.volume = 0.55;
+        video.muted = mutedPref;
+        syncingAudio = false;
+        syncAudioUI();
         bindTrack();
-        syncTrackMode();
-        renderCaption();
+        hideTrack();
+        syncLiveCue();
         syncChapters(video.currentTime || 0);
         if (chapStrip) edges(chapStrip);
+        startPlay();
       },
     };
   };
@@ -406,8 +404,6 @@
       openers.set(dialog, opener);
       dialog.showModal();
       ctrl.onOpen();
-      // a browser may refuse to start it; the controls are there to press play
-      video.play().catch(() => {});
     });
   }
 

@@ -5193,9 +5193,65 @@ dialog.watch::backdrop {
   white-space: nowrap;
 }
 
+.watch-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
+}
+
+.watch-audio-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 0.72rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--fg-muted);
+  font-family: var(--sans);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+@media (min-width: 48rem) {
+  .watch-audio-btn {
+    min-height: 2.25rem;
+  }
+}
+
+.watch-audio-btn:is(:hover, :focus-visible) {
+  border-color: var(--line-strong);
+  color: var(--fg);
+}
+
+.watch-audio-btn[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line-strong));
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+  color: var(--fg);
+}
+
+.watch-audio-btn[aria-pressed="true"] .watch-vol-on {
+  color: var(--accent);
+}
+
+.watch-audio-btn[aria-pressed="true"] .watch-vol-off,
+.watch-audio-btn:not([aria-pressed="true"]) .watch-vol-on {
+  display: none;
+}
+
 .watch-stage {
   padding: 0.55rem 0.75rem;
   background: var(--desk-deep);
+  border-bottom: 1px solid var(--line);
   display: grid;
   place-items: center;
 }
@@ -5204,101 +5260,12 @@ dialog.watch::backdrop {
   display: block;
   width: 100%;
   height: auto;
-  max-height: min(56dvh, 30.5rem);
-  aspect-ratio: 1920 / 848;
+  max-height: min(60dvh, 32.5rem);
+  aspect-ratio: 1920 / 928;
   object-fit: contain;
   border-radius: 8px;
   border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
   background: var(--desk-deep);
-}
-
-.watch-caption-bar {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 3.35rem;
-  padding: 0.5rem 1rem;
-  background: var(--raised);
-  border-block: 1px solid var(--line);
-}
-
-.watch-cue-tag {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  min-width: 2.85rem;
-  padding: 0.22rem 0.5rem;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--paper);
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--fg-muted);
-}
-
-.watch-cue-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--accent);
-  flex: none;
-}
-
-.watch-caption-text {
-  margin: 0;
-  font-family: var(--sans);
-  font-size: clamp(0.88rem, 0.45vw + 0.78rem, 0.96rem);
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--fg);
-  text-align: center;
-  transition: opacity 140ms ease;
-}
-
-.watch-caption-bar[data-captions="off"] .watch-caption-text {
-  color: var(--fg-muted);
-  font-weight: 400;
-}
-
-.watch-caption-bar[data-captions="off"] .watch-cue-dot {
-  background: var(--line-strong);
-}
-
-.watch-cc {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2.75rem;
-  min-height: 2.125rem;
-  padding: 0 0.6rem;
-  border-radius: 6px;
-  border: 1px solid var(--line);
-  background: var(--paper);
-  color: var(--fg-muted);
-  font-family: var(--mono);
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease;
-}
-
-.watch-cc:is(:hover, :focus-visible) {
-  border-color: var(--line-strong);
-  color: var(--fg);
-}
-
-.watch-cc[aria-pressed="true"] {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--line-strong));
-  background: color-mix(in srgb, var(--accent) 14%, var(--paper));
-  color: var(--accent);
 }
 
 .watch-chapters {
@@ -5408,7 +5375,7 @@ dialog.watch::backdrop {
   max-width: 100%;
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 56rem) {
   .watch-chapters {
     display: grid;
     grid-auto-flow: column;
@@ -5750,8 +5717,7 @@ dialog.watch::backdrop {
   dialog.m-nav-sheet,
   dialog.watch,
   dialog.watch::backdrop,
-  .watch-caption-text,
-  .watch-cc,
+  .watch-audio-btn,
   .watch-chap,
   .watch-chap::after,
   .watch-transcript > summary,
@@ -5784,8 +5750,8 @@ html[data-motion="paused"] dialog.m-nav-sheet,
 html[data-motion="reduce"] dialog.m-nav-sheet,
 html[data-motion="paused"] dialog.watch,
 html[data-motion="reduce"] dialog.watch,
-html[data-motion="paused"] .watch-caption-text,
-html[data-motion="reduce"] .watch-caption-text,
+html[data-motion="paused"] .watch-audio-btn,
+html[data-motion="reduce"] .watch-audio-btn,
 html[data-motion="paused"] .watch-chap,
 html[data-motion="reduce"] .watch-chap,
 html[data-motion="paused"] .watch-chap::after,
@@ -5831,13 +5797,12 @@ html[data-motion="reduce"] [data-kinetic-head] .lp-mask {
   dialog.watch,
   .watch-video,
   .watch-close,
-  .watch-cc[aria-pressed="true"],
+  .watch-audio-btn[aria-pressed="true"],
   .watch-chap[aria-current="step"] {
     border: 2px solid var(--fg);
   }
 
   .watch-head,
-  .watch-caption-bar,
   .watch-foot {
     background: var(--paper);
   }
@@ -5886,7 +5851,6 @@ html[data-motion="reduce"] [data-kinetic-head] .lp-mask {
   dialog.watch,
   .watch-head,
   .watch-stage,
-  .watch-caption-bar,
   .watch-chapters,
   .watch-foot,
   .m-nav-utils,
@@ -5901,7 +5865,7 @@ html[data-motion="reduce"] [data-kinetic-head] .lp-mask {
     -webkit-backdrop-filter: none;
   }
 
-  .watch-cc,
+  .watch-audio-btn,
   .watch-chap,
   .watch-close {
     background: ButtonFace;
@@ -5912,15 +5876,14 @@ html[data-motion="reduce"] [data-kinetic-head] .lp-mask {
   .m-scroll-rail,
   .lp-nav-scene-dot,
   .m-nav-link[aria-current="page"]::after,
-  .foot-sitemap a[aria-current="page"]::before,
-  .watch-cue-dot {
+  .foot-sitemap a[aria-current="page"]::before {
     forced-color-adjust: none;
     background: Highlight;
   }
 
   .m-sheet-link[aria-current="page"],
   .m-sheet-link[aria-current="location"],
-  .watch-cc[aria-pressed="true"],
+  .watch-audio-btn[aria-pressed="true"],
   .watch-chap[aria-current="step"] {
     forced-color-adjust: none;
     background: Highlight;
@@ -5928,6 +5891,7 @@ html[data-motion="reduce"] [data-kinetic-head] .lp-mask {
     border-color: Highlight;
   }
 
+  .watch-audio-btn[aria-pressed="true"] .watch-vol-on,
   .watch-chap[aria-current="step"] .watch-chap-top {
     color: HighlightText;
   }

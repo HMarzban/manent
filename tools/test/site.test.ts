@@ -1008,7 +1008,7 @@ test("all four site pages share unified navigation landmarks, masthead/sheet par
   }
 });
 
-test("watch recording theatre shares subtitle stage, 5 chapter seek points, 1920x848 video, and token-only CSS across content pages", async () => {
+test("watch recording theatre shares audio toggle, SR live track, 7 chapter seek points, 1920x928 video, and token-only CSS across content pages", async () => {
   for (const [file, read] of Object.entries(PAGES)) {
     const dialog = read.elements.find(
       ({ tag, attributes }) =>
@@ -1022,23 +1022,43 @@ test("watch recording theatre shares subtitle stage, 5 chapter seek points, 1920
         (attributes.get("class") ?? "").includes("watch-video"),
     );
     expect(video?.attributes.get("width"), `${file} video width`).toBe("1920");
-    expect(video?.attributes.get("height"), `${file} video height`).toBe("848");
+    expect(video?.attributes.get("height"), `${file} video height`).toBe("928");
+    expect(
+      video?.attributes.has("muted"),
+      `${file} video omits hardcoded muted attr`,
+    ).toBe(false);
 
-    const captionBar = read.elements.find(({ attributes }) =>
-      attributes.has("data-watch-caption-bar"),
-    );
-    const captionText = read.elements.find(({ attributes }) =>
-      attributes.has("data-watch-caption"),
-    );
-    const ccBtn = read.elements.find(
+    const track = read.elements.find(
       ({ tag, attributes }) =>
-        tag === "button" && attributes.has("data-watch-cc"),
+        tag === "track" && attributes.get("kind") === "captions",
     );
-    expect(captionBar, `${file} has editorial subtitle bar`).toBeDefined();
-    expect(captionText, `${file} has live caption status`).toBeDefined();
-    expect(ccBtn?.attributes.get("aria-pressed"), `${file} CC default`).toBe(
-      "true",
+    expect(track, `${file} keeps WebVTT captions track`).toBeDefined();
+    expect(
+      track?.attributes.has("default"),
+      `${file} captions track omits default attr`,
+    ).toBe(false);
+
+    const audioBtn = read.elements.find(
+      ({ tag, attributes }) =>
+        tag === "button" && attributes.has("data-watch-audio"),
     );
+    const liveCue = read.elements.find(({ attributes }) =>
+      attributes.has("data-watch-live"),
+    );
+    expect(
+      audioBtn?.attributes.get("aria-pressed"),
+      `${file} audio default`,
+    ).toBe("true");
+    expect(
+      liveCue,
+      `${file} has visually-hidden live cue status`,
+    ).toBeDefined();
+    expect(
+      read.elements.some(({ attributes }) =>
+        attributes.has("data-watch-caption-bar"),
+      ),
+      `${file} retires redundant caption bar`,
+    ).toBe(false);
 
     const chapGroup = read.elements.find(
       ({ tag, attributes }) =>
@@ -1053,8 +1073,8 @@ test("watch recording theatre shares subtitle stage, 5 chapter seek points, 1920
     );
     expect(
       chapButtons.map(({ attributes }) => attributes.get("data-watch-seek")),
-      `${file} 5 chapter timestamps`,
-    ).toEqual(["0", "14", "23", "29", "37"]);
+      `${file} 7 chapter timestamps`,
+    ).toEqual(["0", "14", "24", "30", "40", "50", "60"]);
     expect(
       chapButtons[0]?.attributes.get("aria-current"),
       `${file} first chapter active step`,
@@ -1080,6 +1100,12 @@ test("watch recording theatre shares subtitle stage, 5 chapter seek points, 1920
   ).toBeGreaterThan(200);
   expect(watchSection, "landing.css styles aria-current=step").toContain(
     'aria-current="step"',
+  );
+  expect(watchSection, "landing.css styles .watch-audio-btn").toContain(
+    ".watch-audio-btn",
+  );
+  expect(watchSection, "landing.css retires .watch-caption-bar").not.toContain(
+    ".watch-caption-bar",
   );
   expect(watchSection, "watch CSS has zero hardcoded #08090a").not.toContain(
     "#08090a",

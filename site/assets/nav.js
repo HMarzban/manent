@@ -542,7 +542,7 @@
       add(
         "Actions",
         "tools",
-        "Watch in 45 seconds",
+        "Watch in 75 seconds",
         () => {
           api.close();
           watch.click();
