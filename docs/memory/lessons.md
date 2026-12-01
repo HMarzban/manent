@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Give full-script pagination tests explicit timeouts and pair single-architecture site downloads with explicit unsupported-arch guards
+
+- Date: 2026-12-01
+
+### What happened
+
+Final `v0.1.0` pre-tag CI and post-tag public-site verification exposed two small operational traps: (1) `bench/test/pagination-bench.test.ts` (`"a script of a given length"`) builds and paginates a 120-page screenplay under Bun's default `5,000 ms` test timeout and clipped `5,076.45 ms` under parallel CPU contention on `macos-26` (`ci.yml` `46648827595`), stalling the final pre-tag gate; and (2) when enabling `DIRECT_DOWNLOADS = true` in `site/assets/site.js` for `v0.1.0` (which ships Apple Silicon macOS `.dmg` only, not Intel `x64`), omitting `defaultFile` on `mac` kept Safari and Firefox on Apple Silicon Macs (which do not expose `navigator.userAgentData.architecture`) falling back to `/releases/latest` instead of starting a direct download, while static HTML `href`s pointed at `/releases` rather than `/releases/latest/download/`.
+
+### How it was caught
+
+By inspecting `verify (macos-26, 2)` logs on `ci.yml` run `46648827595` ahead of tagging `v0.1.0`, and by reviewing `site/index.html` and `site/assets/site.js`'s `fileFor(system, arch)` resolution path across Chrome, Safari, Firefox and no-JavaScript browsers immediately after `v0.1.0` published (`46655075191`).
+
+### Rule
+
+Give every unit test that constructs and paginates full-length scripts or runs heavy property suites an explicit `30_000 ms` timeout rather than relying on Bun's `5 s` default on shared CI runners. For public-site platform downloads when only one CPU architecture is shipped (such as Apple Silicon macOS), set both `defaultFile` and an explicit `null` entry for unsupported architectures (`files: { arm: "Manent-macos-arm64.dmg", x86: null }`) resolved via `Object.hasOwn(system.files, arch)`, and place the direct `/releases/latest/download/` URLs in the static HTML `href` attributes so Chrome, Safari, Firefox and no-JS visitors download directly while unsupported architectures still fall back cleanly to `/releases/latest`.
+
+### Enforced by
+
+`bench/test/pagination-bench.test.ts`, `site/assets/site.js`, `site/index.html`, and `tools/test/site.test.ts`.
+
 ## Hold the sync coalescer across reconnect handshakes, keep floating notices full-opacity, and keep Windows background seeds free of `chdir` and Blob workers
 
 - Date: 2026-12-01

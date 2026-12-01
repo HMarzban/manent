@@ -6,6 +6,7 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Changed
 
+- 2026-12-01 — Recorded live `v0.1.0` publication evidence (`df39ce45`, `release.yml` `46655075191`, verified 14 release assets, 9 `channel-stable` assets, HTTP `200` redirects and `SHA256SUMS.txt` digests) in `docs/development/desktop.md` and captured the post-release CI timeout (`bench/test/pagination-bench.test.ts` `30_000 ms`, `df39ce45`) and single-architecture download-link lesson in `docs/memory/lessons.md`.
 - 2026-12-01 — Polished `#download` direct installer links across all browsers (`site/assets/site.js`, `site/assets/landing.css`, `site/index.html`, `tools/test/site.test.ts`): added direct `/releases/latest/download/` fallback `href`s and `defaultFile: "Manent-macos-arm64.dmg"` with explicit `x86: null` Intel Mac guard so Safari and Firefox download directly while Intel Macs stay on `/releases/latest`, updated button labels (`Mac (Apple Silicon) · .dmg`, `Windows · .zip`), and added a direct link to all releases, standalone server binaries and `SHA256SUMS.txt`.
 - 2026-12-01 — Enabled direct installer downloads on the public site (`site/assets/site.js`, `site/*.html`, `tools/test/site.test.ts`) pointing Apple Silicon macOS, Windows x64 and Linux x64 visitors straight to `/releases/latest/download/` following publication of `v0.1.0`.
 
