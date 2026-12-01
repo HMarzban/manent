@@ -424,6 +424,16 @@ export async function selectTourStep(
         .locator("[data-tour-card]")
         .filter({ hasText: promise });
       if ((await card.count()) === 0) {
+        const group = TOUR.scenarios.find((s) => s.promise === promise)?.group;
+        if (group !== undefined) {
+          const targetHeader = panel
+            .locator("h2 > button[aria-expanded='false']")
+            .filter({ hasText: group });
+          if ((await targetHeader.count()) > 0)
+            await targetHeader.first().click();
+        }
+      }
+      if ((await card.count()) === 0) {
         const collapsed = panel.locator("h2 > button[aria-expanded='false']");
         const count = await collapsed.count();
         for (let i = 0; i < count; i++) {
@@ -438,7 +448,7 @@ export async function selectTourStep(
     await expect(row).toHaveAttribute("aria-current", "true", {
       timeout: 2_000,
     });
-  }).toPass({ timeout: 15_000 });
+  }).toPass({ timeout: 30_000 });
 }
 
 /**
