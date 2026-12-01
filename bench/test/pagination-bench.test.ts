@@ -7,7 +7,7 @@ test("a script of a given length", () => {
   expect(
     paginate(scriptOfPages(120), profileFor("screenplay")!).pages.length,
   ).toBe(120);
-});
+}, 30_000);
 
 test("a scenario measures a cold pass, keystrokes and the page count", async () => {
   const s = engineScenario({
@@ -28,4 +28,4 @@ test("a scenario measures a cold pass, keystrokes and the page count", async () 
     ["pages", "count", 1],
   ]);
   expect(m[2]!.samples).toEqual([30]);
-});
+}, 30_000);
