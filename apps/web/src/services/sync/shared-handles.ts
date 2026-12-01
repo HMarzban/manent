@@ -4,6 +4,7 @@ import type {
   LinkFacts,
   Subscribable,
   SyncClient,
+  SyncClientOptions,
 } from "@manent/sync-client";
 import type { ControlKind } from "@manent/sync-protocol";
 import { both } from "./sync-hooks.ts";
@@ -50,19 +51,67 @@ function handleView(
 }
 
 /**
+ * Resolves once local store writes started on `handle` have settled (or the store refused them), once the shared entry
+ * begins closing, or if this tab no longer leads. Only used for server-backed clients, where `status.saved` tracks
+ * local store durability directly.
+ */
+function whenLocallySaved(
+  handle: DocHandle,
+  link: Subscribable<LinkFacts>,
+  released: Set<() => void>,
+  isReleased: () => boolean,
+): Promise<void> {
+  const ready = (): boolean => {
+    const status = handle.status.get();
+    return (
+      isReleased() ||
+      status.saved ||
+      status.side.includes("not_saved") ||
+      !link.get().leader
+    );
+  };
+  if (ready()) return Promise.resolve();
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (): void => {
+      if (done) return;
+      done = true;
+      released.delete(finish);
+      stopStatus();
+      stopLink();
+      resolve();
+    };
+    const check = (): void => {
+      if (ready()) finish();
+    };
+    released.add(finish);
+    const stopStatus = handle.status.subscribe(check);
+    const stopLink = link.subscribe(check);
+    check();
+  });
+}
+
+/**
  * The client, with each open of a document its own handle: the client's handle closes once every one of them is
- * closed, so the page, the editor and the drain each close only their own. While it is open, its CONTROL frames go
- * to `controls`.
+ * closed, so the page, the editor and the drain each close only their own. A non-final close still waits for local
+ * store writes to settle so immediate page navigation cannot abort an in-flight IndexedDB transaction. While it is
+ * open, its CONTROL frames go to `controls`.
  */
 export function shareHandles(
   client: SyncClient,
   overlay: Overlay,
   link: Subscribable<LinkFacts>,
   controls: ReadonlySet<ControlListener>,
+  via: SyncClientOptions["via"] = "server",
 ): SyncClient {
   const held = new Map<
     string,
-    { opens: number; handle: Promise<DocHandle>; stop: (() => void) | null }
+    {
+      opens: number;
+      handle: Promise<DocHandle>;
+      stop: (() => void) | null;
+      released: Set<() => void>;
+    }
   >();
   const closing = new Map<string, Promise<void>>();
   const hold = async (
@@ -70,7 +119,12 @@ export function shareHandles(
     open: () => Promise<DocHandle>,
   ): Promise<DocHandle> => {
     await closing.get(docId);
-    const entry = held.get(docId) ?? { opens: 0, handle: open(), stop: null };
+    const entry = held.get(docId) ?? {
+      opens: 0,
+      handle: open(),
+      stop: null,
+      released: new Set(),
+    };
     held.set(docId, entry);
     entry.opens += 1;
     // an open that failed is asked of the client again next time
@@ -86,9 +140,25 @@ export function shareHandles(
       if (closed) return;
       closed = true;
       entry.opens -= 1;
-      if (entry.opens > 0 || held.get(docId) !== entry) return;
+      if (entry.opens > 0 && held.get(docId) === entry) {
+        if (via !== "local_node")
+          await whenLocallySaved(
+            handle,
+            client.link,
+            entry.released,
+            () => held.get(docId) !== entry,
+          );
+        await closing.get(docId);
+        return;
+      }
+      if (held.get(docId) !== entry) {
+        await closing.get(docId);
+        return;
+      }
       held.delete(docId);
       entry.stop?.();
+      for (const notify of entry.released) notify();
+      entry.released.clear();
       const done = handle.close();
       closing.set(docId, done);
       await done;
@@ -109,6 +179,14 @@ export function shareHandles(
     prompter: (rundownId) => client.prompter(rundownId),
     privateCopy: (docId) => client.privateCopy(docId),
     driver: (docId) => client.driver(docId),
-    close: () => client.close(),
+    close: () => {
+      for (const entry of held.values()) {
+        entry.stop?.();
+        for (const notify of entry.released) notify();
+        entry.released.clear();
+      }
+      held.clear();
+      return client.close();
+    },
   };
 }

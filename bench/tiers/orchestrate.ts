@@ -8,6 +8,7 @@ import { commandLine, readSource } from "../env.ts";
 import { runSuite } from "../harness.ts";
 import { readQuiet } from "../measure.ts";
 import { readResultFile, writeResultFile } from "../result.ts";
+import type { BenchShard } from "../shard.ts";
 import { TIERS, dockerRunArgs, toGigabytes } from "./tiers.ts";
 import type { Tier, TierId } from "./tiers.ts";
 
@@ -21,6 +22,8 @@ export interface TierRun {
   throttle: 1 | 4 | 6;
   /** Only scenarios whose path contains it; null for every scenario of the tier's areas. */
   filter: string | null;
+  /** Optional 1-based round-robin shard (`1/4`..`4/4`). */
+  shard?: BenchShard | null;
 }
 
 interface Options {
@@ -116,6 +119,9 @@ function insideArgs(options: Options, run: TierRun): string[] {
     ...(options.mode === "standard" ? [] : [`--${options.mode}`]),
     ...(options.prove ? ["--prove"] : []),
     ...(run.filter === null ? [] : ["--filter", run.filter]),
+    ...(run.shard === undefined || run.shard === null
+      ? []
+      : ["--shard", `${run.shard.index}/${run.shard.total}`]),
     "--command",
     commandLine(),
   ];
@@ -212,6 +218,9 @@ export async function runTiers(options: Options): Promise<string[]> {
       prove: options.prove,
       areas: tier.areas,
       ...(run.filter === null ? {} : { filter: run.filter }),
+      ...(run.shard === undefined || run.shard === null
+        ? {}
+        : { shard: run.shard }),
     };
     if (tier.cpus === null) {
       files.push((await runSuite({ ...suite, quiet: readQuiet })).file);

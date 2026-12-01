@@ -1,6 +1,12 @@
 // The staging directory of a background seed: the record of the seed writing it, and its move into the live data
 // directory, in an order a crash cannot break.
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import {
@@ -46,11 +52,41 @@ export interface SeedRun {
 const isCount = (value: unknown): value is number =>
   Number.isSafeInteger(value) && Number(value) >= 0;
 
+const TRANSIENT_FS_CODES = new Set(["EPERM", "EACCES", "EBUSY"]);
+
+/** Retries brief Windows NTFS sharing violations (`EPERM`/`EACCES`/`EBUSY`) while propagating other errors immediately. */
+export function retryTransientFs<T>(
+  work: () => T,
+  options?: { maxAttempts?: number; delayMs?: number },
+): T {
+  const maxAttempts = options?.maxAttempts ?? 8;
+  const delayMs = options?.delayMs ?? 15;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return work();
+    } catch (error) {
+      const code =
+        isFields(error) && typeof error.code === "string" ? error.code : null;
+      if (
+        attempt >= maxAttempts ||
+        code === null ||
+        !TRANSIENT_FS_CODES.has(code)
+      )
+        throw error;
+      if (delayMs > 0) Bun.sleepSync(delayMs);
+    }
+  }
+}
+
 /** The record in `stagingDir`; null when there is none or it is not one. */
 export function readSeedRun(stagingDir: string): SeedRun | null {
   let value: unknown;
   try {
-    value = JSON.parse(readFileSync(join(stagingDir, STAGING_RUN), "utf8"));
+    value = JSON.parse(
+      retryTransientFs(() =>
+        readFileSync(join(stagingDir, STAGING_RUN), "utf8"),
+      ),
+    );
   } catch {
     // no seed has started writing here yet; the record is only ever replaced whole
     return null;
@@ -69,11 +105,17 @@ export function readSeedRun(stagingDir: string): SeedRun | null {
     : null;
 }
 
-/** Replaces the record in `stagingDir` whole, so that a reader never sees half of it. */
+/** Replaces the record in `stagingDir` whole, using a process-scoped temp path and retrying transient Windows locks. */
 export function writeSeedRun(stagingDir: string, run: SeedRun): void {
   const path = join(stagingDir, STAGING_RUN);
-  writeFileSync(`${path}.tmp`, JSON.stringify(run));
-  renameSync(`${path}.tmp`, path);
+  const tmp = `${path}.${process.pid}.tmp`;
+  writeFileSync(tmp, JSON.stringify(run));
+  try {
+    retryTransientFs(() => renameSync(tmp, path));
+  } catch (error) {
+    rmSync(tmp, { force: true });
+    throw error;
+  }
 }
 
 /** True while the process `pid` exists, whoever runs it. */

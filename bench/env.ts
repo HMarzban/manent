@@ -157,3 +157,19 @@ export function formatProcessFailure(
   if (printed.trim() === "") return note;
   return signalCode !== null ? `${printed}\n${note}` : printed;
 }
+
+/** Logs compact per-scenario progress to stderr under CI without affecting stdout JSON contracts. */
+export function logScenarioProgress(
+  index: number,
+  total: number,
+  result: { id: string; outcome: string; elapsedMs?: number },
+): void {
+  if (!process.env.CI) return;
+  const duration =
+    result.elapsedMs === undefined
+      ? ""
+      : ` (${(result.elapsedMs / 1000).toFixed(1)}s)`;
+  console.error(
+    `[bench ${index}/${total}] ${result.id}: ${result.outcome}${duration}`,
+  );
+}

@@ -1,6 +1,5 @@
 // Finds scenarios, runs each in fresh processes, pools and judges their samples, and writes the
 // result file. A scenario that cannot finish is recorded, and the run goes on.
-
 import { availableParallelism } from "node:os";
 import { join, resolve, sep } from "node:path";
 import {
@@ -18,12 +17,15 @@ import {
   benchThrottle,
   benchTier,
   formatProcessFailure,
+  logScenarioProgress,
   runEnvironment,
   scenarioEnv,
 } from "./env.ts";
 import { isQuiet, measurement, waitForQuiet } from "./measure.ts";
 import { UNITS, WORKLOADS, writeResultFile } from "./result.ts";
 import type { MetricSummary, Quiet, ScenarioResult } from "./result.ts";
+import { selectShard } from "./shard.ts";
+import type { BenchShard } from "./shard.ts";
 import { AREAS } from "./tiers/tiers.ts";
 import type { Area, ContainerLimits, TierId } from "./tiers/tiers.ts";
 
@@ -299,25 +301,23 @@ function suiteRun(
   scenarios: readonly ScenarioResult[],
   rows: { unproved: readonly Row[]; unmatched: readonly Row[] },
 ): SuiteRun {
-  const outcomes = (o: ScenarioResult["outcome"]): number =>
+  const byOutcome = (o: ScenarioResult["outcome"]) =>
     scenarios.filter((s) => s.outcome === o).length;
   const metrics = scenarios.flatMap((s) =>
     s.outcome === "measured" ? s.metrics : [],
   );
-  const verdicts = (v: MetricSummary["verdict"]): number =>
+  const byVerdict = (v: MetricSummary["verdict"]) =>
     metrics.filter((m) => m.verdict === v).length;
-  const named = (list: readonly Row[]): string[] =>
-    list.map((r) => `${r.scenario} ${r.metric}`);
   return {
     file,
     scenarios: scenarios.length,
-    hardFails: verdicts("hard_fail"),
-    failed: outcomes("failed"),
-    notMeasured: outcomes("not_measured"),
-    void: outcomes("void"),
-    inconclusive: verdicts("inconclusive"),
-    unproved: named(rows.unproved),
-    unmatched: named(rows.unmatched),
+    hardFails: byVerdict("hard_fail"),
+    failed: byOutcome("failed"),
+    notMeasured: byOutcome("not_measured"),
+    void: byOutcome("void"),
+    inconclusive: byVerdict("inconclusive"),
+    unproved: rows.unproved.map((r) => `${r.scenario} ${r.metric}`),
+    unmatched: rows.unmatched.map((r) => `${r.scenario} ${r.metric}`),
   };
 }
 
@@ -335,9 +335,10 @@ export async function runSuite(options: {
   quiet?: () => Quiet;
   waitMs?: (ms: number) => Promise<void>;
   cannotRun?: string;
+  shard?: BenchShard;
   container?: { limits: ContainerLimits; command: string };
 }): Promise<SuiteRun> {
-  const { filter, cannotRun, prove = false, now = Date.now } = options;
+  const { filter, cannotRun, shard, prove = false, now = Date.now } = options;
   const startedAt = now();
   const judging: JudgingRun = {
     tier: options.tier ?? benchTier(),
@@ -356,11 +357,13 @@ export async function runSuite(options: {
   };
   const files = await findScenarioFiles(options.root);
   const areas = options.areas ?? AREAS;
+  const matched = files.filter(
+    (f) => areas.includes(f.area) && (!filter || f.rel.includes(filter)),
+  );
+  const chosen = shard ? selectShard(matched, shard) : matched;
   const scenarios: ScenarioResult[] = [];
   const unproved: Row[] = [];
-  for (const f of files) {
-    if (!areas.includes(f.area)) continue;
-    if (filter !== undefined && !f.rel.includes(filter)) continue;
+  for (const [idx, f] of chosen.entries()) {
     const found = { ...f, scenario: await loadScenario(f.file) };
     const { id } = found.scenario;
     if (cannotRun !== undefined) {
@@ -368,13 +371,16 @@ export async function runSuite(options: {
       scenarios.push({ ...base, outcome: "not_measured", reason: cannotRun });
     } else if (!prove || proofWaitMs(id, budgets) !== null) {
       const result = await runScenario(found, run);
+      logScenarioProgress(idx + 1, chosen.length, result);
       scenarios.push(result);
       if (prove && result.outcome === "measured")
         unproved.push(...unprovedRows(id, result.metrics, budgets));
     }
   }
   const unmatched =
-    filter === undefined ? await unmatchedRows(files, budgets) : [];
+    filter === undefined && (shard === undefined || shard.index === 1)
+      ? await unmatchedRows(files, budgets)
+      : [];
   const file = await writeResultFile(options.outDir, {
     formatVersion: 2,
     startedAt,

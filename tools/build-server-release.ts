@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 
 export const SERVER_RELEASE_TARGETS = [
   "bun-darwin-arm64",
@@ -68,10 +68,12 @@ export async function archiveWebBundle(
   const prebuilt = resolvePrebuiltWebDir(env, cwd);
   const defaultDist = resolve(cwd, "apps/web/dist");
   const archive = resolve(cwd, outDir, "manent-web.tar.gz");
+  // Relative tar archive path so MSYS/GNU tar on Windows never treats `D:\...` as a remote host.
+  const relArchive = relative(cwd, archive).replaceAll("\\", "/");
   if (prebuilt === null) {
     await runChecked([process.execPath, "apps/web/build.ts"], "web", cwd);
     await runChecked(
-      ["tar", "-czf", archive, "apps/web/dist"],
+      ["tar", "-czf", relArchive, "apps/web/dist"],
       "web-archive",
       cwd,
     );
@@ -83,7 +85,7 @@ export async function archiveWebBundle(
     );
   if (prebuilt === defaultDist) {
     await runChecked(
-      ["tar", "-czf", archive, "apps/web/dist"],
+      ["tar", "-czf", relArchive, "apps/web/dist"],
       "web-archive",
       cwd,
     );
@@ -93,10 +95,11 @@ export async function archiveWebBundle(
   try {
     await cp(prebuilt, join(stage, "apps", "web", "dist"), { recursive: true });
     await runChecked(
-      ["tar", "-czf", archive, "-C", stage, "apps/web/dist"],
+      ["tar", "-czf", "manent-web.tar.gz", "apps/web/dist"],
       "web-archive",
-      cwd,
+      stage,
     );
+    await cp(join(stage, "manent-web.tar.gz"), archive);
   } finally {
     await rm(stage, { recursive: true, force: true });
   }

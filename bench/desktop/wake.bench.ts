@@ -195,17 +195,22 @@ async function signInToSync(
   launchToken: string,
   token: string,
 ): Promise<void> {
-  const response = await fetch(`${nodeUrl}/api/local/sign-in-to-sync`, {
-    method: "POST",
-    headers: {
-      "X-Manent-Launch": launchToken,
-      Authorization: `Bearer ${token}`,
-    },
-  });
-  if (!response.ok)
-    throw new Error(
-      `the desktop node did not sign Sam in to sync: ${response.status}`,
-    );
+  const headers = {
+    "X-Manent-Launch": launchToken,
+    Authorization: `Bearer ${token}`,
+  };
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(`${nodeUrl}/api/local/sign-in-to-sync`, {
+      method: "POST",
+      headers,
+    });
+    if (response.ok) return;
+    if (response.status !== 503 || attempt >= 8)
+      throw new Error(
+        `the desktop node did not sign Sam in to sync: ${response.status}`,
+      );
+    await Bun.sleep(100);
+  }
 }
 
 function openNodeClient(

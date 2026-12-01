@@ -15,6 +15,8 @@ import type { PersonSync } from "../src/services/sync/create-sync.ts";
 import { createDeviceMemory } from "../src/services/sync/device-memory.ts";
 import { createSyncDocumentSource } from "../src/services/sync/document-source.ts";
 import { startDrain } from "../src/services/sync/drain.ts";
+import { shareHandles } from "../src/services/sync/shared-handles.ts";
+import { NO_OVERLAY } from "../src/services/sync/sync-hooks.ts";
 import type { SyncHooks } from "../src/services/sync/sync-hooks.ts";
 import { MemoryStorage, RefusingStorage } from "./services.fixtures.ts";
 import {
@@ -437,4 +439,105 @@ test("who deleted a script is asked of the server, and no record of it is no ans
     "Bearer token-dana",
     `{"docId":"${DOC}"}`,
   ]);
+});
+
+test("closing a shared handle while another holder keeps it open waits for local writes to save", async () => {
+  const raw = fakeHandle(DOC, createDoc());
+  const rawClose = Promise.withResolvers<void>();
+  let rawCloseStarted = false;
+  const originalClose = raw.close;
+  raw.close = async () => {
+    rawCloseStarted = true;
+    await rawClose.promise;
+    await originalClose();
+  };
+  const base = fakeClient(() => raw);
+  const shared = shareHandles(base, NO_OVERLAY, base.link, new Set());
+  const first = await shared.open(DOC);
+  const second = await shared.open(DOC);
+
+  raw.status.set({ ...SYNCED_STATUS, saved: false, synced: false, waiting: 1 });
+  let firstClosed = false;
+  const closingFirst = first.close().then(() => {
+    firstClosed = true;
+  });
+  await turn();
+  expect([firstClosed, rawCloseStarted]).toEqual([false, false]);
+
+  raw.status.set({ ...SYNCED_STATUS, saved: true, synced: false, waiting: 1 });
+  await closingFirst;
+  expect([firstClosed, raw.closes()]).toEqual([true, 0]);
+
+  // if the remaining holder closes while another is waiting to save, both wait for raw.close()
+  const third = await shared.open(DOC);
+  raw.status.set({ ...SYNCED_STATUS, saved: false, synced: false, waiting: 1 });
+  let thirdClosed = false;
+  let secondClosed = false;
+  const closingThird = third.close().then(() => {
+    thirdClosed = true;
+  });
+  await turn();
+  expect(thirdClosed).toBe(false);
+  const closingSecond = second.close().then(() => {
+    secondClosed = true;
+  });
+  await turn();
+  expect([rawCloseStarted, thirdClosed, secondClosed]).toEqual([
+    true,
+    false,
+    false,
+  ]);
+  rawClose.resolve();
+  await Promise.all([closingThird, closingSecond]);
+  expect([thirdClosed, secondClosed, raw.closes()]).toEqual([true, true, 1]);
+
+  // local_node does not block non-final close on remote node acknowledgement
+  const nodeRaw = fakeHandle(DOC, createDoc());
+  const nodeClient = fakeClient(() => nodeRaw);
+  const nodeShared = shareHandles(
+    nodeClient,
+    NO_OVERLAY,
+    nodeClient.link,
+    new Set(),
+    "local_node",
+  );
+  const n1 = await nodeShared.open(DOC);
+  const n2 = await nodeShared.open(DOC);
+  nodeRaw.status.set({
+    ...SYNCED_STATUS,
+    saved: false,
+    synced: false,
+    waiting: 1,
+  });
+  await n1.close();
+  expect(nodeRaw.closes()).toBe(0);
+  await n2.close();
+  expect(nodeRaw.closes()).toBe(1);
+
+  // closing the shared client releases any non-final handle close still awaiting local save
+  const shutdownRaw = fakeHandle(DOC, createDoc());
+  const shutdownClient = fakeClient(() => shutdownRaw);
+  const shutdownShared = shareHandles(
+    shutdownClient,
+    NO_OVERLAY,
+    shutdownClient.link,
+    new Set(),
+  );
+  const s1 = await shutdownShared.open(DOC);
+  await shutdownShared.open(DOC);
+  shutdownRaw.status.set({
+    ...SYNCED_STATUS,
+    saved: false,
+    synced: false,
+    waiting: 1,
+  });
+  let s1Closed = false;
+  const closingS1 = s1.close().then(() => {
+    s1Closed = true;
+  });
+  await turn();
+  expect(s1Closed).toBe(false);
+  await shutdownShared.close();
+  await closingS1;
+  expect(s1Closed).toBe(true);
 });

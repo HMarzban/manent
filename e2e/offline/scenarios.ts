@@ -169,6 +169,7 @@ export async function recovered(browser: Browser): Promise<Page> {
   await typeIn(sam, SECOND_SCENE_ACTION, " The kettle starts to sing.");
   await expect.poll(() => readStatus(sam)).toBe("Saved · Offline, 1 waiting");
   await deleteSecondScene(dana);
+  await committedOnDevice(dana, "dana");
   await expect.poll(() => readStatus(dana)).toBe("Saved · Synced");
   await setConnection(sam, "online");
   const receipt = message(sam, "kept in Recovered text");

@@ -401,7 +401,7 @@ test("LinesPerPageRow shows a leading alert icon on range refusal and HeaderFoot
   )!;
   await act(async () => {
     headerTrigger.click();
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
   });
   const customOption = [
     ...document.querySelectorAll<HTMLElement>('[role="option"]'),
@@ -409,7 +409,7 @@ test("LinesPerPageRow shows a leading alert icon on range refusal and HeaderFoot
   expect(customOption).toBeDefined();
   await act(async () => {
     customOption!.click();
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
   });
   expect(services.messages.current()?.text).toBe("Header is now Custom.");
   expect(host!.textContent).toContain("Centre");

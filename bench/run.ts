@@ -3,6 +3,8 @@
 // `--inside` runs a tier inside its container; `--child <file>` runs one scenario.
 
 import { readFileSync } from "node:fs";
+import { mkdir } from "node:fs/promises";
+import { dirname } from "node:path";
 import { compareRuns, toBaseline } from "./compare.ts";
 import { fetchTraces } from "./corpus/traces.ts";
 import { MODES, THROTTLES, benchTier, commandLine } from "./env.ts";
@@ -12,6 +14,8 @@ import { reportOf, resultFilesIn } from "./report/generate.ts";
 import { publishRuns } from "./report/publish.ts";
 import { readResultFile } from "./result.ts";
 import type { ResultFile, ScenarioResult } from "./result.ts";
+import { mergeResultFiles, parseShard } from "./shard.ts";
+import type { BenchShard } from "./shard.ts";
 import { lastLine, runTiers } from "./tiers/orchestrate.ts";
 import type { Docker, TierRun } from "./tiers/orchestrate.ts";
 import {
@@ -29,6 +33,7 @@ export interface BenchArgs {
   tier: TierId | null;
   throttle: 1 | 4 | 6;
   filter: string | null;
+  shard: BenchShard | null;
   mode: (typeof MODES)[number];
   prove: boolean;
   /** null: run the suite. */
@@ -43,6 +48,7 @@ const VALUE_OPTIONS = [
   "--tier",
   "--throttle",
   "--filter",
+  "--shard",
   "--child",
   "--command",
 ];
@@ -121,10 +127,12 @@ export function parseBenchArgs(argv: readonly string[]): BenchArgs {
   const named = values.get("--tier");
   let tier: TierId | null = area === null ? null : JUDGED_ON[area];
   if (named !== undefined) tier = tierOf(named);
+  const rawShard = values.get("--shard");
   return {
     tier,
     throttle: throttleOf(values.get("--throttle"), tier),
     filter: area === null ? (values.get("--filter") ?? null) : `${area}/`,
+    shard: rawShard === undefined ? null : parseShard(rawShard),
     mode: modeOf(flags),
     prove: flags.has("--prove"),
     subcommand: subcommandOf(values, flags, words),
@@ -174,6 +182,7 @@ async function runInside(
     areas: tier.areas,
     quiet: readQuiet,
     ...(args.filter === null ? {} : { filter: args.filter }),
+    ...(args.shard === null ? {} : { shard: args.shard }),
     ...(check.ok ? {} : { cannotRun: check.reason }),
     container: { limits, command: command ?? commandLine() },
   });
@@ -268,11 +277,23 @@ async function publish(files: readonly string[]): Promise<number> {
   return 0;
 }
 
-/** The one tier asked for, or every tier in order, each with the filter asked for. */
+/** Merges disjoint shard result files into `outPath`, printing the combined summary; 1 when broken. */
+async function merge(files: readonly string[]): Promise<number> {
+  const [outPath, ...inputs] = files;
+  if (outPath === undefined || inputs.length === 0)
+    throw new Error("merge needs an output path and at least one result file");
+  const loaded = await Promise.all(inputs.map((path) => readResultFile(path)));
+  const merged = mergeResultFiles(loaded);
+  await mkdir(dirname(outPath), { recursive: true });
+  await Bun.write(outPath, `${JSON.stringify(merged, null, 2)}\n`);
+  return printRun(outPath, merged) ? 1 : 0;
+}
+
+/** The one tier asked for, or every tier in order, each with the filter and shard asked for. */
 function runsOf(args: BenchArgs): TierRun[] {
-  const { tier, throttle, filter } = args;
-  if (tier !== null) return [{ tier, throttle, filter }];
-  return EVERY_TIER.map((r) => ({ ...r, filter: filter ?? r.filter }));
+  const { tier, throttle, filter, shard } = args;
+  if (tier !== null) return [{ tier, throttle, filter, shard }];
+  return EVERY_TIER.map((r) => ({ ...r, filter: filter ?? r.filter, shard }));
 }
 
 async function main(args: BenchArgs): Promise<number> {
@@ -297,6 +318,8 @@ async function main(args: BenchArgs): Promise<number> {
       return printRuns([await runInside(args, subcommand.args[0] ?? null)]);
     case "compare":
       return compare(subcommand.args);
+    case "merge":
+      return merge(subcommand.args);
     case "baseline":
       return writeBaseline(subcommand.args);
     case "fetch-traces":

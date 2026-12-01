@@ -9,6 +9,7 @@ import type { Subprocess } from "bun";
 import {
   checkHeadedDisplay,
   launchBenchBrowser,
+  signInBenchPage,
   translateLaunchError,
 } from "./browser.ts";
 import type { BenchBrowser } from "./browser.ts";
@@ -22,9 +23,6 @@ const ROOT = join(import.meta.dir, "..", "..");
 const DEMO_START_MS = 240_000;
 const DEMO_POLL_MS = 250;
 const DEMO_SHUTDOWN_MS = 10_000;
-const PAGE_VIEW = "[data-editor-host] .mn-page-view";
-// not the Library: a first visit there opens the Tour in the side panel
-const SIGN_IN_AT = "/preferences/writing";
 
 export interface BenchPage {
   page: Page;
@@ -176,36 +174,6 @@ async function keepEveryHooks(page: Page): Promise<void> {
   });
 }
 
-/** Signs `page` in as `userId`, then makes a blank script on its device as the Library does and opens it, which loads the editor and its hooks. */
-async function signIn(page: Page, url: string, userId: string): Promise<void> {
-  await page.goto(`${url}${SIGN_IN_AT}?person=${userId}`);
-  await page.waitForURL((at) => !at.searchParams.has("person"));
-  await page.waitForFunction(
-    () =>
-      typeof Reflect.get(
-        Object(Reflect.get(Object(Reflect.get(window, "__manent")), "sync")),
-        "createScript",
-      ) === "function",
-  );
-  const docId = crypto.randomUUID();
-  await page.evaluate(async (id) => {
-    const sync = Object(
-      Reflect.get(Object(Reflect.get(window, "__manent")), "sync"),
-    );
-    await Reflect.apply(Reflect.get(sync, "createScript"), sync, [id]);
-  }, docId);
-  const target = `${url}/s/${docId}`;
-  for (const timeout of [45_000, 75_000]) {
-    await page.goto(target);
-    try {
-      await page.locator(PAGE_VIEW).waitFor({ state: "attached", timeout });
-      return;
-    } catch (error) {
-      if (timeout === 75_000) throw error;
-    }
-  }
-}
-
 /** A session token for `userId` from the demo at `url`, retrying transient loopback resets. */
 async function signInToken(url: string, userId: string): Promise<string> {
   const init: RequestInit = {
@@ -312,7 +280,7 @@ export async function startBenchDemo(options?: {
           await throttlePage(page, cdp);
         }
         await keepEveryHooks(page);
-        await signIn(page, url, userId);
+        await signInBenchPage(page, url, userId, () => demo.exitCode);
         if (offline) await context.setOffline(true);
         return { page, cdp, userId, close: () => context.close() };
       } catch (error) {
