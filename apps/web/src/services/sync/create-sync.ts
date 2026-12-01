@@ -239,7 +239,7 @@ function startClient(
   });
   const link = overlay.link(raw.link);
   const controls = new Set<ControlListener>();
-  const client = shareHandles(raw, overlay, link, controls);
+  const client = shareHandles(raw, overlay, link, controls, options.via);
   return { raw, client, link, ports, controls, test };
 }
 

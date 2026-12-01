@@ -15,5 +15,9 @@ register();
 /** Keeps the DOM for the whole file: registered before its tests, unregistered after them. */
 export function withDom(): void {
   beforeAll(register);
-  afterAll(() => GlobalRegistrator.unregister());
+  afterAll(async () => {
+    // Allow queued React scheduler / Floating UI callbacks to finish before tearing down `window`.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await GlobalRegistrator.unregister();
+  });
 }

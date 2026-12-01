@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Flush local store durability on non-final shared handle closes and drain React scheduler callbacks before unregistering happy-dom
+
+- Date: 2026-12-01
+
+### What happened
+
+Two subtle asynchronous teardown races surfaced under live CI runs: (1) `shareHandles` (`apps/web/src/services/sync/shared-handles.ts`) returned immediately from `handle.close()` whenever `entry.opens > 0` without waiting for local store writes to settle. Whenever `startDrain` opened a newly created `neverSynced` script as the WebSocket transitioned online during `createScript`, `createScript`'s `await handle.close()` returned while `startScript`'s strict IndexedDB `store.append` transactions were still in flight; an immediate `page.goto('/s/<docId>')` aborted those transactions, leaving the document with zero blocks locally and on the server (`Synced`, `seq=0`) so `<EditorHost>` remained on `"Opening…"` indefinitely; and (2) `apps/web/test/workspace-settings.dom.test.tsx` clicked a `@base-ui/react` `<Select>` combobox in its final test using only `await Promise.resolve()`, leaving Floating UI and React 19 `scheduler` macrotasks queued when `withDom()` (`packages/testkit/src/dom.ts`) tore down `globalThis.window` in `afterAll`, throwing `ReferenceError: window is not defined` between files under `bun test --parallel`.
+
+### How it was caught
+
+From live GitHub Actions `bench.yml` timeout diagnostics (`merge-offline-120` in Shard 3 and `open-2000` in Shard 6) and `ci.yml` `verify (ubuntu-24.04, 1)` logs, then reproduced deterministically in local unit tests before applying fixes.
+
+### Rule
+
+In `shareHandles`, non-final `close()` calls on server-backed leading handles (`via !== "local_node"`) must wait until local store writes have settled (`status.saved || status.side.includes("not_saved") || !client.link.get().leader`) and any overlapping final close finishes, preserving `DocHandle.close()`'s durability contract while background drains or sibling holders keep the document open. In DOM tests that open Base UI or Floating UI popups, flush a macrotask (`setTimeout(..., 0)`) inside `act(...)`, and yield one macrotask in `withDom()`'s `afterAll` before calling `GlobalRegistrator.unregister()` so queued React scheduler callbacks finish while `window` is still registered.
+
+### Enforced by
+
+`apps/web/src/services/sync/shared-handles.ts`, `apps/web/src/services/sync/create-sync.ts`, `apps/web/test/sync-services.test.ts`, `packages/testkit/src/dom.ts`, and `apps/web/test/workspace-settings.dom.test.tsx`.
+
 ## Retry `createDocument` on transient unreachable responses, cache every aged benchmark fixture under shard-scoped CI keys, and focus multi-tab E2E helpers
 
 - Date: 2026-12-01
