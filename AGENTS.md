@@ -5,7 +5,8 @@ Rules for everyone who changes this repository, human or AI agent.
 ## The gate
 
 - The toolchain is Bun 1.4.5: never npm, yarn, pnpm or npx.
-- `bun run verify` is the one gate: `verify:checks` (parallel static checks) then `test:unit` (`bun test --parallel`). While iterating, use `bun run verify:checks`, `bun test --parallel <paths>`, `bun run test:e2e:parallel` and `bun run format`.
+- `bun run verify` is the one gate: `verify:checks` then `test:unit` (`bun test --parallel`). While iterating, use `verify:checks`, `bun test --parallel <paths>`, `test:e2e:parallel` and `format`.
+- Push verified commits directly to `main`; never open pull requests.
 
 ## Boundaries
 
@@ -20,7 +21,7 @@ Rules for everyone who changes this repository, human or AI agent.
 
 ## Code
 
-The gate does not check these yet; review does:
+Review also checks:
 
 - Leave nothing the change does not need: no unused export, option or file, and nothing said twice.
 - Test first: watch the test fail for the reason you expect, then pass. Assert exact values. Never weaken, skip or delete a test to pass the gate.
