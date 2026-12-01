@@ -281,7 +281,11 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
       deterministic: {
         if: "github.event_name != 'pull_request' || github.event.label.name == 'ci:bench' || github.event.label.name == 'ci:full-matrix'",
         "runs-on": "ubuntu-24.04",
-        "timeout-minutes": 60,
+        "timeout-minutes": 45,
+        strategy: {
+          "fail-fast": false,
+          matrix: { shard: [1, 2, 3, 4] },
+        },
         steps: [
           ...SETUP_STEPS,
           {
@@ -295,28 +299,71 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
             },
           },
           {
-            run: "bun run bench --tier ci-shared --quick",
+            run: "bun run bench --tier ci-shared --quick --shard ${{ matrix.shard }}/4",
             env: {
               MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
               MANENT_BENCH_SEED_DIR: "${{ runner.temp }}/manent-bench-seed",
             },
           },
           {
-            run: 'bun run bench compare bench/baseline.json "$(ls -t bench/results/*.json | head -1)"',
+            if: "always()",
+            uses: "actions/upload-artifact@v4",
+            with: {
+              name: "bench-shard-linux-${{ matrix.shard }}",
+              path: "bench/results/",
+              "retention-days": 1,
+            },
+          },
+        ],
+      },
+      compare: {
+        needs: "deterministic",
+        "runs-on": "ubuntu-24.04",
+        "timeout-minutes": 10,
+        steps: [
+          {
+            uses: "actions/checkout@v5",
+            with: { "persist-credentials": false },
+          },
+          { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.5" } },
+          {
+            uses: "actions/cache@v4",
+            with: {
+              path: "~/.bun/install/cache",
+              key: "${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}",
+              "restore-keys": "${{ runner.os }}-bun-1.4.5-\n",
+            },
+          },
+          { run: "bun install --frozen-lockfile" },
+          {
+            uses: "actions/download-artifact@v4",
+            with: {
+              pattern: "bench-shard-linux-*",
+              path: "bench/shards",
+            },
+          },
+          {
+            run: "bun run bench merge bench/results/ci-shared-linux.json bench/shards/*/*.json",
+          },
+          {
+            run: "bun run bench compare bench/baseline.json bench/results/ci-shared-linux.json",
           },
           {
             if: "always()",
             uses: "actions/upload-artifact@v4",
-            with: { name: "bench-results-linux", path: "bench/results/" },
+            with: {
+              name: "bench-results-linux",
+              path: "bench/results/ci-shared-linux.json",
+            },
           },
         ],
       },
       works: {
         if: "(github.event_name == 'workflow_dispatch' && inputs.os == 'all') || (github.event_name == 'pull_request' && github.event.label.name == 'ci:full-matrix') || github.event_name == 'schedule'",
-        "timeout-minutes": 60,
+        "timeout-minutes": 45,
         strategy: {
           "fail-fast": false,
-          matrix: { os: ["windows-2025", "macos-26"] },
+          matrix: { os: ["windows-2025", "macos-26"], shard: [1, 2] },
         },
         "runs-on": "${{ matrix.os }}",
         steps: [
@@ -332,7 +379,7 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
             },
           },
           {
-            run: "bun run bench --tier ci-shared --quick",
+            run: "bun run bench --tier ci-shared --quick --shard ${{ matrix.shard }}/2",
             env: {
               MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
               MANENT_BENCH_SEED_DIR: "${{ runner.temp }}/manent-bench-seed",
@@ -342,7 +389,7 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
             if: "always()",
             uses: "actions/upload-artifact@v4",
             with: {
-              name: "bench-results-${{ matrix.os }}",
+              name: "bench-results-${{ matrix.os }}-${{ matrix.shard }}",
               path: "bench/results/",
             },
           },

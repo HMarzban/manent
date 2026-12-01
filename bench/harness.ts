@@ -24,6 +24,8 @@ import {
 import { isQuiet, measurement, waitForQuiet } from "./measure.ts";
 import { UNITS, WORKLOADS, writeResultFile } from "./result.ts";
 import type { MetricSummary, Quiet, ScenarioResult } from "./result.ts";
+import { selectShard } from "./shard.ts";
+import type { BenchShard } from "./shard.ts";
 import { AREAS } from "./tiers/tiers.ts";
 import type { Area, ContainerLimits, TierId } from "./tiers/tiers.ts";
 
@@ -335,9 +337,10 @@ export async function runSuite(options: {
   quiet?: () => Quiet;
   waitMs?: (ms: number) => Promise<void>;
   cannotRun?: string;
+  shard?: BenchShard;
   container?: { limits: ContainerLimits; command: string };
 }): Promise<SuiteRun> {
-  const { filter, cannotRun, prove = false, now = Date.now } = options;
+  const { filter, cannotRun, shard, prove = false, now = Date.now } = options;
   const startedAt = now();
   const judging: JudgingRun = {
     tier: options.tier ?? benchTier(),
@@ -356,11 +359,15 @@ export async function runSuite(options: {
   };
   const files = await findScenarioFiles(options.root);
   const areas = options.areas ?? AREAS;
+  const matched = files.filter(
+    (f) =>
+      areas.includes(f.area) &&
+      (filter === undefined || f.rel.includes(filter)),
+  );
+  const chosen = shard === undefined ? matched : selectShard(matched, shard);
   const scenarios: ScenarioResult[] = [];
   const unproved: Row[] = [];
-  for (const f of files) {
-    if (!areas.includes(f.area)) continue;
-    if (filter !== undefined && !f.rel.includes(filter)) continue;
+  for (const f of chosen) {
     const found = { ...f, scenario: await loadScenario(f.file) };
     const { id } = found.scenario;
     if (cannotRun !== undefined) {
@@ -374,7 +381,9 @@ export async function runSuite(options: {
     }
   }
   const unmatched =
-    filter === undefined ? await unmatchedRows(files, budgets) : [];
+    filter === undefined && (shard === undefined || shard.index === 1)
+      ? await unmatchedRows(files, budgets)
+      : [];
   const file = await writeResultFile(options.outDir, {
     formatVersion: 2,
     startedAt,
