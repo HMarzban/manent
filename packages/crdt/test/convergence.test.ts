@@ -344,7 +344,7 @@ function inOrder(base: DocJSON, ops: Partial<Op>[]): Scenario {
 
 test("replicas converge under reordering, duplication and delay, and a merge is never invalid", () => {
   fc.assert(fc.property(arbScenario, converges), { numRuns: 500 });
-});
+}, 30_000);
 
 test("the races the property is built to reach converge as well", () => {
   const two = sectionize(

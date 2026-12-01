@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Pass a deterministic `clientId` when compacting cached CRDT benchmark fixtures
+
+- Date: 2026-12-01
+
+### What happened
+
+Wrapping `ageScript(options)` in `cached(...)` (`bench/corpus/cache.ts`) inside `bench/crdt/rebuild-size.bench.ts` and `bench/crdt/rebuild-time.bench.ts` loaded the cached binary under a random 32-bit `clientId` instead of `ageScript`'s last session ID (`sessions + 1`). Calling `rebuildAged(aged)` then passed `aged.clientId + 1` (a 4–5-byte Yjs varint instead of a 2-byte varint), inflating `crdt.rebuild-size` `bytes_ratio_after` by ~15 % (`5.86` → `6.75`) and triggering a regression in `bun run bench compare`.
+
+### How it was caught
+
+By the first complete 6-shard `bench.yml` `compare` job (`46611843200`) comparing all 73 scenarios against `bench/baseline.json`, then reproduced deterministically in `bench/test/crdt-rebuild.test.ts`.
+
+### Rule
+
+Whenever a deterministic CRDT benchmark loads an aged document via `cached(...)` and compacts it with `rebuildDoc`, pass the explicit deterministic `clientId` (`options.sessions + 2`, matching `GENERATOR_CLIENT_ID + options.sessions + 1`) rather than deriving it from the random `clientId` assigned by `loadDoc`. Refresh `bench/baseline.json` via `bun run bench baseline` whenever intentional schema or measurement changes shift deterministic baseline ratios.
+
+### Enforced by
+
+`bench/crdt/rebuild-size.bench.ts`, `bench/crdt/rebuild-time.bench.ts`, `bench/test/crdt-rebuild.test.ts`, and `bench/baseline.json`.
+
 ## Invalidate in-flight retries on close, release shared-handle waiters on shutdown, and synchronise Lenis, modal dialogs, palette DOM and async media events
 
 - Date: 2026-12-01

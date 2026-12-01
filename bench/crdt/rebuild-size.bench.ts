@@ -1,10 +1,10 @@
 // How large two aged scripts are against their text, and how many client ids they hold, before and
 // after a rebuild: one aged by a few long sessions, one by very many short ones.
-import { measureDoc } from "@manent/crdt";
+import { measureDoc, rebuildDoc } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
 import { cached } from "../corpus/cache.ts";
 import type { Measurement, Scenario } from "../harness.ts";
-import { ageScript, rebuildAged } from "./aged.ts";
+import { ageScript } from "./aged.ts";
 
 const LONG_SESSIONS = {
   pages: 120,
@@ -30,17 +30,23 @@ function sized(doc: CrdtDoc): Sized {
 }
 
 /** The aged script's size, and that of the script rebuilt from it. */
-function beforeAndAfter(options: Parameters<typeof ageScript>[0]): {
+export function beforeAndAfter(
+  options: Parameters<typeof ageScript>[0],
+  cacheDir?: string,
+): {
   before: Sized;
   after: Sized;
 } {
   const key = `aged-${options.pages}-${options.sessions}x${options.editsPerSession}-s${options.seed}`;
-  const aged = cached(key, () => ageScript(options));
-  const built = rebuildAged(aged);
+  const aged = cached(key, () => ageScript(options), cacheDir);
+  // Deterministic client id matching ageScript's last session + 1 (cached() loads under a random 32-bit id).
+  const rebuilt = rebuildDoc(aged, { clientId: options.sessions + 2 });
+  if (!rebuilt.ok)
+    throw new Error(`the aged script was not rebuilt: ${rebuilt.code}`);
   const before = sized(aged);
-  const after = sized(built);
+  const after = sized(rebuilt.doc);
   aged.destroy();
-  built.destroy();
+  rebuilt.doc.destroy();
   return { before, after };
 }
 
