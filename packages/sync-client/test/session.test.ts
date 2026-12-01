@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { loadDoc, scriptSettings } from "@manent/crdt";
 import { CODE } from "@manent/sync-protocol";
+import { ConnectError } from "../src/index.ts";
 import type { LocalStore, SideState, StoredUpdate } from "../src/index.ts";
 import {
   B1,
@@ -867,4 +868,37 @@ test("a local checkpoint is kept after every five hundred stored entries", async
   expect(textOf(loadDoc(loaded.checkpoint!.state))).toBe(
     `${"x".repeat(500)}\n`,
   );
+});
+
+test("a transient unreachable createDocument retries while the socket stays open and then subscribes", async () => {
+  const w = await setup();
+  const transport = w.network.transport("dana");
+  let attempts = 0;
+  const client = w.makeClient({
+    transport: {
+      connect: (handlers) => transport.connect(handlers),
+      async createDocument(request) {
+        attempts += 1;
+        if (attempts < 3) throw new ConnectError("unreachable");
+        return transport.createDocument(request);
+      },
+      replay: (request) => transport.replay(request),
+    },
+  });
+  const docId = "01950000-0000-7000-8000-00000000c001";
+  const h = await client.open(docId, {
+    create: { kind: "script", home: `project:${docId}`, workspaceId: null },
+  });
+  await w.online();
+  expect([attempts, w.server.got("SUBSCRIBE").length]).toEqual([1, 0]);
+  w.fake.advance(500);
+  await w.settle();
+  expect([attempts, w.server.got("SUBSCRIBE").length]).toEqual([2, 0]);
+  w.fake.advance(1_000);
+  await w.settle();
+  expect([
+    attempts,
+    w.server.got("SUBSCRIBE").length,
+    h.status.get().synced,
+  ]).toEqual([3, 1, true]);
 });

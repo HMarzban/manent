@@ -9,7 +9,6 @@ import { Move } from "../move/move.ts";
 import type { LeftDoc, MoveHost } from "../move/move.ts";
 import { createSubscribable } from "../outbox/subscribable.ts";
 import { SUBSCRIBE_CLIENT_IDS } from "../ports/defaults.ts";
-import { ConnectError } from "../ports/ports.ts";
 import { PushRecovery } from "../recovery/recover.ts";
 import { SyncedBase } from "../recovery/synced-base.ts";
 import type {
@@ -19,6 +18,7 @@ import type {
   SyncClientPorts,
 } from "../ports/ports.ts";
 import type { ViewHandle } from "../view/view.ts";
+import { CreateRetry } from "./create-retry.ts";
 import { createHandshake } from "./handshake.ts";
 import type { Handshake, HandshakeHost } from "./handshake.ts";
 import { needsHeal } from "./heal.ts";
@@ -79,6 +79,7 @@ class DocSubscription implements Subscription {
   private readonly base: SyncedBase;
   private readonly recovery: PushRecovery;
   private move: Move | null = null;
+  private readonly createRetry: CreateRetry;
   left: LeftDoc | null = null;
   private online = false;
   private readonly options: SubscriptionOptions;
@@ -87,6 +88,7 @@ class DocSubscription implements Subscription {
     const { docId, ports } = options;
     this.options = options;
     this.base = new SyncedBase(options.syncedBase);
+    this.createRetry = new CreateRetry(docId, ports.transport, ports.clock);
     this.handshake = createHandshake({ docId, clock: ports.clock, host: this });
     const { journal, copy } = options;
     this.recovery = new PushRecovery({
@@ -118,6 +120,7 @@ class DocSubscription implements Subscription {
   }
 
   connected(send: (message: Message) => void, gate: ServerGate): void {
+    this.createRetry.cancel();
     this.connection += 1;
     this.handshake.connect(send, gate);
     if (gate === "ok" && this.side.delete("server_old")) {
@@ -133,6 +136,7 @@ class DocSubscription implements Subscription {
   }
 
   disconnected(): void {
+    this.createRetry.cancel();
     this.connection += 1;
     this.online = false;
     this.handshake.disconnect();
@@ -140,6 +144,7 @@ class DocSubscription implements Subscription {
   }
 
   close(): void {
+    this.createRetry.cancel();
     this.move?.stop();
   }
 
@@ -359,22 +364,16 @@ class DocSubscription implements Subscription {
 
   private createThenSubscribe(create: NonNullable<DocMeta["create"]>): void {
     const at = this.connection;
-    const request = { docId: this.options.docId, ...create };
-    this.options.ports.transport.createDocument(request).then(
-      (result) => {
-        if (at !== this.connection) return;
-        if (result.ok) this.handshake.subscribe();
-        else
-          this.stop(result.code === "deleted" ? "deleted" : "access_removed");
-      },
-      (error: unknown) => {
-        // unreachable or signed out: the document stays local until the next connection
-        if (!(error instanceof ConnectError)) throw error;
-      },
-    );
+    this.createRetry.start(create, {
+      stillCurrent: () =>
+        at === this.connection && !this.stopped && this.online,
+      onCreated: () => this.handshake.subscribe(),
+      onRefused: (reason) => this.stop(reason),
+    });
   }
 
   private stop(why: SideState): void {
+    this.createRetry.cancel();
     this.stopped = true;
     this.handshake.stop();
     this.side.add(why);
