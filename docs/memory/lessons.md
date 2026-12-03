@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Keep cross-platform installer paths POSIX/relative, unblock background seed adoption, merge in-memory recovered items, and epoch-guard async file openers
+
+- Date: 2026-12-03
+
+### What happened
+
+Cross-OS `ci.yml` (`verify (windows-2025, 2)` on `b30245b4`) and Linux nightly `e2e.yml` (`47028406631`) surfaced four distinct timing and portability defects: (1) `finderLayoutScript` in `tools/desktop/package-dmg.ts` built macOS AppleScript POSIX paths with `node:path`'s platform-dependent `join`, emitting backslashes on Windows; (2) during background heavy seeding (`Lanternfield Studios`), `apps/server/src/seed/heavy.ts` ran `afterAdopt?.()` — which awaited synchronous `search.catchUpNow()` — before clearing `seeding = null`, while `apps/server/src/seed/page-meter.ts` scanned `starts` linearly (O(P×Q)) across 2,000-page books, stalling `fresh-clone-demo` at `41/41` past its 20-minute ceiling on 4-vCPU runners; (3) `apps/web/src/services/sync/review-moves.ts` read only persisted `sync.store.recovered(docId)` when `handle.recovered` fired, racing `journal.markApplied`'s asynchronous IndexedDB write across two tabs of the same person (`offline/tabs.e2e.ts`); and (4) `registerFileOpener` (`apps/web/src/import/open-files.ts`) registered openers asynchronously without an epoch guard or pending-registration promise, letting a superseded person's opener overwrite the active one or drops execute before registration finished (`formats/pdf-word.e2e.ts` on WebKit).
+
+### How it was caught
+
+From live GitHub Actions logs (`ci.yml` `47180660687` and `e2e.yml` `47028406631`), empirical local profiling of `seed --phase background`, and targeted unit tests reproducing each race deterministically before fixing.
+
+### Rule
+
+Build macOS AppleScript POSIX paths with `posix.join` (never platform `join`) and invoke `tar` from a scratch working directory with relative paths so Windows runs never pass backslashes or drive letters. Clear `seeding = null` before running post-adoption hooks, trigger search indexing asynchronously via `scheduleCatchUp()` rather than blocking adoption on `catchUpNow()`, and keep page-meter passage lookups O(1) via a first-occurrence map. In `review-moves.ts`, serialise per-document moves with re-entry coalescing, merge persisted `sync.store.recovered(docId)` with in-memory `handle.recovered.get()`, await `savedHandle(handle)` before `dismissRecovered`, and track dismissed IDs to prevent duplicate deletes. Guard async file-opener singletons with monotonic registration epochs (`registerPendingFileOpener`) and await `readyFileOpener()` at drop and open entry points.
+
+### Enforced by
+
+`tools/desktop/package-dmg.ts`, `tools/desktop/installer-readme.ts`, `tools/test/desktop-build.test.ts`, `packages/server-core/src/search/types.ts`, `packages/server-core/src/search/service.ts`, `packages/server-core/test/search-security.test.ts`, `packages/local-node/src/node/services/search.ts`, `apps/server/src/main.ts`, `apps/server/src/seed/heavy.ts`, `apps/server/src/seed/page-meter.ts`, `apps/server/test/seed-adopt.test.ts`, `apps/web/src/services/sync/review-moves.ts`, `apps/web/src/services/sync/review.ts`, `apps/web/test/review.test.ts`, `apps/web/src/import/open-files.ts`, and `apps/web/test/file-opener-registry.test.ts`.
+
 ## Pair macOS DMG backgrounds with light filename beds, set Finder window bounds after chrome toggles, and state drag-to-Applications explicitly
 
 - Date: 2026-12-03

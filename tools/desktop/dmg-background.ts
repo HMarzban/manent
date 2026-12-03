@@ -13,8 +13,8 @@ export const DMG_LAYOUT = Object.freeze({
   windowTop: 140,
   iconSize: 104,
   textSize: 13,
-  appPosition: Object.freeze({ x: 186, y: 188 }),
-  applicationsPosition: Object.freeze({ x: 474, y: 188 }),
+  appPosition: Object.freeze({ x: 186, y: 174 }),
+  applicationsPosition: Object.freeze({ x: 474, y: 174 }),
   backgroundFile: "background.tiff",
   backgroundDir: ".background",
 });
@@ -25,10 +25,10 @@ export function buildDmgBackgroundSvg(): string {
   const cxLeft = appPosition.x;
   const cxRight = applicationsPosition.x;
   const cxMid = Math.round((cxLeft + cxRight) / 2);
-  const cradleTop = 122;
+  const cradleTop = 108;
   const cradleWidth = 176;
   const cradleHeight = 178;
-  const arrowY = 200;
+  const arrowY = 186;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">
   <defs>
@@ -59,11 +59,11 @@ export function buildDmgBackgroundSvg(): string {
   <!-- Dateline Obsidian studio backdrop -->
   <rect width="${width}" height="${height}" fill="url(#studio-glow)" />
 
-  <!-- Subtle architectural corner frame -->
-  <rect x="16.5" y="16.5" width="${width - 33}" height="${height - 33}" rx="16" stroke="#22252E" stroke-width="1" />
+  <!-- Subtle architectural corner frame (leaves bottom clearance above macOS Finder's ~24 pt Path Bar) -->
+  <rect x="16.5" y="16.5" width="${width - 33}" height="${height - 56}" rx="16" stroke="#22252E" stroke-width="1" />
 
   <!-- Top brand lockup: Bound "M" badge + Manent wordmark -->
-  <g transform="translate(218 42)">
+  <g transform="translate(218 36)">
     <rect x="0" y="0" width="30" height="30" rx="7" fill="#FDFCFA" />
     <g transform="translate(2.5 2.5) scale(0.78125)">
       <path fill="#1F1D1A" d="M7.5 8.5H10.7C11 8.5 11.3 8.65 11.5 8.95L16.2 15.8L19.6 10.8C19.8 10.5 20.2 10.65 20.2 11V15.3C20.2 15.5 20.1 15.7 19.95 15.9L16.9 20.1C16.7 20.35 16.45 20.45 16.2 20.45C15.95 20.45 15.7 20.35 15.5 20.1L10.7 13.4V22.5C10.7 23.05 10.25 23.5 9.7 23.5H7.5C6.95 23.5 6.5 23.05 6.5 22.5V9.5C6.5 8.95 6.95 8.5 7.5 8.5Z" />
@@ -75,7 +75,7 @@ export function buildDmgBackgroundSvg(): string {
   </g>
 
   <!-- Subtle hairline divider under header -->
-  <line x1="48" y1="92" x2="${width - 48}" y2="92" stroke="#1E212A" stroke-width="1" />
+  <line x1="48" y1="84" x2="${width - 48}" y2="84" stroke="#1E212A" stroke-width="1" />
 
   <!-- Left cradle: Manent.app source slot -->
   <rect x="${cxLeft - cradleWidth / 2}" y="${cradleTop}" width="${cradleWidth}" height="${cradleHeight}" rx="22" fill="url(#cradle-fill)" stroke="#2A2E39" stroke-width="1.25" />
@@ -91,12 +91,12 @@ export function buildDmgBackgroundSvg(): string {
   <path d="M${cxMid - 9} ${arrowY} H${cxMid + 8} M${cxMid + 2} ${arrowY - 6} L${cxMid + 9} ${arrowY} L${cxMid + 2} ${arrowY + 6}" stroke="#FF8C38" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
 
   <!-- Archival Paper label beds so Finder's black filenames keep 16:1+ contrast in macOS Dark & Light appearances -->
-  <rect x="${cxLeft - 56}" y="246" width="112" height="24" rx="7" fill="#F4F1EA" fill-opacity="0.96" />
-  <rect x="${cxRight - 58}" y="246" width="116" height="24" rx="7" fill="#F4F1EA" fill-opacity="0.96" />
+  <rect x="${cxLeft - 56}" y="232" width="112" height="24" rx="7" fill="#F4F1EA" fill-opacity="0.96" />
+  <rect x="${cxRight - 58}" y="232" width="116" height="24" rx="7" fill="#F4F1EA" fill-opacity="0.96" />
 
   <!-- Bottom clear instructions -->
-  <text x="${width / 2}" y="346" text-anchor="middle" fill="#F5F3EE" font-family="SF Pro Text, Inter, -apple-system, Helvetica Neue, sans-serif" font-size="14" font-weight="600" letter-spacing="-0.1">Drag Manent into Applications to install</text>
-  <text x="${width / 2}" y="368" text-anchor="middle" fill="#9E9B95" font-family="SF Pro Text, Inter, -apple-system, Helvetica Neue, sans-serif" font-size="11.5" font-weight="400">Then eject this disk image and open Manent from Applications</text>
+  <text x="${width / 2}" y="324" text-anchor="middle" fill="#F5F3EE" font-family="SF Pro Text, Inter, -apple-system, Helvetica Neue, sans-serif" font-size="14" font-weight="600" letter-spacing="-0.1">Drag Manent into Applications to install</text>
+  <text x="${width / 2}" y="346" text-anchor="middle" fill="#9E9B95" font-family="SF Pro Text, Inter, -apple-system, Helvetica Neue, sans-serif" font-size="11.5" font-weight="400">Then eject this disk image and open Manent from Applications</text>
 </svg>
 `;
 }

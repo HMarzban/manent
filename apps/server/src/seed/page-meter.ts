@@ -211,10 +211,14 @@ export function checkPassage(
   const at = (i: number) => flat[first + i]?.attrs ?? null;
   const starts =
     script.pagination === null ? [] : pageStarts(script.pagination);
+  // First-occurrence index by label turns large book page checks from O(P * Q) scans into O(P + Q).
+  const startByLabel = new Map<string, number>();
+  for (const start of starts)
+    if (!startByLabel.has(start.label))
+      startByLabel.set(start.label, start.blockIndex);
   const found: string[] = [];
   for (const { label, blockIndex } of passage.pageStarts) {
-    const page = starts.find((start) => start.label === label);
-    if (page?.blockIndex !== first + blockIndex)
+    if (startByLabel.get(label) !== first + blockIndex)
       found.push(`page ${label} does not start at block ${blockIndex}`);
   }
   for (const { blockIndex, num } of passage.numbers) {

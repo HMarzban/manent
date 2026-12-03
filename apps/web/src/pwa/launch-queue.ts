@@ -59,8 +59,8 @@ export async function processLaunchFiles(
   if (options?.open !== undefined) {
     await options.open(accepted);
   } else {
-    const { fileOpener } = await import("../import/open-files.ts");
-    await fileOpener()?.open(accepted);
+    const { readyFileOpener } = await import("../import/open-files.ts");
+    await (await readyFileOpener())?.open(accepted);
   }
   return accepted.length;
 }

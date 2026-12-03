@@ -15,6 +15,8 @@ import {
   retryTransientFs,
   writeSeedRun,
 } from "../src/seed/adopt.ts";
+import { createHeavyState } from "../src/seed/heavy.ts";
+import { checkPassage } from "../src/seed/page-meter.ts";
 import { createSeedServer } from "../src/seed/server.ts";
 
 const trees = createTempTrees("manent-seed-adopt-");
@@ -290,4 +292,82 @@ test("writeSeedRun writes via a process-scoped temp file and round-trips cleanly
   writeSeedRun(dir, run);
   expect(readSeedRun(dir)).toEqual(run);
   expect(existsSync(join(dir, `run.json.${process.pid}.tmp`))).toBe(false);
+});
+
+test("heavy.adopted clears seeding status before invoking afterAdopt so search catch-up never stalls readiness", async () => {
+  const root = await trees.tree({});
+  const dataDir = join(root, "data");
+  const stagingDir = join(dataDir, "staging", "heavy");
+  await mkdir(dataDir, { recursive: true });
+  await mkdir(stagingDir, { recursive: true });
+
+  const staged = openSqliteStorage({ dir: stagingDir, now: () => 1_000 });
+  const heavyIndex = indexDocId("workspace", "heavy");
+  staged.directory.place(
+    heavyIndex,
+    { kind: "project", id: heavyIndex },
+    "index",
+    "dana",
+  );
+  staged.close();
+
+  const live = openSqliteStorage({ dir: dataDir, now: () => 2_000 });
+  try {
+    const heavy = createHeavyState(true, root, live);
+    heavy.progress(41, 41);
+    let seenInCallback: unknown = "not-called";
+    await heavy.adopted({} as never, () => {
+      seenInCallback = heavy.seeding("heavy");
+    });
+    expect(seenInCallback).toBeNull();
+    expect(heavy.seeding("heavy")).toBeNull();
+  } finally {
+    live.close();
+  }
+});
+
+test("checkPassage preserves first-occurrence page label matching across many page starts", () => {
+  const flat = Array.from({ length: 4 }, (_, i) => ({
+    attrs: {
+      id: `b${i}`,
+      type: "action",
+      kind: null,
+      num: null,
+      omitted: false,
+    },
+    content: [],
+  })) as never;
+  const script = {
+    content: { type: "doc", content: [] },
+    flat,
+    pagination: {
+      engineVersion: 1,
+      pages: [
+        { label: "1", block: 0, line: 0 },
+        { label: "2", block: 2, line: 0 },
+        // duplicate label tests first-occurrence parity with Array.prototype.find
+        { label: "2", block: 3, line: 0 },
+      ],
+    },
+    numbers: new Map(),
+    marks: new Map(),
+  } as unknown as Parameters<typeof checkPassage>[0];
+
+  expect(
+    checkPassage(
+      script,
+      {
+        blocks: [],
+        pageStarts: [
+          { label: "1", blockIndex: 0 },
+          { label: "2", blockIndex: 2 },
+          { label: "2", blockIndex: 3 },
+        ],
+        numbers: [],
+        marked: [],
+        omitted: [],
+      },
+      "b0",
+    ),
+  ).toEqual(["page 2 does not start at block 3"]);
 });

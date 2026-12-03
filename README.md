@@ -145,14 +145,14 @@ Manent opens `http://localhost:4747` with three ways in:
 3. **Start in a clean workspace** — Dismisses the Demo bar and Tour (restorable any time in **Preferences**) and lands in an empty local **Your desk** Library.
 
 > [!TIP]
-> **Desktop app (optional):** With the demo running, run `make desktop` (or `bun run desktop`) in a second terminal to launch the Electrobun desktop shell locally — or download unsigned `v0.1.0` installers (`macOS Apple Silicon .dmg`, `Windows x64 -setup.zip`, `Linux x64 .tar.gz` with `SHA256SUMS.txt`) from [GitHub Releases](https://github.com/HMarzban/manent/releases).
+> **Desktop app (optional):** With the demo running, run `make desktop` (or `bun run desktop`) in a second terminal to launch the Electrobun desktop shell locally — or download the latest unsigned desktop installers (`macOS Apple Silicon .dmg`, `Windows x64 -setup.zip`, `Linux x64 .tar.gz` with `SHA256SUMS.txt`) from [GitHub Releases](https://github.com/HMarzban/manent/releases/latest).
 
 Stop the demo with <kbd>Ctrl</kbd>+<kbd>C</kbd> or `make stop`. Manent targets macOS, Linux and Windows (CI runs across all three; Windows has not yet been tested by hand) and modern browsers supporting CSS `light-dark()` (Chrome 123+, Safari 17.5+, Firefox 120+). See [Getting started](docs/guide/getting-started.md#what-to-try) for offline tests, multi-tab collaboration and export walkthroughs.
 
 ## What works today
 
 > [!NOTE]
-> Manent `v0.1.0` is pre-1.0 and currently runs locally as a browser PWA or desktop app (a hosted service with real accounts is planned; desktop installers are unsigned). Every capability below is verified on `main` alongside its honest current limits. See the [architecture overview](docs/architecture/overview.md) for package-by-package status.
+> Manent is pre-1.0 and currently runs locally as a browser PWA or desktop app (a hosted service with real accounts is planned; desktop installers are unsigned). Every capability below is verified on `main` alongside its honest current limits. See the [architecture overview](docs/architecture/overview.md) for package-by-package status.
 
 | Area                                         | Status                   | Summary & key limits                                                                                                                                                                                                                                            | Guide                                                                                                                                        |
 | -------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -283,7 +283,7 @@ The [documentation index](docs/README.md) lists every page.
 
 ## Roadmap
 
-Manent `v0.1.0` ships unsigned desktop installers (`macOS Apple Silicon .dmg`, `Windows x64 -setup.zip`, `Linux x64 .tar.gz`), live `channel-stable` and `channel-canary` auto-update feeds, six prebuilt server binaries and `SHA256SUMS.txt`. Next, in rough order (subject to change):
+Current pre-1.0 releases ship unsigned desktop installers (`macOS Apple Silicon .dmg`, `Windows x64 -setup.zip`, `Linux x64 .tar.gz`), live `channel-stable` and `channel-canary` auto-update feeds, six prebuilt server binaries and `SHA256SUMS.txt`. Next, in rough order (subject to change):
 
 1. **Close benchmark coverage & budget gaps:** Publish the remaining standard tiers (`D-modest` client/history/soak scenarios, `D-typical`, `rundown.w5`) and bring 2,000-page typing/pagination, storage checkpoint stalls and Windows/Linux desktop idle memory within budget.
 2. **Signed desktop releases & hands-on platform audits:** Code-sign and notarise macOS, Windows and Linux installers, and complete hands-on Windows testing and assistive-technology audits (VoiceOver and NVDA).

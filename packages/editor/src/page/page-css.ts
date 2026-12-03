@@ -36,9 +36,6 @@ export const PAGE_CSS = `
   background: var(--page-paper);
   box-shadow: 0 0 0 1px var(--page-edge);
 }
-.mn-sheet[data-side="verso"] {
-  left: var(--geo-mirror-delta, 0pt);
-}
 .mn-page-view {
   font: var(--geo-font-size, 12pt)/var(--geo-line, 12pt) "Courier Prime", monospace;
   font-synthesis: none;

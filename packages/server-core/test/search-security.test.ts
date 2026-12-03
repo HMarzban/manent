@@ -684,3 +684,26 @@ test("scheduled startup and post-commit catch-up index documents via clock ticks
 
   h.search.stop();
 });
+
+test("scheduleCatchUp indexes newly placed documents incrementally via clock ticks without synchronous blocking", async () => {
+  const h = createHarness(1_763_000_000_000, { scheduleCatchUp: false });
+  await seedCorpus(h);
+  expect(h.searchIndex.indexedDocIds()).toEqual([]);
+
+  // Calling scheduleCatchUp queues incremental indexing instead of blocking synchronously.
+  h.search.scheduleCatchUp();
+  expect(h.searchIndex.indexedDocIds()).toEqual([]);
+
+  for (let i = 0; i < 16; i++) h.fc.advance(1);
+  expect(h.searchIndex.indexedDocIds().toSorted()).toEqual(
+    [
+      DOC_PUBLIC,
+      DOC_OUTLINE,
+      DOC_RESTRICTED,
+      DOC_OTHER_WS,
+      DOC_PRIVATE,
+    ].toSorted(),
+  );
+
+  h.search.stop();
+});

@@ -81,8 +81,8 @@ export function createHeavyState(
     async adopted(target, afterAdopt) {
       const favourites = await adoptStaging(adoption);
       if (favourites !== null) await mergeDanaFavourites(target, favourites);
-      afterAdopt?.();
       seeding = null;
+      afterAdopt?.();
     },
   };
 }

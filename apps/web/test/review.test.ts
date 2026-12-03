@@ -18,6 +18,7 @@ import { memoryTabs } from "@manent/sync-client/testing";
 import { indexDocId } from "@manent/sync-protocol";
 import fc from "fast-check";
 import { readEntry } from "../src/services/sync/review-entries.ts";
+import { createReviewMoves } from "../src/services/sync/review-moves.ts";
 import { DANA, SAM, createIndexWorld } from "./index.fixtures.ts";
 import type { TabServices } from "./index.fixtures.ts";
 import { mostly } from "./arbitraries.ts";
@@ -698,4 +699,88 @@ test("an entry with any part a consumer cannot use is refused", () => {
     readEntry(recovered)?.kind,
     ...refused.map(readEntry),
   ]).toEqual(["overlap", "overlap", "recovered", ...refused.map(() => null)]);
+});
+
+test("createReviewMoves moves in-memory handle.recovered items even before markApplied commits to IndexedDB and serializes concurrent moves", async () => {
+  const reviewMap = new Map<string, unknown>();
+  const indexStatusListeners = new Set<(next: { saved: boolean }) => void>();
+  const indexStatus = {
+    get: () => ({ saved: true }),
+    subscribe(fn: (next: { saved: boolean }) => void) {
+      indexStatusListeners.add(fn);
+      return () => indexStatusListeners.delete(fn);
+    },
+  };
+  const privateIndex = {
+    review: {
+      get: (k: string) => reviewMap.get(k) ?? null,
+      set: (k: string, v: unknown) => {
+        reviewMap.set(k, v);
+      },
+      delete: (k: string) => {
+        reviewMap.delete(k);
+      },
+      entries: () => Object.fromEntries(reviewMap),
+    },
+    handle: { status: indexStatus },
+  } as unknown as Parameters<typeof createReviewMoves>[0]["privateIndex"];
+
+  const item = overlapItem("doc-race", "item-race", { otherClientIds: [11] });
+  const dismissed: string[] = [];
+  let handleSaved = false;
+  const handleListeners = new Set<(next: { saved: boolean }) => void>();
+  const handle = {
+    recovered: { get: () => [item] },
+    status: {
+      get: () => ({ saved: handleSaved }),
+      subscribe(fn: (next: { saved: boolean }) => void) {
+        handleListeners.add(fn);
+        return () => handleListeners.delete(fn);
+      },
+    },
+  } as unknown as Parameters<ReturnType<typeof createReviewMoves>["move"]>[1];
+
+  const sync = {
+    userId: "sam",
+    link: { get: () => ({ leader: true }) },
+    store: {
+      // Simulates markApplied not yet committed when handle.recovered fires
+      recovered: async () => [],
+      dismissRecovered: async (id: string) => {
+        dismissed.push(id);
+      },
+    },
+    client: { documents: async () => [] },
+  } as unknown as Parameters<typeof createReviewMoves>[0]["sync"];
+
+  const moved: string[] = [];
+  let nameCalls = 0;
+  const moves = createReviewMoves({
+    privateIndex,
+    sync,
+    names: async () => {
+      nameCalls += 1;
+      await Bun.sleep(10);
+      return ["dana"];
+    },
+    now: () => 5_000,
+    moved: (docId) => moved.push(docId),
+  });
+
+  // Fire two concurrent moves (mirroring link.subscribe + handle.recovered.subscribe)
+  const first = moves.move("doc-race", handle);
+  const second = moves.move("doc-race", handle);
+  await Bun.sleep(25);
+  // Entry must already be visible in privateIndex.review, while dismissRecovered waits for handle.status.saved
+  expect(reviewMap.has("item-race")).toBe(true);
+  expect(moved).toEqual(["doc-race"]);
+  expect(nameCalls).toBe(1);
+  expect(dismissed).toEqual([]);
+
+  handleSaved = true;
+  for (const fn of handleListeners) fn({ saved: true });
+  await Promise.all([first, second]);
+  expect(dismissed).toEqual(["item-race"]);
+  expect(moved).toEqual(["doc-race"]);
+  expect(nameCalls).toBe(1);
 });

@@ -20,8 +20,8 @@ const DROP = Object.freeze({
     const read = readImportFiles(files);
     void (async () => {
       // the opener is loaded apart from the first load
-      const { fileOpener } = await import("./open-files.ts");
-      await fileOpener()?.open(await read);
+      const { readyFileOpener } = await import("./open-files.ts");
+      await (await readyFileOpener())?.open(await read);
     })();
   },
 });

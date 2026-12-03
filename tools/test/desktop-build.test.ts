@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   CHANNELS,
@@ -14,6 +16,11 @@ import {
   DMG_LAYOUT,
   buildDmgBackgroundSvg,
 } from "../desktop/dmg-background.ts";
+import {
+  addReadmeToTarGz,
+  addReadmeToZip,
+  installerReadme,
+} from "../desktop/installer-readme.ts";
 import { finderLayoutScript, parseMountPoint } from "../desktop/package-dmg.ts";
 
 test("electrobunInstaller matches hutch v0.29.0 artifact filenames across platforms and channels", () => {
@@ -121,11 +128,13 @@ test("sizeVerdict classifies installer sizes at the 250 MB budget and 400 MB har
   expect(sizeVerdict(400_000_001)).toBe("hard_fail");
 });
 
-test("macOS DMG background SVG and Retina TIFF asset keep studio geometry and avoid banned words", () => {
+test("macOS DMG background SVG and Retina TIFF asset keep studio geometry, clear Path Bar and avoid banned words", () => {
   const svg = buildDmgBackgroundSvg();
   expect(svg).toContain(
     `width="${DMG_LAYOUT.width}" height="${DMG_LAYOUT.height}"`,
   );
+  // Outer hairline ends at y = 380.5 (height = 364), leaving ~39.5 pt below so macOS Finder's ~24 pt Path Bar never clips the bottom corners.
+  expect(svg).toContain('width="627" height="364" rx="16"');
   expect(svg).toContain("Drag Manent into Applications to install");
   expect(svg).toContain(
     "Then eject this disk image and open Manent from Applications",
@@ -156,10 +165,10 @@ test("finderLayoutScript and parseMountPoint produce deterministic macOS DMG Fin
     'set background picture of viewOptions to (POSIX file "/Volumes/Manent/.background/background.tiff")',
   );
   expect(script).toContain(
-    'set position of item "Manent.app" of container window to {186, 188}',
+    'set position of item "Manent.app" of container window to {186, 174}',
   );
   expect(script).toContain(
-    'set position of item "Applications" of container window to {474, 188}',
+    'set position of item "Applications" of container window to {474, 174}',
   );
 
   expect(
@@ -168,4 +177,122 @@ test("finderLayoutScript and parseMountPoint produce deterministic macOS DMG Fin
     ),
   ).toBe("/Volumes/Manent Canary");
   expect(() => parseMountPoint("nothing mounted")).toThrow();
+});
+
+test("Windows and Linux installer README guides stay clear, platform-accurate and free of banned words", () => {
+  const win = installerReadme("win32", "stable");
+  const linux = installerReadme("linux", "stable");
+  const winCanary = installerReadme("win32", "canary");
+
+  expect(win).toContain("\r\n");
+  expect(win).toContain("Windows protected your PC");
+  expect(win).toContain("More info");
+  expect(win).toContain("Run anyway");
+  expect(win).toContain("SHA256SUMS.txt");
+  expect(win).not.toMatch(/\b(generation|rebuild|conflict|error|failed)\b/i);
+
+  expect(winCanary).toContain("Canary");
+  expect(winCanary).not.toMatch(
+    /\b(generation|rebuild|conflict|error|failed)\b/i,
+  );
+
+  expect(linux).not.toContain("\r\n");
+  expect(linux).toContain("libgtk-3-0");
+  expect(linux).toContain("libwebkit2gtk-4.1-0");
+  expect(linux).toContain("libayatana-appindicator3-1");
+  expect(linux).toContain("SHA256SUMS.txt");
+  expect(linux).not.toMatch(/\b(generation|rebuild|conflict|error|failed)\b/i);
+});
+
+test("addReadmeToTarGz and addReadmeToZip preserve installer entries and add README.txt at archive root", async () => {
+  const scratch = await mkdtemp(join(tmpdir(), "manent-installer-readme-"));
+  try {
+    const payloadDir = join(scratch, "payload");
+    await mkdir(join(payloadDir, "setup"), { recursive: true });
+    await writeFile(join(payloadDir, "setup", "installer"), "stub-binary");
+
+    const srcTar = join(scratch, "in.tar.gz");
+    const outTar = join(scratch, "out.tar.gz");
+    const tarCreate = Bun.spawnSync(
+      ["tar", "-czf", "in.tar.gz", "-C", "payload", "setup"],
+      { cwd: scratch, env: { ...process.env, COPYFILE_DISABLE: "1" } },
+    );
+    expect(tarCreate.exitCode).toBe(0);
+
+    const linuxReadme = installerReadme("linux", "stable");
+    await addReadmeToTarGz(srcTar, outTar, linuxReadme);
+
+    const tarOutDir = join(scratch, "tar-out");
+    await mkdir(tarOutDir, { recursive: true });
+    const tarExtract = Bun.spawnSync(
+      ["tar", "-xzf", "out.tar.gz", "-C", "tar-out"],
+      {
+        cwd: scratch,
+      },
+    );
+    expect(tarExtract.exitCode).toBe(0);
+    expect(await readFile(join(tarOutDir, "setup", "installer"), "utf8")).toBe(
+      "stub-binary",
+    );
+    expect(await readFile(join(tarOutDir, "README.txt"), "utf8")).toBe(
+      linuxReadme,
+    );
+
+    const srcZip = join(scratch, "in.zip");
+    const outZip = join(scratch, "out.zip");
+    const exeStub = join(scratch, "Manent-Setup.exe");
+    await writeFile(exeStub, "stub-exe");
+    if (process.platform === "win32") {
+      const ps = Bun.which("pwsh") ?? "powershell";
+      const zipCreate = Bun.spawnSync(
+        [
+          ps,
+          "-NoProfile",
+          "-Command",
+          "Compress-Archive -Path $env:SRC -DestinationPath $env:DST -Force",
+        ],
+        { env: { ...process.env, SRC: exeStub, DST: srcZip } },
+      );
+      expect(zipCreate.exitCode).toBe(0);
+    } else {
+      const zipCreate = Bun.spawnSync(["zip", "-j", "-q", srcZip, exeStub]);
+      expect(zipCreate.exitCode).toBe(0);
+    }
+
+    const winReadme = installerReadme("win32", "stable");
+    await addReadmeToZip(srcZip, outZip, winReadme);
+
+    const zipOutDir = join(scratch, "zip-out");
+    await mkdir(zipOutDir, { recursive: true });
+    if (process.platform === "win32") {
+      const ps = Bun.which("pwsh") ?? "powershell";
+      const zipExtract = Bun.spawnSync(
+        [
+          ps,
+          "-NoProfile",
+          "-Command",
+          "Expand-Archive -Path $env:SRC -DestinationPath $env:DST -Force",
+        ],
+        { env: { ...process.env, SRC: outZip, DST: zipOutDir } },
+      );
+      expect(zipExtract.exitCode).toBe(0);
+    } else {
+      const zipExtract = Bun.spawnSync([
+        "unzip",
+        "-q",
+        outZip,
+        "-d",
+        zipOutDir,
+      ]);
+      expect(zipExtract.exitCode).toBe(0);
+    }
+    expect(await readFile(join(zipOutDir, "Manent-Setup.exe"), "utf8")).toBe(
+      "stub-exe",
+    );
+    expect(await readFile(join(zipOutDir, "README.txt"), "utf8")).toBe(
+      winReadme,
+    );
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
 });

@@ -22,6 +22,8 @@ export interface SearchService {
   search(userId: string, request: SearchRequest): SearchOutcome<SearchResponse>;
   /** Indexes or refreshes every placed searchable document whose head or metadata changed, removing gone/tombstoned entries. */
   catchUpNow(): void;
+  /** Schedules incremental catch-up via the service clock without blocking the caller. */
+  scheduleCatchUp(): void;
   /** Cancels background catch-up and closes the derived search index. */
   stop(): void;
 }

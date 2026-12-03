@@ -3631,6 +3631,17 @@ body:has([data-editor-host]:focus-within)
   box-shadow: var(--elev-page);
   border-radius: var(--shape-none);
 }
+/* Mirrored Book sheets stack flush in single-column scroll and mark the binding spine edge cleanly. */
+.mn-sheet[data-side="recto"] {
+  box-shadow:
+    var(--elev-page),
+    inset 3px 0 0 0 var(--page-edge);
+}
+.mn-sheet[data-side="verso"] {
+  box-shadow:
+    var(--elev-page),
+    inset -3px 0 0 0 var(--page-edge);
+}
 /* A page drawn small beside a Send form is white paper in every theme, as
    the printer gets it. Its own values, because the page tokens are resolved
    on the root. */
@@ -4127,17 +4138,16 @@ html[data-cursors="off"] :is(.mn-who-caret, .mn-who-sel, .mn-who-tab) {
 /* Floating Book format bar centred over the manuscript desk (ADR 0086). */
 .mn-book-pill {
   background-color: var(--bg-overlay);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   box-shadow: var(--elev-overlay);
 }
-body:has([data-editor-host]:focus-within)
-  .mn-book-pill:not(
-    :hover,
-    :focus-within,
-    :has([aria-expanded="true"], [data-popup-open])
+:where(body:has([data-editor-host]:focus-within))
+  .mn-book-pill:where(
+    :not(:hover, :focus-within, :has([aria-expanded="true"], [data-popup-open]))
   ) {
   background-color: var(--bg-chrome);
-  box-shadow: none;
+  border-color: var(--line);
+  box-shadow: var(--elev-overlay);
 }
 [data-region="page"][data-floating-bar="true"] {
   scroll-padding-block-start: 4.25rem;

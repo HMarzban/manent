@@ -377,6 +377,7 @@ export function createSearchService(
     hooks,
     search,
     catchUpNow,
+    scheduleCatchUp: triggerCatchUp,
     stop() {
       stopped = true;
       cancelDebounce?.();

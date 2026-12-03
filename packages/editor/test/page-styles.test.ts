@@ -304,4 +304,9 @@ test("removed block widgets lay out as screenplay blocks and pb-fill honours --f
   ]);
   // split dual-dialogue column breaks must not clear the left-floated column
   expect(rule(PAGE_CSS, ".pb-col")).toContain("clear: none");
+  // single-column vertical scroll keeps mirrored recto/verso sheets stacked flush at left: 0
+  expect(PAGE_CSS).not.toContain('.mn-sheet[data-side="verso"]');
+  expect(() => rule(PAGE_CSS, '.mn-sheet[data-side="verso"]')).toThrow(
+    '0 rules for .mn-sheet[data-side="verso"]',
+  );
 });

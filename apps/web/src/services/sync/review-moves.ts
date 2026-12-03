@@ -1,5 +1,5 @@
 // The hand-over of what the device filed for review: into the person's private index, and only then out of the store.
-import type { RecoveredItem } from "@manent/sync-client";
+import type { DocHandle, RecoveredItem } from "@manent/sync-client";
 import type { PersonSync } from "./create-sync.ts";
 import type { PrivateIndex } from "./private-index.ts";
 import { entryOf, readEntry } from "./review-entries.ts";
@@ -7,10 +7,10 @@ import { entryOf, readEntry } from "./review-entries.ts";
 /** Settled entries are deleted this long after they were filed. */
 const SETTLED_KEPT_MS = 30 * 86_400_000;
 
-/** Resolves once the private index's writes are on the device. */
-function savedIndex(privateIndex: PrivateIndex): Promise<void> {
+/** Resolves once the handle's pending local writes have committed to the device store. */
+function savedHandle(handle: Pick<DocHandle, "status">): Promise<void> {
   return new Promise((resolve) => {
-    const { status } = privateIndex.handle;
+    const { status } = handle;
     if (status.get().saved) return resolve();
     const stop = status.subscribe((next) => {
       if (!next.saved) return;
@@ -41,9 +41,22 @@ export function createReviewMoves(options: {
   ) => Promise<readonly string[]>;
   now: () => number;
   moved: (docId: string) => void;
-}): { move(docId: string): Promise<void>; moveAll(): Promise<void> } {
+}): {
+  move(
+    docId: string,
+    handle?: Pick<DocHandle, "recovered" | "status"> | null,
+  ): Promise<void>;
+  moveAll(): Promise<void>;
+} {
   const { privateIndex, sync } = options;
   const { review } = privateIndex;
+  const inFlight = new Map<string, Promise<void>>();
+  const queued = new Map<
+    string,
+    Pick<DocHandle, "recovered" | "status"> | null
+  >();
+  const dismissed = new Set<string>();
+
   const writersOf = async (item: RecoveredItem): Promise<string[]> => {
     if (item.otherClientIds.length === 0) return [];
     const ids = await options
@@ -52,17 +65,57 @@ export function createReviewMoves(options: {
     // a change made on the person's other device was made elsewhere, by nobody else
     return [...new Set(ids)].filter((id) => id !== sync.userId);
   };
-  const move = async (docId: string): Promise<void> => {
+
+  const runMove = async (
+    docId: string,
+    handle?: Pick<DocHandle, "recovered" | "status"> | null,
+  ): Promise<void> => {
     if (!sync.link.get().leader) return;
-    for (const item of await sync.store.recovered(docId)) {
+    // Merge persisted and in-memory handle items so a handle.recovered notification racing ahead of markApplied never misses an item.
+    const byId = new Map<string, RecoveredItem>();
+    for (const item of await sync.store.recovered(docId))
+      byId.set(item.id, item);
+    for (const item of handle?.recovered.get() ?? [])
+      if (!byId.has(item.id) && !dismissed.has(item.id))
+        byId.set(item.id, item);
+    for (const item of byId.values()) {
       if (review.get(item.id) === null) {
         review.set(item.id, entryOf(item, await writersOf(item)));
         options.moved(docId);
       }
-      await savedIndex(privateIndex);
+      await savedHandle(privateIndex.handle);
+      if (handle != null) await savedHandle(handle);
       await sync.store.dismissRecovered(item.id);
+      dismissed.add(item.id);
     }
   };
+
+  const move = (
+    docId: string,
+    handle?: Pick<DocHandle, "recovered" | "status"> | null,
+  ): Promise<void> => {
+    const active = inFlight.get(docId);
+    if (active !== undefined) {
+      queued.set(docId, handle ?? queued.get(docId) ?? null);
+      return active;
+    }
+    const work = (async () => {
+      let current = handle ?? null;
+      try {
+        for (;;) {
+          await runMove(docId, current);
+          if (!queued.has(docId)) break;
+          current = queued.get(docId) ?? null;
+          queued.delete(docId);
+        }
+      } finally {
+        inFlight.delete(docId);
+      }
+    })();
+    inFlight.set(docId, work);
+    return work;
+  };
+
   return {
     move,
     async moveAll() {

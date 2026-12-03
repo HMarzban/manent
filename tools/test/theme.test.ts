@@ -540,3 +540,35 @@ test("all 24 studio palettes pass contrast, surface elevation, dark polarity and
     printInk: "var(--p-ink)",
   });
 });
+
+test("Book mirrored sheets draw quiet spine cues and the floating Book format bar keeps elevation while writing", () => {
+  const propsOf = (selector: string) =>
+    new Map(
+      (
+        theme.rules.find(
+          (r) => r.selector === selector && r.atRules.length === 0,
+        )?.declarations ?? []
+      ).map((d) => [d.property, d.value]),
+    );
+
+  expect(propsOf('.mn-sheet[data-side="recto"]').get("box-shadow")).toBe(
+    "var(--elev-page), inset 3px 0 0 0 var(--page-edge)",
+  );
+  expect(propsOf('.mn-sheet[data-side="verso"]').get("box-shadow")).toBe(
+    "var(--elev-page), inset -3px 0 0 0 var(--page-edge)",
+  );
+
+  const focusedBookPill = theme.rules.find(
+    (r) =>
+      r.atRules.length === 0 &&
+      r.selector !== null &&
+      r.selector.includes("[data-editor-host]:focus-within") &&
+      r.selector.includes(".mn-book-pill"),
+  );
+  expect(focusedBookPill?.selector).toContain(":where(");
+  const focusedProps = new Map(
+    (focusedBookPill?.declarations ?? []).map((d) => [d.property, d.value]),
+  );
+  expect(focusedProps.get("box-shadow")).toBe("var(--elev-overlay)");
+  expect(focusedProps.get("background-color")).toBe("var(--bg-chrome)");
+});

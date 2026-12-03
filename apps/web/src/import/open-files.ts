@@ -298,12 +298,41 @@ export function createFileOpener(options: OpenerOptions): FileOpener {
 }
 
 let registered: FileOpener | null = null;
+let pending: Promise<FileOpener> | null = null;
+let openerEpoch = 0;
+
+/** Registers an in-flight opener load; an earlier superseded load never overwrites a newer person's opener. */
+export function registerPendingFileOpener(load: Promise<FileOpener>): void {
+  const epoch = ++openerEpoch;
+  pending = load;
+  void load.then(
+    (opener) => {
+      if (epoch !== openerEpoch) return;
+      registered = opener;
+      pending = null;
+    },
+    () => {
+      if (epoch === openerEpoch) pending = null;
+    },
+  );
+}
 
 /** The last opener registered is the one the window's drop, the commands and the desktop's opened files reach, as registerLiveEditor does for editors. */
 export function registerFileOpener(opener: FileOpener): void {
+  openerEpoch += 1;
   registered = opener;
+  pending = null;
 }
 
-export function fileOpener(): FileOpener | null {
+/** Resolves to the active file opener, awaiting an in-flight person load when one is pending. */
+export async function readyFileOpener(): Promise<FileOpener | null> {
+  for (let inflight = pending; inflight !== null; inflight = pending) {
+    try {
+      await inflight;
+    } catch {
+      // fall through to whatever active opener is registered
+    }
+    if (pending === inflight) break;
+  }
   return registered;
 }

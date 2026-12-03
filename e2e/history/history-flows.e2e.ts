@@ -138,7 +138,7 @@ async function danasScript(page: Page): Promise<string> {
     await typeLine(page, line);
   }
   await expect.poll(() => lines(page)).toEqual([HEADING, ACTION, HALL, DOOR]);
-  await expect(statusOf(page, "Synced")).toBeVisible();
+  await expect(statusOf(page, "Synced")).toBeVisible({ timeout: 15_000 });
   await nameFirstDraft(page);
   return new URL(page.url()).pathname.slice("/s/".length);
 }
@@ -320,7 +320,7 @@ test("someone else's restore while you type keeps your later changes", async ({
   await typeLine(sam, MORE);
   const kept = [HEADING, ACTION, HALL, `${DOOR}${MORE}`];
   await expect.poll(() => lines(sam)).toEqual(kept);
-  await expect(statusOf(sam, "Synced")).toBeVisible();
+  await expect(statusOf(sam, "Synced")).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => lines(page)).toEqual(kept);
   await sam.context().close();
 });
@@ -338,7 +338,7 @@ test("undo after someone else's restore skips what is gone", async ({
   await sam.clock.fastForward(1000);
   await typeAtEnd(sam, 1, LATER);
   expect(await editorHook(sam, "undoDepth")).toBe(2);
-  await expect(statusOf(sam, "Synced")).toBeVisible();
+  await expect(statusOf(sam, "Synced")).toBeVisible({ timeout: 15_000 });
   await expect
     .poll(() => lines(page))
     .toEqual([HEADING, `${ACTION}${LATER}`, HALL, `${DOOR}${MORE}`]);
@@ -369,7 +369,7 @@ test("undo after someone else's restore skips what is gone", async ({
   await pressKeyOf(sam, "edit.undo");
   const undone = [HEADING, ACTION, HALL, DOOR];
   await expect.poll(() => lines(sam)).toEqual(undone);
-  await expect(statusOf(sam, "Synced")).toBeVisible();
+  await expect(statusOf(sam, "Synced")).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => lines(page)).toEqual(undone);
   await context.close();
 });

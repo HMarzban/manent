@@ -335,7 +335,7 @@ export async function startServer(
           onProgress: heavy.progress,
           onDone: () =>
             heavy
-              .adopted(live, () => composed.config.search?.catchUpNow())
+              .adopted(live, () => composed.config.search?.scheduleCatchUp())
               .then(() => {
                 cachedSeedId = null;
                 if (stopped === null && presenceRequested) startPresence();

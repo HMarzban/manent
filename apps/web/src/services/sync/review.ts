@@ -293,7 +293,7 @@ export function createReviewStore(options: {
       const stopOrder = lists.followOrder(docId, open);
       const stop = followScript(sync, docId, open, {
         undo: () => actions.followUndo(open),
-        move: () => quietly(moves.move(docId)),
+        move: () => quietly(moves.move(docId, open.handle)),
         announce: () => announce(docId),
       });
       return () => {

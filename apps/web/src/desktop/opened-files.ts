@@ -7,7 +7,7 @@ import type {
 } from "@manent/sync-protocol";
 import { IMPORT_WORDS } from "@manent/ui";
 import type { MessageQueue } from "@manent/ui";
-import { fileOpener } from "../import/open-files.ts";
+import { readyFileOpener } from "../import/open-files.ts";
 import type { ImportFile } from "../import/open-files.ts";
 import { IMPORTABLE_EXTENSIONS } from "../import/readers.ts";
 
@@ -22,7 +22,7 @@ const toImportFile = ({ name, bytes }: OpenedFile): ImportFile => ({
   bytes: Uint8Array.fromBase64(bytes),
 });
 
-/** Pushes one brief message per file the shell refused, in its order, then hands the files it read to `fileOpener()`, as a drop does. */
+/** Pushes one brief message per file the shell refused, in its order, then hands the files it read to `readyFileOpener()`, as a drop does. */
 export function answerFilesOpened(
   queue: MessageQueue,
   message: Extract<ShellMessage, { t: "files_opened" }>,
@@ -36,5 +36,7 @@ export function answerFilesOpened(
       ownWork: false,
     });
   if (message.files.length > 0)
-    void fileOpener()?.open(message.files.map(toImportFile));
+    void readyFileOpener().then((opener) =>
+      opener?.open(message.files.map(toImportFile)),
+    );
 }

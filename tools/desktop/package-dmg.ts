@@ -10,8 +10,13 @@ import {
   symlink,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, join, posix } from "node:path";
 import { DMG_LAYOUT } from "./dmg-background.ts";
+import {
+  addReadmeToTarGz,
+  addReadmeToZip,
+  installerReadme,
+} from "./installer-readme.ts";
 
 export type InstallerSystem = "darwin" | "win32" | "linux";
 export type InstallerChannel = "stable" | "canary";
@@ -79,7 +84,7 @@ export function finderLayoutScript(options: FinderLayoutOptions): string {
   const disk = escapeAppleScript(options.diskName);
   const app = escapeAppleScript(options.appName);
   const bgPosix = escapeAppleScript(
-    join(
+    posix.join(
       options.mountPoint,
       DMG_LAYOUT.backgroundDir,
       DMG_LAYOUT.backgroundFile,
@@ -312,7 +317,7 @@ export async function styleMacDmg(options: StyleMacDmgOptions): Promise<void> {
   }
 }
 
-/** Repackages a built macOS Electrobun DMG using the tracked Retina background and iconset, or copies other installers. */
+/** Repackages a built macOS Electrobun DMG using the tracked Retina background and iconset, or bundles README.txt into Windows/Linux archives. */
 export async function finalizeInstaller(
   root: string,
   system: "darwin" | "win32" | "linux",
@@ -320,8 +325,20 @@ export async function finalizeInstaller(
   outputInstaller: string,
   channel: "stable" | "canary",
 ): Promise<void> {
-  if (system !== "darwin") {
-    await copyFile(sourceInstaller, outputInstaller);
+  if (system === "win32") {
+    await addReadmeToZip(
+      sourceInstaller,
+      outputInstaller,
+      installerReadme("win32", channel),
+    );
+    return;
+  }
+  if (system === "linux") {
+    await addReadmeToTarGz(
+      sourceInstaller,
+      outputInstaller,
+      installerReadme("linux", channel),
+    );
     return;
   }
   await styleMacDmg({

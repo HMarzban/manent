@@ -72,6 +72,10 @@ export const searchService: NodeService = {
         inner = makeInner();
         inner.catchUpNow();
       },
+      scheduleCatchUp() {
+        if (stopped) return;
+        inner.scheduleCatchUp();
+      },
       stop() {
         if (stopped) return;
         stopped = true;

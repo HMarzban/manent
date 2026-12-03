@@ -1,6 +1,6 @@
 import { withDom } from "@manent/testkit/dom";
 import { expect, test } from "bun:test";
-import { profileFor } from "@manent/pagination";
+import { engineFor, profileFor } from "@manent/pagination";
 import {
   createPageScaffold,
   detectEngine,
@@ -13,6 +13,7 @@ import {
   zoomBox,
 } from "../src/index.ts";
 import type { LoadableFace } from "../src/index.ts";
+import { headerFooter } from "../src/page/furniture/header-footer.ts";
 
 withDom();
 
@@ -353,6 +354,66 @@ test("setPageBoxes places sheets at measured tops and heights, updates zoom heig
     expect(drawn()).toEqual([
       { page: 0, top: "0px", height: "" },
       { page: 1, top: "1080px", height: "" },
+    ]);
+  } finally {
+    scaffold.destroy();
+  }
+});
+
+function headerSlotTexts(header: HTMLElement) {
+  return [...header.querySelectorAll<HTMLElement>("span")].map((span) => ({
+    text: span.textContent,
+    left: span.style.left,
+    right: span.style.right,
+  }));
+}
+
+test("mirrored Engine 3 Book sheets stay flush on screen while keeping recto/verso side markers and swapped running slots", () => {
+  const host = document.createElement("div");
+  Object.defineProperty(host, "clientHeight", { value: 1800 });
+  const profile = engineFor(3)!.profileFor("manuscript", {
+    paper: "trade_6x9",
+    mirrorMargins: true,
+  })!;
+  const scaffold = createPageScaffold({
+    place: host,
+    profile,
+    engine: "chromium",
+    furnitureEntries: [headerFooter],
+  });
+  try {
+    scaffold.setPageCount(2);
+    scaffold.setFurniture({
+      title: "The Salt Road",
+      sections: ["Chapter One", "Chapter One"],
+      header: {
+        left: { kind: "verso_title_recto_chapter" },
+        center: { kind: "none" },
+        right: { kind: "page_number" },
+        firstPage: true,
+        rule: true,
+      },
+    });
+    const sheets = [
+      ...scaffold.pages.querySelectorAll<HTMLElement>(".mn-sheet"),
+    ].toSorted((a, b) => Number(a.dataset["page"]) - Number(b.dataset["page"]));
+    expect(sheets.map((s) => s.dataset["side"])).toEqual(["recto", "verso"]);
+
+    const rectoHeader = sheets[0]!.querySelector<HTMLElement>(".mn-header")!;
+    const versoHeader = sheets[1]!.querySelector<HTMLElement>(".mn-header")!;
+    // Both headers align to the single-column screen margin (marginLeftPt) so stacked sheets never zig-zag.
+    expect([rectoHeader.style.left, versoHeader.style.left]).toEqual([
+      `${profile.geometry.marginLeftPt}pt`,
+      `${profile.geometry.marginLeftPt}pt`,
+    ]);
+    // Outer page-number and title/chapter slots still mirror between recto (page 1) and verso (page 2).
+    expect(headerSlotTexts(rectoHeader)).toEqual([
+      { text: "Chapter One", left: "0px", right: "" },
+      { text: "1", left: "", right: "0px" },
+    ]);
+    expect(headerSlotTexts(versoHeader)).toEqual([
+      { text: "2", left: "0px", right: "" },
+      { text: "The Salt Road", left: "", right: "0px" },
     ]);
   } finally {
     scaffold.destroy();

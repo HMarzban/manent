@@ -7,8 +7,13 @@ import { IMPORTABLE_EXTENSIONS, importReaders } from "../import/readers.ts";
 import type { HandlerDeps } from "./index.ts";
 import { shownWorkspace } from "./shown-workspace.ts";
 
-/** Makes the person's opener, loaded apart from the first load, and registers it once it is made. */
-async function createOpener(deps: HandlerDeps): Promise<FileOpener> {
+let handlerEpoch = 0;
+
+/** Makes the person's opener, loaded apart from the first load, and registers it once it is made unless superseded. */
+async function createOpener(
+  deps: HandlerDeps,
+  epoch: number,
+): Promise<FileOpener> {
   // schema's values hold ProseMirror's model, which the first load does without
   const [opening, memory, { randomBlockId }] = await Promise.all([
     import("../import/open-files.ts"),
@@ -35,14 +40,20 @@ async function createOpener(deps: HandlerDeps): Promise<FileOpener> {
     sha256: opening.sha256,
     language: deps.language,
   });
-  opening.registerFileOpener(opener);
+  if (epoch === handlerEpoch) opening.registerFileOpener(opener);
   return opener;
 }
 
 export function importHandlers(
   deps: HandlerDeps,
 ): Pick<CommandHandlers, "file.import" | "file.open" | "file.importAgain"> {
-  const opener = createOpener(deps);
+  const epoch = ++handlerEpoch;
+  const opener = createOpener(deps, epoch);
+  void import("../import/open-files.ts").then(
+    ({ registerPendingFileOpener }) => {
+      if (epoch === handlerEpoch) registerPendingFileOpener(opener);
+    },
+  );
   return {
     "file.import"() {
       void (async () => {
@@ -53,8 +64,8 @@ export function importHandlers(
     // the shell answers with files_opened, which the shell channel hands to the opener
     "file.open": () => deps.desktop?.openFiles(),
     "file.importAgain"() {
-      void import("../import/open-files.ts").then(({ fileOpener }) =>
-        fileOpener()?.importAgain(),
+      void import("../import/open-files.ts").then(async ({ readyFileOpener }) =>
+        (await readyFileOpener())?.importAgain(),
       );
     },
   };

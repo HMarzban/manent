@@ -108,6 +108,12 @@ export async function waiting(browser: Browser, lines: 1 | 2): Promise<Page> {
   await expect
     .poll(() => readStatus(page))
     .toBe(`Saved · Can't reach Manent, ${lines} waiting`);
+  // Dismiss any transient reconnect receipt from initial setup so subsequent trust notices are not queued behind it.
+  const receipt = page
+    .getByRole("status")
+    .filter({ hasText: /changes? synced/ });
+  if (await receipt.isVisible())
+    await receipt.getByRole("button", { name: "Dismiss" }).click();
   return page;
 }
 

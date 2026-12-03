@@ -1,10 +1,5 @@
 // Header and footer furniture on a sheet: delegates slot & suppression rules to @manent/pagination for zero-drift screen/PDF parity.
-import {
-  cellPtOf,
-  linePtOf,
-  pageMarginLeftPt,
-  resolveBarSlots,
-} from "@manent/pagination";
+import { cellPtOf, linePtOf, resolveBarSlots } from "@manent/pagination";
 import type { BookTypography } from "@manent/pagination";
 import type { HeaderSlot, HeaderSlots } from "@manent/settings";
 import { linePxOf, screenPagePx } from "../profile-css.ts";
@@ -122,7 +117,8 @@ function drawBar(
   if (resolved === null) return;
   const { profile } = input;
   const { geometry } = profile;
-  const marginLeftPt = pageMarginLeftPt(geometry, input.pageIndex);
+  // Single-column screen scroll stacks recto and verso sheets flush at left: 0, so bands align to marginLeftPt while slots still mirror.
+  const marginLeftPt = geometry.marginLeftPt;
   const linePt = linePtOf(profile);
   const linePx = linePxOf(profile);
   const widthPx = profile.columnCells * cellPtOf(profile) * PX_PER_PT;
