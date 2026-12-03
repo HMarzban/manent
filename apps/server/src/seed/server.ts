@@ -78,6 +78,7 @@ const SEED_LIMITS = Object.freeze({
   frameBurst: UNLIMITED,
   byteBurst: UNLIMITED,
   roomLoadsPerSecond: UNLIMITED,
+  roomIdleMs: UNLIMITED,
 });
 
 /** A clock that moves only when it is set; what it schedules runs when `runDue` is asked, in time order. */

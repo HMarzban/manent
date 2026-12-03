@@ -300,11 +300,12 @@ test(
       };
       const onServersPages = (): void => {
         const { anchors } = w.serverState();
+        const serverLabels = w.serverLabels();
         for (const userId of PEOPLE) {
           expect(w.productionOf(userId).current().get()?.state.anchors).toEqual(
             anchors,
           );
-          expect(w.labelsOf(userId)).toEqual(w.serverLabels());
+          expect(w.labelsOf(userId)).toEqual(serverLabels);
         }
       };
       typing();

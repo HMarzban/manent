@@ -90,6 +90,20 @@ export function breakAllowed(text: string, at: number): boolean {
   if (isBlank(n)) return false;
   if (p === SPACE || p === TAB) return !HELD_AFTER_SPACE.has(n);
   if (CLOSING.has(n) || OPENING.has(p)) return false;
+  // Pure ASCII context: neither adjacent cluster can take two cells or be an en/em dash.
+  if (
+    p < 0x80 &&
+    n < 0x80 &&
+    (at < 2 || text.charCodeAt(at - 2) < 0x80) &&
+    (at + 1 >= text.length || text.charCodeAt(at + 1) < 0x80)
+  ) {
+    return (
+      p === HYPHEN &&
+      at >= 2 &&
+      !isBlank(text.charCodeAt(at - 2)) &&
+      !isDigit(n)
+    );
+  }
   // The cluster at `at` first: inside a run of wide clusters it decides without a walk back.
   if (isTwoCells(text, at) || isTwoCells(text, clusterStartBefore(text, at)))
     return true;

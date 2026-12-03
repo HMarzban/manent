@@ -1,5 +1,5 @@
 // Which block of one version is which block of the other, where each sits, and what became of it.
-import { canonicalBlock, parseFrom } from "@manent/schema";
+import { blocksEqual, canonicalBlock, parseFrom } from "@manent/schema";
 import type { BlockJSON, DocJSON } from "@manent/schema";
 import { compareBlock, textOf } from "./block-changes.ts";
 import type { InlineChange } from "./block-changes.ts";
@@ -149,10 +149,9 @@ export function heldEntry(
   mode: CompareMode,
 ): BlockEntry {
   const { older, newer } = fields;
-  const changes =
-    JSON.stringify(older) === JSON.stringify(newer)
-      ? null
-      : compareBlock(older, newer, mode);
+  const changes = blocksEqual(older, newer)
+    ? null
+    : compareBlock(older, newer, mode);
   return Object.freeze({
     ...NO_CHANGE,
     ...changes,

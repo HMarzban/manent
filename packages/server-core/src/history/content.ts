@@ -10,6 +10,7 @@ import {
 } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
 import { canonicalBlocksOf, idOf } from "@manent/revisions";
+import { blocksEqual } from "@manent/schema";
 import type { BlockJSON, DocJSON } from "@manent/schema";
 import type { DocFile, DocumentRow, VersionRow } from "@manent/storage";
 import type {
@@ -50,10 +51,10 @@ export function carryAuthors(
   blocks: readonly BlockJSON[],
   author: VersionAuthor | null,
 ): Record<string, VersionAuthor> {
-  const before = new Map<string, string>();
+  const before = new Map<string, BlockJSON>();
   for (const block of previous?.blocks ?? []) {
     const id = idOf(block);
-    if (id !== null && !before.has(id)) before.set(id, JSON.stringify(block));
+    if (id !== null && !before.has(id)) before.set(id, block);
   }
   const known = previous?.authors ?? {};
   // a Map, then own entries: a block id may be "__proto__"
@@ -61,7 +62,8 @@ export function carryAuthors(
   for (const block of blocks) {
     const id = idOf(block);
     if (id === null || authors.has(id)) continue;
-    const unchanged = before.get(id) === JSON.stringify(block);
+    const prev = before.get(id);
+    const unchanged = prev !== undefined && blocksEqual(prev, block);
     if (unchanged && Object.hasOwn(known, id)) authors.set(id, known[id]!);
     if (!unchanged && author !== null) authors.set(id, author);
   }

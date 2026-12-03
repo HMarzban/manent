@@ -12,10 +12,10 @@ import { KEEP_ALL_MS, thinVersions } from "./thinning.ts";
 /** The most often one document's maintenance runs on its own. */
 export const MAINTAIN_EVERY_MS = 3_600_000;
 
-/** Removes the versions thinning lets go, each summary joined to the version kept after it. */
-function thin(file: DocFile, docId: string, now: number): void {
+/** Removes the versions thinning lets go, each summary joined to the version kept after it. Returns how many were removed. */
+function thin(file: DocFile, docId: string, now: number): number {
   const { remove, mergeInto } = thinVersions(file.versions.list(docId), now);
-  if (remove.length === 0) return;
+  if (remove.length === 0) return 0;
   file.transaction(() => {
     for (const [from, into] of mergeInto) {
       const summary = file.history.summary(from);
@@ -28,6 +28,7 @@ function thin(file: DocFile, docId: string, now: number): void {
     file.history.remove(remove);
   });
   file.checkpoints.unpin(remove);
+  return remove.length;
 }
 
 /**
@@ -82,14 +83,16 @@ function purge(file: DocFile, docId: string, now: number): void {
 
 /** Removes the chunks no manifest of any document in the file still names. */
 function sweep(storage: Storage, file: DocFile, home: Home): void {
+  const hashes = file.history.chunkHashes();
+  if (hashes.length === 0) return;
   const live = new Set<string>();
   for (const docId of storage.directory.documentsIn(home))
     for (const hash of liveChunkHashes(file, docId)) live.add(hash);
-  const dead = file.history
-    .chunkHashes()
-    .filter((hash) => !live.has(hash.toHex()));
+  const dead = hashes.filter((hash) => !live.has(hash.toHex()));
   if (dead.length > 0) file.history.removeChunks(dead);
 }
+
+const homeKey = (home: Home): string => `${home.kind}:${home.id}`;
 
 /** Thins, fixes, purges and sweeps the document's history at `now`; nothing for a document not placed. */
 export function maintainDocument(options: {
@@ -97,15 +100,21 @@ export function maintainDocument(options: {
   docId: string;
   now: number;
   locksAt: LocksAt;
+  /** Homes already swept cleanly in this process; skipped when thinning removed nothing. */
+  sweptHomes?: Set<string>;
 }): void {
-  const { storage, docId, now } = options;
+  const { storage, docId, now, sweptHomes } = options;
   const place = storage.directory.placeOf(docId);
   if (place === null) return;
   const file = storage.open(place.home);
-  thin(file, docId, now);
+  const removed = thin(file, docId, now);
   fix(file, docId, now, options.locksAt);
   purge(file, docId, now);
-  sweep(storage, file, place.home);
+  const key = homeKey(place.home);
+  if (sweptHomes === undefined || removed > 0 || !sweptHomes.has(key)) {
+    sweep(storage, file, place.home);
+    sweptHomes?.add(key);
+  }
 }
 
 /** A document's maintenance, now or, on its own, at most once per MAINTAIN_EVERY_MS. */
@@ -123,6 +132,8 @@ export function createMaintenance(options: {
   const { storage, clock, locksAt } = options;
   /** By document: when its maintenance last ran on its own. */
   const ranAt = new Map<string, number>();
+  /** Homes whose chunk store has been swept cleanly and had no version removed since. */
+  const sweptHomes = new Set<string>();
   const now = (docId: string): void =>
     maintainDocument({ storage, docId, now: clock.now(), locksAt });
   return {
@@ -133,7 +144,13 @@ export function createMaintenance(options: {
       if (last !== undefined && at - last < MAINTAIN_EVERY_MS) return;
       ranAt.set(docId, at);
       try {
-        now(docId);
+        maintainDocument({
+          storage,
+          docId,
+          now: at,
+          locksAt,
+          sweptHomes,
+        });
       } catch {
         // a damaged chunk or a busy file stops this pass only: nothing waits on it, and it runs
         // again after a later version or the room's next unload

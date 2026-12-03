@@ -9,7 +9,7 @@ import {
 } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
 import { toBlockJSON } from "@manent/demo";
-import type { PageMeter, SeedPassage } from "@manent/demo";
+import type { PageMeter, SeedBlock, SeedPassage } from "@manent/demo";
 import {
   ENGINE_VERSION,
   NO_LOCKS,
@@ -80,6 +80,14 @@ function placedAnchors(
     });
 }
 
+interface CachedLayoutBlock {
+  readonly element: SeedBlock["element"];
+  readonly text: string;
+  readonly marks: SeedBlock["marks"];
+  readonly kind: SeedBlock["kind"];
+  readonly laid: LayoutBlock;
+}
+
 /**
  * Pages as the engine of this build lays out `blocks` in `layout`: its format and settings, and,
  * for a locked script, its anchors as production lays them out and its scene numbers shown. A
@@ -87,6 +95,41 @@ function placedAnchors(
  */
 export function createPageMeter(): PageMeter {
   const engine = buildEngine();
+  const blockCache = new WeakMap<SeedBlock, CachedLayoutBlock>();
+  let nextBlockId = 0;
+  let lastUnlocked: { profileKey: string; pagination: Pagination } | null =
+    null;
+
+  const layoutBlockOf = (block: SeedBlock): LayoutBlock => {
+    const cached = blockCache.get(block);
+    if (
+      cached !== undefined &&
+      cached.element === block.element &&
+      cached.text === block.text &&
+      cached.marks === block.marks &&
+      cached.kind === block.kind
+    )
+      return cached.laid;
+    const flat = blocksOf({
+      type: "doc",
+      content: [
+        {
+          type: "section",
+          content: [toBlockJSON(block, meterId(nextBlockId++))],
+        },
+      ],
+    });
+    const laid = engine.toLayoutBlocks(flat)[0]!;
+    blockCache.set(block, {
+      element: block.element,
+      text: block.text,
+      marks: block.marks,
+      kind: block.kind,
+      laid,
+    });
+    return laid;
+  };
+
   return {
     async pages(blocks, layout) {
       const settings = readLayoutSettings((key) =>
@@ -98,6 +141,15 @@ export function createPageMeter(): PageMeter {
         scenesNumbered: locked,
       });
       if (profile === null) return [];
+      if (layout.anchors === null) {
+        const laid = blocks.map(layoutBlockOf);
+        const pagination =
+          lastUnlocked !== null && lastUnlocked.profileKey === profile.key
+            ? engine.repaginate(lastUnlocked.pagination, laid)
+            : engine.paginate(laid, profile, NO_LOCKS);
+        lastUnlocked = { profileKey: profile.key, pagination };
+        return pageStarts(pagination);
+      }
       const flat = blocksOf({
         type: "doc",
         content: [
@@ -108,8 +160,6 @@ export function createPageMeter(): PageMeter {
         ],
       });
       const laid = engine.toLayoutBlocks(flat);
-      if (layout.anchors === null)
-        return pageStarts(engine.paginate(laid, profile, NO_LOCKS));
       const records = placedAnchors(layout.anchors, laid);
       return pageStarts(
         lockedPagination(laid, profile, records, engine).pagination,
@@ -188,6 +238,46 @@ export function readServerScript(
   } finally {
     doc.destroy();
   }
+}
+
+/** Single-entry cache of the last laid-out `ServerScript`, reused across consecutive checks of an unchanged document. */
+export function createScriptCache(storage: Storage): {
+  read(docId: string): ServerScript;
+  clear(): void;
+} {
+  let cached: {
+    docId: string;
+    generation: number;
+    headSeq: number;
+    script: ServerScript;
+  } | null = null;
+  return {
+    read(docId) {
+      const place = storage.directory.placeOf(docId);
+      const row =
+        place === null ? null : storage.open(place.home).log.get(docId);
+      if (
+        cached !== null &&
+        row !== null &&
+        cached.docId === docId &&
+        cached.generation === row.generation &&
+        cached.headSeq === row.headSeq
+      )
+        return cached.script;
+      const script = readServerScript(storage, docId);
+      if (row !== null)
+        cached = {
+          docId,
+          generation: row.generation,
+          headSeq: row.headSeq,
+          script,
+        };
+      return script;
+    },
+    clear() {
+      cached = null;
+    },
+  };
 }
 
 /** The pages the active revision of `docId` would issue now, in page order: those holding a line it marks. */

@@ -5,6 +5,14 @@ on:
     branches: [main]
   pull_request:
     types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      full_matrix:
+        description: Run full 3-OS verification and clone checks across all shards
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 3 * * *"
 
 permissions:
   contents: read
@@ -21,6 +29,12 @@ jobs:
       run_code: ${{ steps.changes.outputs.run_code }}
       run_clone: ${{ steps.changes.outputs.run_clone }}
       run_site: ${{ steps.changes.outputs.run_site }}
+      verify_scope: ${{ steps.changes.outputs.verify_scope }}
+      os_targets: ${{ steps.changes.outputs.os_targets }}
+      clone_os_targets: ${{ steps.changes.outputs.clone_os_targets }}
+      cross_os_roots: ${{ steps.changes.outputs.cross_os_roots }}
+      cross_os_shards: ${{ steps.changes.outputs.cross_os_shards }}
+      cross_os_shard_total: ${{ steps.changes.outputs.cross_os_shard_total }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -40,38 +54,12 @@ jobs:
       - name: Classify changed paths
         id: changes
         run: |
-          if [[ "${{ github.event_name }}" == "push" ]]; then
-            echo "run_code=true" >> "$GITHUB_OUTPUT"
-            echo "run_clone=true" >> "$GITHUB_OUTPUT"
-            echo "run_site=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          base="${{ github.event.pull_request.base.sha }}"
-          head="${{ github.event.pull_request.head.sha }}"
-          if ! files=$(git diff --name-only "$base...$head") || [[ -z "$files" ]]; then
-            echo "run_code=true" >> "$GITHUB_OUTPUT"
-            echo "run_clone=true" >> "$GITHUB_OUTPUT"
-            echo "run_site=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          run_code=false
-          run_clone=false
-          run_site=false
-          while IFS= read -r file; do
-            [[ -z "$file" ]] && continue
-            if [[ "$file" =~ ^site/ ]]; then
-              run_site=true
-            fi
-            if [[ ! "$file" =~ ^(docs/|site/|\.github/ISSUE_TEMPLATE/|[^/]+\.md$|LICENSE$|NOTICE$|\.github/pull_request_template\.md$|\.prettierignore$) ]]; then
-              run_code=true
-            fi
-            if [[ "$file" =~ ^(package\.json|bun\.lock|bunfig\.toml|Makefile|tools/demo/|e2e/clone/|apps/server/|apps/web/build\.ts|packages/demo/|\.github/workflows/ci\.yml) ]]; then
-              run_clone=true
-            fi
-          done <<< "$files"
-          echo "run_code=$run_code" >> "$GITHUB_OUTPUT"
-          echo "run_clone=$run_clone" >> "$GITHUB_OUTPUT"
-          echo "run_site=$run_site" >> "$GITHUB_OUTPUT"
+          bun tools/ci/classify.ts \
+            --event "${{ github.event_name }}" \
+            --base "${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}" \
+            --head "${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}" \
+            --full-matrix "${{ inputs.full_matrix == true }}" \
+            --github-output "$GITHUB_OUTPUT"
       - name: Verify site pages when site/ changed
         if: steps.changes.outputs.run_site == 'true'
         run: bun test tools/test/site.test.ts
@@ -83,8 +71,58 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ github.event_name == 'push' && fromJSON('["ubuntu-24.04", "macos-26", "windows-2025"]') || fromJSON('["ubuntu-24.04"]') }}
         shard: [1, 2, 3, 4]
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.5-
+      - uses: actions/cache@v4
+        with:
+          path: bench/corpus/cache
+          key: bench-corpus-cache-${{ hashFiles('bench/corpus/**', 'bench/crdt/aged*.ts', 'bench/crdt/daily*.ts', 'packages/crdt/src/**', 'packages/schema/src/**') }}
+          restore-keys: |
+            bench-corpus-cache-
+      - run: bun install --frozen-lockfile
+      - uses: actions/cache/restore@v4
+        with:
+          path: node_modules/.cache/manent-bun-timings/ubuntu-24.04/merged.json
+          key: bun-timings-merged-ubuntu-24.04-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            bun-timings-merged-ubuntu-24.04-
+          enableCrossOsArchive: true
+      - run: |
+          mkdir -p node_modules/.cache/manent-bun-timings/ubuntu-24.04
+          bun run test:unit:ci --shard=${{ matrix.shard }}/4 --timings=node_modules/.cache/manent-bun-timings/ubuntu-24.04/shard-${{ matrix.shard }}.json --timings=node_modules/.cache/manent-bun-timings/ubuntu-24.04/merged.json --update-timings
+      - if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bun-timings-ubuntu-24.04-${{ matrix.shard }}
+          path: node_modules/.cache/manent-bun-timings/ubuntu-24.04/shard-${{ matrix.shard }}.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  verify-cross-os:
+    needs: checks
+    if: needs.checks.outputs.verify_scope == 'os-targeted' || needs.checks.outputs.verify_scope == 'all-full'
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, windows-2025]
+        shard: ${{ fromJSON(needs.checks.outputs.cross_os_shards) }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -108,26 +146,53 @@ jobs:
           key: bench-corpus-cache-${{ hashFiles('bench/corpus/**', 'bench/crdt/aged*.ts', 'bench/crdt/daily*.ts', 'packages/crdt/src/**', 'packages/schema/src/**') }}
           restore-keys: |
             bench-corpus-cache-
+      - run: bun install --frozen-lockfile
       - uses: actions/cache/restore@v4
         with:
-          path: ~/.cache/manent-bun-timings/merged.json
-          key: bun-timings-merged-${{ github.run_id }}
+          path: node_modules/.cache/manent-bun-timings/${{ matrix.os }}/merged.json
+          key: bun-timings-merged-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            bun-timings-merged-
-      - run: bun install --frozen-lockfile
-      - if: runner.os != 'Windows'
+            bun-timings-merged-${{ matrix.os }}-
+          enableCrossOsArchive: true
+      - name: Run cross-OS unit tests (macOS)
+        if: runner.os != 'Windows'
+        env:
+          CROSS_OS_ROOTS: ${{ needs.checks.outputs.cross_os_roots }}
+          CROSS_OS_SHARD_TOTAL: ${{ needs.checks.outputs.cross_os_shard_total }}
         run: |
-          mkdir -p "$HOME/.cache/manent-bun-timings"
-          bun run test:unit:ci --shard=${{ matrix.shard }}/4 --timings="$HOME/.cache/manent-bun-timings/shard-${{ matrix.shard }}.json" --timings="$HOME/.cache/manent-bun-timings/merged.json" --update-timings
-      - if: runner.os == 'Windows'
+          mkdir -p "node_modules/.cache/manent-bun-timings/${{ matrix.os }}"
+          read -r -a roots <<< "$CROSS_OS_ROOTS"
+          bun test --parallel --no-orphans \
+            --shard="${{ matrix.shard }}/${CROSS_OS_SHARD_TOTAL}" \
+            --timings="node_modules/.cache/manent-bun-timings/${{ matrix.os }}/shard-${{ matrix.shard }}.json" \
+            --timings="node_modules/.cache/manent-bun-timings/${{ matrix.os }}/merged.json" \
+            --update-timings \
+            --path-ignore-patterns='**/client-scenarios.test.ts' \
+            --path-ignore-patterns='**/typing-bench.test.ts' \
+            --path-ignore-patterns='**/driver.test.ts' \
+            "${roots[@]}"
+      - name: Run cross-OS unit tests (Windows)
+        if: runner.os == 'Windows'
+        env:
+          CROSS_OS_ROOTS: ${{ needs.checks.outputs.cross_os_roots }}
+          CROSS_OS_SHARD_TOTAL: ${{ needs.checks.outputs.cross_os_shard_total }}
         run: |
-          mkdir -p "$HOME/.cache/manent-bun-timings"
-          bun --smol test --parallel --no-orphans --shard=${{ matrix.shard }}/4 --timings="$HOME/.cache/manent-bun-timings/shard-${{ matrix.shard }}.json" --timings="$HOME/.cache/manent-bun-timings/merged.json" --update-timings --path-ignore-patterns='**/client-scenarios.test.ts' --path-ignore-patterns='**/typing-bench.test.ts' --path-ignore-patterns='**/driver.test.ts' ./bench ./tools ./packages ./apps
-      - if: always() && matrix.os == 'ubuntu-24.04'
+          mkdir -p "node_modules/.cache/manent-bun-timings/${{ matrix.os }}"
+          read -r -a roots <<< "$CROSS_OS_ROOTS"
+          bun --smol test --parallel --no-orphans \
+            --shard="${{ matrix.shard }}/${CROSS_OS_SHARD_TOTAL}" \
+            --timings="node_modules/.cache/manent-bun-timings/${{ matrix.os }}/shard-${{ matrix.shard }}.json" \
+            --timings="node_modules/.cache/manent-bun-timings/${{ matrix.os }}/merged.json" \
+            --update-timings \
+            --path-ignore-patterns='**/client-scenarios.test.ts' \
+            --path-ignore-patterns='**/typing-bench.test.ts' \
+            --path-ignore-patterns='**/driver.test.ts' \
+            "${roots[@]}"
+      - if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: bun-timings-${{ matrix.shard }}
-          path: ~/.cache/manent-bun-timings/shard-${{ matrix.shard }}.json
+          name: bun-timings-${{ matrix.os }}-${{ matrix.shard }}
+          path: node_modules/.cache/manent-bun-timings/${{ matrix.os }}/shard-${{ matrix.shard }}.json
           retention-days: 1
           if-no-files-found: ignore
 
@@ -138,7 +203,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ github.event_name == 'push' && fromJSON('["ubuntu-24.04", "macos-26", "windows-2025"]') || fromJSON('["ubuntu-24.04"]') }}
+        os: ${{ fromJSON(needs.checks.outputs.clone_os_targets) }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -160,7 +225,7 @@ jobs:
       - run: bun run test:clone
 
   ci-gate:
-    needs: [checks, verify, clone]
+    needs: [checks, verify, verify-cross-os, clone]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -169,8 +234,9 @@ jobs:
         run: |
           checks="${{ needs.checks.result }}"
           verify="${{ needs.verify.result }}"
+          verify_cross_os="${{ needs.verify-cross-os.result }}"
           clone="${{ needs.clone.result }}"
-          echo "checks=$checks verify=$verify clone=$clone"
+          echo "checks=$checks verify=$verify verify-cross-os=$verify_cross_os clone=$clone"
           if [[ "$checks" != "success" ]]; then
             echo "checks did not pass ($checks)"
             exit 1
@@ -179,29 +245,120 @@ jobs:
             echo "verify did not pass ($verify)"
             exit 1
           fi
+          if [[ "$verify_cross_os" != "success" && "$verify_cross_os" != "skipped" ]]; then
+            echo "verify-cross-os did not pass ($verify_cross_os)"
+            exit 1
+          fi
           if [[ "$clone" != "success" && "$clone" != "skipped" ]]; then
             echo "clone did not pass ($clone)"
             exit 1
           fi
       - name: Download unit test shard timings
-        if: needs.verify.result == 'success'
+        if: needs.verify.result == 'success' || needs.verify-cross-os.result == 'success'
         uses: actions/download-artifact@v4
         with:
           pattern: bun-timings-*
           path: ${{ runner.temp }}/bun-timings
-          merge-multiple: true
-      - name: Merge unit test shard timings
+          merge-multiple: false
+      - name: Restore prior Ubuntu timings
+        if: needs.verify.result == 'success'
+        uses: actions/cache/restore@v4
+        with:
+          path: node_modules/.cache/manent-bun-timings/ubuntu-24.04/merged.json
+          key: bun-timings-merged-ubuntu-24.04-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            bun-timings-merged-ubuntu-24.04-
+          enableCrossOsArchive: true
+      - name: Merge Ubuntu unit test timings
+        id: merge-ubuntu
         if: needs.verify.result == 'success'
         run: |
-          mkdir -p "$HOME/.cache/manent-bun-timings"
           shopt -s nullglob
-          files=("${{ runner.temp }}/bun-timings"/shard-*.json)
-          if [[ "${#files[@]}" -gt 0 ]]; then
-            jq -s '{version: 1, files: (map(.files // {}) | add // {})}' "${files[@]}" > "$HOME/.cache/manent-bun-timings/merged.json"
+          files=("${{ runner.temp }}/bun-timings"/bun-timings-ubuntu-24.04-*/shard-*.json)
+          if [[ "${#files[@]}" -eq 0 ]]; then
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
-      - name: Cache merged unit test timings
-        if: needs.verify.result == 'success'
+          out="node_modules/.cache/manent-bun-timings/ubuntu-24.04/merged.json"
+          mkdir -p "$(dirname "$out")"
+          inputs=()
+          if [[ -s "$out" ]]; then inputs+=("$out"); fi
+          inputs+=("${files[@]}")
+          jq -s '{version: 1, files: (map(.files // {}) | add // {})}' "${inputs[@]}" > "$out.tmp"
+          mv "$out.tmp" "$out"
+          echo "updated=true" >> "$GITHUB_OUTPUT"
+      - name: Cache merged Ubuntu unit test timings
+        if: steps.merge-ubuntu.outputs.updated == 'true'
         uses: actions/cache/save@v4
         with:
-          path: ~/.cache/manent-bun-timings/merged.json
-          key: bun-timings-merged-${{ github.run_id }}
+          path: node_modules/.cache/manent-bun-timings/ubuntu-24.04/merged.json
+          key: bun-timings-merged-ubuntu-24.04-${{ github.run_id }}-${{ github.run_attempt }}
+          enableCrossOsArchive: true
+      - name: Restore prior macOS timings
+        if: needs.verify-cross-os.result == 'success'
+        uses: actions/cache/restore@v4
+        with:
+          path: node_modules/.cache/manent-bun-timings/macos-26/merged.json
+          key: bun-timings-merged-macos-26-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            bun-timings-merged-macos-26-
+          enableCrossOsArchive: true
+      - name: Merge macOS unit test timings
+        id: merge-macos
+        if: needs.verify-cross-os.result == 'success'
+        run: |
+          shopt -s nullglob
+          files=("${{ runner.temp }}/bun-timings"/bun-timings-macos-26-*/shard-*.json)
+          if [[ "${#files[@]}" -eq 0 ]]; then
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          out="node_modules/.cache/manent-bun-timings/macos-26/merged.json"
+          mkdir -p "$(dirname "$out")"
+          inputs=()
+          if [[ -s "$out" ]]; then inputs+=("$out"); fi
+          inputs+=("${files[@]}")
+          jq -s '{version: 1, files: (map(.files // {}) | add // {})}' "${inputs[@]}" > "$out.tmp"
+          mv "$out.tmp" "$out"
+          echo "updated=true" >> "$GITHUB_OUTPUT"
+      - name: Cache merged macOS unit test timings
+        if: steps.merge-macos.outputs.updated == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: node_modules/.cache/manent-bun-timings/macos-26/merged.json
+          key: bun-timings-merged-macos-26-${{ github.run_id }}-${{ github.run_attempt }}
+          enableCrossOsArchive: true
+      - name: Restore prior Windows timings
+        if: needs.verify-cross-os.result == 'success'
+        uses: actions/cache/restore@v4
+        with:
+          path: node_modules/.cache/manent-bun-timings/windows-2025/merged.json
+          key: bun-timings-merged-windows-2025-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            bun-timings-merged-windows-2025-
+          enableCrossOsArchive: true
+      - name: Merge Windows unit test timings
+        id: merge-windows
+        if: needs.verify-cross-os.result == 'success'
+        run: |
+          shopt -s nullglob
+          files=("${{ runner.temp }}/bun-timings"/bun-timings-windows-2025-*/shard-*.json)
+          if [[ "${#files[@]}" -eq 0 ]]; then
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          out="node_modules/.cache/manent-bun-timings/windows-2025/merged.json"
+          mkdir -p "$(dirname "$out")"
+          inputs=()
+          if [[ -s "$out" ]]; then inputs+=("$out"); fi
+          inputs+=("${files[@]}")
+          jq -s '{version: 1, files: (map(.files // {}) | add // {})}' "${inputs[@]}" > "$out.tmp"
+          mv "$out.tmp" "$out"
+          echo "updated=true" >> "$GITHUB_OUTPUT"
+      - name: Cache merged Windows unit test timings
+        if: steps.merge-windows.outputs.updated == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: node_modules/.cache/manent-bun-timings/windows-2025/merged.json
+          key: bun-timings-merged-windows-2025-${{ github.run_id }}-${{ github.run_attempt }}
+          enableCrossOsArchive: true

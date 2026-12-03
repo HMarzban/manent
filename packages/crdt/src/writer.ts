@@ -65,42 +65,109 @@ export interface ScriptBody {
   write(fn: (writer: BlockWriter) => void, origin?: unknown): void;
 }
 
-interface Place {
-  section: Y.XmlElement;
-  /** The section's index in the body. */
-  sectionIndex: number;
-  block: Y.XmlElement;
-  /** The block's index among the section's children. */
-  childIndex: number;
-  blockCount: number;
-  last: boolean;
+/**
+ * Cached block-id lookup for a fragment. `null` marks an id that appears (or
+ * appeared) on more than one block, so lookups for that id fall back to a full
+ * document-order scan to guarantee returning the first match.
+ */
+interface BlockIndex {
+  valid: boolean;
+  readonly byId: Map<string, Y.XmlElement | null>;
+  writerTr: Y.Transaction | null;
 }
 
-/** A text child of a block and where it starts in the block's text. */
-interface Piece {
-  text: Y.XmlText;
-  start: number;
-  value: string;
+const blockIndexes = new WeakMap<Y.XmlFragment, BlockIndex>();
+
+function registerBlock(index: BlockIndex, block: Y.XmlElement): void {
+  const id = block.getAttribute("id");
+  if (typeof id !== "string") return;
+  if (index.byId.has(id)) index.byId.set(id, null);
+  else index.byId.set(id, block);
 }
 
-/** The first block with this ID, in document order. */
-function findBlock(fragment: Y.XmlFragment, id: string): Place | null {
-  for (const [sectionIndex, section] of fragment.toArray().entries()) {
+function registerSections(
+  index: BlockIndex,
+  sections: readonly Y.XmlElement[],
+): void {
+  for (const section of sections)
+    for (const block of elementsNamed(section, "block"))
+      registerBlock(index, block);
+}
+
+function unregisterBlock(
+  index: BlockIndex,
+  id: string,
+  block: Y.XmlElement,
+): void {
+  if (index.byId.get(id) === block) index.byId.delete(id);
+}
+
+function indexOf(fragment: Y.XmlFragment): BlockIndex {
+  let index = blockIndexes.get(fragment);
+  if (index !== undefined) return index;
+  index = { valid: false, byId: new Map(), writerTr: null };
+  blockIndexes.set(fragment, index);
+  const yDoc = fragment.doc;
+  if (yDoc !== null) {
+    yDoc.on("beforeObserverCalls", (tr: Y.Transaction) => {
+      if (!index.valid || tr === index.writerTr) return;
+      for (const [type, keys] of tr.changed) {
+        if ((type as unknown) === fragment || isElement(type, "section")) {
+          index.valid = false;
+          return;
+        }
+        if (isElement(type, "block") && keys.has("id")) {
+          index.valid = false;
+          return;
+        }
+      }
+    });
+  }
+  return index;
+}
+
+function rebuildIndex(fragment: Y.XmlFragment, index: BlockIndex): void {
+  index.byId.clear();
+  for (const section of fragment.toArray()) {
     if (!isElement(section, "section")) continue;
-    const blocks = elementsNamed(section, "block");
-    const at = blocks.findIndex((block) => block.getAttribute("id") === id);
-    if (at === -1) continue;
-    const block = blocks[at]!;
-    return {
-      section,
-      sectionIndex,
-      block,
-      childIndex: section.toArray().indexOf(block),
-      blockCount: blocks.length,
-      last: at === blocks.length - 1,
-    };
+    for (const block of elementsNamed(section, "block"))
+      registerBlock(index, block);
+  }
+  index.valid = true;
+}
+
+/** Slow full-fragment scan returning the first block element with `id`. */
+function findBlockSlow(
+  fragment: Y.XmlFragment,
+  id: string,
+): Y.XmlElement | null {
+  for (const section of fragment.toArray()) {
+    if (!isElement(section, "section")) continue;
+    for (const block of elementsNamed(section, "block"))
+      if (block.getAttribute("id") === id) return block;
   }
   return null;
+}
+
+/** The first block element with this ID, in document order. */
+export function findBlockElement(
+  fragment: Y.XmlFragment,
+  id: string,
+): Y.XmlElement | null {
+  const index = indexOf(fragment);
+  if (!index.valid) rebuildIndex(fragment, index);
+  const hit = index.byId.get(id);
+  if (hit === undefined) return null;
+  if (hit === null) return findBlockSlow(fragment, id);
+  if (
+    hit.parent !== null &&
+    isElement(hit.parent, "section") &&
+    hit.parent.parent === fragment &&
+    hit.getAttribute("id") === id
+  )
+    return hit;
+  index.valid = false;
+  return findBlockSlow(fragment, id);
 }
 
 /** Sections of SECTION_TARGET_BLOCKS blocks each, the last holding the rest. */
@@ -116,28 +183,55 @@ function sectionsOf(blocks: readonly BlockJSON[]): Y.XmlElement[] {
 function insertAtStart(
   fragment: Y.XmlFragment,
   blocks: readonly BlockJSON[],
+  index: BlockIndex,
 ): void {
   const first = elementsNamed(fragment, "section")[0];
-  if (blocks.length === 1 && first !== undefined)
-    first.insert(0, blocks.map(blockElement));
-  else fragment.insert(0, sectionsOf(blocks));
+  if (blocks.length === 1 && first !== undefined) {
+    const created = blocks.map(blockElement);
+    first.insert(0, created);
+    if (index.valid) for (const block of created) registerBlock(index, block);
+  } else {
+    const created = sectionsOf(blocks);
+    fragment.insert(0, created);
+    if (index.valid) registerSections(index, created);
+  }
 }
 
 function insertBlocks(
   fragment: Y.XmlFragment,
   after: string,
   blocks: readonly BlockJSON[],
+  index: BlockIndex,
 ): boolean {
-  const place = findBlock(fragment, after);
-  if (place === null) return false;
+  const block = findBlockElement(fragment, after);
+  if (block === null) return false;
+  const section = block.parent;
+  if (!isElement(section, "section")) return false;
+  const sectionBlocks = elementsNamed(section, "block");
+  const last = sectionBlocks.at(-1) === block;
   const opensSections =
     blocks.length > 1
-      ? place.last
-      : place.last && place.blockCount >= SECTION_TARGET_BLOCKS;
-  if (opensSections)
-    fragment.insert(place.sectionIndex + 1, sectionsOf(blocks));
-  else place.section.insert(place.childIndex + 1, blocks.map(blockElement));
+      ? last
+      : last && sectionBlocks.length >= SECTION_TARGET_BLOCKS;
+  if (opensSections) {
+    const sectionIndex = fragment.toArray().indexOf(section);
+    const created = sectionsOf(blocks);
+    fragment.insert(sectionIndex + 1, created);
+    if (index.valid) registerSections(index, created);
+  } else {
+    const childIndex = section.toArray().indexOf(block);
+    const created = blocks.map(blockElement);
+    section.insert(childIndex + 1, created);
+    if (index.valid) for (const added of created) registerBlock(index, added);
+  }
   return true;
+}
+
+/** A text child of a block and where it starts in the block's text. */
+interface Piece {
+  text: Y.XmlText;
+  start: number;
+  value: string;
 }
 
 function piecesOf(block: Y.XmlElement): Piece[] {
@@ -225,37 +319,46 @@ export function deleteBlockElement(
   else section.delete(section.toArray().indexOf(block), 1);
 }
 
-function createBlockWriter(fragment: Y.XmlFragment): BlockWriter {
+function createBlockWriter(
+  fragment: Y.XmlFragment,
+  index: BlockIndex,
+): BlockWriter {
   /** Runs `fn` on the block when it exists. */
-  const onBlock = (id: string, fn: (place: Place) => void): boolean => {
-    const place = findBlock(fragment, id);
-    if (place === null) return false;
-    fn(place);
+  const onBlock = (id: string, fn: (block: Y.XmlElement) => void): boolean => {
+    const block = findBlockElement(fragment, id);
+    if (block === null) return false;
+    fn(block);
     return true;
   };
   return {
     insertBlocks: (after, blocks) => {
-      if (after !== null) return insertBlocks(fragment, after, blocks);
-      insertAtStart(fragment, blocks);
+      if (after !== null) return insertBlocks(fragment, after, blocks, index);
+      insertAtStart(fragment, blocks, index);
       return true;
     },
     deleteBlock: (id) =>
-      onBlock(id, (place) => deleteBlockElement(fragment, place.block)),
+      onBlock(id, (block) => {
+        deleteBlockElement(fragment, block);
+        if (index.valid) unregisterBlock(index, id, block);
+      }),
     setBlockAttrs: (id, attrs) =>
-      onBlock(id, (place) => setBlockAttrs(place.block, attrs)),
+      onBlock(id, (block) => {
+        setBlockAttrs(block, attrs);
+        if ("id" in attrs && attrs.id !== undefined) index.valid = false;
+      }),
     insertText: (id, offset, text, marks = []) =>
-      onBlock(id, (place) => insertText(place.block, offset, text, marks)),
+      onBlock(id, (block) => insertText(block, offset, text, marks)),
     deleteText: (id, offset, length) =>
-      onBlock(id, (place) => {
-        const pieces = piecesOf(place.block);
+      onBlock(id, (block) => {
+        const pieces = piecesOf(block);
         eachShare(pieces, rangeOf(pieces, offset, length), (text, at, n) =>
           text.delete(at, n),
         );
       }),
     addMark: (id, offset, length, mark) =>
-      onBlock(id, (place) => {
+      onBlock(id, (block) => {
         const [key, value] = storedMark(mark);
-        const pieces = piecesOf(place.block);
+        const pieces = piecesOf(block);
         eachShare(pieces, rangeOf(pieces, offset, length), (text, at, n) =>
           text.format(at, n, { [key]: value }),
         );
@@ -269,7 +372,17 @@ export function scriptBody(doc: CrdtDoc): ScriptBody {
   return {
     materialize: () => materializeDoc(fragment),
     materializeRaw: () => materializeRawDoc(fragment),
-    write: (fn, origin) =>
-      ydoc.transact(() => fn(createBlockWriter(fragment)), origin),
+    write: (fn, origin) => {
+      const index = indexOf(fragment);
+      const prevTr = index.writerTr;
+      try {
+        ydoc.transact((tr) => {
+          index.writerTr = tr;
+          fn(createBlockWriter(fragment, index));
+        }, origin);
+      } finally {
+        index.writerTr = prevTr;
+      }
+    },
   };
 }

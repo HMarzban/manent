@@ -235,3 +235,54 @@ test("a write that throws keeps what it wrote before the throw", () => {
   ).toThrow(RangeError);
   expect(textOf(doc, ID)).toBe("Rain falls");
 });
+
+test("indexed lookup handles duplicate ids, id rewrites, and remote updates", () => {
+  const doc = scriptDocFromJSON(
+    sectionize([block(FIRST_ID, "first"), block(SECOND_ID, "second")]),
+    { clientId: 10 },
+  );
+  const body = scriptBody(doc);
+  // Warm index, then insert a duplicate id before the original; first in document order wins
+  body.write((w) => {
+    expect(w.insertText(FIRST_ID, 5, "!")).toBe(true);
+    expect(w.insertBlocks(null, [block(FIRST_ID, "earlier")])).toBe(true);
+    expect(w.insertText(FIRST_ID, 7, "!")).toBe(true);
+  });
+  expect(
+    (body.materialize().content ?? []).flatMap((s) =>
+      (s.content ?? []).map((b) => [
+        b.attrs?.id,
+        (b.content ?? []).map((r) => r.text).join(""),
+      ]),
+    ),
+  ).toEqual([
+    [FIRST_ID, "earlier!"],
+    [FIRST_ID, "first!"],
+    [SECOND_ID, "second"],
+  ]);
+  // Deleting the first duplicate exposes the second duplicate
+  body.write((w) => {
+    expect(w.deleteBlock(FIRST_ID)).toBe(true);
+    expect(w.insertText(FIRST_ID, 6, "?")).toBe(true);
+  });
+  expect(textOf(doc, FIRST_ID)).toBe("first!?");
+  // Rewriting a block's id updates lookup immediately
+  body.write((w) => {
+    expect(w.setBlockAttrs(SECOND_ID, { id: THIRD_ID })).toBe(true);
+    expect(w.insertText(SECOND_ID, 0, "no")).toBe(false);
+    expect(w.insertText(THIRD_ID, 6, "!")).toBe(true);
+  });
+  expect(textOf(doc, THIRD_ID)).toBe("second!");
+  // Remote structural update invalidates the index cleanly
+  const peer = scriptDocFromJSON({ type: "doc" }, { clientId: 20 });
+  peer.applyUpdate(doc.encodeState());
+  const remoteId = "r".repeat(16);
+  const updates: Uint8Array[] = [];
+  peer.subscribe((u) => updates.push(u));
+  scriptBody(peer).write((w) =>
+    w.insertBlocks(THIRD_ID, [block(remoteId, "remote")]),
+  );
+  for (const u of updates) doc.applyUpdate(u);
+  body.write((w) => expect(w.insertText(remoteId, 6, "!")).toBe(true));
+  expect(textOf(doc, remoteId)).toBe("remote!");
+});

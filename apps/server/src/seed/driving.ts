@@ -72,6 +72,7 @@ export async function pushDoc<T>(
 export function createDriving(
   target: SeedServer | LiveTarget,
   random: () => number,
+  onMutate?: () => void,
 ): Driving {
   const tokens = new Map<string, string>();
   const links = new Map<string, Promise<SeamLink>>();
@@ -86,6 +87,7 @@ export function createDriving(
     target,
     capabilities: seedCapabilities(target),
     async call(userId, route) {
+      if (route.method !== "GET") onMutate?.();
       const answer = await callRoute(target.server, tokenOf(userId), route);
       const body: unknown = await answer.json().catch(() => null);
       if (answer.status === 200) return body;

@@ -25,8 +25,119 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  desktop:
+  prepare:
     if: github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'ci:full-matrix'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.5-
+      - id: hutch-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/desktop/.hutch
+            apps/desktop/.hutch-cli
+            apps/desktop/.hutch-home
+          key: ${{ runner.os }}-${{ runner.arch }}-hutch-${{ hashFiles('tools/desktop/devkit.ts') }}
+      - run: bun install --frozen-lockfile
+      - if: steps.hutch-cache.outputs.cache-hit != 'true'
+        run: bun tools/desktop/devkit.ts
+      - run: bun run desktop:check
+      - name: Build shared web bundle and foreground seed
+        env:
+          PREPARED_DIR: ${{ runner.temp }}/desktop-prepared
+        run: |
+          mkdir -p "$PREPARED_DIR"
+          bun -e '
+            import { stageSeed, stageWeb } from "./tools/desktop/build.ts";
+            const out = process.env.PREPARED_DIR!;
+            await Promise.all([
+              stageWeb(`${out}/web`, process.cwd(), {}),
+              stageSeed(`${out}/seed`, process.cwd(), {}),
+            ]);
+          '
+      - name: Finalise portable SQLite seed files
+        env:
+          PREPARED_DIR: ${{ runner.temp }}/desktop-prepared
+        run: |
+          bun -e '
+            import { existsSync, rmSync } from "node:fs";
+            import { join } from "node:path";
+            import { Database } from "bun:sqlite";
+
+            const out = process.env.PREPARED_DIR!;
+            for (const required of [
+              "web/index.html",
+              "web/third-party-notices.txt",
+              "seed/data/seed.json",
+            ]) {
+              if (!existsSync(join(out, required)))
+                throw new Error(`Missing prepared asset: ${required}`);
+            }
+            const seedRoot = join(out, "seed");
+            const sqliteFiles = [...new Bun.Glob("**/*.sqlite").scanSync({ cwd: seedRoot })].sort();
+            if (sqliteFiles.length === 0)
+              throw new Error("No SQLite files found in prepared seed");
+            for (const rel of sqliteFiles) {
+              const path = join(seedRoot, rel);
+              const db = new Database(path, { strict: true });
+              try {
+                const ckpt = db
+                  .query<{ busy: number; log: number; checkpointed: number }, []>(
+                    "PRAGMA wal_checkpoint(TRUNCATE)",
+                  )
+                  .get();
+                if (!ckpt || ckpt.busy !== 0 || ckpt.log !== 0)
+                  throw new Error(`WAL checkpoint incomplete for ${rel}: ${JSON.stringify(ckpt)}`);
+                const mode = db
+                  .query<{ journal_mode: string }, []>("PRAGMA journal_mode = DELETE")
+                  .get()?.journal_mode;
+                if (mode?.toLowerCase() !== "delete")
+                  throw new Error(`Expected DELETE journal_mode for ${rel}, got ${mode}`);
+              } finally {
+                db.close(true);
+              }
+              rmSync(`${path}-wal`, { force: true });
+              rmSync(`${path}-shm`, { force: true });
+            }
+            const lingering = [
+              ...new Bun.Glob("**/*-{wal,shm}").scanSync({ cwd: seedRoot }),
+            ];
+            if (lingering.length > 0)
+              throw new Error(`Lingering WAL/SHM files: ${lingering.join(", ")}`);
+            for (const rel of sqliteFiles) {
+              const db = new Database(join(seedRoot, rel), { readonly: true, strict: true });
+              try {
+                const check = db
+                  .query<{ quick_check: string }, []>("PRAGMA quick_check")
+                  .get()?.quick_check;
+                if (check !== "ok")
+                  throw new Error(`SQLite quick_check not ok for ${rel}: ${check}`);
+              } finally {
+                db.close(true);
+              }
+            }
+            console.log(`Finalised ${sqliteFiles.length} portable SQLite seed files`);
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-prepared
+          path: ${{ runner.temp }}/desktop-prepared
+          retention-days: 1
+
+  desktop:
+    needs: prepare
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -62,16 +173,16 @@ jobs:
       - run: bun install --frozen-lockfile
       - if: steps.hutch-cache.outputs.cache-hit != 'true'
         run: bun tools/desktop/devkit.ts
-      - run: bun run desktop:check
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-prepared
+          path: ${{ runner.temp }}/desktop-prepared
       - run: bun test --parallel ./packages/local-node/test/instance-lock.test.ts ./packages/local-node/test/open-store.test.ts
       - run: bun run desktop:build --channel canary --version 0.0.1 --update-url http://127.0.0.1:47471/
         env:
           MANENT_CEF_DISABLE_GPU: ${{ runner.os == 'Linux' && '1' || '' }}
-      - name: Reuse staged web and seed for 0.0.2
-        run: |
-          mkdir -p "$RUNNER_TEMP/stage-cache"
-          cp -R apps/desktop/build/stage/web "$RUNNER_TEMP/stage-cache/web"
-          cp -R apps/desktop/build/stage/seed "$RUNNER_TEMP/stage-cache/seed"
+          MANENT_PREBUILT_WEB_DIR: ${{ runner.temp }}/desktop-prepared/web
+          MANENT_PREBUILT_SEED_DIR: ${{ runner.temp }}/desktop-prepared/seed
       - run: bun tools/desktop/check-size.ts apps/desktop/artifacts/Manent-0.0.1-canary-*
       - name: Keep the installer
         run: mkdir -p "$RUNNER_TEMP/installers" && cp apps/desktop/artifacts/Manent-0.0.1-canary-* "$RUNNER_TEMP/installers/"
@@ -122,8 +233,8 @@ jobs:
       - run: bun run desktop:build --channel canary --version 0.0.2 --update-url http://127.0.0.1:47471/
         env:
           MANENT_CEF_DISABLE_GPU: ${{ runner.os == 'Linux' && '1' || '' }}
-          MANENT_PREBUILT_WEB_DIR: ${{ runner.temp }}/stage-cache/web
-          MANENT_PREBUILT_SEED_DIR: ${{ runner.temp }}/stage-cache/seed
+          MANENT_PREBUILT_WEB_DIR: ${{ runner.temp }}/desktop-prepared/web
+          MANENT_PREBUILT_SEED_DIR: ${{ runner.temp }}/desktop-prepared/seed
       - name: Keep the update
         run: |
           mkdir -p "${{ runner.temp }}/update-0.0.2"

@@ -73,6 +73,8 @@
   "scripts": {
     "verify": "bun run verify:checks && bun run test:unit",
     "verify:checks": "bun run --parallel format:check typecheck lint tracked boundaries records tour",
+    "verify:fast": "bun tools/verify-affected.ts",
+    "verify:full": "bun run verify && bun run test:bench:client",
     "format": "bun fmt",
     "format:check": "bun fmt --check",
     "typecheck": "bun check",
@@ -81,7 +83,7 @@
     "boundaries": "bun tools/check-boundaries.ts",
     "records": "bun tools/check-records.ts",
     "tour": "bun tools/check-tour.ts",
-    "test:unit": "bun test --parallel --no-orphans ./bench ./tools ./packages ./apps",
+    "test:unit": "bun test --parallel --no-orphans --path-ignore-patterns='**/client-scenarios.test.ts' --path-ignore-patterns='**/typing-bench.test.ts' --path-ignore-patterns='**/driver.test.ts' ./bench ./tools ./packages ./apps",
     "test:unit:ci": "bun test --parallel --no-orphans --path-ignore-patterns='**/client-scenarios.test.ts' --path-ignore-patterns='**/typing-bench.test.ts' --path-ignore-patterns='**/driver.test.ts' ./bench ./tools ./packages ./apps",
     "test:bench:client": "bun test --no-orphans bench/test/client-scenarios.test.ts bench/test/typing-bench.test.ts bench/test/driver.test.ts",
     "test:changed": "bun test --parallel --no-orphans --changed=origin/main",

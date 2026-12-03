@@ -56,9 +56,25 @@ function lookupPair(
   return null;
 }
 
+const asciiAdvanceCache = new WeakMap<readonly number[], Int32Array>();
+
+function asciiTableFor(pairs: readonly number[]): Int32Array {
+  let table = asciiAdvanceCache.get(pairs);
+  if (table !== undefined) return table;
+  table = new Int32Array(128);
+  for (let cp = 0; cp < 128; cp++) {
+    table[cp] = lookupPair(pairs, cp) ?? FALLBACK_ADVANCE;
+  }
+  asciiAdvanceCache.set(pairs, table);
+  return table;
+}
+
 /** Exact FUnit advance width of a single Unicode code point in Source Serif 4 for `style`. */
 export function serifCodePointFUnits(codePoint: number, style: number): number {
-  const hit = lookupPair(advanceTableFor(style), codePoint);
+  const pairs = advanceTableFor(style);
+  if (codePoint >= 0 && codePoint < 128)
+    return asciiTableFor(pairs)[codePoint]!;
+  const hit = lookupPair(pairs, codePoint);
   if (hit !== null) return hit;
   return codePoint > 0x2e80 ? SERIF_METRICS.unitsPerEm : FALLBACK_ADVANCE;
 }
@@ -77,10 +93,24 @@ export function measureSerifFUnits(
   const styles = options?.styles ?? null;
   const baseStyle = options?.defaultStyle ?? 0;
   const forceCaps = options?.capitalized === true;
+  const baseAscii = asciiTableFor(advanceTableFor(baseStyle));
+  const baseCaps = forceCaps || (baseStyle & STYLE.CAPS) !== 0;
   let sum = 0;
   for (let i = from; i < to;) {
-    const rawStyle =
-      (styles !== null && i < styles.length ? styles[i]! : 0) | baseStyle;
+    const unit = text.charCodeAt(i);
+    const extraStyle = styles !== null && i < styles.length ? styles[i]! : 0;
+    if (unit < 0x80) {
+      const caps = baseCaps || (extraStyle & STYLE.CAPS) !== 0;
+      const cp = caps && unit >= 0x61 && unit <= 0x7a ? unit - 32 : unit;
+      const table =
+        extraStyle === 0
+          ? baseAscii
+          : asciiTableFor(advanceTableFor(extraStyle | baseStyle));
+      sum += table[cp]!;
+      i++;
+      continue;
+    }
+    const rawStyle = extraStyle | baseStyle;
     const cp = text.codePointAt(i)!;
     const step = cp > 0xffff ? 2 : 1;
     if (forceCaps || (rawStyle & STYLE.CAPS) !== 0) {

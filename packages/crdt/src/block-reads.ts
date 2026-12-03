@@ -12,6 +12,7 @@ import {
   yXmlFragmentForBinding,
 } from "./mapping.ts";
 import { readStateVector } from "./vectors.ts";
+import { findBlockElement } from "./writer.ts";
 
 /** The body's blocks in document order, each section read only once the walk reaches it. */
 function* blocksIn(doc: CrdtDoc): Generator<Y.XmlElement> {
@@ -21,9 +22,7 @@ function* blocksIn(doc: CrdtDoc): Generator<Y.XmlElement> {
 
 /** The first block with this id, in document order. */
 function findBlock(doc: CrdtDoc, blockId: string): Y.XmlElement | null {
-  for (const block of blocksIn(doc))
-    if (block.getAttribute("id") === blockId) return block;
-  return null;
+  return findBlockElement(yXmlFragmentForBinding(doc), blockId);
 }
 
 function isRawText(node: RawElement | RawText): node is RawText {

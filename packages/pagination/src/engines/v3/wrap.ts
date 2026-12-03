@@ -45,13 +45,16 @@ export function wrapSerif(text: string, options: WrapSerifOptions): Int32Array {
       : 0;
   const hangingLines = options.hangingLines ?? 0;
 
+  const firstIndentDeduct =
+    (options.firstLineIndentPt ?? 0) > 0
+      ? Math.floor(
+          ((options.firstLineIndentPt ?? 0) * SERIF_METRICS.unitsPerEm) /
+            fontSizePt,
+        )
+      : 0;
   const limitForLine = (lineIdx: number): number => {
     let deduct = 0;
-    if (lineIdx === 0 && (options.firstLineIndentPt ?? 0) > 0)
-      deduct += Math.floor(
-        ((options.firstLineIndentPt ?? 0) * SERIF_METRICS.unitsPerEm) /
-          fontSizePt,
-      );
+    if (lineIdx === 0 && firstIndentDeduct > 0) deduct += firstIndentDeduct;
     if (hangingIndent > 0 && lineIdx < hangingLines) deduct += hangingIndent;
     return Math.max(SERIF_METRICS.unitsPerEm, baseLimit - deduct);
   };
@@ -61,6 +64,7 @@ export function wrapSerif(text: string, options: WrapSerifOptions): Int32Array {
     options.forced !== undefined && options.forced.length > 0
       ? new Set(options.forced.filter((o) => o > 0 && o < text.length))
       : null;
+  const measureOpts = { styles, defaultStyle, capitalized };
 
   const starts: number[] = [0];
   let lineIdx = 0;
@@ -79,8 +83,8 @@ export function wrapSerif(text: string, options: WrapSerifOptions): Int32Array {
       breakWidth = 0;
     }
 
-    const ch = text[at]!;
-    if (ch === "\n") {
+    const unit = text.charCodeAt(at);
+    if (unit === 0x0a) {
       at++;
       if (at < text.length) {
         starts.push(at);
@@ -94,12 +98,8 @@ export function wrapSerif(text: string, options: WrapSerifOptions): Int32Array {
     }
 
     const end = graphemeEnd(text, at);
-    const w = measureSerifFUnits(text, at, end, {
-      styles,
-      defaultStyle,
-      capitalized,
-    });
-    const isSpace = ch === " " || ch === "\t";
+    const w = measureSerifFUnits(text, at, end, measureOpts);
+    const isSpace = unit === 0x20 || unit === 0x09;
     const limit = limitForLine(lineIdx);
 
     if (!isSpace && lineWidth > 0 && lineWidth + w > limit) {
@@ -122,7 +122,7 @@ export function wrapSerif(text: string, options: WrapSerifOptions): Int32Array {
       lineWidth += w;
     }
 
-    if (isSpace || ch === "-") {
+    if (isSpace || unit === 0x2d) {
       breakAt = end;
       breakWidth = lineWidth;
     }

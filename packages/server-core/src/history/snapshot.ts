@@ -31,15 +31,11 @@ type Manifest = Omit<VersionContent, "blocks" | "rundown"> & {
 };
 
 type Fields = Record<string, unknown>;
-
 const isFields = (value: unknown): value is Fields =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-
 const isString = (value: unknown): value is string => typeof value === "string";
-
 const isSafeInt = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value);
-
 const isCount = (value: unknown): value is number =>
   isSafeInt(value) && value >= 0;
 
@@ -115,6 +111,27 @@ function canonicalRundown(rundown: RundownJSON): RundownJSON {
   return { rundown: fields, columns: [...rundown.columns], rows };
 }
 
+const setOwn = <T>(target: Record<string, T>, key: string, value: T): void => {
+  Object.defineProperty(target, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+};
+
+/** `authors` with keys ascending and each entry stripped to `{ userId, at }`, safe for `"__proto__"`. */
+function sortedAuthors(
+  authors: Record<string, VersionAuthor>,
+): Record<string, VersionAuthor> {
+  const out: Record<string, VersionAuthor> = {};
+  for (const id of Object.keys(authors).toSorted()) {
+    const { userId, at } = authors[id]!;
+    setOwn(out, id, { userId, at });
+  }
+  return out;
+}
+
 /** Stores `content` as chunks and returns its manifest's hash, in lower-case hex. Writes inside the caller's transaction, if any. */
 export function writeSnapshot(file: DocFile, content: VersionContent): string {
   const blocks = content.blocks.map(canonicalBlock);
@@ -128,14 +145,7 @@ export function writeSnapshot(file: DocFile, content: VersionContent): string {
     schemaVersion: content.schemaVersion,
     engineVersion: content.engineVersion,
     locks: content.locks?.map(lockRecord) ?? null,
-    authors: sortedKeys(
-      Object.fromEntries(
-        Object.entries(content.authors).map(([id, { userId, at }]) => [
-          id,
-          { userId, at },
-        ]),
-      ),
-    ),
+    authors: sortedAuthors(content.authors),
   };
   const manifest: Manifest =
     content.rundown === undefined
@@ -193,16 +203,12 @@ export function readEach<T>(
 
 const isLockSource = (value: unknown): value is LockSource =>
   LOCK_SOURCES.some((source) => source === value);
-
 const isRowKind = (value: unknown): value is RowKind =>
   ROW_KINDS.some((kind) => kind === value);
-
 const isColumnId = (value: unknown): value is RundownColumnId =>
   RUNDOWN_COLUMN_IDS.some((col) => col === value);
-
 const isStoredCol = (value: unknown): value is RundownColumnId =>
   STORED_RUNDOWN_COLUMNS.some((col) => col === value);
-
 const isCellVal = (value: unknown): value is string | number | null =>
   value === null ||
   typeof value === "string" ||
@@ -304,14 +310,15 @@ export function readLock(value: unknown): LockAnchorRecord | null {
 
 function readAuthors(value: unknown): Record<string, VersionAuthor> | null {
   if (!isFields(value)) return null;
-  const authors: [string, VersionAuthor][] = [];
-  for (const [id, author] of Object.entries(value)) {
+  const authors: Record<string, VersionAuthor> = {};
+  for (const id of Object.keys(value)) {
+    const author = value[id];
     if (!isFields(author) || !isString(author.userId) || !isCount(author.at))
       return null;
-    authors.push([id, { userId: author.userId, at: author.at }]);
+    // own entries only: a block id may be "__proto__"
+    setOwn(authors, id, { userId: author.userId, at: author.at });
   }
-  // own entries only: a block id may be "__proto__"
-  return Object.fromEntries(authors);
+  return authors;
 }
 
 /** Everything of a content but its blocks and rundown, each field of the kind this module writes; null otherwise. */

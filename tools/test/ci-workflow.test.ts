@@ -53,10 +53,21 @@ function expectSetupSteps(steps: Step[], fetchDepth?: number): void {
   expect(String(steps[2]!.with?.key)).toContain("bun-1.4.5-");
 }
 
-test("CI avoids duplicate PR runs, uses read-only permissions, unifies concurrency and exposes ci-gate", () => {
+test("CI avoids duplicate PR runs, supports manual full_matrix and nightly schedule, uses read-only permissions and exposes ci-gate", () => {
   expect(ci.on).toEqual({
     push: { branches: ["main"] },
     pull_request: { types: ["opened", "synchronize", "reopened"] },
+    workflow_dispatch: {
+      inputs: {
+        full_matrix: {
+          description:
+            "Run full 3-OS verification and clone checks across all shards",
+          type: "boolean",
+          default: false,
+        },
+      },
+    },
+    schedule: [{ cron: "0 3 * * *" }],
   });
   expect(ci.permissions).toEqual({ contents: "read" });
   expect(ci.concurrency).toEqual({
@@ -66,38 +77,58 @@ test("CI avoids duplicate PR runs, uses read-only permissions, unifies concurren
   expect(Object.keys(ci.jobs)).toEqual([
     "checks",
     "verify",
+    "verify-cross-os",
     "clone",
     "ci-gate",
   ]);
 });
 
-test("checks runs static verification, path classification and conditional site tests on Linux", () => {
+test("checks runs static verification, delegates routing to tools/ci/classify.ts and runs conditional site tests on Linux", () => {
   const checks = ci.jobs.checks!;
   expect(checks["runs-on"]).toBe("ubuntu-24.04");
   expect(Object.keys(checks.outputs ?? {})).toEqual([
     "run_code",
     "run_clone",
     "run_site",
+    "verify_scope",
+    "os_targets",
+    "clone_os_targets",
+    "cross_os_roots",
+    "cross_os_shards",
+    "cross_os_shard_total",
   ]);
   expectSetupSteps(checks.steps, 0);
   expect(checks.steps.some((s) => s.run === "bun run verify:checks")).toBe(
     true,
   );
+  const classifyStep = checks.steps.find((s) => s.id === "changes");
+  expect(classifyStep?.run).toContain("bun tools/ci/classify.ts");
+  expect(classifyStep?.run).toContain('--event "${{ github.event_name }}"');
+  expect(classifyStep?.run).toContain(
+    "--base \"${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}\"",
+  );
+  expect(classifyStep?.run).toContain(
+    "--head \"${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}\"",
+  );
+  expect(classifyStep?.run).toContain(
+    '--full-matrix "${{ inputs.full_matrix == true }}"',
+  );
+  expect(classifyStep?.run).toContain('--github-output "$GITHUB_OUTPUT"');
+  expect(classifyStep?.run).not.toContain("git diff --name-only");
+
   const siteStep = checks.steps.find(
     (s) => s.run === "bun test tools/test/site.test.ts",
   );
   expect(siteStep?.if).toBe("steps.changes.outputs.run_site == 'true'");
 });
 
-test("verify runs 4-way sharded zero-browser test:unit:ci with merged timings and corpus cache", () => {
+test("verify runs 4-way sharded Ubuntu zero-browser test:unit:ci with Ubuntu-specific timings and corpus cache", () => {
   const verify = ci.jobs.verify!;
   expect(verify.needs).toBe("checks");
   expect(verify.if).toBe("needs.checks.outputs.run_code == 'true'");
+  expect(verify["runs-on"]).toBe("ubuntu-24.04");
   expect(verify.strategy?.["fail-fast"]).toBe(false);
-  expect(verify.strategy?.matrix.shard).toEqual([1, 2, 3, 4]);
-  expect(String(verify.strategy?.matrix.os)).toContain("ubuntu-24.04");
-  expect(String(verify.strategy?.matrix.os)).toContain("macos-26");
-  expect(String(verify.strategy?.matrix.os)).toContain("windows-2025");
+  expect(verify.strategy?.matrix).toEqual({ shard: [1, 2, 3, 4] });
   expectSetupSteps(verify.steps);
 
   const runs = verify.steps.map((s) => s.run ?? "").filter(Boolean);
@@ -109,41 +140,141 @@ test("verify runs 4-way sharded zero-browser test:unit:ci with merged timings an
   expect(
     verify.steps.some(
       (s) =>
-        s.if === "runner.os != 'Windows'" &&
-        s.run?.includes("bun run test:unit:ci --shard=${{ matrix.shard }}/4") &&
-        s.run?.includes("--update-timings"),
+        s.uses === "actions/cache@v4" && s.with?.path === "bench/corpus/cache",
     ),
   ).toBe(true);
+
+  const installIdx = verify.steps.findIndex(
+    (s) => s.run === "bun install --frozen-lockfile",
+  );
+  const timingsRestoreIdx = verify.steps.findIndex(
+    (s) => s.uses === "actions/cache/restore@v4",
+  );
+  expect(timingsRestoreIdx).toBeGreaterThan(installIdx);
+  const timingsRestore = verify.steps[timingsRestoreIdx]!;
+  expect(timingsRestore.with).toEqual({
+    path: "node_modules/.cache/manent-bun-timings/ubuntu-24.04/merged.json",
+    key: "bun-timings-merged-ubuntu-24.04-${{ github.run_id }}-${{ github.run_attempt }}",
+    "restore-keys": "bun-timings-merged-ubuntu-24.04-\n",
+    enableCrossOsArchive: true,
+  });
+
   expect(
     verify.steps.some(
       (s) =>
-        s.if === "runner.os == 'Windows'" &&
-        s.run?.includes("bun --smol test ") &&
-        s.run?.includes("--shard=${{ matrix.shard }}/4"),
+        s.run?.includes("bun run test:unit:ci --shard=${{ matrix.shard }}/4") &&
+        s.run?.includes(
+          "--timings=node_modules/.cache/manent-bun-timings/ubuntu-24.04/shard-${{ matrix.shard }}.json",
+        ) &&
+        s.run?.includes(
+          "--timings=node_modules/.cache/manent-bun-timings/ubuntu-24.04/merged.json",
+        ) &&
+        s.run?.includes("--update-timings"),
     ),
   ).toBe(true);
+
+  const upload = verify.steps.find(
+    (s) => s.uses === "actions/upload-artifact@v4",
+  );
+  expect(upload?.with).toMatchObject({
+    name: "bun-timings-ubuntu-24.04-${{ matrix.shard }}",
+    path: "node_modules/.cache/manent-bun-timings/ubuntu-24.04/shard-${{ matrix.shard }}.json",
+    "retention-days": 1,
+    "if-no-files-found": "ignore",
+  });
+});
+
+test("verify-cross-os runs dynamic macOS and Windows shards over classified roots with browser excludes, --smol and per-OS timings", () => {
+  const cross = ci.jobs["verify-cross-os"]!;
+  expect(cross.needs).toBe("checks");
+  expect(cross.if).toBe(
+    "needs.checks.outputs.verify_scope == 'os-targeted' || needs.checks.outputs.verify_scope == 'all-full'",
+  );
+  expect(cross["runs-on"]).toBe("${{ matrix.os }}");
+  expect(cross.strategy?.["fail-fast"]).toBe(false);
+  expect(cross.strategy?.matrix).toEqual({
+    os: ["macos-26", "windows-2025"],
+    shard: "${{ fromJSON(needs.checks.outputs.cross_os_shards) }}",
+  });
+  expectSetupSteps(cross.steps);
+
+  const runs = cross.steps.map((s) => s.run ?? "").filter(Boolean);
   expect(
-    verify.steps.some(
+    runs.some((r) => r.includes("playwright") || r.includes("install-browser")),
+  ).toBe(false);
+  expect(runs).not.toContain("bun run verify:checks");
+  expect(runs).not.toContain("bun run verify");
+  expect(
+    cross.steps.some(
       (s) =>
         s.uses === "actions/cache@v4" && s.with?.path === "bench/corpus/cache",
     ),
   ).toBe(true);
-  const timingsRestore = verify.steps.find(
+
+  const installIdx = cross.steps.findIndex(
+    (s) => s.run === "bun install --frozen-lockfile",
+  );
+  const timingsRestoreIdx = cross.steps.findIndex(
     (s) => s.uses === "actions/cache/restore@v4",
   );
-  const timingsSave = ci.jobs["ci-gate"]!.steps.find(
-    (s) => s.uses === "actions/cache/save@v4",
+  expect(timingsRestoreIdx).toBeGreaterThan(installIdx);
+  expect(cross.steps[timingsRestoreIdx]!.with).toEqual({
+    path: "node_modules/.cache/manent-bun-timings/${{ matrix.os }}/merged.json",
+    key: "bun-timings-merged-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}",
+    "restore-keys": "bun-timings-merged-${{ matrix.os }}-\n",
+    enableCrossOsArchive: true,
+  });
+
+  const macStep = cross.steps.find((s) => s.if === "runner.os != 'Windows'");
+  const winStep = cross.steps.find((s) => s.if === "runner.os == 'Windows'");
+  for (const [step, expectedCmd] of [
+    [macStep, "bun test --parallel --no-orphans"],
+    [winStep, "bun --smol test --parallel --no-orphans"],
+  ] as const) {
+    expect(step?.env).toEqual({
+      CROSS_OS_ROOTS: "${{ needs.checks.outputs.cross_os_roots }}",
+      CROSS_OS_SHARD_TOTAL: "${{ needs.checks.outputs.cross_os_shard_total }}",
+    });
+    expect(step?.run).toContain(expectedCmd);
+    expect(step?.run).toContain(
+      '--shard="${{ matrix.shard }}/${CROSS_OS_SHARD_TOTAL}"',
+    );
+    expect(step?.run).toContain(
+      '--timings="node_modules/.cache/manent-bun-timings/${{ matrix.os }}/shard-${{ matrix.shard }}.json"',
+    );
+    expect(step?.run).toContain(
+      '--timings="node_modules/.cache/manent-bun-timings/${{ matrix.os }}/merged.json"',
+    );
+    expect(step?.run).toContain("--update-timings");
+    expect(step?.run).toContain(
+      "--path-ignore-patterns='**/client-scenarios.test.ts'",
+    );
+    expect(step?.run).toContain(
+      "--path-ignore-patterns='**/typing-bench.test.ts'",
+    );
+    expect(step?.run).toContain("--path-ignore-patterns='**/driver.test.ts'");
+    expect(step?.run).toContain('"${roots[@]}"');
+    expect(step?.run).not.toContain("test:unit:ci");
+  }
+
+  const upload = cross.steps.find(
+    (s) => s.uses === "actions/upload-artifact@v4",
   );
-  expect(timingsRestore?.with?.path).toBe(
-    "~/.cache/manent-bun-timings/merged.json",
-  );
-  expect(timingsSave?.with?.path).toBe(timingsRestore?.with?.path);
+  expect(upload?.with).toMatchObject({
+    name: "bun-timings-${{ matrix.os }}-${{ matrix.shard }}",
+    path: "node_modules/.cache/manent-bun-timings/${{ matrix.os }}/shard-${{ matrix.shard }}.json",
+    "retention-days": 1,
+    "if-no-files-found": "ignore",
+  });
 });
 
-test("clone is path-gated after checks and ci-gate aggregates every automatic CI job", () => {
+test("clone is path-gated over classified OS targets and ci-gate aggregates all four jobs with per-OS timings caches", () => {
   const clone = ci.jobs.clone!;
   expect(clone.needs).toBe("checks");
   expect(clone.if).toBe("needs.checks.outputs.run_clone == 'true'");
+  expect(clone.strategy?.matrix).toEqual({
+    os: "${{ fromJSON(needs.checks.outputs.clone_os_targets) }}",
+  });
   expectSetupSteps(clone.steps);
   expect(clone.steps.map((s) => s.run).filter(Boolean)).toEqual([
     "bun install --frozen-lockfile",
@@ -151,9 +282,65 @@ test("clone is path-gated after checks and ci-gate aggregates every automatic CI
   ]);
 
   const gate = ci.jobs["ci-gate"]!;
-  expect(gate.needs).toEqual(["checks", "verify", "clone"]);
+  expect(gate.needs).toEqual(["checks", "verify", "verify-cross-os", "clone"]);
   expect(gate.if).toBe("always()");
   expect(gate["runs-on"]).toBe("ubuntu-24.04");
+
+  const gateCheck = gate.steps[0]!;
+  expect(gateCheck.run).toContain("needs.checks.result");
+  expect(gateCheck.run).toContain("needs.verify.result");
+  expect(gateCheck.run).toContain("needs.verify-cross-os.result");
+  expect(gateCheck.run).toContain("needs.clone.result");
+
+  const download = gate.steps.find(
+    (s) => s.uses === "actions/download-artifact@v4",
+  );
+  expect(download?.if).toBe(
+    "needs.verify.result == 'success' || needs.verify-cross-os.result == 'success'",
+  );
+  expect(download?.with).toEqual({
+    pattern: "bun-timings-*",
+    path: "${{ runner.temp }}/bun-timings",
+    "merge-multiple": false,
+  });
+
+  for (const [os, mergeId, jobIf] of [
+    ["ubuntu-24.04", "merge-ubuntu", "needs.verify.result == 'success'"],
+    ["macos-26", "merge-macos", "needs.verify-cross-os.result == 'success'"],
+    [
+      "windows-2025",
+      "merge-windows",
+      "needs.verify-cross-os.result == 'success'",
+    ],
+  ] as const) {
+    const cachePath = `node_modules/.cache/manent-bun-timings/${os}/merged.json`;
+    const restore = gate.steps.find(
+      (s) =>
+        s.uses === "actions/cache/restore@v4" && s.with?.path === cachePath,
+    );
+    const merge = gate.steps.find((s) => s.id === mergeId);
+    const save = gate.steps.find(
+      (s) => s.uses === "actions/cache/save@v4" && s.with?.path === cachePath,
+    );
+    expect(restore?.if).toBe(jobIf);
+    expect(restore?.with).toEqual({
+      path: cachePath,
+      key: `bun-timings-merged-${os}-\${{ github.run_id }}-\${{ github.run_attempt }}`,
+      "restore-keys": `bun-timings-merged-${os}-\n`,
+      enableCrossOsArchive: true,
+    });
+    expect(merge?.if).toBe(jobIf);
+    expect(merge?.run).toContain(`bun-timings-${os}-*/shard-*.json`);
+    expect(merge?.run).toContain(
+      'if [[ -s "$out" ]]; then inputs+=("$out"); fi',
+    );
+    expect(save?.if).toBe(`steps.${mergeId}.outputs.updated == 'true'`);
+    expect(save?.with).toEqual({
+      path: cachePath,
+      key: `bun-timings-merged-${os}-\${{ github.run_id }}-\${{ github.run_attempt }}`,
+      enableCrossOsArchive: true,
+    });
+  }
 });
 
 test("e2e workflow is manual on-demand with single web build, balanced 6-way ci:e2e sharding and split demo Tour", async () => {
@@ -297,20 +484,73 @@ test("pages deploys site/ on pushes to main touching site/** and manual dispatch
   expect(uploadIdx).toBeGreaterThan(testIdx);
 });
 
-test("desktop workflow checks shell types before building, caches devkit, reuses staged assets and keeps 24-bit Xvfb and Windows autoclose", async () => {
+test("desktop workflow runs a shared Linux prepare job with desktop:check and portable SQLite seed before reusing assets in 0.0.1 and 0.0.2", async () => {
   const desktop = await parseWorkflow("desktop.yml");
   expect(desktop.concurrency).toEqual({
     group:
       "desktop-${{ github.head_ref || github.ref }}-${{ github.event.label.name || github.event_name }}",
     "cancel-in-progress": "${{ github.ref != 'refs/heads/main' }}",
   });
-  const steps = desktop.jobs.desktop!.steps;
+  expect(Object.keys(desktop.jobs)).toEqual(["prepare", "desktop"]);
+
+  const prepare = desktop.jobs.prepare!;
+  expect(prepare["runs-on"]).toBe("ubuntu-24.04");
+  expect(prepare.if).toBe(
+    "github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'ci:full-matrix'",
+  );
+  expectSetupSteps(prepare.steps);
+  const prepHutchIdx = prepare.steps.findIndex(
+    (s) => s.id === "hutch-cache" && s.uses === "actions/cache@v4",
+  );
+  const prepDevkitIdx = prepare.steps.findIndex(
+    (s) =>
+      s.if === "steps.hutch-cache.outputs.cache-hit != 'true'" &&
+      s.run === "bun tools/desktop/devkit.ts",
+  );
+  const prepCheckIdx = prepare.steps.findIndex(
+    (s) => s.run === "bun run desktop:check",
+  );
+  const prepStageIdx = prepare.steps.findIndex(
+    (s) =>
+      s.run?.includes("stageWeb") &&
+      s.run?.includes("stageSeed") &&
+      s.env?.PREPARED_DIR === "${{ runner.temp }}/desktop-prepared",
+  );
+  const prepFinalizeIdx = prepare.steps.findIndex(
+    (s) =>
+      s.run?.includes("PRAGMA wal_checkpoint(TRUNCATE)") &&
+      s.run?.includes("PRAGMA journal_mode = DELETE") &&
+      s.run?.includes("PRAGMA quick_check") &&
+      s.env?.PREPARED_DIR === "${{ runner.temp }}/desktop-prepared",
+  );
+  const prepUploadIdx = prepare.steps.findIndex(
+    (s) =>
+      s.uses === "actions/upload-artifact@v4" &&
+      s.with?.name === "desktop-prepared" &&
+      s.with?.path === "${{ runner.temp }}/desktop-prepared" &&
+      s.with?.["retention-days"] === 1,
+  );
+  expect(prepHutchIdx).toBeGreaterThan(0);
+  expect(prepDevkitIdx).toBeGreaterThan(prepHutchIdx);
+  expect(prepCheckIdx).toBeGreaterThan(prepDevkitIdx);
+  expect(prepStageIdx).toBeGreaterThan(prepCheckIdx);
+  expect(prepFinalizeIdx).toBeGreaterThan(prepStageIdx);
+  expect(prepUploadIdx).toBeGreaterThan(prepFinalizeIdx);
+
+  const desktopJob = desktop.jobs.desktop!;
+  expect(desktopJob.needs).toBe("prepare");
+  const steps = desktopJob.steps;
   expectSetupSteps(steps);
 
   const devkitIdx = steps.findIndex(
     (s) => s.run === "bun tools/desktop/devkit.ts",
   );
-  const checkIdx = steps.findIndex((s) => s.run === "bun run desktop:check");
+  const downloadIdx = steps.findIndex(
+    (s) =>
+      s.uses === "actions/download-artifact@v4" &&
+      s.with?.name === "desktop-prepared" &&
+      s.with?.path === "${{ runner.temp }}/desktop-prepared",
+  );
   const firstBuildIdx = steps.findIndex((s) =>
     s.run?.includes("desktop:build --channel canary --version 0.0.1"),
   );
@@ -318,15 +558,22 @@ test("desktop workflow checks shell types before building, caches devkit, reuses
     s.run?.includes("desktop:build --channel canary --version 0.0.2"),
   );
   expect(devkitIdx).toBeGreaterThan(0);
-  expect(checkIdx).toBeGreaterThan(devkitIdx);
-  expect(firstBuildIdx).toBeGreaterThan(checkIdx);
+  expect(downloadIdx).toBeGreaterThan(0);
+  expect(steps.some((s) => s.run === "bun run desktop:check")).toBe(false);
+  expect(
+    steps.some((s) => s.name === "Reuse staged web and seed for 0.0.2"),
+  ).toBe(false);
+  expect(firstBuildIdx).toBeGreaterThan(devkitIdx);
+  expect(firstBuildIdx).toBeGreaterThan(downloadIdx);
   expect(secondBuildIdx).toBeGreaterThan(firstBuildIdx);
-  expect(steps[secondBuildIdx]!.env?.MANENT_PREBUILT_WEB_DIR).toBe(
-    "${{ runner.temp }}/stage-cache/web",
-  );
-  expect(steps[secondBuildIdx]!.env?.MANENT_PREBUILT_SEED_DIR).toBe(
-    "${{ runner.temp }}/stage-cache/seed",
-  );
+  for (const idx of [firstBuildIdx, secondBuildIdx]) {
+    expect(steps[idx]!.env?.MANENT_PREBUILT_WEB_DIR).toBe(
+      "${{ runner.temp }}/desktop-prepared/web",
+    );
+    expect(steps[idx]!.env?.MANENT_PREBUILT_SEED_DIR).toBe(
+      "${{ runner.temp }}/desktop-prepared/seed",
+    );
+  }
 
   const aptStep = steps.find(
     (s) =>

@@ -21,9 +21,13 @@ export interface WrapOptions {
 }
 
 const LINE_FEED = 0x0a;
+const EMPTY_FORCED: readonly number[] = [];
 
-const isSpace = (text: string, at: number, end: number) =>
-  end === at + 1 && (text[at] === " " || text[at] === "\t");
+const isSpace = (text: string, at: number, end: number) => {
+  if (end !== at + 1) return false;
+  const unit = text.charCodeAt(at);
+  return unit === 0x20 || unit === 0x09;
+};
 
 // A cluster is drawn in capitals when its first unit is.
 function cellsOfCluster(
@@ -32,6 +36,7 @@ function cellsOfCluster(
   end: number,
   options: WrapOptions,
 ): number {
+  if (end === at + 1 && text.charCodeAt(at) < 0x80) return 1;
   const caps =
     options.capitalized === true ||
     ((options.styles?.[at] ?? 0) & STYLE.CAPS) !== 0;
@@ -64,43 +69,56 @@ export function wrap(
   options: WrapOptions = {},
 ): Int32Array {
   const limit = Math.max(1, width);
-  const forced = (options.forced ?? []).toSorted((a, b) => a - b);
+  const rawForced = options.forced;
+  const forced =
+    rawForced !== undefined && rawForced.length > 0
+      ? rawForced.length === 1
+        ? rawForced
+        : rawForced.toSorted((a, b) => a - b)
+      : EMPTY_FORCED;
   const hangingIndent = options.hangingIndent ?? 0;
   const hangingLines = options.hangingLines ?? 0;
   const indentOfLine = (lineIndex: number): number =>
     lineIndex < hangingLines ? hangingIndent : 0;
   const starts = [0];
+  let lineStart = 0;
   let col = options.firstLineIndent ?? 0;
   let lastBreak = 0; // the last place after the line's start where it may end; the start when none
   let nextForced = 0;
   for (let at = 0, end = 0; at < text.length; at = end) {
     end = graphemeEnd(text, at);
-    let isForced = false;
-    while (nextForced < forced.length && forced[nextForced]! < end) {
-      if (forced[nextForced]! >= at) isForced = true;
-      nextForced++;
-    }
-    if (isForced && at > starts.at(-1)!) {
-      starts.push(at);
-      col = indentOfLine(starts.length - 1);
+    if (nextForced < forced.length) {
+      let isForced = false;
+      while (nextForced < forced.length && forced[nextForced]! < end) {
+        if (forced[nextForced]! >= at) isForced = true;
+        nextForced++;
+      }
+      if (isForced && at > lineStart) {
+        starts.push(at);
+        lineStart = at;
+        col = indentOfLine(starts.length - 1);
+      }
     }
     if (text.charCodeAt(end - 1) === LINE_FEED) {
       starts.push(end);
+      lineStart = end;
       col = indentOfLine(starts.length - 1);
       continue;
     }
-    if (at > starts.at(-1)! && breakAllowed(text, at)) lastBreak = at;
+    if (at > lineStart && breakAllowed(text, at)) lastBreak = at;
     const cells = cellsOfCluster(text, at, end, options);
     const space = isSpace(text, at, end);
     if (col + cells > limit && !(space && WRAP_MODE === "pre-wrap")) {
-      if (!space && lastBreak > starts.at(-1)!) {
+      if (!space && lastBreak > lineStart) {
         starts.push(lastBreak);
+        lineStart = lastBreak;
         col =
           indentOfLine(starts.length - 1) +
           cellsBetween(text, lastBreak, at, options);
       }
-      if (col + cells > limit && at > starts.at(-1)!) {
+      if (col + cells > limit && at > lineStart) {
         starts.push(at);
+        lineStart = at;
         col = indentOfLine(starts.length - 1);
       }
     }

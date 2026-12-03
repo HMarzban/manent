@@ -26,7 +26,7 @@ import { isFields } from "./link.ts";
 import {
   checkPassage,
   createPageMeter,
-  readServerScript,
+  createScriptCache,
 } from "./page-meter.ts";
 import { createCommentsDriver } from "./comments-driver.ts";
 import { trashDocument } from "./folders.ts";
@@ -259,16 +259,23 @@ export function createSeedDriver(options: {
   random: () => number;
 }): SeedDriver & { writeEdits(): Promise<void> } {
   const { target } = options;
-  const d = createDriving(target, options.random);
+  const scripts = createScriptCache(target.storage);
+  const d = createDriving(target, options.random, scripts.clear);
   const held = new Map<string, Edit>();
   const edited: Edited = isSeedClock(target.clock)
     ? async (userId, docId, at) => {
+        scripts.clear();
         if ((held.get(docId)?.at ?? -Infinity) < at)
           held.set(docId, { userId, at });
       }
-    : (userId, docId, at) => writeEdits(d, new Map([[docId, { userId, at }]]));
-  const open = (userId: string, docId: string) =>
-    openSession(d, userId, docId, edited);
+    : (userId, docId, at) => {
+        scripts.clear();
+        return writeEdits(d, new Map([[docId, { userId, at }]]));
+      };
+  const open = async (userId: string, docId: string) => {
+    scripts.clear();
+    return openSession(d, userId, docId, edited);
+  };
   return {
     async writeEdits() {
       await writeEdits(d, held);
@@ -343,12 +350,12 @@ export function createSeedDriver(options: {
     versions: (userId, docId) => listVersions(d, userId, docId),
     production: d.capabilities.has("production") ? createProduction(d) : null,
     async requestRebuild(docId) {
+      scripts.clear();
       target.sync.requestRebuild(docId);
       await d.runDue();
     },
     async check(docId, passage, firstBlockId) {
-      const script = readServerScript(target.storage, docId);
-      return checkPassage(script, passage, firstBlockId);
+      return checkPassage(scripts.read(docId), passage, firstBlockId);
     },
     meter: createPageMeter(),
     comments: d.capabilities.has("comments") ? createCommentsDriver(d) : null,

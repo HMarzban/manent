@@ -49,7 +49,15 @@ function isBreak(
  * surrogate pair is read as the pair's start; at or past the end it is the text's length.
  */
 export function graphemeEnd(text: string, from: number): number {
-  if (from >= text.length) return text.length;
+  const len = text.length;
+  if (from >= len) return len;
+  // Every ASCII code point except CR breaks before any ASCII code point; controls and LF break
+  // before everything (GB4/GB5). All 0x20..0x7e are GCB.OTHER and not Extended_Pictographic.
+  const first = text.charCodeAt(from);
+  if (first < 0x80 && first !== 0x0d) {
+    if (first < 0x20 || first === 0x7f) return from + 1;
+    if (from + 1 >= len || text.charCodeAt(from + 1) < 0x80) return from + 1;
+  }
   let at = isInsidePair(text, from) ? from - 1 : from;
   let codePoint = text.codePointAt(at)!;
   let prev = graphemeClass(codePoint);

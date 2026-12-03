@@ -3,7 +3,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
 import {
+  measureSerifFUnits,
+  serifCodePointFUnits,
+} from "../src/engines/v3/serif-font.ts";
+import {
   FONT_METRICS,
+  STYLE,
+  breakAllowed,
   clusterCells,
   fontRanges,
   fontSubset,
@@ -165,4 +171,51 @@ test("pasted text is made safe for the page, and joiners are kept", () => {
   expect(sanitizeText("می\u200cخواهم \u{1f468}\u200d\u{1f469}")).toBe(
     "می\u200cخواهم \u{1f468}\u200d\u{1f469}",
   );
+});
+
+test("ASCII fast paths match grapheme, cell, break and serif metrics across all 128 code points", () => {
+  for (let cp = 0; cp < 128; cp++) {
+    const ch = String.fromCharCode(cp);
+    expect(graphemeEnd(ch, 0)).toBe(1);
+    expect(graphemeEnd(`${ch}a`, 0)).toBe(1);
+    // Printable ASCII still combines with a following combining mark; controls and LF break first.
+    const expectedWithCombining = cp >= 0x20 && cp <= 0x7e ? 2 : 1;
+    expect(graphemeEnd(`${ch}\u0301`, 0)).toBe(expectedWithCombining);
+    expect(clusterCells(ch, 0, 1, false)).toBe(1);
+    expect(clusterCells(ch, 0, 1, true)).toBe(1);
+    expect(upperCase(ch)).toBe(ch.toUpperCase());
+  }
+  expect(graphemeEnd("\r\n", 0)).toBe(2);
+  expect(clusterCells("\r\n", 0, 2, false)).toBe(1);
+  expect(upperCase("MARA 42!")).toBe("MARA 42!");
+  expect(upperCase("Mara 42! straße")).toBe("MARA 42! STRASSE");
+
+  expect([
+    breakAllowed("a-b", 2),
+    breakAllowed("a-1", 2),
+    breakAllowed(" -a", 2),
+    breakAllowed("ab", 1),
+    breakAllowed("日a", 1),
+    breakAllowed("a日", 1),
+    breakAllowed("e\u0301a", 2),
+    breakAllowed("\r\na", 2),
+  ]).toEqual([true, false, false, false, true, true, false, false]);
+
+  for (const style of [
+    0,
+    STYLE.BOLD,
+    STYLE.ITALIC,
+    STYLE.BOLD | STYLE.ITALIC,
+  ]) {
+    const sample = "Abc-123! straße";
+    let expected = 0;
+    for (const ch of upperCase(sample))
+      expected += serifCodePointFUnits(ch.codePointAt(0)!, style);
+    expect(
+      measureSerifFUnits(sample, 0, sample.length, {
+        defaultStyle: style,
+        capitalized: true,
+      }),
+    ).toBe(expected);
+  }
 });

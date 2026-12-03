@@ -2,8 +2,7 @@
 // client reaches the server's routes over a line of requests and answers that can be lost, doubled or
 // reordered, as HTTP between a browser and the server can be.
 import { createHttpProductionTransport } from "@manent/client-web";
-import { createDoc, scriptBody, scriptSettings } from "@manent/crdt";
-import type { CrdtDoc } from "@manent/crdt";
+import { scriptBody, scriptSettings } from "@manent/crdt";
 import { createRng } from "@manent/demo";
 import type { Rng } from "@manent/demo";
 import { deriveNumbers, revisedPages } from "@manent/revisions";
@@ -37,6 +36,7 @@ import type { SimClient, World } from "../sync/index.ts";
 import {
   LINE_ORIGIN,
   createWorldServer,
+  headDoc,
   personName,
   setRoles,
   typeOnPage,
@@ -202,15 +202,6 @@ function createServices(parts: {
     rules: PRODUCT_SETTING_RULES,
   });
   return { history, production };
-}
-
-/** The document as the server's log holds it now, every root map included. */
-function headDoc(file: DocFile, docId: string): CrdtDoc {
-  const { generation } = documentOf(file, docId);
-  const doc = createDoc();
-  for (const { update } of file.log.tail(docId, generation, 0).rows)
-    doc.applyUpdate(update);
-  return doc;
 }
 
 const pageLabels = (layout: LockedLayout): string[] =>

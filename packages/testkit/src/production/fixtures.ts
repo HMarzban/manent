@@ -1,6 +1,7 @@
 // The people of a production world and what each may do; the ten-page script they work on, three
 // scenes a page, each a heading and eight one-line actions; and the server whose routes answer them.
-import { scriptBody } from "@manent/crdt";
+import { ORIGIN_LOAD, createDoc, loadDoc, scriptBody } from "@manent/crdt";
+import type { CrdtDoc } from "@manent/crdt";
 import type { Rng } from "@manent/demo";
 import { blocksOf } from "@manent/schema";
 import type { BlockJSON } from "@manent/schema";
@@ -8,6 +9,7 @@ import {
   createServer,
   createSignedSessionStore,
   createTicketStore,
+  documentOf,
 } from "@manent/server-core";
 import type {
   Clock,
@@ -18,6 +20,7 @@ import {
   createFakeDirectory,
   createFakeSignIn,
 } from "@manent/server-core/testing";
+import type { DocFile } from "@manent/storage";
 import type { MemoryStorage } from "@manent/storage/testing";
 import type { Capability, ServerVersions } from "@manent/sync-protocol";
 import type { SimClient } from "../sync/index.ts";
@@ -105,14 +108,26 @@ export function typeOnPage(client: SimClient, page: number, rng: Rng): string {
     throw new RangeError(`a page must be 1 to ${SCRIPT_PAGES}, not ${page}`);
   const scene = (page - 1) * SCENES_PER_PAGE + rng.int(1, SCENES_PER_PAGE);
   const id = actionId(scene, rng.int(1, ACTIONS));
-  const block = blocksOf(scriptBody(client.handle.doc()).materialize()).find(
-    (held) => held.attrs.id === id,
-  );
-  if (block === undefined)
-    throw new RangeError(`${client.device} holds no action ${id}`);
-  const at = block.runs.reduce((length, run) => length + run.text.length, 0);
-  client.write((w) => w.insertText(id, at, WORD));
+  let wrote = false;
+  client.write((w) => {
+    wrote = w.insertText(id, Number.MAX_SAFE_INTEGER, WORD);
+  });
+  if (!wrote) throw new RangeError(`${client.device} holds no action ${id}`);
   return id;
+}
+
+/** The document as the server's log holds it now, every root map included. */
+export function headDoc(file: DocFile, docId: string): CrdtDoc {
+  const { generation } = documentOf(file, docId);
+  const checkpoint = file.checkpoints.newest(docId, generation);
+  const doc = checkpoint === null ? createDoc() : loadDoc(checkpoint.state);
+  for (const { update } of file.log.tail(
+    docId,
+    generation,
+    checkpoint?.seq ?? 0,
+  ).rows)
+    doc.applyUpdate(update, ORIGIN_LOAD);
+  return doc;
 }
 
 /** The services every server of a production world hooks in. */

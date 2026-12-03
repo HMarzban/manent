@@ -1,6 +1,11 @@
 import { expect, test } from "bun:test";
 import fc from "fast-check";
-import { canonicalBlock, canonicalDoc, parseDoc } from "../src/index.ts";
+import {
+  blocksEqual,
+  canonicalBlock,
+  canonicalDoc,
+  parseDoc,
+} from "../src/index.ts";
 import type { DocJSON, TextJSON } from "../src/index.ts";
 import { arbKnownDoc } from "./helpers.ts";
 
@@ -129,5 +134,26 @@ test("the canonical form is a fixed point, and ProseMirror's spelling reaches it
       expect(parseDoc(canonicalDoc(doc)).eq(parseDoc(doc))).toBe(true);
     }),
     { numRuns: 500 },
+  );
+});
+
+test("blocksEqual matches JSON.stringify equality on canonical blocks", () => {
+  fc.assert(
+    fc.property(arbKnownDoc, arbKnownDoc, (docA, docB) => {
+      const aBlocks = (canonicalDoc(docA).content ?? []).flatMap(
+        (s) => s.content ?? [],
+      );
+      const bBlocks = (canonicalDoc(docB).content ?? []).flatMap(
+        (s) => s.content ?? [],
+      );
+      for (const a of aBlocks) {
+        expect(blocksEqual(a, canonicalBlock(a))).toBe(true);
+        for (const b of bBlocks)
+          expect(blocksEqual(a, b)).toBe(
+            JSON.stringify(a) === JSON.stringify(b),
+          );
+      }
+    }),
+    { numRuns: 100 },
   );
 });

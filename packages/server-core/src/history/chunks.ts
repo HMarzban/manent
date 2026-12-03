@@ -30,7 +30,8 @@ export function sceneChunks(blocks: readonly BlockJSON[]): BlockJSON[][] {
 export function writeChunk(file: DocFile, value: unknown): string {
   const text = Buffer.from(JSON.stringify(value));
   const hash = createHash("sha256").update(text).digest();
-  file.history.putChunk(hash, deflateRawSync(text));
+  if (file.history.chunk(hash) === null)
+    file.history.putChunk(hash, deflateRawSync(text));
   return hash.toString("hex");
 }
 
