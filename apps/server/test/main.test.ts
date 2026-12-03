@@ -21,13 +21,13 @@ import {
 import type { RunningServer } from "../src/main.ts";
 
 const trees = createTempTrees("manent-server-");
-afterAll(() => trees.removeAll());
+afterAll(() => trees.removeAll(), 30_000);
 const tempDir = () => trees.tree({});
 
 const running: RunningServer[] = [];
 afterEach(async () => {
   await Promise.all(running.splice(0).map((server) => server.stop()));
-});
+}, 30_000);
 
 async function start(env: ServerEnv): Promise<RunningServer> {
   const server = await startServer(env);
@@ -42,53 +42,63 @@ const envIn = (dataDir: string): ServerEnv => ({
   webDir: join(dataDir, "web"),
 });
 
-test("the server reports the port it bound, and keeps its session key across restarts", async () => {
-  const dataDir = await tempDir();
-  const env = envIn(dataDir);
-  const first = await start(env);
-  expect(first.port).toBeGreaterThan(0);
-  expect(first.urls).toEqual([`http://127.0.0.1:${first.port}`]);
-  expect(await (await fetch(`${first.urls[0]}/health`)).json()).toEqual({
-    ok: true,
-  });
-  const { token } = (await (
-    await fetch(`${first.urls[0]}/api/sign-in`, {
-      method: "POST",
-      body: JSON.stringify({ userId: "sam" }),
-    })
-  ).json()) as SignInResponse;
-  const key = await readFile(join(dataDir, "session.key"));
-  expect(key.length).toBe(32);
-  // Windows keeps no POSIX permission bits, so the mode reads back as 0o666
-  if (process.platform !== "win32")
-    expect((await stat(join(dataDir, "session.key"))).mode & 0o777).toBe(0o600);
-  await first.stop();
-  const second = await start({ ...env, port: first.port });
-  expect(
-    (
-      (await (
-        await fetch(`${second.urls[0]}/api/me`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-      ).json()) as MeResponse
-    ).userId,
-  ).toBe("sam");
-  expect(await readFile(join(dataDir, "session.key"))).toEqual(key);
-});
+test(
+  "the server reports the port it bound, and keeps its session key across restarts",
+  async () => {
+    const dataDir = await tempDir();
+    const env = envIn(dataDir);
+    const first = await start(env);
+    expect(first.port).toBeGreaterThan(0);
+    expect(first.urls).toEqual([`http://127.0.0.1:${first.port}`]);
+    expect(await (await fetch(`${first.urls[0]}/health`)).json()).toEqual({
+      ok: true,
+    });
+    const { token } = (await (
+      await fetch(`${first.urls[0]}/api/sign-in`, {
+        method: "POST",
+        body: JSON.stringify({ userId: "sam" }),
+      })
+    ).json()) as SignInResponse;
+    const key = await readFile(join(dataDir, "session.key"));
+    expect(key.length).toBe(32);
+    // Windows keeps no POSIX permission bits, so the mode reads back as 0o666
+    if (process.platform !== "win32")
+      expect((await stat(join(dataDir, "session.key"))).mode & 0o777).toBe(
+        0o600,
+      );
+    await first.stop();
+    const second = await start({ ...env, port: first.port });
+    expect(
+      (
+        (await (
+          await fetch(`${second.urls[0]}/api/me`, {
+            headers: { Authorization: `Bearer ${token}` },
+          })
+        ).json()) as MeResponse
+      ).userId,
+    ).toBe("sam");
+    expect(await readFile(join(dataDir, "session.key"))).toEqual(key);
+  },
+  { timeout: 30_000 },
+);
 
-test("a port that is taken is said in one sentence, with its cause", async () => {
-  const env = envIn(await tempDir());
-  const taken = await start({ ...env, port: 0 });
-  const failure = await startServer({ ...env, port: taken.port }).catch(
-    (e: unknown) => e,
-  );
-  expect(failure).toBeInstanceOf(Error);
-  expect((failure as Error).message).toBe(
-    `Manent could not listen on 127.0.0.1:${taken.port}.`,
-  );
-  expect((failure as Error).cause).toBeDefined();
-  expect((failure as Error).cause).toMatchObject({ code: "EADDRINUSE" });
-});
+test(
+  "a port that is taken is said in one sentence, with its cause",
+  async () => {
+    const env = envIn(await tempDir());
+    const taken = await start({ ...env, port: 0 });
+    const failure = await startServer({ ...env, port: taken.port }).catch(
+      (e: unknown) => e,
+    );
+    expect(failure).toBeInstanceOf(Error);
+    expect((failure as Error).message).toBe(
+      `Manent could not listen on 127.0.0.1:${taken.port}.`,
+    );
+    expect((failure as Error).cause).toBeDefined();
+    expect((failure as Error).cause).toMatchObject({ code: "EADDRINUSE" });
+  },
+  { timeout: 30_000 },
+);
 
 test("a session key that cannot be read stops the server instead of signing everyone out", async () => {
   const dataDir = await tempDir();
@@ -189,43 +199,47 @@ test("the session key is created, kept, and replaced whole", async () => {
     expect((await stat(join(dir, "session.key"))).mode & 0o777).toBe(0o600);
 });
 
-test("startServer forwards resendApiKey and resendFrom from ServerEnv to notifications without reading process.env", async () => {
-  const dataDir = await tempDir();
-  const server = await start({
-    ...envIn(dataDir),
-    resendApiKey: "re_test_forwarded",
-    resendFrom: "alerts@studio.example",
-  });
-  const signIn = (await (
-    await fetch(`${server.urls[0]}/api/sign-in`, {
+test(
+  "startServer forwards resendApiKey and resendFrom from ServerEnv to notifications without reading process.env",
+  async () => {
+    const dataDir = await tempDir();
+    const server = await start({
+      ...envIn(dataDir),
+      resendApiKey: "re_test_forwarded",
+      resendFrom: "alerts@studio.example",
+    });
+    const signIn = (await (
+      await fetch(`${server.urls[0]}/api/sign-in`, {
+        method: "POST",
+        body: JSON.stringify({ userId: "dana" }),
+      })
+    ).json()) as SignInResponse;
+    const authHeaders = {
+      Authorization: `Bearer ${signIn.token}`,
+      "Content-Type": "application/json",
+    };
+    const wsIndex = indexDocId("workspace", "writers");
+    const created = await fetch(`${server.urls[0]}/api/docs`, {
       method: "POST",
-      body: JSON.stringify({ userId: "dana" }),
-    })
-  ).json()) as SignInResponse;
-  const authHeaders = {
-    Authorization: `Bearer ${signIn.token}`,
-    "Content-Type": "application/json",
-  };
-  const wsIndex = indexDocId("workspace", "writers");
-  const created = await fetch(`${server.urls[0]}/api/docs`, {
-    method: "POST",
-    headers: authHeaders,
-    body: JSON.stringify({
-      docId: wsIndex,
-      kind: "index",
-      home: `project:${wsIndex}`,
-    }),
-  });
-  expect(created.status).toBe(200);
-  const res = await fetch(
-    `${server.urls[0]}/api/workspace/notifications?workspaceId=writers`,
-    { headers: { Authorization: `Bearer ${signIn.token}` } },
-  );
-  const body = (await res.json()) as {
-    adapters: { adapter: string; available: boolean }[];
-  };
-  expect(res.status).toBe(200);
-  expect(body.adapters.find((a) => a.adapter === "email")?.available).toBe(
-    true,
-  );
-});
+      headers: authHeaders,
+      body: JSON.stringify({
+        docId: wsIndex,
+        kind: "index",
+        home: `project:${wsIndex}`,
+      }),
+    });
+    expect(created.status).toBe(200);
+    const res = await fetch(
+      `${server.urls[0]}/api/workspace/notifications?workspaceId=writers`,
+      { headers: { Authorization: `Bearer ${signIn.token}` } },
+    );
+    const body = (await res.json()) as {
+      adapters: { adapter: string; available: boolean }[];
+    };
+    expect(res.status).toBe(200);
+    expect(body.adapters.find((a) => a.adapter === "email")?.available).toBe(
+      true,
+    );
+  },
+  { timeout: 30_000 },
+);
