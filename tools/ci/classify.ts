@@ -7,12 +7,12 @@ import type { WorkspaceRule } from "../boundaries.config.ts";
 export type CiEvent =
   "push" | "pull_request" | "schedule" | "workflow_dispatch";
 export type VerifyScope = "none" | "linux-full" | "os-targeted" | "all-full";
-export type OsTarget = "ubuntu-24.04" | "macos-26" | "windows-2025";
+export type OsTarget = "ubuntu-24.04" | "macos-15" | "windows-2025";
 
 const words = (s: string): string[] => s.trim().split(/\s+/);
 
 export const ALL_OS_TARGETS = words(
-  "ubuntu-24.04 macos-26 windows-2025",
+  "ubuntu-24.04 macos-15 windows-2025",
 ) as readonly OsTarget[];
 export const LINUX_OS_TARGETS: readonly OsTarget[] = ["ubuntu-24.04"];
 export const OS_TARGETED_ROOTS: readonly string[] = words(

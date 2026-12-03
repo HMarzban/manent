@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Run automatic `ci.yml` macOS shards on the GA `macos-15` pool instead of `macos-26`
+
+- Date: 2026-12-03
+
+### What happened
+
+Twice in one evening on live `ci.yml` runs (`47191679373` `clone (macos-26)` and `47206482055` `verify-cross-os (macos-26, 4)` across two consecutive attempts, even with zero other jobs running in the repository), GitHub Actions cancelled `macos-26` jobs at `15m 01s` with `steps: []` before assigning a runner because the `macos-26` pool had a global provisioning backlog.
+
+### How it was caught
+
+Directly from `gh run view` job metadata showing `"status": "queued", "steps": []` followed by `"conclusion": "cancelled"` at `15m 01s` on both attempts of `47206482055`, while `ubuntu-24.04` and `windows-2025` shards finished in `1m 01s`–`4m 39s`.
+
+### Rule
+
+Run automatic `ci.yml` macOS jobs (`verify-cross-os` and `clone` via `tools/ci/classify.ts`) on GitHub's GA Apple Silicon `macos-15` pool so routine pushes never stall behind `macos-26` provisioning backlogs, while keeping `desktop.yml` and `release.yml` packaging on `macos-26` where needed.
+
+### Enforced by
+
+`.github/workflows/ci.yml`, `tools/ci/classify.ts`, `tools/test/ci-classify.test.ts`, and `tools/test/ci-workflow.test.ts`.
+
 ## Keep cross-platform installer paths POSIX/relative, unblock background seed adoption, merge in-memory recovered items, and epoch-guard async file openers
 
 - Date: 2026-12-03

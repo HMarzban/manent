@@ -121,7 +121,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, windows-2025]
+        os: [macos-15, windows-2025]
         shard: ${{ fromJSON(needs.checks.outputs.cross_os_shards) }}
     runs-on: ${{ matrix.os }}
     defaults:
@@ -298,22 +298,22 @@ jobs:
         if: needs.verify-cross-os.result == 'success'
         uses: actions/cache/restore@v4
         with:
-          path: node_modules/.cache/manent-bun-timings/macos-26/merged.json
-          key: bun-timings-merged-macos-26-${{ github.run_id }}-${{ github.run_attempt }}
+          path: node_modules/.cache/manent-bun-timings/macos-15/merged.json
+          key: bun-timings-merged-macos-15-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            bun-timings-merged-macos-26-
+            bun-timings-merged-macos-15-
           enableCrossOsArchive: true
       - name: Merge macOS unit test timings
         id: merge-macos
         if: needs.verify-cross-os.result == 'success'
         run: |
           shopt -s nullglob
-          files=("${{ runner.temp }}/bun-timings"/bun-timings-macos-26-*/shard-*.json)
+          files=("${{ runner.temp }}/bun-timings"/bun-timings-macos-15-*/shard-*.json)
           if [[ "${#files[@]}" -eq 0 ]]; then
             echo "updated=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          out="node_modules/.cache/manent-bun-timings/macos-26/merged.json"
+          out="node_modules/.cache/manent-bun-timings/macos-15/merged.json"
           mkdir -p "$(dirname "$out")"
           inputs=()
           if [[ -s "$out" ]]; then inputs+=("$out"); fi
@@ -325,8 +325,8 @@ jobs:
         if: steps.merge-macos.outputs.updated == 'true'
         uses: actions/cache/save@v4
         with:
-          path: node_modules/.cache/manent-bun-timings/macos-26/merged.json
-          key: bun-timings-merged-macos-26-${{ github.run_id }}-${{ github.run_attempt }}
+          path: node_modules/.cache/manent-bun-timings/macos-15/merged.json
+          key: bun-timings-merged-macos-15-${{ github.run_id }}-${{ github.run_attempt }}
           enableCrossOsArchive: true
       - name: Restore prior Windows timings
         if: needs.verify-cross-os.result == 'success'

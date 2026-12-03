@@ -193,7 +193,7 @@ test("verify-cross-os runs dynamic macOS and Windows shards over classified root
   expect(cross["runs-on"]).toBe("${{ matrix.os }}");
   expect(cross.strategy?.["fail-fast"]).toBe(false);
   expect(cross.strategy?.matrix).toEqual({
-    os: ["macos-26", "windows-2025"],
+    os: ["macos-15", "windows-2025"],
     shard: "${{ fromJSON(needs.checks.outputs.cross_os_shards) }}",
   });
   expectSetupSteps(cross.steps);
@@ -306,7 +306,7 @@ test("clone is path-gated over classified OS targets and ci-gate aggregates all 
 
   for (const [os, mergeId, jobIf] of [
     ["ubuntu-24.04", "merge-ubuntu", "needs.verify.result == 'success'"],
-    ["macos-26", "merge-macos", "needs.verify-cross-os.result == 'success'"],
+    ["macos-15", "merge-macos", "needs.verify-cross-os.result == 'success'"],
     [
       "windows-2025",
       "merge-windows",
