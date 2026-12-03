@@ -555,6 +555,7 @@ test("site.js links to shipped release artifacts and never non-existent .AppImag
   const indexNorm = index.replace(/\s+/g, " ");
   expect(indexNorm).toContain("Mac (Apple Silicon) · .dmg");
   expect(indexNorm).toContain("<b>Mac (Apple Silicon <code>.dmg</code>).</b>");
+  expect(indexNorm).toContain("drag Manent into Applications first");
   expect(indexNorm).not.toContain("Apple Silicon or Intel");
   expect(indexNorm).toContain("GTK 3, WebKitGTK 4.1 and the Ayatana");
 });

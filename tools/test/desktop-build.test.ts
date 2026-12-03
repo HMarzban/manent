@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   CHANNELS,
@@ -9,6 +10,11 @@ import {
   updateBaseUrl,
 } from "../desktop/build.ts";
 import { sizeVerdict } from "../desktop/check-size.ts";
+import {
+  DMG_LAYOUT,
+  buildDmgBackgroundSvg,
+} from "../desktop/dmg-background.ts";
+import { finderLayoutScript, parseMountPoint } from "../desktop/package-dmg.ts";
 
 test("electrobunInstaller matches hutch v0.29.0 artifact filenames across platforms and channels", () => {
   expect(CHANNELS).toEqual(["stable", "canary"]);
@@ -113,4 +119,53 @@ test("sizeVerdict classifies installer sizes at the 250 MB budget and 400 MB har
   expect(sizeVerdict(250_000_001)).toBe("over_budget");
   expect(sizeVerdict(400_000_000)).toBe("over_budget");
   expect(sizeVerdict(400_000_001)).toBe("hard_fail");
+});
+
+test("macOS DMG background SVG and Retina TIFF asset keep studio geometry and avoid banned words", () => {
+  const svg = buildDmgBackgroundSvg();
+  expect(svg).toContain(
+    `width="${DMG_LAYOUT.width}" height="${DMG_LAYOUT.height}"`,
+  );
+  expect(svg).toContain("Drag Manent into Applications to install");
+  expect(svg).toContain(
+    "Then eject this disk image and open Manent from Applications",
+  );
+  expect(svg).toContain("#FF8C38");
+  expect(svg).toContain("#F4F1EA");
+  expect(svg).not.toMatch(/\b(generation|rebuild|conflict|error|failed)\b/i);
+
+  const tiff = readFileSync(
+    join(import.meta.dir, "../../apps/desktop/assets/dmg-background.tiff"),
+  );
+  const magic = tiff.subarray(0, 4).toString("hex");
+  expect(magic === "49492a00" || magic === "4d4d002a").toBe(true);
+});
+
+test("finderLayoutScript and parseMountPoint produce deterministic macOS DMG Finder coordinates", () => {
+  const script = finderLayoutScript({
+    diskName: "Manent",
+    mountPoint: "/Volumes/Manent",
+    appName: "Manent.app",
+  });
+  expect(script).toContain('tell disk "Manent"');
+  expect(script).toContain(
+    "set the bounds of container window to {180, 140, 840, 588}",
+  );
+  expect(script).toContain("set icon size of viewOptions to 104");
+  expect(script).toContain(
+    'set background picture of viewOptions to (POSIX file "/Volumes/Manent/.background/background.tiff")',
+  );
+  expect(script).toContain(
+    'set position of item "Manent.app" of container window to {186, 188}',
+  );
+  expect(script).toContain(
+    'set position of item "Applications" of container window to {474, 188}',
+  );
+
+  expect(
+    parseMountPoint(
+      "/dev/disk9          \tGUID_partition_scheme          \t\n/dev/disk9s1        \tApple_HFS                      \t/Volumes/Manent Canary\n",
+    ),
+  ).toBe("/Volumes/Manent Canary");
+  expect(() => parseMountPoint("nothing mounted")).toThrow();
 });

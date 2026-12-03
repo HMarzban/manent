@@ -488,6 +488,7 @@ test("release workflow runs fast preflight, builds web once, reuses it across de
 test("release notes explain unsigned first-open steps, SHA256SUMS verification and avoid banned words", () => {
   expect(RELEASE_NOTES).toContain("unsigned");
   expect(RELEASE_NOTES).toContain("macOS:");
+  expect(RELEASE_NOTES).toContain("drag Manent into Applications first");
   expect(RELEASE_NOTES).toContain("Windows:");
   expect(RELEASE_NOTES).toContain("Linux:");
   expect(RELEASE_NOTES).toContain("SHA256SUMS.txt");

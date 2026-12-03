@@ -19,7 +19,7 @@ The first build downloads the desktop toolkit: `tools/desktop/devkit.ts` fetches
 bun run desktop:build [--dev] [--open] [--channel stable|canary] [--version <x.y.z>] [--update-url <url>]
 ```
 
-The build stages the web app, the server program, the demo's seed and the third-party notices under `apps/desktop/build/stage/`, then builds this system's installer into `apps/desktop/artifacts/`, named `Manent-<version>-<channel>-<system>-<arch>`: a `.dmg` on macOS (Apple Silicon `arm64`), a `-setup.zip` on Windows (`x64`) and a `.tar.gz` on Linux (`x64`). The installers are unsigned, so each system warns the first time the app opens; `tools/desktop/release-notes.ts` holds what a release says about that.
+The build stages the web app, the server program, the demo's seed and the third-party notices under `apps/desktop/build/stage/`, then builds this system's installer into `apps/desktop/artifacts/`, named `Manent-<version>-<channel>-<system>-<arch>`: a branded drag-to-Applications `.dmg` on macOS (Apple Silicon `arm64`, styled via `tools/desktop/package-dmg.ts` with the Retina `apps/desktop/assets/dmg-background.tiff` from `tools/desktop/dmg-background.ts`), a `-setup.zip` on Windows (`x64`) and a `.tar.gz` on Linux (`x64`). The installers are unsigned, so each system warns the first time the app opens; `tools/desktop/release-notes.ts` holds what a release says about that.
 
 | Script                                        | What it does                                                                                                                           |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |

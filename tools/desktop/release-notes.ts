@@ -2,7 +2,7 @@
 
 export const RELEASE_NOTES = `These builds are unsigned, so your system warns you the first time you open Manent.
 
-macOS: the system says the app "cannot be opened because Apple cannot check it for malicious software". Open System Settings → Privacy & Security and choose Open Anyway.
+macOS: open the disk image and drag Manent into Applications first (do not open it directly inside the disk image), then eject the disk image and launch Manent from Applications. The first time you open it, the system says the app "cannot be opened because Apple cannot check it for malicious software". Open System Settings → Privacy & Security and choose Open Anyway.
 Windows: the system shows "Windows protected your PC". Choose More info → Run anyway.
 Linux: the system shows nothing. Manent needs GTK 3, WebKitGTK 4.1 and the Ayatana app-indicator library installed.
 

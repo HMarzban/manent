@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Pair macOS DMG backgrounds with light filename beds, set Finder window bounds after chrome toggles, and state drag-to-Applications explicitly
+
+- Date: 2026-12-03
+
+### What happened
+
+Hands-on installation testing of the published `v0.1.0` macOS disk image (`Manent-macos-arm64.dmg`) exposed two macOS installer traps: (1) Electrobun's default DMG layout placed `Applications` beside `Manent.app` on an unmarked dark Finder window, inviting users to double-click `Manent.app` directly inside `/Volumes/Manent` where Electrobun's in-place self-extractor hit `ReadOnlyFileSystem`; and (2) when styling a custom dark macOS `.dmg` background, Finder draws icon filenames in black ink even in macOS Dark Mode, and toggling `toolbar visible`/`statusbar visible` or reopening the window inside AppleScript resets saved `bwsp` `WindowBounds` unless `bounds` is re-applied after chrome toggles without reopening.
+
+### How it was caught
+
+By downloading and opening `Manent-macos-arm64.dmg` from GitHub Releases directly on macOS, capturing `launcher`'s `ReadOnlyFileSystem` stderr, and visually inspecting real mounted Finder screenshots and `.DS_Store` `bwsp`/`icvp` plists during styled DMG verification.
+
+### Rule
+
+Repackage macOS `.dmg` installers through `tools/desktop/package-dmg.ts` with a multi-representation Retina `@1x`/`@2x` TIFF background (`apps/desktop/assets/dmg-background.tiff`), crisp light label beds behind `Manent.app` and `Applications` so Finder's black filenames keep 16:1+ contrast in every macOS appearance, and Finder AppleScript that applies `bounds` after hiding toolbar/statusbar without a second `open` call. State clearly in `site/index.html` and `tools/desktop/release-notes.ts` to drag Manent into Applications before launching.
+
+### Enforced by
+
+`tools/desktop/dmg-background.ts`, `tools/desktop/package-dmg.ts`, `tools/desktop/build.ts`, `tools/desktop/release-notes.ts`, `site/index.html`, `tools/test/desktop-build.test.ts`, `tools/test/ci-workflow.test.ts`, and `tools/test/site.test.ts`.
+
 ## Give full-script pagination tests explicit timeouts and pair single-architecture site downloads with explicit unsupported-arch guards
 
 - Date: 2026-12-01

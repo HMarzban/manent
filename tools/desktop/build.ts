@@ -1,7 +1,7 @@
 // bun tools/desktop/build.ts [--dev] [--open] [--channel stable|canary] [--version <semver>] [--update-url <url>]:
 // stages the web app, the cloud, the seed and the notices, then builds this system's unsigned installer.
 import { existsSync } from "node:fs";
-import { copyFile, cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { ENGINE_VERSIONS, TABLE_VERSION } from "@manent/pagination";
@@ -21,6 +21,14 @@ import {
   runHutch,
 } from "./devkit.ts";
 import type { DevkitKey } from "./devkit.ts";
+import {
+  INSTALLER_NAMES,
+  electrobunInstaller,
+  finalizeInstaller,
+} from "./package-dmg.ts";
+import type { InstallerSystem } from "./package-dmg.ts";
+
+export { INSTALLER_NAMES, electrobunInstaller };
 
 export const CHANNELS = ["stable", "canary"] as const;
 export type Channel = (typeof CHANNELS)[number];
@@ -112,42 +120,7 @@ export function buildPlan(argv: readonly string[], root: string): BuildPlan {
   };
 }
 
-type System = "darwin" | "win32" | "linux";
-
-/** The copies a release publishes, named by version, channel, system and architecture. */
-export const INSTALLER_NAMES: Readonly<
-  Record<System, (version: string, channel: Channel, arch: string) => string>
-> = Object.freeze({
-  darwin: (version, channel, arch) =>
-    `Manent-${version}-${channel}-macos-${arch}.dmg`,
-  win32: (version, channel, arch) =>
-    `Manent-${version}-${channel}-windows-${arch}-setup.zip`,
-  linux: (version, channel, arch) =>
-    `Manent-${version}-${channel}-linux-${arch}.tar.gz`,
-});
-
-/** Electrobun's own name for the installer it writes into artifacts/. */
-export function electrobunInstaller(
-  platform: System,
-  channel: Channel,
-  arch: string,
-): string {
-  const canary = channel === "canary";
-  switch (platform) {
-    case "darwin":
-      return canary
-        ? `canary-macos-${arch}-Manent-canary.dmg`
-        : `macos-${arch}-Manent.dmg`;
-    case "win32":
-      return canary
-        ? `canary-win-${arch}-Manent-Setup-canary.zip`
-        : `win-${arch}-Manent-Setup.zip`;
-    case "linux":
-      return canary
-        ? `canary-linux-${arch}-Manent-canary-Setup.tar.gz`
-        : `linux-${arch}-Manent-Setup.tar.gz`;
-  }
-}
+type System = InstallerSystem;
 
 const SYSTEMS: readonly System[] = ["darwin", "win32", "linux"];
 /** Electrobun's name for each system in its build and artifact names. */
@@ -380,16 +353,19 @@ if (import.meta.main) {
     }
     if (built.code !== 0) process.exit(built.code);
     if (!plan.dev) {
-      const artifacts = join(root, "apps/desktop/artifacts");
-      await copyFile(
-        join(
-          artifacts,
-          electrobunInstaller(system, plan.channel, process.arch),
-        ),
-        join(
-          artifacts,
-          INSTALLER_NAMES[system](plan.version, plan.channel, process.arch),
-        ),
+      const dir = join(root, "apps/desktop/artifacts");
+      const raw = electrobunInstaller(system, plan.channel, process.arch);
+      const out = INSTALLER_NAMES[system](
+        plan.version,
+        plan.channel,
+        process.arch,
+      );
+      await finalizeInstaller(
+        root,
+        system,
+        join(dir, raw),
+        join(dir, out),
+        plan.channel,
       );
     }
     if (plan.open) await openBuilt(plan, root, system);
