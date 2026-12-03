@@ -103,6 +103,8 @@ e2e/
 └── support/                shared helpers
 
 tools/
+├── ci/                     workspace-graph change classifier (classify.ts) driving automatic ci.yml routing
+├── verify-affected.ts      fast local verifier (bun run verify:fast) running checks plus reverse-dependency affected suites
 ├── demo/                   the launcher behind make demo, seed-check and supervisor
 ├── check-*.ts              the gate's checks: tracked files, boundaries, records, Tour, UI rules, colours, glossary, stock
 ├── glossary/               domain vocabulary modules (paired with plain-words.ts)
@@ -116,6 +118,6 @@ tools/
 ├── unicode/                generates Courier Prime, Source Serif 4 and Unicode tables from vendored data
 ├── theme/                  theme token parser, contrast verifier and standalone 24-gem Museum showcase
 ├── notices.ts              writes the third-party licence notices that ship with releases
-├── desktop/                desktop build, icon generation, checksum-verified toolkit download, size check, smoke and headless tools
+├── desktop/                desktop build, Retina DMG backdrop and packaging, Windows/Linux README bundling, icon generation, checksum-verified toolkit download, size check, smoke and headless tools
 └── test/                   tests of the checks and of the repository's conventions
 ```

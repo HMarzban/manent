@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Finalise cross-OS SQLite seeds out of WAL, use cross-OS workspace-relative timings caches, and give `startServer` hooks 30 s timeouts on Windows
+
+- Date: 2026-12-03
+
+### What happened
+
+Three cross-OS CI traps surfaced during `v0.1.1` polish and the ADR 0095 CI acceleration pass: (1) after `openSqliteStorage(..., { durability: "off" })` and `storage.close()`, `bun:sqlite` leaves 32 KB host-specific `*-shm` and `*-wal` files beside every seeded `*.sqlite` database with header `journal_mode = WAL`, which breaks cross-OS artifact reuse from Linux to macOS/Windows and even throws `SQLITE_CANTOPEN` when opened read-only; (2) sharing Bun shard timings between Ubuntu `ci-gate` and Windows/macOS jobs via `~/.cache/...` without `enableCrossOsArchive: true` fails to restore across OS boundaries, and overwriting `merged.json` from a 2-shard `os-targeted` run would wipe the remaining ~500 full-suite file timings; and (3) `apps/server/test/main.test.ts` called `startServer()` (spawning the checkpoint worker thread) without explicit timeouts on `afterEach`/`afterAll` or tests, hitting Bun's default `5 s` hook limit under parallel `windows-2025` CPU contention (`ci.yml` `47188926376`) and leaving an open SQLite handle that threw `EBUSY` during `trees.removeAll()`.
+
+### How it was caught
+
+Empirically on Bun `1.4.5` while reviewing `desktop.yml`'s shared Linux `prepare` job, during cross-OS cache review of `ci.yml` (`ADR 0095`), and from live `verify (windows-2025, 4)` logs on `ci.yml` run `47188926376`.
+
+### Rule
+
+Before archiving any SQLite directory for reuse on another operating system, run `PRAGMA wal_checkpoint(TRUNCATE)` (asserting `busy === 0 && log === 0`), switch to `PRAGMA journal_mode = DELETE`, call `db.close(true)`, remove and assert zero `*-wal`/`*-shm` sidecar files, and verify read-only `PRAGMA quick_check` equals `ok`. Store per-OS CI timings under workspace-relative `node_modules/.cache/manent-bun-timings/<os>/merged.json` with `enableCrossOsArchive: true` on both restore and save, merging new shard files over each OS's previously cached `merged.json` and guarding saves with `updated == 'true'`. Give every unit test file that boots `startServer()` explicit `30_000 ms` timeouts on its server-booting tests, `afterEach` stop hook, and `afterAll` temp-tree cleanup.
+
+### Enforced by
+
+`.github/workflows/desktop.yml`, `.github/workflows/ci.yml`, `tools/test/ci-workflow.test.ts`, and `apps/server/test/main.test.ts`.
+
 ## Run automatic `ci.yml` macOS shards on the GA `macos-15` pool instead of `macos-26`
 
 - Date: 2026-12-03

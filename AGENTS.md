@@ -5,7 +5,7 @@ Rules for everyone who changes this repository, human or AI agent.
 ## The gate
 
 - The toolchain is Bun 1.4.5: never npm, yarn, pnpm or npx.
-- `bun run verify` is the one gate: `verify:checks` then `test:unit` (`bun test --parallel`). While iterating, use `verify:checks`, `bun test --parallel <paths>`, `test:e2e:parallel` and `format`.
+- `bun run verify` is the one gate (~1 min): `verify:checks` then zero-browser `test:unit` (`bun test --parallel`). While iterating, use `verify:fast`, `verify:checks`, `bun test --parallel <paths>`, `test:e2e:parallel` and `format` (`verify:full` adds Chromium bench suites).
 - Push verified commits directly to `main`; never open pull requests.
 
 ## Boundaries
