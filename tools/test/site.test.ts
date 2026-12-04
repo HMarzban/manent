@@ -558,6 +558,10 @@ test("site.js links to shipped release artifacts and never non-existent .AppImag
   expect(indexNorm).toContain("drag Manent into Applications first");
   expect(indexNorm).not.toContain("Apple Silicon or Intel");
   expect(indexNorm).toContain("GTK 3, WebKitGTK 4.1 and the Ayatana");
+  expect(indexNorm).toContain("Run locally from source · Git only");
+  expect(indexNorm).toContain("Local developer test guide");
+  expect(indexNorm).toContain('data-copy-text="make desktop"');
+  expect(indexNorm).toContain('data-copy-text="bun run verify"');
 });
 
 test("neither index.html nor compare.html contains stale MOS refusal claims", async () => {

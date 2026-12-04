@@ -84,7 +84,7 @@
     />
     <link rel="stylesheet" href="assets/motion.css?v=fa62bcd6" />
     <link rel="stylesheet" href="assets/playgrounds.css?v=50b3b75e" />
-    <link rel="stylesheet" href="assets/landing.css?v=8e7f4e82" />
+    <link rel="stylesheet" href="assets/landing.css?v=9500d245" />
 
     <script src="assets/motion.js?v=b69b055f" defer></script>
     <script src="assets/site.js?v=6f6ae5b6" defer></script>
@@ -230,7 +230,7 @@
                 "@type": "HowToStep",
                 "position": 1,
                 "name": "Download the desktop app",
-                "text": "Get the Manent installer for Mac, Windows or Linux from GitHub Releases, or run bun run demo from source.",
+                "text": "Get the Manent installer for Mac, Windows or Linux from GitHub Releases, or clone the repository and run make demo from source.",
                 "url": "https://hmarzban.github.io/manent/#download"
               },
               {
@@ -4624,7 +4624,7 @@
                         href="assets/icons.svg?v=7bd4d406#i-square-terminal"
                       />
                     </svg>
-                    Run from source · Bun 1.4.5+
+                    Run locally from source · Git only
                   </span>
                   <div class="lp-dl-term-actions">
                     <span class="m-said" role="status" data-copy-said></span>
@@ -4632,6 +4632,7 @@
                       class="copy m-btn m-copy"
                       type="button"
                       data-copy
+                      data-copy-text="git clone https://github.com/HMarzban/manent.git&#10;cd manent&#10;make demo"
                       hidden
                     >
                       <span class="m-swap" aria-hidden="true"
@@ -4674,15 +4675,12 @@
                   class="lp-dl-pre"
                   data-copy-source
                   tabindex="0"
-                  aria-label="Terminal commands to run Manent from source"
-                >
-git clone https://github.com/HMarzban/manent.git
-cd manent
-bun run demo</pre>
+                  aria-label="Terminal commands to clone and run Manent locally"
+                ><span class="lp-dl-cmd">git clone https://github.com/HMarzban/manent.git</span><span class="lp-dl-cmd">cd manent</span><span class="lp-dl-cmd">make demo</span></pre>
                 <p class="lp-dl-term-foot">
-                  Opens at <code>http://localhost:4747</code> (or
-                  <code>make demo</code>). Need Bun?
-                  <a href="https://bun.com">bun.com</a> · No git?
+                  Auto-installs <a href="https://bun.com">Bun 1.4.5+</a> &amp;
+                  opens <code>http://localhost:4747</code> · Without
+                  <code>make</code>: <code>bun run demo</code> · No git?
                   <a
                     href="https://github.com/HMarzban/manent/archive/refs/heads/main.zip"
                     >Download ZIP</a
@@ -4690,46 +4688,200 @@ bun run demo</pre>
                 </p>
               </div>
 
-              <!-- Compact Inline Unsigned-App First-Launch Guide (preserves data-launch OS reordering) -->
-              <details class="disclosure lp-dl-unsigned">
-                <summary>
-                  First launch: unsigned desktop app guide<svg
-                    class="m-icon"
-                    aria-hidden="true"
-                  >
-                    <use href="assets/icons.svg?v=7bd4d406#i-chevron-down" />
-                  </svg>
-                </summary>
-                <ul>
-                  <li data-launch="mac">
-                    <b>Mac (Apple Silicon <code>.dmg</code>).</b> Open the disk
-                    image and <b>drag Manent into Applications first</b> (do not
-                    open it directly inside the disk image), then eject the disk
-                    image and launch Manent from Applications. If macOS says it
-                    can't check the app, open System Settings → Privacy &amp;
-                    Security, scroll down and click <b>Open Anyway</b>. You do
-                    this once.
-                  </li>
-                  <li data-launch="windows">
-                    <b>Windows (<code>-setup.zip</code>).</b> Unpack the ZIP
-                    file first, then run the setup programme inside. If a blue
-                    "Windows protected your PC" dialog appears, click
-                    <b>More info</b>, then <b>Run anyway</b>. You do this once.
-                  </li>
-                  <li data-launch="linux">
-                    <b>Linux (<code>.tar.gz</code>).</b> Unpack the archive (for
-                    example <code>tar -xzf Manent-*.tar.gz</code>) and run the
-                    extracted installer or launch <code>Manent</code> from the
-                    unpacked folder. Manent needs GTK 3, WebKitGTK 4.1 and the
-                    Ayatana app-indicator library installed.
-                  </li>
-                </ul>
-                <p>
-                  <b>Why it asks.</b> Manent's installers aren't signed with a
-                  paid developer certificate yet; every line of the source that
-                  builds them is public on GitHub.
-                </p>
-              </details>
+              <div class="lp-dl-guides">
+                <!-- Compact Inline Unsigned-App First-Launch Guide (preserves data-launch OS reordering) -->
+                <details class="disclosure lp-dl-unsigned" name="lp-dl-guide">
+                  <summary>
+                    <span class="lp-dl-sum-main">
+                      <svg class="m-icon m-icon-sm" aria-hidden="true">
+                        <use
+                          href="assets/icons.svg?v=7bd4d406#i-shield-check"
+                        />
+                      </svg>
+                      <span>First launch: unsigned desktop app guide</span>
+                    </span>
+                    <svg class="m-icon" aria-hidden="true">
+                      <use href="assets/icons.svg?v=7bd4d406#i-chevron-down" />
+                    </svg>
+                  </summary>
+                  <div class="lp-dl-guide-body">
+                    <ul>
+                      <li data-launch="mac">
+                        <b>Mac (Apple Silicon <code>.dmg</code>).</b> Open the
+                        disk image and
+                        <b>drag Manent into Applications first</b> (do not open
+                        it directly inside the disk image), then eject the disk
+                        image and launch Manent from Applications. If macOS says
+                        it can't check the app, open System Settings → Privacy
+                        &amp; Security, scroll down and click
+                        <b>Open Anyway</b>. You do this once.
+                      </li>
+                      <li data-launch="windows">
+                        <b>Windows (<code>-setup.zip</code>).</b> Unpack the ZIP
+                        file first, then run the setup programme inside. If a
+                        blue "Windows protected your PC" dialog appears, click
+                        <b>More info</b>, then <b>Run anyway</b>. You do this
+                        once.
+                      </li>
+                      <li data-launch="linux">
+                        <b>Linux (<code>.tar.gz</code>).</b> Unpack the archive
+                        (for example <code>tar -xzf Manent-*.tar.gz</code>) and
+                        run the extracted installer or launch
+                        <code>Manent</code> from the unpacked folder. Manent
+                        needs GTK 3, WebKitGTK 4.1 and the Ayatana app-indicator
+                        library installed.
+                      </li>
+                    </ul>
+                    <p>
+                      <b>Why it asks.</b> Manent's installers aren't signed with
+                      a paid developer certificate yet; every line of the source
+                      that builds them is public on GitHub.
+                    </p>
+                  </div>
+                </details>
+
+                <!-- Compact Developer Local Test Walkthrough -->
+                <details class="disclosure lp-dl-dev" name="lp-dl-guide">
+                  <summary>
+                    <span class="lp-dl-sum-main">
+                      <svg class="m-icon m-icon-sm" aria-hidden="true">
+                        <use href="assets/icons.svg?v=7bd4d406#i-code" />
+                      </svg>
+                      <span>Local developer test guide</span>
+                    </span>
+                    <span class="lp-dl-sum-tag">demo · desktop · verify</span>
+                    <svg class="m-icon" aria-hidden="true">
+                      <use href="assets/icons.svg?v=7bd4d406#i-chevron-down" />
+                    </svg>
+                  </summary>
+                  <div class="lp-dl-guide-body">
+                    <ol class="lp-dl-dev-steps">
+                      <li>
+                        <span class="lp-dl-step-num" aria-hidden="true"
+                          >01</span
+                        >
+                        <div class="lp-dl-step-copy">
+                          <div class="lp-dl-step-head">
+                            <b>Clone &amp; launch locally</b>
+                            <button
+                              type="button"
+                              class="lp-dl-cmd-chip"
+                              data-copy-text="make demo"
+                              aria-label="Copy make demo"
+                            >
+                              <code>make demo</code>
+                            </button>
+                          </div>
+                          <p>
+                            Installs Bun 1.4.5+ and packages if missing, seeds
+                            three workspaces across all eight formats, and opens
+                            <code>http://localhost:4747</code>. Try
+                            <b>Start live tour</b>, sign in as <b>Sam</b> or
+                            <b>Dana</b> across two tabs, or start in a clean
+                            Library.
+                          </p>
+                        </div>
+                      </li>
+                      <li>
+                        <span class="lp-dl-step-num" aria-hidden="true"
+                          >02</span
+                        >
+                        <div class="lp-dl-step-copy">
+                          <div class="lp-dl-step-head">
+                            <b>Open the local desktop app</b>
+                            <button
+                              type="button"
+                              class="lp-dl-cmd-chip"
+                              data-copy-text="make desktop"
+                              aria-label="Copy make desktop"
+                            >
+                              <code>make desktop</code>
+                            </button>
+                          </div>
+                          <p>
+                            Run in a second terminal while the demo is running
+                            to build and launch the Electrobun desktop shell
+                            against your local server.
+                          </p>
+                        </div>
+                      </li>
+                      <li>
+                        <span class="lp-dl-step-num" aria-hidden="true"
+                          >03</span
+                        >
+                        <div class="lp-dl-step-copy">
+                          <div class="lp-dl-step-head">
+                            <b>Test offline &amp; LAN sync</b>
+                            <button
+                              type="button"
+                              class="lp-dl-cmd-chip"
+                              data-copy-text="make demo LAN=1"
+                              aria-label="Copy make demo LAN=1"
+                            >
+                              <code>make demo LAN=1</code>
+                            </button>
+                          </div>
+                          <p>
+                            Join the same room from another device on your
+                            network, or toggle <b>Offline</b> in the Demo bar
+                            (or cut Wi-Fi) to test local-first saves and
+                            reconnect merge.
+                          </p>
+                        </div>
+                      </li>
+                      <li>
+                        <span class="lp-dl-step-num" aria-hidden="true"
+                          >04</span
+                        >
+                        <div class="lp-dl-step-copy">
+                          <div class="lp-dl-step-head">
+                            <b>Run the verification gate</b>
+                            <button
+                              type="button"
+                              class="lp-dl-cmd-chip"
+                              data-copy-text="bun run verify"
+                              aria-label="Copy bun run verify"
+                            >
+                              <code>bun run verify</code>
+                            </button>
+                          </div>
+                          <p>
+                            Runs all seven static checks and the full parallel
+                            unit suite in about a minute (use
+                            <code>bun run verify:fast</code> for affected suites
+                            while iterating).
+                          </p>
+                        </div>
+                      </li>
+                    </ol>
+                    <div class="lp-dl-dev-foot">
+                      <span class="lp-dl-dev-utils">
+                        <button
+                          type="button"
+                          class="lp-dl-cmd-chip"
+                          data-copy-text="make reset"
+                          aria-label="Copy make reset"
+                        >
+                          <code>make reset</code>
+                        </button>
+                        <button
+                          type="button"
+                          class="lp-dl-cmd-chip"
+                          data-copy-text="make stop"
+                          aria-label="Copy make stop"
+                        >
+                          <code>make stop</code>
+                        </button>
+                      </span>
+                      <a
+                        class="lp-dl-dev-link"
+                        href="https://github.com/HMarzban/manent/blob/main/docs/guide/getting-started.md#what-to-try"
+                        >Full local walkthrough →</a
+                      >
+                    </div>
+                  </div>
+                </details>
+              </div>
             </div>
 
             <div class="lp-cta-star-bar">

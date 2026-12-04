@@ -4710,18 +4710,30 @@ html[data-site-theme="light"] .lp-shot-light {
 }
 
 .lp-dl-pre {
-  padding: 0.75rem 0.85rem;
+  padding: 0.78rem 0.9rem;
   font-family: var(--mono);
   font-size: 0.78rem;
-  line-height: 1.62;
+  line-height: 1.66;
   color: var(--code-fg);
   overflow-x: auto;
 }
 
+.lp-dl-cmd {
+  display: block;
+}
+
+.lp-dl-cmd::before {
+  content: "$ ";
+  color: var(--code-accent);
+  opacity: 0.85;
+  user-select: none;
+}
+
 .lp-dl-term-foot {
-  padding: 0.48rem 0.85rem 0.6rem;
+  padding: 0.52rem 0.9rem 0.62rem;
   border-top: 1px solid color-mix(in srgb, var(--code-line) 50%, transparent);
   font-size: 0.74rem;
+  line-height: 1.55;
   color: var(--code-muted);
 }
 
@@ -4734,11 +4746,23 @@ html[data-site-theme="light"] .lp-shot-light {
   color: var(--code-accent);
 }
 
+.lp-dl-guides {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
 .disclosure {
   border-radius: 10px;
   border: 1px solid var(--line);
   background: var(--raised);
   padding: 0 0.9rem;
+  transition: border-color 150ms ease;
+}
+
+.disclosure:hover,
+.disclosure[open] {
+  border-color: var(--line-strong);
 }
 
 .disclosure > summary {
@@ -4746,12 +4770,39 @@ html[data-site-theme="light"] .lp-shot-light {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.72rem 0;
-  font-size: 0.84rem;
+  gap: 0.65rem;
+  padding: 0.68rem 0;
+  font-size: 0.83rem;
   font-weight: 600;
   color: var(--fg);
   cursor: pointer;
+}
+
+.lp-dl-sum-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.lp-dl-sum-main .m-icon {
+  color: var(--accent);
+  flex: none;
+}
+
+.lp-dl-sum-tag {
+  margin-inline-start: auto;
+  font-family: var(--mono);
+  font-size: 0.67rem;
+  font-weight: 500;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 28rem) {
+  .lp-dl-sum-tag {
+    display: none;
+  }
 }
 
 .disclosure > summary::-webkit-details-marker {
@@ -4760,11 +4811,143 @@ html[data-site-theme="light"] .lp-shot-light {
 
 .disclosure > summary .m-icon:last-child {
   margin-inline-start: auto;
+  flex: none;
+  color: var(--fg-muted);
   transition: transform 200ms var(--lp-ease-expo);
+}
+
+.lp-dl-sum-tag + .m-icon:last-child {
+  margin-inline-start: 0;
 }
 
 .disclosure[open] > summary .m-icon:last-child {
   transform: rotate(180deg);
+}
+
+.lp-dl-guide-body {
+  padding-top: 0.72rem;
+  padding-bottom: 0.15rem;
+  border-top: 1px solid var(--line);
+}
+
+.disclosure .lp-dl-dev-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.68rem;
+}
+
+.lp-dl-dev-steps li {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: 0.55rem;
+  align-items: start;
+}
+
+.lp-dl-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.35rem;
+  margin-top: 0.08rem;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.lp-dl-step-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+  min-width: 0;
+}
+
+.lp-dl-step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.5rem;
+}
+
+.lp-dl-step-head b {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.lp-dl-step-copy p {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.52;
+  color: var(--fg-muted);
+}
+
+.lp-dl-cmd-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.45rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--desk);
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.lp-dl-cmd-chip code {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+}
+
+.lp-dl-cmd-chip:hover,
+.lp-dl-cmd-chip:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.lp-dl-dev-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.58rem 0 0.72rem;
+  border-top: 1px solid var(--line);
+}
+
+.lp-dl-dev-utils {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.lp-dl-dev-link {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.lp-dl-dev-link:hover {
+  color: var(--fg);
 }
 
 .disclosure p,
