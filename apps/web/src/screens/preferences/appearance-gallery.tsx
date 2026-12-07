@@ -1,13 +1,14 @@
 // Appearance Studio gallery: miniature window preview, 24-palette filter tablist, radiogroup and semantic marks proof.
 import type { StudioPaletteId } from "@manent/settings";
 import {
-  APPEARANCE_STUDIO_WORDS,
   Button,
   HiddenGemIcon,
   PaletteGemButton,
-  STUDIO_CATEGORY_LABELS,
   STUDIO_CATEGORY_ORDER,
   STUDIO_PALETTES,
+  horizontalStep,
+  useStudioPalettes,
+  useWords,
 } from "@manent/ui";
 import type { StudioPaletteCategory, StudioPaletteEntry } from "@manent/ui";
 import { CheckIcon } from "lucide-react";
@@ -82,27 +83,29 @@ export function AppearanceGallery(props: {
   const { palette, effectiveScheme, gems, onPickPalette } = props;
   const [category, setCategory] = useState<StudioPaletteCategory>("all");
   const paletteHeadingId = useId();
-  const activeEntry = entryForPalette(palette);
+  const words = useWords("appearanceStudio");
+  const categoryLabels = useWords("studioCategoryLabels");
+  const palettes = useStudioPalettes();
+  const activeEntry =
+    palettes.find((entry) => entry.id === palette) ?? palettes[0]!;
   const collector = useGemCollector();
 
   const visiblePalettes = useMemo(
     () =>
       category === "all"
-        ? STUDIO_PALETTES
-        : STUDIO_PALETTES.filter((entry) =>
-            entry.categories.includes(category),
-          ),
-    [category],
+        ? palettes
+        : palettes.filter((entry) => entry.categories.includes(category)),
+    [category, palettes],
   );
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const idx = STUDIO_CATEGORY_ORDER.indexOf(category);
+    const step = horizontalStep(event.key, event.currentTarget);
     let nextIdx = idx;
-    if (event.key === "ArrowRight")
-      nextIdx = (idx + 1) % STUDIO_CATEGORY_ORDER.length;
-    else if (event.key === "ArrowLeft")
+    if (step !== 0)
       nextIdx =
-        (idx - 1 + STUDIO_CATEGORY_ORDER.length) % STUDIO_CATEGORY_ORDER.length;
+        (idx + step + STUDIO_CATEGORY_ORDER.length) %
+        STUDIO_CATEGORY_ORDER.length;
     else if (event.key === "Home") nextIdx = 0;
     else if (event.key === "End") nextIdx = STUDIO_CATEGORY_ORDER.length - 1;
     else return;
@@ -123,10 +126,9 @@ export function AppearanceGallery(props: {
     const idx = cards.indexOf(event.target as HTMLButtonElement);
     if (idx === -1) return;
     const cols = gridColumnCount(event.currentTarget, 3);
+    const step = horizontalStep(event.key, event.currentTarget);
     let next = idx;
-    if (event.key === "ArrowRight") next = (idx + 1) % cards.length;
-    else if (event.key === "ArrowLeft")
-      next = (idx - 1 + cards.length) % cards.length;
+    if (step !== 0) next = (idx + step + cards.length) % cards.length;
     else if (event.key === "ArrowDown")
       next = Math.min(cards.length - 1, idx + cols);
     else if (event.key === "ArrowUp") next = Math.max(0, idx - cols);
@@ -148,16 +150,14 @@ export function AppearanceGallery(props: {
       >
         <div>
           <h3 id={paletteHeadingId} className="text-title font-medium text-fg">
-            {APPEARANCE_STUDIO_WORDS.paletteHeading}
+            {words.paletteHeading}
           </h3>
-          <p className="text-meta text-fg-muted">
-            {APPEARANCE_STUDIO_WORDS.paletteLead}
-          </p>
+          <p className="text-meta text-fg-muted">{words.paletteLead}</p>
         </div>
 
         <div
           role="tablist"
-          aria-label={APPEARANCE_STUDIO_WORDS.filterLabel}
+          aria-label={words.filterLabel}
           onKeyDown={onTabKeyDown}
           className="flex flex-wrap items-center gap-1"
         >
@@ -174,7 +174,7 @@ export function AppearanceGallery(props: {
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setCategory(cat)}
               >
-                {STUDIO_CATEGORY_LABELS[cat]}
+                {categoryLabels[cat]}
               </Button>
             );
           })}
@@ -204,7 +204,7 @@ export function AppearanceGallery(props: {
                 className="mn-palette-card flex cursor-pointer flex-col"
               >
                 <div
-                  className="h-24 w-full overflow-hidden border-b border-line bg-desk pt-2.5 pl-2.5"
+                  className="h-24 w-full overflow-hidden border-b border-line bg-desk pt-2.5 ps-2.5"
                   data-palette={entry.id === "studio" ? undefined : entry.id}
                   data-theme={effectiveScheme}
                 >
@@ -282,22 +282,12 @@ export function AppearanceGallery(props: {
         </div>
         <div className="mn-pages shrink-0 sm:w-64">
           <div className="mn-proof-sheet">
-            <div className="font-semibold">
-              {APPEARANCE_STUDIO_WORDS.proofHeading}
-            </div>
+            <div className="font-semibold">{words.proofHeading}</div>
             <div className="mt-1 flex flex-wrap gap-1.5 text-micro">
-              <span className="mn-proof-sel">
-                {APPEARANCE_STUDIO_WORDS.proofSelected}
-              </span>
-              <span className="mn-proof-comment">
-                {APPEARANCE_STUDIO_WORDS.proofComment}
-              </span>
-              <span className="mn-proof-added">
-                {APPEARANCE_STUDIO_WORDS.proofAdded}
-              </span>
-              <span className="mn-proof-removed">
-                {APPEARANCE_STUDIO_WORDS.proofRemoved}
-              </span>
+              <span className="mn-proof-sel">{words.proofSelected}</span>
+              <span className="mn-proof-comment">{words.proofComment}</span>
+              <span className="mn-proof-added">{words.proofAdded}</span>
+              <span className="mn-proof-removed">{words.proofRemoved}</span>
             </div>
           </div>
         </div>

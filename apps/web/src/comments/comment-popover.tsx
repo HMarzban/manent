@@ -1,5 +1,5 @@
 // Anchored popover (data-tour="comment_popover") for composing/reading comments and writer-only notes.
-import { Button, COMMENTS_WORDS, SHARING_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -37,26 +37,27 @@ interface SwitcherState {
 
 function BlockSwitcher(props: SwitcherState): ReactNode {
   const { index, total, onPrevious, onNext } = props;
+  const commentsWords = useWords("comments");
   return (
     <div className="flex items-center gap-0.5">
       <Button
         variant="ghost"
         size="icon-sm"
-        aria-label={COMMENTS_WORDS.previous}
+        aria-label={commentsWords.previous}
         onClick={onPrevious}
       >
-        <ChevronLeftIcon aria-hidden="true" />
+        <ChevronLeftIcon aria-hidden="true" className="mn-dir-icon" />
       </Button>
-      <span className="px-1 text-micro text-fg-muted tabular-nums">
-        {COMMENTS_WORDS.positionOf(index + 1, total)}
+      <span dir="ltr" className="px-1 text-micro text-fg-muted tabular-nums">
+        {commentsWords.positionOf(index + 1, total)}
       </span>
       <Button
         variant="ghost"
         size="icon-sm"
-        aria-label={COMMENTS_WORDS.next}
+        aria-label={commentsWords.next}
         onClick={onNext}
       >
-        <ChevronRightIcon aria-hidden="true" />
+        <ChevronRightIcon aria-hidden="true" className="mn-dir-icon" />
       </Button>
     </div>
   );
@@ -69,6 +70,8 @@ function PopoverHeader(props: {
   onClose(): void;
 }): ReactNode {
   const { isNote, isCompose, switcher, onClose } = props;
+  const commentsWords = useWords("comments");
+  const sharingWords = useWords("sharing");
   return (
     <div
       className={
@@ -85,9 +88,9 @@ function PopoverHeader(props: {
               className="size-icon shrink-0 text-fg-muted"
             />
             <span className="text-ui font-semibold text-fg">
-              {COMMENTS_WORDS.noteLabel}
+              {commentsWords.noteLabel}
             </span>
-            <span className="mn-tag">{COMMENTS_WORDS.writersOnly}</span>
+            <span className="mn-tag">{commentsWords.writersOnly}</span>
           </>
         ) : (
           <>
@@ -102,7 +105,7 @@ function PopoverHeader(props: {
                   : "text-micro font-medium text-fg-muted"
               }
             >
-              {COMMENTS_WORDS.commentLabel}
+              {commentsWords.commentLabel}
             </span>
           </>
         )}
@@ -112,7 +115,7 @@ function PopoverHeader(props: {
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={SHARING_WORDS.close}
+          aria-label={sharingWords.close}
           onClick={onClose}
         >
           <XIcon aria-hidden="true" />
@@ -126,6 +129,7 @@ export function CommentPopover(props: CommentPopoverProps): ReactNode {
   const { docId, mode, services, writerName, now, onSwitchMode, onClose } =
     props;
   const state = useComments(docId);
+  const words = useWords("comments");
   const rootRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
 
@@ -231,9 +235,7 @@ export function CommentPopover(props: CommentPopoverProps): ReactNode {
       : null;
 
   const isNote = mode.kind === "note" || note !== undefined;
-  const heading = isNote
-    ? COMMENTS_WORDS.noteLabel
-    : COMMENTS_WORDS.commentLabel;
+  const heading = isNote ? words.noteLabel : words.commentLabel;
 
   let body: ReactNode = null;
   if (mode.kind === "comment") {

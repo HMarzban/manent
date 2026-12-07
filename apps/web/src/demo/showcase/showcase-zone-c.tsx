@@ -1,12 +1,11 @@
 // Zone C of the Demo Showcase Rail: 1-click connection toggle, Live Timings / Server status, quick Writers, Controls and Hide.
 import {
-  DEMO_WORDS,
   Popover,
   PopoverTrigger,
-  SHOWCASE_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  useWords,
 } from "@manent/ui";
 import {
   ChevronDownIcon,
@@ -28,34 +27,33 @@ import { ShowcaseControlsPopover } from "./showcase-controls-popover.tsx";
 import type { CompanionActions } from "./showcase-person-popover.tsx";
 import type { ShowcaseController } from "./use-showcase.ts";
 
-const CONN_COPY: Readonly<
-  Record<ConnectionMode, { label: string; aria: string; hint: string }>
-> = Object.freeze({
-  online: {
-    label: DEMO_WORDS.online,
-    aria: SHOWCASE_WORDS.connectionToggle.onlineLabel,
-    hint: SHOWCASE_WORDS.connectionToggle.onlineHint,
-  },
-  offline: {
-    label: DEMO_WORDS.offline,
-    aria: SHOWCASE_WORDS.connectionToggle.offlineLabel,
-    hint: SHOWCASE_WORDS.connectionToggle.offlineHint,
-  },
-  slow: {
-    label: DEMO_WORDS.slow,
-    aria: SHOWCASE_WORDS.connectionToggle.slowLabel,
-    hint: SHOWCASE_WORDS.connectionToggle.slowHint,
-  },
-});
-
 function ConnectionTogglePill(props: {
   readonly mode: ConnectionMode;
   readonly onToggle: () => void;
 }): ReactNode {
   const { mode, onToggle } = props;
+  const demoWords = useWords("demo");
+  const showcaseWords = useWords("showcase");
   const offline = mode === "offline";
   const slow = mode === "slow";
-  const copy = CONN_COPY[mode];
+  const copy =
+    mode === "online"
+      ? {
+          label: demoWords.online,
+          aria: showcaseWords.connectionToggle.onlineLabel,
+          hint: showcaseWords.connectionToggle.onlineHint,
+        }
+      : mode === "offline"
+        ? {
+            label: demoWords.offline,
+            aria: showcaseWords.connectionToggle.offlineLabel,
+            hint: showcaseWords.connectionToggle.offlineHint,
+          }
+        : {
+            label: demoWords.slow,
+            aria: showcaseWords.connectionToggle.slowLabel,
+            hint: showcaseWords.connectionToggle.slowHint,
+          };
   return (
     <Tooltip>
       <TooltipTrigger
@@ -118,6 +116,8 @@ interface ShowcaseZoneCProps {
 
 export function ShowcaseZoneC(props: ShowcaseZoneCProps): ReactNode {
   const { mode, serverStopped, control, connection, writers } = props;
+  const demoWords = useWords("demo");
+  const showcaseWords = useWords("showcase");
 
   return (
     <div className="ms-auto flex shrink-0 items-center gap-1">
@@ -160,8 +160,8 @@ export function ShowcaseZoneC(props: ShowcaseZoneCProps): ReactNode {
           )}
           <span>
             {writers.count > 0
-              ? SHOWCASE_WORDS.controls.writersQuickActive(writers.count)
-              : SHOWCASE_WORDS.controls.writersQuickIdle}
+              ? showcaseWords.controls.writersQuickActive(writers.count)
+              : showcaseWords.controls.writersQuickIdle}
           </span>
         </button>
       ) : null}
@@ -175,14 +175,14 @@ export function ShowcaseZoneC(props: ShowcaseZoneCProps): ReactNode {
             <button
               type="button"
               data-tone={props.controlsOpen ? "active" : undefined}
-              aria-label={DEMO_WORDS.proofLab}
+              aria-label={demoWords.proofLab}
               className="mn-demo-pill cursor-pointer font-medium text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-focus"
             />
           }
         >
           <SlidersHorizontalIcon aria-hidden="true" className="size-3.5" />
           <span className="hidden md:inline">
-            {SHOWCASE_WORDS.controls.trigger}
+            {showcaseWords.controls.trigger}
           </span>
           <ChevronDownIcon
             aria-hidden="true"

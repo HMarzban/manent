@@ -232,7 +232,7 @@ export const APPEARANCE_SETTINGS = Object.freeze([
       "The language of menus, controls and dates. Does not change what you write.",
     noun: "interface language",
     surfaces: [
-      { in: "preferences", section: "appearance", order: 45 },
+      { in: "preferences", section: "language", order: 10 },
       { in: "palette" },
     ],
     apply: { how: "read" },

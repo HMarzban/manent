@@ -181,7 +181,9 @@ export function StoryFaultAlert(props: {
           </span>
         )}
       </p>
-      <p className="font-mono text-meta text-fg-muted">{fault.message}</p>
+      <p dir="ltr" className="font-mono text-meta text-fg-muted">
+        {fault.message}
+      </p>
     </div>
   );
 }
@@ -193,14 +195,14 @@ export function TranscriptEntry(props: {
   const { item, onJumpLine } = props;
   if (item.kind === "choice") {
     return (
-      <p className="px-1.5 py-1 text-ui italic text-fg-muted">
+      <p dir="auto" className="px-1.5 py-1 text-ui italic text-fg-muted">
         {INK_WORDS.takenChoice(item.text)}
       </p>
     );
   }
   if (item.line === null || onJumpLine == null) {
     return (
-      <p className="px-1.5 py-0.5 text-ui leading-relaxed text-fg">
+      <p dir="auto" className="px-1.5 py-0.5 text-ui leading-relaxed text-fg">
         {item.text}
       </p>
     );
@@ -210,6 +212,7 @@ export function TranscriptEntry(props: {
   return (
     <button
       type="button"
+      dir="auto"
       title={description}
       aria-description={description}
       onClick={() => onJumpLine(line)}
@@ -255,7 +258,9 @@ export function ChoicesList(props: {
           >
             {index + 1}
           </span>
-          <span className="min-w-0 flex-1">{choice.text}</span>
+          <span dir="auto" className="min-w-0 flex-1">
+            {choice.text}
+          </span>
         </button>
       ))}
     </div>

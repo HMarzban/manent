@@ -119,9 +119,18 @@ export function nextNavPosition(options: {
   colCount: number;
   pageRows: number;
   isHeaderRow: boolean;
+  rtl?: boolean;
 }): GridPosition | null {
-  const { key, mod, current, rowCount, colCount, pageRows, isHeaderRow } =
-    options;
+  const {
+    key,
+    mod,
+    current,
+    rowCount,
+    colCount,
+    pageRows,
+    isHeaderRow,
+    rtl = false,
+  } = options;
   const lastRow = rowCount - 1;
   const lastCol = colCount - 1;
   switch (key) {
@@ -135,20 +144,24 @@ export function nextNavPosition(options: {
         rowIndex: Math.min(lastRow, current.rowIndex + 1),
         colIndex: current.colIndex,
       };
-    case "ArrowLeft":
+    case "ArrowLeft": {
+      const step = rtl ? 1 : -1;
       return {
         rowIndex: current.rowIndex,
         colIndex: isHeaderRow
           ? current.colIndex
-          : Math.max(0, current.colIndex - 1),
+          : Math.min(lastCol, Math.max(0, current.colIndex + step)),
       };
-    case "ArrowRight":
+    }
+    case "ArrowRight": {
+      const step = rtl ? -1 : 1;
       return {
         rowIndex: current.rowIndex,
         colIndex: isHeaderRow
           ? current.colIndex
-          : Math.min(lastCol, current.colIndex + 1),
+          : Math.min(lastCol, Math.max(0, current.colIndex + step)),
       };
+    }
     case "Home":
       return { rowIndex: mod ? 0 : current.rowIndex, colIndex: 0 };
     case "End":

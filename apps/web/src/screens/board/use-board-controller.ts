@@ -1,5 +1,5 @@
 // Registers the Board screen's keyboard/palette command controller (add storyline, add card, link scene, move card).
-import { BOARD_WORDS, messageFor } from "@manent/ui";
+import { isRtlElement, messageFor, useWords } from "@manent/ui";
 import type { SortableListsHandle } from "@manent/ui";
 import { useEffect } from "react";
 import type { RefObject } from "react";
@@ -37,6 +37,8 @@ export function useBoardController(args: {
     onPrint,
   } = args;
 
+  const boardWords = useWords("board");
+
   useEffect(() => {
     return registerBoardController({
       addStoryline() {
@@ -66,8 +68,8 @@ export function useBoardController(args: {
           messages.push(
             messageFor({
               kind: "command_unavailable",
-              label: BOARD_WORDS.linkToScene,
-              reason: BOARD_WORDS.needsScript(episode.number),
+              label: boardWords.linkToScene,
+              reason: boardWords.needsScript(episode.number),
             }),
           );
           return;
@@ -108,10 +110,7 @@ export function useBoardController(args: {
             ? undefined
             : data.cards.find((c) => c.id === focusedId);
         if (card === undefined) return;
-        const rtl =
-          viewportRef.current !== null &&
-          typeof getComputedStyle === "function" &&
-          getComputedStyle(viewportRef.current).direction === "rtl";
+        const rtl = isRtlElement(viewportRef.current);
         const epIndex = data.episodes.findIndex((e) => e.id === card.episodeId);
         const targetEp =
           epIndex === -1
@@ -135,6 +134,7 @@ export function useBoardController(args: {
     });
   }, [
     data,
+    boardWords,
     visibleStorylines,
     visibleCards,
     selectedCardId,

@@ -2,20 +2,20 @@
 import { DEFAULT_FORMAT_PALETTES } from "@manent/settings";
 import type { FormatPaletteKey, StudioPaletteId } from "@manent/settings";
 import {
-  APPEARANCE_STUDIO_WORDS,
   Button,
   CommandButton,
   HiddenGemIcon,
-  LIBRARY_WORDS,
   NEW_PROJECT_CARDS,
   Popover,
   PopoverContent,
   PopoverTrigger,
-  RUNDOWN_WORDS,
-  STUDIO_PALETTES,
+  horizontalStep,
   useCommandState,
   useSetting,
+  useStudioPalettes,
+  useWords,
 } from "@manent/ui";
+import type { StudioPaletteEntry } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronDownIcon, FolderPlusIcon } from "lucide-react";
 import { useId, useState } from "react";
@@ -56,9 +56,9 @@ const moveBetweenCards = (event: KeyboardEvent<HTMLElement>): void => {
     return;
   }
   const columns = gridColumnCount(event.currentTarget, DEFAULT_COLUMNS);
+  const hStep = horizontalStep(event.key, event.currentTarget);
   let step: number | undefined;
-  if (event.key === "ArrowRight") step = 1;
-  else if (event.key === "ArrowLeft") step = -1;
+  if (hStep !== 0) step = hStep;
   else if (event.key === "ArrowDown") step = columns;
   else if (event.key === "ArrowUp") step = -columns;
   if (step === undefined) return;
@@ -87,10 +87,11 @@ const KIND_TO_FORMAT_KEY: Readonly<Record<ProjectKind, FormatPaletteKey>> =
     news: "news",
   });
 
-function paletteNameFor(id: StudioPaletteId): string {
-  return (
-    STUDIO_PALETTES.find((p) => p.id === id)?.name ?? STUDIO_PALETTES[0]!.name
-  );
+function paletteNameFor(
+  palettes: readonly StudioPaletteEntry[],
+  id: StudioPaletteId,
+): string {
+  return palettes.find((p) => p.id === id)?.name ?? palettes[0]!.name;
 }
 
 export function NewProjectPopover(props: {
@@ -99,6 +100,10 @@ export function NewProjectPopover(props: {
   const { workspaceId } = props;
   const { library, commands, messages } = useServices();
   const { dom, now } = useEnvironment();
+  const libraryWords = useWords("library");
+  const rundownWords = useWords("rundown");
+  const studioWords = useWords("appearanceStudio");
+  const palettes = useStudioPalettes();
   const autoByFormat = useSetting("appearance.autoByFormat");
   const formatPalettes = useSetting("appearance.formatPalettes");
   const gems = useSetting("appearance.gems");
@@ -126,7 +131,7 @@ export function NewProjectPopover(props: {
         if (dateLabel !== "") {
           messages.push({
             id: `rundown.new.${nowMs}.${docId}`,
-            text: RUNDOWN_WORDS.newRundownFor(dateLabel),
+            text: rundownWords.newRundownFor(dateLabel),
             lifetime: "brief",
             ownWork: false,
             actions: [],
@@ -158,7 +163,7 @@ export function NewProjectPopover(props: {
           aria-hidden="true"
           className="size-icon text-fg-muted"
         />
-        <span>{LIBRARY_WORDS.newProject}</span>
+        <span>{libraryWords.newProject}</span>
         <ChevronDownIcon
           aria-hidden="true"
           className="size-3.5 text-fg-muted"
@@ -184,7 +189,7 @@ export function NewProjectPopover(props: {
               onClick={() => {
                 if (workspaceId !== null) void create(workspaceId, card.kind);
               }}
-              className="mn-card flex w-36 max-w-full min-w-0 flex-col items-start gap-1 p-3 text-start disabled:text-fg-disabled"
+              className="mn-card flex min-w-36 max-w-full flex-col items-start gap-1 p-3 text-start disabled:text-fg-disabled sm:w-40"
             >
               <span className="flex items-center gap-2">
                 <KindIcon
@@ -214,8 +219,9 @@ export function NewProjectPopover(props: {
                     />
                   ) : null}
                   <span className="truncate">
-                    {APPEARANCE_STUDIO_WORDS.newProjectThemeHint(
+                    {studioWords.newProjectThemeHint(
                       paletteNameFor(
+                        palettes,
                         (formatPalettes[KIND_TO_FORMAT_KEY[card.kind]] as
                           StudioPaletteId | undefined) ??
                           DEFAULT_FORMAT_PALETTES[

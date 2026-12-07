@@ -1,14 +1,12 @@
 // Board viewport scroll/overflow observation, smooth episode jumping, and pure card filtering.
 import type { EpisodeEntry } from "@manent/crdt";
+import { normalizeSearchText } from "@manent/i18n";
+import { isRtlElement } from "@manent/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { RefObject } from "react";
 import type { EpisodeScenesState } from "../../board/episode-scenes.ts";
 import { resolveStorylineLanes } from "../../board/model.ts";
-import type {
-  BoardCard,
-  BoardStoryline,
-  StorylineTone,
-} from "../../board/model.ts";
+import type { BoardCard, BoardStoryline } from "../../board/model.ts";
 import type { BoardDensity } from "./board-view.ts";
 import { computeNextEpisodeScrollLeft } from "./board-pan.tsx";
 
@@ -20,10 +18,31 @@ export interface BoardViewportState {
   readonly visibleEpisodeIds: ReadonlySet<string>;
 }
 
-const prefersReducedMotion = (): boolean =>
+const scrollBehavior = (): ScrollBehavior =>
   typeof window !== "undefined" &&
   typeof window.matchMedia === "function" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth";
+
+const stickyRailWidth = (viewport: HTMLElement): number => {
+  const rail = viewport.querySelector<HTMLElement>(".mn-board-corner");
+  if (rail === null) return 0;
+  const pos =
+    typeof getComputedStyle === "function"
+      ? getComputedStyle(rail).position
+      : "";
+  return pos === "" || pos === "sticky" ? rail.offsetWidth : 0;
+};
+
+const inlineStartOffset = (
+  viewport: HTMLElement,
+  col: HTMLElement,
+  rtl: boolean,
+): number =>
+  rtl
+    ? viewport.scrollWidth - (col.offsetLeft + col.offsetWidth)
+    : col.offsetLeft;
 
 /** Filters season cards by search text (card body, storyline title, linked scene), storyline set, and unlinked toggle. */
 export function filterBoardCards(params: {
@@ -46,7 +65,7 @@ export function filterBoardCards(params: {
     unlinkedOnly,
     flaggedOnly = false,
   } = params;
-  const trimmed = query.trim().toLowerCase();
+  const trimmed = normalizeSearchText(query);
   if (
     trimmed === "" &&
     selectedStorylineIds.size === 0 &&
@@ -61,32 +80,32 @@ export function filterBoardCards(params: {
     if (
       selectedStorylineIds.size > 0 &&
       !selectedStorylineIds.has(card.storylineId)
-    ) {
+    )
       return false;
-    }
     if (unlinkedOnly && card.link !== null) return false;
     if (flaggedOnly && card.flagged !== true) return false;
     if (trimmed === "") return true;
-    if (card.text.toLowerCase().includes(trimmed)) return true;
+    if (normalizeSearchText(card.text).includes(trimmed)) return true;
     const storyline = slById.get(card.storylineId);
-    if (storyline?.title.toLowerCase().includes(trimmed)) return true;
+    if (
+      storyline !== undefined &&
+      normalizeSearchText(storyline.title).includes(trimmed)
+    )
+      return true;
     const ep = epById.get(card.episodeId);
-    if (ep !== undefined && card.link !== null && ep.docIds.script !== null) {
-      const state = scenesByScript.get(ep.docIds.script);
-      if (state?.status === "ready") {
-        const scene = state.scenes.find(
-          (s) => s.blockId === card.link?.blockId,
-        );
-        if (
-          scene !== undefined &&
-          (scene.heading.toLowerCase().includes(trimmed) ||
-            scene.number.toLowerCase().includes(trimmed))
-        ) {
-          return true;
-        }
-      }
-    }
-    return false;
+    const state =
+      ep?.docIds.script != null && card.link !== null
+        ? scenesByScript.get(ep.docIds.script)
+        : undefined;
+    const scene =
+      state?.status === "ready"
+        ? state.scenes.find((s) => s.blockId === card.link?.blockId)
+        : undefined;
+    return (
+      scene !== undefined &&
+      (normalizeSearchText(scene.heading).includes(trimmed) ||
+        normalizeSearchText(scene.number).includes(trimmed))
+    );
   });
 }
 
@@ -119,12 +138,14 @@ export function useBoardViewport(
         `[data-episode-col="${CSS.escape(episodeId)}"]`,
       );
       if (col === null) return;
-      const rail = viewport.querySelector<HTMLElement>(".mn-board-corner");
-      const railWidth = rail?.offsetWidth ?? 0;
-      const targetLeft = Math.max(0, col.offsetLeft - railWidth);
+      const rtl = isRtlElement(viewport);
+      const target = Math.max(
+        0,
+        inlineStartOffset(viewport, col, rtl) - stickyRailWidth(viewport),
+      );
       viewport.scrollTo({
-        left: targetLeft,
-        behavior: prefersReducedMotion() ? "auto" : "smooth",
+        left: rtl ? -target : target,
+        behavior: scrollBehavior(),
       });
     },
     [viewportRef],
@@ -134,25 +155,21 @@ export function useBoardViewport(
     (direction: -1 | 1): void => {
       const viewport = viewportRef.current;
       if (viewport === null) return;
-      const rail = viewport.querySelector<HTMLElement>(".mn-board-corner");
-      const railWidth = rail?.offsetWidth ?? 0;
+      const rtl = isRtlElement(viewport);
       const cols = viewport.querySelectorAll<HTMLElement>("[data-episode-col]");
-      const rtl =
-        typeof getComputedStyle === "function" &&
-        getComputedStyle(viewport).direction === "rtl";
-      const columnLefts = [...cols].map((col) => col.offsetLeft);
-      const current = Math.abs(viewport.scrollLeft);
       const next = computeNextEpisodeScrollLeft({
-        scrollLeft: current,
+        scrollLeft: Math.abs(viewport.scrollLeft),
         clientWidth: viewport.clientWidth,
         scrollWidth: viewport.scrollWidth,
-        railWidth,
-        columnLefts,
+        railWidth: stickyRailWidth(viewport),
+        columnLefts: [...cols].map((col) =>
+          inlineStartOffset(viewport, col, rtl),
+        ),
         direction,
       });
       viewport.scrollTo({
         left: rtl ? -next : next,
-        behavior: prefersReducedMotion() ? "auto" : "smooth",
+        behavior: scrollBehavior(),
       });
     },
     [viewportRef],
@@ -167,17 +184,18 @@ export function useBoardViewport(
     const hasHorizontalOverflow = maxScrollX > 4;
     const overflowEnd =
       hasHorizontalOverflow && Math.abs(viewport.scrollLeft) < maxScrollX - 4;
-    const rail = viewport.querySelector<HTMLElement>(".mn-board-corner");
-    const railW = rail?.offsetWidth ?? 0;
+    const rtl = isRtlElement(viewport);
+    const railW = stickyRailWidth(viewport);
     const vpRect = viewport.getBoundingClientRect();
+    const startBound = rtl ? vpRect.left : vpRect.left + railW;
+    const endBound = rtl ? vpRect.right - railW : vpRect.right;
     const visible = new Set<string>();
     const cols = viewport.querySelectorAll<HTMLElement>("[data-episode-col]");
     for (const col of cols) {
       const id = col.getAttribute("data-episode-col");
       if (id === null) continue;
       const rect = col.getBoundingClientRect();
-      const leftEdge = vpRect.left + railW;
-      if (rect.right > leftEdge + 16 && rect.left < vpRect.right - 16) {
+      if (rect.right > startBound + 16 && rect.left < endBound - 16) {
         visible.add(id);
       }
     }
@@ -236,26 +254,7 @@ export function useBoardFilters(args: {
   readonly storylines: readonly BoardStoryline[];
   readonly cards: readonly BoardCard[];
   readonly scenesByScript: ReadonlyMap<string, EpisodeScenesState>;
-}): {
-  readonly query: string;
-  readonly selectedStorylineIds: ReadonlySet<string>;
-  readonly unlinkedOnly: boolean;
-  readonly flaggedOnly: boolean;
-  readonly hasActiveFilter: boolean;
-  readonly seasonCards: readonly BoardCard[];
-  readonly visibleStorylines: readonly BoardStoryline[];
-  readonly visibleCards: readonly BoardCard[];
-  readonly laneByStoryline: ReadonlyMap<string, StorylineTone>;
-  readonly cardCountByStoryline: ReadonlyMap<string, number>;
-  readonly unlinkedCount: number;
-  readonly flaggedCount: number;
-  setQuery(next: string): void;
-  toggleStoryline(id: string): void;
-  clearStorylines(): void;
-  toggleUnlinked(): void;
-  toggleFlagged(): void;
-  clearFilters(): void;
-} {
+}) {
   const { episodes, storylines, cards, scenesByScript } = args;
   const [query, setQuery] = useState("");
   const [selectedStorylineIds, setSelectedStorylineIds] = useState<

@@ -157,6 +157,7 @@ export function Ruler(props: RulerProps): ReactNode {
   return (
     <div
       ref={root}
+      dir="ltr"
       aria-hidden="true"
       className="relative h-control overflow-hidden border-b border-line bg-chrome select-none"
     >

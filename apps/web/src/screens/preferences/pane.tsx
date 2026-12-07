@@ -1,7 +1,7 @@
 // One Preferences pane: its heading, its scope line under it, then its raised cards or feature pane.
 import { SETTINGS } from "@manent/settings";
 import type { SectionId, SettingKey } from "@manent/settings";
-import { PREFERENCES_WORDS, SettingRow } from "@manent/ui";
+import { PREFERENCES_WORDS, SettingRow, useWords } from "@manent/ui";
 import { useId } from "react";
 import type { ReactNode } from "react";
 import { useEnvironment } from "../../services/context.tsx";
@@ -11,6 +11,7 @@ import { AppearancePane } from "./appearance-pane.tsx";
 import { DevicePane, FORCED_COLOURS, useMediaQuery } from "./device-pane.tsx";
 import { KeyboardPane } from "./keyboard-pane.tsx";
 import type { ShortcutChange } from "./keyboard-pane.tsx";
+import { LanguagePane } from "./language-pane.tsx";
 
 // the rows that carry the note while the system's contrast colours are in use
 const THEME_KEYS: ReadonlySet<SettingKey> = new Set([
@@ -33,16 +34,20 @@ export function paneKeys(pane: SectionId): readonly SettingKey[] {
     .map((row) => row.key);
 }
 
+type PreferencesWords = ReturnType<typeof useWords<"preferences">>;
+
 /** The label of each pane in the pane list, and its heading. */
 export function paneLabels(
   shell: "web" | "desktop",
+  words: PreferencesWords = PREFERENCES_WORDS,
 ): Readonly<Record<SectionId, string>> {
   return {
-    writing: PREFERENCES_WORDS.writing,
-    appearance: PREFERENCES_WORDS.appearance,
-    keyboard: PREFERENCES_WORDS.keyboard,
-    account: PREFERENCES_WORDS.account,
-    device: PREFERENCES_WORDS.device(shell === "desktop"),
+    writing: words.writing,
+    appearance: words.appearance,
+    language: words.language,
+    keyboard: words.keyboard,
+    account: words.account,
+    device: words.device(shell === "desktop"),
   };
 }
 
@@ -50,11 +55,13 @@ function scopeLine(
   pane: SectionId,
   shell: "web" | "desktop",
   deviceName: string | null,
+  words: PreferencesWords,
 ): string {
-  if (pane === "keyboard") return PREFERENCES_WORDS.keyboardLine;
+  if (pane === "language") return words.languageLine;
+  if (pane === "keyboard") return words.keyboardLine;
   if (pane === "device")
-    return PREFERENCES_WORDS.deviceLine(shell === "desktop", deviceName);
-  return PREFERENCES_WORDS.yoursLine;
+    return words.deviceLine(shell === "desktop", deviceName);
+  return words.yoursLine;
 }
 
 /** The pane's own settings, each a live row; the Theme rows say so while the system's contrast colours are in use. */
@@ -66,6 +73,7 @@ export function SettingRows(props: {
 }): ReactNode {
   const { keys, deviceName, persisted, cardRow = false } = props;
   const forced = useMediaQuery(FORCED_COLOURS);
+  const words = useWords("preferences");
   return keys.map((key) => (
     <div key={key}>
       <SettingRow
@@ -82,7 +90,7 @@ export function SettingRows(props: {
               : "text-meta text-fg-muted"
           }
         >
-          {PREFERENCES_WORDS.contrastNote}
+          {words.contrastNote}
         </p>
       ) : null}
     </div>
@@ -99,6 +107,7 @@ export function Pane(props: {
 }): ReactNode {
   const { pane, deviceName, persisted } = props;
   const { where } = useEnvironment();
+  const words = useWords("preferences");
   const headingId = useId();
   const body: Readonly<Record<SectionId, () => ReactNode>> = {
     writing: () => (
@@ -112,6 +121,7 @@ export function Pane(props: {
       </SettingsCard>
     ),
     appearance: () => <AppearancePane />,
+    language: () => <LanguagePane />,
     keyboard: () => (
       <KeyboardPane
         deviceName={deviceName}
@@ -125,10 +135,10 @@ export function Pane(props: {
   return (
     <section aria-labelledby={headingId} className="flex flex-col">
       <h2 id={headingId} className="text-title">
-        {paneLabels(where.shell)[pane]}
+        {paneLabels(where.shell, words)[pane]}
       </h2>
       <p className="text-ui text-fg-muted">
-        {scopeLine(pane, where.shell, deviceName)}
+        {scopeLine(pane, where.shell, deviceName, words)}
       </p>
       <div className="flex flex-col gap-5 pt-6">{body[pane]()}</div>
     </section>

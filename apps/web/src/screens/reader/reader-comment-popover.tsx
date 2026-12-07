@@ -115,7 +115,10 @@ export function ReaderCommentPopover(props: {
           </Button>
         </div>
         {mode.anchor.quote !== "" ? (
-          <blockquote className="mn-comment-quote line-clamp-2 ps-2 text-meta text-fg-muted">
+          <blockquote
+            dir="auto"
+            className="mn-comment-quote line-clamp-2 ps-2 text-meta text-fg-muted"
+          >
             {mode.anchor.quote}
           </blockquote>
         ) : null}

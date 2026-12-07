@@ -3,14 +3,16 @@
 import type { UpdateState, WindowAction } from "@manent/sync-protocol";
 import {
   BRAND_WORDS,
-  DESKTOP_WORDS,
   ManentMark,
+  useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import { useCleanWorkspace } from "../demo/demo-mode.ts";
 import { useEnvironment } from "../services/context.tsx";
+import { TEXT } from "../text.ts";
 import { useDesktopCloudOnline } from "./desktop-offline.ts";
 import type { DesktopHost } from "./host.ts";
 import { WindowsAppMenu } from "./windows-app-menu.tsx";
@@ -32,12 +34,19 @@ const BRAND_SUFFIX = /\s+[—–·-]\s+Manent(?:\s+demo)?$/;
 const WINDOW_TITLE_LIMIT = 200;
 
 /** Strips the trailing brand suffix from `document.title` so the title bar never repeats "Manent". */
-export function formatWindowContext(rawTitle: string): string | null {
-  const cleaned = rawTitle.trim().replace(BRAND_SUFFIX, "").trim();
+export function formatWindowContext(
+  rawTitle: string,
+  appName: string = TEXT.appName,
+): string | null {
+  let cleaned = rawTitle.trim().replace(BRAND_SUFFIX, "").trim();
+  const sepSuffix = ` — ${appName}`;
+  if (appName !== "" && cleaned.endsWith(sepSuffix))
+    cleaned = cleaned.slice(0, -sepSuffix.length).trim();
   if (
     cleaned === "" ||
     cleaned === BRAND_WORDS.name ||
-    cleaned === `${BRAND_WORDS.name} demo`
+    cleaned === `${BRAND_WORDS.name} demo` ||
+    cleaned === appName
   )
     return null;
   return cleaned;
@@ -89,10 +98,13 @@ function TitlebarStatusCluster(props: {
   readonly onRestartToUpdate: () => void;
 }): ReactNode {
   const { cloudOnline, updateState, onRestartToUpdate } = props;
+  const { dir } = useI18n();
+  const desktopWords = useWords("desktop");
   const showUpdate = updateState === "ready";
   if (cloudOnline && !showUpdate) return null;
   return (
     <div
+      dir={dir}
       data-slot="windowbar-status"
       className="mn-windowbar-no-drag flex shrink-0 items-center gap-1.5"
     >
@@ -101,11 +113,11 @@ function TitlebarStatusCluster(props: {
           role="status"
           className="mn-windowbar-pill"
           data-tone="offline"
-          title={DESKTOP_WORDS.offlineBadge}
+          title={desktopWords.offlineBadge}
         >
           <span className="mn-windowbar-pill-dot" aria-hidden="true" />
-          <span className="hidden sm:inline">{DESKTOP_WORDS.offlineBadge}</span>
-          <span className="sm:hidden">{DESKTOP_WORDS.offlineShort}</span>
+          <span className="hidden sm:inline">{desktopWords.offlineBadge}</span>
+          <span className="sm:hidden">{desktopWords.offlineShort}</span>
         </span>
       )}
       {showUpdate ? (
@@ -115,7 +127,7 @@ function TitlebarStatusCluster(props: {
           data-tone="update"
           onClick={onRestartToUpdate}
         >
-          {DESKTOP_WORDS.restartToUpdate}
+          {desktopWords.restartToUpdate}
         </button>
       ) : null}
     </div>
@@ -144,6 +156,9 @@ export function DesktopTitleBar(props: {
   readonly pathname?: string;
 }): ReactNode {
   const { desktop, updateState: updateSource } = useEnvironment();
+  const { dir } = useI18n();
+  const desktopWords = useWords("desktop");
+  const brandWords = useWords("brand");
   const active = desktop !== null && desktop.platform !== "linux";
   const pathname =
     props.pathname ??
@@ -209,10 +224,11 @@ export function DesktopTitleBar(props: {
   if (isAbout) {
     return (
       <div
+        dir="ltr"
         data-surface="desktop-titlebar"
         data-platform={desktop.platform}
         data-focused={state.focused ? "true" : "false"}
-        aria-label={DESKTOP_WORDS.windowTitlebar}
+        aria-label={desktopWords.windowTitlebar}
         className="mn-windowbar relative flex h-windowbar min-h-windowbar w-full shrink-0 items-center justify-end border-b-0! bg-transparent! print:hidden"
       >
         {desktop.platform === "windows" ? (
@@ -238,11 +254,12 @@ export function DesktopTitleBar(props: {
     const sideClass = state.fullScreen ? "w-3 shrink-0" : "w-20 shrink-0";
     return (
       <div
+        dir="ltr"
         data-surface="desktop-titlebar"
         data-platform="mac"
         data-focused={state.focused ? "true" : "false"}
         data-fullscreen={state.fullScreen ? "true" : "false"}
-        aria-label={DESKTOP_WORDS.windowTitlebar}
+        aria-label={desktopWords.windowTitlebar}
         onDoubleClick={onDoubleClick}
         className="mn-windowbar relative grid h-windowbar min-h-windowbar w-full shrink-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center print:hidden"
       >
@@ -253,17 +270,22 @@ export function DesktopTitleBar(props: {
             className={sideClass}
           />
         </div>
-        <div className="mn-windowbar-title flex min-w-0 items-center justify-center gap-1.5 px-2 text-meta">
+        <div
+          dir={dir}
+          className="mn-windowbar-title flex min-w-0 items-center justify-center gap-1.5 px-2 text-meta"
+        >
           <ManentMark className="size-3.5 shrink-0" decorative />
-          <span className="shrink-0 font-semibold tracking-tight">
-            {BRAND_WORDS.name}
+          <span dir="ltr" className="shrink-0 font-semibold tracking-tight">
+            {brandWords.name}
           </span>
           {context === null ? null : (
             <>
               <span aria-hidden="true" className="text-fg-muted">
                 ·
               </span>
-              <span className="truncate text-fg-muted">{context}</span>
+              <span className="truncate text-fg-muted">
+                <bdi>{context}</bdi>
+              </span>
             </>
           )}
         </div>
@@ -280,27 +302,33 @@ export function DesktopTitleBar(props: {
 
   return (
     <div
+      dir="ltr"
       data-surface="desktop-titlebar"
       data-platform="windows"
       data-focused={state.focused ? "true" : "false"}
       data-maximised={state.maximised ? "true" : "false"}
-      aria-label={DESKTOP_WORDS.windowTitlebar}
+      aria-label={desktopWords.windowTitlebar}
       onDoubleClick={onDoubleClick}
       className="mn-windowbar relative flex h-windowbar min-h-windowbar w-full shrink-0 items-center print:hidden"
     >
       <div className="flex min-w-0 flex-1 items-center gap-1.5 ps-2 pe-2">
         {props.bare === true ? null : <WindowsAppMenu />}
-        <div className="mn-windowbar-title flex min-w-0 flex-1 items-center gap-2 text-meta">
+        <div
+          dir={dir}
+          className="mn-windowbar-title flex min-w-0 flex-1 items-center gap-2 text-meta"
+        >
           <ManentMark className="size-4 shrink-0" decorative />
-          <span className="shrink-0 font-semibold tracking-tight">
-            {BRAND_WORDS.name}
+          <span dir="ltr" className="shrink-0 font-semibold tracking-tight">
+            {brandWords.name}
           </span>
           {context === null ? null : (
             <>
               <span aria-hidden="true" className="text-fg-muted">
                 ·
               </span>
-              <span className="truncate text-fg-muted">{context}</span>
+              <span className="truncate text-fg-muted">
+                <bdi>{context}</bdi>
+              </span>
             </>
           )}
         </div>

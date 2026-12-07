@@ -33,9 +33,9 @@ import { useEnvironment, useServices } from "../../services/context.tsx";
 import type { DocumentServices } from "../../services/ports.ts";
 import { chooseUrl, readPerson } from "../../session.ts";
 import { ShareDialog } from "../../sharing/share-dialog.tsx";
+import { usePageTitle } from "../../shell/use-page-title.ts";
 import { selectors as paletteSelectors } from "../../state/palette.store.ts";
 import { panelsActions, usePanel } from "../../state/panels.store.ts";
-import { pageTitle } from "../../text.ts";
 import { BookFormatBar } from "./book-toolbar/book-format-bar.tsx";
 import { DocumentStateBar } from "./document-state-bar.tsx";
 import { FindBarRow } from "./find-bar.tsx";
@@ -301,9 +301,7 @@ function NoAccess(props: {
 function useTabTitle(docId: string): void {
   const { userId, personName } = useServices();
   const title = useDocumentTitle(docId);
-  useEffect(() => {
-    document.title = pageTitle(title, personTitleName(userId, personName));
-  }, [userId, personName, title]);
+  usePageTitle(title, personTitleName(userId, personName));
 }
 
 /** What a document of `kind` draws around the page. */

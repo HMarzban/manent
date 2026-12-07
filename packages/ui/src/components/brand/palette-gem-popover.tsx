@@ -15,25 +15,25 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
-import {
-  APPEARANCE_STUDIO_WORDS,
-  STUDIO_PALETTES,
-} from "../../words/appearance.ts";
+import { useStudioPalettes, useWords } from "../../i18n-react/context.tsx";
+import { horizontalStep } from "../../i18n-react/rtl.ts";
+import type { StudioPaletteEntry } from "../../words/appearance.ts";
 import { Button } from "../stock/button.tsx";
 import { playGemFoley } from "./gem-audio.ts";
 import { GemStage } from "./gem-stage.tsx";
 import { HiddenGemIcon } from "./hidden-gems.tsx";
 
-function paletteMetadata(palette: StudioPaletteId): {
-  readonly entry: (typeof STUDIO_PALETTES)[number];
+function paletteMetadata(
+  palettes: readonly StudioPaletteEntry[],
+  palette: StudioPaletteId,
+): {
+  readonly entry: StudioPaletteEntry;
   readonly index: number;
   readonly edition: number;
 } {
-  const index = STUDIO_PALETTES.findIndex((item) => item.id === palette);
-  if (index === -1) {
-    return { entry: STUDIO_PALETTES[0]!, index: 0, edition: 1 };
-  }
-  return { entry: STUDIO_PALETTES[index]!, index, edition: index + 1 };
+  const index = palettes.findIndex((item) => item.id === palette);
+  if (index === -1) return { entry: palettes[0]!, index: 0, edition: 1 };
+  return { entry: palettes[index]!, index, edition: index + 1 };
 }
 
 /** Shared controlled Collector Vitrine popover with in-vitrine 24-gem browser and live theme preview. */
@@ -67,6 +67,8 @@ export function PaletteGemPopover(props: {
     soundEnabled: controlledSound,
     onToggleSound,
   } = props;
+  const palettes = useStudioPalettes();
+  const studioWords = useWords("appearanceStudio");
   const [viewedPalette, setViewedPalette] = useState<StudioPaletteId>(palette);
   const [localSound, setLocalSound] = useState(false);
   const [runKey, setRunKey] = useState(0);
@@ -93,10 +95,9 @@ export function PaletteGemPopover(props: {
     playGemFoley(viewedPalette, { enabled: soundEnabled, kind: "open" });
   }, [open, viewedPalette, onVisitPalette, soundEnabled]);
 
-  const { entry, index, edition } = paletteMetadata(viewedPalette);
+  const { entry, index, edition } = paletteMetadata(palettes, viewedPalette);
   const keptCount = keptPalettes?.length;
-  const allKept =
-    keptCount !== undefined && keptCount >= STUDIO_PALETTES.length;
+  const allKept = keptCount !== undefined && keptCount >= palettes.length;
   const isPreviewingOther = viewedPalette !== palette;
 
   const replay = useCallback(() => {
@@ -106,14 +107,11 @@ export function PaletteGemPopover(props: {
 
   const stepPalette = useCallback(
     (delta: -1 | 1) => {
-      const nextIndex =
-        (index + delta + STUDIO_PALETTES.length) % STUDIO_PALETTES.length;
-      const next = STUDIO_PALETTES[nextIndex];
-      if (next !== undefined) {
-        setViewedPalette(next.id);
-      }
+      const nextIndex = (index + delta + palettes.length) % palettes.length;
+      const next = palettes[nextIndex];
+      if (next !== undefined) setViewedPalette(next.id);
     },
-    [index],
+    [index, palettes],
   );
 
   // Close automatically if the user turns Hidden Gems off while the vitrine is open.
@@ -176,6 +174,20 @@ export function PaletteGemPopover(props: {
             }
             data-popup-open={open ? "" : undefined}
             className="mn-gem-popover origin-(--transform-origin)"
+            onKeyDown={(event) => {
+              if (
+                event.altKey ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.shiftKey
+              )
+                return;
+              const step = horizontalStep(event.key, event.currentTarget);
+              if (step !== 0) {
+                event.preventDefault();
+                stepPalette(step);
+              }
+            }}
           >
             <GemStage
               palette={viewedPalette}
@@ -188,11 +200,11 @@ export function PaletteGemPopover(props: {
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <span className="mn-tag shrink-0">{entry.badge}</span>
-                  <span className="text-micro text-fg-muted tabular-nums">
-                    {APPEARANCE_STUDIO_WORDS.gemEdition(
-                      edition,
-                      STUDIO_PALETTES.length,
-                    )}
+                  <span
+                    dir="ltr"
+                    className="text-micro text-fg-muted tabular-nums"
+                  >
+                    {studioWords.gemEdition(edition, palettes.length)}
                   </span>
                 </div>
                 <div className="flex shrink-0 items-center gap-0.5">
@@ -200,21 +212,24 @@ export function PaletteGemPopover(props: {
                     type="button"
                     size="icon-sm"
                     variant="ghost"
-                    aria-label={APPEARANCE_STUDIO_WORDS.gemPrevious}
+                    aria-label={studioWords.gemPrevious}
                     onClick={() => stepPalette(-1)}
                   >
-                    <ChevronLeftIcon aria-hidden="true" className="size-icon" />
+                    <ChevronLeftIcon
+                      aria-hidden="true"
+                      className="mn-dir-icon size-icon"
+                    />
                   </Button>
                   <Button
                     type="button"
                     size="icon-sm"
                     variant="ghost"
-                    aria-label={APPEARANCE_STUDIO_WORDS.gemNext}
+                    aria-label={studioWords.gemNext}
                     onClick={() => stepPalette(1)}
                   >
                     <ChevronRightIcon
                       aria-hidden="true"
-                      className="size-icon"
+                      className="mn-dir-icon size-icon"
                     />
                   </Button>
                   <Button
@@ -224,8 +239,8 @@ export function PaletteGemPopover(props: {
                     aria-pressed={soundEnabled}
                     aria-label={
                       soundEnabled
-                        ? APPEARANCE_STUDIO_WORDS.gemSoundOn
-                        : APPEARANCE_STUDIO_WORDS.gemSoundOff
+                        ? studioWords.gemSoundOn
+                        : studioWords.gemSoundOff
                     }
                     onClick={toggleSound}
                   >
@@ -242,7 +257,7 @@ export function PaletteGemPopover(props: {
                     type="button"
                     size="icon-sm"
                     variant="ghost"
-                    aria-label={APPEARANCE_STUDIO_WORDS.gemClose}
+                    aria-label={studioWords.gemClose}
                     onClick={() => onOpenChange(false)}
                   >
                     <XIcon aria-hidden="true" className="size-icon" />
@@ -263,7 +278,7 @@ export function PaletteGemPopover(props: {
 
               <div className="mt-0.5 flex items-center justify-between gap-2 text-micro text-fg-muted">
                 <span className="truncate">
-                  {APPEARANCE_STUDIO_WORDS.gemCredit(entry.iconAuthor)}
+                  <bdi>{studioWords.gemCredit(entry.iconAuthor)}</bdi>
                 </span>
                 {keptCount === undefined ? null : (
                   <span
@@ -276,10 +291,7 @@ export function PaletteGemPopover(props: {
                     {allKept ? (
                       <SparklesIcon aria-hidden="true" className="size-3" />
                     ) : null}
-                    {APPEARANCE_STUDIO_WORDS.gemKeptCount(
-                      keptCount,
-                      STUDIO_PALETTES.length,
-                    )}
+                    {studioWords.gemKeptCount(keptCount, palettes.length)}
                   </span>
                 )}
               </div>
@@ -292,23 +304,21 @@ export function PaletteGemPopover(props: {
                   data-icon="inline-start"
                   className="size-icon"
                 />
-                {APPEARANCE_STUDIO_WORDS.gemReplay}
+                {studioWords.gemReplay}
               </Button>
               {isPreviewingOther && onSelectPalette !== undefined ? (
                 <Button
                   type="button"
                   size="sm"
                   variant="default"
-                  onClick={() => {
-                    onSelectPalette(viewedPalette);
-                  }}
+                  onClick={() => onSelectPalette(viewedPalette)}
                 >
                   <CheckIcon
                     aria-hidden="true"
                     data-icon="inline-start"
                     className="size-icon"
                   />
-                  {APPEARANCE_STUDIO_WORDS.gemApplyTheme}
+                  {studioWords.gemApplyTheme}
                 </Button>
               ) : onOpenAppearance === undefined ? null : (
                 <Button
@@ -325,7 +335,7 @@ export function PaletteGemPopover(props: {
                     data-icon="inline-start"
                     className="size-icon"
                   />
-                  {APPEARANCE_STUDIO_WORDS.gemOpenAppearance}
+                  {studioWords.gemOpenAppearance}
                 </Button>
               )}
             </div>
@@ -350,35 +360,24 @@ export function PaletteGemButton(props: {
   readonly soundEnabled?: boolean;
   readonly onToggleSound?: () => void;
 }): ReactNode {
-  const {
-    palette,
-    className,
-    iconClassName,
-    onSelectPalette,
-    keptPalettes,
-    onVisitPalette,
-    soundEnabled,
-    onToggleSound,
-  } = props;
+  const { palette, className, iconClassName, ...rest } = props;
+  const palettes = useStudioPalettes();
+  const studioWords = useWords("appearanceStudio");
   const [open, setOpen] = useState(false);
-  const { entry } = paletteMetadata(palette);
+  const { entry } = paletteMetadata(palettes, palette);
 
   return (
     <PaletteGemPopover
+      {...rest}
       palette={palette}
       open={open}
       onOpenChange={setOpen}
       side="top"
       align="start"
-      onSelectPalette={onSelectPalette}
-      keptPalettes={keptPalettes}
-      onVisitPalette={onVisitPalette}
-      soundEnabled={soundEnabled}
-      onToggleSound={onToggleSound}
       trigger={
         <PopoverPrimitive.Trigger
           type="button"
-          aria-label={APPEARANCE_STUDIO_WORDS.gemTrigger(entry.name)}
+          aria-label={studioWords.gemTrigger(entry.name)}
           data-palette-gem-button={palette}
           className={cn("mn-gem-trigger-btn", className)}
         >

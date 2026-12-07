@@ -1,11 +1,22 @@
 // Horizontal Board scrolling helpers: episode-snapping step math, Shift+wheel & desk grab-pan, and floating edge pan buttons.
+import type { EpisodeEntry } from "@manent/crdt";
 import {
-  BOARD_WORDS,
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  isRtlElement,
+  useWords,
 } from "@manent/ui";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+} from "lucide-react";
 import { useEffect } from "react";
 import type { ReactNode, RefObject } from "react";
 
@@ -86,7 +97,9 @@ export function useBoardPan(viewportRef: RefObject<HTMLElement | null>): void {
       }
       if (viewport.scrollWidth <= viewport.clientWidth + 4) return;
       event.preventDefault();
-      viewport.scrollLeft += event.deltaY;
+      viewport.scrollLeft += isRtlElement(viewport)
+        ? -event.deltaY
+        : event.deltaY;
     };
 
     let activePointerId: number | null = null;
@@ -173,6 +186,7 @@ export interface BoardEdgeScrollersProps {
 /** Both-edge overflow fade veils and high-contrast floating scroll steppers when horizontal overflow exists. */
 export function BoardEdgeScrollers(props: BoardEdgeScrollersProps): ReactNode {
   const { canScrollStart, canScrollEnd, onScrollEpisodes } = props;
+  const words = useWords("board");
   return (
     <>
       <div aria-hidden="true" className="mn-board-fade-start" />
@@ -184,15 +198,18 @@ export function BoardEdgeScrollers(props: BoardEdgeScrollersProps): ReactNode {
               <button
                 type="button"
                 data-side="start"
-                aria-label={BOARD_WORDS.scrollLeft}
+                aria-label={words.scrollLeft}
                 onClick={() => onScrollEpisodes(-1)}
                 className="mn-board-pan-btn cursor-pointer"
               />
             }
           >
-            <ChevronLeftIcon aria-hidden="true" className="size-4" />
+            <ChevronLeftIcon
+              aria-hidden="true"
+              className="mn-dir-icon size-4"
+            />
           </TooltipTrigger>
-          <TooltipContent>{BOARD_WORDS.scrollLeft}</TooltipContent>
+          <TooltipContent>{words.scrollLeft}</TooltipContent>
         </Tooltip>
       ) : null}
       {canScrollEnd ? (
@@ -202,17 +219,144 @@ export function BoardEdgeScrollers(props: BoardEdgeScrollersProps): ReactNode {
               <button
                 type="button"
                 data-side="end"
-                aria-label={BOARD_WORDS.scrollRight}
+                aria-label={words.scrollRight}
                 onClick={() => onScrollEpisodes(1)}
                 className="mn-board-pan-btn cursor-pointer"
               />
             }
           >
-            <ChevronRightIcon aria-hidden="true" className="size-4" />
+            <ChevronRightIcon
+              aria-hidden="true"
+              className="mn-dir-icon size-4"
+            />
           </TooltipTrigger>
-          <TooltipContent>{BOARD_WORDS.scrollRight}</TooltipContent>
+          <TooltipContent>{words.scrollRight}</TooltipContent>
         </Tooltip>
       ) : null}
     </>
+  );
+}
+
+const INLINE_EPISODE_JUMP_LIMIT = 8;
+
+function ScrollArrowButton(props: {
+  readonly direction: -1 | 1;
+  readonly disabled: boolean;
+  readonly label: string;
+  readonly onClick: () => void;
+}): ReactNode {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      disabled={props.disabled}
+      aria-label={props.label}
+      title={props.label}
+      onClick={props.onClick}
+      className="cursor-pointer text-fg-muted hover:text-fg disabled:cursor-default"
+    >
+      {props.direction < 0 ? (
+        <ChevronLeftIcon aria-hidden="true" className="mn-dir-icon size-4" />
+      ) : (
+        <ChevronRightIcon aria-hidden="true" className="mn-dir-icon size-4" />
+      )}
+    </Button>
+  );
+}
+
+/** Episode quick-jump pills or menu with start/end horizontal pan buttons. */
+export function BoardEpisodeJumpControls(props: {
+  readonly episodes: readonly EpisodeEntry[];
+  readonly visibleEpisodeIds: ReadonlySet<string>;
+  readonly canScrollStart?: boolean;
+  readonly canScrollEnd?: boolean;
+  readonly hasHorizontalOverflow?: boolean;
+  onJumpEpisode(episodeId: string): void;
+  onScrollEpisodes?(direction: -1 | 1): void;
+}): ReactNode {
+  const boardWords = useWords("board");
+  const seriesWords = useWords("series");
+  if (props.episodes.length <= 1) return null;
+  const showArrows =
+    Boolean(props.hasHorizontalOverflow) &&
+    props.onScrollEpisodes !== undefined;
+  return (
+    <div className="flex items-center gap-0.5">
+      {showArrows ? (
+        <ScrollArrowButton
+          direction={-1}
+          disabled={!props.canScrollStart}
+          label={boardWords.scrollLeft}
+          onClick={() => props.onScrollEpisodes?.(-1)}
+        />
+      ) : null}
+      {props.episodes.length <= INLINE_EPISODE_JUMP_LIMIT ? (
+        <div
+          role="group"
+          aria-label={boardWords.episodesJumpLabel}
+          className="hidden items-center gap-0.5 @4xl:flex"
+        >
+          {props.episodes.map((ep) => {
+            const title = ep.title ?? seriesWords.untitledEpisode;
+            return (
+              <button
+                key={ep.id}
+                type="button"
+                data-in-view={
+                  props.visibleEpisodeIds.has(ep.id) ? "true" : undefined
+                }
+                aria-label={boardWords.jumpToEpisode(ep.number, title)}
+                title={boardWords.jumpToEpisode(ep.number, title)}
+                onClick={() => props.onJumpEpisode(ep.id)}
+                className="mn-board-ep-jump cursor-pointer"
+              >
+                {ep.number}
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="hidden cursor-pointer gap-1 text-ui text-fg-muted hover:text-fg @3xl:inline-flex"
+              />
+            }
+          >
+            <span>{boardWords.episodesJumpLabel}</span>
+            <ChevronDownIcon aria-hidden="true" className="size-3.5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {props.episodes.map((ep) => {
+              const title = ep.title ?? seriesWords.untitledEpisode;
+              return (
+                <DropdownMenuItem
+                  key={ep.id}
+                  onClick={() => props.onJumpEpisode(ep.id)}
+                >
+                  <span className="mn-scene-num shrink-0">{ep.number}</span>
+                  <span className="flex-1 truncate">
+                    <bdi>{title}</bdi>
+                  </span>
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      {showArrows ? (
+        <ScrollArrowButton
+          direction={1}
+          disabled={!props.canScrollEnd}
+          label={boardWords.scrollRight}
+          onClick={() => props.onScrollEpisodes?.(1)}
+        />
+      ) : null}
+    </div>
   );
 }

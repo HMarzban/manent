@@ -1,34 +1,25 @@
 // Shared top-bar building blocks: hairline divider, Back button with Lucide chevron, and universal PersonMenu avatar.
 import {
-  ACCOUNT_WORDS,
   Avatar,
   Button,
   CommandMenu,
-  LIBRARY_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   cn,
+  useWords,
 } from "@manent/ui";
 import { ChevronLeftIcon } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { SignOutDialogHost } from "../account/sign-out-dialog.tsx";
+import { initialsOf } from "../initials.ts";
 import {
   useOptionalEnvironment,
   useOptionalServices,
   useServices,
 } from "../services/context.tsx";
 import { fullNameOf } from "../services/sync/index-entries.ts";
-
-/** The first letter of the first two words of `name`: "Dana Reyes" is "DR". */
-const initialsOf = (name: string): string =>
-  name
-    .split(/\s+/)
-    .filter((word) => word !== "")
-    .slice(0, 2)
-    .map((word) => Array.from(word)[0]?.toUpperCase() ?? "")
-    .join("");
 
 /** Quiet vertical hairline separating navigation/action clusters in a title bar. */
 export function TitleBarDivider(props: {
@@ -84,13 +75,15 @@ export function BackButton(props: {
 export function PersonMenu(props: { readonly name?: string }): ReactNode {
   const services = useServices();
   const environment = useOptionalEnvironment();
+  const accountWords = useWords("account");
+  const libraryWords = useWords("library");
   const [open, setOpen] = useState(false);
   const resolvedName =
     props.name ?? services.personName ?? fullNameOf(services.userId);
   const signedIn = services.personSignedIn ?? false;
   const statusLine = signedIn
-    ? ACCOUNT_WORDS.signedIn
-    : LIBRARY_WORDS.neverSynced(environment?.where.shell === "desktop");
+    ? accountWords.signedIn
+    : libraryWords.neverSynced(environment?.where.shell === "desktop");
   const initials = initialsOf(resolvedName);
 
   const header = (
@@ -104,7 +97,7 @@ export function PersonMenu(props: { readonly name?: string }): ReactNode {
       />
       <div className="flex min-w-0 flex-col">
         <span className="truncate text-ui font-semibold text-fg">
-          {resolvedName}
+          <bdi>{resolvedName}</bdi>
         </span>
         <span className="truncate text-meta text-fg-muted">{statusLine}</span>
       </div>
@@ -122,7 +115,7 @@ export function PersonMenu(props: { readonly name?: string }): ReactNode {
         />
       </TooltipTrigger>
       <TooltipContent side="bottom" align="end">
-        {ACCOUNT_WORDS.personMenuHint(resolvedName)}
+        {accountWords.personMenuHint(resolvedName)}
       </TooltipContent>
     </Tooltip>
   );

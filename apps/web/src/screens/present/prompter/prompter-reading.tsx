@@ -1,9 +1,5 @@
 // The prompter window's reading area: eye-line chevron guide, stories in run order, horizontal mirror, rAF remote scroll and instant Free scroll override.
-import {
-  DOCUMENT_WORDS,
-  PROMPTER_WINDOW_WORDS,
-  SurfaceState,
-} from "@manent/ui";
+import { SurfaceState, useWords } from "@manent/ui";
 import type { SurfaceRenderers, SurfaceStateValue } from "@manent/ui";
 import {
   ChevronLeftIcon,
@@ -61,7 +57,15 @@ const INTERACTIVE_SPACE_TARGET =
 const TYPING_TARGET = 'input, textarea, select, [contenteditable="true"]';
 const CONTROL_NAV_TARGET =
   'header, [role="toolbar"], [role="radiogroup"], button, input, select, [data-popup-open]';
-const GUIDE_STYLE: CSSProperties = Object.freeze({ top: "30%" });
+const GUIDE_STYLE_RIGHT: CSSProperties = Object.freeze({
+  top: "30%",
+  justifyContent: "right",
+});
+const GUIDE_STYLE_LEFT: CSSProperties = Object.freeze({
+  top: "30%",
+  justifyContent: "left",
+});
+const ASCII_PRINTABLE = /^[\x20-\x7E]$/;
 
 interface TopAnchor {
   readonly key: string;
@@ -224,7 +228,8 @@ export function PrompterReading(props: PrompterReadingProps): ReactNode {
         !event.ctrlKey &&
         !event.altKey &&
         !matchesSelector(event.target, TYPING_TARGET) &&
-        event.key.toLowerCase() === "f"
+        (event.key.toLowerCase() === "f" ||
+          (!ASCII_PRINTABLE.test(event.key) && event.code === "KeyF"))
       ) {
         event.preventDefault();
         controllerRef.current?.setMode("follow");
@@ -264,9 +269,11 @@ export function PrompterReading(props: PrompterReadingProps): ReactNode {
     anchorRef.current = readTopAnchor(container);
   }, [stories, textSize]);
 
+  const prompterWords = useWords("prompterWindow");
+  const docWords = useWords("document");
   const guideOnRight = rtl !== mirror;
   const backLabel =
-    onBack !== undefined ? PROMPTER_WINDOW_WORDS.backToRundown : undefined;
+    onBack !== undefined ? prompterWords.backToRundown : undefined;
   const renderers = useMemo<SurfaceRenderers>(() => {
     const body = (): ReactNode => (
       <PrompterStoriesBody
@@ -283,8 +290,8 @@ export function PrompterReading(props: PrompterReadingProps): ReactNode {
       empty: () => (
         <PrompterHero
           icon={<TvIcon aria-hidden="true" className="size-5" />}
-          title={PROMPTER_WINDOW_WORDS.nothingSent}
-          description={PROMPTER_WINDOW_WORDS.nothingSentDetail}
+          title={prompterWords.nothingSent}
+          description={prompterWords.nothingSentDetail}
           actionLabel={backLabel}
           onAction={onBack}
         />
@@ -293,8 +300,8 @@ export function PrompterReading(props: PrompterReadingProps): ReactNode {
       no_access: () => (
         <PrompterHero
           icon={<LockIcon aria-hidden="true" className="size-5" />}
-          title={PROMPTER_WINDOW_WORDS.linkRefused}
-          description={PROMPTER_WINDOW_WORDS.linkRefusedDetail}
+          title={prompterWords.linkRefused}
+          description={prompterWords.linkRefusedDetail}
           actionLabel={backLabel}
           onAction={onBack}
         />
@@ -302,26 +309,33 @@ export function PrompterReading(props: PrompterReadingProps): ReactNode {
       problem: (_state, surfaceReload) => (
         <PrompterHero
           icon={<CircleAlertIcon aria-hidden="true" className="size-5" />}
-          title={DOCUMENT_WORDS.panelProblem}
-          actionLabel={DOCUMENT_WORDS.reloadPanel}
+          title={docWords.panelProblem}
+          actionLabel={docWords.reloadPanel}
           onAction={onReload ?? surfaceReload}
         />
       ),
     };
-  }, [stories, textSize, mirror, rtl, backLabel, onBack, onReload]);
+  }, [
+    stories,
+    textSize,
+    mirror,
+    rtl,
+    backLabel,
+    onBack,
+    onReload,
+    prompterWords,
+    docWords,
+  ]);
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       {stories.length > 0 ? (
         <div
+          dir="ltr"
           aria-hidden="true"
           data-guide-side={guideOnRight ? "right" : "left"}
-          style={GUIDE_STYLE}
-          className={
-            guideOnRight
-              ? "mn-prompter-guide pointer-events-none absolute inset-x-0 z-10 flex -translate-y-1/2 items-center justify-end px-3 text-accent"
-              : "mn-prompter-guide pointer-events-none absolute inset-x-0 z-10 flex -translate-y-1/2 items-center px-3 text-accent"
-          }
+          style={guideOnRight ? GUIDE_STYLE_RIGHT : GUIDE_STYLE_LEFT}
+          className="mn-prompter-guide pointer-events-none absolute inset-x-0 z-10 flex -translate-y-1/2 items-center px-3 text-accent"
         >
           {guideOnRight ? (
             <ChevronLeftIcon className="size-5 shrink-0" />
@@ -333,7 +347,7 @@ export function PrompterReading(props: PrompterReadingProps): ReactNode {
       <main
         ref={scrollRef}
         tabIndex={0}
-        aria-label={PROMPTER_WINDOW_WORDS.readingAreaLabel}
+        aria-label={prompterWords.readingAreaLabel}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-desk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-solid"
       >
         <SurfaceState

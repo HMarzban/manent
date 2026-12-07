@@ -3,7 +3,6 @@ import type { SideTab } from "@manent/commands";
 import {
   Button,
   CloseButton,
-  DOCUMENT_WORDS,
   Kbd,
   PanelTabs,
   Tooltip,
@@ -12,10 +11,12 @@ import {
   keyLabel,
   useCommandState,
   useCommands,
+  useEdgeResize,
+  useWords,
 } from "@manent/ui";
 import { BookmarkPlusIcon, HistoryIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useOptionalEnvironment } from "../services/context.tsx";
 import { panelsActions, usePanel } from "../state/panels.store.ts";
 import {
@@ -47,61 +48,28 @@ function assertWithinLimit(present: readonly { id: string }[]): void {
 /** The edge between the page and the panel: dragged, or moved by the arrow keys, it changes the panel's width. */
 function ResizeEdge(props: { widthPx: number }): ReactNode {
   const { widthPx } = props;
-  const drag = useRef<{ x: number; widthPx: number } | null>(null);
-  const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === "Home") {
-      event.preventDefault();
-      panelsActions.resize("side", MIN_WIDTH_PX);
-      return;
-    }
-    if (event.key === "End") {
-      event.preventDefault();
-      panelsActions.resize("side", MAX_WIDTH_PX);
-      return;
-    }
-    // the panel is on the right: moving the edge left widens it
-    const step =
-      event.key === "ArrowLeft"
-        ? STEP_PX
-        : event.key === "ArrowRight"
-          ? -STEP_PX
-          : 0;
-    if (step === 0) return;
-    event.preventDefault();
-    panelsActions.resize("side", widthPx + step);
-  };
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
-    event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { x: event.clientX, widthPx };
-  };
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>): void => {
-    const start = drag.current;
-    if (start !== null) {
-      const scale = 16 / rootFontScalePx(event.currentTarget.ownerDocument);
-      panelsActions.resize(
-        "side",
-        Math.round(start.widthPx + (start.x - event.clientX) * scale),
-      );
-    }
-  };
-  const stopDrag = (): void => {
-    drag.current = null;
-  };
+  const documentWords = useWords("document");
+  const handlers = useEdgeResize({
+    edge: "start",
+    value: widthPx,
+    min: MIN_WIDTH_PX,
+    max: MAX_WIDTH_PX,
+    step: STEP_PX,
+    deltaToValue: (signedDeltaPx, target) =>
+      Math.round(signedDeltaPx * (16 / rootFontScalePx(target.ownerDocument))),
+    onChange: (next) => panelsActions.resize("side", next),
+  });
   return (
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label={DOCUMENT_WORDS.resizeSidePanel}
+      aria-label={documentWords.resizeSidePanel}
       aria-valuenow={widthPx}
       aria-valuemin={MIN_WIDTH_PX}
       aria-valuemax={MAX_WIDTH_PX}
       tabIndex={0}
       className="relative w-px shrink-0 cursor-col-resize bg-line transition-colors after:absolute after:inset-y-0 after:-inset-x-1 hover:bg-line-strong focus-visible:bg-accent-solid"
-      onKeyDown={onKeyDown}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={stopDrag}
-      onPointerCancel={stopDrag}
+      {...handlers}
     />
   );
 }
@@ -113,6 +81,7 @@ function StandaloneHeader(props: {
 }): ReactNode {
   const { id, label, onClose } = props;
   const { service, platform } = useCommands();
+  const documentWords = useWords("document");
   const nameDraft = useCommandState("history.nameDraft");
   const isHistory = id === "history";
   const [chord] = nameDraft.keys;
@@ -126,7 +95,7 @@ function StandaloneHeader(props: {
           />
         ) : null}
         <h2 className="truncate text-ui font-semibold text-fg">
-          {isHistory ? DOCUMENT_WORDS.versionHistory : label}
+          {isHistory ? documentWords.versionHistory : label}
         </h2>
       </div>
       <div className="flex shrink-0 items-center gap-1">
@@ -157,8 +126,8 @@ function StandaloneHeader(props: {
         <CloseButton
           label={
             isHistory
-              ? DOCUMENT_WORDS.closeVersionHistory
-              : DOCUMENT_WORDS.closeSidePanel
+              ? documentWords.closeVersionHistory
+              : documentWords.closeSidePanel
           }
           onClick={onClose}
         />
@@ -180,6 +149,7 @@ export function SidePosition(props: {
 }): ReactNode {
   const { docId, tabs, overlayManaged = false } = props;
   const environment = useOptionalEnvironment();
+  const documentWords = useWords("document");
   const { tab, widthPx } = usePanel("side");
   const closeSide = (): void => {
     panelsActions.close("side");
@@ -236,12 +206,12 @@ export function SidePosition(props: {
           </>
         ) : (
           <PanelTabs
-            label={DOCUMENT_WORDS.sidePanel}
+            label={documentWords.sidePanel}
             tabs={stripTabs.map((t) => ({ id: t.entry.id, label: t.label }))}
             current={current.entry.id}
             onChange={(id) => panelsActions.open("side", id)}
             onClose={closeSide}
-            closeLabel={DOCUMENT_WORDS.closeSidePanel}
+            closeLabel={documentWords.closeSidePanel}
           >
             <Tab docId={docId} />
           </PanelTabs>

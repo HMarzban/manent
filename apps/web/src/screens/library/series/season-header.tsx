@@ -1,6 +1,6 @@
 // Season header row and summary strip: collapse chevron, inline season rename, Board / New episode actions and summary counts.
 import type { SeasonEntry } from "@manent/crdt";
-import { Button, Input, SERIES_WORDS, cn } from "@manent/ui";
+import { Button, Input, useWords } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import {
   ChevronRightIcon,
@@ -49,6 +49,7 @@ export function SeasonHeaderBar(props: SeasonHeaderBarProps): ReactNode {
     onNewSeason,
   } = props;
   const navigate = useNavigate();
+  const seriesWords = useWords("series");
   const [renaming, setRenaming] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
 
@@ -68,16 +69,16 @@ export function SeasonHeaderBar(props: SeasonHeaderBarProps): ReactNode {
   const summaryParts =
     episodeCount > 0
       ? [
-          SERIES_WORDS.episodeCount(stats.total),
-          stats.locked > 0 ? SERIES_WORDS.lockedCount(stats.locked) : null,
+          seriesWords.episodeCount(stats.total),
+          stats.locked > 0 ? seriesWords.lockedCount(stats.locked) : null,
           stats.openNotes > 0
-            ? SERIES_WORDS.openNotesCount(stats.openNotes)
+            ? seriesWords.openNotesCount(stats.openNotes)
             : null,
           targetPages !== null
-            ? SERIES_WORDS.targetPagesLabel(targetPages)
+            ? seriesWords.targetPagesLabel(targetPages)
             : null,
           stats.boardCards > 0
-            ? SERIES_WORDS.boardCardsCount(stats.boardCards)
+            ? seriesWords.boardCardsCount(stats.boardCards)
             : null,
         ].filter((part): part is string => part !== null)
       : [];
@@ -94,26 +95,24 @@ export function SeasonHeaderBar(props: SeasonHeaderBarProps): ReactNode {
               aria-expanded={!collapsed}
               aria-label={
                 collapsed
-                  ? SERIES_WORDS.expandSeason(heading)
-                  : SERIES_WORDS.collapseSeason(heading)
+                  ? seriesWords.expandSeason(heading)
+                  : seriesWords.collapseSeason(heading)
               }
               onClick={onToggleCollapse}
               className="shrink-0 text-fg-muted hover:text-fg"
             >
               <ChevronRightIcon
                 aria-hidden="true"
-                className={cn(
-                  "mn-tree-chevron size-3.5",
-                  !collapsed ? "rotate-90" : undefined,
-                )}
+                data-open={collapsed ? undefined : "true"}
+                className="mn-tree-chevron size-3.5"
               />
             </Button>
           ) : null}
           {renaming && canEdit && onRenameSeason !== undefined ? (
             <Input
               autoFocus
-              aria-label={SERIES_WORDS.renameSeason}
-              placeholder={SERIES_WORDS.seasonTitlePlaceholder}
+              aria-label={seriesWords.renameSeason}
+              placeholder={seriesWords.seasonTitlePlaceholder}
               value={titleDraft}
               onChange={(e) => setTitleDraft(e.target.value)}
               onBlur={commitRename}
@@ -132,7 +131,7 @@ export function SeasonHeaderBar(props: SeasonHeaderBarProps): ReactNode {
               }
               className="min-w-0 basis-full truncate text-title @md:basis-auto"
             >
-              {heading}
+              <bdi>{heading}</bdi>
             </h2>
           )}
           {canEdit && onRenameSeason !== undefined && !renaming ? (
@@ -140,8 +139,8 @@ export function SeasonHeaderBar(props: SeasonHeaderBarProps): ReactNode {
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label={SERIES_WORDS.renameSeason}
-              title={SERIES_WORDS.renameSeason}
+              aria-label={seriesWords.renameSeason}
+              title={seriesWords.renameSeason}
               onClick={() => {
                 setTitleDraft(season.title ?? "");
                 setRenaming(true);
@@ -153,7 +152,7 @@ export function SeasonHeaderBar(props: SeasonHeaderBarProps): ReactNode {
           ) : null}
           {collapsed && episodeCount === 0 ? (
             <span className="mn-tag shrink-0">
-              {SERIES_WORDS.emptySeasonTag}
+              {seriesWords.emptySeasonTag}
             </span>
           ) : null}
         </div>
@@ -168,7 +167,7 @@ export function SeasonHeaderBar(props: SeasonHeaderBarProps): ReactNode {
           className="cursor-pointer gap-1.5"
         >
           <Columns3Icon aria-hidden="true" className="size-icon shrink-0" />
-          <span>{SERIES_WORDS.stages.board}</span>
+          <span>{seriesWords.stages.board}</span>
         </Button>
         {episodeCount > 0 ? (
           <Button
@@ -179,7 +178,7 @@ export function SeasonHeaderBar(props: SeasonHeaderBarProps): ReactNode {
             className="cursor-pointer"
           >
             <PlusIcon aria-hidden="true" data-icon="inline-start" />
-            {SERIES_WORDS.newEpisode}
+            {seriesWords.newEpisode}
           </Button>
         ) : null}
         {!hideNewSeasonButton && onNewSeason !== undefined ? (
@@ -191,7 +190,7 @@ export function SeasonHeaderBar(props: SeasonHeaderBarProps): ReactNode {
             className="cursor-pointer"
           >
             <PlusIcon aria-hidden="true" data-icon="inline-start" />
-            {SERIES_WORDS.newSeason}
+            {seriesWords.newSeason}
           </Button>
         ) : null}
       </div>
@@ -202,7 +201,7 @@ export function SeasonHeaderBar(props: SeasonHeaderBarProps): ReactNode {
             <span
               key={part}
               className={
-                part === SERIES_WORDS.openNotesCount(stats.openNotes) &&
+                part === seriesWords.openNotesCount(stats.openNotes) &&
                 stats.openNotes > 0
                   ? "text-attention"
                   : undefined

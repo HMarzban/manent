@@ -7,6 +7,7 @@ import {
   LIBRARY_WORDS,
   PRESENT_WORDS,
   cn,
+  useI18n,
 } from "@manent/ui";
 import { ListTreeIcon, PinIcon, SearchIcon, XIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -55,6 +56,7 @@ export function HistoryMinimapToc(props: {
     preferCollapsed = false,
     onJump,
   } = props;
+  const { formatters } = useI18n();
   const [mode, setMode] = useState<CardMode>("closed");
   const [filter, setFilter] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
@@ -319,7 +321,8 @@ export function HistoryMinimapToc(props: {
                   )}
                   onClick={() => setChangedOnly(true)}
                 >
-                  {HISTORY_WORDS.changedOnly} ({summary.changedItems})
+                  {HISTORY_WORDS.changedOnly} (
+                  {formatters.formatCount(summary.changedItems)})
                 </button>
               </div>
             ) : null}
@@ -332,6 +335,7 @@ export function HistoryMinimapToc(props: {
                 />
                 <Input
                   type="search"
+                  dir="auto"
                   aria-label={PRESENT_WORDS.filterScenes}
                   placeholder={PRESENT_WORDS.filterPlaceholder}
                   value={filter}

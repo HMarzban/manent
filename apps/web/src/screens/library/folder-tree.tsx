@@ -105,7 +105,7 @@ function SidebarProjectRow(props: {
             menu={menu}
             menuReveal="hover"
           >
-            {project.title}
+            <bdi>{project.title}</bdi>
           </Row>
         )}
       </WithRowMenu>

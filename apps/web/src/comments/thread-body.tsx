@@ -184,7 +184,10 @@ export function ThreadBody(props: {
         <p className="text-meta text-fg-muted">{COMMENTS_WORDS.textRemoved}</p>
       ) : null}
       {thread.anchor !== null && thread.anchor.quote !== "" ? (
-        <blockquote className="mn-comment-quote line-clamp-2 ps-2 text-meta text-fg-muted">
+        <blockquote
+          dir="auto"
+          className="mn-comment-quote line-clamp-2 ps-2 text-meta text-fg-muted"
+        >
           {thread.anchor.quote}
         </blockquote>
       ) : null}

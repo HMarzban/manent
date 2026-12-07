@@ -1,5 +1,5 @@
 // The prompter window: top bar with feed state and view controls, and the scrollable reading area below.
-import { PROMPTER_WINDOW_WORDS, useSubscribable } from "@manent/ui";
+import { useSubscribable, useWords } from "@manent/ui";
 import type { SurfaceStateValue } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
@@ -8,7 +8,7 @@ import { personTitleName } from "../../../demo/demo-bridge.ts";
 import { focusHeading } from "../../../focus.ts";
 import type { PrompterFollowMode } from "../../../prompter/remote-scroll.ts";
 import { useEnvironment, useServices } from "../../../services/context.tsx";
-import { pageTitle } from "../../../text.ts";
+import { usePageTitle } from "../../../shell/use-page-title.ts";
 import { PrompterBar } from "./prompter-bar.tsx";
 import type { PrompterBarStatus } from "./prompter-bar.tsx";
 import { PrompterReading } from "./prompter-reading.tsx";
@@ -66,8 +66,13 @@ function useProjectTitle(projectId: string | null): string | null {
   return title;
 }
 
+function isolateBiDi(text: string): string {
+  return `\u2068${text}\u2069`;
+}
+
 function usePrompterTitle(docId: string): string {
   const { library, userId, personName } = useServices();
+  const prompterWords = useWords("prompterWindow");
   const titleSource = useMemo(
     () => library.documentTitle(docId),
     [library, docId],
@@ -86,14 +91,15 @@ function usePrompterTitle(docId: string): string {
     docTitle !== null &&
     !docTitle.startsWith(projectTitle)
   )
-    heading = PROMPTER_WINDOW_WORDS.windowTitle(projectTitle, docTitle);
+    heading = prompterWords.windowTitle(
+      isolateBiDi(projectTitle),
+      isolateBiDi(docTitle),
+    );
   else if (docTitle !== null)
-    heading = PROMPTER_WINDOW_WORDS.windowTitleSingle(docTitle);
-  else heading = PROMPTER_WINDOW_WORDS.barLabel;
+    heading = prompterWords.windowTitleSingle(isolateBiDi(docTitle));
+  else heading = prompterWords.barLabel;
 
-  useEffect(() => {
-    document.title = pageTitle(heading, personTitleName(userId, personName));
-  }, [heading, userId, personName]);
+  usePageTitle(heading, personTitleName(userId, personName));
 
   return heading;
 }

@@ -4,8 +4,9 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-  RUNDOWN_WORDS,
-  formatCount,
+  horizontalStep,
+  useI18n,
+  useWords,
 } from "@manent/ui";
 import {
   ChevronDownIcon,
@@ -25,11 +26,7 @@ import {
 } from "./details-rundown-fields.ts";
 import { formatAirDate } from "./dur-format.ts";
 
-const WEEKDAYS = Object.freeze(weekdayHeaders());
-
-const DAY_OFFSETS: Readonly<Record<string, number>> = Object.freeze({
-  ArrowLeft: -1,
-  ArrowRight: 1,
+const VERTICAL_DAY_OFFSETS: Readonly<Record<string, number>> = Object.freeze({
   ArrowUp: -7,
   ArrowDown: 7,
 });
@@ -87,11 +84,17 @@ export function DatePickerPopover(props: DatePickerPopoverProps): ReactNode {
     isDateTaken,
     onSelect,
   } = props;
+  const { resolved, formatters } = useI18n();
+  const rundownWords = useWords("rundown");
   const [open, setOpen] = useState(false);
   const [view, setView] = useState(() => initialMonth(value, nowMs));
   const gridRef = useRef<HTMLDivElement | null>(null);
   const pendingFocusRef = useRef<string | null>(null);
   const todayIso = isoDateOfInstant(nowMs);
+  const weekdays = useMemo(
+    () => weekdayHeaders(resolved.weekStart, formatters.formatDay),
+    [resolved.weekStart, formatters],
+  );
 
   useEffect(() => {
     const targetIso = pendingFocusRef.current;
@@ -104,8 +107,8 @@ export function DatePickerPopover(props: DatePickerPopoverProps): ReactNode {
   }, [open, view]);
 
   const cells = useMemo(
-    () => monthCalendarDays(view.year, view.month),
-    [view.year, view.month],
+    () => monthCalendarDays(view.year, view.month, resolved.weekStart),
+    [view.year, view.month, resolved.weekStart],
   );
   const weeks = useMemo(() => {
     const rows: (typeof cells)[number][][] = [];
@@ -145,7 +148,8 @@ export function DatePickerPopover(props: DatePickerPopoverProps): ReactNode {
     iso: string,
     dayIndexInWeek: number,
   ): void => {
-    const delta = DAY_OFFSETS[event.key];
+    const hStep = horizontalStep(event.key, event.currentTarget);
+    const delta = hStep !== 0 ? hStep : VERTICAL_DAY_OFFSETS[event.key];
     if (delta !== undefined) {
       event.preventDefault();
       const targetIso = addDays(iso, delta);
@@ -214,27 +218,41 @@ export function DatePickerPopover(props: DatePickerPopoverProps): ReactNode {
               variant="ghost"
               size="icon-sm"
               className="cursor-pointer"
-              aria-label={formatMonthYear(prevMonth.year, prevMonth.month)}
+              aria-label={formatMonthYear(
+                prevMonth.year,
+                prevMonth.month,
+                resolved.intlTag,
+              )}
               onClick={() => setView(prevMonth)}
             >
-              <ChevronLeftIcon aria-hidden="true" className="size-icon" />
+              <ChevronLeftIcon
+                aria-hidden="true"
+                className="mn-dir-icon size-icon"
+              />
             </Button>
             <span
               aria-live="polite"
               aria-atomic="true"
               className="text-ui font-medium text-fg tabular-nums"
             >
-              {formatMonthYear(view.year, view.month)}
+              {formatMonthYear(view.year, view.month, resolved.intlTag)}
             </span>
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
               className="cursor-pointer"
-              aria-label={formatMonthYear(nextMonth.year, nextMonth.month)}
+              aria-label={formatMonthYear(
+                nextMonth.year,
+                nextMonth.month,
+                resolved.intlTag,
+              )}
               onClick={() => setView(nextMonth)}
             >
-              <ChevronRightIcon aria-hidden="true" className="size-icon" />
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="mn-dir-icon size-icon"
+              />
             </Button>
           </div>
 
@@ -245,11 +263,11 @@ export function DatePickerPopover(props: DatePickerPopoverProps): ReactNode {
             className="flex flex-col gap-1"
           >
             <div role="row" className="grid grid-cols-7 gap-1">
-              {WEEKDAYS.map((dayName) => (
+              {weekdays.map((dayName) => (
                 <div
                   key={dayName}
                   role="columnheader"
-                  className="flex h-control-sm items-center justify-center text-micro text-fg-muted"
+                  className="flex h-control-sm min-w-8 items-center justify-center px-0.5 text-micro text-fg-muted"
                 >
                   {dayName}
                 </div>
@@ -266,7 +284,7 @@ export function DatePickerPopover(props: DatePickerPopoverProps): ReactNode {
                   const isToday = cell.iso === todayIso;
                   const taken = !selected && (isDateTaken?.(cell.iso) ?? false);
                   const dayLabel = taken
-                    ? `${formatAirDate(cell.iso, nowMs)} — ${RUNDOWN_WORDS.dateHasRundown}`
+                    ? `${formatAirDate(cell.iso, nowMs)} — ${rundownWords.dateHasRundown}`
                     : formatAirDate(cell.iso, nowMs);
                   const dayClass = selected
                     ? "relative h-control-sm w-8 cursor-pointer rounded-control bg-selected text-ui font-medium text-fg tabular-nums ring-1 ring-focus"
@@ -286,7 +304,7 @@ export function DatePickerPopover(props: DatePickerPopoverProps): ReactNode {
                         data-date={cell.iso}
                         data-taken={taken ? "true" : undefined}
                         aria-label={dayLabel}
-                        title={taken ? RUNDOWN_WORDS.dateHasRundown : undefined}
+                        title={taken ? rundownWords.dateHasRundown : undefined}
                         aria-pressed={selected}
                         aria-current={isToday ? "date" : undefined}
                         className={dayClass}
@@ -298,7 +316,7 @@ export function DatePickerPopover(props: DatePickerPopoverProps): ReactNode {
                           handleDayKeyDown(event, cell.iso, dayIndex)
                         }
                       >
-                        {formatCount(cell.day)}
+                        {formatters.formatCount(cell.day)}
                         {taken ? (
                           <span
                             aria-hidden="true"

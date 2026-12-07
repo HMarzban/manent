@@ -136,8 +136,10 @@ test("PrompterReading flips eye-line guide to right edge when mirrored and puts 
       </TimingProvider>,
     ),
   );
-  const guide = container.querySelector(".mn-prompter-guide")!;
-  expect(guide.className).toContain("justify-end");
+  const guide = container.querySelector<HTMLElement>(".mn-prompter-guide")!;
+  expect(guide.getAttribute("dir")).toBe("ltr");
+  expect(guide.getAttribute("data-guide-side")).toBe("right");
+  expect(guide.style.justifyContent).toBe("right");
 
   act(() => {
     mounted?.render(

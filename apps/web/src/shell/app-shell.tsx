@@ -16,6 +16,7 @@ import { Suspense, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { EditorHost } from "../editor-host/editor-host.tsx";
 import { standInMount } from "../editor-host/stand-in-mount.ts";
+import { focusHeading } from "../focus.ts";
 import { useFileDrop } from "../import/file-drop.ts";
 import { loadApart } from "../load-apart.ts";
 import { PrompterFilesHost } from "../prompter-files/prompter-files-host.tsx";
@@ -43,6 +44,7 @@ import { ShellRegion } from "./regions.tsx";
 import { SaveTemplateDialogHost, TourFloatingHost } from "./shell-overlays.tsx";
 import { SHELL_SCREENS, isPageCovered } from "./shell-screens.ts";
 import type { ShellScreen } from "./shell-screens.ts";
+import { SkipToContent } from "./skip-link.tsx";
 import { useProjectPalette } from "./use-project-palette.ts";
 
 const STAND_IN_ROUTE = "/__stand-in";
@@ -333,6 +335,13 @@ export function AppShell(props: {
                   }
                   {...(screen === "reader" ? {} : drop)}
                 >
+                  {screen === "reader" ? null : (
+                    <SkipToContent
+                      onSkip={() => {
+                        if (!dom.focusPage()) focusHeading(document);
+                      }}
+                    />
+                  )}
                   {props.windowBar === undefined ||
                   props.windowBar === null ? null : (
                     <div className="min-w-0" style={WINDOW_BAR_AREA}>

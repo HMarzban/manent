@@ -1,7 +1,6 @@
 // Compact Board filter, episode quick-jump, and density toolbar mounted above the Board stage.
 import type { EpisodeEntry } from "@manent/crdt";
 import {
-  BOARD_WORDS,
   Button,
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -10,14 +9,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Input,
-  SERIES_WORDS,
   Segmented,
-  formatCount,
+  useI18n,
+  useWords,
 } from "@manent/ui";
 import {
   ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   FlagIcon,
   LayersIcon,
   Rows3Icon,
@@ -29,9 +26,8 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { BoardStoryline, StorylineTone } from "../../board/model.ts";
+import { BoardEpisodeJumpControls } from "./board-pan.tsx";
 import type { BoardDensity } from "./board-view.ts";
-
-const INLINE_EPISODE_JUMP_LIMIT = 8;
 
 export interface BoardToolbarProps {
   readonly query: string;
@@ -63,39 +59,52 @@ export interface BoardToolbarProps {
   onDensityChange(density: BoardDensity): void;
 }
 
-export function BoardToolbar(props: BoardToolbarProps): ReactNode {
-  const {
-    query,
-    storylines,
-    laneByStoryline,
-    cardCountByStoryline,
-    selectedStorylineIds,
-    unlinkedOnly,
-    unlinkedCount,
-    flaggedOnly = false,
-    flaggedCount = 0,
-    episodes,
-    visibleEpisodeIds,
-    canScrollStart = false,
-    canScrollEnd = false,
-    hasHorizontalOverflow = false,
-    density,
-    filteredCardCount,
-    totalCardCount,
-    hasActiveFilter,
-  } = props;
+function FilterToggle(props: {
+  readonly pressed: boolean;
+  readonly ariaLabel: string;
+  readonly label: string;
+  readonly count: number;
+  readonly formattedCount: string;
+  readonly icon: ReactNode;
+  readonly onClick: () => void;
+}): ReactNode {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      aria-pressed={props.pressed}
+      aria-label={props.ariaLabel}
+      onClick={props.onClick}
+      className="cursor-pointer gap-1.5 text-ui"
+    >
+      {props.icon}
+      <span>{props.label}</span>
+      {props.count > 0 ? (
+        <span className="text-micro text-fg-muted tabular-nums">
+          {props.formattedCount}
+        </span>
+      ) : null}
+    </Button>
+  );
+}
 
-  const selectedCount = selectedStorylineIds.size;
+export function BoardToolbar(props: BoardToolbarProps): ReactNode {
+  const boardWords = useWords("board");
+  const { formatters } = useI18n();
+  const flaggedOnly = props.flaggedOnly ?? false;
+  const flaggedCount = props.flaggedCount ?? 0;
+  const selectedCount = props.selectedStorylineIds.size;
   const singleSelected =
     selectedCount === 1
-      ? storylines.find((s) => selectedStorylineIds.has(s.id))
+      ? props.storylines.find((s) => props.selectedStorylineIds.has(s.id))
       : undefined;
   const storylineFilterLabel =
     selectedCount === 0
-      ? BOARD_WORDS.allStorylines
+      ? boardWords.allStorylines
       : singleSelected !== undefined
         ? singleSelected.title
-        : BOARD_WORDS.storylinesSelected(selectedCount);
+        : boardWords.storylinesSelected(selectedCount);
 
   return (
     <div className="@container shrink-0 border-b border-line bg-chrome print:hidden">
@@ -107,13 +116,14 @@ export function BoardToolbar(props: BoardToolbarProps): ReactNode {
           />
           <Input
             type="search"
+            dir="auto"
             data-board-search=""
-            value={query}
-            aria-label={BOARD_WORDS.filterLabel}
-            placeholder={BOARD_WORDS.filterPlaceholder}
+            value={props.query}
+            aria-label={boardWords.filterLabel}
+            placeholder={boardWords.filterPlaceholder}
             onChange={(event) => props.onQueryChange(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Escape" && query !== "") {
+              if (event.key === "Escape" && props.query !== "") {
                 event.preventDefault();
                 event.stopPropagation();
                 props.onQueryChange("");
@@ -121,12 +131,12 @@ export function BoardToolbar(props: BoardToolbarProps): ReactNode {
             }}
             className="h-control-sm ps-7 pe-7 text-ui"
           />
-          {query !== "" ? (
+          {props.query !== "" ? (
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label={BOARD_WORDS.clearFilters}
+              aria-label={boardWords.clearFilters}
               onClick={() => props.onQueryChange("")}
               className="absolute top-1/2 end-0.5 -translate-y-1/2 text-fg-muted hover:text-fg"
             >
@@ -135,7 +145,7 @@ export function BoardToolbar(props: BoardToolbarProps): ReactNode {
           ) : null}
         </div>
 
-        {storylines.length > 1 ? (
+        {props.storylines.length > 1 ? (
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -152,40 +162,44 @@ export function BoardToolbar(props: BoardToolbarProps): ReactNode {
               {singleSelected !== undefined ? (
                 <span
                   aria-hidden="true"
-                  data-lane={laneByStoryline.get(singleSelected.id)}
+                  data-lane={props.laneByStoryline.get(singleSelected.id)}
                   className="mn-board-lane-dot"
                 />
               ) : (
                 <LayersIcon aria-hidden="true" className="size-icon shrink-0" />
               )}
-              <span className="truncate">{storylineFilterLabel}</span>
+              <span className="truncate">
+                <bdi>{storylineFilterLabel}</bdi>
+              </span>
               <ChevronDownIcon
                 aria-hidden="true"
                 className="size-3.5 shrink-0 text-fg-muted"
               />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              {storylines.map((storyline) => {
-                const count = cardCountByStoryline.get(storyline.id) ?? 0;
+              {props.storylines.map((storyline) => {
+                const count = props.cardCountByStoryline.get(storyline.id) ?? 0;
                 return (
                   <DropdownMenuCheckboxItem
                     key={storyline.id}
                     data-demo-target={
                       storyline.id === "c" ? "board-filter-c" : undefined
                     }
-                    checked={selectedStorylineIds.has(storyline.id)}
+                    checked={props.selectedStorylineIds.has(storyline.id)}
                     onCheckedChange={() =>
                       props.onToggleStoryline(storyline.id)
                     }
                   >
                     <span
                       aria-hidden="true"
-                      data-lane={laneByStoryline.get(storyline.id)}
+                      data-lane={props.laneByStoryline.get(storyline.id)}
                       className="mn-board-lane-dot"
                     />
-                    <span className="flex-1 truncate">{storyline.title}</span>
+                    <span className="flex-1 truncate">
+                      <bdi>{storyline.title}</bdi>
+                    </span>
                     <span className="text-micro text-fg-muted tabular-nums">
-                      {formatCount(count)}
+                      {formatters.formatCount(count)}
                     </span>
                   </DropdownMenuCheckboxItem>
                 );
@@ -194,7 +208,7 @@ export function BoardToolbar(props: BoardToolbarProps): ReactNode {
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={props.onClearStorylines}>
-                    <span>{BOARD_WORDS.showAllStorylines}</span>
+                    <span>{boardWords.showAllStorylines}</span>
                   </DropdownMenuItem>
                 </>
               ) : null}
@@ -202,55 +216,46 @@ export function BoardToolbar(props: BoardToolbarProps): ReactNode {
           </DropdownMenu>
         ) : null}
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-pressed={unlinkedOnly}
-          aria-label={BOARD_WORDS.unlinkedOnlyLabel}
+        <FilterToggle
+          pressed={props.unlinkedOnly}
+          ariaLabel={boardWords.unlinkedOnlyLabel}
+          label={boardWords.unlinkedOnly}
+          count={props.unlinkedCount}
+          formattedCount={formatters.formatCount(props.unlinkedCount)}
+          icon={
+            <Unlink2Icon aria-hidden="true" className="size-icon shrink-0" />
+          }
           onClick={props.onToggleUnlinked}
-          className="cursor-pointer gap-1.5 text-ui"
-        >
-          <Unlink2Icon aria-hidden="true" className="size-icon shrink-0" />
-          <span>{BOARD_WORDS.unlinkedOnly}</span>
-          {unlinkedCount > 0 ? (
-            <span className="text-micro text-fg-muted tabular-nums">
-              {formatCount(unlinkedCount)}
-            </span>
-          ) : null}
-        </Button>
+        />
 
         {props.onToggleFlagged !== undefined &&
         (flaggedCount > 0 || flaggedOnly) ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-pressed={flaggedOnly}
-            aria-label={BOARD_WORDS.flaggedOnlyLabel}
+          <FilterToggle
+            pressed={flaggedOnly}
+            ariaLabel={boardWords.flaggedOnlyLabel}
+            label={boardWords.flaggedOnly}
+            count={flaggedCount}
+            formattedCount={formatters.formatCount(flaggedCount)}
+            icon={
+              <FlagIcon
+                aria-hidden="true"
+                className="size-icon shrink-0 text-attention"
+              />
+            }
             onClick={props.onToggleFlagged}
-            className="cursor-pointer gap-1.5 text-ui"
-          >
-            <FlagIcon
-              aria-hidden="true"
-              className="size-icon shrink-0 text-attention"
-            />
-            <span>{BOARD_WORDS.flaggedOnly}</span>
-            {flaggedCount > 0 ? (
-              <span className="text-micro text-fg-muted tabular-nums">
-                {formatCount(flaggedCount)}
-              </span>
-            ) : null}
-          </Button>
+          />
         ) : null}
 
-        {hasActiveFilter ? (
+        {props.hasActiveFilter ? (
           <div className="flex items-center gap-1.5">
             <span
               aria-live="polite"
               className="text-meta text-fg-muted tabular-nums"
             >
-              {BOARD_WORDS.filterCount(filteredCardCount, totalCardCount)}
+              {boardWords.filterCount(
+                props.filteredCardCount,
+                props.totalCardCount,
+              )}
             </span>
             <Button
               type="button"
@@ -259,112 +264,29 @@ export function BoardToolbar(props: BoardToolbarProps): ReactNode {
               onClick={props.onClearFilters}
               className="cursor-pointer text-meta text-fg-muted hover:text-fg"
             >
-              {BOARD_WORDS.clearFilters}
+              {boardWords.clearFilters}
             </Button>
           </div>
         ) : null}
 
         <div className="ms-auto flex flex-wrap items-center gap-2">
-          {episodes.length > 1 ? (
-            <div className="flex items-center gap-0.5">
-              {hasHorizontalOverflow && props.onScrollEpisodes !== undefined ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  disabled={!canScrollStart}
-                  aria-label={BOARD_WORDS.scrollLeft}
-                  title={BOARD_WORDS.scrollLeft}
-                  onClick={() => props.onScrollEpisodes?.(-1)}
-                  className="cursor-pointer text-fg-muted hover:text-fg disabled:cursor-default"
-                >
-                  <ChevronLeftIcon aria-hidden="true" className="size-4" />
-                </Button>
-              ) : null}
-
-              {episodes.length <= INLINE_EPISODE_JUMP_LIMIT ? (
-                <div
-                  role="group"
-                  aria-label={BOARD_WORDS.episodesJumpLabel}
-                  className="hidden items-center gap-0.5 @4xl:flex"
-                >
-                  {episodes.map((ep) => {
-                    const title = ep.title ?? SERIES_WORDS.untitledEpisode;
-                    return (
-                      <button
-                        key={ep.id}
-                        type="button"
-                        data-in-view={
-                          visibleEpisodeIds.has(ep.id) ? "true" : undefined
-                        }
-                        aria-label={BOARD_WORDS.jumpToEpisode(ep.number, title)}
-                        title={BOARD_WORDS.jumpToEpisode(ep.number, title)}
-                        onClick={() => props.onJumpEpisode(ep.id)}
-                        className="mn-board-ep-jump cursor-pointer"
-                      >
-                        {ep.number}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="hidden cursor-pointer gap-1 text-ui text-fg-muted hover:text-fg @3xl:inline-flex"
-                      />
-                    }
-                  >
-                    <span>{BOARD_WORDS.episodesJumpLabel}</span>
-                    <ChevronDownIcon aria-hidden="true" className="size-3.5" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {episodes.map((ep) => {
-                      const title = ep.title ?? SERIES_WORDS.untitledEpisode;
-                      return (
-                        <DropdownMenuItem
-                          key={ep.id}
-                          onClick={() => props.onJumpEpisode(ep.id)}
-                        >
-                          <span className="mn-scene-num shrink-0">
-                            {ep.number}
-                          </span>
-                          <span className="flex-1 truncate">{title}</span>
-                        </DropdownMenuItem>
-                      );
-                    })}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-
-              {hasHorizontalOverflow && props.onScrollEpisodes !== undefined ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  disabled={!canScrollEnd}
-                  aria-label={BOARD_WORDS.scrollRight}
-                  title={BOARD_WORDS.scrollRight}
-                  onClick={() => props.onScrollEpisodes?.(1)}
-                  className="cursor-pointer text-fg-muted hover:text-fg disabled:cursor-default"
-                >
-                  <ChevronRightIcon aria-hidden="true" className="size-4" />
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
+          <BoardEpisodeJumpControls
+            episodes={props.episodes}
+            visibleEpisodeIds={props.visibleEpisodeIds}
+            canScrollStart={props.canScrollStart}
+            canScrollEnd={props.canScrollEnd}
+            hasHorizontalOverflow={props.hasHorizontalOverflow}
+            onJumpEpisode={props.onJumpEpisode}
+            onScrollEpisodes={props.onScrollEpisodes}
+          />
 
           <Segmented
-            label={BOARD_WORDS.densityLabel}
-            value={density}
+            label={boardWords.densityLabel}
+            value={props.density}
             options={[
               {
                 value: "fit",
-                label: BOARD_WORDS.densityFit,
+                label: boardWords.densityFit,
                 icon: (
                   <StretchHorizontalIcon
                     aria-hidden="true"
@@ -374,12 +296,12 @@ export function BoardToolbar(props: BoardToolbarProps): ReactNode {
               },
               {
                 value: "comfortable",
-                label: BOARD_WORDS.densityComfortable,
+                label: boardWords.densityComfortable,
                 icon: <Rows3Icon aria-hidden="true" className="size-3.5" />,
               },
               {
                 value: "compact",
-                label: BOARD_WORDS.densityCompact,
+                label: boardWords.densityCompact,
                 icon: <Rows4Icon aria-hidden="true" className="size-3.5" />,
               },
             ]}

@@ -41,7 +41,15 @@ const DAY_MS = 86_400_000;
 const WEEK_DAYS = 7;
 const SKELETON_ROWS = ["w-48", "w-36", "w-56"] as const;
 
-const firstNameOf = (name: string): string => name.split(" ")[0] ?? name;
+const ARABIC_PREFIXES = new Set(["عبد", "أبو", "أبي", "أم", "بن", "بنت", "آل"]);
+
+const firstNameOf = (name: string): string => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2 && ARABIC_PREFIXES.has(parts[0]!)) {
+    return `${parts[0]} ${parts[1]}`;
+  }
+  return parts[0] ?? name;
+};
 
 function formatMovedWhen(at: number, now: number): string {
   const daysAgo = dayNumber(now) - dayNumber(at);
@@ -110,7 +118,7 @@ function TrashRow(props: {
       <div className="flex min-h-row items-center gap-4 px-3 py-2">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-ui font-medium text-fg">
-            {item.title}
+            <bdi>{item.title}</bdi>
           </span>
           <span className="truncate text-meta text-fg-muted">{movedBy}</span>
         </div>

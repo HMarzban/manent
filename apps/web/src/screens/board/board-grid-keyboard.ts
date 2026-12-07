@@ -1,5 +1,6 @@
 // 2D keyboard navigation and command-key dispatch for the Board grid.
 import type { EpisodeEntry } from "@manent/crdt";
+import { horizontalStep } from "@manent/ui";
 import type { KeyboardEvent } from "react";
 import { cellKey, parseCellKey } from "../../board/model.ts";
 import type { BoardCard, BoardStoryline } from "../../board/model.ts";
@@ -124,9 +125,6 @@ export function handleBoardGridKeyDown(args: BoardGridKeyArgs): void {
   const rowIdx = storylines.findIndex((s) => s.id === parsed.storylineId);
   const colIdx = episodes.findIndex((e) => e.id === parsed.episodeId);
   if (rowIdx === -1 || colIdx === -1) return;
-  const rtl =
-    typeof getComputedStyle === "function" &&
-    getComputedStyle(event.currentTarget).direction === "rtl";
 
   if (event.key === "ArrowDown" || event.key === "ArrowUp") {
     const step = event.key === "ArrowDown" ? 1 : -1;
@@ -153,7 +151,7 @@ export function handleBoardGridKeyDown(args: BoardGridKeyArgs): void {
       );
     }
   } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-    const dir = (event.key === "ArrowRight" ? 1 : -1) * (rtl ? -1 : 1);
+    const dir = horizontalStep(event.key, event.currentTarget);
     const nextEp = episodes[colIdx + dir];
     if (nextEp !== undefined) {
       event.preventDefault();

@@ -1,5 +1,5 @@
 // Ghost follow strip below the Scenes toolbar and gentle auto-follow scrolling for the Cards view.
-import { Button, SCENE_MOVE_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import { CornerDownLeftIcon, EyeIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { ReactNode, RefObject } from "react";
@@ -13,9 +13,12 @@ import type { OutlineRow } from "../state/outline.store.ts";
 const MANUAL_SCROLL_PAUSE_MS = 2500;
 const CARD_PADDING_PX = 16;
 
-function shortPlace(row: OutlineRow): string {
+function shortPlace(
+  row: OutlineRow,
+  shortScene: (number: string) => string,
+): string {
   if (row.kind === "scene" && row.number !== null)
-    return SCENE_MOVE_WORDS.shortScene(row.number);
+    return shortScene(row.number);
   return row.heading;
 }
 
@@ -28,6 +31,7 @@ export function GhostFollowBar(props: {
 }): ReactNode {
   const { rows } = props;
   const { editor } = useServices();
+  const sceneMoveWords = useWords("sceneMove");
   const viewedId = useViewedOutlineId();
   const currentId = useCurrentOutlineId();
   if (viewedId === null || viewedId === currentId) return null;
@@ -37,6 +41,11 @@ export function GhostFollowBar(props: {
     currentId === null
       ? null
       : (rows.find((row) => row.blockId === currentId) ?? null);
+  const viewedPlace = shortPlace(viewedRow, sceneMoveWords.shortScene);
+  const currentPlace =
+    currentRow === null
+      ? null
+      : shortPlace(currentRow, sceneMoveWords.shortScene);
   return (
     <div
       data-ghost-follow=""
@@ -44,9 +53,9 @@ export function GhostFollowBar(props: {
     >
       <EyeIcon aria-hidden="true" className="size-3 shrink-0 text-fg-accent" />
       <span className="min-w-0 flex-1 truncate tabular-nums">
-        {SCENE_MOVE_WORDS.viewing(shortPlace(viewedRow))}
+        <bdi>{sceneMoveWords.viewing(viewedPlace)}</bdi>
       </span>
-      {currentRow === null ? null : (
+      {currentRow === null || currentPlace === null ? null : (
         <Button
           type="button"
           variant="ghost"
@@ -60,8 +69,11 @@ export function GhostFollowBar(props: {
             })
           }
         >
-          <CornerDownLeftIcon aria-hidden="true" className="size-3" />
-          {SCENE_MOVE_WORDS.backTo(shortPlace(currentRow))}
+          <CornerDownLeftIcon
+            aria-hidden="true"
+            className="mn-dir-icon size-3"
+          />
+          <bdi>{sceneMoveWords.backTo(currentPlace)}</bdi>
         </Button>
       )}
     </div>

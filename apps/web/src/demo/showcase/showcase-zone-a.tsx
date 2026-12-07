@@ -1,11 +1,6 @@
 // Zone A of the Demo Showcase Rail: Prev, Chapter Jump popover, Next/Restart, Play/Pause/Replay and Start tour.
 import type { TourTrackId } from "@manent/demo";
-import {
-  SHOWCASE_WORDS,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@manent/ui";
+import { Tooltip, TooltipContent, TooltipTrigger, useWords } from "@manent/ui";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -56,26 +51,30 @@ function RailTip(props: {
   );
 }
 
-function transportFor(phase: ShowcasePhase, showcase: ShowcaseController) {
+function transportFor(
+  phase: ShowcasePhase,
+  showcase: ShowcaseController,
+  words: ReturnType<typeof useWords<"showcase">>,
+) {
   if (phase === "playing" || phase === "entering") {
     return {
-      label: SHOWCASE_WORDS.pauseLabel,
-      tip: SHOWCASE_WORDS.pause,
+      label: words.pauseLabel,
+      tip: words.pause,
       icon: <PauseIcon aria-hidden="true" className="size-3.5" />,
       onClick: showcase.pause,
     };
   }
   if (phase === "paused_manual" || phase === "paused_user_takeover") {
     return {
-      label: SHOWCASE_WORDS.resumeLabel,
-      tip: SHOWCASE_WORDS.resume,
+      label: words.resumeLabel,
+      tip: words.resume,
       icon: <PlayIcon aria-hidden="true" className="size-3.5" />,
       onClick: showcase.resume,
     };
   }
   return {
-    label: SHOWCASE_WORDS.replayLabel,
-    tip: SHOWCASE_WORDS.replay,
+    label: words.replayLabel,
+    tip: words.replay,
     icon: <RotateCcwIcon aria-hidden="true" className="size-3.5" />,
     onClick: showcase.replay,
   };
@@ -95,6 +94,7 @@ interface ShowcaseZoneAProps {
 
 export function ShowcaseZoneA(props: ShowcaseZoneAProps): ReactNode {
   const { showcase } = props;
+  const words = useWords("showcase");
   const { state: sc, totalChapters } = showcase;
   const { launchScenario } = useLaunchTourById({
     openSidePanel: true,
@@ -104,10 +104,8 @@ export function ShowcaseZoneA(props: ShowcaseZoneAProps): ReactNode {
   });
   const isActive = sc.mode === "active";
   const isLast = sc.chapterIndex >= totalChapters - 1;
-  const transport = transportFor(sc.phase, showcase);
-  const nextLabel = isLast
-    ? SHOWCASE_WORDS.restartLabel
-    : SHOWCASE_WORDS.nextLabel;
+  const transport = transportFor(sc.phase, showcase, words);
+  const nextLabel = isLast ? words.restartLabel : words.nextLabel;
   const openAllChecks = () => {
     showcase.stop();
     if (routeHasTourPanel(props.routeId)) panelsActions.open("side", "tour");
@@ -118,13 +116,16 @@ export function ShowcaseZoneA(props: ShowcaseZoneAProps): ReactNode {
     <div className="flex min-w-0 shrink items-center gap-1">
       {isActive ? (
         <RailTip
-          label={SHOWCASE_WORDS.prevLabel}
-          tip={SHOWCASE_WORDS.prevLabel}
+          label={words.prevLabel}
+          tip={words.prevLabel}
           disabled={sc.chapterIndex <= 0}
           onClick={showcase.prev}
         >
-          <ChevronLeftIcon aria-hidden="true" className="size-3.5" />
-          <span className="hidden lg:inline">{SHOWCASE_WORDS.prev}</span>
+          <ChevronLeftIcon
+            aria-hidden="true"
+            className="mn-dir-icon size-3.5"
+          />
+          <span className="hidden lg:inline">{words.prev}</span>
         </RailTip>
       ) : null}
 
@@ -149,12 +150,15 @@ export function ShowcaseZoneA(props: ShowcaseZoneAProps): ReactNode {
             onClick={showcase.next}
           >
             <span className="hidden sm:inline">
-              {isLast ? SHOWCASE_WORDS.restart : SHOWCASE_WORDS.next}
+              {isLast ? words.restart : words.next}
             </span>
             {isLast ? (
               <RotateCcwIcon aria-hidden="true" className="size-3.5" />
             ) : (
-              <ChevronRightIcon aria-hidden="true" className="size-3.5" />
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="mn-dir-icon size-3.5"
+              />
             )}
           </RailTip>
           <RailTip
@@ -170,12 +174,15 @@ export function ShowcaseZoneA(props: ShowcaseZoneAProps): ReactNode {
         <button
           type="button"
           data-tone="primary"
-          aria-label={SHOWCASE_WORDS.startTourLabel}
+          aria-label={words.startTourLabel}
           onClick={showcase.start}
           className="mn-demo-rail-btn focus-visible:outline-2 focus-visible:outline-focus"
         >
-          <span>{SHOWCASE_WORDS.startTour}</span>
-          <ChevronRightIcon aria-hidden="true" className="size-3.5" />
+          <span>{words.startTour}</span>
+          <ChevronRightIcon
+            aria-hidden="true"
+            className="mn-dir-icon size-3.5"
+          />
         </button>
       )}
     </div>

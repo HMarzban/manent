@@ -1,6 +1,6 @@
 // The room window: the document's page held read-only, following the driver's caret with no selections or marks.
 import type { Identity } from "@manent/sync-protocol";
-import { Button, DOCUMENT_WORDS, PRESENT_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import type { StatusFacts, Subscribable } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { LockIcon } from "lucide-react";
@@ -16,8 +16,8 @@ import { focusHeading } from "../../../focus.ts";
 import { startRoomFollow } from "../../../room/driver-room.ts";
 import { currentDriver, subscribeDriver } from "../../../room/driver.ts";
 import { useEnvironment, useServices } from "../../../services/context.tsx";
+import { usePageTitle } from "../../../shell/use-page-title.ts";
 import type { PersonPresent } from "../../../state/people.store.ts";
-import { pageTitle } from "../../../text.ts";
 import { useOpenDocument } from "../../document/open-document.ts";
 import { useDocumentTitle } from "../../document/title-bar.tsx";
 import { sceneIndexInfo } from "./minimap-logic.ts";
@@ -73,12 +73,11 @@ function useRoomPageClass(): void {
 /** The tab's title: the room window's, and the person. */
 function useWindowTitle(title: string): void {
   const { userId, personName } = useServices();
-  useEffect(() => {
-    document.title = pageTitle(
-      PRESENT_WORDS.roomWindowTitle(title),
-      personTitleName(userId, personName),
-    );
-  }, [userId, personName, title]);
+  const presentWords = useWords("present");
+  usePageTitle(
+    presentWords.roomWindowTitle(title),
+    personTitleName(userId, personName),
+  );
 }
 
 /** True once the document's server status reports that access was removed or the document was deleted. */
@@ -192,6 +191,8 @@ function usePresentPeople(
 /** A document the person cannot open says so in the page's place, with a return to the Library. */
 function NoAccess(props: { title: string }): ReactNode {
   const navigate = useNavigate();
+  const presentWords = useWords("present");
+  const documentWords = useWords("document");
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const target = rootRef.current?.querySelector<HTMLElement>(
@@ -209,14 +210,14 @@ function NoAccess(props: { title: string }): ReactNode {
           headingAs="h2"
           headingTabIndex={-1}
           icon={<LockIcon aria-hidden="true" className="size-5" />}
-          title={PRESENT_WORDS.roomWindowTitle(props.title)}
-          description={DOCUMENT_WORDS.noAccess}
+          title={presentWords.roomWindowTitle(props.title)}
+          description={documentWords.noAccess}
           actions={
             <Button
               variant="outline"
               onClick={() => void navigate({ href: "/" })}
             >
-              {DOCUMENT_WORDS.back}
+              {documentWords.back}
             </Button>
           }
         />
@@ -227,6 +228,7 @@ function NoAccess(props: { title: string }): ReactNode {
 
 export function RoomMode(props: { docId: string }): ReactNode {
   const { docId } = props;
+  const presentWords = useWords("present");
   const doc = useOpenDocument(docId);
   const title = useDocumentTitle(docId);
   const services = useServices();
@@ -283,7 +285,7 @@ export function RoomMode(props: { docId: string }): ReactNode {
       style={PAGE_AREA}
     >
       <h1 tabIndex={-1} className="sr-only">
-        {PRESENT_WORDS.roomWindowTitle(title)}
+        {presentWords.roomWindowTitle(title)}
       </h1>
       {noAccess ? (
         <NoAccess title={title} />

@@ -2,10 +2,10 @@
 import type { SignInChoice } from "@manent/sync-protocol";
 import {
   ActivePaletteGem,
-  CHOOSE_WORDS,
   cleanSpotlightFor,
   pillarsFor,
   tourTipFor,
+  useWords,
 } from "@manent/ui";
 import type { ChooseSpotlightCopy } from "@manent/ui";
 import {
@@ -18,8 +18,11 @@ import type { ReactNode } from "react";
 import { initialsOf } from "../../initials.ts";
 import { useEnvironment } from "../../services/context.tsx";
 
-function copyFor(choice: SignInChoice): ChooseSpotlightCopy {
-  return CHOOSE_WORDS.personas[choice.userId] ?? CHOOSE_WORDS.fallback;
+function copyFor(
+  choice: SignInChoice,
+  words: ReturnType<typeof useWords<"choose">>,
+): ChooseSpotlightCopy {
+  return words.personas[choice.userId] ?? words.fallback;
 }
 
 function revisionFor(userId: string): "white" | "blue" | "yellow" | "green" {
@@ -43,6 +46,7 @@ function MiniatureSheet(props: {
   blankOverride?: boolean;
 }): ReactNode {
   const { choice, copy, coWriters, blankOverride = false } = props;
+  const words = useWords("choose");
   const id = choice.userId;
 
   if (!blankOverride && id === "ana") {
@@ -53,7 +57,7 @@ function MiniatureSheet(props: {
           <span>{copy.sheetPage}</span>
         </div>
         <div className="mn-choose-rundown">
-          {CHOOSE_WORDS.rundownRows.map((row, index) => (
+          {words.rundownRows.map((row, index) => (
             <div
               key={row.code}
               className="mn-choose-rundown-row"
@@ -65,8 +69,8 @@ function MiniatureSheet(props: {
             </div>
           ))}
           <div className="mn-choose-rundown-foot">
-            <span>{CHOOSE_WORDS.rundownBadge}</span>
-            <span>{CHOOSE_WORDS.rundownTotal}</span>
+            <span>{words.rundownBadge}</span>
+            <span>{words.rundownTotal}</span>
           </div>
         </div>
       </div>
@@ -81,7 +85,7 @@ function MiniatureSheet(props: {
           <span>{copy.sheetPage}</span>
         </div>
         <div className="mn-choose-slug">
-          {CHOOSE_WORDS.blankOpening}
+          {words.blankOpening}
           <span className="mn-choose-caret" />
         </div>
         <div className="mn-choose-action">{copy.sheetLine}</div>
@@ -154,22 +158,20 @@ export function PersonaSpotlight(props: {
 }): ReactNode {
   const { choice, choices, cleanSpotlight = false } = props;
   const onDesktop = useEnvironment().where.shell === "desktop";
-  const copy = cleanSpotlight ? cleanSpotlightFor(onDesktop) : copyFor(choice);
+  const words = useWords("choose");
+  const copy = cleanSpotlight
+    ? cleanSpotlightFor(onDesktop)
+    : copyFor(choice, words);
   const rev = cleanSpotlight ? "white" : revisionFor(choice.userId);
   const spotlightKey = cleanSpotlight ? "__clean__" : choice.userId;
-  const spotlightName = cleanSpotlight
-    ? CHOOSE_WORDS.cleanWorkspaceName
-    : choice.name;
+  const spotlightName = cleanSpotlight ? words.cleanWorkspaceName : choice.name;
   const coWriters = choices
     .filter((c) => c.registered)
     .slice(0, 2)
     .map((c) => initialsOf(c.name));
 
   return (
-    <aside
-      aria-label={CHOOSE_WORDS.deskRegion}
-      className="mn-choose-folio-wrap"
-    >
+    <aside aria-label={words.deskRegion} className="mn-choose-folio-wrap">
       <div className="mn-choose-folio">
         <div className="flex items-center justify-between gap-2 border-b border-line bg-chrome px-3.5 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
@@ -193,7 +195,7 @@ export function PersonaSpotlight(props: {
         </div>
 
         <div className="mn-choose-desk" aria-hidden="true">
-          <div className="mn-pages">
+          <div className="mn-pages" dir="ltr" lang="en">
             <div
               key={spotlightKey}
               className="mn-choose-stack animate-in fade-in-0 slide-in-from-bottom-1 duration-(--dur-fast) ease-out"
@@ -244,11 +246,12 @@ const PILLAR_ICONS = [FileTextIcon, WifiOffIcon, LayersIcon] as const;
 /** Scannable archival capability pillars + quiet Tour cue shown on first visit. */
 export function StudioPillars(): ReactNode {
   const onDesktop = useEnvironment().where.shell === "desktop";
+  const words = useWords("choose");
   const pillars = pillarsFor(onDesktop);
   return (
     <div className="mt-6 flex flex-col gap-3 animate-in fade-in-0 duration-(--dur-fast) ease-out">
       <ul
-        aria-label={CHOOSE_WORDS.pillarsLabel}
+        aria-label={words.pillarsLabel}
         className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
       >
         {pillars.map((pillar, index) => {

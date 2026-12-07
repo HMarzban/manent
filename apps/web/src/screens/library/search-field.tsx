@@ -80,6 +80,7 @@ export function SearchField(): ReactNode {
       <Input
         ref={inputRef}
         type="search"
+        dir="auto"
         data-search-field="library"
         data-demo-target="library-search"
         aria-label={SEARCH_WORDS.fieldLabel}

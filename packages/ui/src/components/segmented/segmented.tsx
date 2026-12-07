@@ -2,6 +2,7 @@
 import type { Choice } from "@manent/settings";
 import { cn } from "cn";
 import type { KeyboardEvent, ReactNode } from "react";
+import { horizontalStep } from "../../i18n-react/rtl.ts";
 import { ToggleGroup, ToggleGroupItem } from "../stock/toggle-group.tsx";
 
 interface SegmentedOption extends Choice<string> {
@@ -43,8 +44,7 @@ export function Segmented({
     } else if (event.key === "End") {
       nextIndex = options.length - 1;
     } else {
-      const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
-      const step = (event.key === "ArrowRight" ? 1 : -1) * (rtl ? -1 : 1);
+      const step = horizontalStep(event.key, event.currentTarget);
       const at = options.findIndex((option) => option.value === value);
       nextIndex =
         at === -1

@@ -23,12 +23,41 @@ interface Drag {
   last: Place;
 }
 
+export interface SortableWords {
+  readonly instructions: string;
+  readonly pickedUp: (label: string, position: number, count: number) => string;
+  readonly moved: (label: string, position: number, count: number) => string;
+  readonly movedToList: (
+    label: string,
+    position: number,
+    count: number,
+    listLabel: string,
+  ) => string;
+  readonly dropped: (label: string, position: number, count: number) => string;
+  readonly droppedInList: (
+    label: string,
+    position: number,
+    count: number,
+    listLabel: string,
+  ) => string;
+  readonly cancelled: (
+    label: string,
+    position: number,
+    count: number,
+  ) => string;
+}
+
 interface AnnouncerOptions {
   /** The lists as they are now; read at each event, since a drag outlives a render. */
   lists(): readonly EntryList[];
+  /** Current locale's sortable announcements; read at each event so live language switches take effect immediately. */
+  words?(): SortableWords;
 }
 
-export function createAnnouncer({ lists }: AnnouncerOptions): Announcer {
+export function createAnnouncer({
+  lists,
+  words = () => SORTABLE_WORDS,
+}: AnnouncerOptions): Announcer {
   let drag: Drag | null = null;
   return {
     start(itemId) {
@@ -41,7 +70,7 @@ export function createAnnouncer({ lists }: AnnouncerOptions): Announcer {
           : { label: entry.label, from, last: from };
       if (drag === null) return null;
       const count = countAt(now, drag.from, drag.from);
-      return SORTABLE_WORDS.pickedUp(drag.label, drag.from.index + 1, count);
+      return words().pickedUp(drag.label, drag.from.index + 1, count);
     },
     over(targetId) {
       if (drag === null || targetId === null) return null;
@@ -51,14 +80,10 @@ export function createAnnouncer({ lists }: AnnouncerOptions): Announcer {
       drag.last = to;
       const count = countAt(now, drag.from, to);
       const targetList = now.find((candidate) => candidate.id === to.listId);
+      const w = words();
       return to.listId !== drag.from.listId && targetList?.label !== undefined
-        ? SORTABLE_WORDS.movedToList(
-            drag.label,
-            to.index + 1,
-            count,
-            targetList.label,
-          )
-        : SORTABLE_WORDS.moved(drag.label, to.index + 1, count);
+        ? w.movedToList(drag.label, to.index + 1, count, targetList.label)
+        : w.moved(drag.label, to.index + 1, count);
     },
     end(targetId, canceled) {
       const ended = drag;
@@ -68,23 +93,15 @@ export function createAnnouncer({ lists }: AnnouncerOptions): Announcer {
       const { label, from } = ended;
       const to =
         canceled || targetId === null ? null : landingOf(now, from, targetId);
+      const w = words();
       if (to === null) {
-        return SORTABLE_WORDS.cancelled(
-          label,
-          from.index + 1,
-          countAt(now, from, from),
-        );
+        return w.cancelled(label, from.index + 1, countAt(now, from, from));
       }
       const count = countAt(now, from, to);
       const targetList = now.find((candidate) => candidate.id === to.listId);
       return to.listId !== from.listId && targetList?.label !== undefined
-        ? SORTABLE_WORDS.droppedInList(
-            label,
-            to.index + 1,
-            count,
-            targetList.label,
-          )
-        : SORTABLE_WORDS.dropped(label, to.index + 1, count);
+        ? w.droppedInList(label, to.index + 1, count, targetList.label)
+        : w.dropped(label, to.index + 1, count);
     },
   };
 }

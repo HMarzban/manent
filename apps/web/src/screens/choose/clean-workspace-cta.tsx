@@ -1,5 +1,5 @@
 // Prominent primary Clean Workspace CTA on Choose who you are: removes Demo and Tour for an empty personal desk.
-import { CHOOSE_WORDS, cleanWorkspaceBodyFor } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import { ArrowRightIcon, LoaderCircleIcon, SquarePenIcon } from "lucide-react";
 import { useId } from "react";
 import type { ReactNode } from "react";
@@ -13,6 +13,7 @@ export function CleanWorkspaceCta(props: {
   readonly onSpotlight: (active: boolean) => void;
 }): ReactNode {
   const { onDesktop, pending, dimmed, disabled, onEnter, onSpotlight } = props;
+  const chooseWords = useWords("choose");
   const subtitleId = useId();
   return (
     <div className="mt-4">
@@ -38,10 +39,12 @@ export function CleanWorkspaceCta(props: {
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-title font-semibold">
-            {CHOOSE_WORDS.cleanWorkspaceTitle}
+            {chooseWords.cleanWorkspaceTitle}
           </span>
           <span id={subtitleId} className="text-meta font-normal">
-            {cleanWorkspaceBodyFor(onDesktop)}
+            {onDesktop
+              ? chooseWords.cleanWorkspaceBodyDesktop
+              : chooseWords.cleanWorkspaceBodyWeb}
           </span>
         </span>
         {pending ? (
@@ -58,7 +61,7 @@ export function CleanWorkspaceCta(props: {
       </button>
       {pending ? (
         <p role="status" className="sr-only">
-          {CHOOSE_WORDS.cleanWorkspaceOpening}
+          {chooseWords.cleanWorkspaceOpening}
         </p>
       ) : null}
     </div>

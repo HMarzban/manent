@@ -10,7 +10,7 @@ import {
 import type { TourGroup, TourScenario, TourTrackId } from "@manent/demo";
 import { projectHome } from "@manent/sync-protocol";
 import type { WorkspaceRef } from "@manent/sync-protocol";
-import { Button, TOUR_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import { ChevronLeftIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -190,6 +190,7 @@ export function TourPanel(props?: {
     HEAVY_LISTED.length > 0,
   );
 
+  const tourWords = useWords("tour");
   const [filter, setFilter] = useState<TourFilter>("all");
   const [openGroups, setOpenGroups] = useState<ReadonlySet<TourGroup>>(() => {
     const initial = defaultOpenGroup(shownGroups, listed, doneSet);
@@ -241,11 +242,14 @@ export function TourPanel(props?: {
               className="-ms-2"
               onClick={() => tourActions.select(null)}
             >
-              <ChevronLeftIcon aria-hidden="true" className="size-icon" />
-              {TOUR_WORDS.allParts}
+              <ChevronLeftIcon
+                aria-hidden="true"
+                className="mn-dir-icon size-icon"
+              />
+              {tourWords.allParts}
             </Button>
             <h2 className="truncate text-micro font-semibold tracking-wide text-fg-muted uppercase">
-              {selected.group}
+              <bdi>{selected.group}</bdi>
             </h2>
           </div>
           <TourProgressBar done={doneSet.size} total={listed.length} />

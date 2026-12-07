@@ -1,4 +1,5 @@
 // Filter ▾ menu for Library search: Kind (Documents + Projects), Changed, and Folder groups.
+import { normalizeSearchText } from "@manent/i18n";
 import {
   Button,
   DropdownMenu,
@@ -8,7 +9,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  SEARCH_WORDS,
+  useI18n,
+  useWords,
 } from "@manent/ui";
 import {
   CalendarIcon,
@@ -32,16 +34,6 @@ import {
 } from "./search-query.ts";
 import type { ChangedPreset } from "./search-query.ts";
 
-const CHANGED_PRESETS: readonly {
-  readonly id: ChangedPreset;
-  readonly label: string;
-}[] = Object.freeze([
-  { id: "today", label: SEARCH_WORDS.changed.today },
-  { id: "last7", label: SEARCH_WORDS.changed.last7 },
-  { id: "last30", label: SEARCH_WORDS.changed.last30 },
-  { id: "thisYear", label: SEARCH_WORDS.changed.thisYear },
-]);
-
 export interface SearchFilterMenuProps {
   readonly query: string;
   readonly folders: readonly FolderEntry[];
@@ -52,16 +44,25 @@ export interface SearchFilterMenuProps {
 /** Filter ▾ dropdown above Library search results; every choice edits the typed query operators. */
 export function SearchFilterMenu(props: SearchFilterMenuProps): ReactNode {
   const { query, folders, now, onChangeQuery } = props;
+  const searchWords = useWords("search");
+  const { formatters } = useI18n();
   const [open, setOpen] = useState(false);
   const parsed = useMemo(() => parseClientQuery(query), [query]);
   const nowMs = now();
   const presetDates = useMemo(
     () =>
-      CHANGED_PRESETS.map((preset) => ({
+      (
+        [
+          { id: "today", label: searchWords.changed.today },
+          { id: "last7", label: searchWords.changed.last7 },
+          { id: "last30", label: searchWords.changed.last30 },
+          { id: "thisYear", label: searchWords.changed.thisYear },
+        ] as readonly { readonly id: ChangedPreset; readonly label: string }[]
+      ).map((preset) => ({
         ...preset,
         date: changedPresetDate(nowMs, preset.id),
       })),
-    [nowMs],
+    [nowMs, searchWords],
   );
   const folderOptions = useMemo(
     () =>
@@ -69,13 +70,15 @@ export function SearchFilterMenu(props: SearchFilterMenuProps): ReactNode {
         .map((folder) => ({
           id: folder.id,
           name: folder.name,
-          label: SEARCH_WORDS.folderPath(folderPathNames(folders, folder.id)),
+          label: searchWords.folderPath(folderPathNames(folders, folder.id)),
         }))
-        .toSorted((a, b) =>
-          a.label.localeCompare(b.label, undefined, { sensitivity: "base" }),
-        ),
-    [folders],
+        .toSorted((a, b) => formatters.compareText(a.label, b.label)),
+    [folders, formatters, searchWords],
   );
+  const normalizedActiveFolder =
+    parsed.activeFolder === null
+      ? null
+      : normalizeSearchText(parsed.activeFolder);
 
   const chooseType = (value: string | null): void => {
     setOpen(false);
@@ -107,7 +110,7 @@ export function SearchFilterMenu(props: SearchFilterMenuProps): ReactNode {
           data-icon="inline-start"
           className="size-icon text-fg-muted"
         />
-        {SEARCH_WORDS.filterButton}
+        {searchWords.filterButton}
         <ChevronDownIcon
           aria-hidden="true"
           data-icon="inline-end"
@@ -119,18 +122,16 @@ export function SearchFilterMenu(props: SearchFilterMenuProps): ReactNode {
         className="max-h-96 min-w-52 overflow-y-auto"
       >
         <DropdownMenuGroup>
-          <DropdownMenuLabel>
-            {SEARCH_WORDS.filterGroups.kind}
-          </DropdownMenuLabel>
+          <DropdownMenuLabel>{searchWords.filterGroups.kind}</DropdownMenuLabel>
           <DropdownMenuCheckboxItem
             checked={parsed.activeType === null}
             className="cursor-pointer"
             onClick={() => chooseType(null)}
           >
-            {SEARCH_WORDS.anyKind}
+            {searchWords.anyKind}
           </DropdownMenuCheckboxItem>
           <DropdownMenuLabel className="pt-1 text-meta font-normal text-fg-muted">
-            {SEARCH_WORDS.documentsSubheading}
+            {searchWords.documentsSubheading}
           </DropdownMenuLabel>
           {SEARCHABLE_DOC_KINDS.map((kind) => (
             <DropdownMenuCheckboxItem
@@ -140,11 +141,11 @@ export function SearchFilterMenu(props: SearchFilterMenuProps): ReactNode {
               onClick={() => chooseType(kind)}
             >
               <FileTextIcon aria-hidden="true" className="size-icon shrink-0" />
-              {SEARCH_WORDS.docKinds[kind]}
+              {searchWords.docKinds[kind]}
             </DropdownMenuCheckboxItem>
           ))}
           <DropdownMenuLabel className="pt-1 text-meta font-normal text-fg-muted">
-            {SEARCH_WORDS.projectsSubheading}
+            {searchWords.projectsSubheading}
           </DropdownMenuLabel>
           {SEARCHABLE_PROJECT_KINDS.map((kind) => (
             <DropdownMenuCheckboxItem
@@ -157,14 +158,14 @@ export function SearchFilterMenu(props: SearchFilterMenuProps): ReactNode {
                 aria-hidden="true"
                 className="size-icon shrink-0"
               />
-              {SEARCH_WORDS.projectKinds[kind]}
+              {searchWords.projectKinds[kind]}
             </DropdownMenuCheckboxItem>
           ))}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuLabel>
-            {SEARCH_WORDS.filterGroups.changed}
+            {searchWords.filterGroups.changed}
           </DropdownMenuLabel>
           <DropdownMenuCheckboxItem
             checked={parsed.activeAfter === null}
@@ -172,7 +173,7 @@ export function SearchFilterMenu(props: SearchFilterMenuProps): ReactNode {
             onClick={() => chooseAfter(null)}
           >
             <ClockIcon aria-hidden="true" className="size-icon shrink-0" />
-            {SEARCH_WORDS.changed.any}
+            {searchWords.changed.any}
           </DropdownMenuCheckboxItem>
           {presetDates.map((preset) => (
             <DropdownMenuCheckboxItem
@@ -189,7 +190,7 @@ export function SearchFilterMenu(props: SearchFilterMenuProps): ReactNode {
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuLabel>
-            {SEARCH_WORDS.filterGroups.folder}
+            {searchWords.filterGroups.folder}
           </DropdownMenuLabel>
           <DropdownMenuCheckboxItem
             checked={parsed.activeFolder === null}
@@ -197,21 +198,20 @@ export function SearchFilterMenu(props: SearchFilterMenuProps): ReactNode {
             onClick={() => chooseFolder(null)}
           >
             <FolderIcon aria-hidden="true" className="size-icon shrink-0" />
-            {SEARCH_WORDS.anyFolder}
+            {searchWords.anyFolder}
           </DropdownMenuCheckboxItem>
           {folderOptions.map((folder) => (
             <DropdownMenuCheckboxItem
               key={folder.id}
               checked={
-                parsed.activeFolder !== null &&
-                parsed.activeFolder.toLocaleLowerCase() ===
-                  folder.name.toLocaleLowerCase()
+                normalizedActiveFolder !== null &&
+                normalizedActiveFolder === normalizeSearchText(folder.name)
               }
               className="cursor-pointer"
               onClick={() => chooseFolder(folder.name)}
             >
               <FolderIcon aria-hidden="true" className="size-icon shrink-0" />
-              {folder.label}
+              <bdi>{folder.label}</bdi>
             </DropdownMenuCheckboxItem>
           ))}
         </DropdownMenuGroup>

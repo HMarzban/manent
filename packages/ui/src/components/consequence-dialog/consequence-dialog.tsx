@@ -2,8 +2,8 @@
 import { TriangleExclamationPointIcon } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
+import { useI18n, useWords } from "../../i18n-react/context.tsx";
 import { STILL_WORKING_MS } from "../../surfaces/timing.ts";
-import { DIALOG_WORDS } from "../../words/dialog.ts";
 import { BusyButton, useHeldFor } from "../busy-button/busy-button.tsx";
 import {
   AlertDialog,
@@ -47,15 +47,20 @@ export interface ConsequenceDialogProps {
 // the stock dialog's scrim
 const SCRIM_SELECTOR = "[data-slot='alert-dialog-overlay']";
 
-const assertQuestionTitle = (title: string, action: string): void => {
-  if (!title.endsWith("?")) {
+const assertQuestionTitle = (
+  title: string,
+  action: string,
+  locale: string,
+): void => {
+  if (!title.endsWith("?") && !title.endsWith("؟")) {
     throw new RangeError(
       `a question title ends with a question mark, not "${title}"`,
     );
   }
+  if (locale !== "en") return;
   // a label that opens a screen ends with "…", which the title's start does not have
   const start = action.replace(/…$/, "");
-  const stem = title.slice(0, -1);
+  const stem = title.slice(0, -1).trimEnd();
   if (stem !== start && !stem.startsWith(`${start} `)) {
     throw new RangeError(
       `a dialog's action is the start of its title, not "${action}" in "${title}"`,
@@ -94,6 +99,7 @@ function LineAboveButtons({
   disabledLine,
   lineId,
 }: LineProps): ReactNode {
+  const dialogWords = useWords("dialog");
   const refusalRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (refusal !== null) refusalRef.current?.focus();
@@ -117,7 +123,7 @@ function LineAboveButtons({
   if (stillWorking) {
     return (
       <p role="status" aria-live="polite" className="text-ui text-fg-muted">
-        {DIALOG_WORDS.stillWorking}
+        {dialogWords.stillWorking}
       </p>
     );
   }
@@ -175,7 +181,9 @@ export function ConsequenceDialog({
   wide = false,
   children,
 }: ConsequenceDialogProps): ReactNode {
-  if (titledBy === "question") assertQuestionTitle(title, action);
+  const { locale } = useI18n();
+  const dialogWords = useWords("dialog");
+  if (titledBy === "question") assertQuestionTitle(title, action, locale);
   const busy = busyLabel !== null;
   const stillWorking = useHeldFor(busy, STILL_WORKING_MS);
   useInertScrim(open);
@@ -184,7 +192,7 @@ export function ConsequenceDialog({
   const disabledLine =
     disabledReason === undefined || busy
       ? null
-      : DIALOG_WORDS.disabledLine(action, disabledReason);
+      : dialogWords.disabledLine(action, disabledReason);
   const describing = refusal === null && !stillWorking && disabledLine !== null;
 
   return (
@@ -214,7 +222,7 @@ export function ConsequenceDialog({
         />
         <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
           <Button ref={cancelRef} variant="outline" onClick={onCancel}>
-            {DIALOG_WORDS.cancel}
+            {dialogWords.cancel}
           </Button>
           <AlternativeButton
             alternative={alternative}
@@ -223,7 +231,7 @@ export function ConsequenceDialog({
             describing={describing}
           />
           <BusyButton
-            label={refusal === null ? action : DIALOG_WORDS.tryAgain}
+            label={refusal === null ? action : dialogWords.tryAgain}
             busyLabel={busyLabel}
             variant={destructive ? "destructive" : "default"}
             disabled={disabledLine !== null}

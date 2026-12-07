@@ -2,14 +2,12 @@
 import { ENGINE_VERSION } from "@manent/pagination";
 import type { UpdateState } from "@manent/sync-protocol";
 import {
-  BRAND_WORDS,
   BusyButton,
   Button,
-  DESKTOP_WORDS,
   ManentMark,
-  PREFERENCES_WORDS,
   TimingProvider,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { ShieldCheckIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -22,30 +20,47 @@ declare const MANENT_VERSION: string | undefined;
 const UNVERSIONED = "0.0.0";
 const COPIED_RESET_MS = 1_500;
 
-const UPDATE_LINES: Readonly<Record<UpdateState, string | null>> =
-  Object.freeze({
-    checking: null,
-    up_to_date: PREFERENCES_WORDS.upToDate,
-    ready: PREFERENCES_WORDS.updateReady,
-    check_failed: PREFERENCES_WORDS.updateCheckFailed,
-  });
+function updateLineFor(
+  state: UpdateState,
+  words: ReturnType<typeof useWords<"preferences">>,
+): string | null {
+  switch (state) {
+    case "checking":
+      return null;
+    case "up_to_date":
+      return words.upToDate;
+    case "ready":
+      return words.updateReady;
+    case "check_failed":
+      return words.updateCheckFailed;
+  }
+}
 
-function systemName(platform: "mac" | "windows" | "linux"): string {
-  if (platform === "mac") return DESKTOP_WORDS.systemMac;
-  if (platform === "windows") return DESKTOP_WORDS.systemWindows;
-  return DESKTOP_WORDS.systemLinux;
+function systemName(
+  platform: "mac" | "windows" | "linux",
+  words: ReturnType<typeof useWords<"desktop">>,
+): string {
+  if (platform === "mac") return words.systemMac;
+  if (platform === "windows") return words.systemWindows;
+  return words.systemLinux;
 }
 
 function InfoRow(props: {
   readonly label: string;
   readonly value: string;
+  readonly ltrValue?: boolean;
   readonly action?: ReactNode;
 }): ReactNode {
   return (
     <div className="flex min-h-8 items-center justify-between gap-3 px-3 py-1 text-meta">
       <span className="text-fg-muted">{props.label}</span>
       <div className="flex min-w-0 items-center gap-1.5">
-        <span className="truncate font-medium text-fg">{props.value}</span>
+        <span
+          dir={props.ltrValue ? "ltr" : undefined}
+          className="truncate font-medium text-fg"
+        >
+          {props.value}
+        </span>
         {props.action}
       </div>
     </div>
@@ -54,6 +69,9 @@ function InfoRow(props: {
 
 export function AboutScreen(): ReactNode {
   const { desktop, now, schedule, updateState, where } = useEnvironment();
+  const brandWords = useWords("brand");
+  const desktopWords = useWords("desktop");
+  const prefWords = useWords("preferences");
   const timing = useMemo(() => ({ now, schedule }), [now, schedule]);
   const update = useSubscribable(updateState);
   const [copied, setCopied] = useState(false);
@@ -62,13 +80,13 @@ export function AboutScreen(): ReactNode {
 
   useEffect(() => {
     mounted.current = true;
-    document.title = DESKTOP_WORDS.aboutTitle;
+    document.title = desktopWords.aboutTitle;
     return () => {
       mounted.current = false;
       cancelCopy.current?.();
       cancelCopy.current = null;
     };
-  }, []);
+  }, [desktopWords.aboutTitle]);
 
   useEffect(() => {
     if (desktop === null) return;
@@ -93,13 +111,13 @@ export function AboutScreen(): ReactNode {
     desktop === null
       ? null
       : desktop.channel === "stable"
-        ? PREFERENCES_WORDS.channelStable
-        : PREFERENCES_WORDS.channelCanary;
+        ? prefWords.channelStable
+        : prefWords.channelCanary;
   const platform = desktop?.platform ?? where.platform;
-  const system = systemName(platform);
-  const infoText = DESKTOP_WORDS.aboutVersionInfo(
+  const system = systemName(platform, desktopWords);
+  const infoText = desktopWords.aboutVersionInfo(
     version,
-    channel ?? PREFERENCES_WORDS.channelStable,
+    channel ?? prefWords.channelStable,
     ENGINE_VERSION,
     system,
   );
@@ -132,7 +150,7 @@ export function AboutScreen(): ReactNode {
     desktop?.send({ v: 1, t: "restart_to_update" });
   }, [desktop]);
 
-  const updateLine = update === null ? null : UPDATE_LINES[update];
+  const updateLine = update === null ? null : updateLineFor(update, prefWords);
 
   return (
     <TimingProvider timing={timing}>
@@ -143,36 +161,42 @@ export function AboutScreen(): ReactNode {
               <ManentMark className="size-10" decorative />
             </div>
             <div className="flex items-center gap-1.5 pt-0.5">
-              <h1 className="text-title font-semibold tracking-tight text-fg">
-                {BRAND_WORDS.name}
+              <h1
+                dir="ltr"
+                className="text-title font-semibold tracking-tight text-fg"
+              >
+                {brandWords.name}
               </h1>
               {channel === null ? null : (
                 <span className="mn-tag">{channel}</span>
               )}
             </div>
-            <p className="text-meta text-fg-muted">{BRAND_WORDS.tagline}</p>
+            <p className="text-meta text-fg-muted">{brandWords.tagline}</p>
           </div>
 
           <SettingsCard divided className="w-full">
             <InfoRow
-              label={DESKTOP_WORDS.versionRow}
+              label={desktopWords.versionRow}
               value={version}
+              ltrValue
               action={
                 <Button variant="ghost" size="xs" onClick={copyInfo}>
                   {copied
-                    ? DESKTOP_WORDS.copiedPath
-                    : DESKTOP_WORDS.copyVersionInfo}
+                    ? desktopWords.copiedPath
+                    : desktopWords.copyVersionInfo}
                 </Button>
               }
             />
             <InfoRow
-              label={DESKTOP_WORDS.layoutEngineRow}
+              label={desktopWords.layoutEngineRow}
               value={String(ENGINE_VERSION)}
+              ltrValue
             />
-            <InfoRow label={DESKTOP_WORDS.systemRow} value={system} />
+            <InfoRow label={desktopWords.systemRow} value={system} />
             <InfoRow
-              label={DESKTOP_WORDS.fileTypesRow}
-              value={DESKTOP_WORDS.fileTypesValue}
+              label={desktopWords.fileTypesRow}
+              value={desktopWords.fileTypesValue}
+              ltrValue
             />
           </SettingsCard>
 
@@ -182,22 +206,20 @@ export function AboutScreen(): ReactNode {
                 <BusyButton
                   variant="outline"
                   size="sm"
-                  label={PREFERENCES_WORDS.checkForUpdates}
+                  label={prefWords.checkForUpdates}
                   busyLabel={
-                    update === "checking"
-                      ? PREFERENCES_WORDS.checkingForUpdates
-                      : null
+                    update === "checking" ? prefWords.checkingForUpdates : null
                   }
                   onClick={checkForUpdates}
                 />
                 {update === "ready" ? (
                   <Button variant="default" size="sm" onClick={restartToUpdate}>
-                    {DESKTOP_WORDS.restartToUpdate}
+                    {desktopWords.restartToUpdate}
                   </Button>
                 ) : null}
               </div>
               <p className="text-center text-micro text-fg-muted">
-                {updateLine ?? DESKTOP_WORDS.updatesSchedule}
+                {updateLine ?? desktopWords.updatesSchedule}
               </p>
             </div>
           )}
@@ -209,13 +231,9 @@ export function AboutScreen(): ReactNode {
               aria-hidden="true"
               className="mt-0.5 size-icon shrink-0 text-fg-accent"
             />
-            <p className="text-micro text-fg-muted">
-              {PREFERENCES_WORDS.aiPledge}
-            </p>
+            <p className="text-micro text-fg-muted">{prefWords.aiPledge}</p>
           </div>
-          <p className="text-micro text-fg-muted">
-            {PREFERENCES_WORDS.noUsageData}
-          </p>
+          <p className="text-micro text-fg-muted">{prefWords.noUsageData}</p>
         </div>
       </div>
     </TimingProvider>

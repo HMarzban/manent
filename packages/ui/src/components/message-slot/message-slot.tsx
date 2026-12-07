@@ -2,7 +2,7 @@
 import { cn } from "cn";
 import { useCallback, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { DOCUMENT_WORDS } from "../../words/document.ts";
+import { useWords } from "../../i18n-react/context.tsx";
 import { CloseButton } from "../panel-tabs/close-button.tsx";
 import { Button } from "../stock/button.tsx";
 import type { MessageQueue } from "./message.ts";
@@ -19,6 +19,7 @@ export function MessageSlot({
   run,
   registered,
 }: MessageSlotProps): ReactNode {
+  const documentWords = useWords("document");
   const subscribe = useCallback(
     (notify: () => void) => queue.subscribe(notify),
     [queue],
@@ -62,7 +63,7 @@ export function MessageSlot({
             ))}
           {message.lifetime === "until_dismissed" ? (
             <CloseButton
-              label={DOCUMENT_WORDS.dismiss}
+              label={documentWords.dismiss}
               onClick={() => queue.dismiss(message.id)}
             />
           ) : null}

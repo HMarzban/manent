@@ -3,11 +3,11 @@ import type { RundownClock } from "@manent/pagination";
 import type { RundownRowJSON } from "@manent/schema";
 import {
   Button,
-  RUNDOWN_WORDS,
   cn,
-  formatDuration,
   useCommandState,
   useCommands,
+  useI18n,
+  useWords,
 } from "@manent/ui";
 import { Columns3Icon, FileDownIcon, MinusIcon, PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -25,6 +25,8 @@ export function RundownFooterBar(props: {
 }): ReactNode {
   const { readOnly, hasRows, clock = null, rows = [] } = props;
   const { service } = useCommands();
+  const rundownWords = useWords("rundown");
+  const { dir, formatters } = useI18n();
   const addRow = useCommandState("rundown.addRow");
   const addHeader = useCommandState("rundown.addHeaderRow");
   const importRows = useCommandState("rundown.importRows");
@@ -41,7 +43,15 @@ export function RundownFooterBar(props: {
     clock?.overMs !== null && clock?.overMs !== undefined
       ? formatSignedOver(clock.overMs)
       : null;
-  const isOver = overText !== null && !overText.startsWith("-");
+  const isolate = (value: string): string =>
+    dir === "rtl" ? `\u2066${value}\u2069` : value;
+  const totalDisplay = isolate(formatters.formatDuration(clock?.totalMs ?? 0));
+  const overDisplay =
+    overText === null
+      ? null
+      : overText.startsWith("-")
+        ? `-${isolate(overText.slice(1))}`
+        : isolate(overText);
 
   if (
     !showAddRow &&
@@ -108,7 +118,7 @@ export function RundownFooterBar(props: {
             onClick={() => service.run("rundown.columns", "control")}
           >
             <Columns3Icon aria-hidden="true" className="size-icon shrink-0" />
-            <span>{RUNDOWN_WORDS.columnsButton}</span>
+            <span>{rundownWords.columnsButton}</span>
           </Button>
         ) : null}
       </div>
@@ -118,19 +128,19 @@ export function RundownFooterBar(props: {
           data-rundown-footer-summary=""
           className="ms-auto flex flex-wrap items-center gap-x-2 gap-y-0.5 text-meta text-fg-muted tabular-nums"
         >
-          <span>
-            {RUNDOWN_WORDS.totalRuntime(formatDuration(clock.totalMs))}
+          <span className="tabular-nums">
+            {rundownWords.totalRuntime(totalDisplay)}
           </span>
-          {overText !== null ? (
+          {overText !== null && overDisplay !== null ? (
             <>
               <span aria-hidden="true">·</span>
               <span
                 className={cn(
-                  "font-medium",
-                  isOver ? "text-attention" : "text-ok",
+                  "font-medium tabular-nums",
+                  !overText.startsWith("-") ? "text-attention" : "text-ok",
                 )}
               >
-                {RUNDOWN_WORDS.overUnderText(overText)}
+                {rundownWords.overUnderText(overDisplay)}
               </span>
             </>
           ) : null}
@@ -138,11 +148,11 @@ export function RundownFooterBar(props: {
             <>
               <span aria-hidden="true">·</span>
               <span>
-                {RUNDOWN_WORDS.prompterSentSummary(tally.sent, tally.total)}
+                {rundownWords.prompterSentSummary(tally.sent, tally.total)}
               </span>
               {tally.changed > 0 ? (
                 <span className="font-medium text-attention">
-                  ({RUNDOWN_WORDS.prompterChangedCount(tally.changed)})
+                  ({rundownWords.prompterChangedCount(tally.changed)})
                 </span>
               ) : null}
             </>

@@ -42,6 +42,7 @@ import {
   ItalicIcon,
   KeyRoundIcon,
   KeyboardIcon,
+  LanguagesIcon,
   LayoutTemplateIcon,
   Link2Icon,
   ListOrderedIcon,
@@ -115,6 +116,7 @@ const COMMAND_ICONS: Readonly<Record<string, LucideIcon>> = Object.freeze({
   "app.preferences": SettingsIcon,
   "app.preferencesWriting": PenLineIcon,
   "app.preferencesAppearance": PaletteIcon,
+  "app.preferencesLanguage": LanguagesIcon,
   "app.preferencesAccount": UsersIcon,
   "app.preferencesDevice": MonitorIcon,
   "app.switchPerson": UsersIcon,
@@ -298,6 +300,14 @@ const COMMAND_ICONS: Readonly<Record<string, LucideIcon>> = Object.freeze({
 });
 
 const SUBMENU_ICONS: Readonly<Record<string, LucideIcon>> = Object.freeze({
+  zoom: SearchIcon,
+  theme: SunMoonIcon,
+  interface_size: TypeIcon,
+  revision_marks: FileDiffIcon,
+  writing: PenLineIcon,
+  tools: WrenchIcon,
+  start_from: CopyPlusIcon,
+  outline: ListTreeIcon,
   Zoom: SearchIcon,
   Theme: SunMoonIcon,
   "Interface size": TypeIcon,
@@ -330,9 +340,30 @@ export function isDestructiveCommand(id: string): boolean {
   return DESTRUCTIVE_COMMANDS.has(id);
 }
 
+const DIRECTIONAL_ICONS: ReadonlySet<LucideIcon> = new Set([
+  ExternalLinkIcon,
+  ListOrderedIcon,
+  ListTreeIcon,
+  LogOutIcon,
+  PanelLeftIcon,
+  PanelRightIcon,
+  Redo2Icon,
+  SendIcon,
+  Undo2Icon,
+]);
+
 /** Renders the leading menu icon for a command id (or null when unmapped). */
 export function CommandMenuIcon(props: { readonly id: string }): ReactNode {
   const Icon = commandIconFor(props.id);
   if (Icon === null) return null;
-  return <Icon aria-hidden="true" className="size-icon shrink-0" />;
+  return (
+    <Icon
+      aria-hidden="true"
+      className={
+        DIRECTIONAL_ICONS.has(Icon)
+          ? "mn-dir-icon size-icon shrink-0"
+          : "size-icon shrink-0"
+      }
+    />
+  );
 }

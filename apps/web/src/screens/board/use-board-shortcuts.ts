@@ -1,13 +1,13 @@
 // Single-key writers' room shortcuts, Mod+P print intercept, and lifecycle effects on the Board screen.
 import type { EpisodeEntry } from "@manent/crdt";
-import { BOARD_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import { useEffect, useLayoutEffect } from "react";
 import type { MutableRefObject, RefObject } from "react";
 import type { BoardCard, BoardStoryline } from "../../board/model.ts";
 import { personTitleName } from "../../demo/demo-bridge.ts";
 import { focusHeading } from "../../focus.ts";
 import type { PersonServices } from "../../services/ports.ts";
-import { pageTitle } from "../../text.ts";
+import { usePageTitle } from "../../shell/use-page-title.ts";
 import type { AddingCardCell } from "./board-grid.tsx";
 import { focusBoardSelector } from "./use-board-viewport.ts";
 
@@ -41,6 +41,8 @@ export function useBoardLifecycle(args: {
     onJumpEpisode,
   } = args;
 
+  const boardWords = useWords("board");
+
   useLayoutEffect(() => {
     const targetId = pendingFocusCardIdRef.current;
     if (targetId === null) return;
@@ -57,13 +59,14 @@ export function useBoardLifecycle(args: {
     if (notSeries) onRedirectHome();
   }, [notSeries, onRedirectHome]);
 
+  usePageTitle(
+    projectTitle === null ? null : boardWords.title(projectTitle),
+    personTitleName(userId),
+  );
+
   useEffect(() => {
     if (projectTitle === null) return;
     focusHeading(document);
-    document.title = pageTitle(
-      BOARD_WORDS.title(projectTitle),
-      personTitleName(userId),
-    );
   }, [projectId, projectTitle, userId]);
 
   useEffect(() => {
@@ -121,15 +124,25 @@ export function useBoardShortcuts(args: {
     onPrint,
   } = args;
 
+  const boardWords = useWords("board");
+
   useEffect(() => {
     if (!enabled) return;
+    const isAscii = (k: string): boolean =>
+      k.length === 1 && k.charCodeAt(0) >= 0x20 && k.charCodeAt(0) <= 0x7e;
     const onKeyDown = (event: KeyboardEvent): void => {
       const target = event.target instanceof Element ? event.target : null;
+      const nonAscii = !isAscii(event.key);
+      const matchKey = (ascii: string, code: string): boolean =>
+        event.key === ascii || (nonAscii && event.code === code);
+      const matchLower = (ascii: string, code: string): boolean =>
+        event.key.toLowerCase() === ascii || (nonAscii && event.code === code);
+
       if (
         (event.metaKey || event.ctrlKey) &&
         !event.altKey &&
         !event.shiftKey &&
-        event.key.toLowerCase() === "p"
+        matchLower("p", "KeyP")
       ) {
         event.preventDefault();
         onPrint();
@@ -139,8 +152,7 @@ export function useBoardShortcuts(args: {
       if (target?.closest(TYPING_SELECTOR) !== null) return;
       if (document.querySelector(OPEN_OVERLAY_SELECTOR) !== null) return;
 
-      const key = event.key;
-      if (key === "/") {
+      if (matchKey("/", "Slash")) {
         event.preventDefault();
         const search = document.querySelector<HTMLInputElement>(
           "[data-board-search]",
@@ -149,18 +161,17 @@ export function useBoardShortcuts(args: {
         search?.select();
         return;
       }
-      if (key === "[") {
+      if (matchKey("[", "BracketLeft")) {
         event.preventDefault();
         onScrollEpisodes(-1);
         return;
       }
-      if (key === "]") {
+      if (matchKey("]", "BracketRight")) {
         event.preventDefault();
         onScrollEpisodes(1);
         return;
       }
 
-      const lower = key.toLowerCase();
       const focusedId =
         document.activeElement?.getAttribute("data-board-card") ??
         selectedCardId;
@@ -169,7 +180,7 @@ export function useBoardShortcuts(args: {
           ? undefined
           : visibleCards.find((c) => c.id === focusedId);
 
-      if (lower === "n" && canEdit) {
+      if (matchLower("n", "KeyN") && canEdit) {
         const storylineId = selected?.storylineId ?? visibleStorylines[0]?.id;
         const episodeId = selected?.episodeId ?? episodes[0]?.id;
         if (storylineId !== undefined && episodeId !== undefined) {
@@ -178,7 +189,7 @@ export function useBoardShortcuts(args: {
         }
         return;
       }
-      if (lower === "l" && canEdit && selected !== undefined) {
+      if (matchLower("l", "KeyL") && canEdit && selected !== undefined) {
         const ep = episodes.find((e) => e.id === selected.episodeId);
         if (ep?.docIds.script !== null && ep !== undefined) {
           event.preventDefault();
@@ -186,28 +197,32 @@ export function useBoardShortcuts(args: {
         }
         return;
       }
-      if (lower === "d" && canEdit && selected !== undefined) {
+      if (matchLower("d", "KeyD") && canEdit && selected !== undefined) {
         event.preventDefault();
         onDuplicateCard(selected);
         return;
       }
-      if (lower === "f" && canEdit && selected !== undefined) {
+      if (matchLower("f", "KeyF") && canEdit && selected !== undefined) {
         event.preventDefault();
         onToggleFlag(selected);
         return;
       }
-      if (lower === "i" && selected !== undefined && selected.link !== null) {
+      if (
+        matchLower("i", "KeyI") &&
+        selected !== undefined &&
+        selected.link !== null
+      ) {
         event.preventDefault();
         onTogglePeek(selected.id);
         return;
       }
-      if (lower === "u") {
+      if (matchLower("u", "KeyU")) {
         const unlinked = visibleCards.filter((c) => c.link === null);
         event.preventDefault();
         if (unlinked.length === 0) {
           messages.push({
             id: "board.all_linked",
-            text: BOARD_WORDS.noUnlinkedCards,
+            text: boardWords.noUnlinkedCards,
             actions: [],
             lifetime: "brief",
             ownWork: false,
@@ -228,6 +243,7 @@ export function useBoardShortcuts(args: {
   }, [
     enabled,
     canEdit,
+    boardWords,
     visibleStorylines,
     episodes,
     visibleCards,

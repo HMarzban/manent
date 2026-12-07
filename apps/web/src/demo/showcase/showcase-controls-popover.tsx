@@ -3,15 +3,14 @@ import type { ShowcaseSpeed } from "@manent/demo";
 import type { StudioPaletteId } from "@manent/settings";
 import {
   Button,
-  DEMO_WORDS,
   PopoverContent,
-  SHOWCASE_WORDS,
   Segmented,
   Switch,
+  useWords,
 } from "@manent/ui";
 import { useRouter } from "@tanstack/react-router";
 import { MoonIcon, SunIcon } from "lucide-react";
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { runAppearanceTransition } from "../../screens/preferences/view-transition.ts";
 import { useServices } from "../../services/context.tsx";
@@ -25,19 +24,7 @@ import { CompanionLaunchSection } from "./showcase-person-popover.tsx";
 import type { CompanionActions } from "./showcase-person-popover.tsx";
 import type { ShowcaseController } from "./use-showcase.ts";
 
-const CTRL = SHOWCASE_WORDS.controls;
 const SPEEDS: readonly ShowcaseSpeed[] = [0.75, 1, 1.5];
-const SPEED_OPTIONS = Object.freeze([
-  { value: "0.75", label: CTRL.speedSlow },
-  { value: "1", label: CTRL.speedNormal },
-  { value: "1.5", label: CTRL.speedFast },
-]);
-const QUICK_PALETTES: readonly { id: StudioPaletteId; label: string }[] =
-  Object.freeze([
-    { id: "studio", label: CTRL.paletteStudio },
-    { id: "clothbound", label: CTRL.paletteClothbound },
-    { id: "nightfreq", label: CTRL.paletteNightfreq },
-  ]);
 const TONE_CLS = {
   default: ["text-fg-muted", "text-fg-muted"],
   ok: ["text-fg-muted", "text-ok"],
@@ -98,6 +85,27 @@ export function ShowcaseControlsPopover(
 ): ReactNode {
   const { showcase, companion, docId, serverStopped, control } = props;
   const { settings } = useServices();
+  const demoWords = useWords("demo");
+  const showcaseWords = useWords("showcase");
+  const ctrl = showcaseWords.controls;
+  const speedOptions = useMemo(
+    () => [
+      { value: "0.75", label: ctrl.speedSlow },
+      { value: "1", label: ctrl.speedNormal },
+      { value: "1.5", label: ctrl.speedFast },
+    ],
+    [ctrl],
+  );
+  const quickPalettes = useMemo<
+    readonly { id: StudioPaletteId; label: string }[]
+  >(
+    () => [
+      { id: "studio", label: ctrl.paletteStudio },
+      { id: "clothbound", label: ctrl.paletteClothbound },
+      { id: "nightfreq", label: ctrl.paletteNightfreq },
+    ],
+    [ctrl],
+  );
   const router = useRouter();
   const theme = useSetting("appearance.theme");
   const palette = useSetting("appearance.palette");
@@ -107,7 +115,7 @@ export function ShowcaseControlsPopover(
       typeof document !== "undefined" &&
       document.documentElement.getAttribute("data-theme") === "dark");
   const activePalette =
-    QUICK_PALETTES.find((p) => p.id === palette)?.label ?? CTRL.paletteStudio;
+    quickPalettes.find((p) => p.id === palette)?.label ?? ctrl.paletteStudio;
 
   const updateAppearance = (
     originEl: HTMLElement | null,
@@ -124,9 +132,9 @@ export function ShowcaseControlsPopover(
     const pal = change.kind === "iris" ? activePalette : change.label;
     const dark = change.kind === "iris" ? change.next === "dark" : isDark;
     showcase.pushFeedback(
-      SHOWCASE_WORDS.feedback.theme(
+      showcaseWords.feedback.theme(
         pal,
-        dark ? CTRL.themeDark : CTRL.themeLight,
+        dark ? ctrl.themeDark : ctrl.themeLight,
       ),
     );
   };
@@ -139,11 +147,11 @@ export function ShowcaseControlsPopover(
       className="max-h-[82dvh] w-[min(25rem,calc(100vw-1.5rem))] overflow-y-auto p-3.5 data-closed:hidden"
     >
       <div className="mn-demo-scope-stack text-ui">
-        <p className="text-meta text-fg-muted">{DEMO_WORDS.proofLabSubtitle}</p>
+        <p className="text-meta text-fg-muted">{demoWords.proofLabSubtitle}</p>
 
         <ScopeCard
-          title={DEMO_WORDS.scopeWindow}
-          hint={DEMO_WORDS.scopeWindowHint}
+          title={demoWords.scopeWindow}
+          hint={demoWords.scopeWindowHint}
           tone="ok"
         >
           {props.connection !== null ? (
@@ -157,7 +165,7 @@ export function ShowcaseControlsPopover(
           <div className="flex flex-col gap-1.5 border-t border-line pt-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-micro font-medium text-fg-muted">
-                {CTRL.themeHeading}
+                {ctrl.themeHeading}
               </span>
               <div className="flex items-center gap-1">
                 {(["light", "dark"] as const).map((next) => {
@@ -179,14 +187,14 @@ export function ShowcaseControlsPopover(
                       }
                     >
                       <Icon aria-hidden="true" className="size-3" />
-                      <span>{dark ? CTRL.themeDark : CTRL.themeLight}</span>
+                      <span>{dark ? ctrl.themeDark : ctrl.themeLight}</span>
                     </Button>
                   );
                 })}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-1">
-              {QUICK_PALETTES.map((p) => (
+              {quickPalettes.map((p) => (
                 <Button
                   key={p.id}
                   variant={palette === p.id ? "outline" : "ghost"}
@@ -213,22 +221,22 @@ export function ShowcaseControlsPopover(
                   void router.navigate({ href: "/preferences/appearance" });
                 }}
               >
-                {CTRL.allPalettes}
+                {ctrl.allPalettes}
               </Button>
             </div>
-            <p className="text-micro text-fg-muted">{CTRL.themeHint}</p>
+            <p className="text-micro text-fg-muted">{ctrl.themeHint}</p>
           </div>
 
           <div className="flex flex-col gap-1.5 border-t border-line pt-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-micro font-medium text-fg-muted">
-                {CTRL.playback}
+                {ctrl.playback}
               </span>
               <Segmented
-                label={CTRL.playback}
+                label={ctrl.playback}
                 size="sm"
                 value={String(showcase.state.speed)}
-                options={SPEED_OPTIONS}
+                options={speedOptions}
                 onChange={(val) => {
                   const next = SPEEDS.find((s) => String(s) === val);
                   if (next !== undefined) showcase.setSpeed(next);
@@ -236,10 +244,10 @@ export function ShowcaseControlsPopover(
               />
             </div>
             <label className="flex cursor-pointer items-center justify-between gap-2 text-meta text-fg">
-              <span>{CTRL.autoAdvance}</span>
+              <span>{ctrl.autoAdvance}</span>
               <Switch
                 checked={showcase.state.autoAdvance}
-                aria-label={CTRL.autoAdvance}
+                aria-label={ctrl.autoAdvance}
                 onCheckedChange={showcase.setAutoAdvance}
               />
             </label>
@@ -249,13 +257,13 @@ export function ShowcaseControlsPopover(
         </ScopeCard>
 
         <ScopeCard
-          title={DEMO_WORDS.scopeScript}
-          hint={DEMO_WORDS.scopeScriptHint}
+          title={demoWords.scopeScript}
+          hint={demoWords.scopeScriptHint}
         >
           {docId === null ? (
             <div className="flex items-center justify-between gap-2 rounded-control border border-line bg-overlay px-2.5 py-2">
               <p className="text-meta leading-snug text-fg-muted">
-                {CTRL.writersNonScript}
+                {ctrl.writersNonScript}
               </p>
               <Button
                 variant="outline"
@@ -266,7 +274,7 @@ export function ShowcaseControlsPopover(
                   showcase.goTo(2);
                 }}
               >
-                {CTRL.jumpToWritersRoom}
+                {ctrl.jumpToWritersRoom}
               </Button>
             </div>
           ) : (
@@ -279,8 +287,8 @@ export function ShowcaseControlsPopover(
         </ScopeCard>
 
         <ScopeCard
-          title={DEMO_WORDS.scopeAll}
-          hint={DEMO_WORDS.scopeAllHint}
+          title={demoWords.scopeAll}
+          hint={demoWords.scopeAllHint}
           tone="attention"
           scope={serverStopped ? "danger" : "attention"}
         >
@@ -296,7 +304,7 @@ export function ShowcaseControlsPopover(
             </div>
           ) : null}
           <p className="text-micro leading-snug text-fg-muted">
-            {DEMO_WORDS.allWindowsNote}
+            {demoWords.allWindowsNote}
           </p>
         </ScopeCard>
 
@@ -304,11 +312,11 @@ export function ShowcaseControlsPopover(
           <Button
             variant="ghost"
             size="sm"
-            aria-label={SHOWCASE_WORDS.startCleanWorkspaceLabel}
+            aria-label={showcaseWords.startCleanWorkspaceLabel}
             className="w-full justify-start text-fg-muted hover:text-fg"
             onClick={props.onEnterCleanWorkspace}
           >
-            {SHOWCASE_WORDS.startCleanWorkspace}
+            {showcaseWords.startCleanWorkspace}
           </Button>
         </div>
       </div>

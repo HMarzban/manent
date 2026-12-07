@@ -1,8 +1,9 @@
 // Pure parsing, date-calendar math and live workspace-index airDate lookup/sync for Details → Rundown.
 import type { JsonMapView } from "@manent/crdt";
+import type { WeekStartDay } from "@manent/i18n";
 import type { DocHandle } from "@manent/sync-client";
 import { indexDocId } from "@manent/sync-protocol";
-import { formatDate, formatDay } from "@manent/ui";
+import { formatDay } from "@manent/ui";
 import { useCallback, useEffect, useRef } from "react";
 import { useServices } from "../services/context.tsx";
 import type { PersonServices } from "../services/ports.ts";
@@ -120,36 +121,46 @@ export function shiftMonth(
   return { year: shifted.getFullYear(), month: shifted.getMonth() + 1 };
 }
 
-/** Formats a 1-based `{ year, month }` as `"Nov 2026"` using `@manent/ui`'s month table. */
-export function formatMonthYear(year: number, month: number): string {
-  const dayAndMonth = formatDate(
-    new Date(year, month - 1, 1, 12, 0, 0).getTime(),
-  );
-  const monthName = dayAndMonth.split(" ")[1] ?? "";
-  return `${monthName} ${year}`;
+/** Formats a 1-based `{ year, month }` using `Intl.DateTimeFormat` with Gregorian calendar and Western numerals. */
+export function formatMonthYear(
+  year: number,
+  month: number,
+  intlTag = "en-GB-u-ca-gregory-nu-latn",
+): string {
+  return new Intl.DateTimeFormat(intlTag, {
+    month: "short",
+    year: "numeric",
+    calendar: "gregory",
+    numberingSystem: "latn",
+  }).format(new Date(year, month - 1, 1, 12, 0, 0));
 }
 
-/** Short weekday labels Monday through Sunday, from `@manent/ui`'s day table. */
-export function weekdayHeaders(): readonly string[] {
-  // 2026-11-16 is a Monday
+/** Seven weekday headers starting on `weekStart` (0 = Sunday for GCC Arabic, 1 = Monday default). */
+export function weekdayHeaders(
+  weekStart: WeekStartDay = 1,
+  formatDayFn: (at: number) => string = formatDay,
+): readonly string[] {
+  // 2026-11-15 is a Sunday; 2026-11-16 is a Monday.
+  const startDay = weekStart === 0 ? 15 : 16;
   return Array.from({ length: 7 }, (_, offset) =>
-    formatDay(new Date(2026, 10, 16 + offset, 12, 0, 0).getTime()),
+    formatDayFn(new Date(2026, 10, startDay + offset, 12, 0, 0).getTime()),
   );
 }
 
-/** Six Monday-start calendar rows (42 days) covering the 1-based `{ year, month }`. */
+/** Six calendar rows (42 days) starting on `weekStart` covering the 1-based `{ year, month }`. */
 export function monthCalendarDays(
   year: number,
   month: number,
+  weekStart: WeekStartDay = 1,
 ): readonly CalendarCell[] {
   const first = new Date(year, month - 1, 1, 12, 0, 0);
-  const mondayOffset = (first.getDay() + 6) % 7;
+  const leadingOffset = (first.getDay() - weekStart + 7) % 7;
   const cells: CalendarCell[] = [];
   for (let index = 0; index < CALENDAR_CELLS; index += 1) {
     const cellDate = new Date(
       year,
       month - 1,
-      1 - mondayOffset + index,
+      1 - leadingOffset + index,
       12,
       0,
       0,

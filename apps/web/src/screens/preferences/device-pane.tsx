@@ -2,11 +2,11 @@
 import {
   BusyButton,
   Button,
-  PREFERENCES_WORDS,
   SettingRow,
   Skeleton,
   createValue,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import type { Subscribable } from "@manent/ui";
 import {
@@ -36,12 +36,21 @@ const NO_OFFLINE_SOURCE: Subscribable<unknown> = createValue(null);
 
 type OfflineStatus = "ready" | "preparing" | "save_data" | "online_only";
 
-const OFFLINE_LABELS: Readonly<Record<OfflineStatus, string>> = Object.freeze({
-  ready: PREFERENCES_WORDS.offlineReady,
-  preparing: PREFERENCES_WORDS.offlinePreparing,
-  save_data: PREFERENCES_WORDS.offlineDataSaver,
-  online_only: PREFERENCES_WORDS.offlineOnlineOnly,
-});
+function offlineLabelFor(
+  status: OfflineStatus,
+  words: ReturnType<typeof useWords<"preferences">>,
+): string {
+  switch (status) {
+    case "ready":
+      return words.offlineReady;
+    case "preparing":
+      return words.offlinePreparing;
+    case "save_data":
+      return words.offlineDataSaver;
+    case "online_only":
+      return words.offlineOnlineOnly;
+  }
+}
 
 function readEnvironmentOfflineSource(
   environment: Environment,
@@ -134,28 +143,23 @@ export function useMediaQuery(query: string): boolean {
 }
 
 function FromYourSystem(): ReactNode {
+  const words = useWords("preferences");
   const reduced = useMediaQuery(REDUCED_MOTION);
   const more = useMediaQuery(MORE_CONTRAST);
   const forced = useMediaQuery(FORCED_COLOURS);
   const contrast = forced
-    ? PREFERENCES_WORDS.contrastForced
+    ? words.contrastForced
     : more
-      ? PREFERENCES_WORDS.contrastMore
-      : PREFERENCES_WORDS.contrastStandard;
+      ? words.contrastMore
+      : words.contrastStandard;
   return (
-    <Group heading={PREFERENCES_WORDS.fromSystem}>
+    <Group heading={words.fromSystem}>
       <Fact
-        label={PREFERENCES_WORDS.motion}
-        value={
-          reduced
-            ? PREFERENCES_WORDS.motionReduced
-            : PREFERENCES_WORDS.motionFull
-        }
+        label={words.motion}
+        value={reduced ? words.motionReduced : words.motionFull}
       />
-      <Fact label={PREFERENCES_WORDS.contrast} value={contrast} />
-      <p className="text-meta text-fg-muted">
-        {PREFERENCES_WORDS.changeInSystem}
-      </p>
+      <Fact label={words.contrast} value={contrast} />
+      <p className="text-meta text-fg-muted">{words.changeInSystem}</p>
     </Group>
   );
 }
@@ -171,6 +175,7 @@ function StoredHere(props: {
 }): ReactNode {
   const { now } = useEnvironment();
   const services = useServices();
+  const words = useWords("preferences");
   const offlineStatus = useOfflineStatus();
   const [kept, setKept] = useState<boolean | null>(() => {
     const manager = storageManager();
@@ -254,7 +259,7 @@ function StoredHere(props: {
       if (outcome.kind === "exported") {
         services.messages.push({
           id: "backup_browser",
-          text: PREFERENCES_WORDS.backupBrowserDone(outcome.count),
+          text: words.backupBrowserDone(outcome.count),
           actions: [],
           lifetime: "brief",
           ownWork: false,
@@ -262,7 +267,7 @@ function StoredHere(props: {
       } else if (outcome.kind === "empty") {
         services.messages.push({
           id: "backup_browser_empty",
-          text: PREFERENCES_WORDS.backupBrowserEmpty,
+          text: words.backupBrowserEmpty,
           actions: [],
           lifetime: "brief",
           ownWork: false,
@@ -270,21 +275,21 @@ function StoredHere(props: {
       } else {
         services.messages.push({
           id: "backup_browser_refused",
-          text: PREFERENCES_WORDS.exportEverythingRefused,
+          text: words.exportEverythingRefused,
           actions: [],
           lifetime: "brief",
           ownWork: false,
         });
       }
     });
-  }, [backupState.busy, now, services]);
+  }, [backupState.busy, now, services, words]);
   const backupBusyLabel = !backupState.busy
     ? null
     : backupState.count === null
-      ? PREFERENCES_WORDS.offlinePreparing
-      : PREFERENCES_WORDS.exportingProjects(backupState.count);
+      ? words.offlinePreparing
+      : words.exportingProjects(backupState.count);
   return (
-    <Group heading={PREFERENCES_WORDS.storedHere}>
+    <Group heading={words.storedHere}>
       {kept === null ? (
         <div aria-busy="true" className="flex flex-col gap-2 py-1">
           <Skeleton aria-hidden="true" className="h-4 w-64" />
@@ -293,39 +298,35 @@ function StoredHere(props: {
       ) : (
         <>
           <p className="text-ui">
-            {kept
-              ? PREFERENCES_WORDS.browserKeeps
-              : PREFERENCES_WORDS.browserMayClear}
+            {kept ? words.browserKeeps : words.browserMayClear}
           </p>
           {kept ? null : (
             <div>
               <Button variant="outline" onClick={ask}>
-                {PREFERENCES_WORDS.askToKeep}
+                {words.askToKeep}
               </Button>
             </div>
           )}
         </>
       )}
       <Fact
-        label={PREFERENCES_WORDS.offlineRow}
-        value={OFFLINE_LABELS[offlineStatus]}
+        label={words.offlineRow}
+        value={offlineLabelFor(offlineStatus, words)}
       />
       {usageBytes === null ? null : (
         <Fact
-          label={PREFERENCES_WORDS.spaceUsedRow}
-          value={PREFERENCES_WORDS.spaceUsedValue(usageBytes)}
+          label={words.spaceUsedRow}
+          value={words.spaceUsedValue(usageBytes)}
         />
       )}
       {props.hint !== "none" && !props.standalone ? (
-        <p className="text-meta text-fg-muted">
-          {PREFERENCES_WORDS.safariEvictionNote}
-        </p>
+        <p className="text-meta text-fg-muted">{words.safariEvictionNote}</p>
       ) : null}
       <div className="flex min-h-row items-center">
         <BusyButton
           variant="outline"
           size="sm"
-          label={PREFERENCES_WORDS.backupBrowser}
+          label={words.backupBrowser}
           busyLabel={backupBusyLabel}
           disabled={backupState.busy}
           onClick={runBackup}

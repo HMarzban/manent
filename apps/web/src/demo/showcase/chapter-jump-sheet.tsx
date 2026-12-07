@@ -7,21 +7,25 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-  SHOWCASE_WORDS,
+  useWords,
 } from "@manent/ui";
 import { ArrowRightIcon, ChevronDownIcon, RotateCcwIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { ShowcaseMode } from "../../state/showcase.store.ts";
 
-type ChapterCopyId = keyof typeof SHOWCASE_WORDS.chapters;
+type ShowcaseWords = ReturnType<typeof useWords<"showcase">>;
+type ChapterCopyId = keyof ShowcaseWords["chapters"];
 
-function copyForChapter(chapter: ShowcaseChapter): {
+function copyForChapter(
+  chapter: ShowcaseChapter,
+  words: ShowcaseWords,
+): {
   readonly title: string;
   readonly caption: string;
 } {
   const id = chapter.id as ChapterCopyId;
   return (
-    SHOWCASE_WORDS.chapters[id] ?? {
+    words.chapters[id] ?? {
       title: chapter.titleKey,
       caption: chapter.initialCaptionKey,
     }
@@ -59,19 +63,20 @@ export function ChapterJumpSheet(props: {
     onOpenAllChecks,
   } = props;
 
+  const words = useWords("showcase");
   const total = DEMO_SHOWCASE_CHAPTERS.length;
   const activeChapter =
     DEMO_SHOWCASE_CHAPTERS[chapterIndex] ?? DEMO_SHOWCASE_CHAPTERS[0]!;
-  const activeCopy = copyForChapter(activeChapter);
+  const activeCopy = copyForChapter(activeChapter, words);
 
   const triggerText =
     mode === "active"
-      ? SHOWCASE_WORDS.chapterPill(chapterIndex, total, activeCopy.title)
-      : SHOWCASE_WORDS.idlePill(total);
+      ? words.chapterPill(chapterIndex, total, activeCopy.title)
+      : words.idlePill(total);
   const triggerAriaLabel =
     mode === "active"
-      ? SHOWCASE_WORDS.chooseChapterOf(chapterIndex + 1, total)
-      : SHOWCASE_WORDS.chooseChapter;
+      ? words.chooseChapterOf(chapterIndex + 1, total)
+      : words.chooseChapter;
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
@@ -100,7 +105,7 @@ export function ChapterJumpSheet(props: {
         <div className="flex flex-col gap-3 text-ui">
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold text-fg">
-              {SHOWCASE_WORDS.liveTourHeading}
+              {words.liveTourHeading}
             </span>
             {mode === "active" ? (
               <Button
@@ -113,7 +118,7 @@ export function ChapterJumpSheet(props: {
                 }}
               >
                 <RotateCcwIcon aria-hidden="true" className="size-3.5" />
-                <span>{SHOWCASE_WORDS.replayChapter}</span>
+                <span>{words.replayChapter}</span>
               </Button>
             ) : null}
           </div>
@@ -124,11 +129,11 @@ export function ChapterJumpSheet(props: {
               return (
                 <div key={act} className="flex flex-col gap-1">
                   <span className="px-1.5 text-micro font-semibold tracking-wide text-fg-muted uppercase">
-                    {SHOWCASE_WORDS.acts[act]}
+                    {words.acts[act]}
                   </span>
                   <div className="flex flex-col gap-0.5">
                     {chapters.map((chapter) => {
-                      const copy = copyForChapter(chapter);
+                      const copy = copyForChapter(chapter, words);
                       const isCurrent =
                         mode === "active" && chapter.index === chapterIndex;
                       const visited =
@@ -178,15 +183,18 @@ export function ChapterJumpSheet(props: {
             <Button
               variant="ghost"
               size="sm"
-              aria-label={SHOWCASE_WORDS.allChecksLabel(totalLegacyChecks)}
+              aria-label={words.allChecksLabel(totalLegacyChecks)}
               className="w-full justify-between text-fg-muted hover:text-fg"
               onClick={() => {
                 onOpenChange(false);
                 onOpenAllChecks();
               }}
             >
-              <span>{SHOWCASE_WORDS.allChecks(totalLegacyChecks)}</span>
-              <ArrowRightIcon aria-hidden="true" className="size-3.5" />
+              <span>{words.allChecks(totalLegacyChecks)}</span>
+              <ArrowRightIcon
+                aria-hidden="true"
+                className="mn-dir-icon size-3.5"
+              />
             </Button>
           </div>
         </div>

@@ -609,7 +609,7 @@ test("the window follows the list's own scrolling, and taller rows never overlap
           "translateY(448px)",
         ],
         label:
-          "Interface language: System · yours, chosenPreferences → Appearance",
+          "Interface language: System · yours, chosenPreferences → Language",
       },
       scrolled: "1973. INT. LIGHTHOUSE - NIGHT",
     });

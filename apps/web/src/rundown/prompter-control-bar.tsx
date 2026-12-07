@@ -4,7 +4,7 @@ import {
   PROMPTER_MAX_SPEED_LPS,
   PROMPTER_MIN_SPEED_LPS,
 } from "@manent/sync-protocol";
-import { Button, PROMPTER_CONTROL_WORDS } from "@manent/ui";
+import { Button, horizontalStep, useWords } from "@manent/ui";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -15,18 +15,13 @@ import {
   PlusIcon,
   TriangleExclamationPointIcon,
 } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 import { usePrompterRuntime } from "../prompter/prompter-session.ts";
 import { useEnvironment } from "../services/context.tsx";
 import { prompterActions } from "../state/prompter.store.ts";
 
 const SPEED_STEP = 0.5;
-const PRESETS = Object.freeze([
-  { label: PROMPTER_CONTROL_WORDS.slow, lps: 1.5 },
-  { label: PROMPTER_CONTROL_WORDS.normal, lps: PROMPTER_DEFAULT_SPEED_LPS },
-  { label: PROMPTER_CONTROL_WORDS.fast, lps: 5 },
-]);
 const TYPING_SELECTOR = 'input, textarea, select, [contenteditable="true"]';
 
 function clampSpeed(value: number): number {
@@ -66,6 +61,15 @@ export function PrompterControlBar(props: {
 }): ReactNode {
   const { docId } = props;
   const { dom } = useEnvironment();
+  const words = useWords("prompterControl");
+  const presets = useMemo(
+    () => [
+      { label: words.slow, lps: 1.5 },
+      { label: words.normal, lps: PROMPTER_DEFAULT_SPEED_LPS },
+      { label: words.fast, lps: 5 },
+    ],
+    [words],
+  );
   const snapshot = usePrompterRuntime(docId);
   const jumpReasonId = useId();
   const barRef = useRef<HTMLDivElement | null>(null);
@@ -156,16 +160,14 @@ export function PrompterControlBar(props: {
     <div
       ref={barRef}
       role="toolbar"
-      aria-label={PROMPTER_CONTROL_WORDS.controlPrompter}
+      aria-label={words.controlPrompter}
       className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line bg-chrome px-3 py-1 text-ui"
       onKeyDown={(event) => {
         if (event.altKey || event.ctrlKey || event.metaKey) return;
-        if (event.key === "ArrowRight") {
+        const step = horizontalStep(event.key, event.currentTarget);
+        if (step !== 0) {
           event.preventDefault();
-          moveToolbarFocus(barRef.current, 1);
-        } else if (event.key === "ArrowLeft") {
-          event.preventDefault();
-          moveToolbarFocus(barRef.current, -1);
+          moveToolbarFocus(barRef.current, step);
         }
       }}
       onFocusCapture={() => {
@@ -195,24 +197,20 @@ export function PrompterControlBar(props: {
           ) : (
             <PlayIcon aria-hidden="true" className="size-icon" />
           )}
-          <span>
-            {playing
-              ? PROMPTER_CONTROL_WORDS.pause
-              : PROMPTER_CONTROL_WORDS.play}
-          </span>
+          <span>{playing ? words.pause : words.play}</span>
         </Button>
 
         <div
           role="group"
-          aria-label={PROMPTER_CONTROL_WORDS.scrollRate}
+          aria-label={words.scrollRate}
           className="flex items-center gap-1"
         >
           <Button
             type="button"
             variant="outline"
             size="icon-sm"
-            aria-label={PROMPTER_CONTROL_WORDS.decreaseSpeed}
-            title={PROMPTER_CONTROL_WORDS.decreaseSpeed}
+            aria-label={words.decreaseSpeed}
+            title={words.decreaseSpeed}
             disabled={!online || speed <= PROMPTER_MIN_SPEED_LPS}
             className="cursor-pointer"
             onClick={() => setSpeed(speed - SPEED_STEP)}
@@ -223,16 +221,17 @@ export function PrompterControlBar(props: {
             role="status"
             aria-live="polite"
             aria-atomic="true"
+            dir="ltr"
             className="min-w-12 text-center text-meta font-medium text-fg tabular-nums"
           >
-            {PROMPTER_CONTROL_WORDS.linesPerSecond(speed)}
+            {words.linesPerSecond(speed)}
           </span>
           <Button
             type="button"
             variant="outline"
             size="icon-sm"
-            aria-label={PROMPTER_CONTROL_WORDS.increaseSpeed}
-            title={PROMPTER_CONTROL_WORDS.increaseSpeed}
+            aria-label={words.increaseSpeed}
+            title={words.increaseSpeed}
             disabled={!online || speed >= PROMPTER_MAX_SPEED_LPS}
             className="cursor-pointer"
             onClick={() => setSpeed(speed + SPEED_STEP)}
@@ -242,9 +241,9 @@ export function PrompterControlBar(props: {
         </div>
 
         <div className="hidden items-center gap-1 md:flex">
-          {PRESETS.map((preset) => (
+          {presets.map((preset) => (
             <Button
-              key={preset.label}
+              key={preset.lps}
               type="button"
               variant={speed === preset.lps ? "outline" : "ghost"}
               size="sm"
@@ -264,30 +263,26 @@ export function PrompterControlBar(props: {
             variant="ghost"
             size="sm"
             disabled={!online}
-            aria-label={PROMPTER_CONTROL_WORDS.backLine}
-            title={PROMPTER_CONTROL_WORDS.backLine}
+            aria-label={words.backLine}
+            title={words.backLine}
             className="cursor-pointer gap-1"
             onClick={() => nudge(-1)}
           >
             <ArrowUpIcon aria-hidden="true" className="size-icon" />
-            <span className="hidden lg:inline">
-              {PROMPTER_CONTROL_WORDS.backLine}
-            </span>
+            <span className="hidden lg:inline">{words.backLine}</span>
           </Button>
           <Button
             type="button"
             variant="ghost"
             size="sm"
             disabled={!online}
-            aria-label={PROMPTER_CONTROL_WORDS.forwardLine}
-            title={PROMPTER_CONTROL_WORDS.forwardLine}
+            aria-label={words.forwardLine}
+            title={words.forwardLine}
             className="cursor-pointer gap-1"
             onClick={() => nudge(1)}
           >
             <ArrowDownIcon aria-hidden="true" className="size-icon" />
-            <span className="hidden lg:inline">
-              {PROMPTER_CONTROL_WORDS.forwardLine}
-            </span>
+            <span className="hidden lg:inline">{words.forwardLine}</span>
           </Button>
         </div>
 
@@ -298,11 +293,7 @@ export function PrompterControlBar(props: {
           data-demo-target="prompter-jump"
           aria-disabled={!canJump ? true : undefined}
           aria-describedby={!canJump ? jumpReasonId : undefined}
-          title={
-            canJump
-              ? PROMPTER_CONTROL_WORDS.jumpHere
-              : PROMPTER_CONTROL_WORDS.jumpHereUnavailable
-          }
+          title={canJump ? words.jumpHere : words.jumpHereUnavailable}
           className={
             canJump
               ? "cursor-pointer gap-1"
@@ -310,12 +301,15 @@ export function PrompterControlBar(props: {
           }
           onClick={jumpHere}
         >
-          <CornerDownRightIcon aria-hidden="true" className="size-icon" />
-          <span>{PROMPTER_CONTROL_WORDS.jumpHere}</span>
+          <CornerDownRightIcon
+            aria-hidden="true"
+            className="mn-dir-icon size-icon"
+          />
+          <span>{words.jumpHere}</span>
         </Button>
         {!canJump ? (
           <span id={jumpReasonId} className="sr-only">
-            {PROMPTER_CONTROL_WORDS.jumpHereUnavailable}
+            {words.jumpHereUnavailable}
           </span>
         ) : null}
 
@@ -329,7 +323,7 @@ export function PrompterControlBar(props: {
               aria-hidden="true"
               className="size-icon shrink-0"
             />
-            <span>{PROMPTER_CONTROL_WORDS.offlinePaused}</span>
+            <span>{words.offlinePaused}</span>
           </span>
         ) : null}
       </div>
@@ -341,7 +335,7 @@ export function PrompterControlBar(props: {
         className="cursor-pointer text-fg-muted hover:text-fg"
         onClick={() => prompterActions.stopControlling(docId)}
       >
-        {PROMPTER_CONTROL_WORDS.stopControlling}
+        {words.stopControlling}
       </Button>
     </div>
   );

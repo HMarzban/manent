@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
-import { FIND_WORDS } from "../../words/navigation.ts";
+import { useWords } from "../../i18n-react/context.tsx";
 import { Button } from "../stock/button.tsx";
 import {
   InputGroup,
@@ -45,6 +45,7 @@ function ReplaceFields(props: {
   onReplace(text: string): void;
   onReplaceAll(text: string): void;
 }): ReactNode {
+  const findWords = useWords("find");
   const [text, setText] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
@@ -55,8 +56,9 @@ function ReplaceFields(props: {
     <>
       <Input
         ref={inputRef}
-        aria-label={FIND_WORDS.replaceWith}
-        placeholder={FIND_WORDS.replaceWith}
+        dir="auto"
+        aria-label={findWords.replaceWith}
+        placeholder={findWords.replaceWith}
         value={text}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
@@ -74,7 +76,7 @@ function ReplaceFields(props: {
         onClick={() => props.onReplace(text)}
         className="shrink-0"
       >
-        {FIND_WORDS.replace}
+        {findWords.replace}
       </Button>
       <Button
         variant="ghost"
@@ -83,7 +85,7 @@ function ReplaceFields(props: {
         onClick={() => props.onReplaceAll(text)}
         className="shrink-0"
       >
-        {FIND_WORDS.replaceAll}
+        {findWords.replaceAll}
       </Button>
     </>
   );
@@ -92,6 +94,7 @@ function ReplaceFields(props: {
 /** Enter in the field goes to the next match, Shift+Enter to the previous one; Escape closes the bar. */
 export function FindBar(props: FindBarProps): ReactNode {
   const { find, count, current, focusKey, onStep, onClose } = props;
+  const findWords = useWords("find");
   const [replacing, setReplacing] = useState(false);
   const field = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
@@ -102,14 +105,14 @@ export function FindBar(props: FindBarProps): ReactNode {
   return (
     <div
       role="search"
-      aria-label={FIND_WORDS.find}
+      aria-label={findWords.find}
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
         event.preventDefault();
         event.stopPropagation();
         onClose();
       }}
-      className="pointer-events-auto flex w-[min(25rem,calc(100vw-2rem))] max-w-full flex-col gap-1.5 rounded-surface border border-line bg-overlay px-2 py-1.5 text-ui shadow-overlay animate-in fade-in-0 duration-(--dur-fast) ease-out"
+      className="pointer-events-auto flex w-[min(28rem,calc(100vw-2rem))] max-w-full flex-col gap-1.5 rounded-surface border border-line bg-overlay px-2 py-1.5 text-ui shadow-overlay animate-in fade-in-0 duration-(--dur-fast) ease-out"
     >
       <div className="flex items-center gap-1">
         <InputGroup className="h-control min-w-0 flex-1">
@@ -119,8 +122,9 @@ export function FindBar(props: FindBarProps): ReactNode {
           <InputGroupInput
             ref={field}
             type="search"
-            aria-label={FIND_WORDS.find}
-            placeholder={FIND_WORDS.find}
+            dir="auto"
+            aria-label={findWords.find}
+            placeholder={findWords.find}
             value={find}
             onChange={(event) => props.onFindChange(event.target.value)}
             onKeyDown={(event) => {
@@ -136,7 +140,7 @@ export function FindBar(props: FindBarProps): ReactNode {
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label={FIND_WORDS.clearFind}
+                aria-label={findWords.clearFind}
                 className="size-6 cursor-pointer text-fg-muted hover:text-fg"
                 onClick={() => {
                   props.onFindChange("");
@@ -158,13 +162,13 @@ export function FindBar(props: FindBarProps): ReactNode {
             noMatches ? "font-medium text-attention" : "text-fg-muted",
           )}
         >
-          {find === "" ? null : FIND_WORDS.count(current, count)}
+          {find === "" ? null : findWords.count(current, count)}
         </span>
         <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-line" />
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={FIND_WORDS.previous}
+          aria-label={findWords.previous}
           disabled={count === 0}
           onClick={() => onStep(-1)}
           className="shrink-0"
@@ -174,7 +178,7 @@ export function FindBar(props: FindBarProps): ReactNode {
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={FIND_WORDS.next}
+          aria-label={findWords.next}
           disabled={count === 0}
           onClick={() => onStep(1)}
           className="shrink-0"
@@ -189,13 +193,13 @@ export function FindBar(props: FindBarProps): ReactNode {
             onClick={() => setReplacing((open) => !open)}
             className="shrink-0 px-1.5 text-meta"
           >
-            {FIND_WORDS.replace}
+            {findWords.replace}
           </Button>
         ) : null}
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={FIND_WORDS.close}
+          aria-label={findWords.close}
           onClick={onClose}
           className="shrink-0"
         >

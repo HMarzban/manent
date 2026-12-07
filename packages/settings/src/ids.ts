@@ -4,6 +4,7 @@
 export const SECTION_IDS = [
   "writing",
   "appearance",
+  "language",
   "keyboard",
   "account",
   "device",

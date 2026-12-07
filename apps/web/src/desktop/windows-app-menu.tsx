@@ -80,7 +80,7 @@ function WindowsMenuEntry(props: {
       <CommandMenuIcon id={item.id} />
       <span className="truncate">{item.label}</span>
       {chord === undefined ? null : (
-        <Kbd className="ml-auto">{keyLabel(chord, "windows")}</Kbd>
+        <Kbd className="ms-auto">{keyLabel(chord, "windows")}</Kbd>
       )}
     </>
   );
@@ -132,7 +132,7 @@ function WindowsAppMenuItems(props: {
           <CommandMenuIcon id={PALETTE_COMMAND_ID} />
           <span className="truncate">{DESKTOP_WORDS.commandPalette}</span>
           {paletteKey === null ? null : (
-            <Kbd className="ml-auto">{paletteKey}</Kbd>
+            <Kbd className="ms-auto">{paletteKey}</Kbd>
           )}
         </DropdownMenuItem>
       </DropdownMenuGroup>

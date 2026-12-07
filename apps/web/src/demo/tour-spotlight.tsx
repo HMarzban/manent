@@ -1,5 +1,6 @@
 // Imperative, ADR 0031-compliant Tour Visual Guidance Spotlight & Directional Callout Overlay.
 // Zero React renders on scroll, resize, typing, or target changes; WAAPI-only motion; strictly viewport-clamped.
+import { isRtlElement, useI18n } from "@manent/ui";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -219,7 +220,12 @@ function createSpotlightController() {
         width: host.callout.offsetWidth || cr.width,
         height: host.callout.offsetHeight || cr.height,
       };
-      const pos = computeCalloutPlacement(box, size, vp);
+      const pos = computeCalloutPlacement(
+        box,
+        size,
+        vp,
+        isRtlElement(document.documentElement),
+      );
       host.callout.setAttribute("data-placement", pos.placement);
       host.callout.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
       host.callout.style.setProperty("--tour-arrow-x", `${pos.arrowX}px`);
@@ -306,6 +312,7 @@ const hostListeners = new Set<() => void>();
 
 /** Portal-mounted decorative Tour Visual Guidance overlay. Never enters tab order or re-renders on scroll/resize. */
 export function TourSpotlightOverlay(): ReactNode {
+  const { locale, dir } = useI18n();
   const tokenRef = useRef<number | null>(null);
   tokenRef.current ??= nextHostToken++;
   const token = tokenRef.current;
@@ -332,6 +339,10 @@ export function TourSpotlightOverlay(): ReactNode {
     tourSpotlightController.attach(refs);
     return () => tourSpotlightController.detach(refs);
   }, [primary]);
+
+  useLayoutEffect(() => {
+    if (primary) tourSpotlightController.sync();
+  }, [primary, locale, dir]);
 
   if (!primary || typeof document === "undefined") return null;
   return createPortal(

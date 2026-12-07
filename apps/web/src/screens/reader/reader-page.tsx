@@ -180,6 +180,7 @@ export function ReaderPage(props: {
       >
         <div
           ref={placeRef}
+          dir="ltr"
           tabIndex={0}
           aria-label={title}
           onClick={handleClick}

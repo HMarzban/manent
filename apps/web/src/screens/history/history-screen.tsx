@@ -1,11 +1,6 @@
 // Dedicated Version history page (`/s/$docId/history`): strictly read-only review & comparison with Minimap TOC and timeline rail.
 import { compareRundowns } from "@manent/revisions";
-import {
-  DOCUMENT_WORDS,
-  MessageSlot,
-  useSubscribable,
-  versionRef,
-} from "@manent/ui";
+import { MessageSlot, useSubscribable, useWords, versionRef } from "@manent/ui";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { HistoryIcon } from "lucide-react";
 import { useEffect, useMemo } from "react";
@@ -18,9 +13,9 @@ import { useRundownSession } from "../../rundown/rundown-session.ts";
 import { useEnvironment, useServices } from "../../services/context.tsx";
 import { nameOf } from "../../services/sync/index-entries.ts";
 import { ShellRegion } from "../../shell/regions.tsx";
+import { usePageTitle } from "../../shell/use-page-title.ts";
 import { historyActions, useHistory } from "../../state/history.store.ts";
 import { usePanel } from "../../state/panels.store.ts";
-import { pageTitle } from "../../text.ts";
 import { HandInView, useHandInVisible } from "../../writing/hand-in-view.tsx";
 import { authoredBlocks, useAuthors } from "../document/change-authors.ts";
 import { useWorkingComparison } from "../document/history-changes.tsx";
@@ -186,17 +181,17 @@ export function HistoryScreen(): ReactNode {
     void navigate({ href: `/s/${docId}` });
   };
 
-  useEffect(() => {
-    document.title = pageTitle(
-      `${title} — ${DOCUMENT_WORDS.versionHistory}`,
-      personTitleName(services.userId, services.personName),
-    );
-  }, [services.userId, services.personName, title]);
+  const documentWords = useWords("document");
+  const screenTitle = `${title} — ${documentWords.versionHistory}`;
+  usePageTitle(
+    screenTitle,
+    personTitleName(services.userId, services.personName),
+  );
 
   useEffect(() => {
     focusHeading(document);
-    dom.announce(`${title} — ${DOCUMENT_WORDS.versionHistory}`);
-  }, [docId, dom, title]);
+    dom.announce(screenTitle);
+  }, [docId, dom, screenTitle]);
 
   // Clear comparison decorations when leaving `/s/$docId/history`
   useEffect(() => () => historyActions.setBaseline(null), [docId]);
@@ -241,7 +236,7 @@ export function HistoryScreen(): ReactNode {
               className="size-icon shrink-0 text-fg-muted"
             />
             <h2 className="truncate text-ui font-semibold text-fg">
-              {DOCUMENT_WORDS.versionHistory}
+              {documentWords.versionHistory}
             </h2>
           </header>
           <div

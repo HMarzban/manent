@@ -42,8 +42,10 @@ import { useReaderDraft } from "../../reader/use-reader-draft.ts";
 import { useEnvironment } from "../../services/context.tsx";
 import type { PanelTab } from "../../shell/panel-tab.ts";
 import { SidePosition } from "../../shell/side-position.tsx";
+import { SkipToContent } from "../../shell/skip-link.tsx";
+import { usePageTitle } from "../../shell/use-page-title.ts";
 import type { PersonStore } from "../../state/person.store.ts";
-import { TEXT, pageTitle } from "../../text.ts";
+import { TEXT } from "../../text.ts";
 import { ReaderChooser } from "./reader-chooser.tsx";
 import { ReaderCommentPopover } from "./reader-comment-popover.tsx";
 import type { ReaderPopoverMode } from "./reader-comment-popover.tsx";
@@ -190,15 +192,20 @@ export function ReaderScreen(props: {
     });
   }, [readyDraft, offline, signedIn, environment.tabStorage, token]);
 
+  usePageTitle(
+    state.kind === "ready"
+      ? state.draft.name
+      : state.kind === "refused"
+        ? TEXT.appName
+        : null,
+    person?.name ?? null,
+  );
+
   useEffect(() => {
-    if (state.kind === "ready") {
-      document.title = pageTitle(state.draft.name, person?.name ?? null);
-      focusHeading(document);
-    } else if (state.kind === "refused") {
-      document.title = pageTitle(TEXT.appName, person?.name ?? null);
+    if (state.kind === "ready" || state.kind === "refused") {
       focusHeading(document);
     }
-  }, [state, person?.name]);
+  }, [state]);
 
   const runCommand = useCallback(
     (commandId: string): void => {
@@ -308,6 +315,14 @@ export function ReaderScreen(props: {
 
   return (
     <div data-reader-frame="" className={frameClass}>
+      <SkipToContent
+        onSkip={() => {
+          const target = document.querySelector<HTMLElement>(
+            '[data-region="page"] [tabindex], [data-region="page"]',
+          );
+          target?.focus({ preventScroll: true });
+        }}
+      />
       <h1 tabIndex={-1} className="sr-only">
         {draft.name}
       </h1>

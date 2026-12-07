@@ -1,7 +1,12 @@
 // The toolbar over a selection made with the pointer in the page: it appears 150 ms after release and goes on the first
 // keystroke or an outside press. It reads the selection's place from the DOM and its marks through selection-marks.
 import type { CommandId } from "@manent/commands";
-import { CommandButton, SELECTION_WORDS, useCommands } from "@manent/ui";
+import {
+  CommandButton,
+  SELECTION_WORDS,
+  horizontalStep,
+  useCommands,
+} from "@manent/ui";
 import {
   useContext,
   useEffect,
@@ -198,17 +203,15 @@ function Bar(props: { docId: string; place: Place }): ReactNode {
     const buttons = toolbarButtons(root);
     const index = buttons.indexOf(active);
     if (index === -1) return;
-    const step = getComputedStyle(root).direction === "rtl" ? -1 : 1;
+    const step = horizontalStep(event.key, root);
     const next =
-      event.key === "ArrowRight"
+      step !== 0
         ? (index + step + buttons.length) % buttons.length
-        : event.key === "ArrowLeft"
-          ? (index - step + buttons.length) % buttons.length
-          : event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? buttons.length - 1
-              : null;
+        : event.key === "Home"
+          ? 0
+          : event.key === "End"
+            ? buttons.length - 1
+            : null;
     if (next === null) return;
     event.preventDefault();
     const target = buttons[next];

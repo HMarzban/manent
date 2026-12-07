@@ -186,14 +186,18 @@ export function TitleCell(props: {
           }}
           className="group/ep-open -mx-1 inline-flex min-h-6 min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-control px-1 text-start font-semibold text-fg transition-colors duration-(--dur-fast) hover:text-fg-accent focus-visible:outline-2 focus-visible:outline-focus"
         >
-          <span className="truncate">{shown}</span>
+          <span className="truncate">
+            <bdi>{shown}</bdi>
+          </span>
           <ArrowUpRightIcon
             aria-hidden="true"
-            className="size-3 shrink-0 text-fg-muted opacity-0 transition-opacity duration-(--dur-fast) group-hover/ep-open:opacity-100 group-focus-visible/ep-open:opacity-100"
+            className="mn-dir-icon size-3 shrink-0 text-fg-muted opacity-0 transition-opacity duration-(--dur-fast) group-hover/ep-open:opacity-100 group-focus-visible/ep-open:opacity-100"
           />
         </button>
       ) : (
-        <span className="truncate font-semibold text-fg">{shown}</span>
+        <span className="truncate font-semibold text-fg">
+          <bdi>{shown}</bdi>
+        </span>
       )}
       {episode.locked ? (
         <Tooltip>

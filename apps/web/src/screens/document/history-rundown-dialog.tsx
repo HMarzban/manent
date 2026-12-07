@@ -348,50 +348,49 @@ export function RundownRestoreDialog(props: {
 export function HistoryChangeStepper(props: { count: number }): ReactNode {
   const { commands } = useServices();
   const step = useHistory("step") ?? 0;
+  const renderStep = (
+    id: "history.previousChange" | "history.nextChange",
+    label: string,
+    Icon: typeof ChevronLeftIcon,
+  ): ReactNode => (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            data-tour={id}
+            className="size-5 cursor-pointer text-fg-muted hover:text-fg"
+            onClick={() => commands.run(id, "control")}
+          />
+        }
+      >
+        <Icon aria-hidden="true" className="mn-dir-icon size-3.5" />
+        <span className="sr-only">{label}</span>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
   return (
     <div className="inline-flex h-control-sm items-center rounded-control border border-line bg-raised p-0.5 text-meta">
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              data-tour="history.previousChange"
-              className="size-5 cursor-pointer text-fg-muted hover:text-fg"
-              onClick={() => commands.run("history.previousChange", "control")}
-            />
-          }
-        >
-          <ChevronLeftIcon aria-hidden="true" className="size-3.5" />
-          <span className="sr-only">{HISTORY_WORDS.previousChange}</span>
-        </TooltipTrigger>
-        <TooltipContent>{HISTORY_WORDS.previousChange}</TooltipContent>
-      </Tooltip>
+      {renderStep(
+        "history.previousChange",
+        HISTORY_WORDS.previousChange,
+        ChevronLeftIcon,
+      )}
       <span
         aria-label={HISTORY_WORDS.stepName(step, props.count)}
+        dir="ltr"
         className="px-1.5 tnum text-fg-muted"
       >
         {formatPosition(step, props.count)}
       </span>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              data-tour="history.nextChange"
-              className="size-5 cursor-pointer text-fg-muted hover:text-fg"
-              onClick={() => commands.run("history.nextChange", "control")}
-            />
-          }
-        >
-          <ChevronRightIcon aria-hidden="true" className="size-3.5" />
-          <span className="sr-only">{HISTORY_WORDS.nextChange}</span>
-        </TooltipTrigger>
-        <TooltipContent>{HISTORY_WORDS.nextChange}</TooltipContent>
-      </Tooltip>
+      {renderStep(
+        "history.nextChange",
+        HISTORY_WORDS.nextChange,
+        ChevronRightIcon,
+      )}
     </div>
   );
 }

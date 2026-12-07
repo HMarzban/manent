@@ -33,8 +33,8 @@ import { useScreenAnnounce } from "../screens/document/use-screen-announce.ts";
 import { useEnvironment, useServices } from "../services/context.tsx";
 import type { DocumentServices } from "../services/ports.ts";
 import { ShareDialog } from "../sharing/share-dialog.tsx";
+import { usePageTitle } from "../shell/use-page-title.ts";
 import { selectors as paletteSelectors } from "../state/palette.store.ts";
-import { pageTitle } from "../text.ts";
 import { useLiveDuration } from "./beside.ts";
 import {
   RundownColumnsMenu,
@@ -140,12 +140,10 @@ export function RundownScreen(props: RundownScreenProps): ReactNode {
       ? RUNDOWN_WORDS.titleBar(view.projectTitle, dateLabel)
       : dateLabel;
 
-  useEffect(() => {
-    document.title = pageTitle(
-      displayTitle,
-      personTitleName(services.userId, services.personName),
-    );
-  }, [services.userId, services.personName, displayTitle]);
+  usePageTitle(
+    displayTitle,
+    personTitleName(services.userId, services.personName),
+  );
 
   useEffect(() => {
     if (!paletteSelectors.isOpen()) focusHeading(document);

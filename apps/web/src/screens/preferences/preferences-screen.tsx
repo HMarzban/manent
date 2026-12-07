@@ -7,17 +7,17 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-  PREFERENCES_WORDS,
   Row,
-  SEND_WORDS,
   SettingsProvider,
-  formatCount,
+  useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import {
   GlobeIcon,
   KeyboardIcon,
+  LanguagesIcon,
   MonitorIcon,
   PaletteIcon,
   PenLineIcon,
@@ -43,7 +43,7 @@ import { readDeviceId } from "../../services/device-id.ts";
 import { SettingsShell } from "../../settings-shell/settings-shell.tsx";
 import type { SettingsNavItem } from "../../settings-shell/settings-shell.tsx";
 import { usePlaceName } from "../../settings-shell/use-place-name.ts";
-import { pageTitle } from "../../text.ts";
+import { usePageTitle } from "../../shell/use-page-title.ts";
 import { useCustomShortcuts } from "./keyboard-pane.tsx";
 import { Pane, paneKeys, paneLabels } from "./pane.tsx";
 import { PreferencesSearch } from "./preferences-search.tsx";
@@ -106,24 +106,14 @@ function useVisit(deviceName: string | null): Visit {
   return visit;
 }
 
-/** The tab's title: Preferences, the pane shown, and the person. */
-function useTabTitle(pane: SectionId): void {
-  const { userId, personName } = useServices();
-  const { where } = useEnvironment();
-  useEffect(() => {
-    document.title = pageTitle(
-      `${PREFERENCES_WORDS.title} — ${paneLabels(where.shell)[pane]}`,
-      personTitleName(userId, personName),
-    );
-  }, [userId, personName, where, pane]);
-}
-
 function paneIcon(pane: SectionId, desktop: boolean): ReactNode {
   switch (pane) {
     case "writing":
       return <PenLineIcon aria-hidden="true" />;
     case "appearance":
       return <PaletteIcon aria-hidden="true" />;
+    case "language":
+      return <LanguagesIcon aria-hidden="true" />;
     case "keyboard":
       return <KeyboardIcon aria-hidden="true" />;
     case "account":
@@ -149,6 +139,8 @@ function PreferencesRailTop(props: {
 }): ReactNode {
   const { search, results, query, onQuery, count, setByYouOpen, onSetByYou } =
     props;
+  const words = useWords("preferences");
+  const { formatters } = useI18n();
   // focused on arrival, the field shows no ring until it is left and reached again
   const [arrival, setArrival] = useState(true);
   const onSearchKey = (event: KeyboardEvent<HTMLInputElement>): void => {
@@ -172,8 +164,9 @@ function PreferencesRailTop(props: {
         <InputGroupInput
           ref={search}
           type="search"
-          aria-label={PREFERENCES_WORDS.search}
-          placeholder={PREFERENCES_WORDS.search}
+          dir="auto"
+          aria-label={words.search}
+          placeholder={words.search}
           value={query}
           onChange={(event) => onQuery(event.target.value)}
           onKeyDown={onSearchKey}
@@ -192,11 +185,11 @@ function PreferencesRailTop(props: {
             leading={<SlidersHorizontalIcon aria-hidden="true" />}
             trailing={[
               <span key="count" className="mn-tag tabular-nums">
-                {formatCount(count)}
+                {formatters.formatCount(count)}
               </span>,
             ]}
           >
-            {PREFERENCES_WORDS.setByYouLabel}
+            {words.setByYouLabel}
             <span className="sr-only">{" · "}</span>
           </Row>
         </button>
@@ -280,9 +273,17 @@ export function PreferencesScreen(): ReactNode {
     markEnd("ui.open.preferences", openedAt);
   }, [openedAt]);
   useEffect(() => services.lastPane.set(pane), [services, pane]);
-  useTabTitle(pane);
+  const words = useWords("preferences");
+  const sendWords = useWords("send");
+  const labels = useMemo(
+    () => paneLabels(where.shell, words),
+    [where.shell, words],
+  );
+  usePageTitle(
+    `${words.title} — ${labels[pane]}`,
+    personTitleName(services.userId, services.personName),
+  );
 
-  const labels = paneLabels(where.shell);
   const desktop = where.shell === "desktop";
   const modifiedSet = useMemo(() => new Set(modified), [modified]);
   const navItems: readonly SettingsNavItem<SectionId>[] = useMemo(
@@ -327,28 +328,28 @@ export function PreferencesScreen(): ReactNode {
   return (
     <SettingsProvider store={visit.store}>
       <SettingsShell
-        backLabel={SEND_WORDS.back(placeName)}
+        backLabel={sendWords.back(placeName)}
         backTitle={placeName}
         onBack={() => void navigate({ href: from })}
-        title={PREFERENCES_WORDS.title}
+        title={words.title}
         headerAction={
           undoCount === 0 ? null : (
             <Button
               variant="outline"
               size="sm"
-              title={PREFERENCES_WORDS.undoVisitTitle(undoHint)}
+              title={words.undoVisitTitle(undoHint)}
               onClick={() => {
                 visit.undo.undo();
               }}
             >
-              <Undo2Icon aria-hidden="true" />
+              <Undo2Icon aria-hidden="true" className="mn-dir-icon" />
               {undoCount === 1
-                ? PREFERENCES_WORDS.undoVisit
-                : PREFERENCES_WORDS.undoVisitCount(undoCount)}
+                ? words.undoVisit
+                : words.undoVisitCount(undoCount)}
             </Button>
           )
         }
-        navLabel={PREFERENCES_WORDS.title}
+        navLabel={words.title}
         navMode="tabs"
         navItems={navItems}
         activeNavId={activeNavId}

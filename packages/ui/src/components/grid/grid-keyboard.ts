@@ -1,5 +1,6 @@
 // Navigation-mode keyboard handler for EditableGrid (arrows, Space, Shift+arrows, Enter, Esc, typing and surface commands).
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { isRtlElement } from "../../i18n-react/rtl.ts";
 import type { SurfaceKeyRunner } from "./grid-surface-keys.tsx";
 import type { GridPosition } from "./navigation.ts";
 import {
@@ -105,6 +106,7 @@ export function handleGridKeyDown(ctx: GridKeyContext): void {
     colCount: columns.length,
     pageRows,
     isHeaderRow: currentRow.kind === "header",
+    rtl: isRtlElement(event.currentTarget),
   });
   if (nextPos !== null && !event.altKey) {
     event.preventDefault();

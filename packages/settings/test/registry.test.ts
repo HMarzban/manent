@@ -106,6 +106,7 @@ test("the closed lists are fixed", () => {
   expect(SECTION_IDS).toEqual([
     "writing",
     "appearance",
+    "language",
     "keyboard",
     "account",
     "device",

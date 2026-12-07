@@ -303,6 +303,11 @@ test("every preference has one control named by its label, and its scope line", 
         "Match each project's format",
       ],
     },
+    language: {
+      heading: "Language",
+      scope: "Yours. Choose the language of menus, controls and dates.",
+      controls: ["Interface language"],
+    },
     keyboard: {
       heading: "Keyboard",
       scope:

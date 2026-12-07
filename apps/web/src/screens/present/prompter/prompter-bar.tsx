@@ -10,15 +10,13 @@ import type {
 } from "@manent/sync-protocol";
 import {
   Button,
-  DOCUMENT_WORDS,
-  PROMPTER_CONTROL_WORDS,
-  PROMPTER_WINDOW_WORDS,
   Segmented,
   Switch,
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
+  useWords,
 } from "@manent/ui";
 import {
   ArrowLeftIcon,
@@ -27,7 +25,7 @@ import {
   PlayIcon,
   PlusIcon,
 } from "lucide-react";
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import type { ReactNode } from "react";
 import type { PrompterFollowMode } from "../../../prompter/remote-scroll.ts";
 import { PrompterFeedStatus } from "./prompter-feed-status.tsx";
@@ -58,11 +56,6 @@ interface PrompterBarProps {
 const MIN_SIZE: PrompterTextSize = PROMPTER_TEXT_SIZES[0];
 const MAX_SIZE: PrompterTextSize = PROMPTER_TEXT_SIZES[4];
 const SPEED_STEP = 0.5;
-
-const FOLLOW_OPTIONS = Object.freeze([
-  { value: "follow" as const, label: PROMPTER_CONTROL_WORDS.follow },
-  { value: "free" as const, label: PROMPTER_CONTROL_WORDS.freeScroll },
-]);
 
 function StepButton(props: {
   readonly label: string;
@@ -167,9 +160,20 @@ export function PrompterBar(props: PrompterBarProps): ReactNode {
     scroll !== null &&
     status.kind === "live";
 
+  const docWords = useWords("document");
+  const controlWords = useWords("prompterControl");
+  const windowWords = useWords("prompterWindow");
+  const followOptions = useMemo(
+    () => [
+      { value: "follow" as const, label: controlWords.follow },
+      { value: "free" as const, label: controlWords.freeScroll },
+    ],
+    [controlWords],
+  );
+
   return (
     <header
-      aria-label={PROMPTER_WINDOW_WORDS.barLabel}
+      aria-label={windowWords.barLabel}
       className="flex min-h-titlebar shrink-0 items-center justify-between gap-2 border-b border-line bg-chrome px-2 py-1 text-ui sm:gap-4 sm:px-4"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
@@ -177,11 +181,14 @@ export function PrompterBar(props: PrompterBarProps): ReactNode {
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={DOCUMENT_WORDS.back}
+            aria-label={docWords.back}
             onClick={onBack}
             className="shrink-0 text-fg-muted hover:text-fg"
           >
-            <ArrowLeftIcon aria-hidden="true" className="size-icon" />
+            <ArrowLeftIcon
+              aria-hidden="true"
+              className="mn-dir-icon size-icon"
+            />
           </Button>
         ) : null}
         <div
@@ -203,7 +210,7 @@ export function PrompterBar(props: PrompterBarProps): ReactNode {
           }
         >
           {operator !== null
-            ? PROMPTER_CONTROL_WORDS.controlsPrompter(operator.name)
+            ? controlWords.controlsPrompter(operator.name)
             : null}
         </span>
         {showRemotePill ? (
@@ -216,17 +223,15 @@ export function PrompterBar(props: PrompterBarProps): ReactNode {
                   : "size-1.5 shrink-0 rounded-full bg-fg-muted"
               }
             />
-            {playing
-              ? PROMPTER_CONTROL_WORDS.playingAt(speed)
-              : PROMPTER_CONTROL_WORDS.paused}
+            {playing ? controlWords.playingAt(speed) : controlWords.paused}
           </span>
         ) : null}
         {onFollowModeChange !== undefined ? (
           <div data-tour="prompter:follow_switch">
             <Segmented
-              label={PROMPTER_CONTROL_WORDS.controlPrompter}
+              label={controlWords.controlPrompter}
               value={followMode}
-              options={FOLLOW_OPTIONS}
+              options={followOptions}
               onChange={onFollowModeChange}
             />
           </div>
@@ -245,11 +250,7 @@ export function PrompterBar(props: PrompterBarProps): ReactNode {
             ) : (
               <PlayIcon aria-hidden="true" className="size-icon" />
             )}
-            <span>
-              {playing
-                ? PROMPTER_CONTROL_WORDS.pause
-                : PROMPTER_CONTROL_WORDS.play}
-            </span>
+            <span>{playing ? controlWords.pause : controlWords.play}</span>
           </Button>
         ) : null}
         {onStepSpeed !== undefined ? (
@@ -258,7 +259,7 @@ export function PrompterBar(props: PrompterBarProps): ReactNode {
               type="button"
               variant="outline"
               size="icon-sm"
-              aria-label={PROMPTER_CONTROL_WORDS.slow}
+              aria-label={controlWords.slow}
               disabled={speed <= PROMPTER_MIN_SPEED_LPS}
               className="cursor-pointer"
               onClick={() => onStepSpeed(-SPEED_STEP)}
@@ -266,13 +267,13 @@ export function PrompterBar(props: PrompterBarProps): ReactNode {
               <MinusIcon aria-hidden="true" className="size-icon" />
             </Button>
             <span className="min-w-12 text-center text-meta font-medium text-fg tabular-nums">
-              {PROMPTER_CONTROL_WORDS.linesPerSecond(speed)}
+              {controlWords.linesPerSecond(speed)}
             </span>
             <Button
               type="button"
               variant="outline"
               size="icon-sm"
-              aria-label={PROMPTER_CONTROL_WORDS.fast}
+              aria-label={controlWords.fast}
               disabled={speed >= PROMPTER_MAX_SPEED_LPS}
               className="cursor-pointer"
               onClick={() => onStepSpeed(SPEED_STEP)}
@@ -285,13 +286,13 @@ export function PrompterBar(props: PrompterBarProps): ReactNode {
       <div className="flex flex-wrap items-center gap-2 sm:gap-4">
         <div className="flex items-center gap-1 sm:gap-2">
           <span className="hidden text-meta text-fg-muted sm:inline">
-            {PROMPTER_WINDOW_WORDS.textSize}
+            {windowWords.textSize}
           </span>
           <TooltipProvider>
             <div className="flex items-center gap-1">
               <StepButton
-                label={PROMPTER_WINDOW_WORDS.smallerText}
-                unavailableText={PROMPTER_WINDOW_WORDS.smallerUnavailable}
+                label={windowWords.smallerText}
+                unavailableText={windowWords.smallerUnavailable}
                 disabled={atMin}
                 icon={<MinusIcon aria-hidden="true" className="size-icon" />}
                 onClick={stepSmaller}
@@ -302,11 +303,11 @@ export function PrompterBar(props: PrompterBarProps): ReactNode {
                 aria-atomic="true"
                 className="min-w-10 text-center text-ui font-medium text-fg tabular-nums sm:min-w-12"
               >
-                {PROMPTER_WINDOW_WORDS.textSizeValue(view.textSize)}
+                {windowWords.textSizeValue(view.textSize)}
               </span>
               <StepButton
-                label={PROMPTER_WINDOW_WORDS.largerText}
-                unavailableText={PROMPTER_WINDOW_WORDS.largerUnavailable}
+                label={windowWords.largerText}
+                unavailableText={windowWords.largerUnavailable}
                 disabled={atMax}
                 icon={<PlusIcon aria-hidden="true" className="size-icon" />}
                 onClick={stepLarger}
@@ -315,12 +316,12 @@ export function PrompterBar(props: PrompterBarProps): ReactNode {
           </TooltipProvider>
         </div>
         <BarSwitch
-          label={PROMPTER_WINDOW_WORDS.dark}
+          label={windowWords.dark}
           checked={view.dark}
           onCheckedChange={onDarkChange}
         />
         <BarSwitch
-          label={PROMPTER_WINDOW_WORDS.mirror}
+          label={windowWords.mirror}
           checked={view.mirror}
           onCheckedChange={onMirrorChange}
         />

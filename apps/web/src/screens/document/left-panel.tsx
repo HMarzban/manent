@@ -1,7 +1,6 @@
 // The left panel of a document: the present tabs of its list, at the width the person chose, with an edge to resize it.
-import { DOCUMENT_WORDS, PanelTabs } from "@manent/ui";
-import { useRef } from "react";
-import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
+import { PanelTabs, useEdgeResize, useWords } from "@manent/ui";
+import type { ReactNode } from "react";
 import { useEnvironment } from "../../services/context.tsx";
 import { panelWidthCss, rootFontScalePx } from "../../shell/narrow-window.ts";
 import { ShellRegion } from "../../shell/regions.tsx";
@@ -19,56 +18,29 @@ const TAB_LIMIT = 3;
 /** The edge between the panel and the page: dragged, or moved by the arrow keys, it changes the panel's width. */
 function ResizeEdge(props: { widthPx: number }): ReactNode {
   const { widthPx } = props;
-  const drag = useRef<{ x: number; widthPx: number } | null>(null);
-  const onKeyDown = (event: KeyboardEvent): void => {
-    // the panel is on the left: moving the edge right widens it
-    const next =
-      event.key === "ArrowRight"
-        ? widthPx + STEP_PX
-        : event.key === "ArrowLeft"
-          ? widthPx - STEP_PX
-          : event.key === "Home"
-            ? MIN_WIDTH_PX
-            : event.key === "End"
-              ? MAX_WIDTH_PX
-              : null;
-    if (next === null) return;
-    event.preventDefault();
-    panelsActions.resize("left", next);
-  };
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
-    event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { x: event.clientX, widthPx };
-  };
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>): void => {
-    const start = drag.current;
-    if (start !== null) {
-      const scale = 16 / rootFontScalePx(event.currentTarget.ownerDocument);
-      panelsActions.resize(
-        "left",
-        Math.round(start.widthPx + (event.clientX - start.x) * scale),
-      );
-    }
-  };
-  const endDrag = (): void => {
-    drag.current = null;
-  };
+  const documentWords = useWords("document");
+  const handlers = useEdgeResize({
+    edge: "end",
+    value: widthPx,
+    min: MIN_WIDTH_PX,
+    max: MAX_WIDTH_PX,
+    step: STEP_PX,
+    deltaToValue: (signedDeltaPx, target) =>
+      Math.round(signedDeltaPx * (16 / rootFontScalePx(target.ownerDocument))),
+    onChange: (next) => panelsActions.resize("left", next),
+  });
   return (
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label={DOCUMENT_WORDS.resizeLeftPanel}
+      aria-label={documentWords.resizeLeftPanel}
       aria-valuenow={widthPx}
       aria-valuemin={MIN_WIDTH_PX}
       aria-valuemax={MAX_WIDTH_PX}
       tabIndex={0}
       // a hairline, with a wider band to take hold of it
       className="relative w-px shrink-0 cursor-col-resize bg-line transition-colors after:absolute after:inset-y-0 after:-inset-x-1 hover:bg-line-strong focus-visible:bg-accent-solid"
-      onKeyDown={onKeyDown}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={endDrag}
-      onPointerCancel={endDrag}
+      {...handlers}
     />
   );
 }
@@ -83,6 +55,7 @@ export function LeftPanel(props: {
 }): ReactNode {
   const { docId, overlay } = props;
   const { dom } = useEnvironment();
+  const documentWords = useWords("document");
   const { tab, widthPx } = usePanel("left");
   const closeLeft = (): void => {
     panelsActions.close("left");
@@ -109,12 +82,12 @@ export function LeftPanel(props: {
       >
         <div className="min-w-0 flex-1">
           <PanelTabs
-            label={DOCUMENT_WORDS.leftPanel}
+            label={documentWords.leftPanel}
             tabs={present.map((t) => ({ id: t.entry.id, label: t.label }))}
             current={current.entry.id}
             onChange={(id) => panelsActions.open("left", id)}
             onClose={closeLeft}
-            closeLabel={DOCUMENT_WORDS.closeLeftPanel}
+            closeLabel={documentWords.closeLeftPanel}
           >
             <Tab docId={docId} />
           </PanelTabs>

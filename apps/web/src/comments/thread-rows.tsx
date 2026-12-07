@@ -69,7 +69,10 @@ export function ThreadRow(props: {
           <p className="mt-1 text-ui text-fg">{thread.state.reason}</p>
         )}
         {thread.anchor !== null && thread.anchor.quote !== "" ? (
-          <blockquote className="mn-comment-quote mt-1.5 line-clamp-1 ps-2 text-meta text-fg-muted">
+          <blockquote
+            dir="auto"
+            className="mn-comment-quote mt-1.5 line-clamp-1 ps-2 text-meta text-fg-muted"
+          >
             {thread.anchor.quote}
           </blockquote>
         ) : null}
@@ -139,7 +142,10 @@ export function ThreadRow(props: {
           </p>
         ) : null}
         {thread.anchor !== null && thread.anchor.quote !== "" ? (
-          <blockquote className="mn-comment-quote mt-2 line-clamp-2 ps-2 text-meta text-fg-muted">
+          <blockquote
+            dir="auto"
+            className="mn-comment-quote mt-2 line-clamp-2 ps-2 text-meta text-fg-muted"
+          >
             {thread.anchor.quote}
           </blockquote>
         ) : null}
@@ -261,7 +267,10 @@ export function NoteRow(props: {
         </p>
       ) : null}
       {note.anchor !== null && note.anchor.quote !== "" ? (
-        <blockquote className="mn-note-quote mt-2 line-clamp-2 ps-2 text-meta text-fg-muted">
+        <blockquote
+          dir="auto"
+          className="mn-note-quote mt-2 line-clamp-2 ps-2 text-meta text-fg-muted"
+        >
           {note.anchor.quote}
         </blockquote>
       ) : null}

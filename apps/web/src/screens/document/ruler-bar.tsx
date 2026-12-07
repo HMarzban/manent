@@ -354,7 +354,7 @@ function RulerBarContent(props: {
             }}
           />
           {differsFromElement && element !== null && caretInfo !== null ? (
-            <div className="absolute top-1/2 right-2 z-10 -translate-y-1/2 rounded-control bg-chrome">
+            <div className="absolute top-1/2 end-2 z-10 -translate-y-1/2 rounded-control bg-chrome">
               <Button
                 variant="outline"
                 size="sm"

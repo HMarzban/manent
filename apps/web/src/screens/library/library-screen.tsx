@@ -12,6 +12,7 @@ import {
   createValue,
   useCommandState,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import type { Subscribable } from "@manent/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -30,10 +31,10 @@ import type { TabPerson } from "../../session.ts";
 import { ShellRegion } from "../../shell/regions.tsx";
 import { SidePosition } from "../../shell/side-position.tsx";
 import { TitleBarDivider } from "../../shell/title-bar-pieces.tsx";
+import { usePageTitle } from "../../shell/use-page-title.ts";
 import { panelsActions } from "../../state/panels.store.ts";
 import { selectors as showcaseSelectors } from "../../state/showcase.store.ts";
 import { workspaceActions } from "../../state/workspace.store.ts";
-import { pageTitle } from "../../text.ts";
 import { SIDE_PANEL_TABS } from "../document/side-tabs.ts";
 import { useLibraryAddress } from "./library-address.ts";
 import { LibraryNav } from "./library-nav.tsx";
@@ -256,13 +257,12 @@ function Library(props: { api: Api; person: TabPerson }): ReactNode {
     setNavOpen(false);
     navButtonRef.current?.focus({ preventScroll: true });
   };
+  const libraryWords = useWords("library");
   useTourOnFirstVisit();
   useEffect(() => {
     focusHeading(document);
   }, []);
-  useEffect(() => {
-    document.title = pageTitle(LIBRARY_WORDS.title, person.name);
-  }, [person.name]);
+  usePageTitle(libraryWords.title, person.name);
 
   return (
     <div className="@container flex min-h-0 flex-1 flex-col">

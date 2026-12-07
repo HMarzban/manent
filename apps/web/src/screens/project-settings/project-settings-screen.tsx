@@ -6,6 +6,7 @@ import {
   SEND_WORDS,
   SHOW_TEMPLATE_WORDS,
   SettingsProvider,
+  useWords,
 } from "@manent/ui";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import {
@@ -30,9 +31,9 @@ import {
 import { SettingsShell } from "../../settings-shell/settings-shell.tsx";
 import type { SettingsNavItem } from "../../settings-shell/settings-shell.tsx";
 import { usePlaceName } from "../../settings-shell/use-place-name.ts";
+import { usePageTitle } from "../../shell/use-page-title.ts";
 import { TemplatesGroup } from "../../templates/project-templates-panel.tsx";
 import { isTemplateProjectKind } from "../../templates/template-service.ts";
-import { pageTitle } from "../../text.ts";
 import { announcing } from "../document/setting-messages.ts";
 import { FactsList } from "./facts-list.tsx";
 import { NamesGroup } from "./names-group.tsx";
@@ -184,15 +185,14 @@ export function ProjectSettingsScreen(): ReactNode {
     section === "templates" && !showTemplates ? "format_style" : section;
   const navItems = useMemo(() => buildNavItems(showTemplates), [showTemplates]);
 
+  const projectWords = useWords("project");
   useEffect(() => {
     focusHeading(document);
   }, []);
-  useEffect(() => {
-    document.title = pageTitle(
-      PROJECT_WORDS.heading,
-      personTitleName(services.userId, services.personName),
-    );
-  }, [services.userId, services.personName]);
+  usePageTitle(
+    projectWords.heading,
+    personTitleName(services.userId, services.personName),
+  );
 
   const selectSection = (next: ProjectSection): void => {
     void navigate({

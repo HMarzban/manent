@@ -1,9 +1,9 @@
 // The frame of what is beside the page: over the page's trailing half, a header row of its title, both status slots and
 // ✕, the lines under that row, and its body. The page moves aside, out from under it.
-import { BESIDE_WORDS, CloseButton, DOCUMENT_WORDS } from "@manent/ui";
+import { CloseButton, useEdgeResize, useWords } from "@manent/ui";
 import type { StatusFacts, Subscribable } from "@manent/ui";
-import { useLayoutEffect, useRef, useState } from "react";
-import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
+import { useLayoutEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useStatusSlots } from "../screens/document/status-button.tsx";
 import type { BesideKindId } from "./kinds.ts";
@@ -17,9 +17,6 @@ const STEP_PERCENT = 5;
 
 const clampPercent = (value: number): number =>
   Math.min(MAX_PERCENT, Math.max(MIN_PERCENT, Math.round(value)));
-
-const isRtl = (element: Element | null): boolean =>
-  element !== null && getComputedStyle(element).direction === "rtl";
 
 /** The status in the header's two slots, as the title bar says it. */
 function BesideStatus(props: { source: Subscribable<StatusFacts> }): ReactNode {
@@ -47,69 +44,32 @@ function BesideResizeEdge(props: {
   onChange(next: number): void;
 }): ReactNode {
   const { percent, container, onChange } = props;
-  const drag = useRef<{ x: number; percent: number } | null>(null);
-
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (event.key === "Home") {
-      event.preventDefault();
-      onChange(MIN_PERCENT);
-      return;
-    }
-    if (event.key === "End") {
-      event.preventDefault();
-      onChange(MAX_PERCENT);
-      return;
-    }
-    const rtl = isRtl(container);
-    const step =
-      event.key === "ArrowLeft"
-        ? rtl
-          ? -STEP_PERCENT
-          : STEP_PERCENT
-        : event.key === "ArrowRight"
-          ? rtl
-            ? STEP_PERCENT
-            : -STEP_PERCENT
-          : 0;
-    if (step === 0) return;
-    event.preventDefault();
-    onChange(clampPercent(percent + step));
-  };
-
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    drag.current = { x: event.clientX, percent };
-  };
-
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>): void => {
-    const start = drag.current;
-    if (start === null) return;
-    const width = container.getBoundingClientRect().width || window.innerWidth;
-    if (width <= 0) return;
-    const rtl = isRtl(container);
-    const deltaPx = rtl ? event.clientX - start.x : start.x - event.clientX;
-    onChange(clampPercent(start.percent + (deltaPx / width) * 100));
-  };
-
-  const stopDrag = (): void => {
-    drag.current = null;
-  };
+  const besideWords = useWords("beside");
+  const handlers = useEdgeResize({
+    edge: "start",
+    value: percent,
+    min: MIN_PERCENT,
+    max: MAX_PERCENT,
+    step: STEP_PERCENT,
+    deltaToValue: (signedDeltaPx) => {
+      const width =
+        container.getBoundingClientRect().width || window.innerWidth;
+      return width > 0 ? Math.round((signedDeltaPx / width) * 100) : 0;
+    },
+    onChange: (next) => onChange(clampPercent(next)),
+  });
 
   return (
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label={BESIDE_WORDS.resizeLabel}
+      aria-label={besideWords.resizeLabel}
       aria-valuenow={percent}
       aria-valuemin={MIN_PERCENT}
       aria-valuemax={MAX_PERCENT}
       tabIndex={0}
       className="absolute inset-y-0 start-0 z-20 w-1.5 cursor-col-resize bg-transparent transition-colors hover:bg-line-strong focus-visible:bg-accent-solid"
-      onKeyDown={onKeyDown}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={stopDrag}
-      onPointerCancel={stopDrag}
+      {...handlers}
     />
   );
 }
@@ -129,6 +89,8 @@ export function BesideFrame(props: {
   children: ReactNode;
 }): ReactNode {
   const { kind, title, status, onClose, lines, children } = props;
+  const besideWords = useWords("beside");
+  const documentWords = useWords("document");
   const [percent, setPercent] = useState(DEFAULT_PERCENT);
   const page = document.querySelector<HTMLElement>(PAGE_REGION);
   useLayoutEffect(() => {
@@ -143,7 +105,7 @@ export function BesideFrame(props: {
   return createPortal(
     <div
       role="region"
-      aria-label={BESIDE_WORDS.regionLabel(title)}
+      aria-label={besideWords.regionLabel(title)}
       data-beside={kind}
       data-tour="beside"
       data-region={kind === "version" ? "page" : "side_panel"}
@@ -158,11 +120,11 @@ export function BesideFrame(props: {
       <header className="flex flex-col gap-1 border-b border-line bg-chrome px-3 py-2 text-ui">
         <div className="flex items-center gap-2">
           <span title={title} className="min-w-0 flex-1 truncate font-medium">
-            {title}
+            <bdi>{title}</bdi>
           </span>
           {status === null ? null : <BesideStatus source={status} />}
           <CloseButton
-            label={DOCUMENT_WORDS.closeBeside(title)}
+            label={documentWords.closeBeside(title)}
             onClick={onClose}
           />
         </div>

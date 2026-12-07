@@ -2,11 +2,11 @@
 // White page, Hidden Gems, 24-palette studio gallery and format/project overrides.
 import type { StudioPaletteId } from "@manent/settings";
 import {
-  APPEARANCE_STUDIO_WORDS,
-  PREFERENCES_WORDS,
   Switch,
+  horizontalStep,
   useSetting,
   useSettingsStore,
+  useWords,
 } from "@manent/ui";
 import { useId } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
@@ -19,6 +19,8 @@ const DARK_MEDIA = "(prefers-color-scheme: dark)";
 
 export function AppearancePane(): ReactNode {
   const store = useSettingsStore();
+  const studioWords = useWords("appearanceStudio");
+  const prefWords = useWords("preferences");
   const themeChoice = useSetting("appearance.theme");
   const palette = useSetting("appearance.palette");
   const whitePage = useSetting("appearance.whitePage");
@@ -81,28 +83,29 @@ export function AppearancePane(): ReactNode {
   };
 
   const onSchemeKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    const step = horizontalStep(event.key, event.currentTarget);
+    if (step === 0) return;
     event.preventDefault();
     const buttons = [...event.currentTarget.querySelectorAll("button")];
-    const nextIdx = event.target === buttons[0] ? 1 : 0;
+    const current = buttons.indexOf(event.target as HTMLButtonElement);
+    if (current === -1 || buttons.length === 0) return;
+    const nextIdx = (current + step + buttons.length) % buttons.length;
     const nextBtn = buttons[nextIdx];
     nextBtn?.focus();
     pickScheme(nextIdx === 0 ? "dark" : "light", nextBtn ?? null);
   };
 
   const systemNowLabel = systemDark
-    ? APPEARANCE_STUDIO_WORDS.darkMode
-    : APPEARANCE_STUDIO_WORDS.lightMode;
+    ? studioWords.darkMode
+    : studioWords.lightMode;
   const activeSchemeLabel =
-    effectiveScheme === "dark"
-      ? APPEARANCE_STUDIO_WORDS.darkMode
-      : APPEARANCE_STUDIO_WORDS.lightMode;
+    effectiveScheme === "dark" ? studioWords.darkMode : studioWords.lightMode;
 
   return (
     <div className="flex flex-col gap-6">
       {forced ? (
         <p className="rounded-surface border border-line-strong bg-raised px-3 py-2 text-ui text-fg">
-          {PREFERENCES_WORDS.contrastNote}
+          {prefWords.contrastNote}
         </p>
       ) : null}
 
@@ -113,11 +116,9 @@ export function AppearancePane(): ReactNode {
       >
         <div>
           <h3 id={schemeHeadingId} className="text-title font-medium text-fg">
-            {APPEARANCE_STUDIO_WORDS.schemeHeading}
+            {studioWords.schemeHeading}
           </h3>
-          <p className="text-meta text-fg-muted">
-            {APPEARANCE_STUDIO_WORDS.schemeLead}
-          </p>
+          <p className="text-meta text-fg-muted">{studioWords.schemeLead}</p>
         </div>
 
         <div
@@ -129,9 +130,7 @@ export function AppearancePane(): ReactNode {
           {(["dark", "light"] as const).map((mode) => {
             const active = effectiveScheme === mode;
             const label =
-              mode === "dark"
-                ? APPEARANCE_STUDIO_WORDS.darkMode
-                : APPEARANCE_STUDIO_WORDS.lightMode;
+              mode === "dark" ? studioWords.darkMode : studioWords.lightMode;
             return (
               <div key={mode} className="flex flex-col items-center gap-2">
                 <button
@@ -165,17 +164,17 @@ export function AppearancePane(): ReactNode {
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="text-ui font-medium text-fg">
-                {APPEARANCE_STUDIO_WORDS.followSystem}
+                {studioWords.followSystem}
               </div>
               <div className="text-meta text-fg-muted">
                 {themeChoice === "system"
-                  ? PREFERENCES_WORDS.systemNow(systemNowLabel)
-                  : APPEARANCE_STUDIO_WORDS.manualScheme(activeSchemeLabel)}
+                  ? prefWords.systemNow(systemNowLabel)
+                  : studioWords.manualScheme(activeSchemeLabel)}
               </div>
             </div>
             <Switch
               checked={themeChoice === "system"}
-              aria-label={APPEARANCE_STUDIO_WORDS.followSystem}
+              aria-label={studioWords.followSystem}
               onCheckedChange={toggleFollowSystem}
             />
           </div>
@@ -183,17 +182,17 @@ export function AppearancePane(): ReactNode {
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="text-ui font-medium text-fg">
-                {APPEARANCE_STUDIO_WORDS.whitePageLabel}
+                {studioWords.whitePageLabel}
               </div>
               <div className="text-meta text-fg-muted">
                 {effectiveScheme === "light"
-                  ? APPEARANCE_STUDIO_WORDS.whitePageLightHint
-                  : APPEARANCE_STUDIO_WORDS.whitePageLead}
+                  ? studioWords.whitePageLightHint
+                  : studioWords.whitePageLead}
               </div>
             </div>
             <Switch
               checked={whitePage}
-              aria-label={APPEARANCE_STUDIO_WORDS.whitePageLabel}
+              aria-label={studioWords.whitePageLabel}
               onCheckedChange={(checked) =>
                 store.set("appearance.whitePage", checked)
               }
@@ -203,15 +202,15 @@ export function AppearancePane(): ReactNode {
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="text-ui font-medium text-fg">
-                {APPEARANCE_STUDIO_WORDS.gemsLabel}
+                {studioWords.gemsLabel}
               </div>
               <div className="text-meta text-fg-muted">
-                {APPEARANCE_STUDIO_WORDS.gemsLead}
+                {studioWords.gemsLead}
               </div>
             </div>
             <Switch
               checked={gems}
-              aria-label={APPEARANCE_STUDIO_WORDS.gemsLabel}
+              aria-label={studioWords.gemsLabel}
               onCheckedChange={(checked) =>
                 store.set("appearance.gems", checked)
               }

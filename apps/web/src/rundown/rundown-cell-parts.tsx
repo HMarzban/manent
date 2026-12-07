@@ -4,14 +4,8 @@ import type { RundownCellJSON, RundownRowJSON } from "@manent/schema";
 import { Avatar, RUNDOWN_WORDS, formatDuration, formatTime } from "@manent/ui";
 import type { GridCell, GridCornerMark } from "@manent/ui";
 import type { ReactNode } from "react";
+import { initialsOf } from "../initials.ts";
 import { fullNameOf, nameOf } from "../services/sync/index-entries.ts";
-
-function initialsOf(fullName: string): string {
-  const parts = fullName.trim().split(/\s+/);
-  if (parts.length >= 2)
-    return `${parts[0]![0] ?? ""}${parts.at(-1)![0] ?? ""}`.toUpperCase();
-  return fullName.slice(0, 2).toUpperCase();
-}
 
 export function presenceBadges(
   userIds: readonly string[],

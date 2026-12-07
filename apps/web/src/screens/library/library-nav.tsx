@@ -2,15 +2,14 @@
 // then Trash.
 import {
   Button,
-  LIBRARY_FILES_WORDS,
-  LIBRARY_WORDS,
   Row,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   createValue,
-  formatCount,
+  useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import type { Subscribable } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
@@ -39,39 +38,6 @@ interface NavEntry {
   readonly tour?: string;
 }
 
-const VIEWS_ABOVE: readonly NavEntry[] = [
-  {
-    view: CONTINUE_VIEW_ID,
-    label: LIBRARY_FILES_WORDS.continueHeading,
-    hint: LIBRARY_FILES_WORDS.continueHint,
-    icon: ClockIcon,
-  },
-  {
-    view: "favourites",
-    label: LIBRARY_FILES_WORDS.favouritesHeading,
-    hint: LIBRARY_FILES_WORDS.favouritesHint,
-    icon: StarIcon,
-    tour: "library:favourites",
-  },
-  {
-    view: "private",
-    label: LIBRARY_FILES_WORDS.privateHeading,
-    hint: LIBRARY_FILES_WORDS.privateHint,
-    icon: LockIcon,
-    tour: "library:private",
-  },
-];
-
-const VIEWS_BELOW: readonly NavEntry[] = [
-  {
-    view: "trash",
-    label: LIBRARY_FILES_WORDS.trashHeading,
-    hint: LIBRARY_FILES_WORDS.trashHint,
-    icon: Trash2Icon,
-    tour: "library:trash",
-  },
-];
-
 const EMPTY_FAVS: Subscribable<readonly FavouriteEntry[]> = createValue([]);
 
 /**
@@ -95,7 +61,47 @@ export function LibraryNav(props: {
     drawerId,
   } = props;
   const { userId, favourites } = useServices();
+  const libraryWords = useWords("library");
+  const filesWords = useWords("libraryFiles");
+  const { formatters } = useI18n();
   const navigate = useNavigate();
+  const viewsAbove = useMemo<readonly NavEntry[]>(
+    () => [
+      {
+        view: CONTINUE_VIEW_ID,
+        label: filesWords.continueHeading,
+        hint: filesWords.continueHint,
+        icon: ClockIcon,
+      },
+      {
+        view: "favourites",
+        label: filesWords.favouritesHeading,
+        hint: filesWords.favouritesHint,
+        icon: StarIcon,
+        tour: "library:favourites",
+      },
+      {
+        view: "private",
+        label: filesWords.privateHeading,
+        hint: filesWords.privateHint,
+        icon: LockIcon,
+        tour: "library:private",
+      },
+    ],
+    [filesWords],
+  );
+  const viewsBelow = useMemo<readonly NavEntry[]>(
+    () => [
+      {
+        view: "trash",
+        label: filesWords.trashHeading,
+        hint: filesWords.trashHint,
+        icon: Trash2Icon,
+        tour: "library:trash",
+      },
+    ],
+    [filesWords],
+  );
   const address = useLibraryAddress();
   const activeFolderId = current === "folder" ? address.folder : null;
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -168,7 +174,7 @@ export function LibraryNav(props: {
                   count > 0
                     ? [
                         <span className="tabular-nums">
-                          {formatCount(count)}
+                          {formatters.formatCount(count)}
                         </span>,
                       ]
                     : []
@@ -188,7 +194,7 @@ export function LibraryNav(props: {
                 {label}
               </Row>
             </TooltipTrigger>
-            <TooltipContent side="right">{hint}</TooltipContent>
+            <TooltipContent side="inline-end">{hint}</TooltipContent>
           </Tooltip>
         );
       })}
@@ -196,10 +202,8 @@ export function LibraryNav(props: {
   );
   const content = (
     <>
-      {viewRows(VIEWS_ABOVE)}
-      <h2 className="mn-group-label px-4!">
-        {LIBRARY_FILES_WORDS.projectsHeading}
-      </h2>
+      {viewRows(viewsAbove)}
+      <h2 className="mn-group-label px-4!">{filesWords.projectsHeading}</h2>
       <FolderTree
         workspaceId={workspaceId}
         activeFolderId={activeFolderId}
@@ -208,7 +212,7 @@ export function LibraryNav(props: {
         openFolder={openFolder}
       />
       <div className="shrink-0 border-t border-line py-2">
-        {viewRows(VIEWS_BELOW)}
+        {viewRows(viewsBelow)}
       </div>
     </>
   );
@@ -232,19 +236,19 @@ export function LibraryNav(props: {
             data-tour="library:nav-drawer"
             role="dialog"
             aria-modal="true"
-            aria-label={LIBRARY_WORDS.navigation}
+            aria-label={libraryWords.navigation}
             className="fixed inset-y-0 start-0 z-30 flex w-panel-left max-w-[85vw] flex-col border-e border-line bg-chrome shadow-overlay animate-in fade-in-0 slide-in-from-start-4 duration-(--dur-base) ease-out"
           >
             <div className="flex min-h-titlebar shrink-0 items-center justify-between border-b border-line px-3">
               <span className="text-ui font-semibold text-fg">
-                {LIBRARY_WORDS.title}
+                {libraryWords.title}
               </span>
               <Button
                 ref={closeBtnRef}
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label={LIBRARY_WORDS.closeNavigation}
+                aria-label={libraryWords.closeNavigation}
                 className="cursor-pointer text-fg-muted hover:text-fg"
                 onClick={onCloseMobile}
               >

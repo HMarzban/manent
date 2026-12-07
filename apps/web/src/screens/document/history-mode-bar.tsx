@@ -1,10 +1,5 @@
 // Shared dedicated Version history controls: All/Drafts scope strip, compact segmented view-mode radiogroup, and sticky Restore footer.
-import {
-  Button,
-  HISTORY_WORDS,
-  RUNDOWN_HISTORY_WORDS,
-  versionRef,
-} from "@manent/ui";
+import { Button, horizontalStep, useWords, versionRef } from "@manent/ui";
 import {
   AsteriskIcon,
   Columns2Icon,
@@ -44,11 +39,12 @@ function modeIcon(mode: ChangesMode): ReactNode {
 
 /** Two-way segmented filter strip: All versions vs Drafts only, keeping `aria-pressed` semantics. */
 export function HistoryScopeToggle(): ReactNode {
+  const historyWords = useWords("history");
   const draftsOnly = useHistory("draftsOnly");
   return (
     <div
       role="group"
-      aria-label={HISTORY_WORDS.versionFilter}
+      aria-label={historyWords.versionFilter}
       className="grid grid-cols-2 gap-0.5 rounded-control border border-line bg-well p-0.5 text-meta"
     >
       <button
@@ -61,7 +57,7 @@ export function HistoryScopeToggle(): ReactNode {
         }`}
         onClick={() => historyActions.setDraftsOnly(false)}
       >
-        {HISTORY_WORDS.allVersions}
+        {historyWords.allVersions}
       </button>
       <button
         type="button"
@@ -73,7 +69,7 @@ export function HistoryScopeToggle(): ReactNode {
         }`}
         onClick={() => historyActions.setDraftsOnly(true)}
       >
-        {HISTORY_WORDS.draftsOnly}
+        {historyWords.draftsOnly}
       </button>
     </div>
   );
@@ -89,6 +85,7 @@ export function HistoryModeStrip<M extends ChangesMode>(props: {
   readonly onChange: (value: M) => void;
 }): ReactNode {
   const { value, options, onChange } = props;
+  const historyWords = useWords("history");
   const groupId = useId();
   const disabledNote =
     options.find((opt) => opt.disabled && opt.note)?.note ?? null;
@@ -96,10 +93,13 @@ export function HistoryModeStrip<M extends ChangesMode>(props: {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const enabled = options.filter((opt) => !opt.disabled);
     if (enabled.length === 0) return;
-    let delta = 0;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") delta = 1;
-    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") delta = -1;
-    else return;
+    const hStep = horizontalStep(event.key, event.currentTarget);
+    let delta = hStep;
+    if (delta === 0) {
+      if (event.key === "ArrowDown") delta = 1;
+      else if (event.key === "ArrowUp") delta = -1;
+      else return;
+    }
     event.preventDefault();
     const index = enabled.findIndex((opt) => opt.value === value);
     const next = enabled[(index + delta + enabled.length) % enabled.length]!;
@@ -113,7 +113,7 @@ export function HistoryModeStrip<M extends ChangesMode>(props: {
   return (
     <div className="flex flex-col gap-1">
       <span id={`${groupId}-label`} className="sr-only">
-        {HISTORY_WORDS.show}
+        {historyWords.show}
       </span>
       <div
         role="radiogroup"
@@ -176,6 +176,8 @@ export function HistorySelectionFooter(props: {
 }): ReactNode {
   const { docId, row, isRundown, canEdit } = props;
   const { commands } = useServices();
+  const historyWords = useWords("history");
+  const rundownHistoryWords = useWords("rundownHistory");
   const baseline = useHistory("baseline");
   if (row === null && baseline === null) return null;
   const title = row?.item.name ?? row?.title ?? baseline?.title ?? "";
@@ -214,10 +216,8 @@ export function HistorySelectionFooter(props: {
           >
             <RotateCcwIcon aria-hidden="true" className="size-3.5" />
             {isRundown
-              ? RUNDOWN_HISTORY_WORDS.restoreButton(
-                  versionRef(row.item, nameOf),
-                )
-              : HISTORY_WORDS.restore}
+              ? rundownHistoryWords.restoreButton(versionRef(row.item, nameOf))
+              : historyWords.restore}
           </Button>
         ) : null}
         {baseline !== null ? (

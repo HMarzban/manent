@@ -101,6 +101,8 @@ export function PrompterStoriesBody(props: {
   );
   return (
     <div
+      dir={rtl ? "rtl" : "ltr"}
+      lang={rtl ? "ar" : undefined}
       data-prompter-mirror={mirror ? "on" : "off"}
       data-prompter-dir={rtl ? "rtl" : "ltr"}
       className="mx-auto flex w-full shrink-0 flex-col px-4 sm:px-12"

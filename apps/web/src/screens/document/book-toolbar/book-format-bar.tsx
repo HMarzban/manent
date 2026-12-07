@@ -13,6 +13,7 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  horizontalStep,
   keyLabel,
   useCommands,
 } from "@manent/ui";
@@ -295,13 +296,9 @@ function FloatingBookPill(props: { readonly docId: string }): ReactNode {
     if (items.length === 0) return;
     const current = items.indexOf(event.target as HTMLButtonElement);
     if (current < 0) return;
-    const rtl = getComputedStyle(root).direction === "rtl";
-    const forward = rtl ? "ArrowLeft" : "ArrowRight";
-    const backward = rtl ? "ArrowRight" : "ArrowLeft";
+    const step = horizontalStep(event.key, root);
     let next = -1;
-    if (event.key === forward) next = (current + 1) % items.length;
-    else if (event.key === backward)
-      next = (current - 1 + items.length) % items.length;
+    if (step !== 0) next = (current + step + items.length) % items.length;
     else if (event.key === "Home") next = 0;
     else if (event.key === "End") next = items.length - 1;
     if (next < 0) return;

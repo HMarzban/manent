@@ -118,6 +118,7 @@ export function computeCalloutPlacement(
   targetBox: SpotlightBox,
   calloutSize: ViewportSize,
   viewport: ViewportSize,
+  rtl = false,
 ): ComputedCalloutLayout {
   const cw = calloutSize.width > 0 ? calloutSize.width : DEFAULT_CALLOUT_W_PX;
   const ch = calloutSize.height > 0 ? calloutSize.height : DEFAULT_CALLOUT_H_PX;
@@ -126,7 +127,9 @@ export function computeCalloutPlacement(
 
   const wideLine = targetBox.width > WIDE_LINE_THRESHOLD_PX;
   const rawX = wideLine
-    ? targetBox.left
+    ? rtl
+      ? targetBox.right - cw
+      : targetBox.left
     : targetBox.left + targetBox.width / 2 - cw / 2;
   const clampedX = clamp(
     rawX,
@@ -134,7 +137,9 @@ export function computeCalloutPlacement(
     vw - cw - VIEWPORT_MARGIN_PX,
   );
   const anchorX = wideLine
-    ? Math.min(targetBox.left + 44, targetBox.left + targetBox.width / 2)
+    ? rtl
+      ? Math.max(targetBox.right - 44, targetBox.left + targetBox.width / 2)
+      : Math.min(targetBox.left + 44, targetBox.left + targetBox.width / 2)
     : targetBox.left + targetBox.width / 2;
   const arrowX = Math.round(
     clamp(
@@ -162,7 +167,7 @@ export function computeCalloutPlacement(
       arrowX,
     };
   }
-  // 3. Beside left (ideal for tall elements in the right side panel).
+  // 3-4. Beside target (prefer inline-start side of side panel: left in LTR, right in RTL).
   const centeredY = Math.round(
     clamp(
       targetBox.top + targetBox.height / 2 - ch / 2,
@@ -170,23 +175,26 @@ export function computeCalloutPlacement(
       vh - ch - VIEWPORT_MARGIN_PX,
     ),
   );
-  if (targetBox.left - CALLOUT_GAP_PX - cw >= VIEWPORT_MARGIN_PX) {
-    return {
-      placement: "left",
-      x: Math.round(targetBox.left - CALLOUT_GAP_PX - cw),
-      y: centeredY,
-      arrowX: 0,
-    };
-  }
-  // 4. Beside right (ideal for tall elements in the left side panel).
-  if (targetBox.right + CALLOUT_GAP_PX + cw <= vw - VIEWPORT_MARGIN_PX) {
-    return {
-      placement: "right",
-      x: Math.round(targetBox.right + CALLOUT_GAP_PX),
-      y: centeredY,
-      arrowX: 0,
-    };
-  }
+  const tryLeft = (): ComputedCalloutLayout | null =>
+    targetBox.left - CALLOUT_GAP_PX - cw >= VIEWPORT_MARGIN_PX
+      ? {
+          placement: "left",
+          x: Math.round(targetBox.left - CALLOUT_GAP_PX - cw),
+          y: centeredY,
+          arrowX: 0,
+        }
+      : null;
+  const tryRight = (): ComputedCalloutLayout | null =>
+    targetBox.right + CALLOUT_GAP_PX + cw <= vw - VIEWPORT_MARGIN_PX
+      ? {
+          placement: "right",
+          x: Math.round(targetBox.right + CALLOUT_GAP_PX),
+          y: centeredY,
+          arrowX: 0,
+        }
+      : null;
+  const beside = rtl ? (tryRight() ?? tryLeft()) : (tryLeft() ?? tryRight());
+  if (beside !== null) return beside;
   // 5. Fallback clamped cleanly inside safe viewport bounds.
   return {
     placement: "top",

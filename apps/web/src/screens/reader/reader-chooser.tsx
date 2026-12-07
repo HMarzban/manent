@@ -1,9 +1,10 @@
 // Embeds the existing Choose who you are screen unchanged inside the reader frame when sign-in is needed to read or comment.
-import { Button, DIALOG_WORDS, READER_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import type { ReactNode } from "react";
 import type { Api } from "../../api.ts";
 import type { TabPerson } from "../../session.ts";
 import { ChooseScreen } from "../choose.tsx";
+import { LanguageToggle } from "../choose/language-toggle.tsx";
 
 export function ReaderChooser(props: {
   api: Api;
@@ -16,27 +17,30 @@ export function ReaderChooser(props: {
   onCancel: (() => void) | null;
 }): ReactNode {
   const { api, person, setPerson, next, commentTitle, onCancel } = props;
+  const readerWords = useWords("reader");
+  const dialogWords = useWords("dialog");
   return (
     <div
       className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-chrome text-fg"
       style={{ gridColumn: "1 / -1", gridRow: "1 / -1" }}
     >
-      {commentTitle !== null || onCancel !== null ? (
-        <div className="mx-auto flex w-full max-w-content-wide items-center justify-between gap-4 px-6 pt-6">
-          {commentTitle === null ? (
-            <div />
-          ) : (
-            <p className="text-ui text-fg">
-              {READER_WORDS.chooseToComment(commentTitle)}
-            </p>
-          )}
+      <div className="mx-auto flex w-full max-w-content-wide items-center justify-between gap-4 px-6 pt-6">
+        {commentTitle === null ? (
+          <div />
+        ) : (
+          <p className="text-ui text-fg">
+            {readerWords.chooseToComment(commentTitle)}
+          </p>
+        )}
+        <div className="flex items-center gap-2">
+          <LanguageToggle />
           {onCancel === null ? null : (
             <Button variant="ghost" size="sm" onClick={onCancel}>
-              {DIALOG_WORDS.cancel}
+              {dialogWords.cancel}
             </Button>
           )}
         </div>
-      ) : null}
+      </div>
       <ChooseScreen
         api={api}
         person={person}

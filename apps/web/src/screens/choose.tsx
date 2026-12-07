@@ -1,15 +1,15 @@
 import {
-  BRAND_WORDS,
   ManentMark,
   SurfaceState,
   TimingProvider,
   buttonVariants,
+  useWords,
 } from "@manent/ui";
 import type { SurfaceRenderers, SurfaceStateValue } from "@manent/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { SignInChoice } from "@manent/sync-protocol";
-import { CloudExclamationPointIcon } from "lucide-react";
+import { ChevronLeftIcon, CloudExclamationPointIcon } from "lucide-react";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import type { Api } from "../api.ts";
@@ -23,9 +23,11 @@ import { choosePerson } from "../session.ts";
 import { FactsContext } from "../state/bridge-contexts.ts";
 import { showcaseActions } from "../state/showcase.store.ts";
 import type { TabPerson } from "../session.ts";
-import { TEXT, chooseHintFor, pageTitle } from "../text.ts";
+import { usePageTitle } from "../shell/use-page-title.ts";
+import { TEXT, chooseHintFor } from "../text.ts";
 import { ChooseBodySkeleton } from "./choose/choose-skeleton.tsx";
 import { CleanWorkspaceCta } from "./choose/clean-workspace-cta.tsx";
+import { LanguageToggle } from "./choose/language-toggle.tsx";
 import { PeopleGrid } from "./choose/people-grid.tsx";
 import {
   PersonaSpotlight,
@@ -49,6 +51,8 @@ const WITHOUT_LIST = {
 
 function Back(props: { next: string }): ReactNode {
   const navigate = useNavigate();
+  const hasLeadingChevron = TEXT.back.startsWith("‹ ");
+  const visible = hasLeadingChevron ? TEXT.back.slice(2) : TEXT.back;
   return (
     <a
       href={props.next}
@@ -58,10 +62,17 @@ function Back(props: { next: string }): ReactNode {
       }}
       className={buttonVariants({
         variant: "ghost",
-        className: "self-start text-fg-muted hover:text-fg",
+        className: "gap-1 self-start text-fg-muted hover:text-fg",
       })}
     >
-      {TEXT.back}
+      <ChevronLeftIcon
+        aria-hidden="true"
+        className="mn-dir-icon size-icon shrink-0"
+      />
+      {hasLeadingChevron ? (
+        <span className="sr-only">{TEXT.back.slice(0, 2)}</span>
+      ) : null}
+      <span>{visible}</span>
     </a>
   );
 }
@@ -193,8 +204,9 @@ export function ChooseScreen(props: {
     guard,
   );
 
+  const brandWords = useWords("brand");
+  usePageTitle(TEXT.chooseTitle, null);
   useEffect(() => {
-    document.title = pageTitle(TEXT.chooseTitle, null);
     focusHeading(document);
   }, []);
 
@@ -302,19 +314,20 @@ export function ChooseScreen(props: {
             {showStudio && (
               <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5 animate-in fade-in-0 duration-(--dur-fast) ease-out">
                 <span className="text-heading tracking-tight text-fg">
-                  {BRAND_WORDS.name}
+                  {brandWords.name}
                 </span>
                 <span
                   aria-hidden="true"
                   className="hidden h-3.5 w-px self-center bg-line sm:inline-block"
                 />
                 <span className="hidden text-meta text-fg-muted sm:inline">
-                  {BRAND_WORDS.tagline}
+                  {brandWords.tagline}
                 </span>
               </div>
             )}
           </div>
           <div className="flex items-center gap-2">
+            {showStudio && <LanguageToggle />}
             {showStudio && <ThemeToggle />}
             {person && <Back next={next} />}
           </div>

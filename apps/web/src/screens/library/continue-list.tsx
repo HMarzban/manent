@@ -120,7 +120,9 @@ function ContinueRow(props: {
         menu={menu}
         {...place}
       >
-        <span className="font-semibold">{item.title}</span>
+        <span className="font-semibold">
+          <bdi>{item.title}</bdi>
+        </span>
       </Row>
     </div>
   );

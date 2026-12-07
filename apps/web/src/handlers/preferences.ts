@@ -52,6 +52,7 @@ export function preferencesHandlers(
   | "app.preferences"
   | "app.preferencesWriting"
   | "app.preferencesAppearance"
+  | "app.preferencesLanguage"
   | "app.preferencesAccount"
   | "app.preferencesDevice"
   | "app.shortcuts"
@@ -87,6 +88,7 @@ export function preferencesHandlers(
     },
     "app.preferencesWriting": openPane("writing"),
     "app.preferencesAppearance": openPane("appearance"),
+    "app.preferencesLanguage": openPane("language"),
     "app.preferencesAccount": openPane("account"),
     "app.preferencesDevice": openPane("device"),
     "app.shortcuts": openPane("keyboard"),

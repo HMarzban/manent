@@ -1,5 +1,5 @@
 // Masthead Light / Dark theme switch on Choose who you are: native radio pills wired to the radial iris transition.
-import { APPEARANCE_STUDIO_WORDS, CHOOSE_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import { MoonIcon, SunIcon } from "lucide-react";
 import {
   useCallback,
@@ -9,7 +9,10 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { ReactNode } from "react";
-import { writeBootCache } from "../../boot/boot-cache.ts";
+import {
+  collectRootBootWrites,
+  writeBootCache,
+} from "../../boot/boot-cache.ts";
 import { writeDemoAppearance } from "../../boot/demo-appearance.ts";
 import { useEnvironment, useServices } from "../../services/context.tsx";
 import { FactsContext } from "../../state/bridge-contexts.ts";
@@ -58,17 +61,19 @@ function ThemeToggleControl(props: {
 }): ReactNode {
   const { scheme, onSelect } = props;
   const groupName = useId();
+  const studioWords = useWords("appearanceStudio");
+  const chooseWords = useWords("choose");
   const options: readonly { value: Scheme; label: string }[] = [
-    { value: "light", label: APPEARANCE_STUDIO_WORDS.lightMode },
-    { value: "dark", label: APPEARANCE_STUDIO_WORDS.darkMode },
+    { value: "light", label: studioWords.lightMode },
+    { value: "dark", label: studioWords.darkMode },
   ];
 
   return (
     <fieldset
       className="mn-choose-theme"
-      aria-label={CHOOSE_WORDS.themeSwitchLabel}
+      aria-label={chooseWords.themeSwitchLabel}
     >
-      <legend className="sr-only">{CHOOSE_WORDS.themeSwitchLabel}</legend>
+      <legend className="sr-only">{chooseWords.themeSwitchLabel}</legend>
       {options.map((opt) => {
         const active = scheme === opt.value;
         return (
@@ -143,7 +148,7 @@ function SignedInThemeToggle(): ReactNode {
 
 /** Before sign-in, updates html[data-theme] and boot cache directly with the radial iris transition. */
 function PreSignInThemeToggle(): ReactNode {
-  const { tabStorage } = useEnvironment();
+  const { storage, tabStorage } = useEnvironment();
   const systemDark = useSystemDark();
   const [picked, setPicked] = useState<Scheme | null>(() => {
     if (typeof document === "undefined") return null;
@@ -160,13 +165,7 @@ function PreSignInThemeToggle(): ReactNode {
     const apply = (): void => {
       const root = document.documentElement;
       root.setAttribute("data-theme", next);
-      writeBootCache(tabStorage, [
-        ["a", "data-theme", next],
-        ["a", "data-palette", root.getAttribute("data-palette")],
-        ["a", "data-white-page", root.getAttribute("data-white-page")],
-        ["a", "data-gems", root.getAttribute("data-gems")],
-        ["a", "data-ui-size", root.getAttribute("data-ui-size")],
-      ]);
+      writeBootCache(tabStorage, collectRootBootWrites(root), storage);
       setPicked(next);
     };
     if (scheme === next) {

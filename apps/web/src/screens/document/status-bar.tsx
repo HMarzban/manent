@@ -89,7 +89,7 @@ export function pageReadoutOf(
 export function ElementReadout(props: { docId: string }): ReactNode {
   return (
     // a narrow window keeps Element, the page, View and Commands; a long element name gives way first
-    <div className="w-element shrink-0 max-sm:w-auto max-sm:min-w-0 max-sm:max-w-28 max-sm:shrink">
+    <div className="min-w-element shrink-0 max-sm:min-w-0 max-sm:max-w-28 max-sm:shrink">
       <ElementButton docId={props.docId} />
     </div>
   );

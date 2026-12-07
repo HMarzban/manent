@@ -1,6 +1,7 @@
 // Imperative ref-driven GPU pointer overlay and Spotlight Target coordination for the Live Demo Showcase.
 // Uses Web Animations API translate3d glides, click ripples, and TourSpotlightOverlay with zero React re-renders.
 
+import { isRtlElement } from "@manent/ui";
 import { useEffect, useImperativeHandle, useRef } from "react";
 import type { ReactNode, Ref } from "react";
 import { createPortal } from "react-dom";
@@ -112,9 +113,12 @@ export function ShowcasePointerOverlay(props: {
         const targetY = Math.round(y);
         const reduced = prefersReducedMotion();
         const prev = posRef.current;
+        const defaultOriginX = isRtlElement(document.documentElement)
+          ? window.innerWidth - ORIGIN_X
+          : ORIGIN_X;
         const startX = prev.visible
           ? prev.x
-          : Math.max(24, Math.min(window.innerWidth - 24, ORIGIN_X));
+          : Math.max(24, Math.min(window.innerWidth - 24, defaultOriginX));
         const startY = prev.visible ? prev.y : ORIGIN_Y;
 
         cancelSafe(glideAnimRef.current);

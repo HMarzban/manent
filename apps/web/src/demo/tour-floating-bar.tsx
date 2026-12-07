@@ -1,7 +1,7 @@
 // Quiet floating Tour bar docked bottom-right ONLY while a Tour scenario is active and the side panel is closed.
 import { TOUR, isShown } from "@manent/demo";
 import type { TourScenario } from "@manent/demo";
-import { Button, DOCUMENT_WORDS, TOUR_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -35,6 +35,8 @@ export function TourFloatingBar(props: {
   readonly routeId?: string;
 }): ReactNode {
   const routeId = props.routeId;
+  const documentWords = useWords("document");
+  const tourWords = useWords("tour");
   const hasTourPanel = routeId === undefined || routeHasTourPanel(routeId);
   const showcaseActive = useShowcaseActive();
   const active = useTourActive();
@@ -92,14 +94,14 @@ export function TourFloatingBar(props: {
     <aside
       data-surface="demo"
       data-tour-chrome="true"
-      aria-label={DOCUMENT_WORDS.tourTab}
+      aria-label={documentWords.tourTab}
       style={position}
       className="mn-tour-float fixed end-4 bottom-10 z-30 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-surface border border-line-strong bg-chrome p-3 text-ui text-fg"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5 text-micro font-semibold tracking-wide text-fg-muted uppercase tabular-nums">
           <span className="shrink-0">
-            {TOUR_WORDS.ofSteps(active.step + 1, total)}
+            {tourWords.ofSteps(active.step + 1, total)}
           </span>
           {trackLabel !== null ? (
             <span className="mn-tag truncate normal-case">{trackLabel}</span>
@@ -107,7 +109,7 @@ export function TourFloatingBar(props: {
           {companion !== null ? (
             <span className="mn-tag shrink-0 gap-1 normal-case">
               <ExternalLinkIcon aria-hidden="true" className="size-3" />
-              {TOUR_WORDS.inWindow(companion)}
+              {tourWords.inWindow(companion)}
             </span>
           ) : null}
         </span>
@@ -121,14 +123,17 @@ export function TourFloatingBar(props: {
                 panelsActions.open("side", "tour");
               }}
             >
-              <PanelRightIcon aria-hidden="true" className="size-icon" />
-              {TOUR_WORDS.openTour}
+              <PanelRightIcon
+                aria-hidden="true"
+                className="mn-dir-icon size-icon"
+              />
+              {tourWords.openTour}
             </Button>
           ) : null}
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={TOUR_WORDS.closeFloating}
+            aria-label={tourWords.closeFloating}
             onClick={() => tourActions.close()}
           >
             <XIcon aria-hidden="true" className="size-icon" />
@@ -142,24 +147,30 @@ export function TourFloatingBar(props: {
         <Button
           variant="outline"
           size="icon-sm"
-          aria-label={TOUR_WORDS.previous}
+          aria-label={tourWords.previous}
           disabled={active.step <= 0}
           onClick={() =>
             tourActions.open(scenario.id, Math.max(0, active.step - 1))
           }
         >
-          <ChevronLeftIcon aria-hidden="true" className="size-icon" />
+          <ChevronLeftIcon
+            aria-hidden="true"
+            className="mn-dir-icon size-icon"
+          />
         </Button>
         <Button
           variant="outline"
           size="icon-sm"
-          aria-label={TOUR_WORDS.next}
+          aria-label={tourWords.next}
           disabled={active.step >= total - 1}
           onClick={() =>
             tourActions.open(scenario.id, Math.min(total - 1, active.step + 1))
           }
         >
-          <ChevronRightIcon aria-hidden="true" className="size-icon" />
+          <ChevronRightIcon
+            aria-hidden="true"
+            className="mn-dir-icon size-icon"
+          />
         </Button>
       </div>
     </aside>

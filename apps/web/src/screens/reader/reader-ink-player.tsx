@@ -159,7 +159,10 @@ export function ReaderInkPlayer(props: {
       >
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-line bg-chrome px-4 py-2 text-ui">
           {snap.place === null ? null : (
-            <span className="truncate font-mono text-meta font-medium text-fg">
+            <span
+              dir="ltr"
+              className="truncate font-mono text-meta font-medium text-fg"
+            >
               {INK_WORDS.place(snap.place.knot, snap.place.stitch)}
             </span>
           )}
@@ -179,7 +182,10 @@ export function ReaderInkPlayer(props: {
                 {varsOpen ? (
                   <ChevronDownIcon aria-hidden="true" className="size-icon" />
                 ) : (
-                  <ChevronRightIcon aria-hidden="true" className="size-icon" />
+                  <ChevronRightIcon
+                    aria-hidden="true"
+                    className="mn-dir-icon size-icon"
+                  />
                 )}
                 <span>{INK_WORDS.variablesToggle(snap.variables.length)}</span>
               </Button>

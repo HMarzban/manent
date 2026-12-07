@@ -12,6 +12,7 @@ import {
   createContext,
   useContext,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -21,9 +22,9 @@ import type {
   ReactNode,
   RefObject,
 } from "react";
-import { SORTABLE_WORDS } from "../../words/sortable.ts";
+import { useWords } from "../../i18n-react/context.tsx";
 import { createAnnouncer } from "./announcer.ts";
-import type { Announcer } from "./announcer.ts";
+import type { Announcer, SortableWords } from "./announcer.ts";
 import { dropMarkOf, isSamePlace, landingOf, placeOf } from "./landing.ts";
 import type { DropMark, EntryList, Place } from "./landing.ts";
 
@@ -60,10 +61,14 @@ const idOf = (entity: { id: string | number } | null): string | null =>
   entity === null ? null : String(entity.id);
 
 // every sentence a person hears is the component's: the library's own are replaced
-const accessibilityFor = (announcer: Announcer, instructions?: string) =>
+const accessibilityFor = (
+  announcer: Announcer,
+  defaultInstructions: string,
+  instructions?: string,
+) =>
   Accessibility.configure({
     screenReaderInstructions: {
-      draggable: instructions ?? SORTABLE_WORDS.instructions,
+      draggable: instructions ?? defaultInstructions,
     },
     announcements: {
       dragstart: ({ operation }: DragStartEvent) =>
@@ -130,15 +135,24 @@ export function SortableArea({
   label,
   children,
 }: SortableAreaProps): ReactNode {
+  const sortableWords = useWords("sortable");
   const latest = useRef(lists);
+  const latestWords = useRef<SortableWords>(sortableWords);
   useLayoutEffect(() => {
     latest.current = lists;
-  }, [lists]);
-  const [accessibility] = useState(() =>
-    accessibilityFor(
-      createAnnouncer({ lists: () => latest.current }),
-      instructions,
-    ),
+    latestWords.current = sortableWords;
+  }, [lists, sortableWords]);
+  const accessibility = useMemo(
+    () =>
+      accessibilityFor(
+        createAnnouncer({
+          lists: () => latest.current,
+          words: () => latestWords.current,
+        }),
+        sortableWords.instructions,
+        instructions,
+      ),
+    [instructions, sortableWords.instructions],
   );
   const [dragging, setDragging] = useState<Dragging | null>(null);
   const [mark, setMark] = useState<DropMark | null>(null);

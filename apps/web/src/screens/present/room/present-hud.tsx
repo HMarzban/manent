@@ -1,6 +1,6 @@
 // Floating top HUD surface for Present room mode: back to script, document title, driver badge and scene stepper.
 import type { Identity } from "@manent/sync-protocol";
-import { Avatar, Button, PRESENT_WORDS, ROOM_WORDS } from "@manent/ui";
+import { Avatar, Button, useWords } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeftIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -29,29 +29,31 @@ export function PresentHud(props: {
     onPrevScene,
     onNextScene,
   } = props;
+  const presentWords = useWords("present");
+  const roomWords = useWords("room");
   const isBook = format === "manuscript";
   const navigate = useNavigate();
   const hasStepper = totalScenes > 1;
   return (
     <header
-      aria-label={PRESENT_WORDS.roomWindowTitle(title)}
+      aria-label={presentWords.roomWindowTitle(title)}
       className="mn-present-hud pointer-events-auto fixed left-1/2 top-3 z-20 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-surface px-2 py-1 text-ui"
     >
       <Button
         variant="ghost"
         size="icon-sm"
         aria-label={
-          isBook ? PRESENT_WORDS.backToBook : PRESENT_WORDS.backToScript
+          isBook ? presentWords.backToBook : presentWords.backToScript
         }
         onClick={() => void navigate({ href: `/s/${docId}` })}
       >
         <ArrowLeftIcon
           aria-hidden="true"
-          className="size-icon text-fg-muted group-hover/button:text-fg"
+          className="mn-dir-icon size-icon text-fg-muted group-hover/button:text-fg"
         />
       </Button>
       <span className="max-w-48 truncate font-medium text-fg" title={title}>
-        {title}
+        <bdi>{title}</bdi>
       </span>
       <span aria-hidden="true" className="shrink-0 text-meta text-fg-muted">
         ·
@@ -59,10 +61,10 @@ export function PresentHud(props: {
       <span aria-live="polite" className="flex min-w-0 items-center gap-2">
         {driver === null ? (
           <span
-            title={ROOM_WORDS.noDriverHint}
+            title={roomWords.noDriverHint}
             className="whitespace-nowrap text-meta text-fg-muted"
           >
-            {PRESENT_WORDS.roomView}
+            {presentWords.roomView}
           </span>
         ) : (
           <>
@@ -74,7 +76,7 @@ export function PresentHud(props: {
               decorative
             />
             <span className="truncate text-meta text-fg-muted">
-              {PRESENT_WORDS.following(firstNameOf(driver.name))}
+              {presentWords.following(firstNameOf(driver.name))}
             </span>
           </>
         )}
@@ -92,8 +94,8 @@ export function PresentHud(props: {
                 size="icon-sm"
                 aria-label={
                   isBook
-                    ? PRESENT_WORDS.previousChapter
-                    : PRESENT_WORDS.previousScene
+                    ? presentWords.previousChapter
+                    : presentWords.previousScene
                 }
                 disabled={onPrevScene === undefined}
                 onClick={onPrevScene}
@@ -109,8 +111,8 @@ export function PresentHud(props: {
               className="shrink-0 px-0.5 text-meta tabular-nums text-fg-muted"
             >
               {isBook
-                ? PRESENT_WORDS.chapterProgress(currentScene, totalScenes)
-                : PRESENT_WORDS.sceneProgress(currentScene, totalScenes)}
+                ? presentWords.chapterProgress(currentScene, totalScenes)
+                : presentWords.sceneProgress(currentScene, totalScenes)}
             </span>
             {hasStepper ? (
               <Button
@@ -118,7 +120,7 @@ export function PresentHud(props: {
                 variant="ghost"
                 size="icon-sm"
                 aria-label={
-                  isBook ? PRESENT_WORDS.nextChapter : PRESENT_WORDS.nextScene
+                  isBook ? presentWords.nextChapter : presentWords.nextScene
                 }
                 disabled={onNextScene === undefined}
                 onClick={onNextScene}

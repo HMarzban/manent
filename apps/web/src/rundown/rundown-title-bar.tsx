@@ -4,7 +4,6 @@ import type { MenuItemModel } from "@manent/commands";
 import {
   Button,
   CommandMenuIcon,
-  DOCUMENT_WORDS,
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
@@ -13,8 +12,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Kbd,
-  READOUT_WORDS,
-  SELECTION_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -23,6 +20,7 @@ import {
   useCommandState,
   useCommands,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { useRouter } from "@tanstack/react-router";
 import { Share2Icon } from "lucide-react";
@@ -44,6 +42,7 @@ import { PrompterTitleButton } from "./prompter-title-button.tsx";
 function TitleMenuEntry(props: { readonly item: MenuItemModel }): ReactNode {
   const { item } = props;
   const { service, platform } = useCommands();
+  const readoutWords = useWords("readout");
   const run = (): void => {
     service.run(item.id, "menu");
   };
@@ -53,7 +52,7 @@ function TitleMenuEntry(props: { readonly item: MenuItemModel }): ReactNode {
       <CommandMenuIcon id={item.id} />
       <span className="truncate">{item.label}</span>
       {chord === undefined ? null : (
-        <Kbd className="ml-auto">{keyLabel(chord, platform)}</Kbd>
+        <Kbd className="ms-auto">{keyLabel(chord, platform)}</Kbd>
       )}
     </>
   );
@@ -85,7 +84,7 @@ function TitleMenuEntry(props: { readonly item: MenuItemModel }): ReactNode {
     <Tooltip>
       <TooltipTrigger render={entry} />
       <TooltipContent>
-        {READOUT_WORDS.unavailable(label, whyNot ?? "")}
+        {readoutWords.unavailable(label, whyNot ?? "")}
       </TooltipContent>
     </Tooltip>
   );
@@ -95,6 +94,7 @@ function TitleMenuEntry(props: { readonly item: MenuItemModel }): ReactNode {
 function RundownTitleMenu(props: { readonly title: string }): ReactNode {
   const { title } = props;
   const { service } = useCommands();
+  const documentWords = useWords("document");
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   useEffect(() => service.subscribe(refresh), [service]);
   const groups = menuModel("title", COMMANDS, service)
@@ -104,10 +104,10 @@ function RundownTitleMenu(props: { readonly title: string }): ReactNode {
     <DropdownMenu>
       <DropdownMenuTrigger>
         <MenuFace size="default" title={title}>
-          {title}
+          <bdi>{title}</bdi>
         </MenuFace>
       </DropdownMenuTrigger>
-      <DropdownMenuContent aria-label={DOCUMENT_WORDS.titleMenu(title)}>
+      <DropdownMenuContent aria-label={documentWords.titleMenu(title)}>
         {groups.map((group, index) => (
           <Fragment key={group[0]?.id ?? index}>
             {index === 0 ? null : <DropdownMenuSeparator />}
@@ -125,13 +125,15 @@ function RundownTitleMenu(props: { readonly title: string }): ReactNode {
 
 function RundownShareButton(props: { readonly canEdit: boolean }): ReactNode {
   const { service } = useCommands();
+  const readoutWords = useWords("readout");
+  const selectionWords = useWords("selection");
   const state = useCommandState("share.open");
   const reasonId = useId();
   if (!state.visible) return null;
   const reason =
     state.whyNot === null
       ? null
-      : READOUT_WORDS.unavailable(SELECTION_WORDS.share, state.whyNot);
+      : readoutWords.unavailable(selectionWords.share, state.whyNot);
   return (
     <>
       <Tooltip>
@@ -154,9 +156,9 @@ function RundownShareButton(props: { readonly canEdit: boolean }): ReactNode {
           }
         >
           <Share2Icon aria-hidden="true" className="size-icon" />
-          <span>{SELECTION_WORDS.share}</span>
+          <span>{selectionWords.share}</span>
         </TooltipTrigger>
-        <TooltipContent>{reason ?? SELECTION_WORDS.share}</TooltipContent>
+        <TooltipContent>{reason ?? selectionWords.share}</TooltipContent>
       </Tooltip>
       {reason === null ? null : (
         <span id={reasonId} className="sr-only">
@@ -174,6 +176,7 @@ export function RundownTitleBar(props: {
 }): ReactNode {
   const { docId, doc, title } = props;
   const router = useRouter();
+  const documentWords = useWords("document");
   const canEdit = useSubscribable(doc.status).access === "edit";
   return (
     <ShellRegion
@@ -181,7 +184,7 @@ export function RundownTitleBar(props: {
       className="@container flex min-h-titlebar flex-wrap items-center gap-x-2 border-b border-line bg-chrome px-2.5 py-1 text-ui"
     >
       <BackButton
-        label={DOCUMENT_WORDS.back}
+        label={documentWords.back}
         onClick={() => void router.navigate({ href: "/" })}
       />
       <TitleBarDivider />

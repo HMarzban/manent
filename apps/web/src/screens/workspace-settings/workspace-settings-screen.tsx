@@ -6,6 +6,7 @@ import {
   SHARING_WORDS,
   WORKSPACE_WORDS,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { BellIcon, KeyRoundIcon, RadioIcon, UsersIcon } from "lucide-react";
@@ -20,7 +21,7 @@ import { SettingsNotice } from "../../settings-shell/settings-card.tsx";
 import { SettingsShell } from "../../settings-shell/settings-shell.tsx";
 import type { SettingsNavItem } from "../../settings-shell/settings-shell.tsx";
 import { usePlaceName } from "../../settings-shell/use-place-name.ts";
-import { pageTitle } from "../../text.ts";
+import { usePageTitle } from "../../shell/use-page-title.ts";
 import { GROUP_COMPONENTS, WORKSPACE_SETTINGS_GROUPS } from "./groups.ts";
 import type { WorkspaceSettingsGroup } from "./groups.ts";
 import { createWorkspaceApi, workspacePeopleHolder } from "./workspace-api.ts";
@@ -236,12 +237,11 @@ export function WorkspaceSettingsScreen(props: {
   }, [services, workspaceId, workspaceName, holder, refreshPeople]);
 
   // Window title and focus heading on arrival
-  useEffect(() => {
-    document.title = pageTitle(
-      WORKSPACE_WORDS.windowTitle(WORKSPACE_WORDS.groups[activeGroup]),
-      personTitleName(services.userId, services.personName),
-    );
-  }, [services.userId, services.personName, activeGroup]);
+  const workspaceWords = useWords("workspace");
+  usePageTitle(
+    workspaceWords.windowTitle(workspaceWords.groups[activeGroup]),
+    personTitleName(services.userId, services.personName),
+  );
 
   useEffect(() => {
     focusHeading(document);

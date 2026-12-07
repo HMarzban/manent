@@ -1,5 +1,5 @@
 // Single row inside the Version history Minimap TOC outline card.
-import { HISTORY_WORDS, cn } from "@manent/ui";
+import { cn, useI18n, useWords } from "@manent/ui";
 import type { ReactNode } from "react";
 import { minimapItemLabel } from "./history-minimap-logic.ts";
 import type { HistoryMinimapItem } from "./history-minimap-logic.ts";
@@ -11,6 +11,8 @@ export function MinimapRow(props: {
   readonly onJump: (blockId: string, itemId: string) => void;
 }): ReactNode {
   const { item, index, active, onJump } = props;
+  const historyWords = useWords("history");
+  const { formatters } = useI18n();
   const changed = item.changeCount > 0;
   const base =
     "mn-row w-full rounded-control px-2 text-start hover:bg-subtle active:bg-control";
@@ -35,7 +37,10 @@ export function MinimapRow(props: {
       className={rowClass}
     >
       {item.kind === "scene" && item.number !== null ? (
-        <span className="w-5 shrink-0 text-end text-meta tnum text-fg-muted">
+        <span
+          dir="ltr"
+          className="w-5 shrink-0 text-end text-meta tnum text-fg-muted"
+        >
           {item.number}
         </span>
       ) : null}
@@ -46,14 +51,14 @@ export function MinimapRow(props: {
         )}
         title={minimapItemLabel(item)}
       >
-        {item.omitted ? minimapItemLabel(item) : item.heading}
+        <bdi>{item.omitted ? minimapItemLabel(item) : item.heading}</bdi>
       </span>
       {changed ? (
         <span
-          title={HISTORY_WORDS.sceneChangesLabel(item.changeCount)}
+          title={historyWords.sceneChangesLabel(item.changeCount)}
           className="shrink-0 rounded-full border border-ok bg-subtle px-1.5 py-0 text-micro font-medium tnum text-ok"
         >
-          {item.changeCount}
+          {formatters.formatCount(item.changeCount)}
         </span>
       ) : null}
     </button>

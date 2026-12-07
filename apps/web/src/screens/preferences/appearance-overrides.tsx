@@ -6,9 +6,7 @@ import {
 } from "@manent/settings";
 import type { FormatPaletteKey, StudioPaletteId } from "@manent/settings";
 import {
-  APPEARANCE_STUDIO_WORDS,
   Button,
-  FORMAT_PALETTE_LABELS,
   Select,
   SelectContent,
   SelectItem,
@@ -17,12 +15,13 @@ import {
   Switch,
   useSetting,
   useSettingsStore,
+  useStudioPalettes,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { useServices } from "../../services/context.tsx";
-import { entryForPalette } from "./appearance-gallery.tsx";
 
 function parseProjectOverrides(
   raw: string,
@@ -46,6 +45,13 @@ function parseProjectOverrides(
 export function AppearanceOverrides(): ReactNode {
   const store = useSettingsStore();
   const { library, userId } = useServices();
+  const words = useWords("appearanceStudio");
+  const formatLabels = useWords("formatPaletteLabels");
+  const palettes = useStudioPalettes();
+  const paletteNameById = useMemo(
+    () => new Map(palettes.map((entry) => [entry.id, entry.name])),
+    [palettes],
+  );
   const autoByFormat = useSetting("appearance.autoByFormat");
   const formatPalettes = useSetting("appearance.formatPalettes");
   const projectPalettesRaw = useSetting("appearance.projectPalettes");
@@ -91,15 +97,13 @@ export function AppearanceOverrides(): ReactNode {
       <div className="flex items-center justify-between gap-4">
         <div>
           <div className="text-ui font-medium text-fg">
-            {APPEARANCE_STUDIO_WORDS.autoFormatLabel}
+            {words.autoFormatLabel}
           </div>
-          <div className="text-meta text-fg-muted">
-            {APPEARANCE_STUDIO_WORDS.autoFormatLead}
-          </div>
+          <div className="text-meta text-fg-muted">{words.autoFormatLead}</div>
         </div>
         <Switch
           checked={autoByFormat}
-          aria-label={APPEARANCE_STUDIO_WORDS.autoFormatLabel}
+          aria-label={words.autoFormatLabel}
           onCheckedChange={(checked) =>
             store.set("appearance.autoByFormat", checked)
           }
@@ -109,7 +113,7 @@ export function AppearanceOverrides(): ReactNode {
       {autoByFormat ? (
         <div className="flex flex-col gap-3 border-t border-line pt-3">
           <div className="text-meta font-medium text-fg-muted">
-            {APPEARANCE_STUDIO_WORDS.formatMapHeading}
+            {words.formatMapHeading}
           </div>
           <div className="divide-y divide-line overflow-hidden rounded-surface border border-line bg-chrome">
             {FORMAT_PALETTE_KEYS.map((fmt) => {
@@ -121,9 +125,7 @@ export function AppearanceOverrides(): ReactNode {
                   key={fmt}
                   className="flex items-center justify-between gap-3 px-3 py-2"
                 >
-                  <span className="text-ui text-fg">
-                    {FORMAT_PALETTE_LABELS[fmt]}
-                  </span>
+                  <span className="text-ui text-fg">{formatLabels[fmt]}</span>
                   <Select
                     value={current}
                     onValueChange={(value) => {
@@ -132,15 +134,17 @@ export function AppearanceOverrides(): ReactNode {
                     }}
                   >
                     <SelectTrigger
-                      aria-label={FORMAT_PALETTE_LABELS[fmt]}
+                      aria-label={formatLabels[fmt]}
                       className="w-44"
                     >
-                      <SelectValue />
+                      <SelectValue>
+                        {paletteNameById.get(current) ?? current}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      {STUDIO_PALETTE_CHOICES.map((choice) => (
-                        <SelectItem key={choice.value} value={choice.value}>
-                          {choice.label}
+                      {palettes.map((entry) => (
+                        <SelectItem key={entry.id} value={entry.id}>
+                          {entry.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -153,16 +157,16 @@ export function AppearanceOverrides(): ReactNode {
           <div className="flex flex-col gap-1.5 pt-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-meta font-medium text-fg-muted">
-                {APPEARANCE_STUDIO_WORDS.projectOverridesHeading}
+                {words.projectOverridesHeading}
               </span>
               <span className="text-micro text-fg-muted">
-                {APPEARANCE_STUDIO_WORDS.projectOverridesNote}
+                {words.projectOverridesNote}
               </span>
             </div>
             <div className="divide-y divide-line overflow-hidden rounded-surface border border-line bg-chrome">
               {Object.keys(projectOverrides).length === 0 ? (
                 <p className="px-3 py-2 text-meta text-fg-muted">
-                  {APPEARANCE_STUDIO_WORDS.projectOverridesEmpty}
+                  {words.projectOverridesEmpty}
                 </p>
               ) : (
                 Object.entries(projectOverrides).map(([projectId, palId]) => (
@@ -171,11 +175,11 @@ export function AppearanceOverrides(): ReactNode {
                     className="flex items-center justify-between gap-3 px-3 py-2"
                   >
                     <span className="truncate text-ui text-fg">
-                      {projectTitles.get(projectId) ?? projectId}
+                      <bdi>{projectTitles.get(projectId) ?? projectId}</bdi>
                     </span>
                     <div className="flex items-center gap-2">
                       <span className="text-meta text-fg-accent">
-                        {entryForPalette(palId).name}
+                        {paletteNameById.get(palId) ?? palId}
                       </span>
                       <Button
                         type="button"
@@ -183,7 +187,7 @@ export function AppearanceOverrides(): ReactNode {
                         variant="outline"
                         onClick={() => clearProjectOverride(projectId)}
                       >
-                        {APPEARANCE_STUDIO_WORDS.matchFormatAction}
+                        {words.matchFormatAction}
                       </Button>
                     </div>
                   </div>

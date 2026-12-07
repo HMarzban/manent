@@ -1,6 +1,6 @@
 // Accessible non-nested episode row: sibling interactive cells (Ep, Title open button, Writer, Stage, Due), responsive narrow summary, RowMenu & context menu.
 import type { EpisodeEntry } from "@manent/crdt";
-import { SERIES_WORDS, cn, formatCount, formatDate } from "@manent/ui";
+import { cn, useI18n, useWords } from "@manent/ui";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import type { RowPlace } from "../../../services/ports.ts";
@@ -58,6 +58,8 @@ export function EpisodeRow(props: {
     open,
     onSave,
   } = props;
+  const seriesWords = useWords("series");
+  const { formatters } = useI18n();
   const [editingTitle, setEditingTitle] = useState(false);
   const [editingNumber, setEditingNumber] = useState(false);
   const targetDocId = episode.docIds.script ?? episode.docIds.outline;
@@ -74,7 +76,7 @@ export function EpisodeRow(props: {
         fullNameOf(episode.writerUserId));
   const stageText =
     episode.openCount !== null && episode.openCount.open > 0
-      ? SERIES_WORDS.draftOpen(
+      ? seriesWords.draftOpen(
           resolvedEpisodeStage(episode) ?? episode.openCount.round,
           episode.openCount.open,
         )
@@ -82,8 +84,10 @@ export function EpisodeRow(props: {
   const compactMeta = [
     writerName,
     stageText,
-    episode.pages !== null ? `${formatCount(episode.pages)} pp.` : null,
-    episode.dueAt !== null ? formatDate(episode.dueAt) : null,
+    episode.pages !== null
+      ? `${formatters.formatCount(episode.pages)} pp.`
+      : null,
+    episode.dueAt !== null ? formatters.formatDate(episode.dueAt) : null,
   ]
     .filter((part): part is string => part !== null)
     .join(" · ");

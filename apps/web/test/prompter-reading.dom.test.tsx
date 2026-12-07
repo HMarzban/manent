@@ -563,8 +563,9 @@ test("PrompterReading applies Arabic/RTL typography, dir=auto, and physically ex
     return {
       prompterDir: mirrorWrap.getAttribute("data-prompter-dir"),
       mirrorAttr: mirrorWrap.getAttribute("data-prompter-mirror"),
+      guideDir: guide.getAttribute("dir"),
       guideSide: guide.getAttribute("data-guide-side"),
-      justifyEnd: guide.className.includes("justify-end"),
+      justifyContent: guide.style.justifyContent,
       chevronLeft: svg.getAttribute("class")?.includes("lucide-chevron-left"),
       chevronRight: svg.getAttribute("class")?.includes("lucide-chevron-right"),
     };
@@ -574,32 +575,36 @@ test("PrompterReading applies Arabic/RTL typography, dir=auto, and physically ex
   expect(renderCase(latinStories, false)).toEqual({
     prompterDir: "ltr",
     mirrorAttr: "off",
+    guideDir: "ltr",
     guideSide: "left",
-    justifyEnd: false,
+    justifyContent: "left",
     chevronLeft: false,
     chevronRight: true,
   });
   expect(renderCase(latinStories, true)).toEqual({
     prompterDir: "ltr",
     mirrorAttr: "on",
+    guideDir: "ltr",
     guideSide: "right",
-    justifyEnd: true,
+    justifyContent: "right",
     chevronLeft: true,
     chevronRight: false,
   });
   expect(renderCase(arabicStories, true)).toEqual({
     prompterDir: "rtl",
     mirrorAttr: "on",
+    guideDir: "ltr",
     guideSide: "left",
-    justifyEnd: false,
+    justifyContent: "left",
     chevronLeft: false,
     chevronRight: true,
   });
   expect(renderCase(arabicStories, false)).toEqual({
     prompterDir: "rtl",
     mirrorAttr: "off",
+    guideDir: "ltr",
     guideSide: "right",
-    justifyEnd: true,
+    justifyContent: "right",
     chevronLeft: true,
     chevronRight: false,
   });

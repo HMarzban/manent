@@ -70,7 +70,9 @@ export function ProjectRow(props: {
         {...place}
       >
         <span className={ROW_CELLS}>
-          <span className="truncate font-semibold">{project.title}</span>
+          <span className="truncate font-semibold">
+            <bdi>{project.title}</bdi>
+          </span>
           <span className={cn(KIND_COLUMN, "text-fg-muted")}>
             {kindLabel(project.kind)}
           </span>

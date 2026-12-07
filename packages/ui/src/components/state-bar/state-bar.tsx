@@ -2,19 +2,27 @@
 import { cn } from "cn";
 import { TriangleExclamationPointIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { DOCUMENT_WORDS } from "../../words/document.ts";
+import { useWords } from "../../i18n-react/context.tsx";
 import { CloseButton } from "../panel-tabs/close-button.tsx";
 import { Button } from "../stock/button.tsx";
 import type { StateLine } from "./state-line.ts";
 
 const ACTION_LIMIT = 2;
 const ACTION_VARIANTS = ["outline", "ghost"] as const;
-const OVER_MARKER = " · Over ";
-const UNDER_MARKER = " · Under ";
 
-function renderSentence(line: StateLine): ReactNode {
+function markerBeforeToken(formatted: string, token: string): string | null {
+  const index = formatted.indexOf(token);
+  if (index <= 0) return null;
+  return ` · ${formatted.slice(0, index)}`;
+}
+
+function renderSentence(
+  line: StateLine,
+  overMarker: string | null,
+  underMarker: string | null,
+): ReactNode {
   if (line.attention) return line.sentence;
-  const overAt = line.sentence.indexOf(OVER_MARKER);
+  const overAt = overMarker === null ? -1 : line.sentence.indexOf(overMarker);
   if (overAt !== -1) {
     const splitAt = overAt + 3;
     return (
@@ -26,7 +34,8 @@ function renderSentence(line: StateLine): ReactNode {
       </>
     );
   }
-  const underAt = line.sentence.indexOf(UNDER_MARKER);
+  const underAt =
+    underMarker === null ? -1 : line.sentence.indexOf(underMarker);
   if (underAt !== -1) {
     const splitAt = underAt + 3;
     return (
@@ -55,6 +64,8 @@ interface SideProps {
 }
 
 function StateSide({ line, run, registered }: SideProps): ReactNode {
+  const documentWords = useWords("document");
+  const rundownWords = useWords("rundown");
   // an empty side keeps the other side in its place
   if (line === null) return <div />;
   if (line.actions.length > ACTION_LIMIT) {
@@ -63,6 +74,14 @@ function StateSide({ line, run, registered }: SideProps): ReactNode {
     );
   }
   const { dismiss } = line;
+  const overMarker = markerBeforeToken(
+    rundownWords.overUnderText("0:00"),
+    "0:00",
+  );
+  const underMarker = markerBeforeToken(
+    rundownWords.overUnderText("-0:00"),
+    "0:00",
+  );
   return (
     <div
       className={cn(
@@ -80,7 +99,7 @@ function StateSide({ line, run, registered }: SideProps): ReactNode {
         <span data-rev={line.chip} aria-hidden="true" className="mn-rev-chip" />
       )}
       <span className="min-w-0 tabular-nums" title={line.sentence}>
-        {renderSentence(line)}
+        {renderSentence(line, overMarker, underMarker)}
       </span>
       {line.actions
         .filter((action) => registered(action.commandId))
@@ -98,7 +117,7 @@ function StateSide({ line, run, registered }: SideProps): ReactNode {
         ))}
       {dismiss !== null && registered(dismiss) ? (
         <CloseButton
-          label={DOCUMENT_WORDS.dismiss}
+          label={documentWords.dismiss}
           onClick={() => run(dismiss)}
         />
       ) : null}

@@ -6,11 +6,13 @@ import {
   Button,
   CommandButton,
   Kbd,
-  PREFERENCES_WORDS,
   keyLabel,
   useCommandState,
   useCommands,
+  useI18n,
+  useWords,
 } from "@manent/ui";
+import { ChevronRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEnvironment } from "../../services/context.tsx";
 import { SettingsCard } from "../../settings-shell/settings-card.tsx";
@@ -26,13 +28,22 @@ function PointerRow(props: { pointer: SearchPointer }): ReactNode {
   const { pointer } = props;
   const { service } = useCommands();
   const { where } = useEnvironment();
+  const { overlay } = useI18n();
+  const localized = overlay.pointers[pointer.label];
+  const label = localized?.label ?? pointer.label;
+  const says =
+    localized?.says !== undefined
+      ? typeof localized.says === "string"
+        ? localized.says
+        : localized.says[where.shell]
+      : saysOf(pointer, where.shell);
   const opens =
     pointer.opens !== null && isCommandId(pointer.opens) ? pointer.opens : null;
   const state = opens === null ? null : service.state(opens);
   const words = (
     <>
-      <span>{pointer.label}</span>
-      <span className="text-fg-muted">{saysOf(pointer, where.shell)}</span>
+      <span>{label}</span>
+      <span className="text-fg-muted">{says}</span>
     </>
   );
   if (opens === null || state === null || !state.enabled || !state.visible)
@@ -44,7 +55,10 @@ function PointerRow(props: { pointer: SearchPointer }): ReactNode {
       onClick={() => service.run(opens, "control")}
     >
       {words}
-      {" ›"}
+      <ChevronRightIcon
+        aria-hidden="true"
+        className="mn-dir-icon size-icon shrink-0 text-fg-muted"
+      />
     </Button>
   );
 }
@@ -87,6 +101,7 @@ function ResultRow(props: {
 /** Opens the palette, which searches every command; it shows the palette's own keys. */
 function SearchAllCommands(props: { query: string }): ReactNode {
   const { service, platform } = useCommands();
+  const words = useWords("preferences");
   const [chord] = useCommandState("app.palette").keys;
   return (
     <div className="flex items-center gap-2">
@@ -95,7 +110,7 @@ function SearchAllCommands(props: { query: string }): ReactNode {
         className="justify-start text-ui"
         onClick={() => service.run("app.palette", "control")}
       >
-        {PREFERENCES_WORDS.searchAllCommands(props.query)}
+        {words.searchAllCommands(props.query)}
       </Button>
       {chord === undefined ? null : <Kbd>{keyLabel(chord, platform)}</Kbd>}
     </div>
@@ -110,9 +125,12 @@ export function PreferencesSearch(props: {
 }): ReactNode {
   const { query, deviceName, persisted } = props;
   const { where } = useEnvironment();
+  const { overlay } = useI18n();
+  const words = useWords("preferences");
   const found = searchPreferences(query, {
     registry: SETTINGS,
     commands: COMMANDS,
+    overlay,
   });
   const rows = (results: readonly SearchResult[]): ReactNode =>
     results.map((result) => (
@@ -123,17 +141,26 @@ export function PreferencesSearch(props: {
         persisted={persisted}
       />
     ));
-  const answers = found.answers.map((answer) => (
-    <p key={answer.label} className="text-ui">
-      {saysOf(answer, where.shell)}
-    </p>
-  ));
+  const answers = found.answers.map((answer) => {
+    const localized = overlay.pointers[answer.label];
+    const says =
+      localized?.says !== undefined
+        ? typeof localized.says === "string"
+          ? localized.says
+          : localized.says[where.shell]
+        : saysOf(answer, where.shell);
+    return (
+      <p key={answer.label} className="text-ui">
+        {says}
+      </p>
+    );
+  });
   // the answers follow the preferences, so a word such as "accessibility" finds both
   if (found.preferences.length > 0)
     return (
       <div className="flex flex-col gap-4">
         <p className="text-meta text-fg-muted tabular-nums">
-          {PREFERENCES_WORDS.resultsCount(found.preferences.length)}
+          {words.resultsCount(found.preferences.length)}
         </p>
         <SettingsCard divided>
           {rows(
@@ -158,8 +185,8 @@ export function PreferencesSearch(props: {
     );
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-ui">{PREFERENCES_WORDS.noMatch(query.trim())}</p>
-      <SettingsCard title={PREFERENCES_WORDS.elsewhere}>
+      <p className="text-ui">{words.noMatch(query.trim())}</p>
+      <SettingsCard title={words.elsewhere}>
         <div className="flex flex-col gap-2">
           {rows([
             ...found.elsewhere.map((pointer): SearchResult => ({
