@@ -1,0 +1,163 @@
+// Series metadata, 2D Board, continuity facts, names and settings for Les Phares de Saint-Malo.
+import type { SeedProjectName } from "../../seed/capabilities/series.ts";
+import type { LocaleSeriesSpec } from "../types.ts";
+
+export const FR_SERIES_NAMES: readonly SeedProjectName[] = Object.freeze([
+  { kind: "character", name: "Hélène Kermorgant" },
+  { kind: "character", name: "Yannick Le Gall" },
+  { kind: "character", name: "Camille Burel" },
+  { kind: "character", name: "Erwan" },
+  { kind: "set", name: "DIGUE DE SAINT-MALO" },
+  { kind: "set", name: "BUREAU HYDROGRAPHIQUE" },
+  { kind: "set", name: "CHANTIER NAVAL DE DINARD" },
+  { kind: "set", name: "PHARE DU GRAND JARDIN" },
+  { kind: "term", name: "Grande marée" },
+  { kind: "term", name: "banc des Minquiers" },
+  { kind: "term", name: "carnet de sondes" },
+]);
+
+export const FR_SERIES_SPEC: LocaleSeriesSpec = Object.freeze<LocaleSeriesSpec>(
+  {
+    seasons: [{ id: "s1", number: 1, title: null }],
+    episodes: [
+      {
+        id: "ep-101",
+        seasonId: "s1",
+        number: 101,
+        title: "Grande Marée",
+        writerUserId: "sam",
+        stage: "Brouillon blanc",
+        dueAt: null,
+        pages: 54,
+        locked: false,
+        docSuffixes: { script: "101", outline: null, roomLog: null },
+      },
+      {
+        id: "ep-102",
+        seasonId: "s1",
+        number: 102,
+        title: "Le Chenal",
+        writerUserId: "dana",
+        stage: "Séquencier",
+        dueAt: "D+6 18:00",
+        pages: null,
+        locked: false,
+        docSuffixes: { script: null, outline: "102-outline", roomLog: null },
+      },
+      {
+        id: "ep-103",
+        seasonId: "s1",
+        number: 103,
+        title: "Coup de Vent",
+        writerUserId: "sam",
+        stage: "Idée",
+        dueAt: "D+14 18:00",
+        pages: null,
+        locked: false,
+        docSuffixes: { script: null, outline: null, roomLog: null },
+      },
+    ],
+    board: {
+      storylines: [
+        { id: "a", title: "A — La carte des hauts-fonds" },
+        { id: "b", title: "B — Le retour de Yannick" },
+        { id: "c", title: "C — Les traversées d’hiver" },
+      ],
+      cards: [
+        {
+          id: "c01",
+          storylineId: "a",
+          episodeId: "ep-101",
+          text: "Hélène alerte Camille sur le déplacement du banc de sable.",
+          scene: 2,
+        },
+        {
+          id: "c02",
+          storylineId: "a",
+          episodeId: "ep-102",
+          text: "Les armateurs discutent la déviation à la capitainerie.",
+          scene: null,
+        },
+        {
+          id: "c03",
+          storylineId: "a",
+          episodeId: "ep-103",
+          text: "Publication du relevé hydrographique d’hiver.",
+          scene: null,
+        },
+        {
+          id: "c04",
+          storylineId: "b",
+          episodeId: "ep-101",
+          text: "Yannick revient au chantier naval de Dinard après cinq ans.",
+          scene: 3,
+        },
+        {
+          id: "c05",
+          storylineId: "b",
+          episodeId: "ep-101",
+          text: "Yannick remet à Hélène le carnet bleu de son père.",
+          scene: 4,
+        },
+        {
+          id: "c06",
+          storylineId: "b",
+          episodeId: "ep-102",
+          text: "Yannick répare la vedette avec Erwan sans évoquer le passé.",
+          scene: null,
+        },
+        {
+          id: "c07",
+          storylineId: "c",
+          episodeId: "ep-101",
+          text: "Grande marée coefficient 108 sur la digue de Saint-Malo.",
+          scene: 1,
+        },
+        {
+          id: "c08",
+          storylineId: "c",
+          episodeId: "ep-102",
+          text: "Guidage VHF dans le brouillard devant la balise ouest.",
+          scene: null,
+        },
+        {
+          id: "c09",
+          storylineId: "c",
+          episodeId: "ep-103",
+          text: "Veille de coup de vent sur l’ensemble de la baie.",
+          scene: null,
+        },
+      ],
+    },
+    facts: [
+      {
+        docSuffix: "101",
+        episodeId: "ep-101",
+        sceneLabel: "1",
+        quote: "Coefficient 108",
+        byUserId: "sam",
+        at: "D−5 16:30",
+      },
+      {
+        docSuffix: "101",
+        episodeId: "ep-101",
+        sceneLabel: "4",
+        quote: "son carnet bleu",
+        byUserId: "dana",
+        at: "D−4 11:00",
+      },
+    ],
+    settings: {
+      "project.template": "drama",
+      "project.acts": ["Acte I", "Acte II", "Acte III", "Acte IV"],
+      "project.targetPages": 54,
+      "project.ladder": [
+        "Idée",
+        "Séquencier",
+        "Premier jet",
+        "Production",
+        "Brouillon blanc",
+      ],
+    },
+  },
+);
