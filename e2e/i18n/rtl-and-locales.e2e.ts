@@ -123,14 +123,29 @@ async function selectPreferenceCalendar(
 }
 
 async function resetLanguageFor(page: Page, userId: string): Promise<void> {
-  await signedInAs(page, userId, "/preferences/language?from=%2F");
-  await selectPreferenceLanguage(page, "en");
-  const calTrigger = page.locator("main [role='combobox']").nth(1);
-  await expect(calTrigger).toBeVisible();
-  if (!/^Automatic\b/.test((await calTrigger.textContent())?.trim() ?? "")) {
-    await selectPreferenceCalendar(page, /^Automatic\b/);
+  const run = async (target: Page): Promise<void> => {
+    await signedInAs(target, userId, "/preferences/language?from=%2F");
+    await selectPreferenceLanguage(target, "en");
+    const calTrigger = target.locator("main [role='combobox']").nth(1);
+    await expect(calTrigger).toBeVisible();
+    if (!/^Automatic\b/.test((await calTrigger.textContent())?.trim() ?? "")) {
+      await selectPreferenceCalendar(target, /^Automatic\b/);
+    }
+    await committedOnDevice(target, userId);
+  };
+  try {
+    await run(page);
+  } catch {
+    // If the audited page closed or crashed (e.g. Gecko Nightly), reset on a fresh context so later specs never inherit RTL.
+    const browser = page.context().browser();
+    if (browser === null) return;
+    const recovery = await browser.newContext({ locale: "en-US" });
+    try {
+      await run(await recovery.newPage());
+    } finally {
+      await recovery.close();
+    }
   }
-  await committedOnDevice(page, userId);
 }
 
 test("cold boot and live switching across en, ar (GCC), fa (Persian), fr and es on ChooseScreen and Preferences Language pane with reload persistence", async ({
@@ -694,7 +709,7 @@ test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fa (Light & Dark), fr an
         colorScheme: item.scheme,
         viewport: { width: 1280, height: 800 },
       });
-      const page = await context.newPage();
+      let page = await context.newPage();
       try {
         // 1. ChooseScreen axe audit
         await page.goto("/choose", { waitUntil: "domcontentloaded" });
@@ -717,10 +732,11 @@ test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fa (Light & Dark), fr an
         await signedInAs(page, "priya", "/preferences/language?from=%2F");
         await selectPreferenceLanguage(page, item.locale);
         await committedOnDevice(page, "priya");
-        // Reload after committing so Preferences boots directly in the target direction:
-        // Firefox Nightly hits a Gecko SIGSEGV in axe-core's `target-size` rule when
-        // auditing `<main>` immediately after a live `ltr -> rtl` flip on this pane.
-        await page.reload({ waitUntil: "domcontentloaded" });
+        // Open a fresh tab after committing so Preferences boots straight into the target direction in a clean frame tree:
+        // Firefox Nightly intermittently hits a Gecko SIGSEGV in axe-core's `target-size` rule on a tab that flipped `ltr -> rtl`.
+        await page.close();
+        page = await context.newPage();
+        await signedInAs(page, "priya", "/preferences/language?from=%2F");
         await expect(page.locator("html")).toHaveAttribute(
           "lang",
           expected.lang,

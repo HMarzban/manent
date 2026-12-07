@@ -613,3 +613,66 @@ test("watchInstalling handles an already-installed worker and apply() reloads vi
   expect(reloads).toBe(1);
   handle.dispose();
 });
+
+test("first install never reports an update ready even when waiting is transiently populated or clientsClaim races statechange", async () => {
+  // Case 1: reg.waiting is transiently present before reg.active exists on a brand-new context
+  const containerA = new FakeContainer(null);
+  containerA.registration.waiting = new FakeWorker("installed");
+  const updateStateA = createValue<UpdateState | null>(null);
+  const clockA = createClock(100_000);
+  const handleA = startSwLifecycle({
+    container: containerA as unknown as ServiceWorkerContainer,
+    updateState: updateStateA,
+    now: clockA.now,
+    schedule: clockA.schedule,
+    online: () => true,
+    lastKeyAt: () => null,
+    win: new FakeTarget() as unknown as Window,
+    doc: Object.assign(new FakeTarget(), {
+      visibilityState: "visible" as DocumentVisibilityState,
+    }) as unknown as Document,
+    createChannel: createChannelBus(),
+  });
+  await handleA.ready;
+  expect(updateStateA.get()).toBeNull();
+  expect(handleA.controller.isReady()).toBe(false);
+  await handleA.controller.check();
+  expect(updateStateA.get()).toBe("up_to_date");
+  expect(handleA.controller.isReady()).toBe(false);
+  handleA.dispose();
+
+  // Case 2: initial installing worker triggers statechange("installed") after controller is already populated
+  const containerB = new FakeContainer(null);
+  const initialWorker = new FakeWorker("installing");
+  containerB.registration.installing = initialWorker;
+  const updateStateB = createValue<UpdateState | null>(null);
+  const clockB = createClock(100_000);
+  const handleB = startSwLifecycle({
+    container: containerB as unknown as ServiceWorkerContainer,
+    updateState: updateStateB,
+    now: clockB.now,
+    schedule: clockB.schedule,
+    online: () => true,
+    lastKeyAt: () => null,
+    win: new FakeTarget() as unknown as Window,
+    doc: Object.assign(new FakeTarget(), {
+      visibilityState: "visible" as DocumentVisibilityState,
+    }) as unknown as Document,
+    createChannel: createChannelBus(),
+  });
+  await handleB.ready;
+  containerB.controller = initialWorker;
+  initialWorker.state = "installed";
+  initialWorker.dispatch("statechange");
+  expect(updateStateB.get()).toBeNull();
+  // Once the initial worker claims the page, a subsequent real update DOES mark ready
+  containerB.registration.active = initialWorker;
+  containerB.dispatch("controllerchange");
+  const nextWorker = new FakeWorker("installing");
+  containerB.registration.installing = nextWorker;
+  containerB.registration.dispatch("updatefound");
+  nextWorker.state = "installed";
+  nextWorker.dispatch("statechange");
+  expect(updateStateB.get()).toBe("ready");
+  handleB.dispose();
+});

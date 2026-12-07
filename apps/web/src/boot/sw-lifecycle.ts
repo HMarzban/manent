@@ -167,13 +167,21 @@ export function startSwLifecycle(
   const canInterrupt = (): boolean =>
     !isTyping() && options.hasBlockingSave?.() !== true;
 
+  // A worker waiting on first install (before any active/controlling worker exists) is not an update.
+  const hasPriorWorker = (reg: ServiceWorkerRegistration): boolean =>
+    hadController || container.controller !== null || reg.active !== null;
+
   const watchInstalling = (worker: ServiceWorker | null): void => {
     if (worker === null) return;
     const isInitialInstall = !hadController;
     if (isInitialInstall) options.onInstallPhase?.("installing");
     const onStateChange = (): void => {
       if (disposed) return;
-      if (worker.state === "installed" && container.controller !== null) {
+      if (
+        !isInitialInstall &&
+        worker.state === "installed" &&
+        container.controller !== null
+      ) {
         updateState.set("ready");
       } else if (isInitialInstall && worker.state === "activated") {
         options.onInstallPhase?.("activated");
@@ -191,7 +199,7 @@ export function startSwLifecycle(
   const watchRegistration = (reg: ServiceWorkerRegistration): void => {
     if (disposed) return;
     registration = reg;
-    if (reg.waiting !== null) updateState.set("ready");
+    if (reg.waiting !== null && hasPriorWorker(reg)) updateState.set("ready");
     if (reg.installing !== null) watchInstalling(reg.installing);
     const onUpdateFound = (): void => {
       watchInstalling(reg.installing);
@@ -272,7 +280,7 @@ export function startSwLifecycle(
       return;
     }
     if (disposed) return;
-    if (reg.waiting !== null) {
+    if (reg.waiting !== null && hasPriorWorker(reg)) {
       updateState.set("ready");
       return;
     }
@@ -361,7 +369,10 @@ export function startSwLifecycle(
     check: () => runCheck(true),
     apply,
     isReady: () =>
-      updateState.get() === "ready" || registration?.waiting !== null,
+      updateState.get() === "ready" ||
+      (registration !== null &&
+        registration.waiting !== null &&
+        hasPriorWorker(registration)),
   };
 
   return {
