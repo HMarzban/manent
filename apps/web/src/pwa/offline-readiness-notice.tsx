@@ -1,10 +1,5 @@
 // Persistent background offline-readiness prompt mounted in RootLayout across /choose -> Library -> Script.
-import {
-  Button,
-  PREFERENCES_WORDS,
-  createValue,
-  useSubscribable,
-} from "@manent/ui";
+import { Button, createValue, useSubscribable, useWords } from "@manent/ui";
 import type { Subscribable } from "@manent/ui";
 import { CheckCircle2Icon, LoaderCircleIcon, XIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -55,6 +50,7 @@ export function OfflineReadinessNotice(props: {
   readonly suppressed: boolean;
 }): ReactNode {
   const { inShell, suppressed } = props;
+  const prefWords = useWords("preferences");
   const { where, desktop, offlineReadiness, schedule, now, dom } =
     useEnvironment();
   const enabled =
@@ -168,7 +164,7 @@ export function OfflineReadinessNotice(props: {
       if (phase === "ready") {
         shownAtRef.current = now();
         setPhase("preparing");
-        setAnnouncement(PREFERENCES_WORDS.offlineAnnouncePreparing);
+        setAnnouncement(prefWords.offlineAnnouncePreparing);
         return;
       }
       if (cancelQuietRef.current === null) {
@@ -177,7 +173,7 @@ export function OfflineReadinessNotice(props: {
           () => {
             shownAtRef.current = now();
             setPhase("preparing");
-            setAnnouncement(PREFERENCES_WORDS.offlineAnnouncePreparing);
+            setAnnouncement(prefWords.offlineAnnouncePreparing);
           },
           QUIET_MS,
         );
@@ -194,7 +190,7 @@ export function OfflineReadinessNotice(props: {
         readyStartedAtRef.current = now();
         setLeaving(false);
         setPhase("ready");
-        setAnnouncement(PREFERENCES_WORDS.offlineAnnounceReady);
+        setAnnouncement(prefWords.offlineAnnounceReady);
       };
       const dwellWait =
         phase === "preparing" && shownAtRef.current !== null
@@ -230,6 +226,7 @@ export function OfflineReadinessNotice(props: {
     scheduleQuietly,
     clearTimers,
     beginExit,
+    prefWords,
   ]);
 
   // Auto-dismiss timer while in "ready", pausing cleanly on hover, focus, or active editor typing.
@@ -290,14 +287,14 @@ export function OfflineReadinessNotice(props: {
     phase === "preparing" && raw.status === "warming" && raw.total > 0;
   const title =
     phase === "ready"
-      ? PREFERENCES_WORDS.offlineNoticeReadyTitle
-      : PREFERENCES_WORDS.offlineNoticePreparing;
+      ? prefWords.offlineNoticeReadyTitle
+      : prefWords.offlineNoticePreparing;
   const body =
     phase === "ready"
-      ? PREFERENCES_WORDS.offlineNoticeReadyBody
+      ? prefWords.offlineNoticeReadyBody
       : raw.status === "warming"
-        ? PREFERENCES_WORDS.offlineNoticeWarmingBody
-        : PREFERENCES_WORDS.offlineNoticeInstallingBody;
+        ? prefWords.offlineNoticeWarmingBody
+        : prefWords.offlineNoticeInstallingBody;
 
   return (
     <>
@@ -311,7 +308,7 @@ export function OfflineReadinessNotice(props: {
       </div>
       {phase !== "hidden" && !suppressed ? (
         <aside
-          aria-label={PREFERENCES_WORDS.offlineNoticeLabel}
+          aria-label={prefWords.offlineNoticeLabel}
           data-state={phase}
           data-leaving={leaving ? "true" : undefined}
           onMouseEnter={() => setPaused(true)}
@@ -353,10 +350,7 @@ export function OfflineReadinessNotice(props: {
                 </p>
                 {showCount ? (
                   <span className="shrink-0 text-micro text-fg-muted tabular-nums">
-                    {PREFERENCES_WORDS.offlineNoticeProgress(
-                      raw.cached,
-                      raw.total,
-                    )}
+                    {prefWords.offlineNoticeProgress(raw.cached, raw.total)}
                   </span>
                 ) : null}
               </div>
@@ -366,7 +360,7 @@ export function OfflineReadinessNotice(props: {
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label={PREFERENCES_WORDS.offlineNoticeDismiss}
+              aria-label={prefWords.offlineNoticeDismiss}
               onClick={onDismiss}
               className="-me-1 -mt-0.5 shrink-0 text-fg-muted hover:text-fg"
             >
@@ -375,7 +369,7 @@ export function OfflineReadinessNotice(props: {
           </div>
           <div
             role="progressbar"
-            aria-label={PREFERENCES_WORDS.offlineNoticeLabel}
+            aria-label={prefWords.offlineNoticeLabel}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={percent}

@@ -1,12 +1,5 @@
 // Studio resource strip on Choose who you are: Desktop app releases, live PWA install/offline readiness, This device vault, and GitHub source.
-import {
-  Button,
-  CHOOSE_WORDS,
-  DESKTOP_WORDS,
-  PREFERENCES_WORDS,
-  createValue,
-  useSubscribable,
-} from "@manent/ui";
+import { Button, createValue, useSubscribable, useWords } from "@manent/ui";
 import type { Subscribable } from "@manent/ui";
 import {
   AppWindowIcon,
@@ -45,6 +38,8 @@ function GitHubMark(): ReactNode {
 
 function PwaInstallCard(): ReactNode {
   const { offlineReadiness } = useEnvironment();
+  const chooseWords = useWords("choose");
+  const prefWords = useWords("preferences");
   const readiness = useSubscribable(offlineReadiness ?? NO_READINESS);
   const store = browserInstallStore();
   const canInstall = useSyncExternalStore(
@@ -73,10 +68,10 @@ function PwaInstallCard(): ReactNode {
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-ui font-medium text-fg">
-            {PREFERENCES_WORDS.installManent}
+            {prefWords.installManent}
           </span>
           <span className="truncate text-meta text-fg-muted">
-            {PREFERENCES_WORDS.installChromium}
+            {prefWords.installChromium}
           </span>
         </span>
         <ArrowUpRightIcon
@@ -98,30 +93,27 @@ function PwaInstallCard(): ReactNode {
       : 0.15;
 
   const title = standalone
-    ? CHOOSE_WORDS.footerPwaInstalled
+    ? chooseWords.footerPwaInstalled
     : preparing
-      ? PREFERENCES_WORDS.offlineNoticePreparing
+      ? prefWords.offlineNoticePreparing
       : ready && hint === "none"
-        ? PREFERENCES_WORDS.offlineNoticeReadyTitle
-        : PREFERENCES_WORDS.installManent;
+        ? prefWords.offlineNoticeReadyTitle
+        : prefWords.installManent;
   const body = preparing
     ? readiness.status === "warming" && readiness.total > 0
-      ? PREFERENCES_WORDS.offlineNoticeProgress(
-          readiness.cached,
-          readiness.total,
-        )
-      : PREFERENCES_WORDS.offlineNoticeInstallingBody
+      ? prefWords.offlineNoticeProgress(readiness.cached, readiness.total)
+      : prefWords.offlineNoticeInstallingBody
     : standalone || (ready && hint === "none")
-      ? PREFERENCES_WORDS.offlineReady
+      ? prefWords.offlineReady
       : dataSaver
-        ? PREFERENCES_WORDS.offlineDataSaver
+        ? prefWords.offlineDataSaver
         : onlineOnly
-          ? PREFERENCES_WORDS.offlineOnlineOnly
+          ? prefWords.offlineOnlineOnly
           : hint === "macos_safari"
-            ? PREFERENCES_WORDS.installMacSafari
+            ? prefWords.installMacSafari
             : hint === "ios_safari"
-              ? PREFERENCES_WORDS.installIosSafari
-              : CHOOSE_WORDS.footerPwaFallback;
+              ? prefWords.installIosSafari
+              : chooseWords.footerPwaFallback;
 
   return (
     <div className="flex items-center gap-3 rounded-surface border border-line bg-raised px-3.5 py-3">
@@ -158,6 +150,7 @@ function PwaInstallCard(): ReactNode {
 }
 
 function DesktopVaultCard(props: { desktop: DesktopHost }): ReactNode {
+  const desktopWords = useWords("desktop");
   return (
     <div className="flex items-center gap-3 rounded-surface border border-line bg-raised px-3.5 py-3 text-start">
       <span
@@ -168,10 +161,10 @@ function DesktopVaultCard(props: { desktop: DesktopHost }): ReactNode {
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-ui font-medium text-fg">
-          {DESKTOP_WORDS.deviceVaultTitle}
+          {desktopWords.deviceVaultTitle}
         </span>
         <span className="text-meta text-fg-muted">
-          {DESKTOP_WORDS.deviceVaultBody}
+          {desktopWords.deviceVaultBody}
         </span>
       </span>
       <Button
@@ -182,7 +175,7 @@ function DesktopVaultCard(props: { desktop: DesktopHost }): ReactNode {
         className="shrink-0 gap-1.5"
       >
         <FolderOpenIcon aria-hidden="true" className="size-icon shrink-0" />
-        <span>{DESKTOP_WORDS.openDataFolder}</span>
+        <span>{desktopWords.openDataFolder}</span>
       </Button>
     </div>
   );
@@ -191,11 +184,12 @@ function DesktopVaultCard(props: { desktop: DesktopHost }): ReactNode {
 /** Studio resource links: Desktop app releases, live PWA install/offline readiness, This device vault, and GitHub source repository. */
 export function StudioFooter(): ReactNode {
   const { where, desktop } = useEnvironment();
+  const chooseWords = useWords("choose");
   const onWeb = where.shell === "web";
 
   return (
     <nav
-      aria-label={CHOOSE_WORDS.footerLabel}
+      aria-label={chooseWords.footerLabel}
       className={
         onWeb
           ? "grid grid-cols-1 gap-3 sm:grid-cols-3 animate-in fade-in-0 duration-(--dur-fast) ease-out"
@@ -217,10 +211,10 @@ export function StudioFooter(): ReactNode {
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-ui font-medium text-fg">
-              {CHOOSE_WORDS.footerDesktopTitle}
+              {chooseWords.footerDesktopTitle}
             </span>
             <span className="text-meta text-fg-muted">
-              {CHOOSE_WORDS.footerDesktopBody}
+              {chooseWords.footerDesktopBody}
             </span>
           </span>
           <ArrowUpRightIcon
@@ -248,10 +242,10 @@ export function StudioFooter(): ReactNode {
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-ui font-medium text-fg">
-            {CHOOSE_WORDS.footerGithubTitle}
+            {chooseWords.footerGithubTitle}
           </span>
           <span className="text-meta text-fg-muted">
-            {CHOOSE_WORDS.footerGithubBody}
+            {chooseWords.footerGithubBody}
           </span>
         </span>
         <ArrowUpRightIcon

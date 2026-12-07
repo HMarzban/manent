@@ -2,16 +2,13 @@
 import {
   Button,
   CommandMenu,
-  DOCUMENT_WORDS,
-  LIBRARY_WORDS,
-  READOUT_WORDS,
-  SELECTION_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   useCommandState,
   useCommands,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { useRouter } from "@tanstack/react-router";
 import { Share2Icon } from "lucide-react";
@@ -47,11 +44,12 @@ function useFocusAfterRename(renaming: boolean): void {
 /** The title of `docId` as the Library holds it, or `Untitled script` before it has one. */
 export function useDocumentTitle(docId: string): string {
   const { library } = useServices();
+  const libraryWords = useWords("library");
   const titleSource = useMemo(
     () => library.documentTitle(docId),
     [library, docId],
   );
-  return useSubscribable(titleSource) ?? LIBRARY_WORDS.untitledScript;
+  return useSubscribable(titleSource) ?? libraryWords.untitledScript;
 }
 
 /**
@@ -62,12 +60,14 @@ export function useDocumentTitle(docId: string): string {
 function ShareButton(props: { canEdit: boolean }): ReactNode {
   const { service } = useCommands();
   const state = useCommandState("share.open");
+  const readoutWords = useWords("readout");
+  const selectionWords = useWords("selection");
   const reasonId = useId();
   if (!state.visible) return null;
   const reason =
     state.whyNot === null
       ? null
-      : READOUT_WORDS.unavailable(SELECTION_WORDS.share, state.whyNot);
+      : readoutWords.unavailable(selectionWords.share, state.whyNot);
   return (
     <>
       <Tooltip>
@@ -88,9 +88,9 @@ function ShareButton(props: { canEdit: boolean }): ReactNode {
           }
         >
           <Share2Icon aria-hidden="true" className="size-icon" />
-          <span>{SELECTION_WORDS.share}</span>
+          <span>{selectionWords.share}</span>
         </TooltipTrigger>
-        <TooltipContent>{reason ?? SELECTION_WORDS.share}</TooltipContent>
+        <TooltipContent>{reason ?? selectionWords.share}</TooltipContent>
       </Tooltip>
       {reason === null ? null : (
         <span id={reasonId} className="sr-only">
@@ -111,6 +111,7 @@ export function TitleBar(props: {
 }): ReactNode {
   const { docId, doc } = props;
   const router = useRouter();
+  const docWords = useWords("document");
   const title = useDocumentTitle(docId);
   const canEdit = useSubscribable(doc.status).access === "edit";
   const renaming = useRenaming() === docId;
@@ -121,7 +122,7 @@ export function TitleBar(props: {
       className="@container flex min-h-titlebar flex-wrap items-center gap-x-2 border-b border-line bg-chrome px-2.5 py-1 text-ui"
     >
       <BackButton
-        label={DOCUMENT_WORDS.back}
+        label={docWords.back}
         onClick={() => void router.navigate({ href: "/" })}
       />
       <TitleBarDivider />
@@ -135,7 +136,7 @@ export function TitleBar(props: {
         ) : (
           <CommandMenu
             menu="title"
-            label={DOCUMENT_WORDS.titleMenu(title)}
+            label={docWords.titleMenu(title)}
             trigger={
               <MenuFace size="default" title={title}>
                 {title}

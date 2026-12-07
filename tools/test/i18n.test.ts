@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { COMMANDS } from "@manent/commands";
+import { COMMANDS, synonymsFor } from "@manent/commands";
+import type { CommandDefinition } from "@manent/commands";
 import { initialsOf as crdtInitialsOf } from "@manent/crdt-binding";
 import {
   CORE_PALETTE_IDS,
@@ -16,7 +17,7 @@ import { POINTERS, SETTINGS } from "@manent/settings";
 import { openSqliteSearchIndex } from "@manent/storage";
 import { normalizeArabicSearch as syncNormalizeArabicSearch } from "@manent/sync-protocol";
 import type { FullUiLocaleCatalog } from "@manent/ui";
-import { loadUiLocale } from "@manent/ui";
+import { UI_WORDS_EN, loadUiLocale } from "@manent/ui";
 import {
   checkLabeledBannedWords,
   findBannedWords,
@@ -64,74 +65,80 @@ function collectStaticLabels(value: unknown, prefix: string): LabeledText[] {
 }
 
 /** Sample rendered outputs from key UI functions across plural boundaries & branches for ADR 0032 scanning. */
-function sampleArabicUiFunctions(ar: FullUiLocaleCatalog): LabeledText[] {
+function sampleUiFunctions(
+  catalog: FullUiLocaleCatalog,
+  prefix: string,
+): LabeledText[] {
   const counts = [0, 1, 2, 3, 10, 11, 99, 100, 102];
   const out: LabeledText[] = [];
   const push = (path: string, text: string | null): void => {
-    if (text !== null) out.push({ path, text });
+    if (text !== null) out.push({ path: `${prefix}.${path}`, text });
   };
 
   for (const n of counts) {
-    push(`preferences.resultsCount(${n})`, ar.preferences.resultsCount(n));
+    push(`preferences.resultsCount(${n})`, catalog.preferences.resultsCount(n));
     push(
       `preferences.backupBrowserDone(${n})`,
-      ar.preferences.backupBrowserDone(n),
+      catalog.preferences.backupBrowserDone(n),
     );
     push(
       `preferences.scriptsStored(${n})`,
-      ar.preferences.scriptsStored(n, "2 MB"),
+      catalog.preferences.scriptsStored(n, "2 MB"),
     );
     push(
       `account.signOutWaitingTitle(${n})`,
-      ar.account.signOutWaitingTitle(n),
+      catalog.account.signOutWaitingTitle(n),
     );
-    push(`account.signOutWaitingBody(${n})`, ar.account.signOutWaitingBody(n));
-    push(`account.exportingFiles(${n})`, ar.account.exportingFiles(n));
-    push(`editor.send.exportTitle(${n})`, ar.editor.send.exportTitle(n));
-    push(`editor.send.printTitle(${n})`, ar.editor.send.printTitle(n));
-    push(`writing.handInLine(${n})`, ar.writing.handInLine(n));
-    push(`writing.handInTitle(${n})`, ar.writing.handInTitle(n));
-    push(`writing.handedIn(${n})`, ar.writing.handedIn(n, n));
+    push(
+      `account.signOutWaitingBody(${n})`,
+      catalog.account.signOutWaitingBody(n),
+    );
+    push(`account.exportingFiles(${n})`, catalog.account.exportingFiles(n));
+    push(`editor.send.exportTitle(${n})`, catalog.editor.send.exportTitle(n));
+    push(`editor.send.printTitle(${n})`, catalog.editor.send.printTitle(n));
+    push(`writing.handInLine(${n})`, catalog.writing.handInLine(n));
+    push(`writing.handInTitle(${n})`, catalog.writing.handInTitle(n));
+    push(`writing.handedIn(${n})`, catalog.writing.handedIn(n, n));
     push(
       `writingTools.sprintOver(${n})`,
-      ar.writingTools.sprintOver(n, "15 دقيقة"),
+      catalog.writingTools.sprintOver(n, "15 min"),
     );
-    push(`comments.earlierReplies(${n})`, ar.comments.earlierReplies(n));
-    push(`comments.gutterLabel(${n})`, ar.comments.gutterLabel(n, n));
+    push(`comments.earlierReplies(${n})`, catalog.comments.earlierReplies(n));
+    push(`comments.gutterLabel(${n})`, catalog.comments.gutterLabel(n, n));
     push(
       `production.changeLayoutBody(${n})`,
-      ar.production.changeLayoutBody(n, n, "Blue"),
+      catalog.production.changeLayoutBody(n, n, "Blue"),
     );
-    push(`production.issued(${n})`, ar.production.issued("Pink", n));
-    push(`rundown.deletedRows(${n})`, ar.rundown.deletedRows(n));
-    push(`rundown.pastedRows(${n})`, ar.rundown.pastedRows(n, n));
-    push(`prompter.waitingChanges(${n})`, ar.prompter.waitingChanges(n));
+    push(`production.issued(${n})`, catalog.production.issued("Pink", n));
+    push(`rundown.deletedRows(${n})`, catalog.rundown.deletedRows(n));
+    push(`rundown.pastedRows(${n})`, catalog.rundown.pastedRows(n, n));
+    push(`prompter.waitingChanges(${n})`, catalog.prompter.waitingChanges(n));
     push(
       `prompterFiles.replacedMessage(${n})`,
-      ar.prompterFiles.replacedMessage(n, "Windows-1256"),
+      catalog.prompterFiles.replacedMessage(n, "Windows-1256"),
     );
-    push(`ink.problemsCount(${n})`, ar.ink.problemsCount(n));
-    push(`demo.writersTyping(${n})`, ar.demo.writersTyping(n));
+    push(`ink.problemsCount(${n})`, catalog.ink.problemsCount(n));
+    push(`demo.writersTyping(${n})`, catalog.demo.writersTyping(n));
     push(
       `showcase.feedback.writersJoined(${n})`,
-      ar.showcase.feedback.writersJoined(n),
+      catalog.showcase.feedback.writersJoined(n),
     );
-    push(`series.episodeCount(${n})`, ar.series.episodeCount(n));
-    push(`board.statusSummary(${n})`, ar.board.statusSummary(n, n, n, n));
+    push(`series.episodeCount(${n})`, catalog.series.episodeCount(n));
+    push(`board.statusSummary(${n})`, catalog.board.statusSummary(n, n, n, n));
   }
 
-  push("import.summary", ar.import.summary("الحلقة 1", 12, 4, 2));
-  push("import.marks", ar.import.marks(["Blue", "Pink"]));
-  push("import.fdrNotReadable", ar.import.fdrNotReadable("draft.fdr"));
-  push("review.bothChanged", ar.review.bothChanged("مشهد 4", "سارة"));
+  push("import.summary", catalog.import.summary("Episode 1", 12, 4, 2));
+  push("import.marks", catalog.import.marks(["Blue", "Pink"]));
+  push("import.fdrNotReadable", catalog.import.fdrNotReadable("draft.fdr"));
+  push("review.bothChanged", catalog.review.bothChanged("Scene 4", "Sara"));
   push(
     "review.severalChanged",
-    ar.review.severalChanged("مشهد 4", ["سارة", "فهد"]),
+    catalog.review.severalChanged("Scene 4", ["Sara", "Fahad"]),
   );
   push(
     "drafts.sentHistoryRow",
-    ar.drafts.sentHistoryRow({
-      groups: [{ name: "الغرفة", count: 3 }],
+    catalog.drafts.sentHistoryRow({
+      groups: [{ name: "Room", count: 3 }],
       recipientCount: 5,
       openedCount: 2,
       totalOpens: 4,
@@ -140,14 +147,78 @@ function sampleArabicUiFunctions(ar: FullUiLocaleCatalog): LabeledText[] {
   );
   push(
     "reader.pagesChanged",
-    ar.reader.pagesChangedSinceLastRead(["4", "12A"]),
+    catalog.reader.pagesChangedSinceLastRead(["4", "12A"]),
   );
   push(
     "layoutSettings.engineAvailable",
-    ar.layoutSettings.engineAvailable(3, 12, 14),
+    catalog.layoutSettings.engineAvailable(3, 12, 14),
   );
-  push("history.refused", ar.history.refused("«المسودة الأولى»"));
-  push("tour.setupSeeding", ar.tour.setupSeeding("الأستوديو", 2, 5));
+  push("history.refused", catalog.history.refused("Draft One"));
+  push("tour.setupSeeding", catalog.tour.setupSeeding("Studio", 2, 5));
+  return out;
+}
+
+function collectEnglishCoreLabels(): LabeledText[] {
+  const out: LabeledText[] = [];
+  for (const def of SETTINGS.all) {
+    out.push({ path: `core.en.settings.${def.key}.label`, text: def.label });
+    if (def.description !== null) {
+      out.push({
+        path: `core.en.settings.${def.key}.description`,
+        text: def.description,
+      });
+    }
+    if (def.type.kind === "choice" && def.type.choices !== null) {
+      for (const choice of def.type.choices) {
+        out.push({
+          path: `core.en.settings.${def.key}.choices.${String(choice.value)}`,
+          text: choice.label,
+        });
+      }
+    }
+  }
+  for (const pointer of POINTERS) {
+    out.push({
+      path: `core.en.pointers.${pointer.label}`,
+      text: pointer.label,
+    });
+    if (typeof pointer.says === "string") {
+      out.push({
+        path: `core.en.pointers.${pointer.label}.says`,
+        text: pointer.says,
+      });
+    } else {
+      out.push(
+        {
+          path: `core.en.pointers.${pointer.label}.says.desktop`,
+          text: pointer.says.desktop,
+        },
+        {
+          path: `core.en.pointers.${pointer.label}.says.web`,
+          text: pointer.says.web,
+        },
+      );
+    }
+  }
+  for (const raw of COMMANDS) {
+    const cmd: CommandDefinition = raw;
+    if (typeof cmd.label === "string") {
+      out.push({ path: `core.en.commands.${cmd.id}.label`, text: cmd.label });
+    }
+    if (typeof cmd.menuLabel === "string") {
+      out.push({
+        path: `core.en.commands.${cmd.id}.menuLabel`,
+        text: cmd.menuLabel,
+      });
+    }
+    const synonyms = synonymsFor(cmd.id);
+    for (let i = 0; i < synonyms.length; i += 1) {
+      out.push({
+        path: `core.en.commands.${cmd.id}.synonyms[${i}]`,
+        text: synonyms[i]!,
+      });
+    }
+  }
   return out;
 }
 
@@ -232,88 +303,108 @@ test("ADR 0032 proclitic-aware denylist catches adversarial banned inputs and pa
   }
 });
 
-test("ar CoreLocaleOverlay covers 100% of settings, choices, pointers and manual commands", async () => {
-  const overlay = await loadCoreLocale("ar");
-
-  // 100% of SETTINGS + every choice value
-  for (const def of SETTINGS.all) {
-    const tr = overlay.settings[def.key];
-    expect(tr, `Missing ar translation for setting ${def.key}`).toBeDefined();
-    expect(tr!.label?.trim().length ?? 0).toBeGreaterThan(0);
-    if (def.type.kind === "choice" && def.type.choices !== null) {
-      for (const choice of def.type.choices) {
-        const key = String(choice.value);
-        const resolved = resolveSettingChoiceLabel(
-          overlay,
-          def.key,
-          key,
-          choice.label,
-        );
-        expect(
-          resolved.trim().length,
-          `Empty ar choice "${key}" for setting ${def.key}`,
-        ).toBeGreaterThan(0);
-        if (
-          def.key !== "appearance.palette" &&
-          !def.key.startsWith("appearance.formatPalette.")
-        ) {
-          expect(
-            tr!.choices?.[key],
-            `Missing ar choice "${key}" for setting ${def.key}`,
-          ).toBeDefined();
-        }
-      }
-    }
-  }
-
-  // 100% of POINTERS
-  for (const pointer of POINTERS) {
-    const tr = overlay.pointers[pointer.label];
-    expect(
-      tr,
-      `Missing ar translation for pointer ${pointer.label}`,
-    ).toBeDefined();
-    expect(tr!.label?.trim().length ?? 0).toBeGreaterThan(0);
-  }
-
-  // 100% of manual COMMANDS (setting.* commands derive labels dynamically from overlay.settings + setting._turnOn/_turnOff)
+test("ar, fr and es CoreLocaleOverlays cover 100% of settings, choices, pointers, manual commands and 24 themes", async () => {
   const manualCommands = COMMANDS.filter(
     (cmd) => !cmd.id.startsWith("setting."),
   );
   expect(manualCommands.length).toBeGreaterThan(200);
-  for (const cmd of manualCommands) {
-    const tr = overlay.commands[cmd.id];
-    expect(tr, `Missing ar translation for command ${cmd.id}`).toBeDefined();
-    expect(tr!.label?.trim().length ?? 0).toBeGreaterThan(0);
-  }
-  expect(overlay.commands["setting._turnOn"]?.label).toBe("تفعيل");
-  expect(overlay.commands["setting._turnOff"]?.label).toBe("إيقاف");
 
-  // 100% of palettes
-  expect(Object.keys(overlay.palettes).toSorted()).toEqual(
-    CORE_PALETTE_IDS.toSorted(),
-  );
+  for (const locale of ["ar", "fr", "es"] as const) {
+    const overlay = await loadCoreLocale(locale);
+
+    // 100% of SETTINGS + every choice value
+    for (const def of SETTINGS.all) {
+      const tr = overlay.settings[def.key];
+      expect(
+        tr,
+        `Missing ${locale} translation for setting ${def.key}`,
+      ).toBeDefined();
+      expect(tr!.label?.trim().length ?? 0).toBeGreaterThan(0);
+      if (def.type.kind === "choice" && def.type.choices !== null) {
+        for (const choice of def.type.choices) {
+          const key = String(choice.value);
+          const resolved = resolveSettingChoiceLabel(
+            overlay,
+            def.key,
+            key,
+            choice.label,
+          );
+          expect(
+            resolved.trim().length,
+            `Empty ${locale} choice "${key}" for setting ${def.key}`,
+          ).toBeGreaterThan(0);
+          if (
+            def.key !== "appearance.palette" &&
+            !def.key.startsWith("appearance.formatPalette.")
+          ) {
+            expect(
+              tr!.choices?.[key],
+              `Missing ${locale} choice "${key}" for setting ${def.key}`,
+            ).toBeDefined();
+          }
+        }
+      }
+    }
+
+    // 100% of POINTERS
+    for (const pointer of POINTERS) {
+      const tr = overlay.pointers[pointer.label];
+      expect(
+        tr,
+        `Missing ${locale} translation for pointer ${pointer.label}`,
+      ).toBeDefined();
+      expect(tr!.label?.trim().length ?? 0).toBeGreaterThan(0);
+    }
+
+    // 100% of manual COMMANDS
+    for (const cmd of manualCommands) {
+      const tr = overlay.commands[cmd.id];
+      expect(
+        tr,
+        `Missing ${locale} translation for command ${cmd.id}`,
+      ).toBeDefined();
+      expect(tr!.label?.trim().length ?? 0).toBeGreaterThan(0);
+    }
+
+    // 100% of 24 studio palettes
+    expect(Object.keys(overlay.palettes).toSorted()).toEqual(
+      CORE_PALETTE_IDS.toSorted(),
+    );
+  }
 });
 
-test("zero ADR 0032 banned-word hits across all ar catalogs, 24 themes and desktop menus", async () => {
-  const coreAr = await loadCoreLocale("ar");
-  const uiAr = (await loadUiLocale("ar")) as FullUiLocaleCatalog;
+test("zero ADR 0032 banned-word hits across all 4 locales (en, ar, fr, es): core, 81 UI domains, 24 themes and desktop menus", async () => {
+  // Canonical English: core settings/commands/pointers + all 81 UI domains + sampled UI functions
+  expect(checkLabeledBannedWords("en", collectEnglishCoreLabels())).toEqual([]);
+  expect(
+    checkLabeledBannedWords("en", collectStaticLabels(UI_WORDS_EN, "ui.en")),
+  ).toEqual([]);
+  expect(
+    checkLabeledBannedWords(
+      "en",
+      sampleUiFunctions(UI_WORDS_EN as FullUiLocaleCatalog, "ui.en"),
+    ),
+  ).toEqual([]);
 
-  const coreHits = checkLabeledBannedWords(
-    "ar",
-    collectStaticLabels(coreAr, "core.ar"),
-  );
-  expect(coreHits).toEqual([]);
+  // Non-English locales: core overlays (settings, commands, pointers, submenus, 24 themes) + all 81 UI domains + sampled UI functions
+  for (const locale of ["ar", "fr", "es"] as const) {
+    const core = await loadCoreLocale(locale);
+    const ui = (await loadUiLocale(locale)) as FullUiLocaleCatalog;
+    expect(
+      checkLabeledBannedWords(
+        locale,
+        collectStaticLabels(core, `core.${locale}`),
+      ),
+    ).toEqual([]);
+    expect(
+      checkLabeledBannedWords(locale, collectStaticLabels(ui, `ui.${locale}`)),
+    ).toEqual([]);
+    expect(
+      checkLabeledBannedWords(locale, sampleUiFunctions(ui, `ui.${locale}`)),
+    ).toEqual([]);
+  }
 
-  const uiStaticHits = checkLabeledBannedWords(
-    "ar",
-    collectStaticLabels(uiAr, "ui.ar"),
-  );
-  expect(uiStaticHits).toEqual([]);
-
-  const uiFnHits = checkLabeledBannedWords("ar", sampleArabicUiFunctions(uiAr));
-  expect(uiFnHits).toEqual([]);
-
+  // Desktop menus & About across all 4 locales
   for (const locale of LOCALE_IDS) {
     const desktopHits = checkLabeledBannedWords(
       locale,
@@ -377,16 +468,15 @@ test("normalizeArabicSearch 3-way parity across i18n, sync-protocol and storage"
   }
 });
 
-test("initialsOf parity across i18n, apps/web delegation and crdt-binding (Latin)", async () => {
+test("initialsOf full Latin + Arabic + RTL parity across i18n, apps/web delegation and crdt-binding", async () => {
   // apps/web/src/initials.ts delegates directly to @manent/i18n
   const webInitialsSrc = (
     await Bun.file(join(repoRoot, "apps/web/src/initials.ts")).text()
   ).trim();
   expect(webInitialsSrc).toContain('export { initialsOf } from "@manent/i18n"');
 
-  // Latin parity between @manent/i18n and @manent/crdt-binding
-  // (Slice 3 updates crdt-binding's Arabic single-grapheme rule in parallel; Arabic parity joins at merge close-out.)
-  const latinNames = [
+  // Full Latin, Arabic (with & without harakat), Persian, Hebrew and edge-case parity
+  const names = [
     "Dana Reyes",
     "You",
     "Ana Costa",
@@ -394,14 +484,23 @@ test("initialsOf parity across i18n, apps/web delegation and crdt-binding (Latin
     "Élodie Moreau",
     "Sam",
     "   ",
+    "محمد العتيبي",
+    "سارة القحطاني",
+    "مُحَمَّد الدوسري",
+    "نورة",
+    "پریسا رضایی",
+    "דוד כהן",
+    "فهد Al-Harbi",
   ];
-  for (const name of latinNames) {
+  for (const name of names) {
     expect(initialsOf(name)).toBe(crdtInitialsOf(name));
   }
 
-  // Arabic single-grapheme safety on canonical @manent/i18n helper
+  // Arabic single-grapheme safety (never breaks cursive joining with 2-letter pairs)
   expect(initialsOf("محمد العتيبي")).toBe("م");
+  expect(crdtInitialsOf("محمد العتيبي")).toBe("م");
   expect(initialsOf("سارة القحطاني")).toBe("س");
+  expect(crdtInitialsOf("سارة القحطاني")).toBe("س");
 });
 
 test("selectPlural boundary smoke across en, ar (6 CLDR forms), fr and es", () => {

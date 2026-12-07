@@ -203,16 +203,24 @@ export function ScenePeople(props: { marks: readonly SceneMark[] }): ReactNode {
   );
 }
 
-/** A scene's heading, read as revised when it is marked so. */
+/** A scene's heading, isolated per script direction and read as revised when it is marked so. */
 export function SceneTitle(props: {
   heading: string;
   marks: readonly SceneMark[];
 }): ReactNode {
   const { heading, marks } = props;
-  if (!marks.some((mark) => mark.kind === "revised")) return heading;
+  if (!marks.some((mark) => mark.kind === "revised")) {
+    return (
+      <bdi dir="auto" className="block truncate">
+        {heading}
+      </bdi>
+    );
+  }
   return (
     <>
-      <span aria-hidden="true">{heading}</span>
+      <bdi dir="auto" aria-hidden="true" className="block truncate">
+        {heading}
+      </bdi>
       <span className="sr-only">{DOCUMENT_WORDS.revisedName(heading)}</span>
     </>
   );

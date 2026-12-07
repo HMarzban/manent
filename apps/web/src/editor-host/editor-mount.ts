@@ -20,6 +20,7 @@ import type {
 import { markEnd } from "@manent/perf";
 import { parseDoc } from "@manent/schema";
 import type { FormatId } from "@manent/schema";
+import { EMPTY_UI_CATALOG } from "@manent/ui";
 import type { FixedKey, PersonServices } from "../services/ports.ts";
 import { layoutViewActions } from "../state/layout-view.store.ts";
 import { panelsActions } from "../state/panels.store.ts";
@@ -29,7 +30,7 @@ import { deskOf, scrollToPageOne } from "./desk.ts";
 import { editorOptions } from "./editor-options.ts";
 import type { EditorSources, OpenedScript } from "./editor-options.ts";
 import type { EditorSession, EditorSessions } from "./editor-sessions.ts";
-import { editorWords } from "./editor-words.ts";
+import { editorWords, followEditorLocale } from "./editor-words.ts";
 import { attachGraphicsBridge } from "./graphics-bridge.ts";
 import type { EditorMount } from "./mount.ts";
 import { followZoom } from "./page-zoom.ts";
@@ -274,7 +275,10 @@ function openDocument(
     session,
     document: holds.document,
     script,
-    words: editorWords(person.library.documentKind(docId).get()),
+    words: editorWords(
+      person.library.documentKind(docId).get(),
+      () => options.i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG,
+    ),
     desk: deskOf(ports.element),
   };
   let built = buildEditor(options, { ...opened, shown: shownNow() }, null);
@@ -322,6 +326,7 @@ function openDocument(
     script.subscribe("script.format", follow),
     status.subscribe(follow),
     layoutViewActions.subscribe(follow),
+    followEditorLocale(options.i18n, () => built.editor.refreshWords()),
     session.readOnly.subscribe((content) => {
       if (content !== null && !built.shown.readOnly) {
         // stop input immediately while coalescing the read-only rebuild with any same-turn replacement

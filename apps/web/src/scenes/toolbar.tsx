@@ -1,11 +1,5 @@
 // The Scenes panel's toolbar (full-width filter with clear button, List / Cards switch, live count) and empty-filter state.
-import {
-  Button,
-  DOCUMENT_WORDS,
-  HISTORY_WORDS,
-  Input,
-  SCENE_MOVE_WORDS,
-} from "@manent/ui";
+import { Button, Input, useWords } from "@manent/ui";
 import type { NEW_PROJECT_CARDS } from "@manent/ui";
 import { PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import { useRef } from "react";
@@ -35,12 +29,10 @@ export function ScenesToolbar(props: {
     onAddChapter,
   } = props;
   const inputRef = useRef<HTMLInputElement>(null);
-  const countText = SCENE_MOVE_WORDS.countLabel(
-    shownCount,
-    totalCount,
-    format,
-    kind,
-  );
+  const docWords = useWords("document");
+  const historyWords = useWords("history");
+  const moveWords = useWords("sceneMove");
+  const countText = moveWords.countLabel(shownCount, totalCount, format, kind);
   return (
     <div className="flex flex-col gap-2 border-b border-line px-3 py-2">
       <div className="relative flex items-center">
@@ -51,8 +43,8 @@ export function ScenesToolbar(props: {
         <Input
           ref={inputRef}
           type="search"
-          aria-label={HISTORY_WORDS.filter}
-          placeholder={HISTORY_WORDS.filter}
+          aria-label={historyWords.filter}
+          placeholder={historyWords.filter}
           value={filter}
           onChange={(event) => onFilterChange(event.target.value)}
           onKeyDown={(event) => {
@@ -67,7 +59,7 @@ export function ScenesToolbar(props: {
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label={SCENE_MOVE_WORDS.clearFilter}
+            aria-label={moveWords.clearFilter}
             onClick={() => {
               onFilterChange("");
               inputRef.current?.focus();
@@ -91,8 +83,8 @@ export function ScenesToolbar(props: {
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label={DOCUMENT_WORDS.bookToolbar.newChapter}
-            title={DOCUMENT_WORDS.bookToolbar.newChapter}
+            aria-label={docWords.bookToolbar.newChapter}
+            title={docWords.bookToolbar.newChapter}
             className="shrink-0 text-fg-muted hover:text-fg"
             onClick={onAddChapter}
           >
@@ -110,16 +102,17 @@ export function ScenesFilterEmpty(props: {
   onClear(): void;
 }): ReactNode {
   const { format, kind, onClear } = props;
+  const moveWords = useWords("sceneMove");
   return (
     <div className="flex min-h-0 flex-1 overflow-y-auto p-3">
       <div className="flex min-h-full w-full flex-col items-center justify-center">
         <EmptyHeroCard
           compact
           icon={<SearchIcon aria-hidden="true" className="size-4" />}
-          description={SCENE_MOVE_WORDS.noMatches(format, kind)}
+          description={moveWords.noMatches(format, kind)}
           actions={
             <Button type="button" variant="outline" size="sm" onClick={onClear}>
-              {SCENE_MOVE_WORDS.clearFilter}
+              {moveWords.clearFilter}
             </Button>
           }
         />

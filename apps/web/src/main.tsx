@@ -129,6 +129,7 @@ function createEnvironment(desktop: DesktopHost | null): Environment {
     languages: () => readNavigator().languages,
     root: document.documentElement,
     tabStorage: currentTabStorage,
+    deviceStorage: origin.storage,
     desktop,
   });
   const updateState = createValue<UpdateState | null>(null);

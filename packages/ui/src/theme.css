@@ -5681,6 +5681,12 @@ html[data-gems="off"] .mn-gem-only {
     border-color var(--dur-fast) var(--curve-enter),
     background-color var(--dur-fast) var(--curve-enter);
 }
+:lang(ar) .mn-choose-sheet {
+  direction: rtl;
+  font-family: var(--face-ui);
+  letter-spacing: 0;
+  line-height: 1.65;
+}
 .mn-choose-desk:hover .mn-choose-sheet {
   transform: translate(-1px, -1px);
 }

@@ -1,13 +1,9 @@
 import { withDom } from "@manent/testkit/dom";
 import { afterEach, expect, test } from "bun:test";
-import {
-  EMPTY_CORE_OVERLAY,
-  createI18nStore,
-  resolveLocale,
-} from "@manent/i18n";
-import type { LocalePreference } from "@manent/i18n";
+import { EMPTY_CORE_OVERLAY } from "@manent/i18n";
+import type { LocaleId } from "@manent/i18n";
 import type { SignInChoice } from "@manent/sync-protocol";
-import { I18nProvider } from "@manent/ui";
+import type { LoadedLocaleBundle } from "@manent/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   RouterProvider,
@@ -25,6 +21,7 @@ import {
   LOCALE_PENDING_KEY,
   readBootWrites,
 } from "../src/boot/boot-cache.ts";
+import { createWebI18nRuntime } from "../src/boot/i18n-runtime.ts";
 import { resetBrowserInstallStore } from "../src/pwa/install.ts";
 import { ChooseScreen } from "../src/screens/choose.tsx";
 import { ReaderChooser } from "../src/screens/reader/reader-chooser.tsx";
@@ -68,28 +65,25 @@ async function renderChooseWithI18n(options: {
   api: Api;
   storage?: Storage;
   tabStorage?: Storage;
-  switchLocale?: (pref: LocalePreference) => Promise<boolean>;
+  loadLocale?: (locale: LocaleId) => Promise<LoadedLocaleBundle>;
 }) {
   const storage = options.storage ?? new MemoryStorage();
   const tabStorage = options.tabStorage ?? new MemoryStorage();
-  const environment = testEnvironment({ storage, tabStorage });
-  const i18nStore = createI18nStore({
-    preference: "en",
-    resolved: resolveLocale("en", ["en-GB"]),
-    overlay: EMPTY_CORE_OVERLAY,
+  const switched: LocaleId[] = [];
+  const i18n = createWebI18nRuntime({
+    languages: () => ["en-GB"],
+    root: document.documentElement,
+    tabStorage,
+    deviceStorage: storage,
+    loadLocale:
+      options.loadLocale ??
+      (async (locale: LocaleId) => {
+        switched.push(locale);
+        return { ok: true, locale, core: EMPTY_CORE_OVERLAY, ui: {} };
+      }),
   });
-  const switched: LocalePreference[] = [];
-  const switchLocale =
-    options.switchLocale ??
-    (async (pref: LocalePreference) => {
-      switched.push(pref);
-      i18nStore.applyLocale(
-        pref,
-        resolveLocale(pref, ["en-GB"]),
-        EMPTY_CORE_OVERLAY,
-      );
-      return true;
-    });
+  i18n.preloadInitial();
+  const environment = testEnvironment({ storage, tabStorage, i18n });
 
   const rootRoute = createRootRoute();
   const router = createRouter({
@@ -119,16 +113,14 @@ async function renderChooseWithI18n(options: {
   });
   await act(async () => {
     mounted?.render(
-      <I18nProvider store={i18nStore} switchLocale={switchLocale}>
-        <EnvironmentProvider environment={environment}>
-          <QueryClientProvider client={queryClient}>
-            <RouterProvider router={router} />
-          </QueryClientProvider>
-        </EnvironmentProvider>
-      </I18nProvider>,
+      <EnvironmentProvider environment={environment}>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </EnvironmentProvider>,
     );
   });
-  return { container, storage, tabStorage, switched };
+  return { container, storage, tabStorage, switched, i18n };
 }
 
 test("ChooseScreen renders LanguageToggle as a native select with autonyms and zero buttons before Dana Reyes", async () => {
@@ -217,6 +209,39 @@ test("Pre-sign-in LanguageToggle switches root lang/dir, persists locale keys an
   expect(bootAfterTheme.get("data-theme")).toBe("dark");
   expect(bootAfterTheme.get("lang")).toBe("ar");
   expect(bootAfterTheme.get("dir")).toBe("rtl");
+});
+
+test("Pre-sign-in LanguageToggle never leaves html[dir=rtl] set when chunk load fails offline", async () => {
+  const api = fakeApi({
+    choices: async () => ROSTER,
+  });
+  const { container, storage, tabStorage, i18n } = await renderChooseWithI18n({
+    api,
+    loadLocale: async (locale) => ({
+      ok: false,
+      locale,
+      reason: "unavailable",
+      cause: new Error("offline"),
+    }),
+  });
+  await act(() =>
+    until(() => container.textContent?.includes("Dana Reyes") ?? false),
+  );
+
+  const select = container.querySelector<HTMLSelectElement>(
+    ".mn-choose-lang select",
+  )!;
+  await act(async () => {
+    select.value = "ar";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await Promise.resolve();
+  });
+
+  expect(document.documentElement.getAttribute("lang")).toBe("en-GB");
+  expect(document.documentElement.getAttribute("dir")).toBe("ltr");
+  expect(i18n.store.getSnapshot().pendingLocale).toBe("ar");
+  expect(storage.getItem(LOCALE_KEY)).toBeNull();
+  expect(tabStorage.getItem(LOCALE_PENDING_KEY)).toBeNull();
 });
 
 test("ReaderChooser mounts LanguageToggle in its header bar beside optional Cancel", async () => {

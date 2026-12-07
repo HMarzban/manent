@@ -5,6 +5,7 @@ import {
   cleanSpotlightFor,
   pillarsFor,
   tourTipFor,
+  useI18n,
   useWords,
 } from "@manent/ui";
 import type { ChooseSpotlightCopy } from "@manent/ui";
@@ -47,11 +48,12 @@ function MiniatureSheet(props: {
 }): ReactNode {
   const { choice, copy, coWriters, blankOverride = false } = props;
   const words = useWords("choose");
+  const { dir, resolved } = useI18n();
   const id = choice.userId;
 
   if (!blankOverride && id === "ana") {
     return (
-      <div className="mn-choose-sheet">
+      <div className="mn-choose-sheet" dir={dir} lang={resolved.bcp47}>
         <div className="mn-choose-sheet-top">
           <span>{copy.sheetHeading}</span>
           <span>{copy.sheetPage}</span>
@@ -79,7 +81,12 @@ function MiniatureSheet(props: {
 
   if (blankOverride || !choice.registered || id === "you") {
     return (
-      <div className="mn-choose-sheet" data-blank="true">
+      <div
+        className="mn-choose-sheet"
+        dir={dir}
+        lang={resolved.bcp47}
+        data-blank="true"
+      >
         <div className="mn-choose-sheet-top">
           <span />
           <span>{copy.sheetPage}</span>
@@ -96,6 +103,8 @@ function MiniatureSheet(props: {
   return (
     <div
       className="mn-choose-sheet"
+      dir={dir}
+      lang={resolved.bcp47}
       data-rev={id === "priya" ? "blue" : undefined}
     >
       <div className="mn-choose-sheet-top">
@@ -246,8 +255,12 @@ const PILLAR_ICONS = [FileTextIcon, WifiOffIcon, LayersIcon] as const;
 /** Scannable archival capability pillars + quiet Tour cue shown on first visit. */
 export function StudioPillars(): ReactNode {
   const onDesktop = useEnvironment().where.shell === "desktop";
+  const { locale } = useI18n();
   const words = useWords("choose");
-  const pillars = pillarsFor(onDesktop);
+  const pillars =
+    onDesktop && locale === "en" ? pillarsFor(true) : words.pillars;
+  const tourTip =
+    onDesktop && locale === "en" ? tourTipFor(true) : words.tourTip;
   return (
     <div className="mt-6 flex flex-col gap-3 animate-in fade-in-0 duration-(--dur-fast) ease-out">
       <ul
@@ -278,7 +291,7 @@ export function StudioPillars(): ReactNode {
           aria-hidden="true"
           className="size-icon shrink-0 text-fg-accent"
         />
-        <span>{tourTipFor(onDesktop)}</span>
+        <span>{tourTip}</span>
       </p>
     </div>
   );

@@ -1,6 +1,8 @@
 // The words one open script's editor shows: element names and placeholders by format, project kind and act break.
 import type { EditorWords } from "@manent/editor";
-import { EDITOR_WORDS, GRAPHICS_WORDS } from "@manent/ui";
+import { EMPTY_UI_CATALOG, resolveWordDomain } from "@manent/ui";
+import type { UiLocaleCatalog } from "@manent/ui";
+import type { WebI18nRuntime } from "../boot/i18n-runtime.ts";
 import type { ProjectKind } from "../services/ports.ts";
 
 /** `table`'s entry for `key`; undefined when it has none. */
@@ -10,48 +12,71 @@ const lookUp = (
 ): string | undefined =>
   key !== null && Object.hasOwn(table, key) ? table[key] : undefined;
 
+const defaultCatalog = (): UiLocaleCatalog => EMPTY_UI_CATALOG;
+
 /** A stage play's own names first, then a podcast's, then the act break's kind, then the element's own; anything unknown is General. */
-export function editorWords(kind: ProjectKind | null): EditorWords {
+export function editorWords(
+  kind: ProjectKind | null,
+  readCatalog: () => UiLocaleCatalog = defaultCatalog,
+): EditorWords {
   const podcast = kind === "podcast";
+  const words = () => resolveWordDomain(readCatalog(), "editor");
+  const graphics = () => resolveWordDomain(readCatalog(), "graphics");
   return {
-    element: (format, type, breakKind) =>
-      (type === "graphic" ? GRAPHICS_WORDS.graphic : undefined) ??
-      (format === "stage_play"
-        ? lookUp(EDITOR_WORDS.stagePlay, type)
-        : undefined) ??
-      (podcast ? lookUp(EDITOR_WORDS.podcast, type) : undefined) ??
-      (type === "act_break"
-        ? lookUp(EDITOR_WORDS.actBreaks, breakKind)
-        : undefined) ??
-      lookUp(EDITOR_WORDS.elements, type) ??
-      EDITOR_WORDS.elements.general,
+    element: (format, type, breakKind) => {
+      const editor = words();
+      return (
+        (type === "graphic" ? graphics().graphic : undefined) ??
+        (format === "stage_play"
+          ? lookUp(editor.stagePlay, type)
+          : undefined) ??
+        (podcast ? lookUp(editor.podcast, type) : undefined) ??
+        (type === "act_break"
+          ? lookUp(editor.actBreaks, breakKind)
+          : undefined) ??
+        lookUp(editor.elements, type) ??
+        editor.elements.general
+      );
+    },
     placeholder(format, type, breakKind) {
       if (type === "page_break" || type === "graphic") return null;
+      const editor = words();
       const general =
         format === "game"
-          ? EDITOR_WORDS.gameGeneralPlaceholder
-          : EDITOR_WORDS.placeholders.general;
+          ? editor.gameGeneralPlaceholder
+          : editor.placeholders.general;
       return (
         (format === "stage_play"
-          ? lookUp(EDITOR_WORDS.stagePlayPlaceholders, type)
+          ? lookUp(editor.stagePlayPlaceholders, type)
           : undefined) ??
-        (podcast
-          ? lookUp(EDITOR_WORDS.podcastPlaceholders, type)
-          : undefined) ??
+        (podcast ? lookUp(editor.podcastPlaceholders, type) : undefined) ??
         (type === "act_break"
-          ? lookUp(EDITOR_WORDS.actBreakPlaceholders, breakKind)
+          ? lookUp(editor.actBreakPlaceholders, breakKind)
           : undefined) ??
-        (type === "general"
-          ? general
-          : lookUp(EDITOR_WORDS.placeholders, type)) ??
+        (type === "general" ? general : lookUp(editor.placeholders, type)) ??
         general
       );
     },
     get picker() {
-      return EDITOR_WORDS.picker;
+      return words().picker;
     },
     get offFontNote() {
-      return EDITOR_WORDS.offFontNote;
+      return words().offFontNote;
     },
   };
+}
+
+/** Subscribes to locale changes and calls `refresh` once per resolved locale change (zero keystroke work). */
+export function followEditorLocale(
+  i18n: Pick<WebI18nRuntime, "store" | "uiCatalog"> | undefined,
+  refresh: () => void,
+): () => void {
+  if (i18n === undefined) return () => {};
+  let lastLocale = i18n.store.getSnapshot().resolved.id;
+  return i18n.store.subscribe(() => {
+    const nextLocale = i18n.store.getSnapshot().resolved.id;
+    if (nextLocale === lastLocale) return;
+    lastLocale = nextLocale;
+    refresh();
+  });
 }

@@ -9,8 +9,9 @@ import type {
 import { engineFor } from "@manent/pagination";
 import type { IdSource } from "@manent/schema";
 import type { Platform } from "@manent/settings";
-import { LIBRARY_WORDS } from "@manent/ui";
+import { EMPTY_UI_CATALOG, resolveWordDomain } from "@manent/ui";
 import type { KeyResolver } from "@manent/ui";
+import type { WebI18nRuntime } from "../boot/i18n-runtime.ts";
 import type { PersonServices } from "../services/ports.ts";
 import { layoutViewActions } from "../state/layout-view.store.ts";
 import { zoomActions } from "../state/zoom.store.ts";
@@ -29,6 +30,7 @@ export interface EditorSources {
   platform: Platform;
   ids: IdSource;
   random: () => string;
+  i18n?: Pick<WebI18nRuntime, "store" | "uiCatalog">;
 }
 
 /** What an opened script gives each build of its editor. */
@@ -82,7 +84,12 @@ export function editorOptions(
     }),
     onUndoStep: () => services().messages.withdrawUndo(),
     title: {
-      get: () => title.get() ?? LIBRARY_WORDS.untitledScript,
+      get: () =>
+        title.get() ??
+        resolveWordDomain(
+          options.i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG,
+          "library",
+        ).untitledScript,
       subscribe: (listener) => title.subscribe(listener),
     },
     keys: options.keys,

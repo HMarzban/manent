@@ -55,6 +55,7 @@ export function EnvironmentProvider(props: {
           (environment.language === "" ? [] : [environment.language]),
         root: document.documentElement,
         tabStorage: environment.tabStorage,
+        deviceStorage: environment.storage,
         desktop: environment.desktop,
       }),
     [environment],

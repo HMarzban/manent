@@ -1,7 +1,6 @@
 // Top-bar Version history toggle button shared by Script and Rundown title bars, seated directly beside Share.
 import {
   Button,
-  DOCUMENT_WORDS,
   Kbd,
   Tooltip,
   TooltipContent,
@@ -9,6 +8,7 @@ import {
   keyLabel,
   useCommandState,
   useCommands,
+  useWords,
 } from "@manent/ui";
 import { useRouterState } from "@tanstack/react-router";
 import { HistoryIcon } from "lucide-react";
@@ -23,6 +23,7 @@ import { useToReviewVisible } from "./to-review.tsx";
  */
 export function HistoryButton(props: { readonly docId: string }): ReactNode {
   const { docId } = props;
+  const docWords = useWords("document");
   const { service, platform } = useCommands();
   const state = useCommandState("history.open");
   const routeId = useRouterState({
@@ -44,7 +45,7 @@ export function HistoryButton(props: { readonly docId: string }): ReactNode {
             variant="ghost"
             size="icon"
             data-tour="tab:history"
-            aria-label={DOCUMENT_WORDS.historyTab}
+            aria-label={docWords.historyTab}
             aria-pressed={open}
             className={
               open
@@ -65,9 +66,7 @@ export function HistoryButton(props: { readonly docId: string }): ReactNode {
       </TooltipTrigger>
       <TooltipContent className="flex items-center gap-1.5">
         <span>
-          {open
-            ? DOCUMENT_WORDS.closeVersionHistory
-            : DOCUMENT_WORDS.versionHistory}
+          {open ? docWords.closeVersionHistory : docWords.versionHistory}
         </span>
         {chord === undefined ? null : <Kbd>{keyLabel(chord, platform)}</Kbd>}
       </TooltipContent>

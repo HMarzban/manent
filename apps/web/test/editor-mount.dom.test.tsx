@@ -2,12 +2,20 @@ import { withDom } from "@manent/testkit/dom";
 import { afterEach, expect, test } from "bun:test";
 import { loadDoc, scriptBody } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
+import { EMPTY_CORE_OVERLAY } from "@manent/i18n";
 import type { DocJSON, FormatId } from "@manent/schema";
-import { SettingsProvider, TimingProvider, createValue } from "@manent/ui";
-import type { StatusFacts } from "@manent/ui";
+import {
+  EDITOR_WORDS,
+  SettingsProvider,
+  TimingProvider,
+  createValue,
+} from "@manent/ui";
+import type { StatusFacts, UiLocaleCatalog } from "@manent/ui";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
+import { createWebI18nRuntime } from "../src/boot/i18n-runtime.ts";
+import type { WebI18nRuntime } from "../src/boot/i18n-runtime.ts";
 import { createEditorControl } from "../src/editor-host/control.ts";
 import type { EditorControl } from "../src/editor-host/control.ts";
 import { createEditorMount } from "../src/editor-host/editor-mount.ts";
@@ -111,6 +119,7 @@ function rig(
     access?: StatusFacts["access"];
     bare?: boolean;
     sessions?: (frames: ReturnType<typeof createFrames>) => EditorSessions;
+    i18n?: Pick<WebI18nRuntime, "store" | "uiCatalog">;
   } = {},
 ): Rig {
   const frames = createFrames();
@@ -162,6 +171,7 @@ function rig(
     platform: "mac",
     ids: nextId,
     random: () => "r",
+    i18n: options.i18n,
   });
   const element = document.body.appendChild(document.createElement("div"));
   const facts: Partial<EditorFacts>[] = [];
@@ -891,4 +901,46 @@ test("switching script format to and from variety enables and disables timing wi
     pluginsInVariety === pluginsAfter,
     r.attached.length,
   ]).toEqual([null, true, null, true, true, 1]);
+});
+
+test("switching i18n locale refreshes mounted editor placeholders in place without rebuilding", async () => {
+  const arUi: UiLocaleCatalog = {
+    editor: {
+      ...EDITOR_WORDS,
+      placeholders: {
+        ...EDITOR_WORDS.placeholders,
+        scene_heading: "داخلي/خارجي. الموقع - الوقت",
+      },
+    },
+  };
+  const i18n = createWebI18nRuntime({
+    languages: () => ["en-GB"],
+    root: document.documentElement,
+    tabStorage: null,
+    deviceStorage: null,
+    loadLocale: async (locale) => ({
+      ok: true,
+      locale,
+      core: EMPTY_CORE_OVERLAY,
+      ui: arUi,
+    }),
+  });
+  i18n.preloadInitial();
+  const r = rig({ i18n });
+  r.frames.fire();
+
+  const placeholderBefore = r
+    .view()
+    .dom.querySelector(".mn-empty")
+    ?.getAttribute("data-placeholder");
+  expect(placeholderBefore).toBe(EDITOR_WORDS.placeholders.scene_heading);
+
+  await i18n.switchLocale("ar", { persistBoot: false, persistDevice: false });
+
+  const placeholderAfter = r
+    .view()
+    .dom.querySelector(".mn-empty")
+    ?.getAttribute("data-placeholder");
+  expect(placeholderAfter).toBe("داخلي/خارجي. الموقع - الوقت");
+  expect(r.attached.length).toBe(1);
 });

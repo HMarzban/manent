@@ -3,12 +3,12 @@ import { COMMANDS } from "@manent/commands";
 import {
   Button,
   CommandMenu,
-  DOCUMENT_WORDS,
-  INK_WORDS,
   MessageSlot,
   READOUT_WORDS,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEnvironment, useServices } from "../../services/context.tsx";
@@ -72,12 +72,16 @@ export function pageReadoutOf(
     EditorFacts,
     "page" | "pageCount" | "pageRevision" | "pageOrdinal"
   >,
+  readoutWords: Pick<
+    UiWordTables["readout"],
+    "page" | "pageWithRevision"
+  > = READOUT_WORDS,
 ): string | null {
   const { page, pageCount, pageRevision, pageOrdinal } = facts;
   if (page === null || pageCount === null) return null;
   if (pageRevision === null || pageOrdinal === null)
-    return READOUT_WORDS.page(page, pageCount);
-  return READOUT_WORDS.pageWithRevision(
+    return readoutWords.page(page, pageCount);
+  return readoutWords.pageWithRevision(
     page,
     pageRevision,
     pageOrdinal,
@@ -113,18 +117,23 @@ function inkLineNumber(blockId: string | null): number | null {
 /** The caret's page (or Ink line number when unpaged), which opens Details at the script. */
 export function PageReadout(): ReactNode {
   const { frame } = useEnvironment();
+  const readoutWords = useWords("readout");
+  const inkWords = useWords("ink");
   const page = useEditorFact("page");
   const pageCount = useEditorFact("pageCount");
   const blockId = useEditorFact("blockId");
-  const readout = pageReadoutOf({
-    page,
-    pageCount,
-    pageRevision: useEditorFact("pageRevision"),
-    pageOrdinal: useEditorFact("pageOrdinal"),
-  });
+  const readout = pageReadoutOf(
+    {
+      page,
+      pageCount,
+      pageRevision: useEditorFact("pageRevision"),
+      pageOrdinal: useEditorFact("pageOrdinal"),
+    },
+    readoutWords,
+  );
   const inkLine = readout === null ? inkLineNumber(blockId) : null;
   const text =
-    readout ?? (inkLine === null ? null : INK_WORDS.lineDescription(inkLine));
+    readout ?? (inkLine === null ? null : inkWords.lineDescription(inkLine));
   if (text === null) return null;
   return (
     <Button
@@ -142,6 +151,7 @@ export function PageReadout(): ReactNode {
 /** The caret's scene, which opens Details at the scene. */
 export function SceneReadout(): ReactNode {
   const { frame } = useEnvironment();
+  const readoutWords = useWords("readout");
   const scene = useEditorFact("scene");
   if (scene === null) return null;
   return (
@@ -151,7 +161,7 @@ export function SceneReadout(): ReactNode {
       className="shrink-0 text-meta font-normal text-fg-muted tabular-nums max-sm:hidden"
       onClick={() => openDetailsAt("scene", frame)}
     >
-      {READOUT_WORDS.scene(scene)}
+      {readoutWords.scene(scene)}
     </Button>
   );
 }
@@ -159,6 +169,7 @@ export function SceneReadout(): ReactNode {
 /** `readouts` lead the bar. */
 export function StatusBar(props: { readouts: ReactNode }): ReactNode {
   const { messages } = useServices();
+  const docWords = useWords("document");
   const { run, registered } = useCommandActions();
   const { shellState } = useEnvironment();
   const { docId } = useSubscribable(shellState);
@@ -174,8 +185,8 @@ export function StatusBar(props: { readouts: ReactNode }): ReactNode {
       </div>
       <CommandMenu
         menu="view"
-        label={DOCUMENT_WORDS.viewMenu}
-        trigger={<MenuFace size="sm">{DOCUMENT_WORDS.viewMenu}</MenuFace>}
+        label={docWords.viewMenu}
+        trigger={<MenuFace size="sm">{docWords.viewMenu}</MenuFace>}
       />
       <CommandsButton />
       <AppPaletteGem className="ms-1 max-sm:hidden" />

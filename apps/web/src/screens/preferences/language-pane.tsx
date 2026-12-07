@@ -23,8 +23,6 @@ import {
 } from "@manent/ui";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
-import { writeDeviceLocale } from "../../boot/boot-cache.ts";
-import { useEnvironment } from "../../services/context.tsx";
 import { SettingsCard } from "../../settings-shell/settings-card.tsx";
 
 // 17 November 2026 at 14:10 local time — unambiguous day > 12 and afternoon 24-hour clock.
@@ -44,7 +42,6 @@ function browserLanguages(): readonly string[] {
 
 export function LanguagePane(): ReactNode {
   const store = useSettingsStore();
-  const environment = useEnvironment();
   const value = useSetting("appearance.language");
   const { overlay, formatters, pendingLocale, switchLocale } = useI18n();
   const words = useWords("preferences");
@@ -69,7 +66,6 @@ export function LanguagePane(): ReactNode {
 
   const choose = (next: LocalePreference): void => {
     store.set("appearance.language", next);
-    writeDeviceLocale(next, environment.storage);
     void switchLocale(next);
     setAnnouncement(words.languageSwitched(labelFor(next)));
   };

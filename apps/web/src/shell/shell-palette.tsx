@@ -9,11 +9,11 @@ import {
 } from "@manent/commands";
 import type { WorkspaceRef } from "@manent/sync-protocol";
 import {
-  BESIDE_WORDS,
   CommandPalette,
-  PALETTE_WORDS,
   createCommandSource,
   createSettingSource,
+  useI18n,
+  useWords,
 } from "@manent/ui";
 import type { PaletteFilter, PaletteRow } from "@manent/ui";
 import { QueryClientContext } from "@tanstack/react-query";
@@ -51,13 +51,6 @@ import {
 import { parseNumericCommandQuery } from "./palette-query.ts";
 import { createPaletteUsage } from "./palette-usage.ts";
 
-/** The palette's placeholder for each filter. */
-const PLACEHOLDERS: Readonly<Record<PaletteFilter, string>> = Object.freeze({
-  all: PALETTE_WORDS.placeholder,
-  places: PALETTE_WORDS.placeholderPlaces,
-  beside: BESIDE_WORDS.choose,
-});
-
 const KNOWN_COMMAND_IDS: ReadonlySet<string> = new Set(
   COMMANDS.map((command) => command.id),
 );
@@ -85,6 +78,9 @@ export function ShellPalette(props: {
   const { docId, close } = props;
   const services = useServices();
   const env = useEnvironment();
+  const { overlay, uiCatalog } = useI18n();
+  const paletteWords = useWords("palette");
+  const besideWords = useWords("beside");
   const { where, dom, frame, online, tabStorage, schedule, now } = env;
   const router = useRouter();
   const outline = useContext(OutlineContext);
@@ -190,6 +186,8 @@ export function ShellPalette(props: {
       service: services.commands,
       platform: where.platform,
       shell: where.shell,
+      overlay,
+      uiCatalog,
     };
     const { library } = services;
     return [
@@ -203,8 +201,8 @@ export function ShellPalette(props: {
         settings:
           docId === null ? services.settings : services.openScriptStore(docId),
         scopeWords: {
-          ...PALETTE_WORDS.scope,
-          device: PALETTE_WORDS.scope.device(where.shell === "desktop"),
+          ...paletteWords.scope,
+          device: paletteWords.scope.device(where.shell === "desktop"),
         },
       }),
       ...(docId === null || outline === null
@@ -251,6 +249,9 @@ export function ShellPalette(props: {
     online,
     tabStorage,
     schedule,
+    overlay,
+    uiCatalog,
+    paletteWords,
   ]);
   const run = (row: PaletteRow, query = ""): void => {
     if (runBesideRow(row.id)) {
@@ -274,12 +275,17 @@ export function ShellPalette(props: {
     // only a command that ran is recorded; reportingRuns persists usage into palette-usage
     services.commands.run(row.id, "palette");
   };
+  const placeholders: Readonly<Record<PaletteFilter, string>> = {
+    all: paletteWords.placeholder,
+    places: paletteWords.placeholderPlaces,
+    beside: besideWords.choose,
+  };
   return (
     <CommandPalette
       open={isOpen}
       filter={filter ?? "all"}
       sources={sources}
-      placeholder={PLACEHOLDERS[filter ?? "all"]}
+      placeholder={placeholders[filter ?? "all"]}
       ask={ask}
       onRun={run}
       onClose={() => {

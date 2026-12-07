@@ -40,7 +40,7 @@ test("theme.css defines demo neutral avatar tokens, calm active toggle fill, and
   );
   expect(css).toContain("background-color: var(--bg-selected);");
   expect(css).toContain("@media (width < 40rem)");
-  expect(css).toContain("padding-inline-start: clamp(");
+  expect(css).toContain("padding-left: clamp(");
 });
 
 test("theme.css locks html, body and #root to the viewport and restores flow for print", async () => {

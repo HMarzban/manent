@@ -83,6 +83,7 @@ export async function loadEditor(
       platform: environment.where.platform,
       ids: randomBlockId,
       random: environment.randomId,
+      i18n: environment.i18n,
       observe,
     });
   return {

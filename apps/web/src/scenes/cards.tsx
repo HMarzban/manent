@@ -7,6 +7,7 @@ import {
   SCENE_MOVE_WORDS,
   Segmented,
   SortableList,
+  useWords,
 } from "@manent/ui";
 import {
   GripVerticalIcon,
@@ -95,20 +96,21 @@ export function ScenesSwitch(props: {
   view: ScenesView;
   onChange(view: ScenesView): void;
 }): ReactNode {
+  const moveWords = useWords("sceneMove");
   return (
     <div data-tour="cards_switch" className="flex shrink-0">
       <Segmented
-        label={SCENE_MOVE_WORDS.showAs}
+        label={moveWords.showAs}
         value={props.view}
         options={[
           {
             value: "list",
-            label: SCENE_MOVE_WORDS.list,
+            label: moveWords.list,
             icon: <ListIcon aria-hidden="true" className="size-3.5" />,
           },
           {
             value: "cards",
-            label: SCENE_MOVE_WORDS.cards,
+            label: moveWords.cards,
             icon: <LayoutGridIcon aria-hidden="true" className="size-3.5" />,
           },
         ]}

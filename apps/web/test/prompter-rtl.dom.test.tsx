@@ -257,11 +257,11 @@ test("DesktopTitleBar locks outer hardware bar to dir=ltr under html[dir=rtl] an
   mounted = createRoot(container);
   act(() =>
     mounted?.render(
-      <I18nProvider store={i18nStore}>
-        <EnvironmentProvider environment={environment}>
+      <EnvironmentProvider environment={environment}>
+        <I18nProvider store={i18nStore}>
           <DesktopTitleBar />
-        </EnvironmentProvider>
-      </I18nProvider>,
+        </I18nProvider>
+      </EnvironmentProvider>,
     ),
   );
   const frame = container.querySelector<HTMLElement>(

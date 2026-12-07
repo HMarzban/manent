@@ -77,6 +77,7 @@ export function startImported(
   for (const { id, note } of script.notes) notes.set(id, note);
   jsonMap(handle.doc(), IMPORT_MAP).set(IMPORT_RECORD_KEY, record);
   handle.setSetting("script.paper", script.paper ?? paperForRegion(language));
+  if (script.direction === "rtl") handle.setSetting("script.direction", "rtl");
 }
 
 /** True once any block of the script holds text. */

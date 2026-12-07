@@ -10,14 +10,7 @@ import { useI18n, useWords } from "@manent/ui";
 import { ChevronDownIcon, LanguagesIcon } from "lucide-react";
 import { useCallback, useContext, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import {
-  clearPendingTabLocale,
-  collectRootBootWrites,
-  readDeviceLocale,
-  writeBootCache,
-  writeDeviceLocale,
-  writePendingTabLocale,
-} from "../../boot/boot-cache.ts";
+import { clearPendingTabLocale } from "../../boot/boot-cache.ts";
 import { useEnvironment, useServices } from "../../services/context.tsx";
 import { FactsContext } from "../../state/bridge-contexts.ts";
 
@@ -77,7 +70,7 @@ function LanguageSelectControl(props: {
 
 /** Inside the shell (switching person), reads and writes the signed-in person's appearance.language setting. */
 function SignedInLanguageToggle(): ReactNode {
-  const { storage, tabStorage } = useEnvironment();
+  const { tabStorage } = useEnvironment();
   const { settings } = useServices();
   const { switchLocale } = useI18n();
   const value = useSyncExternalStore(
@@ -91,7 +84,6 @@ function SignedInLanguageToggle(): ReactNode {
 
   const onSelect = (next: LocalePreference): void => {
     settings.set("appearance.language", next);
-    writeDeviceLocale(next, storage);
     clearPendingTabLocale(tabStorage);
     void switchLocale(next);
   };
@@ -99,28 +91,15 @@ function SignedInLanguageToggle(): ReactNode {
   return <LanguageSelectControl value={value} onSelect={onSelect} />;
 }
 
-/** Before sign-in, updates html[lang dir], boot cache and pending tab locale directly. */
+/** Before sign-in, delegates switching to the offline-safe i18n runtime (never flips html[dir="rtl"] if chunk load fails). */
 function PreSignInLanguageToggle(): ReactNode {
-  const { storage, tabStorage } = useEnvironment();
   const { preference, switchLocale } = useI18n();
-  const [picked, setPicked] = useState<LocalePreference | null>(() =>
-    readDeviceLocale(storage),
-  );
+  const [picked, setPicked] = useState<LocalePreference | null>(null);
   const value: LocalePreference = picked ?? preference;
 
   const onSelect = (next: LocalePreference): void => {
     setPicked(next);
-    const resolved = resolveLocale(next, browserLanguages());
-    if (typeof document !== "undefined") {
-      const root = document.documentElement;
-      root.setAttribute("lang", resolved.bcp47);
-      root.setAttribute("dir", resolved.dir);
-      writeBootCache(tabStorage, collectRootBootWrites(root), storage);
-    }
-    writeDeviceLocale(next, storage);
-    if (next === "system") clearPendingTabLocale(tabStorage);
-    else writePendingTabLocale(tabStorage, next);
-    void switchLocale(next);
+    void switchLocale(next).finally(() => setPicked(null));
   };
 
   return <LanguageSelectControl value={value} onSelect={onSelect} />;

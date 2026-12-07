@@ -1,14 +1,10 @@
 import { withDom } from "@manent/testkit/dom";
 import { afterEach, expect, test } from "bun:test";
 import { COMMANDS } from "@manent/commands";
-import {
-  EMPTY_CORE_OVERLAY,
-  createI18nStore,
-  resolveLocale,
-} from "@manent/i18n";
+import { EMPTY_CORE_OVERLAY, resolveLocale } from "@manent/i18n";
 import type { LocalePreference } from "@manent/i18n";
 import { SECTION_IDS, SETTINGS } from "@manent/settings";
-import { I18nProvider, PREFERENCES_WORDS } from "@manent/ui";
+import { PREFERENCES_WORDS } from "@manent/ui";
 import {
   Outlet,
   RouterProvider,
@@ -20,6 +16,7 @@ import {
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
+import { createWebI18nRuntime } from "../src/boot/i18n-runtime.ts";
 import { PreferencesScreen } from "../src/screens/preferences/preferences-screen.tsx";
 import { searchPreferences } from "../src/screens/preferences/search-index.ts";
 import {
@@ -51,25 +48,28 @@ async function renderLanguagePreferences(options?: {
   pendingLocale?: "ar" | "fr" | "es" | null;
 }) {
   const pref = options?.initialLocale ?? "en";
-  const resolved = resolveLocale(pref, ["en-GB"]);
-  const i18nStore = createI18nStore({
-    preference: pref,
-    resolved,
-    overlay: EMPTY_CORE_OVERLAY,
-  });
-  if (options?.pendingLocale !== undefined) {
-    i18nStore.setPendingLocale(options.pendingLocale);
-  }
   const switched: LocalePreference[] = [];
-  const switchLocale = async (next: LocalePreference): Promise<boolean> => {
-    switched.push(next);
-    const nextResolved = resolveLocale(next, ["en-GB"]);
-    i18nStore.applyLocale(next, nextResolved, EMPTY_CORE_OVERLAY);
-    return true;
-  };
+  const i18n = createWebI18nRuntime({
+    languages: () => ["en-GB"],
+    root: document.documentElement,
+    tabStorage: null,
+    deviceStorage: null,
+    loadLocale: async (locale) => {
+      switched.push(locale);
+      return { ok: true, locale, core: EMPTY_CORE_OVERLAY, ui: {} };
+    },
+  });
+  i18n.store.applyLocale(
+    pref,
+    resolveLocale(pref, ["en-GB"]),
+    EMPTY_CORE_OVERLAY,
+  );
+  if (options?.pendingLocale !== undefined) {
+    i18n.store.setPendingLocale(options.pendingLocale);
+  }
 
   const dom = createShellDom(document);
-  const environment = testEnvironment({ dom });
+  const environment = testEnvironment({ dom, i18n });
   bindGuard(environment.guard);
   const href = "/preferences/language?from=%2F";
   const services = testServices({
@@ -116,19 +116,17 @@ async function renderLanguagePreferences(options?: {
   mounted = createRoot(container);
   await act(async () => {
     mounted?.render(
-      <I18nProvider store={i18nStore} switchLocale={switchLocale}>
-        <EnvironmentProvider environment={environment}>
-          <ServicesProvider services={services}>
-            <RouterProvider router={router} />
-          </ServicesProvider>
-        </EnvironmentProvider>
-      </I18nProvider>,
+      <EnvironmentProvider environment={environment}>
+        <ServicesProvider services={services}>
+          <RouterProvider router={router} />
+        </ServicesProvider>
+      </EnvironmentProvider>,
     );
   });
   return {
     container,
     services,
-    i18nStore,
+    i18nStore: i18n.store,
     switched,
     cleanup: () => {
       services.dispose();

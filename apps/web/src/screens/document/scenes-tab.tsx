@@ -2,7 +2,6 @@
 // for the script's format; a row goes to its place in the page, moves by drag or key for a person who can edit, and
 // draws what other features say of its scene.
 import {
-  DOCUMENT_WORDS,
   SortableList,
   SurfaceState,
   VirtualRows,
@@ -10,6 +9,7 @@ import {
   matchesQuery,
   useCommands,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import type { NEW_PROJECT_CARDS } from "@manent/ui";
 import { ListTreeIcon } from "lucide-react";
@@ -288,6 +288,7 @@ function ScenesReady(props: {
 function ScenesList(props: { docId: string }): ReactNode {
   const { docId } = props;
   const { library, editor } = useServices();
+  const docWords = useWords("document");
   const { platform } = useCommands();
   const format = useFormat(docId);
   const isInk = format === "ink";
@@ -323,7 +324,7 @@ function ScenesList(props: { docId: string }): ReactNode {
             view={activeView}
             format={format}
             kind={kind}
-            label={DOCUMENT_WORDS.leftTab(format)}
+            label={docWords.leftTab(format)}
             canEdit={canEdit}
             movable={canEdit && !isInk}
             parts={parts}
@@ -351,7 +352,7 @@ function ScenesList(props: { docId: string }): ReactNode {
                     icon={
                       <ListTreeIcon aria-hidden="true" className="size-4" />
                     }
-                    description={DOCUMENT_WORDS.scenesEmpty(
+                    description={docWords.scenesEmpty(
                       format,
                       kind,
                       keyLabel(PICKER_CHORD, platform),
@@ -374,10 +375,11 @@ function ScenesTab(props: { docId: string | null }): ReactNode {
 export const scenesTab: PanelTab<"scenes"> = {
   id: "scenes",
   useTab(docId) {
+    const docWords = useWords("document");
     const format = useFormat(docId);
     return {
       present: docId !== null,
-      label: DOCUMENT_WORDS.leftTab(format),
+      label: docWords.leftTab(format),
     };
   },
   Tab: ScenesTab,
