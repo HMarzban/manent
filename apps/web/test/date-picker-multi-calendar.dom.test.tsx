@@ -121,6 +121,26 @@ test("Solar Hijri DatePickerPopover renders Persian Aban 1405, Saturday week sta
   )!;
   await act(async () => nextMonth.click());
   expect(monthHeader?.textContent).toBe("آذر ۱۴۰۵");
+
+  // Parent re-render with updated nowMs on the same day must NOT reset the stepped month
+  await act(async () =>
+    mounted?.render(
+      <I18nProvider store={store}>
+        <DatePickerPopover
+          id="air-date"
+          value="2026-11-10"
+          formattedValue="۱۹ آبان"
+          label="Air date"
+          readOnly={false}
+          describedBy={undefined}
+          nowMs={nowMs + 5_000}
+          onSelect={(iso) => picked.push(iso)}
+        />
+      </I18nProvider>,
+    ),
+  );
+  expect(monthHeader?.textContent).toBe("آذر ۱۴۰۵");
+
   await act(async () => nextYear.click());
   expect(monthHeader?.textContent).toBe("آذر ۱۴۰۶");
   await act(async () => prevYear.click());
@@ -252,7 +272,7 @@ test("CalendarGrid supports Lunar Hijri (islamic-umalqura) and Persian-script Gr
   expect(picked).toEqual(["2026-12-07", "2026-12-15"]);
 });
 
-test("DueCell replaces native <input type=date> with shared CalendarGrid popover and saves UTC-noon epoch ms", async () => {
+test("DueCell replaces native <input type=date> with shared CalendarGrid popover and saves local-midnight epoch ms", async () => {
   const store = makeStore("fa", "persian");
   const saved: EpisodeEntry[] = [];
   const nowMs = Date.UTC(2026, 11, 7, 12, 0, 0);
@@ -263,7 +283,7 @@ test("DueCell replaces native <input type=date> with shared CalendarGrid popover
     title: "Pilot",
     writerUserId: null,
     stage: null,
-    dueAt: Date.UTC(2026, 10, 10, 12, 0, 0), // 2026-11-10 (19 Aban 1405)
+    dueAt: new Date(2026, 10, 10, 12, 0, 0).getTime(), // 2026-11-10 (19 Aban 1405)
     pages: null,
     openCount: null,
     locked: false,
@@ -297,12 +317,12 @@ test("DueCell replaces native <input type=date> with shared CalendarGrid popover
     "آبان ۱۴۰۵",
   );
 
-  // Pick 1 Aban 1405 (2026-10-23) -> saves UTC midnight epoch ms for 2026-10-23 (matching fromDateInput)
+  // Pick 1 Aban 1405 (2026-10-23) -> saves local midnight epoch ms matching fromDateInput
   const aban1 = document.querySelector<HTMLButtonElement>(
     'button[data-cal-date="1405-8-1"]',
   )!;
   await act(async () => aban1.click());
-  expect(saved[0]?.dueAt).toBe(Date.UTC(2026, 9, 23));
+  expect(saved[0]?.dueAt).toBe(new Date(2026, 9, 23).getTime());
 
   // Reopen and click Clear -> saves dueAt: null
   await act(async () => trigger.click());

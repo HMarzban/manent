@@ -44,11 +44,11 @@ export interface CalendarGridProps {
 function initialViewMonth(
   calendar: CalendarId,
   iso: string,
-  nowMs: number,
+  todayIso: string,
 ): { readonly year: number; readonly month: number } {
   const parts =
     (iso !== "" ? isoToCalendarDate(calendar, iso) : null) ??
-    isoToCalendarDate(calendar, isoDateOfInstant(nowMs));
+    isoToCalendarDate(calendar, todayIso);
   return parts === null
     ? { year: 2026, month: 11 }
     : { year: parts.year, month: parts.month };
@@ -75,14 +75,14 @@ export function CalendarGrid(props: CalendarGridProps): ReactNode {
   const rundownWords = useWords("rundown");
   const todayIso = isoDateOfInstant(nowMs);
   const [view, setView] = useState(() =>
-    initialViewMonth(calendar, value, nowMs),
+    initialViewMonth(calendar, value, todayIso),
   );
   const gridRef = useRef<HTMLDivElement | null>(null);
   const pendingFocusRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (open) setView(initialViewMonth(calendar, value, nowMs));
-  }, [open, calendar, value, nowMs]);
+    if (open) setView(initialViewMonth(calendar, value, todayIso));
+  }, [open, calendar, value, todayIso]);
 
   useEffect(() => {
     const targetIso = pendingFocusRef.current;
@@ -270,7 +270,7 @@ export function CalendarGrid(props: CalendarGridProps): ReactNode {
             <div
               key={dayName}
               role="columnheader"
-              className="flex h-control-sm min-w-8 items-center justify-center px-0.5 text-micro text-fg-muted"
+              className="flex h-control-sm min-w-8 items-center justify-center whitespace-nowrap px-0.5 text-micro text-fg-muted"
             >
               {dayName}
             </div>
