@@ -271,6 +271,71 @@ test("ADR 0032 proclitic-aware denylist catches adversarial banned inputs and pa
     ).toEqual([]);
   }
 
+  // Persian true positives (25 adversarial cases: harakat, ZWNJ prefixes/compounds, plurals, 2-token generation/rebuild phrases)
+  const faPositives = [
+    "خطا در ذخیره‌سازی",
+    "خطای غیرمنتظره رخ داد",
+    "خطایی در اتصال پیش آمد",
+    "خطاهای املایی را بررسی کنید",
+    "خطاها را رفع کنید",
+    "خَطا در بارگذاری",
+    "بی‌خطا نیست",
+    "ارور در خروجی گرفتن",
+    "همگام‌سازی شکست خورد",
+    "عملیات شکست‌خورده است",
+    "تلاش ناموفق بود",
+    "ناموفقیت در ارسال",
+    "تعارض در ویرایش‌ها",
+    "تعارض‌ها را حل کنید",
+    "تغییرات متعارض",
+    "تضاد میان دو نسخه",
+    "تضادهای متن",
+    "کانفلیکت در همگام‌سازی",
+    "بازسازی فهرست جست‌وجو",
+    "بازسازی‌شده توسط سامانه",
+    "ساخت مجدد صفحه‌بندی",
+    "نسل ذخیره‌سازی تغییر کرد",
+    "تولید خودکار صحنه‌ها",
+    "متن تولیدشده با هوش مصنوعی",
+    "تولید‌شده توسط سیستم",
+  ];
+  expect(faPositives).toHaveLength(25);
+  for (const sample of faPositives) {
+    expect(
+      findBannedWords("fa", sample).length,
+      `Expected banned-word hit for FA sample: ${sample}`,
+    ).toBeGreaterThan(0);
+  }
+
+  // Persian decoys (18 valid studio/literary cases that MUST NOT trigger false positives)
+  const faDecoys = [
+    "خطابهٔ افتتاحیه در تالار",
+    "خطاب به نویسندگان",
+    "مخاطب این کتاب",
+    "غلط املایی را زیرخط می‌کشد",
+    "ایراد در سطر ۴",
+    "صفحه‌شکن پس از فصل اول",
+    "خط شکسته در حاشیه",
+    "شکستن سطرها تغییر نمی‌کند",
+    "دل‌شکسته کنار پنجره",
+    "رنگ‌های متضاد در حالت تاریک",
+    "هم‌پوشانی در این قطعه برای بازبینی",
+    "بازچینی شیوهٔ ذخیرهٔ این متن",
+    "بازگردانی از زباله‌دان",
+    "قفل برای تولید",
+    "پایان تولید؟",
+    "منوی تولید و رنگ‌های بازنگری",
+    "هیچ صحنه، سطر، خلاصه یا پیشنهادی نمی‌نویسد",
+    "ساختار ذخیرهٔ نسخهٔ جدید",
+  ];
+  expect(faDecoys).toHaveLength(18);
+  for (const sample of faDecoys) {
+    expect(
+      findBannedWords("fa", sample),
+      `Unexpected false positive on FA decoy: ${sample}`,
+    ).toEqual([]);
+  }
+
   // French & Spanish true positives + decoys
   for (const [locale, text] of [
     ["fr", "Erreur de connexion"],
@@ -303,13 +368,13 @@ test("ADR 0032 proclitic-aware denylist catches adversarial banned inputs and pa
   }
 });
 
-test("ar, fr and es CoreLocaleOverlays cover 100% of settings, choices, pointers, manual commands and 24 themes", async () => {
+test("ar, fr, es and fa CoreLocaleOverlays cover 100% of settings, choices, pointers, manual commands and 24 themes", async () => {
   const manualCommands = COMMANDS.filter(
     (cmd) => !cmd.id.startsWith("setting."),
   );
   expect(manualCommands.length).toBeGreaterThan(200);
 
-  for (const locale of ["ar", "fr", "es"] as const) {
+  for (const locale of ["ar", "fr", "es", "fa"] as const) {
     const overlay = await loadCoreLocale(locale);
 
     // 100% of SETTINGS + every choice value
@@ -373,7 +438,7 @@ test("ar, fr and es CoreLocaleOverlays cover 100% of settings, choices, pointers
   }
 });
 
-test("zero ADR 0032 banned-word hits across all 4 locales (en, ar, fr, es): core, 82 UI domains, 24 themes and desktop menus", async () => {
+test("zero ADR 0032 banned-word hits across all 5 locales (en, ar, fr, es, fa): core, 82 UI domains, 24 themes and desktop menus", async () => {
   // Canonical English: core settings/commands/pointers + all 82 UI domains + sampled UI functions
   expect(checkLabeledBannedWords("en", collectEnglishCoreLabels())).toEqual([]);
   expect(
@@ -386,31 +451,42 @@ test("zero ADR 0032 banned-word hits across all 4 locales (en, ar, fr, es): core
     ),
   ).toEqual([]);
 
+  // Rejects Arabic kaf (ك), yeh (ي), alef maksura (ى), ta marbuta (ة), tatweel (ـ) and Arabic-Indic digits (٠–٩) in fa catalogs.
+  const arabicContamination = /[\u0643\u064A\u0649\u0629\u0640\u0660-\u0669]/;
+
   // Non-English locales: core overlays (settings, commands, pointers, submenus, 24 themes) + all 82 UI domains + sampled UI functions
-  for (const locale of ["ar", "fr", "es"] as const) {
+  for (const locale of ["ar", "fr", "es", "fa"] as const) {
     const core = await loadCoreLocale(locale);
     const ui = (await loadUiLocale(locale)) as FullUiLocaleCatalog;
-    expect(
-      checkLabeledBannedWords(
-        locale,
-        collectStaticLabels(core, `core.${locale}`),
-      ),
-    ).toEqual([]);
-    expect(
-      checkLabeledBannedWords(locale, collectStaticLabels(ui, `ui.${locale}`)),
-    ).toEqual([]);
-    expect(
-      checkLabeledBannedWords(locale, sampleUiFunctions(ui, `ui.${locale}`)),
-    ).toEqual([]);
+    const coreLabels = collectStaticLabels(core, `core.${locale}`);
+    const uiLabels = collectStaticLabels(ui, `ui.${locale}`);
+    const uiSamples = sampleUiFunctions(ui, `ui.${locale}`);
+    expect(checkLabeledBannedWords(locale, coreLabels)).toEqual([]);
+    expect(checkLabeledBannedWords(locale, uiLabels)).toEqual([]);
+    expect(checkLabeledBannedWords(locale, uiSamples)).toEqual([]);
+
+    if (locale === "fa") {
+      const contamination = [...coreLabels, ...uiLabels, ...uiSamples].filter(
+        ({ text }) => arabicContamination.test(text),
+      );
+      expect(contamination).toEqual([]);
+    }
   }
 
-  // Desktop menus & About across all 4 locales
+  // Desktop menus & About across all 5 locales
   for (const locale of LOCALE_IDS) {
-    const desktopHits = checkLabeledBannedWords(
-      locale,
-      collectStaticLabels(DESKTOP_WORDS_BY_LOCALE[locale], `desktop.${locale}`),
+    const desktopLabels = collectStaticLabels(
+      DESKTOP_WORDS_BY_LOCALE[locale],
+      `desktop.${locale}`,
     );
+    const desktopHits = checkLabeledBannedWords(locale, desktopLabels);
     expect(desktopHits).toEqual([]);
+    if (locale === "fa") {
+      const contamination = desktopLabels.filter(({ text }) =>
+        arabicContamination.test(text),
+      );
+      expect(contamination).toEqual([]);
+    }
   }
 });
 
@@ -503,7 +579,7 @@ test("initialsOf full Latin + Arabic + RTL parity across i18n, apps/web delegati
   expect(crdtInitialsOf("سارة القحطاني")).toBe("س");
 });
 
-test("selectPlural boundary smoke across en, ar (6 CLDR forms), fr and es", () => {
+test("selectPlural boundary smoke across en, ar (6 CLDR forms), fr, es and fa", () => {
   const arForms = {
     zero: "0",
     one: "1",
@@ -541,4 +617,9 @@ test("selectPlural boundary smoke across en, ar (6 CLDR forms), fr and es", () =
   expect(selectPlural("es", 0, twoForm, fmtInt)).toBe("other:0");
   expect(selectPlural("es", 1, twoForm, fmtInt)).toBe("one");
   expect(selectPlural("es", 2, twoForm, fmtInt)).toBe("other:2");
+
+  // Persian (CLDR): 0 and 1 select "one", 2+ select "other" (callers must guard 0 explicitly via zero or count formatter)
+  expect(selectPlural("fa", 0, twoForm, fmtInt)).toBe("one");
+  expect(selectPlural("fa", 1, twoForm, fmtInt)).toBe("one");
+  expect(selectPlural("fa", 2, twoForm, fmtInt)).toBe("other:2");
 });

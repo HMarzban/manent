@@ -1,4 +1,4 @@
-// Proclitic-aware ADR 0032 banned-word hygiene checker across English, Arabic (GCC), French and Spanish catalogs.
+// Proclitic-aware ADR 0032 banned-word hygiene checker across English, Arabic (GCC), French, Spanish and Persian catalogs.
 import { normalizeArabicSearch } from "@manent/i18n";
 import type { LocaleId } from "@manent/i18n";
 
@@ -106,13 +106,81 @@ const BANNED_TOKENS: Readonly<Record<LocaleId, ReadonlySet<string>>> =
       "generacion",
       "generaciones",
     ]),
-    // Full Persian ADR 0032 denylist lands alongside the Persian catalogs.
-    fa: new Set<string>(),
+    // Normalized via normalizeArabicSearch (ک→ك, ی→ي, Alef/Heh folded, harakat & tatweel stripped).
+    // WORD_RE splits on ZWNJ (\u200c), automatically catching بی‌خطا, شکست‌خورده, بازسازی‌شده, تعارض‌ها and تولید‌شده.
+    // Intentionally omits bare "توليد" (canonical Persian term for Production: تولید / قفل برای تولید / پایان تولید)
+    // and keeps "شكست" exact (never hits شکسته / شکستن / صفحه‌شکن / دل‌شکسته) and "تضاد" exact (never hits متضاد).
+    fa: new Set([
+      "خطا",
+      "خطاي",
+      "خطايي",
+      "خطاها",
+      "خطاهاي",
+      "خطاهايي",
+      "خطاست",
+      "خطاكار",
+      "خطايا",
+      "ارور",
+      "اروري",
+      "ارورها",
+      "ارورهاي",
+      "شكست",
+      "شكستي",
+      "شكستها",
+      "شكستهاي",
+      "ناموفق",
+      "ناموفقي",
+      "ناموفقيت",
+      "ناموفقانه",
+      "تعارض",
+      "تعارضي",
+      "تعارضها",
+      "تعارضهاي",
+      "تعارضات",
+      "متعارض",
+      "تضاد",
+      "تضادي",
+      "تضادها",
+      "تضادهاي",
+      "كانفليكت",
+      "كانفليكتها",
+      "كانفليكتهاي",
+      "بازسازي",
+      "بازسازيها",
+      "بازسازيهاي",
+      "بازساخت",
+      "بازساختن",
+      "بازساخته",
+      "بازساز",
+      "نسل",
+      "نسلي",
+      "نسلها",
+      "نسلهاي",
+      "بازتوليد",
+      "توليدشده",
+      "توليدكننده",
+    ]),
   });
 
 const ARABIC_BANNED_PHRASES: readonly (readonly string[])[] = Object.freeze([
   ["اعاده", "بناء"],
   ["اعاد", "بناء"],
+]);
+
+const PERSIAN_BANNED_PHRASES: readonly (readonly string[])[] = Object.freeze([
+  ["باز", "سازي"],
+  ["ساخت", "مجدد"],
+  ["ساخت", "دوباره"],
+  ["بناي", "مجدد"],
+  ["توليد", "خودكار"],
+  ["توليد", "متن"],
+  ["توليد", "داده"],
+  ["توليد", "محتوا"],
+  ["توليد", "صحنه"],
+  ["توليد", "ساختار"],
+  ["توليد", "نسخه"],
+  ["توليد", "فايل"],
+  ["توليد", "شده"],
 ]);
 
 function foldLatin(text: string): string {
@@ -135,7 +203,9 @@ export function findBannedWords(
   text: string,
 ): readonly string[] {
   const prepared =
-    locale === "ar" ? normalizeArabicSearch(text) : foldLatin(text);
+    locale === "ar" || locale === "fa"
+      ? normalizeArabicSearch(text)
+      : foldLatin(text);
   const tokens = [...prepared.matchAll(WORD_RE)].map((match) => match[0]);
   const banned = BANNED_TOKENS[locale];
   const hits: string[] = [];
@@ -154,6 +224,18 @@ export function findBannedWords(
               tokens[i + offset] === expected ||
               stripArabicProclitic(tokens[i + offset]!) === expected,
           )
+        ) {
+          hits.push(tokens.slice(i, i + phrase.length).join(" "));
+        }
+      }
+    } else if (locale === "fa") {
+      if (banned.has(token)) {
+        hits.push(token);
+      }
+      for (const phrase of PERSIAN_BANNED_PHRASES) {
+        if (
+          i + phrase.length <= tokens.length &&
+          phrase.every((expected, offset) => tokens[i + offset] === expected)
         ) {
           hits.push(tokens.slice(i, i + phrase.length).join(" "));
         }
