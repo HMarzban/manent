@@ -143,3 +143,4 @@ The evidence or event that would reopen this.
 - [0095. Smart path-routed CI, shared desktop preparation and fast local verification](0095-smart-path-routed-ci-and-fast-verify.md)
 - [0096. Multilingual interface and right-to-left architecture](0096-multilingual-and-rtl-architecture.md)
 - [0097. Persian locale and multi-calendar date engine](0097-persian-locale-and-multi-calendar-engine.md)
+- [0098. Multilingual demo seed and language-first onboarding](0098-multilingual-demo-seed-and-onboarding-flow.md)
