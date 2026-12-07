@@ -1,5 +1,27 @@
-// Typed Arabic core overlay stub (populated in Slice 5 without altering Slice 0 types).
-import { EMPTY_CORE_OVERLAY } from "../../loader.ts";
+// Complete GCC Arabic core locale overlay (settings, pointers, commands, submenus, whyNot, keyLabels and 24 studio themes).
 import type { CoreLocaleOverlay } from "../../types.ts";
+import { AR_COMMANDS_APP } from "./commands-app.ts";
+import { AR_COMMANDS_EDITOR } from "./commands-editor.ts";
+import {
+  AR_COMMANDS_PRODUCTION,
+  AR_KEY_LABELS,
+  AR_SUBMENUS,
+  AR_WHY_NOT,
+} from "./commands-production.ts";
+import { AR_PALETTES } from "./palettes.ts";
+import { AR_POINTERS } from "./pointers.ts";
+import { AR_SETTINGS } from "./settings.ts";
 
-export const CORE_OVERLAY: CoreLocaleOverlay = EMPTY_CORE_OVERLAY;
+export const CORE_OVERLAY: CoreLocaleOverlay = Object.freeze({
+  settings: AR_SETTINGS,
+  pointers: AR_POINTERS,
+  commands: Object.freeze({
+    ...AR_COMMANDS_APP,
+    ...AR_COMMANDS_EDITOR,
+    ...AR_COMMANDS_PRODUCTION,
+  }),
+  whyNot: AR_WHY_NOT,
+  submenus: AR_SUBMENUS,
+  palettes: AR_PALETTES,
+  keyLabels: AR_KEY_LABELS,
+});

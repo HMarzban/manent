@@ -201,9 +201,18 @@ test("store, desktop words, lazy loader and overlay resolvers work cleanly", asy
   }
 
   expect(await loadCoreLocale("en")).toBe(EMPTY_CORE_OVERLAY);
-  expect(await loadCoreLocale("ar")).toEqual(EMPTY_CORE_OVERLAY);
-  expect(await loadCoreLocale("fr")).toEqual(EMPTY_CORE_OVERLAY);
-  expect(await loadCoreLocale("es")).toEqual(EMPTY_CORE_OVERLAY);
+  for (const id of ["ar", "fr", "es"] as const) {
+    const overlay = await loadCoreLocale(id);
+    expect(typeof overlay.settings).toBe("object");
+    expect(typeof overlay.pointers).toBe("object");
+    expect(typeof overlay.palettes).toBe("object");
+    expect(typeof overlay.commands).toBe("object");
+    expect(typeof overlay.submenus).toBe("object");
+    expect(typeof overlay.whyNot).toBe("object");
+    expect(typeof overlay.keyLabels).toBe("object");
+  }
+  const arOverlay = await loadCoreLocale("ar");
+  expect(Object.keys(arOverlay.palettes)).toHaveLength(CORE_PALETTE_IDS.length);
 
   const store = createI18nStore();
   let notifications = 0;

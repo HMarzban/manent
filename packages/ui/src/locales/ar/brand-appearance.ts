@@ -1,0 +1,234 @@
+// GCC Arabic UI catalogs: brand identity, studio themes UI, format palette labels and Studio Desk chooser.
+import type { UiWordTables } from "../../i18n-react/catalog.ts";
+import { arCount, iso } from "./helpers.ts";
+
+export const AR_BRAND: UiWordTables["brand"] = Object.freeze({
+  name: "Manent",
+  ligatureTail: "anent",
+  motto: "Scripta manent",
+  tagline: "اكتب في أي مكان. لا تفقد شيئاً.",
+});
+
+export const AR_STUDIO_CATEGORY_LABELS: UiWordTables["studioCategoryLabels"] =
+  Object.freeze({
+    all: "الكل",
+    film: "أفلام",
+    tv: "تلفزيون وبرامج",
+    news: "أخبار",
+    books: "كتب",
+    stage: "مسرحية",
+    podcast: "بودكاست",
+    games: "ألعاب",
+  });
+
+export const AR_FORMAT_PALETTE_LABELS: UiWordTables["formatPaletteLabels"] =
+  Object.freeze({
+    screenplay: "سيناريو",
+    multicam: "متعدد الكاميرات",
+    stage: "مسرحية",
+    manuscript: "مخطوطة",
+    animation: "رسوم متحركة",
+    variety: "منوعات وبودكاست",
+    game: "نص لعبة",
+    ink: "Ink",
+    show: "جدول بث برنامج",
+    news: "جدول بث نشرة",
+  });
+
+export const AR_APPEARANCE_STUDIO: UiWordTables["appearanceStudio"] =
+  Object.freeze({
+    schemeHeading: "المظهر",
+    schemeLead: "اختر كيف يظهر Manent على مكتبك.",
+    darkMode: "داكن",
+    lightMode: "فاتح",
+    followSystem: "اتّباع النظام",
+    manualScheme: (label: string): string => `يدوي (${label})`,
+    whitePageLabel: "صفحة بيضاء في المظهر الداكن",
+    whitePageLead: "ورقة نهارية على مكتب داكن.",
+    whitePageLightHint: "يُطبّق عند تفعيل المظهر الداكن.",
+    gemsLabel: "رموز السمات المخفية",
+    gemsLead: "رموز تذكارية هادئة وهمسات أدبية خفيفة.",
+    paletteHeading: "سمة التطبيق",
+    paletteLead:
+      "معايرة لجلسات الكتابة الطويلة: أسطح هادئة وتباين ثابت وداكن لطيف.",
+    filterLabel: "تصفية السمات حسب الفئة",
+    proofHeading: "المشهد 14",
+    proofSelected: "محدّد",
+    proofComment: "تعليق",
+    proofAdded: "مُضاف",
+    proofRemoved: "مُزال",
+    autoFormatLabel: "مطابقة تنسيق كل مشروع",
+    autoFormatLead: "يبدّل السمة تلقائياً لتلائم نوع النص الذي تفتحه.",
+    formatMapHeading: "سمة لكل تنسيق",
+    projectOverridesHeading: "سمات المشاريع الشخصية",
+    projectOverridesNote: "خاصة بك فقط — يحتفظ المتعاونون بسماتهم الخاصة.",
+    projectOverridesEmpty: "كل مشروع يتبع حالياً سمة تنسيقه.",
+    matchFormatAction: "مطابقة التنسيق",
+    iconCreditsHeading: "حقوق الأيقونات",
+    iconCreditsLead: "رموز السمات المخفية من game-icons.net برخصة CC BY 3.0.",
+    iconCreditsToggle: "عرض حقوق الأيقونات",
+    paginationGuarantee:
+      "تغيّر السمات الألوان والرموز الخفيفة فقط — وتبقى فواصل الأسطر والهوامش وعدد الصفحات متطابقة في كل سمة، كما تُطبع الأوراق دائماً على ورق أرشيفي أبيض.",
+    newProjectThemeHint: (themeName: string): string => `السمة: ${themeName}`,
+    gemTrigger: (themeName: string): string => `الرمز المخفي لسمة ${themeName}`,
+    gemReplay: "إعادة العرض",
+    gemOpenAppearance: "تغيير السمة",
+    gemApplyTheme: "تطبيق السمة",
+    gemPrevious: "السمة السابقة",
+    gemNext: "السمة التالية",
+    gemSoundOn: "الصوت قيد التشغيل",
+    gemSoundOff: "الصوت متوقف",
+    gemKeptCount: (kept: number, total: number): string =>
+      kept >= total
+        ? `تم اقتناء الكل (${arCount(total)})`
+        : `${arCount(kept)} من ${arCount(total)} مقتناة`,
+    gemClose: "إغلاق",
+    gemEdition: (index: number, total: number): string =>
+      `\u2066${String(index).padStart(2, "0")} / ${String(total).padStart(2, "0")}\u2069`,
+    gemCredit: (author: string): string => `${iso(author)} · CC BY 3.0`,
+  });
+
+export const AR_CHOOSE: UiWordTables["choose"] = Object.freeze({
+  deskRegion: "المكتب",
+  themeSwitchLabel: "المظهر",
+  languageSwitchLabel: "اللغة",
+  footerLabel: "احصل على Manent",
+  footerDesktopTitle: "تطبيق سطح المكتب",
+  footerDesktopBody: "Mac وWindows وLinux",
+  footerPwaInstalled: "تطبيق مثبّت",
+  footerPwaFallback: "يعمل دون اتصال في هذا المتصفح",
+  footerGithubTitle: "GitHub",
+  footerGithubBody: "الشيفرة المصدرية والإصدارات العامة",
+  pillarsLabel: "ما بداخله",
+  pillars: [
+    {
+      title: "الصفحات كما تُطبع",
+      body: "تشترك كل التنسيقات في تخطيط واحد للشاشة والطباعة وملفات PDF.",
+    },
+    {
+      title: "محلي أولاً، ومزامنة فورية",
+      body: "يُحفظ كل تغيير على هذا الجهاز أولاً ويتزامن عبر النوافذ المفتوحة.",
+    },
+    {
+      title: "مبني لغرفة الكُتّاب",
+      body: "إقفال الصفحات، ألوان المراجعات، السجل الكامل، جداول البث والملقّن.",
+    },
+  ],
+  tourTip:
+    "بمجرد الدخول، افتح الجولة من اللوحة الجانبية لاستكشاف Manent — أو افتح تبويباً ثانياً بشخص آخر لمشاهدة المؤشرات الحية.",
+  rundownRows: [
+    { code: "01", label: "نشرة الأخبار", time: "01:30" },
+    { code: "02", label: "تقرير الميناء", time: "02:15" },
+    { code: "03", label: "ختام الأستوديو", time: "00:45" },
+  ],
+  rundownTotal: "04:30",
+  rundownBadge: "على الملقّن",
+  blankOpening: "داخلي. مكتب الأستوديو - نهار",
+  cleanWorkspaceTitle: "البدء في مساحة عمل نظيفة",
+  cleanWorkspaceName: "مساحة عمل نظيفة",
+  cleanWorkspaceBodyWeb:
+    "يزيل شريط العرض التجريبي والجولة — مساحة عمل فارغة محفوظة في هذا المتصفح.",
+  cleanWorkspaceBodyDesktop:
+    "يزيل شريط العرض التجريبي والجولة — مساحة عمل فارغة محفوظة على هذا الجهاز.",
+  cleanWorkspaceOpening: "جارٍ فتح مساحة عملك…",
+  fallback: {
+    deskTitle: "مكتب الأستوديو",
+    revisionLabel: "المسودة البيضاء",
+    workspaceSummary: "جاهز للفتح",
+    craftLine: "اختر هذا الشخص لفتح المكتبة والبدء في الكتابة.",
+    tags: ["محلي أولاً", "مزامنة فورية"],
+    sheetPage: "1.",
+    sheetHeading: "داخلي. مكتب الأستوديو - نهار",
+    sheetLine: "ورقة نظيفة جاهزة على المكتب.",
+    sheetSpeaker: "الكاتب",
+    sheetDialogue: "تبقى كل كلمة محفوظة على هذا الجهاز أولاً.",
+    sheetNote: "",
+  },
+  personas: {
+    dana: {
+      deskTitle: "غرفة الكُتّاب · The Long Night",
+      revisionLabel: "المسودة البيضاء",
+      workspaceSummary: "غرفة الكُتّاب · 46 مشروعاً",
+      craftLine:
+        "ضبط أدوار مساحة العمل والأنماط المشتركة وجولات المراجعة وقائمة مشاريع الأستوديو.",
+      tags: ["مالكة مساحة العمل", "اللوحة والمخطط", "جولات المراجعة"],
+      sheetPage: "14.",
+      sheetHeading: "داخلي. غرفة الكُتّاب - نهار",
+      sheetLine: "تنتظم البطاقات على اللوحة. ويتحرك مؤشران على الصفحة نفسها.",
+      sheetSpeaker: "دانا",
+      sheetDialogue: "أبقِ نبضة الميناء — واحفظ التحول للفصل الثاني.",
+      sheetNote: "",
+    },
+    sam: {
+      deskTitle: "مكتب سام · أفلام وكتب ومسرح",
+      revisionLabel: "نسخة العمل",
+      workspaceSummary: "مكتب سام · غرفة الكُتّاب",
+      craftLine:
+        "اكتب في الأفلام والكتب والبودكاست والمسرح وInk مع البدائل والنسخ الخاصة.",
+      tags: ["أفلام وكتب", "بدائل", "نسخة خاصة"],
+      sheetPage: "1.",
+      sheetHeading: "خارجي. الميناء - فجر",
+      sheetLine: "يتحرك ضباب البحر فوق الزجاج الحجري. ضوء فانوس هادئ.",
+      sheetSpeaker: "سام",
+      sheetDialogue: "غادر قبل أن يصل أول ضوء إلى الميناء.",
+      sheetNote: "محفوظ على هذا الجهاز",
+    },
+    priya: {
+      deskTitle: "The Long Night · الصفحات الزرقاء",
+      revisionLabel: "المراجعة الزرقاء",
+      workspaceSummary: "غرفة الكُتّاب · 46 مشروعاً",
+      craftLine:
+        "إقفال الصفحات والمشاهد، توزيع مسودات المراجعة وتصدير صفحات التصوير PDF.",
+      tags: ["إقفال الصفحات", "ألوان المراجعات", "صفحات التصوير PDF"],
+      sheetPage: "42A.",
+      sheetHeading: "34A  داخلي. غرفة الميناء - ليل  34A",
+      sheetLine: "مطر بارد ينساب على الزجاج الخارجي.",
+      sheetSpeaker: "بريا",
+      sheetDialogue:
+        "حافظ على إقفال الصفحات — الصفحات الزرقاء تُوزّع خلال خمس دقائق.",
+      sheetNote: "*",
+    },
+    leo: {
+      deskTitle: "غرفة الكُتّاب · جولة تعليقات",
+      revisionLabel: "يمكنه التعليق",
+      workspaceSummary: "غرفة الكُتّاب · 6 مشاريع",
+      craftLine:
+        "اقرأ المسودات، اترك تعليقات في جولات المراجعة وتابع جداول البث الحية للقراءة فقط.",
+      tags: ["يمكنه التعليق", "جولات المراجعة", "جدول بث للقراءة فقط"],
+      sheetPage: "28.",
+      sheetHeading: "داخلي. الغرفة - مساء",
+      sheetLine: "ينهمر المطر على الزجاج. ويخيّم السكون على المكتب.",
+      sheetSpeaker: "ليو",
+      sheetDialogue: "لم يوقّع أحد الصفحة بعد المسودة الأخيرة.",
+      sheetNote: "تحول حاد — أبقِ هذه النبضة مبكراً في المشهد 6.",
+    },
+    ana: {
+      deskTitle: "الأخبار · النشرة المسائية",
+      revisionLabel: "جدول بث مباشر",
+      workspaceSummary: "غرفة الكُتّاب · أخبار",
+      craftLine:
+        "وقّت جداول بث البرامج والأخبار الحية، أضف الصور وتحكم في الملقّن.",
+      tags: ["جدول بث موقّت", "صور", "الملقّن"],
+      sheetPage: "LIVE",
+      sheetHeading: "النشرة المسائية",
+      sheetLine: "موقّتة مباشرة ومُرسلة فوراً إلى الملقّن.",
+      sheetSpeaker: "آنا",
+      sheetDialogue: "على رأس الساعة — أمطار تمتد فوق الميناء.",
+      sheetNote: "04:30",
+    },
+    you: {
+      deskTitle: "مكتبك · صفحة فارغة",
+      revisionLabel: "مساحة عمل فارغة",
+      workspaceSummary: "مكتبك · فارغ",
+      craftLine:
+        "ابدأ نصاً فارغاً أو استورد FDX أو Fountain أو Word أو نصاً عادياً على مكتب هادئ.",
+      tags: ["مساحة عمل فارغة", "استيراد ملفات", "على هذا الجهاز"],
+      sheetPage: "1.",
+      sheetHeading: "داخلي. مكتب الأستوديو - نهار",
+      sheetLine: "صفحة نظيفة على مكتبك الخاص. لا شيء يغادر هذا الجهاز.",
+      sheetSpeaker: "",
+      sheetDialogue: "",
+      sheetNote: "",
+    },
+  },
+});
