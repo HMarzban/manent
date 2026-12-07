@@ -42,6 +42,7 @@ export function ManentWordmark(props: BrandProps): ReactNode {
   const { className, decorative = false } = props;
   return (
     <span
+      dir="ltr"
       className={
         className === undefined
           ? "inline-flex items-baseline font-semibold tracking-tight select-none"
@@ -81,6 +82,7 @@ export function ManentStackedLockup(props: BrandProps): ReactNode {
   const { className, decorative = false } = props;
   return (
     <span
+      dir="ltr"
       className={
         className === undefined
           ? "inline-flex flex-col items-center gap-2 select-none"

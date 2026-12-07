@@ -38,6 +38,41 @@
     U+2215, U+FEFF, U+FFFD;
 }
 
+/* IBM Plex Sans Arabic: Arabic subset only (400/500/600 cover every UI chrome weight).
+   Tightened to the exact 676 Arabic-script glyphs present in the subset so Latin pages fetch 0 KB. */
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("../node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-400-normal.woff2")
+    format("woff2");
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("../node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-500-normal.woff2")
+    format("woff2");
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("../node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-600-normal.woff2")
+    format("woff2");
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+}
+
 /* A theme is a set of token values, never a second set of classes. The dark:
    variant is therefore made inert: every component has one class list, and
    the stock dark: utilities (written for shadcn's own dark tokens) do nothing. */
@@ -1321,7 +1356,8 @@ html:where([data-palette="nightwire"])[data-white-page] .mn-pages {
    -------------------------------------------------------------------------- */
 :root {
   --face-ui:
-    "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    "Inter Variable", "IBM Plex Sans Arabic", "Inter", system-ui, -apple-system,
+    "Segoe UI", sans-serif;
   --face-page: "Courier Prime", "Courier", monospace;
 
   --type-micro: 0.6875rem; /* 11 */
@@ -1392,11 +1428,11 @@ html:where([data-palette="nightwire"])[data-white-page] .mn-pages {
   --menu-min-w: 14rem; /* 224 */
   --menu-max-w: 22.5rem; /* 360 */
   --popover-w: 24rem; /* 384 */
-  --element-w: 8.5rem; /* 136: Element in the status bar */
-  --col-kind: 7.5rem; /* 120 */
+  --element-w: 10rem; /* 160: Element in the status bar (fits expanded fr/es/ar labels) */
+  --col-kind: 8.5rem; /* 136 */
   --col-edited: 10.5rem; /* 168 */
   --preview-w: 21.25rem; /* 340 */
-  --key-w: 5.25rem; /* 84: a form's key column */
+  --key-w: 7rem; /* 112: a form's key column (fits fr/es/ar keys) */
   --label-w: 3.5rem; /* 56: a short label column */
   --marker: 1.5rem; /* 24: a gutter marker; never scaled by page zoom */
 
@@ -1864,6 +1900,11 @@ html:where([data-palette="nightwire"])[data-white-page] .mn-pages {
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
+[data-slot="kbd"],
+[data-slot="kbd-group"] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
 [data-slot="kbd"]:not([data-slot="tooltip-content"] *) {
   background-color: transparent;
   color: var(--fg-muted);
@@ -2293,6 +2334,249 @@ html:where([data-palette="nightwire"])[data-white-page] .mn-pages {
   transform: translateX(2px);
 }
 
+/* 15. Arabic chrome typography: rem-typed line-heights clear IBM Plex Arabic's
+       1.500em glyph box (--lh-ui stays 1.25rem = 1.538x); zero tracking, no
+       uppercase transforms, and no faux oblique strictly outside .mn-page-view. */
+:root:lang(ar) {
+  --lh-micro: 1.0625rem; /* 17 on 11 = 1.545x */
+  --lh-meta: 1.125rem; /* 18 on 12 = 1.500x */
+  --lh-title: 1.5rem; /* 24 on 15 = 1.600x */
+  --lh-heading: 1.75rem; /* 28 on 18 = 1.556x */
+  --lh-display: 2.25rem; /* 36 on 24 = 1.500x */
+}
+:lang(ar) [data-slot$="menu-label"],
+:lang(ar) [data-slot="select-label"],
+:lang(ar) [data-slot="menubar-label"] {
+  letter-spacing: 0;
+  text-transform: none;
+}
+:lang(ar)
+  :is(
+    .text-micro,
+    .text-heading,
+    .text-display,
+    .tracking-tight,
+    .tracking-wide,
+    .tracking-widest,
+    .mn-group-label,
+    .mn-table-head,
+    .mn-tag,
+    .mn-demo-tag,
+    .mn-avatar,
+    .mn-choose-slug,
+    .mn-choose-char
+  ):not(.mn-page-view *) {
+  letter-spacing: 0;
+}
+:lang(ar)
+  :is(.mn-group-label, .mn-table-head, .uppercase):not(.mn-page-view *) {
+  text-transform: none;
+}
+:lang(ar) :is(.mn-gem-whisper, .italic):not(.mn-page-view *) {
+  font-style: normal;
+}
+:lang(ar) :is(.leading-tight, .leading-snug):not(.mn-page-view *) {
+  line-height: var(--lh-ui);
+}
+:lang(ar) .mn-windowbar-pill {
+  line-height: var(--lh-micro);
+}
+
+/* 16. Single canonical RTL directional icon mirror. Using standalone CSS scale
+       composes cleanly with hover transform motion (auto-mirroring translateX)
+       and survives prefers-reduced-motion: reduce { transform: none !important }. */
+:dir(rtl)
+  :is(
+    .mn-dir-icon,
+    .mn-tree-chevron,
+    .mn-back-icon,
+    .mn-choose-link-arrow,
+    .mn-choose-arrow,
+    .mn-choose-clean-cta-arrow,
+    .mn-palette-chevron,
+    [data-slot$="menu-sub-trigger"] > svg:last-child
+  ) {
+  scale: -1 1;
+}
+
+/* 17. RTL Stock Corrections for hash-locked packages/ui/src/components/stock/**.
+       Never edit stock files; these unlayered overrides mirror physical stock
+       utilities cleanly under :dir(rtl). */
+:dir(rtl) [data-slot="switch-thumb"][data-checked] {
+  --tw-translate-x: calc(-100% + 2px);
+}
+:dir(rtl)
+  [data-slot="toggle-group"][data-orientation="horizontal"][data-spacing="0"]
+  > [data-slot="toggle-group-item"] {
+  border-radius: 0;
+}
+:dir(rtl)
+  [data-slot="toggle-group"][data-orientation="horizontal"][data-spacing="0"]
+  > [data-slot="toggle-group-item"]:first-child {
+  border-start-start-radius: var(--shape-control);
+  border-end-start-radius: var(--shape-control);
+}
+:dir(rtl)
+  [data-slot="toggle-group"][data-orientation="horizontal"][data-spacing="0"]
+  > [data-slot="toggle-group-item"]:last-child {
+  border-start-end-radius: var(--shape-control);
+  border-end-end-radius: var(--shape-control);
+}
+:dir(rtl)
+  [data-slot="toggle-group"][data-orientation="horizontal"][data-spacing="0"]
+  > [data-slot="toggle-group-item"][data-variant="outline"] {
+  border-left-width: 1px;
+  border-right-width: 0;
+}
+:dir(rtl)
+  [data-slot="toggle-group"][data-orientation="horizontal"][data-spacing="0"]
+  > [data-slot="toggle-group-item"][data-variant="outline"]:first-child {
+  border-right-width: 1px;
+}
+:dir(rtl) [data-slot="dialog-content"] > [data-slot="dialog-close"] {
+  right: auto;
+  inset-inline-end: 0.5rem;
+}
+:dir(rtl) [data-slot="dropdown-menu-label"][data-inset],
+:dir(rtl) [data-slot="dropdown-menu-item"][data-inset],
+:dir(rtl) [data-slot="dropdown-menu-sub-trigger"][data-inset],
+:dir(rtl) [data-slot="context-menu-label"][data-inset],
+:dir(rtl) [data-slot="context-menu-item"][data-inset],
+:dir(rtl) [data-slot="context-menu-sub-trigger"][data-inset] {
+  padding-left: 0.5rem;
+  padding-inline-start: 1.875rem;
+}
+:dir(rtl) [data-slot="dropdown-menu-checkbox-item"],
+:dir(rtl) [data-slot="dropdown-menu-radio-item"],
+:dir(rtl) [data-slot="context-menu-checkbox-item"],
+:dir(rtl) [data-slot="context-menu-radio-item"] {
+  padding-left: 2rem;
+  padding-right: 0.5rem;
+}
+:dir(rtl) [data-slot="dropdown-menu-checkbox-item"][data-inset],
+:dir(rtl) [data-slot="dropdown-menu-radio-item"][data-inset],
+:dir(rtl) [data-slot="context-menu-checkbox-item"][data-inset],
+:dir(rtl) [data-slot="context-menu-radio-item"][data-inset] {
+  padding-right: 1.875rem;
+}
+:dir(rtl) [data-slot="dropdown-menu-checkbox-item-indicator"],
+:dir(rtl) [data-slot="dropdown-menu-radio-item-indicator"],
+:dir(rtl) [data-slot="context-menu-checkbox-item"] > span:first-child,
+:dir(rtl) [data-slot="context-menu-radio-item"] > span:first-child,
+:dir(rtl) [data-slot="select-item-indicator"] {
+  right: auto;
+  inset-inline-end: 0.5rem;
+}
+[data-slot="select-item"] {
+  padding-inline-end: 2rem;
+}
+:dir(rtl) [data-slot="dropdown-menu-shortcut"],
+:dir(rtl) [data-slot="context-menu-shortcut"],
+:dir(rtl) [data-slot="dropdown-menu-sub-trigger"] > svg:last-child,
+:dir(rtl) [data-slot="context-menu-sub-trigger"] > svg:last-child {
+  margin-left: 0;
+  margin-inline-start: auto;
+}
+:dir(rtl) [data-slot="select-value"],
+:dir(rtl) [data-slot="field-description"],
+:dir(rtl) [data-slot="alert-dialog-header"] {
+  text-align: start;
+}
+:dir(rtl) [data-slot="field-error"] > ul {
+  margin-left: 0;
+  margin-inline-start: 1rem;
+}
+:dir(rtl) [data-slot="input-group-addon"][data-align="inline-start"] {
+  padding-left: 0;
+  padding-inline-start: 0.5rem;
+}
+:dir(rtl) [data-slot="input-group-addon"][data-align="inline-end"] {
+  padding-right: 0;
+  padding-inline-end: 0.5rem;
+}
+:dir(rtl)
+  [data-slot="input-group-addon"][data-align="inline-start"]:has(
+    > button,
+    > kbd
+  ) {
+  margin-left: 0;
+  margin-inline-start: -0.275rem;
+}
+:dir(rtl)
+  [data-slot="input-group-addon"][data-align="inline-end"]:has(
+    > button,
+    > kbd
+  ) {
+  margin-right: 0;
+  margin-inline-end: -0.275rem;
+}
+:dir(rtl)
+  [data-slot="tabs"][data-orientation="vertical"]
+  [data-slot="tabs-trigger"]::after {
+  right: auto;
+  inset-inline-end: -0.25rem;
+}
+:dir(rtl) [data-slot="scroll-area-scrollbar"][data-orientation="vertical"] {
+  border-left-width: 0;
+  border-inline-start: 1px solid transparent;
+}
+:dir(rtl)
+  [data-slot="tooltip-content"][data-side="inline-end"]
+  [data-slot="tooltip-arrow"] {
+  left: auto;
+  right: -0.25rem;
+}
+:dir(rtl)
+  [data-slot="tooltip-content"][data-side="inline-start"]
+  [data-slot="tooltip-arrow"] {
+  right: auto;
+  left: -0.25rem;
+}
+:dir(rtl)
+  :is(
+    [data-slot="tooltip-content"],
+    [data-slot="popover-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"],
+    [data-slot="context-menu-content"],
+    [data-slot="context-menu-sub-content"],
+    [data-slot="select-content"]
+  )[data-side="inline-end"] {
+  --tw-enter-translate-x: 0.5rem;
+}
+:dir(rtl)
+  :is(
+    [data-slot="tooltip-content"],
+    [data-slot="popover-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"],
+    [data-slot="context-menu-content"],
+    [data-slot="context-menu-sub-content"],
+    [data-slot="select-content"]
+  )[data-side="inline-start"] {
+  --tw-enter-translate-x: -0.5rem;
+}
+:dir(rtl)
+  :is([data-slot="button"], [data-slot="toggle"]):has(
+    [data-icon="inline-start"]
+  ) {
+  padding-inline-start: 0.375rem;
+  padding-inline-end: 0.5rem;
+}
+:dir(rtl)
+  :is([data-slot="button"], [data-slot="toggle"]):has(
+    [data-icon="inline-end"]
+  ) {
+  padding-inline-end: 0.375rem;
+  padding-inline-start: 0.5rem;
+}
+:dir(rtl)
+  :is([data-slot="button"], [data-slot="toggle"]):has(
+    [data-icon="inline-start"]
+  ):has([data-icon="inline-end"]) {
+  padding-inline: 0.375rem;
+}
+
 /* --------------------------------------------------------------------------
    ROWS. Manent's own list row, used by Scenes, Pages, the Library tree,
    versions, threads, the Tour and the rundown. Layout is utilities; the
@@ -2422,12 +2706,6 @@ a[aria-current="page"] > .mn-row [data-leading] {
 .mn-tree-chevron[data-open="true"] {
   transform: rotate(90deg);
 }
-[dir="rtl"] .mn-tree-chevron {
-  transform: rotate(180deg);
-}
-[dir="rtl"] .mn-tree-chevron[data-open="true"] {
-  transform: rotate(90deg);
-}
 .mn-drag-row {
   transition: opacity var(--dur-fast) var(--curve-enter);
 }
@@ -2467,14 +2745,6 @@ a[aria-current="page"] > .mn-row [data-leading] {
 button:not(:disabled, [aria-disabled="true"]):hover > .mn-back-icon {
   transform: translateX(-2px);
 }
-[dir="rtl"] .mn-back-icon {
-  transform: rotate(180deg);
-}
-[dir="rtl"]
-  button:not(:disabled, [aria-disabled="true"]):hover
-  > .mn-back-icon {
-  transform: rotate(180deg) translateX(-2px);
-}
 .mn-person-trigger {
   display: inline-flex;
   align-items: center;
@@ -2497,11 +2767,6 @@ button:not(:disabled, [aria-disabled="true"]):hover > .mn-back-icon {
   }
   button:not(:disabled, [aria-disabled="true"]):hover > .mn-back-icon {
     transform: none;
-  }
-  [dir="rtl"]
-    button:not(:disabled, [aria-disabled="true"]):hover
-    > .mn-back-icon {
-    transform: rotate(180deg);
   }
 }
 
@@ -2716,7 +2981,7 @@ body:has([data-editor-host]:focus-within)
 }
 .mn-demo-collapsed-tab {
   position: absolute;
-  inset-inline-start: 50%;
+  left: 50%;
   inset-block-start: 0;
   transform: translateX(-50%);
   z-index: 30;
@@ -3258,23 +3523,23 @@ body:has([data-editor-host]:focus-within)
   .mn-choose-tour-cta:is(:hover, :focus-visible):not(:disabled) {
   transform: translateY(-1px);
 }
-@container mn-bar (width < 80rem) {
+@container mn-bar (width < 84rem) {
   .mn-bar .mn-demo-writers-quick {
     display: none;
   }
 }
-@container mn-bar (width < 73.75rem) {
+@container mn-bar (width < 78rem) {
   .mn-bar .mn-demo-role-sep,
   .mn-bar .mn-demo-role-text {
     display: none;
   }
 }
-@container mn-bar (width < 53.75rem) {
+@container mn-bar (width < 58rem) {
   .mn-bar .mn-demo-caption {
     display: none;
   }
 }
-@container mn-bar (width < 40rem) {
+@container mn-bar (width < 44rem) {
   .mn-bar .mn-demo-rail-btn {
     padding-inline: 0.375rem;
   }
@@ -3431,6 +3696,15 @@ body:has([data-editor-host]:focus-within)
 }
 .mn-avatar-stack:hover > .mn-avatar[data-more] {
   transform: translateX(0.25rem);
+}
+:dir(rtl) .mn-avatar-stack:hover > .mn-avatar:nth-child(1) {
+  transform: translateX(0.125rem);
+}
+:dir(rtl) .mn-avatar-stack:hover > .mn-avatar:nth-child(3) {
+  transform: translateX(-0.125rem);
+}
+:dir(rtl) .mn-avatar-stack:hover > .mn-avatar[data-more] {
+  transform: translateX(-0.25rem);
 }
 /* A compact stack where room is short (Scenes panel): each avatar tucks under the edge
    of the one before, cut out by a ring of the panel's colour. */
@@ -3598,12 +3872,12 @@ body:has([data-editor-host]:focus-within)
 .mn-desk {
   background: var(--bg-desk);
   padding: calc(var(--desk-pad) * var(--page-zoom));
-  padding-inline-start: clamp(
+  padding-left: clamp(
     calc(var(--desk-pad) * var(--page-zoom)),
     calc(100% - 816px - var(--desk-gutter)),
     var(--desk-gutter)
   );
-  padding-inline-end: max(
+  padding-right: max(
     var(--desk-gutter),
     calc(var(--desk-pad) * var(--page-zoom))
   );
@@ -3611,12 +3885,20 @@ body:has([data-editor-host]:focus-within)
 @media (width < 40rem) {
   .mn-desk {
     padding: 8px;
-    padding-inline: 8px;
+    padding-left: 8px;
+    padding-right: 8px;
   }
 }
 .mn-desk > .mn-pages {
   width: fit-content;
   margin-inline: auto;
+}
+.mn-pages,
+.mn-front,
+.mn-plain,
+.mn-tile {
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 .mn-pages {
   isolation: isolate;
@@ -3890,7 +4172,10 @@ mark[data-highlight] {
   color: var(--collab-on);
   font: 600 11px / 14px var(--face-ui);
   padding: 0 3px;
-  border-radius: 2px 2px 2px 0;
+  border-start-start-radius: 2px;
+  border-start-end-radius: 2px;
+  border-end-end-radius: 2px;
+  border-end-start-radius: 0;
 }
 [data-who="1"] {
   --who: var(--collab-1);
@@ -4691,7 +4976,10 @@ html[data-gems="off"] .mn-gem-only {
   width: min(12.75rem, calc(50vw - 2rem));
   height: 9rem;
   border-radius: 1.125rem;
-  padding: 1rem 0 0 1rem;
+  padding-block-start: 1rem;
+  padding-inline-start: 1rem;
+  padding-block-end: 0;
+  padding-inline-end: 0;
   overflow: hidden;
   border: 1px solid var(--line);
   background-color: var(--bg-desk);
@@ -4716,9 +5004,9 @@ html[data-gems="off"] .mn-gem-only {
 .mn-mini-win {
   width: 100%;
   height: 100%;
-  border-top-left-radius: 0.5rem;
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
+  border-start-start-radius: 0.5rem;
+  border-block-start: 1px solid var(--line);
+  border-inline-start: 1px solid var(--line);
   display: flex;
   overflow: hidden;
   background-color: var(--bg-desk);
@@ -4727,11 +5015,14 @@ html[data-gems="off"] .mn-gem-only {
 .mn-scheme-squircle:hover .mn-mini-win {
   transform: translate(-2px, -2px);
 }
+:dir(rtl) .mn-scheme-squircle:hover .mn-mini-win {
+  transform: translate(2px, -2px);
+}
 .mn-mini-side {
   width: 31%;
   height: 100%;
   background-color: var(--bg-chrome);
-  border-right: 1px solid var(--line);
+  border-inline-end: 1px solid var(--line);
   padding: 0.5rem 0.4375rem;
   display: flex;
   flex-direction: column;
@@ -4739,16 +5030,19 @@ html[data-gems="off"] .mn-gem-only {
 }
 .mn-mini-main {
   flex: 1;
-  padding: 0.5625rem 0 0 0.5625rem;
+  padding-block-start: 0.5625rem;
+  padding-inline-start: 0.5625rem;
+  padding-block-end: 0;
+  padding-inline-end: 0;
   display: flex;
   flex-direction: column;
   background-color: var(--bg-desk);
 }
 .mn-mini-paper {
   flex: 1;
-  border-top-left-radius: 0.25rem;
-  border-top: 1px solid var(--page-edge);
-  border-left: 1px solid var(--page-edge);
+  border-start-start-radius: 0.25rem;
+  border-block-start: 1px solid var(--page-edge);
+  border-inline-start: 1px solid var(--page-edge);
   background-color: var(--page-paper);
   padding: 0.5rem 0.5rem 0 0.5rem;
   display: flex;
@@ -4826,6 +5120,9 @@ html[data-gems="off"] .mn-gem-only {
 }
 .mn-palette-card:hover .mn-mini-paper {
   transform: translate(-1px, -1px);
+}
+:dir(rtl) .mn-palette-card:hover .mn-mini-paper {
+  transform: translate(1px, -1px);
 }
 .mn-palette-card:active {
   transform: scale(0.99);
@@ -5036,6 +5333,64 @@ html[data-gems="off"] .mn-gem-only {
   transform: rotate(-10deg) scale(1.06);
 }
 
+/* Masthead archival native <select> language pill (matches .mn-choose-theme height & hairline) */
+.mn-choose-lang {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  border: 1px solid var(--line);
+  background-color: var(--bg-well);
+  color: var(--fg-muted);
+  transition:
+    color var(--dur-fast) var(--curve-enter),
+    border-color var(--dur-fast) var(--curve-enter),
+    background-color var(--dur-fast) var(--curve-enter);
+}
+.mn-choose-lang:hover {
+  border-color: var(--line-strong);
+  color: var(--fg);
+}
+.mn-choose-lang:has(:focus-visible) {
+  outline: var(--focus-w) solid var(--focus);
+  outline-offset: 2px;
+}
+.mn-choose-lang > select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: transparent;
+  border: 0;
+  border-radius: 9999px;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--type-meta);
+  line-height: var(--lh-meta);
+  font-weight: 500;
+  padding-block: 0.5rem;
+  padding-inline-start: 1.875rem;
+  padding-inline-end: 1.625rem;
+  cursor: pointer;
+  outline: none;
+}
+.mn-choose-lang > select option {
+  background-color: var(--bg-overlay);
+  color: var(--fg);
+}
+.mn-choose-lang > svg {
+  position: absolute;
+  pointer-events: none;
+  color: var(--fg-muted);
+}
+.mn-choose-lang > svg:first-child {
+  inset-inline-start: 0.625rem;
+}
+.mn-choose-lang > svg:last-child {
+  inset-inline-end: 0.5625rem;
+}
+.mn-choose-lang:hover > svg {
+  color: var(--fg);
+}
+
 /* Studio footer link cards (Desktop app, PWA install, GitHub) */
 .mn-choose-link {
   text-decoration: none;
@@ -5064,9 +5419,6 @@ html[data-gems="off"] .mn-gem-only {
   opacity: 1;
   color: var(--fg-accent);
   transform: translate(2px, -2px);
-}
-[dir="rtl"] .mn-choose-link:is(:hover, :focus-visible) .mn-choose-link-arrow {
-  transform: translate(-2px, -2px);
 }
 
 /* Scoped Person Cards on Choose who you are */
@@ -5205,19 +5557,6 @@ html[data-gems="off"] .mn-gem-only {
   color: var(--fg-accent);
   transform: translateX(0);
 }
-[dir="rtl"] .mn-choose-arrow {
-  transform: translateX(4px) scaleX(-1);
-}
-[dir="rtl"]
-  .mn-choose-card:is(
-    :hover,
-    :focus-visible,
-    [data-spotlight="true"],
-    [aria-current="true"]
-  ):not(:disabled)
-  .mn-choose-arrow {
-  transform: translateX(0) scaleX(-1);
-}
 @media (hover: none) {
   .mn-choose-arrow {
     opacity: 0.55;
@@ -5275,20 +5614,9 @@ html[data-gems="off"] .mn-gem-only {
   .mn-choose-clean-cta-arrow {
   transform: translateX(3px);
 }
-[dir="rtl"] .mn-choose-clean-cta-arrow {
-  transform: scaleX(-1);
-}
-[dir="rtl"]
-  .mn-choose-clean-cta:is(:hover, :focus-visible):not(:disabled)
-  .mn-choose-clean-cta-arrow {
-  transform: translateX(-3px) scaleX(-1);
-}
 @media (hover: none) {
   .mn-choose-clean-cta-arrow {
     transform: none;
-  }
-  [dir="rtl"] .mn-choose-clean-cta-arrow {
-    transform: scaleX(-1);
   }
 }
 
@@ -5842,14 +6170,20 @@ html[data-gems="off"] .mn-gem-only {
 /* Beat cards (extends .mn-card) */
 .mn-board-card {
   overflow: hidden;
-  padding: 0.5rem 0.625rem 0.5rem 0.75rem;
+  padding-block: 0.5rem;
+  padding-inline-start: 0.75rem;
+  padding-inline-end: 0.625rem;
   box-shadow: 0 1px 2px light-dark(rgb(31 29 26 / 0.06), rgb(0 0 0 / 0.25));
 }
 .mn-board-stage[data-density="compact"] .mn-board-card {
-  padding: 0.375rem 0.5rem 0.375rem 0.625rem;
+  padding-block: 0.375rem;
+  padding-inline-start: 0.625rem;
+  padding-inline-end: 0.5rem;
 }
 .mn-board-stage[data-density="fit"] .mn-board-card {
-  padding: 0.4375rem 0.5625rem 0.4375rem 0.6875rem;
+  padding-block: 0.4375rem;
+  padding-inline-start: 0.6875rem;
+  padding-inline-end: 0.5625rem;
 }
 .mn-board-card::before {
   content: "";
@@ -6028,12 +6362,6 @@ html[data-gems="off"] .mn-gem-only {
   transform: translateX(2px);
   color: var(--fg);
 }
-[dir="rtl"] .mn-palette-chevron {
-  transform: rotate(180deg);
-}
-[dir="rtl"] .mn-palette-row[data-highlighted] .mn-palette-chevron {
-  transform: rotate(180deg) translateX(2px);
-}
 
 @media (prefers-contrast: more) {
   .mn-palette-icon,
@@ -6099,7 +6427,8 @@ html[data-gems="off"] .mn-gem-only {
   }
   .mn-choose-card:is(:hover, :focus-visible):not(:disabled),
   .mn-choose-clean-cta:is(:hover, :focus-visible):not(:disabled),
-  .mn-choose-link:is(:hover, :focus-visible) {
+  .mn-choose-link:is(:hover, :focus-visible),
+  .mn-choose-lang:is(:hover, :focus-within) {
     border-color: var(--fg);
   }
   .mn-choose-card[data-dimmed="true"],
@@ -6147,6 +6476,7 @@ html[data-gems="off"] .mn-gem-only {
   .mn-choose-brand-badge,
   .mn-choose-theme-opt,
   .mn-choose-theme-icon,
+  .mn-choose-lang,
   .mn-choose-link,
   .mn-choose-link-arrow,
   .mn-choose-card,
@@ -6219,14 +6549,6 @@ html[data-gems="off"] .mn-gem-only {
   .mn-choose-chevron[data-open],
   .mn-palette-row[data-highlighted] .mn-palette-chevron {
     transform: none !important;
-  }
-  [dir="rtl"] .mn-palette-row[data-highlighted] .mn-palette-chevron {
-    transform: rotate(180deg) !important;
-  }
-  [dir="rtl"]
-    .mn-choose-clean-cta:is(:hover, :focus-visible):not(:disabled)
-    .mn-choose-clean-cta-arrow {
-    transform: scaleX(-1) !important;
   }
 }
 
@@ -6843,13 +7165,13 @@ html[data-gems="off"] .mn-gem-only {
 @media (display-mode: standalone), (display-mode: window-controls-overlay) {
   [data-region="title_bar"] {
     padding-block-start: env(safe-area-inset-top, 0px);
-    padding-inline-start: env(safe-area-inset-left, 0px);
-    padding-inline-end: env(safe-area-inset-right, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
   }
   [data-region="status_bar"] {
     padding-block-end: env(safe-area-inset-bottom, 0px);
-    padding-inline-start: env(safe-area-inset-left, 0px);
-    padding-inline-end: env(safe-area-inset-right, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
   }
 }
 
@@ -6860,8 +7182,8 @@ html[data-gems="off"] .mn-gem-only {
       var(--titlebar-h),
       env(titlebar-area-height, var(--titlebar-h))
     );
-    padding-inline-start: env(titlebar-area-x, 0px);
-    padding-inline-end: calc(
+    padding-left: env(titlebar-area-x, 0px);
+    padding-right: calc(
       100% - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100%)
     );
     -webkit-app-region: drag;

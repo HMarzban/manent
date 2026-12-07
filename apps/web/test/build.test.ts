@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { basename, join } from "node:path";
 import { createTempTrees } from "@manent/testkit";
-import { buildWeb } from "../build.ts";
+import { LOCALE_INPUTS, ON_DEMAND_INPUTS, buildWeb } from "../build.ts";
 import { BOOT_SCRIPT, bootScriptHash } from "../src/boot/boot-script.ts";
 import { renderBenchmarkReportHtml } from "../src/build/benchmark-html.ts";
 
@@ -147,17 +147,16 @@ test("the build writes a service worker holding the whole shell, fonts included"
     ...staticReachOf(chunks, entry).map((c) => basename(c.name)),
     ...staticReachOf(chunks, editorEntry).map((c) => basename(c.name)),
   ]);
-  const onDemandMarkers = ["pdfjs-dist/", "packages/formats/"];
   const heavyOnDemand = new Set(
     chunks
       .filter(
         (chunk) =>
           !requiredReach.has(basename(chunk.name)) &&
-          (onDemandMarkers.some((marker) =>
+          (ON_DEMAND_INPUTS.some((marker) =>
             chunk.entryPoint?.includes(marker),
           ) ||
             chunk.inputs.some((input) =>
-              onDemandMarkers.some((marker) => input.includes(marker)),
+              ON_DEMAND_INPUTS.some((marker) => input.includes(marker)),
             )),
       )
       .map((chunk) => basename(chunk.name)),
@@ -169,6 +168,10 @@ test("the build writes a service worker holding the whole shell, fonts included"
   const inkWorkerName = basename(inkWorkers[0]!);
   expect(built.files).not.toContain("ink-compile.worker.js");
   heavyOnDemand.add(inkWorkerName);
+  const arabicFonts = built.files.filter((f) =>
+    new RegExp("^font-ar-[0-9a-f]{8}\\.woff2$").test(basename(f)),
+  );
+  for (const font of arabicFonts) heavyOnDemand.add(basename(font));
   for (const file of built.files.filter(
     (f) =>
       (new RegExp("\\.(html|js|css|woff2|webmanifest)$").test(f) ||
@@ -202,11 +205,20 @@ test("the build writes a service worker holding the whole shell, fonts included"
   const extractedFonts = built.files.filter((f) =>
     new RegExp("^font-[0-9a-f]{8}\\.woff2$").test(basename(f)),
   );
-  expect(extractedFonts.length).toBe(2);
-  for (const font of extractedFonts) {
+  expect([extractedFonts.length, arabicFonts.length]).toEqual([2, 3]);
+  for (const font of [...extractedFonts, ...arabicFonts]) {
     expect(cssText).toContain(`/${basename(font)}`);
     expect(sw).toContain(JSON.stringify(`/${basename(font)}`));
   }
+  // Arabic fonts sit ahead of heavier Ink/PDF assets in the Tier-2 warm manifest
+  for (const font of arabicFonts)
+    expect(sw.indexOf(JSON.stringify(`/${basename(font)}`))).toBeLessThan(
+      sw.indexOf(JSON.stringify(`/${inkWorkerName}`)),
+    );
+  const localeInputsInStatic = staticReachOf(chunks, entry).flatMap((chunk) =>
+    chunk.inputs.filter((i) => LOCALE_INPUTS.some((m) => i.includes(m))),
+  );
+  expect(localeInputsInStatic).toEqual([]);
   expect(sw).not.toContain('"/api/');
   // the library stays in the worker
   for (const file of built.files.filter(

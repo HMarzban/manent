@@ -26,47 +26,71 @@ import type { BuiltOutput, PrecacheEntry } from "./src/sw/manifest.ts";
 const REPO_ROOT = join(import.meta.dir, "../..");
 const PUBLIC_DIR = join(import.meta.dir, "public");
 const ROOT_MANIFEST = join(REPO_ROOT, "package.json");
-// every manifest in the repository starts at this version
 const UNVERSIONED = "0.0.0";
 const DATA_WOFF2 = new RegExp("data:font/woff2;base64,([A-Za-z0-9+/=]+)", "g");
+const FONT_FACE_BLOCK = new RegExp("@font-face\\{[^}]+\\}", "g");
+const ARABIC_FONT_FACE = new RegExp(
+  "font-family\\s*:\\s*[\"']?IBM Plex Sans Arabic[\"']?|unicode-range\\s*:[^;]*U\\+0?600-",
+  "i",
+);
 const COLOR_SCHEME_META = new RegExp('<meta\\s+name="color-scheme"[^>]*>');
-const ON_DEMAND_INPUTS = ["pdfjs-dist/", "packages/formats/"] as const;
+export const LOCALE_INPUTS = [
+  "packages/i18n/src/locales/",
+  "packages/ui/src/locales/",
+] as const;
+export const ON_DEMAND_INPUTS = [
+  "pdfjs-dist/",
+  "packages/formats/",
+  ...LOCALE_INPUTS,
+] as const;
 
 const sha256Short = (bytes: Uint8Array): string =>
   new Bun.CryptoHasher("sha256").update(bytes).digest("hex").slice(0, 8);
 
-/** Rewrites slow universal `group-has` selectors and extracts base64 `.woff2` fonts into hashed files. */
+/** Rewrites universal `group-has` selectors and extracts base64 `.woff2` fonts (tagging Arabic fonts for Tier-2 warming). */
 async function postProcessCss(
   outDir: string,
   cssPaths: readonly string[],
-): Promise<BuiltOutput[]> {
+): Promise<{ outputs: BuiltOutput[]; warmUrls: string[] }> {
   const emitted = new Map<string, BuiltOutput>();
+  const warmUrls = new Set<string>();
+  const extract = (encoded: string, arabic: boolean): string => {
+    const bytes = Uint8Array.from(Buffer.from(encoded, "base64"));
+    const name = `${arabic ? "font-ar-" : "font-"}${sha256Short(bytes)}.woff2`;
+    if (!emitted.has(name))
+      emitted.set(name, { path: join(outDir, name), bytes });
+    if (arabic) warmUrls.add(`/${name}`);
+    return `/${name}`;
+  };
   for (const cssPath of cssPaths) {
     const css = await readFile(cssPath, "utf8");
-    const rewritten = rewriteGroupHasSelectors(css).replace(
-      DATA_WOFF2,
-      (_match, encoded: string) => {
-        const bytes = Uint8Array.from(Buffer.from(encoded, "base64"));
-        const name = `font-${sha256Short(bytes)}.woff2`;
-        if (!emitted.has(name))
-          emitted.set(name, { path: join(outDir, name), bytes });
-        return `/${name}`;
-      },
-    );
+    const rewritten = rewriteGroupHasSelectors(css)
+      .replace(FONT_FACE_BLOCK, (block) => {
+        const arabic = ARABIC_FONT_FACE.test(block);
+        return block.replace(DATA_WOFF2, (_m, e: string) => extract(e, arabic));
+      })
+      .replace(DATA_WOFF2, (_m, e: string) => extract(e, false));
     if (rewritten !== css) await writeFile(cssPath, rewritten);
   }
   await Promise.all(
     [...emitted.values()].map(({ path, bytes }) => writeFile(path, bytes)),
   );
-  return [...emitted.values()];
+  return { outputs: [...emitted.values()], warmUrls: [...warmUrls].toSorted() };
 }
 
-/** Root-relative URLs of heavy on-demand chunks excluded from eager first-frame SW precaching. */
+const hasInputMarker = (
+  out: BuildMetafile["outputs"][string],
+  markers: readonly string[],
+): boolean =>
+  markers.some((m) => out.entryPoint?.includes(m)) ||
+  Object.keys(out.inputs).some((i) => markers.some((m) => i.includes(m)));
+
+/** Root-relative URLs of on-demand chunks excluded from Tier-1 precaching, plus priority-warmed locale chunks. */
 function onDemandAssetUrls(
   metafile: BuildMetafile,
   inkWorkerPaths: readonly string[],
   outDir: string,
-): ReadonlySet<string> {
+): { exclude: Set<string>; priority: Set<string> } {
   const outputs = Object.entries(metafile.outputs);
   const byName = new Map(outputs);
   const requiredStatic = new Set<string>();
@@ -81,34 +105,27 @@ function onDemandAssetUrls(
   for (const name of queue) {
     if (requiredStatic.has(name)) continue;
     requiredStatic.add(name);
-    const out = byName.get(name);
-    if (out === undefined) continue;
-    for (const imp of out.imports)
+    for (const imp of byName.get(name)?.imports ?? [])
       if (imp.kind === "import-statement") queue.push(imp.path);
   }
-  const excluded = new Set<string>(
+  const exclude = new Set<string>(
     inkWorkerPaths.map((p) => `/${relative(outDir, p).replaceAll("\\", "/")}`),
   );
+  const priority = new Set<string>();
   for (const [name, out] of outputs) {
     if (!name.endsWith(".js") || requiredStatic.has(name)) continue;
-    const isHeavy =
-      ON_DEMAND_INPUTS.some((marker) => out.entryPoint?.includes(marker)) ||
-      Object.keys(out.inputs).some((input) =>
-        ON_DEMAND_INPUTS.some((marker) => input.includes(marker)),
-      );
-    if (isHeavy) excluded.add(`/${name.replace(/^\.\//, "")}`);
+    const url = `/${name.replace(/^\.\//, "")}`;
+    if (hasInputMarker(out, ON_DEMAND_INPUTS)) exclude.add(url);
+    if (hasInputMarker(out, LOCALE_INPUTS)) priority.add(url);
   }
-  return excluded;
+  return { exclude, priority };
 }
 
-/** The root manifest's version, or UNVERSIONED when it names none. */
+/** Reads the root manifest's version, or UNVERSIONED when it names none. */
 async function readVersion(): Promise<string> {
-  const manifest: unknown = JSON.parse(await readFile(ROOT_MANIFEST, "utf8"));
-  const version =
-    typeof manifest === "object" && manifest !== null
-      ? Reflect.get(manifest, "version")
-      : undefined;
-  return typeof version === "string" ? version : UNVERSIONED;
+  const m: unknown = JSON.parse(await readFile(ROOT_MANIFEST, "utf8"));
+  const v = typeof m === "object" && m !== null ? Reflect.get(m, "version") : 0;
+  return typeof v === "string" ? v : UNVERSIONED;
 }
 
 /** Puts the boot script first in the page's head, so it runs before anything is drawn. */
@@ -128,7 +145,7 @@ const PWA_HEAD_LINKS =
   '<link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />' +
   '<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />';
 
-/** Inserts `<meta name="manent-build" ...>` and PWA manifest/icon links right after `<meta name="color-scheme" ...>`. */
+/** Inserts `<meta name="manent-build" ...>` and PWA links right after `<meta name="color-scheme" ...>`. */
 async function insertBuildMetaTag(
   outDir: string,
   id: string,
@@ -137,36 +154,28 @@ async function insertBuildMetaTag(
   const html = await readFile(page, "utf8");
   if (!COLOR_SCHEME_META.test(html))
     throw new RangeError(`the built page has no color-scheme meta: ${page}`);
-  const updated = html.replace(
-    COLOR_SCHEME_META,
-    (match) =>
-      `${match}<meta name="manent-build" content="${id}" />${PWA_HEAD_LINKS}`,
+  const meta = `<meta name="manent-build" content="${id}" />${PWA_HEAD_LINKS}`;
+  await writeFile(
+    page,
+    html.replace(COLOR_SCHEME_META, (m) => `${m}${meta}`),
   );
-  await writeFile(page, updated);
   return Bun.file(page).bytes();
 }
 
 /** Copies `apps/web/public/manifest.webmanifest` and `apps/web/public/icons/*` into `outDir`. */
 async function copyPublicAssets(outDir: string): Promise<BuiltOutput[]> {
-  const manifestBytes = await Bun.file(
-    join(PUBLIC_DIR, "manifest.webmanifest"),
-  ).bytes();
-  const manifestDest = join(outDir, "manifest.webmanifest");
-  await writeFile(manifestDest, manifestBytes);
-
-  const iconsSrcDir = join(PUBLIC_DIR, "icons");
-  const iconsDestDir = join(outDir, "icons");
-  await mkdir(iconsDestDir, { recursive: true });
-  const iconNames = (await readdir(iconsSrcDir)).toSorted();
-  const iconOutputs = await Promise.all(
-    iconNames.map(async (name): Promise<BuiltOutput> => {
-      const bytes = await Bun.file(join(iconsSrcDir, name)).bytes();
-      const dest = join(iconsDestDir, name);
-      await writeFile(dest, bytes);
-      return { path: dest, bytes };
-    }),
-  );
-  return [{ path: manifestDest, bytes: manifestBytes }, ...iconOutputs];
+  const copy = async (rel: string): Promise<BuiltOutput> => {
+    const bytes = await Bun.file(join(PUBLIC_DIR, rel)).bytes();
+    const path = join(outDir, rel);
+    await writeFile(path, bytes);
+    return { path, bytes };
+  };
+  await mkdir(join(outDir, "icons"), { recursive: true });
+  const icons = (await readdir(join(PUBLIC_DIR, "icons"))).toSorted();
+  return Promise.all([
+    copy("manifest.webmanifest"),
+    ...icons.map((n) => copy(`icons/${n}`)),
+  ]);
 }
 
 /** Bundles the Ink compile and live-story worker in memory and returns its hashed filename and bytes. */
@@ -220,26 +229,30 @@ async function buildWorker(
   });
 }
 
-/** Reads `docs/benchmark/report.md` when published; null before the report exists. */
-async function readBenchmarkReport(): Promise<string | null> {
-  try {
-    return await readFile(join(REPO_ROOT, "docs/benchmark/report.md"), "utf8");
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT")
-      return null;
-    throw error;
-  }
-}
+const isEnoent = (error: unknown): boolean =>
+  error instanceof Error && "code" in error && error.code === "ENOENT";
 
-/** Copies published raw benchmark JSON files into `outDir/runs/` so `/benchmark-report.html` links resolve. */
-async function copyBenchmarkRuns(outDir: string): Promise<void> {
+/** Emits `/benchmark-report.html` and copies any published raw benchmark JSON files into `outDir/runs/`. */
+async function publishBenchmarkReport(outDir: string): Promise<void> {
+  let report: string | null = null;
+  try {
+    report = await readFile(
+      join(REPO_ROOT, "docs/benchmark/report.md"),
+      "utf8",
+    );
+  } catch (error) {
+    if (!isEnoent(error)) throw error;
+  }
+  await writeFile(
+    resolve(outDir, "benchmark-report.html"),
+    renderBenchmarkReportHtml(report),
+  );
   const runsSrc = join(REPO_ROOT, "docs/benchmark/runs");
   let names: string[];
   try {
     names = await readdir(runsSrc);
   } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT")
-      return;
+    if (isEnoent(error)) return;
     throw error;
   }
   const jsonFiles = names.filter((name) => name.endsWith(".json"));
@@ -247,19 +260,11 @@ async function copyBenchmarkRuns(outDir: string): Promise<void> {
   const runsDest = resolve(outDir, "runs");
   await mkdir(runsDest, { recursive: true });
   await Promise.all(
-    jsonFiles.map((name) =>
-      copyFile(join(runsSrc, name), join(runsDest, name)),
-    ),
+    jsonFiles.map((n) => copyFile(join(runsSrc, n), join(runsDest, n))),
   );
 }
 
-/**
- * Empties `outDir` and builds the app into it, split into chunks, with the boot script inlined,
- * the hashed Ink worker, PWA manifest and icons, then the service worker that precaches every shell
- * file of the app, then build metadata, third-party notices, and the standalone benchmark report page.
- * `files` are the outputs' paths relative to `outDir`, `sw.js` last. The test flavour also serves
- * the development screens.
- */
+/** Builds the web app to static files (`files` relative to `outDir`, `sw.js` last). */
 export async function buildWeb(options: {
   outDir: string;
   flavour: "production" | "test";
@@ -296,22 +301,19 @@ export async function buildWeb(options: {
     return { ok: false, logs: ["the build wrote no metafile"] };
 
   await insertBootScript(outDir);
-  const extractedFonts = await postProcessCss(
-    outDir,
-    result.outputs
-      .map((output) => output.path)
-      .filter((path) => path.endsWith(".css")),
-  );
+  const { outputs: extractedFonts, warmUrls: warmFontUrls } =
+    await postProcessCss(
+      outDir,
+      result.outputs.map((o) => o.path).filter((p) => p.endsWith(".css")),
+    );
   const inkWorkerPath = join(outDir, inkWorker.name);
   await writeFile(inkWorkerPath, inkWorker.bytes);
   const publicAssets = await copyPublicAssets(outDir);
-
-  // read back from disk: the page and CSS have changed since the build wrote them
   const written: BuiltOutput[] = [
     ...(await Promise.all(
-      result.outputs.map(async (output) => ({
-        path: output.path,
-        bytes: await Bun.file(output.path).bytes(),
+      result.outputs.map(async ({ path }) => ({
+        path,
+        bytes: await Bun.file(path).bytes(),
       })),
     )),
     ...extractedFonts,
@@ -324,10 +326,21 @@ export async function buildWeb(options: {
   for (const output of written)
     if (output.path === indexPath) output.bytes = indexBytes;
 
-  const exclude = onDemandAssetUrls(result.metafile, [inkWorkerPath], outDir);
-  const entries = precacheEntries(written, outDir, { exclude });
-  const warmEntries = warmAssetUrls(written, outDir, exclude);
-  const worker = await buildWorker(outDir, entries, id, warmEntries);
+  const { exclude, priority } = onDemandAssetUrls(
+    result.metafile,
+    [inkWorkerPath],
+    outDir,
+  );
+  for (const url of warmFontUrls) {
+    exclude.add(url);
+    priority.add(url);
+  }
+  const worker = await buildWorker(
+    outDir,
+    precacheEntries(written, outDir, { exclude }),
+    id,
+    warmAssetUrls(written, outDir, exclude, priority),
+  );
   if (!worker.success)
     return { ok: false, logs: worker.logs.map((log) => log.message) };
 
@@ -336,8 +349,6 @@ export async function buildWeb(options: {
     buildMetaPath,
     `${JSON.stringify({ buildId: id, bootScriptHash: bootScriptHash() }, null, 2)}\n`,
   );
-
-  // a tool, so it runs as its own process: an app never imports tools
   const notices = Bun.spawnSync(
     [
       process.execPath,
@@ -348,29 +359,25 @@ export async function buildWeb(options: {
   );
   if (notices.exitCode !== 0)
     return { ok: false, logs: [notices.stderr.toString()] };
-  await writeFile(
-    resolve(outDir, "benchmark-report.html"),
-    renderBenchmarkReportHtml(await readBenchmarkReport()),
-  );
-  await copyBenchmarkRuns(outDir);
+  await publishBenchmarkReport(outDir);
   return {
     ok: true,
     files: [
-      ...result.outputs.map((output) => output.path),
-      ...extractedFonts.map((font) => font.path),
+      ...result.outputs.map((o) => o.path),
+      ...extractedFonts.map((f) => f.path),
       inkWorkerPath,
-      ...publicAssets.map((asset) => asset.path),
+      ...publicAssets.map((a) => a.path),
       buildMetaPath,
-      ...worker.outputs.map((output) => output.path),
+      ...worker.outputs.map((o) => o.path),
     ].map((path) => relative(outDir, path)),
     metafile: result.metafile,
   };
 }
 
 if (import.meta.main) {
-  const outDir = process.env.MANENT_WEB_DIR
-    ? resolve(process.env.MANENT_WEB_DIR)
-    : join(import.meta.dir, "dist");
+  const outDir = resolve(
+    process.env.MANENT_WEB_DIR ?? join(import.meta.dir, "dist"),
+  );
   const flavour = process.env.MANENT_FLAVOUR === "test" ? "test" : "production";
   const built = await buildWeb({ outDir, flavour });
   if (!built.ok) {

@@ -15,4 +15,5 @@ export * from "./segmented/index.ts";
 export * from "./sortable/index.ts";
 export * from "./state-bar/index.ts";
 export * from "./stock/index.ts";
+export * from "./stock-rtl/index.ts";
 export * from "./surface-state/index.ts";

@@ -98,14 +98,18 @@ export function allBuildEntries(
     .toSorted((a, b) => (a.url < b.url ? -1 : 1));
 }
 
+const byUrl = (a: string, b: string): number => (a < b ? -1 : 1);
+
 /**
  * Root-relative URLs warmed in the background after install: excluded on-demand JS chunks,
- * the hashed Ink worker, and emitted `.woff` fonts, sorted and deduplicated.
+ * Arabic UI fonts, the hashed Ink worker, and emitted `.woff` fonts, deduplicated.
+ * Any URL listed in `priority` is placed first (sorted), ahead of heavier on-demand assets (sorted).
  */
 export function warmAssetUrls(
   outputs: readonly BuiltOutput[],
   outDir: string,
   exclude?: ReadonlySet<string>,
+  priority?: ReadonlySet<string>,
 ): string[] {
   const prefix = prefixOf(outDir);
   const urls = new Set<string>();
@@ -114,7 +118,12 @@ export function warmAssetUrls(
     if ((exclude !== undefined && exclude.has(url)) || LEGACY_FONT.test(url))
       urls.add(url);
   }
-  return [...urls].toSorted((a, b) => (a < b ? -1 : 1));
+  if (priority === undefined || priority.size === 0)
+    return [...urls].toSorted(byUrl);
+  const head: string[] = [];
+  const tail: string[] = [];
+  for (const url of urls) (priority.has(url) ? head : tail).push(url);
+  return [...head.toSorted(byUrl), ...tail.toSorted(byUrl)];
 }
 
 /** The build's identity: the first 16 hex digits of the SHA-256 of the list's JSON. */

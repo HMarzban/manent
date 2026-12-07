@@ -15,7 +15,7 @@ export function CornerMark({
       height="6"
       viewBox="0 0 6 6"
       aria-hidden="true"
-      className="pointer-events-none text-attention transition-transform duration-(--dur-fast) group-hover/corner:scale-125"
+      className="mn-dir-icon pointer-events-none text-attention transition-transform duration-(--dur-fast) group-hover/corner:scale-125"
     >
       <polygon points="0,0 6,0 6,6" fill="currentColor" />
     </svg>

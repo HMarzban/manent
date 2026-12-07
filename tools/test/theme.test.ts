@@ -591,3 +591,81 @@ test("RTL prompter blocks reset letter-spacing and text-transform outside page l
     pageLayoutViolations: [],
   });
 });
+
+test("Arabic typography, document LTR isolation, PWA physical insets and RTL stock overrides obey theme invariants", () => {
+  const arabicFaces = theme.rules.filter(
+    (r) =>
+      r.atRules.includes("@font-face") &&
+      r.declarations.some(
+        (d) =>
+          d.property === "font-family" &&
+          d.value.includes("IBM Plex Sans Arabic"),
+      ),
+  );
+  const arabicWeights = arabicFaces
+    .map((r) => r.declarations.find((d) => d.property === "font-weight")?.value)
+    .toSorted();
+  const arabicRanges = arabicFaces.map(
+    (r) =>
+      r.declarations.find((d) => d.property === "unicode-range")?.value ?? "",
+  );
+  const arRoot = theme.rules.find(
+    (r) => r.atRules.length === 0 && r.selector === ":root:lang(ar)",
+  );
+  const arRootProps = new Map(
+    (arRoot?.declarations ?? []).map((d) => [d.property, d.value]),
+  );
+  const pwaInsetProps = theme.rules
+    .filter((r) =>
+      r.atRules.some(
+        (at) =>
+          at.includes("display-mode: standalone") ||
+          at.includes("display-mode: window-controls-overlay"),
+      ),
+    )
+    .flatMap((r) => r.declarations.map((d) => d.property));
+  const deskRule = theme.rules.find(
+    (r) => r.atRules.length === 0 && r.selector === ".mn-desk",
+  );
+  const deskProps = new Set(
+    (deskRule?.declarations ?? []).map((d) => d.property),
+  );
+
+  expect({
+    arabicWeights,
+    latinLeakInArabicRange: arabicRanges.some(
+      (range) => range.includes("U+2010") || range.includes("U+200E"),
+    ),
+    arLineHeightsInRem: [...arRootProps.values()].every((val) =>
+      val.endsWith("rem"),
+    ),
+    arKeepsUiLineHeight: arRootProps.has("--lh-ui"),
+    pwaLogicalPaddingLeak: pwaInsetProps.filter((p) =>
+      p.startsWith("padding-inline-"),
+    ),
+    deskHasPhysicalPadding:
+      deskProps.has("padding-left") &&
+      deskProps.has("padding-right") &&
+      !deskProps.has("padding-inline-start") &&
+      !deskProps.has("padding-inline-end"),
+    pagesIsolated: hasThemeRule(".mn-pages", "direction", "ltr"),
+    kbdIsolated: hasThemeRule('[data-slot="kbd"]', "direction", "ltr"),
+    dirIconMirrors: hasThemeRule(".mn-dir-icon", "scale", "-1 1"),
+    outlineToggleScoped: hasThemeRule(
+      '[data-slot="toggle-group-item"][data-variant="outline"]',
+      "border-left-width",
+      "1px",
+    ),
+  }).toEqual({
+    arabicWeights: ["400", "500", "600"],
+    latinLeakInArabicRange: false,
+    arLineHeightsInRem: true,
+    arKeepsUiLineHeight: false,
+    pwaLogicalPaddingLeak: [],
+    deskHasPhysicalPadding: true,
+    pagesIsolated: true,
+    kbdIsolated: true,
+    dirIconMirrors: true,
+    outlineToggleScoped: true,
+  });
+});

@@ -203,6 +203,26 @@ test("buildId over allBuildEntries rotates on any runtime asset change and warmA
     "/courier-abc12345.woff",
     "/ink-compile-deadbeef.worker.js",
   ]);
+  const withArabic = [
+    ...base,
+    out("dist/font-ar-11223344.woff2", "ar"),
+    out("dist/chunk-locale01.js", "ar-cat"),
+  ];
+  const excludeWithArabic = new Set([
+    ...exclude,
+    "/font-ar-11223344.woff2",
+    "/chunk-locale01.js",
+  ]);
+  const priority = new Set(["/font-ar-11223344.woff2", "/chunk-locale01.js"]);
+  expect(
+    warmAssetUrls(withArabic, "dist", excludeWithArabic, priority),
+  ).toEqual([
+    "/chunk-locale01.js",
+    "/font-ar-11223344.woff2",
+    "/chunk-heavy999.js",
+    "/courier-abc12345.woff",
+    "/ink-compile-deadbeef.worker.js",
+  ]);
   const id0 = buildId(allBuildEntries(base, "dist"));
   const changedInk = buildId(
     allBuildEntries(
