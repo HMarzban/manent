@@ -31,10 +31,13 @@ test("preferences live in the person's private index and reach their other tab",
     storage,
   });
   const dana = await w.personServices({ person: DANA });
+  await Promise.all([first.ready, second.ready, dana.ready]);
   await w.settleAll();
   expect(first.settings.set("appearance.theme", "dark")).toEqual({ ok: true });
-  await w.settleAll();
-  await until(() => theme(second) === "dark");
+  await until(
+    () => theme(second) === "dark",
+    () => w.settleAll(),
+  );
   expect([theme(first), theme(second), theme(dana)]).toEqual([
     "dark",
     "dark",
@@ -71,8 +74,11 @@ test("preferences set before this build moved them are carried over once", async
     JSON.stringify({ [entryKey("app.palette", "d1")]: { v: ["Mod+K"] } }),
   );
   const after = await w.personServices({ person: SAM, storage });
-  await w.settleAll();
-  await until(() => after.settings.get("appearance.whitePage") === true);
+  await after.ready;
+  await until(
+    () => after.settings.get("appearance.whitePage") === true,
+    () => w.settleAll(),
+  );
   expect([
     theme(after),
     after.settings.get("appearance.whitePage"),
@@ -83,8 +89,11 @@ test("preferences set before this build moved them are carried over once", async
   after.settings.set("appearance.whitePage", false);
   await w.settleAll();
   const again = await w.personServices({ person: SAM, storage });
-  await w.settleAll();
-  await until(() => again.settings.get("appearance.whitePage") === false);
+  await again.ready;
+  await until(
+    () => again.settings.get("appearance.whitePage") === false,
+    () => w.settleAll(),
+  );
   expect(theme(again)).toBe("light");
 });
 
