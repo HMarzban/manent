@@ -37,6 +37,8 @@ interface TextPiece {
 }
 
 const BOX_LINE_PT = 0.5;
+const isNarrowSpace = (cluster: string): boolean =>
+  cluster === "\u202f" || cluster === "\u2009";
 
 /** Current pagination build's cluster and subset metrics, for PDFs that do not hold a per-part engine. */
 export const CURRENT_GLYPH_METRICS: GlyphMetrics = Object.freeze({
@@ -142,7 +144,8 @@ export function drawGlyphRun(
   const options = textOptions(scale.characterSpacingPt);
   for (const piece of piecesOf(metrics, text, style)) {
     const left = xPt + piece.cell * scale.cellPt;
-    if (piece.face === null)
+    if (piece.face === null) {
+      if (isNarrowSpace(piece.text)) continue;
       pdf
         .save()
         .lineWidth(BOX_LINE_PT)
@@ -154,7 +157,7 @@ export function drawGlyphRun(
         )
         .stroke()
         .restore();
-    else
+    } else
       pdf
         .font(piece.face)
         .fontSize(scale.sizePt)
@@ -205,12 +208,19 @@ export function drawProportionalRun(
     }
     const wPt = measureSerifPt(cluster, style, scale.sizePt);
     if (subset === null) {
-      pdf
-        .save()
-        .lineWidth(BOX_LINE_PT)
-        .rect(cursorX, baselineYPt - scale.boxHeightPt, wPt, scale.boxHeightPt)
-        .stroke()
-        .restore();
+      if (!isNarrowSpace(cluster)) {
+        pdf
+          .save()
+          .lineWidth(BOX_LINE_PT)
+          .rect(
+            cursorX,
+            baselineYPt - scale.boxHeightPt,
+            wPt,
+            scale.boxHeightPt,
+          )
+          .stroke()
+          .restore();
+      }
     } else {
       pdf
         .font(`book-${faceOf(subset, style)}`)

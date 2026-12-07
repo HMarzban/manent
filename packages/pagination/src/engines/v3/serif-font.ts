@@ -74,6 +74,8 @@ export function serifCodePointFUnits(codePoint: number, style: number): number {
   const pairs = advanceTableFor(style);
   if (codePoint >= 0 && codePoint < 128)
     return asciiTableFor(pairs)[codePoint]!;
+  if (codePoint === 0x202f)
+    return Math.round(asciiTableFor(pairs)[0x20]! * 0.72);
   const hit = lookupPair(pairs, codePoint);
   if (hit !== null) return hit;
   return codePoint > 0x2e80 ? SERIF_METRICS.unitsPerEm : FALLBACK_ADVANCE;
@@ -146,7 +148,12 @@ export function serifOffFontRanges(text: string): number[] {
     let missing = false;
     for (let i = at; i < end;) {
       const cp = text.codePointAt(i)!;
-      if (cp !== 0x09 && cp !== 0x0a && serifFontSubset(cp) === null) {
+      if (
+        cp !== 0x09 &&
+        cp !== 0x0a &&
+        cp !== 0x202f &&
+        serifFontSubset(cp) === null
+      ) {
         missing = true;
         break;
       }

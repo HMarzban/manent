@@ -2,8 +2,12 @@
 import { bookMatter, titlePage } from "@manent/crdt";
 import type { BookBackMatter, BookFrontMatter } from "@manent/formats";
 import { bookMatterFromFields } from "@manent/formats";
+import type { BlockJSON } from "@manent/schema";
 import { archiveSource } from "../archive/archive-source.ts";
 import { liveEditor } from "../editor-host/live-editor.ts";
+
+const STRONG_RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
+const STRONG_LTR = /[A-Za-z\u00C0-\u024F]/;
 
 export interface BookExportMeta {
   readonly frontMatter: BookFrontMatter;
@@ -12,6 +16,26 @@ export interface BookExportMeta {
   readonly includeToc: boolean;
   readonly tocSubheadings: boolean;
   readonly rectoChapters: boolean;
+  readonly direction: "ltr" | "rtl" | "auto";
+}
+
+/** Resolves a script's `script.direction` setting (`"ltr" | "rtl" | "auto"`) into concrete export direction. */
+export function resolveExportDirection(
+  setting: unknown,
+  blocks: readonly BlockJSON[],
+): "ltr" | "rtl" {
+  if (setting === "rtl") return "rtl";
+  if (setting !== "auto") return "ltr";
+  for (const block of blocks) {
+    for (const node of block.content ?? []) {
+      if (node.type !== "text" || node.text === "") continue;
+      for (const ch of node.text) {
+        if (STRONG_RTL.test(ch)) return "rtl";
+        if (STRONG_LTR.test(ch)) return "ltr";
+      }
+    }
+  }
+  return "ltr";
 }
 
 /** Collects front/back matter, cover id and book layout toggles for `docId` (empty defaults when unavailable). */
@@ -40,6 +64,8 @@ export function readBookExportMeta(
   );
   const services = archiveSource.get();
   const store = services?.openScriptStore(docId);
+  const rawDir = store?.get("script.direction");
+  const direction = rawDir === "rtl" || rawDir === "auto" ? rawDir : "ltr";
   return {
     frontMatter: front,
     backMatter: back,
@@ -47,5 +73,6 @@ export function readBookExportMeta(
     includeToc: store?.get("script.includeToc") === true,
     tocSubheadings: store?.get("script.tocSubheadings") !== false,
     rectoChapters: store?.get("script.rectoChapters") === true,
+    direction,
   };
 }

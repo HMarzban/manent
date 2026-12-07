@@ -7,6 +7,7 @@ import {
   InheritedRow,
   ScriptStyleRow,
 } from "../../project/style-inherited-row.tsx";
+import { DirectionStateRow } from "./direction-state-row.tsx";
 import { HeaderFooterRow } from "./header-footer-row.tsx";
 import {
   LayoutEngineRow,
@@ -43,5 +44,6 @@ export const SCRIPT_SETTING_ROWS: readonly ScriptSettingRow[] = [
   { kind: "custom", settingKey: "script.footer", Row: HeaderFooterRow },
   { kind: "custom", settingKey: "script.linesPerPage", Row: LinesPerPageRow },
   { kind: "state", id: "scene-numbers-note", State: SceneNumbersStateRow },
+  { kind: "state", id: "direction-note", State: DirectionStateRow },
   { kind: "custom", settingKey: "script.engineVersion", Row: LayoutEngineRow },
 ];

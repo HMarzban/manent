@@ -7,6 +7,8 @@ export const PLAIN_VIEW_CLASS = "mn-plain";
 // the sections carry no containment here: style containment would start the count again in each one
 export const PLAIN_CSS = `
 .mn-plain {
+  direction: ltr;
+  unicode-bidi: isolate;
   font: 12pt/1.5 var(--face-page);
   font-synthesis: none;
   font-kerning: none;

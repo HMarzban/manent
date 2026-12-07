@@ -79,17 +79,28 @@ function parseRunProps(
   if (rPr === null) return { marks: [], sizeHalfPt: null, coloursMapped: 0 };
   const marks: MarkJSON[] = [];
   let sizeHalfPt: number | null = null;
+  let sizeCsHalfPt: number | null = null;
   let coloursMapped = 0;
   let hasHighlight = false;
+  let hasBold = false;
+  let hasItalic = false;
 
   for (const child of childElements(rPr)) {
     const tag = localName(child.name);
     switch (tag) {
       case "b":
-        if (isEnabledToggle(child)) marks.push({ type: "bold" });
+      case "bCs":
+        if (isEnabledToggle(child) && !hasBold) {
+          hasBold = true;
+          marks.push({ type: "bold" });
+        }
         break;
       case "i":
-        if (isEnabledToggle(child)) marks.push({ type: "italic" });
+      case "iCs":
+        if (isEnabledToggle(child) && !hasItalic) {
+          hasItalic = true;
+          marks.push({ type: "italic" });
+        }
         break;
       case "u": {
         const val = wordAttr(child, "val");
@@ -146,11 +157,16 @@ function parseRunProps(
         if (Number.isFinite(val)) sizeHalfPt = val;
         break;
       }
+      case "szCs": {
+        const val = Number(wordAttr(child, "val") ?? Number.NaN);
+        if (Number.isFinite(val)) sizeCsHalfPt = val;
+        break;
+      }
       default:
         break;
     }
   }
-  return { marks, sizeHalfPt, coloursMapped };
+  return { marks, sizeHalfPt: sizeHalfPt ?? sizeCsHalfPt, coloursMapped };
 }
 
 export interface ParsedRun {

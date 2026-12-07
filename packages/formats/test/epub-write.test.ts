@@ -143,3 +143,84 @@ test("writeEpub produces valid EPUB 3 archive with uncompressed mimetype first, 
   expect(ch2).toContain('class="body raised-cap"');
   expect(files["OEBPS/images/img-001.png"]).toEqual(TINY_PNG);
 });
+
+test("writeEpub emits valid RTL EPUB 3 with hashed URN, rtl spine/XHTML and cursive drop-cap guard", () => {
+  const arBook: ScriptForExport = {
+    title: "الصحراء العربية",
+    format: "manuscript",
+    blocks: [
+      {
+        type: "block",
+        attrs: { id: "c1", type: "chapter" },
+        content: [{ type: "text", text: "الفصل الأول" }],
+      },
+      {
+        type: "block",
+        attrs: { id: "b1", type: "body", firstLine: "drop_cap" },
+        content: [
+          {
+            type: "text",
+            text: "كان البحر هادئاً ",
+            marks: [{ type: "bold" }],
+          },
+          { type: "text", text: "في الصباح." },
+        ],
+      },
+      {
+        type: "block",
+        attrs: { id: "b2", type: "body", firstLine: "raised_cap" },
+        content: [{ type: "text", text: "فجأة هبّت الريح." }],
+      },
+    ],
+    notes: [],
+    record: null,
+    production: null,
+  };
+
+  const bytes = writeEpub(arBook, {
+    language: "ar",
+    direction: "rtl",
+    author: "سارة العتيبي",
+    cover: { mime: "image/png", bytes: TINY_PNG },
+    frontMatter: {
+      title: "الصحراء العربية",
+      author: "سارة العتيبي",
+      copyright: "جميع الحقوق محفوظة",
+      dedication: "إلى البحر",
+    },
+    backMatter: {
+      acknowledgments: "شكراً للجميع.",
+      aboutAuthor: "كاتبة من الخليج.",
+    },
+  });
+
+  const files = unzipSync(bytes);
+  const opf = strFromU8(files["OEBPS/content.opf"]!);
+  const nav = strFromU8(files["OEBPS/nav.xhtml"]!);
+  const ch1 = strFromU8(files["OEBPS/xhtml/chapter-001.xhtml"]!);
+  const cover = strFromU8(files["OEBPS/xhtml/cover.xhtml"]!);
+  const titlePage = strFromU8(files["OEBPS/xhtml/title-page.xhtml"]!);
+  const css = strFromU8(files["OEBPS/styles/book.css"]!);
+
+  for (const xml of [opf, nav, ch1, cover, titlePage]) {
+    expect(() => bunXml(xml)).not.toThrow();
+  }
+  expect(opf).toMatch(
+    /<dc:identifier id="book-id">urn:manent:book:u-[0-9a-f]{12}<\/dc:identifier>/,
+  );
+  expect(opf).not.toContain("urn:manent:book:-");
+  expect(opf).toContain('<spine page-progression-direction="rtl">');
+  expect(opf).toContain('dir="rtl"');
+  expect(opf).toContain("<dc:language>ar</dc:language>");
+  expect(nav).toContain('dir="rtl"');
+  expect(cover).toContain('dir="rtl"');
+  expect(titlePage).toContain('dir="rtl"');
+  expect(ch1).toContain('dir="rtl"');
+  expect(ch1).toContain('xml:lang="ar"');
+  // Arabic opening words must stay intact (never split into <span class="initial">ك</span>)
+  expect(ch1).not.toContain('<span class="initial">');
+  expect(ch1).toContain('class="body flush"');
+  expect(ch1).toContain("<strong>كان البحر هادئاً </strong>");
+  expect(css).toContain('html[dir="rtl"] body');
+  expect(css).toContain("line-height: 1.75");
+});

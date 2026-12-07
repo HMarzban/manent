@@ -21,6 +21,7 @@ export interface EpubAsset {
 
 export interface EpubOptions {
   readonly language?: string;
+  readonly direction?: "ltr" | "rtl";
   readonly author?: string;
   readonly identifier?: string;
   readonly modifiedAt?: number;
@@ -37,6 +38,25 @@ const MIME_EXT: Readonly<Record<EpubAsset["mime"], string>> = Object.freeze({
   "image/jpeg": "jpg",
   "image/webp": "webp",
 });
+
+function bookIdentifierFor(title: string): string {
+  const slug = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  if (slug !== "") return `urn:manent:book:${slug}`;
+  const bytes = strToU8(title);
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (const b of bytes) {
+    h1 = Math.imul(h1 ^ b, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (b + 1), 0x85ebca6b) >>> 0;
+  }
+  const hex =
+    h1.toString(16).padStart(8, "0") +
+    (h2 >>> 16).toString(16).padStart(4, "0");
+  return `urn:manent:book:u-${hex}`;
+}
 
 function isoUtcSeconds(epochMs: number): string {
   const safe = Number.isFinite(epochMs) && epochMs >= 0 ? epochMs : 0;
@@ -133,6 +153,7 @@ function contentOpf(options: {
   readonly isbn: string | null;
   readonly title: string;
   readonly language: string;
+  readonly direction: "ltr" | "rtl";
   readonly author: string | null;
   readonly modified: string;
   readonly coverPage: EpubMatterPage | null;
@@ -187,9 +208,18 @@ function contentOpf(options: {
 
   const cleanIsbn = options.isbn?.replace(/[^0-9Xx-]/g, "") ?? "";
 
+  const pkgDir =
+    options.direction === "rtl"
+      ? ` dir="rtl" xml:lang="${escapeXhtml(options.language)}"`
+      : "";
+  const spineOpen =
+    options.direction === "rtl"
+      ? '  <spine page-progression-direction="rtl">\n'
+      : "  <spine>\n";
+
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id">\n' +
+    `<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id"${pkgDir}>\n` +
     '  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">\n' +
     `    <dc:identifier id="book-id">${escapeXhtml(options.identifier)}</dc:identifier>\n` +
     (cleanIsbn !== ""
@@ -208,7 +238,7 @@ function contentOpf(options: {
     "  <manifest>\n" +
     `${manifestItems}\n` +
     "  </manifest>\n" +
-    "  <spine>\n" +
+    spineOpen +
     `${spineItems}\n` +
     "  </spine>\n" +
     "</package>\n"
@@ -220,7 +250,9 @@ export function writeEpub(
   script: ScriptForExport,
   options?: EpubOptions,
 ): Uint8Array<ArrayBuffer> {
-  const language = options?.language?.trim() || "en";
+  const direction = options?.direction === "rtl" ? "rtl" : "ltr";
+  const language =
+    options?.language?.trim() || (direction === "rtl" ? "ar" : "en");
   const frontTitle = options?.frontMatter?.title?.trim() ?? "";
   const title =
     frontTitle !== ""
@@ -231,9 +263,7 @@ export function writeEpub(
   const author =
     options?.author?.trim() || options?.frontMatter?.author?.trim() || null;
   const isbn = options?.frontMatter?.isbn?.trim() || null;
-  const identifier =
-    options?.identifier?.trim() ||
-    `urn:manent:book:${title.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "book"}`;
+  const identifier = options?.identifier?.trim() || bookIdentifierFor(title);
   const modified = isoUtcSeconds(options?.modifiedAt ?? 0);
   const chapters = splitChapters(script);
   const footnotes = extractFootnotes(script.blocks);
@@ -242,6 +272,7 @@ export function writeEpub(
     language,
     options?.frontMatter,
     options?.backMatter,
+    direction,
   );
 
   const coverAsset = options?.cover ?? null;
@@ -260,7 +291,12 @@ export function writeEpub(
           fileName: "cover.xhtml",
           title: "Cover",
           epubType: "cover",
-          xhtml: renderCoverXhtml(title, language, coverImage.fileName),
+          xhtml: renderCoverXhtml(
+            title,
+            language,
+            coverImage.fileName,
+            direction,
+          ),
         }
       : null;
 
@@ -295,6 +331,7 @@ export function writeEpub(
         isbn,
         title,
         language,
+        direction,
         author,
         modified,
         coverPage,
@@ -310,6 +347,7 @@ export function writeEpub(
       renderNavXhtml({
         title,
         language,
+        direction,
         chapters,
         frontPages,
         backPages,
@@ -335,6 +373,7 @@ export function writeEpub(
       renderChapterXhtml({
         title: chapter.title,
         language,
+        direction,
         items: chapter.items,
         endingAt: footnotes.endingAt,
         images: imageRefs,

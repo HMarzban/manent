@@ -3,6 +3,7 @@ import {
   changeMarksPlugin,
   changesPlugin,
   mountPageView,
+  readScriptDirection,
   setChanges,
 } from "@manent/editor";
 import type { ChangesDisplay, PageViewPorts } from "@manent/editor";
@@ -54,6 +55,7 @@ export function readWorkingSnapshot(
     "script.sceneContinued",
     "script.sceneNumbers",
     "script.numbering",
+    "script.direction",
   ]) {
     const val = readSetting(key);
     if (val !== undefined) settings[key] = val;
@@ -183,11 +185,14 @@ export function mountHistoryWorkingView(options: {
     offFontNote,
     layoutEngine: engine,
     profile,
+    direction: readScriptDirection(snapshot.settings["script.direction"]),
     locks: toLockTable([]),
     layout: null,
     editable: () => false,
     plugins: hasMarks ? [changesPlugin(), changeMarksPlugin()] : [],
   });
+  page.scaffold.pages.dir = "ltr";
+  page.scaffold.pages.style.unicodeBidi = "isolate";
   if (hasMarks) {
     page.view.dispatch(
       setChanges(page.view.state.tr, {
@@ -240,6 +245,7 @@ export function mountHistorySnapshotView(options: {
     offFontNote,
     layoutEngine: engine,
     profile: resolveProfile(content.settings, content.locks !== null, engine),
+    direction: readScriptDirection(content.settings["script.direction"]),
     locks: toLockTable(content.locks ?? []),
     layout:
       VERSION_LAYOUTS.map((layoutOf) => layoutOf(content)).find(
@@ -248,6 +254,8 @@ export function mountHistorySnapshotView(options: {
     editable: () => false,
     plugins: comparison === null ? [] : [changesPlugin()],
   });
+  page.scaffold.pages.dir = "ltr";
+  page.scaffold.pages.style.unicodeBidi = "isolate";
   if (comparison !== null) {
     const marks = olderComparisonMarks(comparison, sceneIds);
     page.view.dispatch(

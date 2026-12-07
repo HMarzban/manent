@@ -261,3 +261,16 @@ test("each slice of a comparison reads only a slice's worth of blocks", () => {
   expect(Math.max(...steps)).toBeLessThanOrEqual(8 + 2);
   expect(reads.count).toBe(2 * 2_700);
 });
+
+test("compareDocs widens inline text spans across combining marks (Arabic harakat)", () => {
+  const c1 = compareDocs(doc(b(A, "كَتَبَ")), doc(b(A, "كُتِبَ")));
+  expect(c1.entries.length).toBe(1);
+  for (const change of c1.entries[0]!.inline) {
+    expect(/^\p{M}/u.test(change.text)).toBe(false);
+  }
+  const c2 = compareDocs(doc(b(A, "كَتَبَ")), doc(b(A, "كتب")));
+  expect(c2.entries.length).toBe(1);
+  for (const change of c2.entries[0]!.inline) {
+    expect(/^\p{M}/u.test(change.text)).toBe(false);
+  }
+});

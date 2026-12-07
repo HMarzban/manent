@@ -3,6 +3,7 @@
 import type { PageProfile } from "@manent/pagination";
 import type { BookMatterField, TitlePageField } from "@manent/schema";
 import type { LayoutView } from "../page/config.ts";
+import { fallbackLatinKey } from "../keys/code-fallback.ts";
 import { screenPagePx } from "../page/profile-css.ts";
 import type { TitlePageSource } from "../script-editor/ports.ts";
 import type { FieldKeys } from "./fields.ts";
@@ -43,7 +44,7 @@ function makeEditableField(
     if (event.isComposing) return;
     const mod = keys.platform === "mac" ? event.metaKey : event.ctrlKey;
     if (!mod || event.altKey) return;
-    const k = event.key.toLowerCase();
+    const k = fallbackLatinKey(event) ?? event.key.toLowerCase();
     if (k === "z") {
       event.preventDefault();
       keys.history(event.shiftKey);

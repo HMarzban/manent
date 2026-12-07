@@ -65,3 +65,22 @@ test("writeReportPdf renders heading, columns and rows as a valid PDF on Letter 
   expect(text).toContain("MIRA");
   expect(text).toContain("340");
 });
+
+test("writeReportPdf renders latin-ext glyphs like Ÿ and advances French U+202F cleanly", async () => {
+  const bytes = await writeReportPdf({
+    title: "Œuvre de Ÿvon",
+    heading: "Personnages — Ÿvon\u202f!",
+    columns: [
+      { header: "Nom", weight: 2 },
+      { header: "Répliques", weight: 1, align: "right" },
+    ],
+    rows: [["ŸVON & FRANÇOIS", "12"]],
+    paper: "a4",
+    fonts,
+    createdAt: 0,
+  });
+  const pages = await readPdf(bytes);
+  const text = pages[0]!.lines.map((line) => line.text).join("\n");
+  expect(text).toContain("Ÿvon");
+  expect(text).toContain("ŸVON & FRANÇOIS");
+});

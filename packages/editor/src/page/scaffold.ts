@@ -1,5 +1,6 @@
 // The page's frame: a zoomed container over one sheet per page in view, beneath the editable document.
 import type { PageProfile } from "@manent/pagination";
+import type { ScriptDirection } from "../script-editor/direction.ts";
 import { CONTAINMENT, PAGE_GAP_PX } from "./config.ts";
 import type { BrowserEngine, LayoutView } from "./config.ts";
 import { applyFurnitureReplaces } from "./furniture/page-furniture.ts";
@@ -43,6 +44,7 @@ export interface PageScaffold {
   setFurniture(furniture: PageFurnitureOptions): void;
   setPageLabels(labels: readonly string[]): void;
   setTint(on: boolean): void;
+  setScriptDirection(dir: ScriptDirection): void;
   destroy(): void;
 }
 
@@ -298,6 +300,10 @@ export function createPageScaffold(options: {
     setTint(on) {
       if (on) pages.dataset["tint"] = "on";
       else delete pages.dataset["tint"];
+    },
+    setScriptDirection(dir) {
+      pages.dataset["scriptDir"] = dir;
+      front.dataset["scriptDir"] = dir;
     },
     destroy() {
       destroyed = true;

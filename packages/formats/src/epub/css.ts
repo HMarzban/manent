@@ -22,8 +22,9 @@ h2.subheading {
   break-after: avoid;
 }
 blockquote.epigraph {
-  margin: 0.75em 0 1.4em 20%;
-  text-align: right;
+  margin: 0.75em 0 1.4em 0;
+  margin-inline-start: 20%;
+  text-align: end;
   font-style: italic;
 }
 blockquote.quote {
@@ -46,9 +47,10 @@ p.body.raised-cap {
 }
 p.body.drop-cap .initial {
   float: left;
+  float: inline-start;
   font-size: 3.1em;
   line-height: 0.85;
-  padding-right: 0.12em;
+  padding-inline-end: 0.12em;
   font-weight: bold;
 }
 p.body.raised-cap .initial {
@@ -157,5 +159,9 @@ section.dedication p {
 section.back-matter p {
   text-indent: 0;
   margin: 0.65em 0;
+}
+html[dir="rtl"] body {
+  font-family: "Amiri", "Geeza Pro", "Traditional Arabic", "Times New Roman", serif;
+  line-height: 1.75;
 }
 `;

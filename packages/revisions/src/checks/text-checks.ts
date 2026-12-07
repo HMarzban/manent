@@ -2,6 +2,7 @@
 import type { TextAnchor } from "@manent/schema";
 import { findNearMatches } from "../names/near-match.ts";
 import {
+  NON_ENGLISH_MARKERS,
   NON_PROPER_NOUNS,
   OVERUSED_STOP_WORDS,
   TITLE_ABBREVIATIONS,
@@ -56,10 +57,12 @@ const OVERUSED_SHARE = 0.0025;
 const MIN_OVERUSED_LENGTH = 3;
 
 const SPACES = /\s+/gu;
-export const LETTERS_WORD = /\p{L}+/gu;
+const COMBINING_MARKS = /\p{M}/gu;
+const NON_LATIN_LETTER = /[^\p{Script=Latin}\p{M}]/u;
+export const LETTERS_WORD = /\p{L}[\p{L}\p{M}]*/gu;
 // Constructed with new RegExp because the pattern includes an apostrophe.
 export const WORD_TOKEN = new RegExp(
-  "[\\p{L}\\p{N}]+(?:['’\\-][\\p{L}\\p{N}]+)*",
+  "[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*(?:['’\\-][\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*)*",
   "gu",
 );
 export const POSSESSIVE = new RegExp("['’]s$", "u");
@@ -103,6 +106,9 @@ export function findOverusedWords(
   ) => TextAnchor | null,
 ): OverusedWordCheck[] {
   let totalWords = 0;
+  let englishStopHits = 0;
+  let nonEnglishHits = 0;
+  let nonLatinWords = 0;
   const counts = new Map<
     string,
     { count: number; block: CheckBlock; from: number; to: number }
@@ -111,9 +117,13 @@ export function findOverusedWords(
     if (!PROSE_ELEMENTS.has(block.type)) continue;
     for (const match of block.text.matchAll(LETTERS_WORD)) {
       const raw = match[0];
+      const base = raw.replace(COMBINING_MARKS, "");
+      const lower = base.toLowerCase();
       totalWords += 1;
-      if (raw.length < MIN_OVERUSED_LENGTH) continue;
-      const lower = raw.toLowerCase();
+      if (NON_LATIN_LETTER.test(base)) nonLatinWords += 1;
+      else if (NON_ENGLISH_MARKERS.has(lower)) nonEnglishHits += 1;
+      else if (OVERUSED_STOP_WORDS.has(lower)) englishStopHits += 1;
+      if (base.length < MIN_OVERUSED_LENGTH) continue;
       if (OVERUSED_STOP_WORDS.has(lower) || excludedWords.has(lower)) continue;
       const entry = counts.get(lower);
       if (entry === undefined)
@@ -125,6 +135,14 @@ export function findOverusedWords(
         });
       else entry.count += 1;
     }
+  }
+  // English-only stop-word filtering cannot accurately judge non-English prose (FR/ES/AR).
+  if (
+    totalWords > 0 &&
+    (nonLatinWords * 2 >= totalWords ||
+      (nonEnglishHits >= 4 && nonEnglishHits > englishStopHits))
+  ) {
+    return [];
   }
   const threshold = Math.max(
     MIN_OVERUSED_COUNT,

@@ -9,8 +9,17 @@ import type { EditorView } from "prosemirror-view";
 import { Decoration, DecorationSet } from "prosemirror-view";
 import type { ActionResult } from "../actions/action-types.ts";
 import type { EditorAction } from "../actions/registry.ts";
+import {
+  findArabicMatches,
+  isArabicSearch,
+  normalizeArabicQuery,
+} from "./arabic-search.ts";
 import { findKey } from "./find-plugin.ts";
 import type { FindState, Match } from "./find-plugin.ts";
+
+type FindMatcher =
+  | { readonly kind: "pm"; readonly query: SearchQuery }
+  | { readonly kind: "arabic"; readonly normalized: string };
 
 /** The actions this module runs. */
 export type FindAction = Extract<
@@ -23,13 +32,16 @@ const select = (tr: Transaction, match: Match): Transaction =>
     .setSelection(TextSelection.create(tr.doc, match.from, match.to))
     .scrollIntoView();
 
-/** Every match of `query` between `from` and `to`, in document order. */
+/** Every match of `matcher` between `from` and `to`, in document order. */
 function matchesOf(
   state: EditorState,
-  query: SearchQuery,
+  matcher: FindMatcher,
   from = 0,
   to = state.doc.content.size,
 ): Match[] {
+  if (matcher.kind === "arabic")
+    return findArabicMatches(state, matcher.normalized, from, to);
+  const { query } = matcher;
   const matches: Match[] = [];
   if (!query.valid) return matches;
   for (let pos = from; pos < to;) {
@@ -99,7 +111,7 @@ interface Found {
 function foundAfter(
   tr: Transaction,
   state: EditorState,
-  query: SearchQuery,
+  matcher: FindMatcher,
   found: Found,
 ): Found {
   const replaced = replacedOf(tr.before, state.doc);
@@ -120,7 +132,7 @@ function foundAfter(
       if (outside(moved)) after.push(moved);
     }
   }
-  const fresh = matchesOf(state, query, searchFrom, searchTo);
+  const fresh = matchesOf(state, matcher, searchFrom, searchTo);
   const replacing = new Mapping([
     new StepMap([from, toBefore - from, to - from]),
   ]);
@@ -135,7 +147,7 @@ function foundAfter(
 /** The Find bar's state for `found` in `state`: the current match is marked over its own mark. */
 function stateOf(
   state: EditorState,
-  query: SearchQuery,
+  matcher: FindMatcher,
   found: Found,
 ): FindState {
   const current = currentOf(found.matches, state);
@@ -151,29 +163,29 @@ function stateOf(
           ]),
     next(tr, after) {
       if (tr.docChanged)
-        return stateOf(after, query, foundAfter(tr, after, query, found));
+        return stateOf(after, matcher, foundAfter(tr, after, matcher, found));
       if (!tr.selectionSet || currentOf(found.matches, after) === current)
         return find;
-      return stateOf(after, query, found);
+      return stateOf(after, matcher, found);
     },
   };
   return find;
 }
 
-/** Everything `query` finds in `state`, by a walk of the document: once each time the Find bar's text changes. */
-function foundIn(state: EditorState, query: SearchQuery): FindState {
-  const matches = matchesOf(state, query);
+/** Everything `matcher` finds in `state`, by a walk of the document: once each time the Find bar's text changes. */
+function foundIn(state: EditorState, matcher: FindMatcher): FindState {
+  const matches = matchesOf(state, matcher);
   const marks = DecorationSet.create(
     state.doc,
     matches.map((m) => Decoration.inline(m.from, m.to, MARK)),
   );
-  return stateOf(state, query, { matches, marks });
+  return stateOf(state, matcher, { matches, marks });
 }
 
-/** Sets the query and selects its first match from the selection's start on, going round the document's end. */
-function setQuery(view: EditorView, query: SearchQuery | null): void {
+/** Sets the matcher and selects its first match from the selection's start on, going round the document's end. */
+function setMatcher(view: EditorView, matcher: FindMatcher | null): void {
   const { state } = view;
-  const found = query === null ? null : foundIn(state, query);
+  const found = matcher === null ? null : foundIn(state, matcher);
   const tr = state.tr.setMeta(findKey, found);
   const { from } = state.selection;
   const first = found?.matches.find((m) => m.from >= from) ?? found?.matches[0];
@@ -181,16 +193,25 @@ function setQuery(view: EditorView, query: SearchQuery | null): void {
 }
 
 /**
- * Sets the text looked for, matched as typed and without regard to case, and selects its first match from the
- * selection's start on; an empty text matches nothing and moves nothing.
+ * Sets the text looked for, matched as typed without regard to case (and with Arabic orthographic/harakat folding
+ * when Arabic script is present), and selects its first match from the selection's start on.
  */
 function findText(view: EditorView, search: string): void {
-  setQuery(
-    view,
-    search === ""
-      ? null
-      : new SearchQuery({ search, literal: true, caseSensitive: false }),
-  );
+  if (search === "") {
+    setMatcher(view, null);
+    return;
+  }
+  if (isArabicSearch(search)) {
+    const normalized = normalizeArabicQuery(search);
+    if (normalized !== "") {
+      setMatcher(view, { kind: "arabic", normalized });
+      return;
+    }
+  }
+  setMatcher(view, {
+    kind: "pm",
+    query: new SearchQuery({ search, literal: true, caseSensitive: false }),
+  });
 }
 
 /** The match after the selection (`1`) or before it (`-1`), going round the document's end. */

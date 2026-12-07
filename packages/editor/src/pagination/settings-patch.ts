@@ -22,6 +22,7 @@ export function withPatch(
     profile: patch.profile ?? settings.profile,
     locks: patch.locks ?? settings.locks,
     layout: patch.layout === undefined ? settings.layout : patch.layout,
+    direction: patch.direction ?? settings.direction,
   };
   assertSameEngine(next);
   return next;

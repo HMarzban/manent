@@ -1,5 +1,6 @@
 // What a script's dialogue and bracket times add up to. Totals carry no read rate,
 // so a new rate re-times a script without reading its text again.
+import { GCB, graphemeClass } from "../engines/v1/tables/lookup.ts";
 import { findBracketTimes } from "./brackets.ts";
 import type { BracketTime } from "./brackets.ts";
 
@@ -23,6 +24,25 @@ export interface SlugTime {
 const NOTHING: TimeTotal = Object.freeze({ dialogueChars: 0, bracketMs: 0 });
 const NO_BRACKETS: readonly BracketTime[] = Object.freeze([]);
 
+/** Counts spoken characters, skipping combining marks (e.g. Arabic harakat) via the pinned GCB table. */
+function spokenCharCount(text: string): number {
+  let count = 0;
+  for (let i = 0; i < text.length;) {
+    const unit = text.charCodeAt(i);
+    if (unit < 0x80) {
+      count += 1;
+      i += 1;
+      continue;
+    }
+    const cp = text.codePointAt(i)!;
+    const step = cp > 0xffff ? 2 : 1;
+    const cls = graphemeClass(cp);
+    if (cls !== GCB.EXTEND && cls !== GCB.SPACING_MARK) count += step;
+    i += step;
+  }
+  return count;
+}
+
 const add = (a: TimeTotal, b: TimeTotal): TimeTotal => ({
   dialogueChars: a.dialogueChars + b.dialogueChars,
   bracketMs: a.bracketMs + b.bracketMs,
@@ -39,7 +59,8 @@ export function timeBlock(
   const brackets =
     block.type === "bracket" ? findBracketTimes(block.text) : NO_BRACKETS;
   if (block.noTiming) return { ...NOTHING, brackets };
-  const dialogueChars = block.type === "dialogue" ? block.text.length : 0;
+  const dialogueChars =
+    block.type === "dialogue" ? spokenCharCount(block.text) : 0;
   const bracketMs = brackets.reduce(
     (sum, time) => (time.ok ? sum + time.ms : sum),
     0,

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { strFromU8, unzipSync } from "fflate";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { readDocx } from "../src/docx/read.ts";
 import { writeDocx } from "../src/docx/write.ts";
 import type { ScriptForExport } from "../src/script/model.ts";
@@ -269,4 +269,117 @@ test("writeDocx -> readDocx round-trips Book format, subheading, epigraph, openi
   ]);
   const supRun = dropRuns.find((r) => r.text === "2")!;
   expect(supRun.marks).toEqual([{ type: "sup" }]);
+});
+
+test("writeDocx -> readDocx round-trips RTL Arabic books and reads Word bCs/iCs/bidi/localized styles", () => {
+  const arBook: ScriptForExport = {
+    title: "الصحراء العربية",
+    format: "manuscript",
+    blocks: [
+      {
+        type: "block",
+        attrs: { id: "c1", type: "chapter" },
+        content: [{ type: "text", text: "الفصل الأول" }],
+      },
+      {
+        type: "block",
+        attrs: { id: "e1", type: "epigraph" },
+        content: [{ type: "text", text: "البحر لا ينسى." }],
+      },
+      {
+        type: "block",
+        attrs: { id: "b1", type: "body", firstLine: "drop_cap" },
+        content: [
+          {
+            type: "text",
+            text: "كان البحر هادئاً ",
+            marks: [{ type: "bold" }, { type: "italic" }],
+          },
+          { type: "text", text: "في الصباح." },
+        ],
+      },
+    ],
+    notes: [],
+    record: null,
+    production: null,
+  };
+
+  const bytes = writeDocx(arBook, {
+    paper: "a4",
+    direction: "rtl",
+    mirrorMargins: true,
+    frontMatter: {
+      title: "الصحراء العربية",
+      copyright: "جميع الحقوق محفوظة",
+      isbn: "978-0-00-000000-0",
+    },
+  });
+  const files = unzipSync(bytes);
+  const docXml = strFromU8(files["word/document.xml"]!);
+  const stylesXml = strFromU8(files["word/styles.xml"]!);
+
+  expect(docXml).toContain("<w:bidi/>");
+  expect(docXml).toContain("<w:rtl/>");
+  expect(docXml).toContain("<w:bCs/>");
+  expect(docXml).toContain("<w:iCs/>");
+  expect(docXml).not.toContain('w:dropCap="drop"');
+  expect(docXml).not.toContain('w:fmt="lowerRoman"');
+  expect(stylesXml).toContain("<w:bidi/>");
+  expect(stylesXml).toContain("<w:bCs/>");
+
+  let seq = 1;
+  const roundTripped = readDocx(bytes, {
+    parseXml: bunXml,
+    ids: () => `rt_${seq++}`,
+  });
+  expect(roundTripped.direction).toBe("rtl");
+  expect(roundTripped.format).toBe("manuscript");
+  expect(roundTripped.unread).toEqual([]);
+  const epigraph = roundTripped.blocks.find(
+    (b) => b.attrs?.type === "epigraph",
+  )!;
+  expect(epigraph.attrs?.align).toBeUndefined();
+  const body = roundTripped.blocks.find((b) =>
+    (b.content ?? []).some((c) => c.text.includes("كان البحر")),
+  )!;
+  expect(body.content?.[0]?.text).toBe("كان البحر هادئاً ");
+  expect(body.content?.[0]?.marks?.map((m) => m.type).toSorted()).toEqual([
+    "bold",
+    "italic",
+  ]);
+
+  // External Word RTL document with bCs/iCs only, logical w:jc="start", and FR/ES/AR style names
+  const external = new Uint8Array(
+    zipSync({
+      "word/document.xml": strToU8(
+        '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+          '<w:p><w:pPr><w:pStyle w:val="S1"/><w:bidi/></w:pPr><w:r><w:t>Chapitre 1</w:t></w:r></w:p>' +
+          '<w:p><w:pPr><w:pStyle w:val="S2"/><w:bidi/><w:jc w:val="start"/></w:pPr><w:r><w:rPr><w:bCs/><w:iCs/><w:rtl/></w:rPr><w:t>نص عربي</w:t></w:r></w:p>' +
+          '<w:p><w:pPr><w:pStyle w:val="S3"/><w:bidi/></w:pPr><w:r><w:t>اقتباس جميل</w:t></w:r></w:p>' +
+          "<w:sectPr><w:bidi/></w:sectPr></w:body></w:document>",
+      ),
+      "word/styles.xml": strToU8(
+        '<?xml version="1.0" encoding="UTF-8"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+          '<w:style w:type="paragraph" w:styleId="S1"><w:name w:val="Titre 1"/></w:style>' +
+          '<w:style w:type="paragraph" w:styleId="S2"><w:name w:val="عادي"/></w:style>' +
+          '<w:style w:type="paragraph" w:styleId="S3"><w:name w:val="اقتباس"/></w:style>' +
+          "</w:styles>",
+      ),
+    }),
+  );
+  const imported = readDocx(external, {
+    parseXml: bunXml,
+    ids: () => `ext_${seq++}`,
+  });
+  expect(imported.direction).toBe("rtl");
+  expect(imported.unread).toEqual([]);
+  expect(imported.blocks.map((b) => b.attrs?.type)).toEqual([
+    "chapter",
+    "body",
+    "quote",
+  ]);
+  expect(imported.blocks[1]?.attrs?.align).toBe("right");
+  expect(
+    imported.blocks[1]?.content?.[0]?.marks?.map((m) => m.type).toSorted(),
+  ).toEqual(["bold", "italic"]);
 });

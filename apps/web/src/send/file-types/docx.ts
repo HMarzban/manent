@@ -4,7 +4,10 @@ import { blocksOf, sectionize } from "@manent/schema";
 import { IMPORT_WORDS } from "@manent/ui";
 import { archiveSource } from "../../archive/archive-source.ts";
 import { compileBookProject } from "../book-compile.ts";
-import { readBookExportMeta } from "../book-export-meta.ts";
+import {
+  readBookExportMeta,
+  resolveExportDirection,
+} from "../book-export-meta.ts";
 import { PAGED_FORMATS, fileName } from "../script-file.ts";
 import type {
   ExportFileType,
@@ -34,6 +37,10 @@ async function writeDocxFile(work: ExportWork): Promise<WrittenFile> {
   const lineSpacing = profile?.elements.body.lineSpacing === 1 ? 1 : 2;
   const geometry = profile?.geometry;
   const bookMeta = isManuscript ? readBookExportMeta(work.docId, title) : null;
+  const dirSetting =
+    bookMeta?.direction ??
+    services?.openScriptStore(work.docId).get("script.direction");
+  const direction = resolveExportDirection(dirSetting, script.blocks);
   const tocPages =
     compiled !== null && work.pages !== null
       ? (() => {
@@ -57,6 +64,7 @@ async function writeDocxFile(work: ExportWork): Promise<WrittenFile> {
   return {
     bytes: writeDocx(script, {
       paper,
+      direction,
       lineSpacing,
       mirrorMargins: geometry?.mirrored === true,
       marginsPt:

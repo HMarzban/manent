@@ -77,18 +77,119 @@ function docOf(block: BlockJSON): Node {
   });
 }
 
+const COMBINING_MARK = /^\p{M}/u;
+
 function isHighSurrogate(text: string, at: number): boolean {
   const unit = text.charCodeAt(at);
   return unit >= 0xd800 && unit <= 0xdbff;
 }
 
-/** [from, to) of one side's text, clamped to it and widened so that no surrogate pair is cut. */
-function textSpan(text: string, from: number, to: number): [number, number] {
-  let start = Math.min(Math.max(from - TEXT_START, 0), text.length);
-  let end = Math.min(Math.max(to - TEXT_START, start), text.length);
-  if (isHighSurrogate(text, start - 1)) start--;
-  if (end < text.length && isHighSurrogate(text, end - 1)) end++;
-  return [start, end];
+function isLowSurrogate(text: string, at: number): boolean {
+  const unit = text.charCodeAt(at);
+  return unit >= 0xdc00 && unit <= 0xdfff;
+}
+
+function isCombiningAt(text: string, at: number): boolean {
+  if (at < 0 || at >= text.length) return false;
+  return COMBINING_MARK.test(text.slice(at, at + 2));
+}
+
+function stepBack(text: string, at: number): number {
+  if (at <= 0) return 0;
+  return at >= 2 &&
+    isLowSurrogate(text, at - 1) &&
+    isHighSurrogate(text, at - 2)
+    ? at - 2
+    : at - 1;
+}
+
+function stepForward(text: string, at: number): number {
+  if (at >= text.length) return text.length;
+  return at + 1 < text.length &&
+    isHighSurrogate(text, at) &&
+    isLowSurrogate(text, at + 1)
+    ? at + 2
+    : at + 1;
+}
+
+interface PairedSpan {
+  a0: number;
+  a1: number;
+  b0: number;
+  b1: number;
+}
+
+/** Clamps and widens both sides symmetrically so no surrogate pair or combining mark is cut. */
+function pairedSpan(
+  olderText: string,
+  newerText: string,
+  change: Change,
+): PairedSpan {
+  let a0 = Math.min(Math.max(change.fromA - TEXT_START, 0), olderText.length);
+  let a1 = Math.min(Math.max(change.toA - TEXT_START, a0), olderText.length);
+  let b0 = Math.min(Math.max(change.fromB - TEXT_START, 0), newerText.length);
+  let b1 = Math.min(Math.max(change.toB - TEXT_START, b0), newerText.length);
+  if (a0 > 0 && isHighSurrogate(olderText, a0 - 1)) a0--;
+  if (b0 > 0 && isHighSurrogate(newerText, b0 - 1)) b0--;
+  if (a1 < olderText.length && isHighSurrogate(olderText, a1 - 1)) a1++;
+  if (b1 < newerText.length && isHighSurrogate(newerText, b1 - 1)) b1++;
+  while (
+    (a0 > 0 && isCombiningAt(olderText, a0)) ||
+    (b0 > 0 && isCombiningAt(newerText, b0))
+  ) {
+    const prevA = stepBack(olderText, a0);
+    const prevB = stepBack(newerText, b0);
+    if (
+      a0 > 0 &&
+      b0 > 0 &&
+      olderText.slice(prevA, a0) === newerText.slice(prevB, b0)
+    ) {
+      a0 = prevA;
+      b0 = prevB;
+    } else if (a0 > 0 && isCombiningAt(olderText, a0)) {
+      a0 = prevA;
+    } else if (b0 > 0 && isCombiningAt(newerText, b0)) {
+      b0 = prevB;
+    } else {
+      break;
+    }
+  }
+  while (
+    (a1 < olderText.length && isCombiningAt(olderText, a1)) ||
+    (b1 < newerText.length && isCombiningAt(newerText, b1))
+  ) {
+    const nextA = stepForward(olderText, a1);
+    const nextB = stepForward(newerText, b1);
+    if (
+      a1 < olderText.length &&
+      b1 < newerText.length &&
+      olderText.slice(a1, nextA) === newerText.slice(b1, nextB)
+    ) {
+      a1 = nextA;
+      b1 = nextB;
+    } else if (a1 < olderText.length && isCombiningAt(olderText, a1)) {
+      a1 = nextA;
+    } else if (b1 < newerText.length && isCombiningAt(newerText, b1)) {
+      b1 = nextB;
+    } else {
+      break;
+    }
+  }
+  return { a0, a1, b0, b1 };
+}
+
+function mergeSpans(spans: readonly PairedSpan[]): PairedSpan[] {
+  const merged: PairedSpan[] = [];
+  for (const span of spans) {
+    const prev = merged.at(-1);
+    if (prev !== undefined && (span.a0 < prev.a1 || span.b0 < prev.b1)) {
+      prev.a1 = Math.max(prev.a1, span.a1);
+      prev.b1 = Math.max(prev.b1, span.b1);
+    } else {
+      merged.push({ ...span });
+    }
+  }
+  return merged;
 }
 
 /** The names of the marks on text [from, to) of a one-block document. */
@@ -106,9 +207,8 @@ interface Sides {
   newerText: string;
 }
 
-function inlineOf(sides: Sides, change: Change): InlineChange[] {
-  const [a0, a1] = textSpan(sides.olderText, change.fromA, change.toA);
-  const [b0, b1] = textSpan(sides.newerText, change.fromB, change.toB);
+function inlineOf(sides: Sides, span: PairedSpan): InlineChange[] {
+  const { a0, a1, b0, b1 } = span;
   const deleted = sides.olderText.slice(a0, a1);
   const inserted = sides.newerText.slice(b0, b1);
   if (deleted === inserted) {
@@ -164,8 +264,13 @@ function changedText(
     olderText: textOf(older),
     newerText: textOf(newer),
   };
-  return simplifyChanges(changes, newerDoc).flatMap((change) =>
-    inlineOf(sides, change).map((found) => Object.freeze(found)),
+  const spans = mergeSpans(
+    simplifyChanges(changes, newerDoc).map((change) =>
+      pairedSpan(sides.olderText, sides.newerText, change),
+    ),
+  );
+  return spans.flatMap((span) =>
+    inlineOf(sides, span).map((found) => Object.freeze(found)),
   );
 }
 

@@ -1,6 +1,7 @@
 // One title page field as a box of plain text on its sheet: typed into, kept in step with the shared map, undone
 // through the script's history rather than the browser's.
 import type { TitlePageField } from "@manent/schema";
+import { fallbackLatinKey } from "../keys/code-fallback.ts";
 
 export interface FieldKeys {
   /** Runs the script's undo (false) or redo (true). */
@@ -45,7 +46,7 @@ function placeCaret(element: HTMLElement, offset: number): void {
 function historyOf(event: KeyboardEvent, keys: FieldKeys): boolean | null {
   const mod = keys.platform === "mac" ? event.metaKey : event.ctrlKey;
   if (!mod || event.altKey) return null;
-  const key = event.key.toLowerCase();
+  const key = fallbackLatinKey(event) ?? event.key.toLowerCase();
   if (key === "z") return event.shiftKey;
   return key === "y" && keys.platform !== "mac" && !event.shiftKey
     ? true

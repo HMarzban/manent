@@ -1,7 +1,21 @@
 // Valid EPUB 3 XHTML chapter rendering: inline marks, links, drop/raised caps, subheadings, epigraphs, figures and popup footnotes.
+import { graphemeEnd } from "@manent/pagination";
 import { isSafeHref } from "@manent/schema";
 import type { BlockJSON, MarkJSON, TextJSON } from "@manent/schema";
 import type { ExtractedFootnote } from "../script/footnotes.ts";
+
+const CURSIVE_OPENER =
+  /\p{Script=Arabic}|\p{Script=Syriac}|\p{Script=Thaana}|\p{Script=Nko}|\p{Script=Adlam}/u;
+
+function firstClusterOf(nodes: readonly TextJSON[] | undefined): string {
+  if (nodes === undefined) return "";
+  for (const node of nodes) {
+    if (node.type === "text" && node.text !== "") {
+      return node.text.slice(0, graphemeEnd(node.text, 0));
+    }
+  }
+  return "";
+}
 
 export interface EpubImageRef {
   readonly fileName: string;
@@ -97,11 +111,11 @@ function renderRuns(
     if (node.type !== "text" || node.text === "") continue;
     let bodyHtml: string;
     if (!initialDone) {
-      const chars = [...node.text];
-      const first = chars[0];
-      if (first !== undefined) {
+      const end = graphemeEnd(node.text, 0);
+      if (end > 0) {
         initialDone = true;
-        const rest = chars.slice(1).join("");
+        const first = node.text.slice(0, end);
+        const rest = node.text.slice(end);
         bodyHtml =
           `<span class="initial">${escapeXhtml(first)}</span>` +
           (rest === "" ? "" : wrapInlineMarks(escapeXhtml(rest), node.marks));
@@ -131,11 +145,19 @@ export interface ChapterItem {
 export function renderChapterXhtml(options: {
   readonly title: string;
   readonly language: string;
+  readonly direction?: "ltr" | "rtl";
   readonly items: readonly ChapterItem[];
   readonly endingAt: ReadonlyMap<string, readonly ExtractedFootnote[]>;
   readonly images: ReadonlyMap<string, EpubImageRef>;
 }): string {
-  const { title, language, items, endingAt, images } = options;
+  const {
+    title,
+    language,
+    direction = "ltr",
+    items,
+    endingAt,
+    images,
+  } = options;
   const chapterNotes: ExtractedFootnote[] = [];
   const bodyParts: string[] = [];
   let subheadingIndex = 0;
@@ -207,15 +229,22 @@ export function renderChapterXhtml(options: {
       );
     } else {
       const firstLine = attrs.firstLine;
-      const openClass =
-        firstLine === "drop_cap"
+      const isInitialStyle =
+        firstLine === "drop_cap" || firstLine === "raised_cap";
+      const suppressInitial =
+        isInitialStyle &&
+        (direction === "rtl" ||
+          CURSIVE_OPENER.test(firstClusterOf(block.content)));
+      const openClass = suppressInitial
+        ? " flush"
+        : firstLine === "drop_cap"
           ? " drop-cap"
           : firstLine === "raised_cap"
             ? " raised-cap"
             : firstLine === "flush"
               ? " flush"
               : "";
-      const hasInitial = firstLine === "drop_cap" || firstLine === "raised_cap";
+      const hasInitial = isInitialStyle && !suppressInitial;
       const inner = renderRuns(block.content, blockIndex, endingAt, hasInitial);
       bodyParts.push(`<p class="body${openClass}${align}">${inner}</p>`);
     }
@@ -235,9 +264,10 @@ export function renderChapterXhtml(options: {
           .join("") +
         "</section>";
 
+  const dirAttr = direction === "rtl" ? ' dir="rtl"' : "";
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${escapeXhtml(language)}" lang="${escapeXhtml(language)}">\n` +
+    `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${escapeXhtml(language)}" lang="${escapeXhtml(language)}"${dirAttr}>\n` +
     "<head>\n" +
     `<title>${escapeXhtml(title)}</title>\n` +
     '<link rel="stylesheet" type="text/css" href="../styles/book.css"/>\n' +

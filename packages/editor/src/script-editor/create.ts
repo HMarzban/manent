@@ -1,10 +1,5 @@
 // One script editor over one place: the binding, the keys, the popovers, the pages, the scroll rules and the bridge.
-import {
-  LAYOUT_SETTING_KEYS,
-  engineFor,
-  profileFromSettings,
-  readLayoutSettings,
-} from "@manent/pagination";
+import { engineFor, profileFromSettings } from "@manent/pagination";
 import type {
   Engine,
   FrontPage,
@@ -35,9 +30,15 @@ import { openPicker } from "../picker/picker-plugin.ts";
 import { PLACEHOLDER_CSS } from "../picker/placeholder.ts";
 import { restorePlace, savedPlaceOf } from "../scroll/saved-place.ts";
 import type { ScrollPorts } from "../scroll/stability.ts";
+import {
+  dispatchI18nRefresh,
+  readScriptDirection,
+  syncScriptDirection,
+} from "./direction.ts";
 import { editorPlugins } from "./editor-plugins.ts";
 import { createFurnitureSync } from "./furniture.ts";
 import { mountEditor } from "./mount-view.ts";
+import { readScriptLayout, subscribeEditor } from "./wiring.ts";
 import {
   createPageControls,
   createScrollPorts,
@@ -90,6 +91,8 @@ export interface ScriptEditor extends GraphicCommands {
   /** The index of the page at viewport height `top`, px; null without pages or where there is no script. */
   pageAt(top: number): number | null;
   furniture(): PageFurnitureOptions;
+  /** Refreshes plain-DOM editor decorations (placeholders, off-font titles, facts) after a UI locale change. */
+  refreshWords(): void;
   destroy(): void;
 }
 
@@ -219,52 +222,6 @@ function frontPagesOf(
   });
 }
 
-/** The settings and the title the editor follows, and the undo steps; returns each unsubscribe. */
-function subscribe(
-  options: ScriptEditorOptions,
-  view: EditorView,
-  relayout: () => void,
-  onFurniture: () => void,
-): (() => void)[] {
-  // a transaction of no content, so the page's attributes are read again
-  const reread = (): void =>
-    view.dispatch(view.state.tr.setMeta("addToHistory", false));
-  const refreshTitle = (): void => {
-    reread();
-    onFurniture();
-  };
-  return [
-    ...LAYOUT_SETTING_KEYS.map((key) =>
-      options.script.subscribe(key, relayout),
-    ),
-    options.script.subscribe("script.engineVersion", relayout),
-    options.script.subscribe("script.header", onFurniture),
-    options.script.subscribe("script.footer", onFurniture),
-    options.script.subscribe("script.dateFormat", onFurniture),
-    options.personal.subscribe("writing.checkSpelling", reread),
-    options.title.subscribe(refreshTitle),
-    options.binding.history.onStep(options.onUndoStep),
-  ];
-}
-
-function hasStoredSceneNumbers(script: ScriptEditorOptions["script"]): boolean {
-  const explain: unknown = Reflect.get(script, "explain");
-  if (typeof explain !== "function") return true;
-  const info: unknown = explain.call(script, "script.sceneNumbers");
-  return (
-    typeof info === "object" &&
-    info !== null &&
-    Reflect.get(info, "modified") === true
-  );
-}
-
-const readScriptLayout = (script: ScriptEditorOptions["script"]) =>
-  readLayoutSettings((key) =>
-    key === "script.sceneNumbers" && !hasStoredSceneNumbers(script)
-      ? undefined
-      : script.get(key),
-  );
-
 /**
  * Builds the editor in `place`: the page's frame, the view and its plugins, and `div.mn-layer` for the popovers after
  * them. Without a page profile (Ink) it is a plain view with no pages. Plugins are never reconfigured: a setting
@@ -321,7 +278,11 @@ export function createScriptEditor(options: ScriptEditorOptions): ScriptEditor {
   plugins.after.unshift(furnitureSync.plugin());
   const mounted = withBatchedScaffold(place, () => {
     const built = mountEditor(
-      { ...options, layoutEngine: firstEngine },
+      {
+        ...options,
+        layoutEngine: firstEngine,
+        direction: readScriptDirection(script.get("script.direction")),
+      },
       { profile: first, context, plugins, ports },
     );
     activeScaffold = built.scaffold;
@@ -360,8 +321,12 @@ export function createScriptEditor(options: ScriptEditorOptions): ScriptEditor {
       furnitureSync.sync(view.state);
     });
   };
-  const subscriptions = subscribe(options, view, scheduleRelayout, () =>
-    furnitureSync.sync(view.state),
+  const subscriptions = subscribeEditor(
+    options,
+    view,
+    scheduleRelayout,
+    () => furnitureSync.sync(view.state),
+    () => syncScriptDirection(script, view, scaffold),
   );
   return {
     view,
@@ -384,6 +349,7 @@ export function createScriptEditor(options: ScriptEditorOptions): ScriptEditor {
     frontPageAt: (top) => front?.labelAt(top) ?? null,
     pageAt: (top) => pageAtHeight(view, top),
     furniture: () => furnitureSync.read(view.state),
+    refreshWords: () => dispatchI18nRefresh(view),
     destroy() {
       subscriptions.forEach((fn) => fn());
       front?.destroy();

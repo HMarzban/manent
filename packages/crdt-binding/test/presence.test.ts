@@ -245,8 +245,18 @@ test("people present are listed once each, whatever their tabs, without me", () 
 
 test("initials", () => {
   expect(
-    ["Dana Reyes", "You", "ana costa", "Priya  Nair Okafor", ""].map(
-      initialsOf,
-    ),
-  ).toEqual(["DR", "Y", "AC", "PN", ""]);
+    [
+      "Dana Reyes",
+      "You",
+      "ana costa",
+      "Priya  Nair Okafor",
+      "",
+      "محمد العتيبي",
+      "مُحمد بن راشد",
+      "نورة",
+      "Dr. محمد",
+      "Éric François",
+      "José Ñuño",
+    ].map(initialsOf),
+  ).toEqual(["DR", "Y", "AC", "PN", "", "م", "م", "ن", "D", "ÉF", "JÑ"]);
 });

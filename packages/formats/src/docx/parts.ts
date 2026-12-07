@@ -1,5 +1,6 @@
 // Static OOXML package parts for Word (.docx) export: styles, footnotes, settings, content types and relationships.
 import type { ExtractedFootnote } from "../script/footnotes.ts";
+import { csFontFor, hasRtlChars } from "./rtl.ts";
 
 export const W_NS =
   "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -36,38 +37,47 @@ export function stylesXml(
   lineTwips: number,
   fontName: string,
   fontHalfPt: number,
+  rtl = false,
+  isScreenplay = false,
 ): string {
   const fontEsc = escapeXml(fontName);
+  const csEsc = escapeXml(csFontFor(fontName, rtl, isScreenplay));
+  const bidiTag = rtl ? "<w:bidi/>" : "";
+  const bCs = rtl ? "<w:bCs/>" : "";
+  const iCs = rtl ? "<w:iCs/>" : "";
+  const epigraphInd = rtl
+    ? '<w:ind w:left="720" w:right="1440" w:firstLine="0"/><w:jc w:val="left"/>'
+    : '<w:ind w:left="1440" w:right="720" w:firstLine="0"/><w:jc w:val="right"/>';
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     `<w:styles xmlns:w="${W_NS}">` +
     "<w:docDefaults><w:rPrDefault><w:rPr>" +
-    `<w:rFonts w:ascii="${fontEsc}" w:hAnsi="${fontEsc}" w:cs="${fontEsc}"/>` +
+    `<w:rFonts w:ascii="${fontEsc}" w:hAnsi="${fontEsc}" w:cs="${csEsc}"/>` +
     `<w:sz w:val="${fontHalfPt}"/><w:szCs w:val="${fontHalfPt}"/>` +
     "</w:rPr></w:rPrDefault></w:docDefaults>" +
     '<w:style w:type="paragraph" w:default="1" w:styleId="Normal">' +
     '<w:name w:val="Normal"/>' +
-    `<w:pPr><w:spacing w:line="${lineTwips}" w:lineRule="auto" w:after="0"/><w:ind w:firstLine="720"/></w:pPr>` +
+    `<w:pPr>${bidiTag}<w:spacing w:line="${lineTwips}" w:lineRule="auto" w:after="0"/><w:ind w:firstLine="720"/></w:pPr>` +
     "</w:style>" +
     '<w:style w:type="paragraph" w:styleId="Heading1">' +
     '<w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/>' +
     `<w:pPr><w:keepNext/><w:spacing w:before="2880" w:after="480" w:line="${lineTwips}" w:lineRule="auto"/><w:ind w:firstLine="0"/><w:jc w:val="center"/></w:pPr>` +
-    '<w:rPr><w:b/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr>' +
+    `<w:rPr><w:b/>${bCs}<w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr>` +
     "</w:style>" +
     '<w:style w:type="paragraph" w:styleId="Heading2">' +
     '<w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/>' +
     `<w:pPr><w:keepNext/><w:spacing w:before="360" w:after="120" w:line="${lineTwips}" w:lineRule="auto"/><w:ind w:firstLine="0"/></w:pPr>` +
-    '<w:rPr><w:b/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr>' +
+    `<w:rPr><w:b/>${bCs}<w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr>` +
     "</w:style>" +
     '<w:style w:type="paragraph" w:styleId="Epigraph">' +
     '<w:name w:val="Epigraph"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/>' +
-    `<w:pPr><w:spacing w:before="240" w:after="240" w:line="${lineTwips === 240 ? 240 : 360}" w:lineRule="auto"/><w:ind w:left="1440" w:right="720" w:firstLine="0"/><w:jc w:val="right"/></w:pPr>` +
-    "<w:rPr><w:i/></w:rPr>" +
+    `<w:pPr><w:spacing w:before="240" w:after="240" w:line="${lineTwips === 240 ? 240 : 360}" w:lineRule="auto"/>${epigraphInd}</w:pPr>` +
+    `<w:rPr><w:i/>${iCs}</w:rPr>` +
     "</w:style>" +
     '<w:style w:type="paragraph" w:styleId="Quote">' +
     '<w:name w:val="Quote"/><w:basedOn w:val="Normal"/>' +
     `<w:pPr><w:spacing w:before="240" w:after="240" w:line="${lineTwips === 240 ? 240 : 360}" w:lineRule="auto"/><w:ind w:left="720" w:right="720" w:firstLine="0"/></w:pPr>` +
-    "<w:rPr><w:i/></w:rPr>" +
+    `<w:rPr><w:i/>${iCs}</w:rPr>` +
     "</w:style>" +
     '<w:style w:type="paragraph" w:styleId="SceneBreak">' +
     '<w:name w:val="Scene Break"/><w:basedOn w:val="Normal"/>' +
@@ -76,7 +86,7 @@ export function stylesXml(
     '<w:style w:type="paragraph" w:styleId="Caption">' +
     '<w:name w:val="Caption"/><w:basedOn w:val="Normal"/>' +
     '<w:pPr><w:spacing w:before="120" w:after="240" w:line="300" w:lineRule="auto"/><w:ind w:firstLine="0"/></w:pPr>' +
-    '<w:rPr><w:i/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>' +
+    `<w:rPr><w:i/>${iCs}<w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>` +
     "</w:style>" +
     '<w:style w:type="character" w:styleId="FootnoteReference">' +
     '<w:name w:val="footnote reference"/>' +
@@ -85,12 +95,12 @@ export function stylesXml(
     '<w:style w:type="paragraph" w:styleId="Title">' +
     '<w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/>' +
     '<w:pPr><w:spacing w:before="2880" w:after="240" w:line="280" w:lineRule="auto"/><w:ind w:firstLine="0"/><w:jc w:val="center"/></w:pPr>' +
-    '<w:rPr><w:b/><w:sz w:val="44"/><w:szCs w:val="44"/></w:rPr>' +
+    `<w:rPr><w:b/>${bCs}<w:sz w:val="44"/><w:szCs w:val="44"/></w:rPr>` +
     "</w:style>" +
     '<w:style w:type="paragraph" w:styleId="Subtitle">' +
     '<w:name w:val="Subtitle"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/>' +
     '<w:pPr><w:spacing w:before="0" w:after="360" w:line="260" w:lineRule="auto"/><w:ind w:firstLine="0"/><w:jc w:val="center"/></w:pPr>' +
-    '<w:rPr><w:i/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr>' +
+    `<w:rPr><w:i/>${iCs}<w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr>` +
     "</w:style>" +
     '<w:style w:type="paragraph" w:styleId="TOC1">' +
     '<w:name w:val="toc 1"/><w:basedOn w:val="Normal"/>' +
@@ -109,14 +119,20 @@ export function stylesXml(
   );
 }
 
-export function footnotesXml(notes: readonly ExtractedFootnote[]): string {
+export function footnotesXml(
+  notes: readonly ExtractedFootnote[],
+  rtl = false,
+): string {
+  const bidiTag = rtl ? "<w:bidi/>" : "";
   const items = notes
-    .map(
-      (note) =>
-        `<w:footnote w:id="${note.ordinal}"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr>` +
+    .map((note) => {
+      const rPr = hasRtlChars(note.text) ? "<w:rPr><w:rtl/></w:rPr>" : "";
+      return (
+        `<w:footnote w:id="${note.ordinal}"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/>${bidiTag}</w:pPr>` +
         '<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r>' +
-        `<w:r><w:t xml:space="preserve"> ${escapeXml(note.text)}</w:t></w:r></w:p></w:footnote>`,
-    )
+        `<w:r>${rPr}<w:t xml:space="preserve"> ${escapeXml(note.text)}</w:t></w:r></w:p></w:footnote>`
+      );
+    })
     .join("");
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +

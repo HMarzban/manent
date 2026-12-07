@@ -17,6 +17,8 @@ export interface WrapSerifOptions {
   readonly forced?: readonly number[];
 }
 
+const HELD_AFTER_SPACE = new Set([0xbb, 0x203a]); // » ›
+
 function ptToFUnits(pt: number, fontSizePt: number): number {
   return Math.max(
     SERIF_METRICS.unitsPerEm,
@@ -122,7 +124,11 @@ export function wrapSerif(text: string, options: WrapSerifOptions): Int32Array {
       lineWidth += w;
     }
 
-    if (isSpace || unit === 0x2d) {
+    if (
+      (isSpace &&
+        !(end < text.length && HELD_AFTER_SPACE.has(text.charCodeAt(end)))) ||
+      unit === 0x2d
+    ) {
       breakAt = end;
       breakWidth = lineWidth;
     }

@@ -1,5 +1,10 @@
 // The only place a version is drawn: a second, read-only page view of its content, laid out by its own engine.
-import { changesPlugin, mountPageView, setChanges } from "@manent/editor";
+import {
+  changesPlugin,
+  mountPageView,
+  readScriptDirection,
+  setChanges,
+} from "@manent/editor";
 import type { PageViewPorts } from "@manent/editor";
 import {
   DEFAULT_LAYOUT_SETTINGS,
@@ -130,6 +135,7 @@ export function mountVersionView(options: {
     offFontNote: options.offFontNote,
     layoutEngine: engine,
     profile: profileOf(content, engine),
+    direction: readScriptDirection(content.settings["script.direction"]),
     locks: toLockTable(content.locks ?? []),
     layout:
       VERSION_LAYOUTS.map((layoutOf) => layoutOf(content)).find(
@@ -142,6 +148,8 @@ export function mountVersionView(options: {
         ? undefined
         : { watermark: options.watermark },
   });
+  page.scaffold.pages.dir = "ltr";
+  page.scaffold.pages.style.unicodeBidi = "isolate";
   if (comparison !== null) {
     const { view } = page;
     const marks =

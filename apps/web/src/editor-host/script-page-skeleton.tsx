@@ -10,7 +10,11 @@ export function ScriptPageSkeleton(): ReactNode {
       aria-busy="true"
       className="@container flex min-h-0 flex-1 items-start justify-center overflow-auto bg-desk p-6 @2xl:p-8"
     >
-      <div className="mn-pages w-full max-w-[816px]">
+      <div
+        dir="ltr"
+        style={{ unicodeBidi: "isolate" }}
+        className="mn-pages w-full max-w-[816px]"
+      >
         <div
           aria-hidden="true"
           className="mn-sheet flex min-h-[1056px] w-full flex-col overflow-hidden px-8 pt-10 pb-14 @2xl:px-24 @2xl:pt-16 @2xl:pb-20"

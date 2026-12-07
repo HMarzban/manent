@@ -1,7 +1,7 @@
 // The one element every editor is mounted into, above every route.
 
 import { memo, useEffect, useRef } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { EditorMount } from "./mount.ts";
 
 interface EditorHostProps {
@@ -13,7 +13,11 @@ interface EditorHostProps {
   ports: Omit<Parameters<EditorMount["mount"]>[0], "element" | "docId">;
 }
 
-const COVERED = Object.freeze({ visibility: "hidden" });
+const ISOLATED: CSSProperties = Object.freeze({ unicodeBidi: "isolate" });
+const COVERED: CSSProperties = Object.freeze({
+  visibility: "hidden",
+  unicodeBidi: "isolate",
+});
 
 /** Re-renders only when `docId`, `mount`, `covered` or `bare` changes; `ports` are read on each mount. */
 export const EditorHost = memo(
@@ -34,11 +38,12 @@ export const EditorHost = memo(
       // never measures a moving edge
       <div
         ref={ref}
+        dir="ltr"
         data-editor-host=""
         data-tour="page"
         className="mn-desk min-h-full [--page-zoom:1] [&>.mn-zoom]:mx-auto"
         inert={props.covered}
-        style={props.covered ? COVERED : undefined}
+        style={props.covered ? COVERED : ISOLATED}
       />
     );
   },

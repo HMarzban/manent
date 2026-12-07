@@ -6,6 +6,8 @@ export const FRONT_CSS = `
   position: absolute;
   left: 0;
   width: var(--geo-page-w);
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 .mn-front-sheet {
   position: absolute;
@@ -159,5 +161,10 @@ export const FRONT_CSS = `
 .mn-book-matter-body,
 .mn-book-isbn {
   font-size: 10.5pt;
+}
+.mn-front[data-script-dir="rtl"] .mn-front-field,
+.mn-front[data-script-dir="rtl"] .mn-book-field {
+  direction: rtl;
+  unicode-bidi: plaintext;
 }
 `;

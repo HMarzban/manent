@@ -1,7 +1,14 @@
 // PDF table writer for Character, Scene and Location reports, using the script's Courier Prime fonts and paper size.
-import { FONT_FACE_KEYS, profileFor } from "@manent/pagination";
+import {
+  FONT_FACE_KEYS,
+  STYLE,
+  clusterCells,
+  graphemeEnd,
+  profileFor,
+} from "@manent/pagination";
 import type { Paper } from "@manent/pagination";
 import PDFDocument from "pdfkit";
+import { CURRENT_GLYPH_METRICS, drawGlyphRun, fontScale } from "../pdf/draw.ts";
 import type { ScriptFontFiles } from "../pdf/fonts.ts";
 
 export interface ReportTableColumn {
@@ -53,18 +60,112 @@ function columnWidths(
   return columns.map((col) => (available * col.weight) / totalWeight);
 }
 
-function measureRowHeight(
+function textCells(text: string): number {
+  let cells = 0;
+  for (let at = 0; at < text.length;) {
+    const end = graphemeEnd(text, at);
+    cells += clusterCells(text, at, end, false);
+    at = end;
+  }
+  return cells;
+}
+
+function wrapCellLines(text: string, maxCells: number): string[] {
+  const limit = Math.max(1, maxCells);
+  const out: string[] = [];
+  for (const para of text.replace(/\r\n?/g, "\n").split("\n")) {
+    if (para === "") {
+      out.push("");
+      continue;
+    }
+    const words = para.split(" ");
+    let line = "";
+    let lineCells = 0;
+    for (const word of words) {
+      const wCells = textCells(word);
+      if (line === "") {
+        if (wCells <= limit) {
+          line = word;
+          lineCells = wCells;
+        } else {
+          let chunk = "";
+          let chunkCells = 0;
+          for (let at = 0; at < word.length;) {
+            const end = graphemeEnd(word, at);
+            const c = clusterCells(word, at, end, false);
+            if (chunk !== "" && chunkCells + c > limit) {
+              out.push(chunk);
+              chunk = word.slice(at, end);
+              chunkCells = c;
+            } else {
+              chunk += word.slice(at, end);
+              chunkCells += c;
+            }
+            at = end;
+          }
+          line = chunk;
+          lineCells = chunkCells;
+        }
+      } else if (lineCells + 1 + wCells <= limit) {
+        line += ` ${word}`;
+        lineCells += 1 + wCells;
+      } else {
+        out.push(line);
+        line = word;
+        lineCells = wCells;
+      }
+    }
+    if (line !== "") out.push(line);
+  }
+  return out.length === 0 ? [""] : out;
+}
+
+function drawWrappedText(
   doc: PDFKit.PDFDocument,
+  text: string,
+  style: number,
+  x: number,
+  y: number,
+  width: number,
+  align: "left" | "right",
+  sizePt: number,
+): number {
+  const scale = fontScale(sizePt);
+  const lineHeight = sizePt * 1.25;
+  const maxCells = Math.max(1, Math.floor(width / scale.cellPt));
+  const lines = wrapCellLines(text, maxCells);
+  let curY = y;
+  for (const line of lines) {
+    if (line !== "") {
+      const lineWidth = textCells(line) * scale.cellPt;
+      const lineX = align === "right" ? x + Math.max(0, width - lineWidth) : x;
+      drawGlyphRun(
+        doc,
+        line,
+        style,
+        lineX,
+        curY + scale.baselinePt,
+        scale,
+        CURRENT_GLYPH_METRICS,
+      );
+    }
+    curY += lineHeight;
+  }
+  return lines.length * lineHeight;
+}
+
+function measureRowHeight(
   cells: readonly string[],
   widths: readonly number[],
-  font: string,
 ): number {
-  doc.font(font).fontSize(TABLE_SIZE);
-  let maxHeight = TABLE_SIZE * 1.25;
+  const scale = fontScale(TABLE_SIZE);
+  const lineHeight = TABLE_SIZE * 1.25;
+  let maxHeight = lineHeight;
   for (let i = 0; i < widths.length; i++) {
     const text = cells[i] ?? "";
     if (text === "") continue;
-    const h = doc.heightOfString(text, { width: widths[i]! });
+    const maxCells = Math.max(1, Math.floor(widths[i]! / scale.cellPt));
+    const h = wrapCellLines(text, maxCells).length * lineHeight;
     if (h > maxHeight) maxHeight = h;
   }
   return maxHeight;
@@ -76,21 +177,24 @@ function drawRow(
   columns: readonly ReportTableColumn[],
   widths: readonly number[],
   y: number,
-  font: string,
+  style: number,
 ): void {
-  doc
-    .font(font)
-    .fontSize(TABLE_SIZE)
-    .fillColor([TEXT_COLOR[0], TEXT_COLOR[1], TEXT_COLOR[2]]);
+  doc.fillColor([TEXT_COLOR[0], TEXT_COLOR[1], TEXT_COLOR[2]]);
   let x = MARGIN_X;
   for (let i = 0; i < columns.length; i++) {
     const width = widths[i]!;
     const text = cells[i] ?? "";
     if (text !== "") {
-      doc.text(text, x, y, {
+      drawWrappedText(
+        doc,
+        text,
+        style,
+        x,
+        y,
         width,
-        align: columns[i]!.align ?? "left",
-      });
+        columns[i]!.align ?? "left",
+        TABLE_SIZE,
+      );
     }
     x += width + COL_GAP;
   }
@@ -174,20 +278,21 @@ export async function writeReportPdf(
     drawFooter(pageNumber);
     let y = MARGIN_TOP;
     if (withTitle) {
-      doc
-        .font("latin-700-normal")
-        .fontSize(HEADING_SIZE)
-        .fillColor([TEXT_COLOR[0], TEXT_COLOR[1], TEXT_COLOR[2]])
-        .text(options.heading, MARGIN_X, y, { width: usableWidth });
-      y += doc.heightOfString(options.heading, { width: usableWidth }) + 12;
+      doc.fillColor([TEXT_COLOR[0], TEXT_COLOR[1], TEXT_COLOR[2]]);
+      const headingHeight = drawWrappedText(
+        doc,
+        options.heading,
+        STYLE.BOLD,
+        MARGIN_X,
+        y,
+        usableWidth,
+        "left",
+        HEADING_SIZE,
+      );
+      y += headingHeight + 12;
     }
-    const headerHeight = measureRowHeight(
-      doc,
-      headerCells,
-      widths,
-      "latin-700-normal",
-    );
-    drawRow(doc, headerCells, options.columns, widths, y, "latin-700-normal");
+    const headerHeight = measureRowHeight(headerCells, widths);
+    drawRow(doc, headerCells, options.columns, widths, y, STYLE.BOLD);
     y += headerHeight + HEADER_PAD_Y;
     drawRule(doc, MARGIN_X, widthPt - MARGIN_X, y, HEADER_RULE_COLOR, 0.8);
     return y + ROW_PAD_Y;
@@ -196,11 +301,11 @@ export async function writeReportPdf(
   let y = startPage(true);
 
   for (const row of options.rows) {
-    const rowHeight = measureRowHeight(doc, row, widths, "latin-400-normal");
+    const rowHeight = measureRowHeight(row, widths);
     if (y + rowHeight > bottomLimit) {
       y = startPage(false);
     }
-    drawRow(doc, row, options.columns, widths, y, "latin-400-normal");
+    drawRow(doc, row, options.columns, widths, y, 0);
     y += rowHeight + ROW_PAD_Y;
     drawRule(doc, MARGIN_X, widthPt - MARGIN_X, y - 2, RULE_COLOR, 0.4);
   }

@@ -21,10 +21,16 @@ export interface EpubMatterPage {
   readonly xhtml: string;
 }
 
-function wrapXhtml(title: string, language: string, body: string): string {
+function wrapXhtml(
+  title: string,
+  language: string,
+  body: string,
+  direction: "ltr" | "rtl" = "ltr",
+): string {
+  const dirAttr = direction === "rtl" ? ' dir="rtl"' : "";
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${escapeXhtml(language)}" lang="${escapeXhtml(language)}">\n` +
+    `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${escapeXhtml(language)}" lang="${escapeXhtml(language)}"${dirAttr}>\n` +
     "<head>\n" +
     `<title>${escapeXhtml(title)}</title>\n` +
     '<link rel="stylesheet" type="text/css" href="../styles/book.css"/>\n' +
@@ -49,12 +55,13 @@ export function renderCoverXhtml(
   title: string,
   language: string,
   imageFileName: string,
+  direction: "ltr" | "rtl" = "ltr",
 ): string {
   const body =
     '<section class="cover" epub:type="cover">' +
     `<img src="../images/${escapeXhtml(imageFileName)}" alt="${escapeXhtml(title)}"/>` +
     "</section>";
-  return wrapXhtml(title, language, body);
+  return wrapXhtml(title, language, body, direction);
 }
 
 /** Dedicated EPUB 3 title page with title, optional subtitle and optional author. */
@@ -62,6 +69,7 @@ export function renderTitlePageXhtml(
   front: BookFrontMatter,
   fallbackTitle: string,
   language: string,
+  direction: "ltr" | "rtl" = "ltr",
 ): string {
   const title = (front.title ?? "").trim() || fallbackTitle;
   const subtitle = (front.subtitle ?? "").trim();
@@ -79,6 +87,7 @@ export function renderTitlePageXhtml(
     title,
     language,
     `<section class="title-page" epub:type="titlepage">\n${lines.join("\n")}\n</section>`,
+    direction,
   );
 }
 
@@ -86,6 +95,7 @@ export function renderTitlePageXhtml(
 export function renderCopyrightXhtml(
   front: BookFrontMatter,
   language: string,
+  direction: "ltr" | "rtl" = "ltr",
 ): string {
   const copyright = (front.copyright ?? "").trim();
   const isbn = (front.isbn ?? "").trim();
@@ -99,6 +109,7 @@ export function renderCopyrightXhtml(
     "Copyright",
     language,
     `<section class="copyright" epub:type="copyright-page">\n${parts.join("\n")}\n</section>`,
+    direction,
   );
 }
 
@@ -106,11 +117,13 @@ export function renderCopyrightXhtml(
 export function renderDedicationXhtml(
   dedication: string,
   language: string,
+  direction: "ltr" | "rtl" = "ltr",
 ): string {
   return wrapXhtml(
     "Dedication",
     language,
     `<section class="dedication" epub:type="dedication">\n${paragraphsHtml(dedication)}\n</section>`,
+    direction,
   );
 }
 
@@ -120,13 +133,14 @@ export function renderBackMatterXhtml(
   epubType: string,
   text: string,
   language: string,
+  direction: "ltr" | "rtl" = "ltr",
 ): string {
   const body =
     `<section class="back-matter" epub:type="${escapeXhtml(epubType)}">\n` +
     `<h1 class="chapter">${escapeXhtml(heading)}</h1>\n` +
     `${paragraphsHtml(text)}\n` +
     "</section>";
-  return wrapXhtml(heading, language, body);
+  return wrapXhtml(heading, language, body, direction);
 }
 
 /** Builds optional EPUB 3 front-matter and back-matter XHTML pages from book matter fields. */
@@ -135,6 +149,7 @@ export function buildEpubMatterPages(
   language: string,
   front: BookFrontMatter | undefined,
   back: BookBackMatter | undefined,
+  direction: "ltr" | "rtl" = "ltr",
 ): { frontPages: EpubMatterPage[]; backPages: EpubMatterPage[] } {
   const frontPages: EpubMatterPage[] = [];
   if (front !== undefined) {
@@ -148,7 +163,7 @@ export function buildEpubMatterPages(
         fileName: "title-page.xhtml",
         title: "Title Page",
         epubType: "titlepage",
-        xhtml: renderTitlePageXhtml(front, title, language),
+        xhtml: renderTitlePageXhtml(front, title, language, direction),
       });
     }
     if (
@@ -160,7 +175,7 @@ export function buildEpubMatterPages(
         fileName: "copyright.xhtml",
         title: "Copyright",
         epubType: "copyright-page",
-        xhtml: renderCopyrightXhtml(front, language),
+        xhtml: renderCopyrightXhtml(front, language, direction),
       });
     }
     if ((front.dedication ?? "").trim() !== "") {
@@ -169,7 +184,7 @@ export function buildEpubMatterPages(
         fileName: "dedication.xhtml",
         title: "Dedication",
         epubType: "dedication",
-        xhtml: renderDedicationXhtml(front.dedication!, language),
+        xhtml: renderDedicationXhtml(front.dedication!, language, direction),
       });
     }
   }
@@ -186,6 +201,7 @@ export function buildEpubMatterPages(
           "acknowledgments",
           back.acknowledgments!,
           language,
+          direction,
         ),
       });
     }
@@ -200,6 +216,7 @@ export function buildEpubMatterPages(
           "afterword",
           back.aboutAuthor!,
           language,
+          direction,
         ),
       });
     }
@@ -211,6 +228,7 @@ export function buildEpubMatterPages(
 export function renderNavXhtml(options: {
   readonly title: string;
   readonly language: string;
+  readonly direction?: "ltr" | "rtl";
   readonly chapters: readonly EpubNavChapter[];
   readonly frontPages: readonly EpubMatterPage[];
   readonly backPages: readonly EpubMatterPage[];
@@ -220,6 +238,7 @@ export function renderNavXhtml(options: {
   const {
     title,
     language,
+    direction = "ltr",
     chapters,
     frontPages,
     backPages,
@@ -273,9 +292,10 @@ export function renderNavXhtml(options: {
     );
   }
 
+  const dirAttr = direction === "rtl" ? ' dir="rtl"' : "";
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${escapeXhtml(language)}" lang="${escapeXhtml(language)}">\n` +
+    `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${escapeXhtml(language)}" lang="${escapeXhtml(language)}"${dirAttr}>\n` +
     "<head>\n" +
     `<title>${escapeXhtml(title)}</title>\n` +
     '<link rel="stylesheet" type="text/css" href="styles/book.css"/>\n' +

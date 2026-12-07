@@ -36,6 +36,7 @@ export function connectEditor(options: {
     frontPages: () => editor.frontPages(),
     furniture: () => editor.furniture(),
     remoteCursors: () => remoteCursorsOf(editor.view),
+    refreshWords: () => editor.refreshWords(),
   });
   const unregisterDemo = registerEditorDemoPort(
     createEditorDemoPort({

@@ -31,8 +31,10 @@ function addOffFont(
       run < runs.length &&
       runs[run]! < end &&
       engine.clusterCells(text, at, end, false) > 0
-    )
-      found.add(text.slice(at, end));
+    ) {
+      const cluster = text.slice(at, end);
+      if (cluster !== "\u202f" && cluster !== "\u2009") found.add(cluster);
+    }
     at = end;
   }
 }

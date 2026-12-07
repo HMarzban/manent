@@ -47,7 +47,11 @@ export function editorWords(kind: ProjectKind | null): EditorWords {
         general
       );
     },
-    picker: EDITOR_WORDS.picker,
-    offFontNote: EDITOR_WORDS.offFontNote,
+    get picker() {
+      return EDITOR_WORDS.picker;
+    },
+    get offFontNote() {
+      return EDITOR_WORDS.offFontNote;
+    },
   };
 }

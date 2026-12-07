@@ -134,4 +134,103 @@ describe("Book-only pre-export Checks", () => {
     });
     expect(bookChecks.some((c) => c.kind === "unbalanced_quotes")).toBe(true);
   });
+
+  test("handles guillemets, vocalised Arabic word counts and gates English overused_word on FR/ES/AR", () => {
+    // Vocalised Arabic has 3 words (not shattered at harakat) + balanced/unbalanced guillemets
+    const arBook = makeDoc([
+      {
+        type: "block",
+        attrs: { id: "ch1", type: "chapter", targetWords: 10 },
+        content: [{ type: "text", text: "الفصل الأول" }],
+      },
+      {
+        type: "block",
+        attrs: { id: "p1", type: "body" },
+        content: [{ type: "text", text: "«مَرْحَباً بِكُمْ جَمِيعاً»" }],
+      },
+      {
+        type: "block",
+        attrs: { id: "p2", type: "body" },
+        content: [{ type: "text", text: "« Bonjour sans fermeture." }],
+      },
+    ]);
+    const arChecks = findBookChecks(arBook);
+    const under = arChecks.find((c) => c.kind === "chapter_under_target");
+    expect(under?.words).toBe(6); // 3 Arabic + 3 French words (would be > 10 if harakat split words)
+    expect(arChecks.filter((c) => c.kind === "unbalanced_quotes").length).toBe(
+      1,
+    );
+    expect(
+      arChecks.find((c) => c.kind === "unbalanced_quotes")?.anchor?.blockId,
+    ).toBe("p2");
+
+    // Multi-paragraph French guillemets exemption
+    const frMulti = makeDoc([
+      {
+        type: "block",
+        attrs: { id: "f1", type: "body" },
+        content: [{ type: "text", text: "« Premier paragraphe continu." }],
+      },
+      {
+        type: "block",
+        attrs: { id: "f2", type: "body" },
+        content: [{ type: "text", text: "« Second paragraphe fermé. »" }],
+      },
+    ]);
+    expect(
+      findBookChecks(frMulti).filter((c) => c.kind === "unbalanced_quotes"),
+    ).toEqual([]);
+
+    // English-only overused_word check is gated out on French, Spanish and Arabic prose
+    const frDoc = makeDoc([
+      {
+        type: "block",
+        attrs: { id: "b1", type: "action" },
+        content: [
+          {
+            type: "text",
+            text: "Les hommes entrent dans une grande salle pour parler avec elle. ".repeat(
+              10,
+            ),
+          },
+        ],
+      },
+    ]);
+    const esDoc = makeDoc([
+      {
+        type: "block",
+        attrs: { id: "b1", type: "action" },
+        content: [
+          {
+            type: "text",
+            text: "Los hombres entran por la puerta para hablar con ella sobre todo. ".repeat(
+              10,
+            ),
+          },
+        ],
+      },
+    ]);
+    const arDoc = makeDoc([
+      {
+        type: "block",
+        attrs: { id: "b1", type: "action" },
+        content: [
+          {
+            type: "text",
+            text: "دخل سالم إلى الغرفة وجلس على الكرسي القديم. ".repeat(10),
+          },
+        ],
+      },
+    ]);
+    for (const nonEn of [frDoc, esDoc, arDoc]) {
+      const checks = findScriptChecks({
+        doc: nonEn,
+        lastSent: null,
+        names: [],
+        pageCount: 1,
+        targetPages: null,
+      });
+      expect(checks.filter((c) => c.kind === "overused_word")).toEqual([]);
+    }
+  });
 });

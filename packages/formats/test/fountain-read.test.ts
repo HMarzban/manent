@@ -6,6 +6,7 @@ import {
   FormatError,
   isFountainHeading,
   readFountain,
+  writeFountain,
 } from "../src/index.ts";
 import type { ImportedScript } from "../src/index.ts";
 import { counter, fixtureText } from "../src/testing/index.ts";
@@ -227,5 +228,65 @@ test("any text near a Fountain file ends in a script or a refusal with its code"
       ).toBe(true);
     }),
     { numRuns: 200 },
+  );
+});
+
+test("multilingual Fountain cues: French/Spanish ALL-CAPS cues work and caseless Arabic action is never misclassified", () => {
+  const frEs = [
+    "ÉRIC\nBonjour !",
+    "FRANÇOIS (H.S.)\nOui, c'est moi.",
+    "JOSÉ\n¡Hola!",
+    "ÑUÑO\n¿Cómo estás?",
+    "ŒDIPE\nVoici.",
+    "ŸVON\nMerci.",
+  ].join("\n\n");
+  const parsedFrEs = readFountain(frEs, { ids: counter(), titlePage: false });
+  expect(parsedFrEs.blocks.map((b) => b.attrs?.type)).toEqual([
+    "character",
+    "dialogue",
+    "character",
+    "dialogue",
+    "character",
+    "dialogue",
+    "character",
+    "dialogue",
+    "character",
+    "dialogue",
+    "character",
+    "dialogue",
+  ]);
+
+  const ar = [
+    ".داخلي - مكتب - نهار",
+    "يدخل سالم الغرفة.\nينظر حوله ببطء.",
+    "تدخل سارة مكتب CIA\nتغلق الباب.",
+    "ينظر إلى AUTO:",
+    "@سالم\nأهلاً بك.",
+  ].join("\n\n");
+  const parsedAr = readFountain(ar, { ids: counter(), titlePage: false });
+  expect(parsedAr.blocks.map((b) => b.attrs?.type)).toEqual([
+    "scene_heading",
+    "action",
+    "action",
+    "action",
+    "action",
+    "action",
+    "character",
+    "dialogue",
+  ]);
+
+  // writeFountain automatically emits forced @ for Arabic character cues so round-trip stays lossless
+  const written = writeFountain({
+    title: "الصحراء",
+    format: "screenplay",
+    blocks: parsedAr.blocks,
+    notes: [],
+    record: null,
+    production: null,
+  }).text;
+  expect(written).toContain("@سالم");
+  const reread = readFountain(written, { ids: counter(), titlePage: true });
+  expect(reread.blocks.map((b) => b.attrs?.type)).toEqual(
+    parsedAr.blocks.map((b) => b.attrs?.type),
   );
 });

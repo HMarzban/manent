@@ -15,9 +15,6 @@ import {
   sectionPropsXml,
 } from "./book-matter.ts";
 import type { DocxPaper } from "./book-matter.ts";
-import { HIGHLIGHT_FILL_HEX, TEXT_COLOUR_HEX } from "./colours.ts";
-
-export type { DocxPaper };
 import {
   R_NS,
   W_NS,
@@ -30,42 +27,15 @@ import {
   stylesXml,
 } from "./parts.ts";
 import type { LinkEntry } from "./parts.ts";
+import { isCursiveOpening, runPropsXml } from "./rtl.ts";
+
+export type { DocxPaper };
 
 function findMark(
   marks: readonly MarkJSON[] | undefined,
   type: string,
 ): MarkJSON | undefined {
   return marks?.find((mark) => mark.type === type);
-}
-
-function runPropsXml(marks: readonly MarkJSON[] | undefined): string {
-  if (marks === undefined || marks.length === 0) return "";
-  const parts: string[] = [];
-  if (findMark(marks, "bold") !== undefined) parts.push("<w:b/>");
-  if (findMark(marks, "italic") !== undefined) parts.push("<w:i/>");
-  const hasUnderline = findMark(marks, "underline") !== undefined;
-  if (hasUnderline) parts.push('<w:u w:val="single"/>');
-  if (findMark(marks, "strike") !== undefined) parts.push("<w:strike/>");
-  if (findMark(marks, "caps") !== undefined) parts.push("<w:caps/>");
-  if (findMark(marks, "sup") !== undefined)
-    parts.push('<w:vertAlign w:val="superscript"/>');
-  if (findMark(marks, "sub") !== undefined)
-    parts.push('<w:vertAlign w:val="subscript"/>');
-  const colorName = findMark(marks, "color")?.attrs?.value;
-  if (
-    typeof colorName === "string" &&
-    Object.hasOwn(TEXT_COLOUR_HEX, colorName)
-  )
-    parts.push(`<w:color w:val="${TEXT_COLOUR_HEX[colorName]}"/>`);
-  const hlName = findMark(marks, "highlight")?.attrs?.value;
-  if (typeof hlName === "string" && Object.hasOwn(HIGHLIGHT_FILL_HEX, hlName))
-    parts.push(
-      `<w:shd w:val="clear" w:color="auto" w:fill="${HIGHLIGHT_FILL_HEX[hlName]}"/>`,
-    );
-  if (findMark(marks, "link") !== undefined && !hasUnderline) {
-    parts.push('<w:u w:val="single"/>');
-  }
-  return parts.length === 0 ? "" : `<w:rPr>${parts.join("")}</w:rPr>`;
 }
 
 function footnoteRefsXml(
@@ -84,9 +54,10 @@ function inlineXml(
   node: TextJSON,
   links: LinkEntry[],
   endingNotes: readonly ExtractedFootnote[] | undefined,
+  rtl: boolean,
 ): string {
   if (node.type !== "text" || node.text === "") return "";
-  const rPr = runPropsXml(node.marks);
+  const rPr = runPropsXml(node.marks, node.text, rtl);
   const run = `<w:r>${rPr}<w:t xml:space="preserve">${escapeXml(node.text)}</w:t></w:r>`;
   const linkMark = findMark(node.marks, "link");
   const href = linkMark?.attrs?.href;
@@ -112,6 +83,7 @@ function renderRunsWithOffset(
   startIndex: number,
   links: LinkEntry[],
   endingAt: ReadonlyMap<string, readonly ExtractedFootnote[]>,
+  rtl: boolean,
 ): string {
   let out = "";
   for (let i = 0; i < nodes.length; i++) {
@@ -119,6 +91,7 @@ function renderRunsWithOffset(
       nodes[i]!,
       links,
       endingAt.get(`${blockIndex}:${startIndex + i}`),
+      rtl,
     );
   }
   return out;
@@ -129,6 +102,7 @@ function raisedCapRunsXml(
   blockIndex: number,
   links: LinkEntry[],
   endingAt: ReadonlyMap<string, readonly ExtractedFootnote[]>,
+  rtl: boolean,
 ): string | null {
   const firstIdx = nodes.findIndex((n) => n.type === "text" && n.text !== "");
   if (firstIdx < 0) return null;
@@ -145,6 +119,7 @@ function raisedCapRunsXml(
           { ...first, text: tailText },
           links,
           endingAt.get(`${blockIndex}:${firstIdx}`),
+          rtl,
         );
   const rest = renderRunsWithOffset(
     nodes.slice(firstIdx + 1),
@@ -152,6 +127,7 @@ function raisedCapRunsXml(
     firstIdx + 1,
     links,
     endingAt,
+    rtl,
   );
   return capRun + firstTail + rest;
 }
@@ -162,6 +138,7 @@ function dropCapRunXml(
   links: LinkEntry[],
   endingAt: ReadonlyMap<string, readonly ExtractedFootnote[]>,
   lineTwips: number,
+  rtl: boolean,
 ): { dropXml: string; restXml: string } | null {
   const firstIdx = nodes.findIndex((n) => n.type === "text" && n.text !== "");
   if (firstIdx < 0) return null;
@@ -182,6 +159,7 @@ function dropCapRunXml(
           { ...first, text: tailText },
           links,
           endingAt.get(`${blockIndex}:${firstIdx}`),
+          rtl,
         );
   const restXml =
     firstTail +
@@ -191,6 +169,7 @@ function dropCapRunXml(
       firstIdx + 1,
       links,
       endingAt,
+      rtl,
     );
   return { dropXml, restXml };
 }
@@ -203,6 +182,7 @@ function paragraphXml(
   endingAt: ReadonlyMap<string, readonly ExtractedFootnote[]>,
   lineTwips: number,
   rectoChapters: boolean,
+  rtl: boolean,
 ): { xml: string; isChapter: boolean } {
   const attrs = block.attrs ?? {};
   const type = typeof attrs.type === "string" ? attrs.type : "body";
@@ -227,7 +207,7 @@ function paragraphXml(
     pPr.push('<w:pStyle w:val="Heading2"/>');
   } else if (type === "epigraph") {
     pPr.push('<w:pStyle w:val="Epigraph"/>');
-    defaultAlign = "right";
+    defaultAlign = rtl ? "left" : "right";
   } else if (type === "quote") {
     pPr.push('<w:pStyle w:val="Quote"/>');
   } else if (type === "break") {
@@ -239,7 +219,13 @@ function paragraphXml(
     pPr.push('<w:pStyle w:val="Normal"/>');
   }
 
-  const firstLine = attrs.firstLine;
+  if (rtl) pPr.push("<w:bidi/>");
+
+  const rawFirstLine = attrs.firstLine;
+  const suppressInitial =
+    (rawFirstLine === "drop_cap" || rawFirstLine === "raised_cap") &&
+    (rtl || isCursiveOpening(block.content));
+  const firstLine = suppressInitial ? "flush" : rawFirstLine;
   if (
     firstLine === "flush" ||
     firstLine === "drop_cap" ||
@@ -258,6 +244,7 @@ function paragraphXml(
       links,
       endingAt,
       lineTwips,
+      rtl,
     );
     if (split !== null) {
       return {
@@ -269,8 +256,15 @@ function paragraphXml(
 
   const runs =
     firstLine === "raised_cap" && block.content !== undefined
-      ? (raisedCapRunsXml(block.content, index, links, endingAt) ?? "")
-      : renderRunsWithOffset(block.content ?? [], index, 0, links, endingAt);
+      ? (raisedCapRunsXml(block.content, index, links, endingAt, rtl) ?? "")
+      : renderRunsWithOffset(
+          block.content ?? [],
+          index,
+          0,
+          links,
+          endingAt,
+          rtl,
+        );
   const content =
     runs !== ""
       ? runs
@@ -285,6 +279,7 @@ function paragraphXml(
 
 export interface DocxWriteOptions {
   readonly paper?: DocxPaper;
+  readonly direction?: "ltr" | "rtl";
   readonly lineSpacing?: 1 | 2;
   readonly mirrorMargins?: boolean;
   readonly marginsPt?: {
@@ -307,6 +302,7 @@ export function writeDocx(
   script: ScriptForExport,
   options?: DocxWriteOptions,
 ): Uint8Array<ArrayBuffer> {
+  const rtl = options?.direction === "rtl";
   const lineTwips = options?.lineSpacing === 1 ? 240 : 480;
   const mirrorMargins = options?.mirrorMargins === true;
   const rectoChapters = options?.rectoChapters === true;
@@ -328,6 +324,7 @@ export function writeDocx(
     includeToc: options?.includeToc,
     tocEntries: options?.tocEntries,
     rectoChapters,
+    rtl,
     layout,
   });
 
@@ -340,19 +337,21 @@ export function writeDocx(
       footnotes.endingAt,
       lineTwips,
       rectoChapters,
+      rtl,
     );
     if (isChapter && seenChapter && rectoChapters) {
-      paragraphs.push(oddChapterBreakParagraphXml(layout, true));
+      paragraphs.push(oddChapterBreakParagraphXml(layout, true, rtl));
     }
     if (xml !== "") paragraphs.push(xml);
     if (isChapter) seenChapter = true;
   }
 
-  const backXml = bookBackMatterXml(options?.backMatter);
+  const backXml = bookBackMatterXml(options?.backMatter, rtl);
   const finalSectPr = sectionPropsXml(layout, {
     numFmt: frontXml !== "" ? "decimal" : undefined,
     numStart: frontXml !== "" ? 1 : undefined,
     titlePg: rectoChapters,
+    rtl,
   });
 
   const documentXml =
@@ -364,19 +363,22 @@ export function writeDocx(
     finalSectPr +
     "</w:body></w:document>";
 
+  const isScreenplay = script.format !== "manuscript";
   const files: Record<string, Uint8Array> = {
     "[Content_Types].xml": strToU8(
       contentTypesXml({ hasFootnotes, hasSettings }),
     ),
     "_rels/.rels": strToU8(rootRelsXml()),
     "word/document.xml": strToU8(documentXml),
-    "word/styles.xml": strToU8(stylesXml(lineTwips, fontName, fontHalfPt)),
+    "word/styles.xml": strToU8(
+      stylesXml(lineTwips, fontName, fontHalfPt, rtl, isScreenplay),
+    ),
     "word/_rels/document.xml.rels": strToU8(
       documentRelsXml(links, { hasFootnotes, hasSettings }),
     ),
   };
   if (hasFootnotes)
-    files["word/footnotes.xml"] = strToU8(footnotesXml(footnotes.notes));
+    files["word/footnotes.xml"] = strToU8(footnotesXml(footnotes.notes, rtl));
   if (hasSettings)
     files["word/settings.xml"] = strToU8(
       settingsXml({

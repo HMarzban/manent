@@ -8,6 +8,7 @@ import {
   UNIT_PT,
   WRAP_MODE,
 } from "@manent/pagination";
+import { RTL_PAGE_CSS, RTL_REFLOW_CSS } from "./rtl-css.ts";
 
 // the image ProseMirror adds after a widget that ends a line, such as another person's caret, is inline as in
 // ProseMirror's own styles, since the reset makes images blocks and one would put an empty line under that line;
@@ -24,6 +25,8 @@ export const PAGE_CSS = `
   --geo-cell: ${CELL_PT}pt;
   --geo-line: ${LINE_PT}pt;
   --geo-unit: ${UNIT_PT}pt;
+  direction: ltr;
+  unicode-bidi: isolate;
   position: relative;
   width: var(--geo-page-w);
   transform-origin: 0 0;
@@ -110,7 +113,7 @@ p.el.el-body[data-first-line="drop_cap"]::first-letter {
   float: left;
   font-size: calc((var(--el-spacing) + 1) * 1em);
   line-height: 0.9;
-  padding-inline-end: var(--geo-cell);
+  padding-right: var(--geo-cell);
   margin-top: 0.08em;
   font-weight: 700;
 }
@@ -136,6 +139,8 @@ p.el.el-body[data-first-line="raised_cap"]::first-letter {
 .pb {
   display: block;
   clear: both;
+  direction: ltr;
+  unicode-bidi: isolate;
   user-select: none;
   margin-left: calc(-1 * var(--geo-left));
   width: var(--geo-page-w);
@@ -349,7 +354,7 @@ mn-offfont {
 .mn-pages[data-hide-speech_number] .el[data-speech]::before {
   content: none;
 }
-`;
+${RTL_PAGE_CSS}`;
 
 /**
  * Reflow view, after PAGE_CSS: one paper as wide as the desk in place of the sheets, each element at its indent with no
@@ -382,4 +387,4 @@ export const REFLOW_CSS = `
 .pb-rule::before {
   content: attr(data-label);
 }
-`;
+${RTL_REFLOW_CSS}`;

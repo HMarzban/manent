@@ -17,22 +17,42 @@ const SCREENPLAY_STYLES: Readonly<Record<string, BlockType>> = Object.freeze({
 /** Book (manuscript) paragraph style names mapped by lower-cased name with all spaces removed. */
 const BOOK_STYLES: Readonly<Record<string, BlockType>> = Object.freeze({
   heading1: "chapter",
+  titre1: "chapter",
+  título1: "chapter",
+  عنوان1: "chapter",
+  العنوان1: "chapter",
+  chapitre: "chapter",
+  capítulo: "chapter",
+  فصل: "chapter",
+  الفصل: "chapter",
   title: "chapter",
   chapter: "chapter",
   chapterheading: "chapter",
   chaptertitle: "chapter",
   heading2: "subheading",
+  titre2: "subheading",
+  título2: "subheading",
+  عنوان2: "subheading",
+  العنوان2: "subheading",
+  soustitre: "subheading",
+  subtítulo: "subheading",
   heading3: "subheading",
   subheading: "subheading",
   subtitle: "subheading",
   epigraph: "epigraph",
   quote: "quote",
+  citation: "quote",
+  cita: "quote",
+  اقتباس: "quote",
+  الاقتباس: "quote",
   blockquote: "quote",
   intensequote: "quote",
   scenebreak: "break",
   break: "break",
   sectionbreak: "break",
   normal: "body",
+  عادي: "body",
+  نص: "body",
   body: "body",
   bodytext: "body",
   bodytextfirstindent: "body",
@@ -108,6 +128,23 @@ export function hasNormalFirstLineIndent(stylesRoot: XmlNode | null): boolean {
   return false;
 }
 
+/** True when `word/styles.xml` enables `<w:bidi/>` on the `Normal` paragraph style. */
+export function hasNormalBidi(stylesRoot: XmlNode | null): boolean {
+  if (stylesRoot === null) return false;
+  for (const child of childElements(stylesRoot)) {
+    if (localName(child.name) !== "style") continue;
+    const id = wordAttr(child, "styleId");
+    if (id !== "Normal" && wordAttr(child, "default") !== "1") continue;
+    const pPr = firstChild(child, "pPr");
+    const bidi = pPr === null ? null : firstChild(pPr, "bidi");
+    if (bidi !== null) {
+      const val = wordAttr(bidi, "val");
+      if (val !== "0" && val !== "false" && val !== "off") return true;
+    }
+  }
+  return false;
+}
+
 const normalizeStyle = (name: string): string =>
   name.toLowerCase().replace(/\s+/g, "");
 
@@ -119,6 +156,8 @@ function isBookSpecific(key: string): boolean {
   return (
     Object.hasOwn(BOOK_STYLES, key) &&
     key !== "normal" &&
+    key !== "عادي" &&
+    key !== "نص" &&
     key !== "body" &&
     key !== "paragraph" &&
     key !== "caption"

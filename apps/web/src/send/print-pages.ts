@@ -73,11 +73,14 @@ function sheetOf(
       ? `${typography.fontSizePt}pt/${typography.linePt}pt "${typography.family}", Georgia, serif`
       : '12pt/12pt "Courier Prime", monospace';
   const sheet = document.createElement("div");
+  sheet.dir = "ltr";
   if (geometry.mirrored === true) {
     sheet.dataset["side"] = isVersoPage(pageIndex) ? "verso" : "recto";
   }
   Object.assign(sheet.style, {
     position: "relative",
+    direction: "ltr",
+    unicodeBidi: "isolate",
     overflow: "hidden",
     width: `${widthPt}pt`,
     height: `${heightPt}pt`,
@@ -193,6 +196,8 @@ export function printPages(
     document.getElementById(PRINT_ID)?.remove();
     const root = document.createElement("div");
     root.id = PRINT_ID;
+    root.dir = "ltr";
+    root.style.unicodeBidi = "isolate";
     // the theme's rule for this class prints it on light paper with its colours exact
     root.className = PRINT_ID;
     const front = options.front ?? [];

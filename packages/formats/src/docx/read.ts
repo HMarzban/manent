@@ -12,6 +12,7 @@ import { FormatError } from "../script/model.ts";
 import type { ImportedScript } from "../script/model.ts";
 import { parseXmlChecked } from "../xml/checks.ts";
 import type { XmlNode, XmlParser } from "../xml/node.ts";
+import { readBidiToggle } from "./rtl.ts";
 import {
   coalesceRuns,
   parseParagraphContent,
@@ -23,6 +24,7 @@ import {
   childElements,
   detectDocxFormat,
   firstChild,
+  hasNormalBidi,
   hasNormalFirstLineIndent,
   localName,
   readStyleNames,
@@ -52,9 +54,13 @@ interface DocxReader {
   readonly hyperlinks: ReadonlyMap<string, string>;
   readonly footnotes: ReadonlyMap<string, string>;
   readonly normalFirstLineIndent: boolean;
+  readonly normalBidi: boolean;
   readonly blocks: BlockJSON[];
   readonly unread: Set<string>;
   paper: "letter" | "a4" | null;
+  sectBidi: boolean;
+  bidiParagraphs: number;
+  nonEmptyParagraphs: number;
   coloursMapped: number;
   pendingDropCap: string | null;
 }
@@ -76,6 +82,7 @@ function paperFromSectPr(sectPr: XmlNode): "letter" | "a4" | null {
 
 function readSectPr(reader: DocxReader, sectPr: XmlNode): void {
   reader.paper ??= paperFromSectPr(sectPr);
+  if (readBidiToggle(sectPr) === true) reader.sectBidi = true;
   for (const child of childElements(sectPr)) {
     const tag = localName(child.name);
     if (tag === "headerReference" || tag === "footerReference")
@@ -86,18 +93,22 @@ function readSectPr(reader: DocxReader, sectPr: XmlNode): void {
 function readAlignment(
   pPr: XmlNode | null,
   type: string,
+  isBidi: boolean,
 ): Alignment | undefined {
   if (pPr === null) return undefined;
   const jc = firstChild(pPr, "jc");
   const raw = jc === null ? null : wordAttr(jc, "val");
   let align: Alignment | undefined;
-  if (raw === "left" || raw === "start") align = "left";
+  if (raw === "left") align = "left";
+  else if (raw === "right") align = "right";
+  else if (raw === "start") align = isBidi ? "right" : "left";
+  else if (raw === "end") align = isBidi ? "left" : "right";
   else if (raw === "center") align = "center";
-  else if (raw === "right" || raw === "end") align = "right";
   if (align === undefined) return undefined;
   if ((type === "chapter" || type === "break") && align === "center")
     return undefined;
-  if (type === "epigraph" && align === "right") return undefined;
+  if (type === "epigraph" && align === (isBidi ? "left" : "right"))
+    return undefined;
   return align;
 }
 
@@ -224,7 +235,11 @@ function readParagraph(reader: DocxReader, paragraph: XmlNode): void {
     }
   }
 
-  const align = readAlignment(pPr, matched.type);
+  const pBidi = readBidiToggle(pPr);
+  reader.nonEmptyParagraphs++;
+  if (pBidi === true) reader.bidiParagraphs++;
+  const isBidi = pBidi ?? (reader.normalBidi || reader.sectBidi);
+  const align = readAlignment(pPr, matched.type, isBidi);
   const content =
     matched.type === "break" && SCENE_BREAK_TEXT.test(plain)
       ? []
@@ -316,17 +331,27 @@ export function readDocx(
     hyperlinks: readHyperlinkRels(relsRoot),
     footnotes: readFootnotesPart(footnotesRoot),
     normalFirstLineIndent: hasNormalFirstLineIndent(stylesRoot),
+    normalBidi: hasNormalBidi(stylesRoot),
     blocks: [],
     unread: new Set(),
     paper: null,
+    sectBidi: false,
+    bidiParagraphs: 0,
+    nonEmptyParagraphs: 0,
     coloursMapped: 0,
     pendingDropCap: null,
   };
   readContainer(reader, body);
   flushDanglingDropCap(reader);
+  const isRtl =
+    reader.sectBidi ||
+    reader.normalBidi ||
+    (reader.nonEmptyParagraphs > 0 &&
+      reader.bidiParagraphs * 2 > reader.nonEmptyParagraphs);
   return {
     from: "docx",
     ...(format === "manuscript" ? { format } : {}),
+    ...(isRtl ? { direction: "rtl" as const } : {}),
     title: null,
     paper: reader.paper,
     blocks: reader.blocks,

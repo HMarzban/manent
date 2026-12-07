@@ -183,10 +183,12 @@ function fontsOf(dom: HTMLElement): DriftReport["fonts"] {
   return fonts === "loading" || fonts === "fallback" ? fonts : "ready";
 }
 
+const RTL_TEXT_RE = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
+
 /**
  * Whether the monitor measures a block: not one with a node decoration marking a change (its spec names the
  * change as `changes` and the block's id as `blockId`), which draws text beside the block's own that the engine
- * never laid out. `decorations` are those drawn over the block, and may hold its neighbours' too.
+ * never laid out, and not an RTL/Arabic block whose cursive shaping differs from the monospaced model.
  */
 export function isDriftCandidate(
   node: Node,
@@ -194,6 +196,7 @@ export function isDriftCandidate(
 ): boolean {
   if (node.attrs["firstLine"] !== null && node.attrs["firstLine"] !== undefined)
     return false;
+  if (RTL_TEXT_RE.test(node.textContent)) return false;
   return !decorations.some(
     (d) => d.spec.changes !== undefined && d.spec.blockId === node.attrs["id"],
   );

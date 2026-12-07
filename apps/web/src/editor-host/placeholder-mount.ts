@@ -107,6 +107,8 @@ export const placeholderMount: EditorMount = {
     // the pages carry the sheet's colour scheme, which White page in dark theme makes light
     const pages = ownerDocument.createElement("div");
     pages.className = "mn-pages";
+    pages.dir = "ltr";
+    pages.style.unicodeBidi = "isolate";
     pages.setAttribute("aria-busy", "true");
     const sheet = ownerDocument.createElement("div");
     sheet.className = "mn-sheet";

@@ -1,7 +1,7 @@
-import { keydownHandler } from "prosemirror-keymap";
 import { Plugin } from "prosemirror-state";
 import type { Command } from "prosemirror-state";
 import type { HistoryPort } from "../script-editor/ports.ts";
+import { keydownWithCodeFallback } from "./code-fallback.ts";
 
 /**
  * Undo and redo from the keys and from the browser's own history (its Edit
@@ -23,7 +23,7 @@ export function historyKeysPlugin(options: {
     return true;
   };
   const mod = platform === "mac" ? "Meta" : "Ctrl";
-  const keys = keydownHandler({
+  const keys = keydownWithCodeFallback({
     [`${mod}-z`]: undo,
     [`Shift-${mod}-z`]: redo,
     ...(platform === "mac" ? {} : { [`${mod}-y`]: redo }),

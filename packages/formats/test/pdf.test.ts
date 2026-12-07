@@ -307,3 +307,13 @@ test("Engine 3 Book Publishing PDF embeds Source Serif 4, 6x9 trim, mirrored gut
   expect(notesText).toContain("Notes");
   expect(notesText).toContain("Harbour watch log, 1911.");
 });
+
+test("French U+202F narrow NBSP is neither reported as unsupported nor drawn as a stroked box", async () => {
+  const sample = "Bonjour\u202f! «\u00a0Ça va\u202f?\u00a0» Œuvre & Ÿ";
+  const p = paginate([toLayoutBlock(viewOf({ type: "action" }, [sample]))], sp);
+  expect(findUnsupportedCharacters(p)).toEqual([]);
+  const pdfBytes = await writePdf(p, { fonts });
+  // Ensure no stroked missing-glyph box is drawn (no ` re\nS` vector box operator on the line)
+  const raw = new TextDecoder("latin1").decode(pdfBytes);
+  expect(raw).not.toContain("re\nS");
+});

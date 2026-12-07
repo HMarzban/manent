@@ -37,3 +37,10 @@ export const NON_PROPER_NOUNS: ReadonlySet<string> = wordSet(`
 export const TITLE_ABBREVIATIONS: ReadonlySet<string> = wordSet(`
   dr mr mrs ms prof rev sgt lt capt col gen st
 `);
+
+/** High-frequency non-English function words (French/Spanish) used to gate English-only stop-word checks. */
+export const NON_ENGLISH_MARKERS: ReadonlySet<string> = wordSet(`
+  les des une dans pour avec mais sont cette elle nous vous ils elles qui que être avoir tout comme aussi très même
+  était los las una unos unas del por para pero como más también este esta estos estas muy todos toda había está están
+  cuando donde porque sobre entre hacia desde hasta tiene tienen puede
+`);

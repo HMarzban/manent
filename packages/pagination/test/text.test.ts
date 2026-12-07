@@ -5,7 +5,9 @@ import fc from "fast-check";
 import {
   measureSerifFUnits,
   serifCodePointFUnits,
+  serifOffFontRanges,
 } from "../src/engines/v3/serif-font.ts";
+import { wrapSerif } from "../src/engines/v3/wrap.ts";
 import {
   FONT_METRICS,
   STYLE,
@@ -16,6 +18,7 @@ import {
   graphemeEnd,
   offFontRanges,
   sanitizeText,
+  timeBlock,
   upperCase,
 } from "../src/index.ts";
 
@@ -218,4 +221,43 @@ test("ASCII fast paths match grapheme, cell, break and serif metrics across all 
       }),
     ).toBe(expected);
   }
+});
+
+test("French guillemets, U+202F narrow NBSP and Arabic harakat timing rules", () => {
+  // v1 break-rules hold guillemets after space and never break beside U+202F
+  expect([
+    breakAllowed("Bonjour »", 8),
+    breakAllowed("Bonjour ›", 8),
+    breakAllowed("Bonjour\u202f!", 7),
+    breakAllowed("Bonjour\u202f!", 8),
+  ]).toEqual([false, false, false, false]);
+
+  // v3 serif measures U+202F as a narrow space (~171 FUnits), not 600 fallback, and exempts it from offFontRanges
+  const spaceW = serifCodePointFUnits(0x20, 0);
+  expect(serifCodePointFUnits(0x202f, 0)).toBe(Math.round(spaceW * 0.72));
+  expect(serifOffFontRanges("Bonjour\u202f! «\u00a0Oui\u00a0»")).toEqual([]);
+
+  // v3 wrapSerif refuses to break a regular space immediately before » or ›
+  const text = "Parole longue »";
+  const lineW = (measureSerifFUnits("Parole longue ", 0, 14) * 11) / 1000;
+  const starts = [...wrapSerif(text, { widthPt: lineW, fontSizePt: 11 })];
+  expect(starts).not.toContain(14);
+
+  // sanitizeText keeps U+202F intact
+  expect(sanitizeText("Oui\u202f!")).toBe("Oui\u202f!");
+
+  // timeBlock strips combining marks (Arabic harakat) so vocalisation does not inflate broadcast duration
+  const plain = timeBlock({
+    id: "d1",
+    type: "dialogue",
+    text: "مرحبا بكم",
+    noTiming: false,
+  });
+  const vocalised = timeBlock({
+    id: "d2",
+    type: "dialogue",
+    text: "مَرْحَباً بِكُمْ",
+    noTiming: false,
+  });
+  expect(vocalised.dialogueChars).toBe(plain.dialogueChars);
 });

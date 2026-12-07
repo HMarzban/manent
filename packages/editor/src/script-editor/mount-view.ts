@@ -13,6 +13,7 @@ import type { PageScaffold } from "../page/scaffold.ts";
 import { mountPageView } from "../pagination/page-view.ts";
 import type { PageViewPorts } from "../pagination/page-view.ts";
 import type { ScrollPorts } from "../scroll/stability.ts";
+import type { ScriptDirection } from "./direction.ts";
 import { mountPlainView } from "./plain-view.ts";
 import type {
   DispatchGuardPort,
@@ -34,6 +35,7 @@ interface MountOptions {
   ports: PageViewPorts;
   words: EditorWords;
   view: LayoutView;
+  direction?: ScriptDirection;
   graphics?: GraphicAssetPort;
 }
 
@@ -88,6 +90,8 @@ export function mountEditor(
     layoutEngine: options.layoutEngine,
     ports: options.ports,
     offFontNote: options.words.offFontNote,
+    getOffFontNote: () => options.words.offFontNote,
+    direction: options.direction,
     isRemote: binding.isRemote,
     scroller: parts.ports.scroller,
     view: options.view,

@@ -139,6 +139,7 @@ export function mountPageView(
       furniture: options.furniture,
       initialFontState: fontsReady ? "ready" : "loading",
     });
+    scaffold.setScriptDirection(options.direction ?? "ltr");
     if (fontsReady) {
       scaffold.pages.dataset["fonts"] = "ready";
     } else {
@@ -210,13 +211,18 @@ export function mountPageView(
         dispatchTransaction && ((tr) => dispatchTransaction(view, tr)),
       editable: options.editable,
       // every state of this view holds the typesetting plugins, the pagination plugin among them
-      attributes: (state) => ({
-        class: PAGE_VIEW_CLASS,
-        spellcheck:
-          spelling?.() === false
-            ? "false"
-            : spellcheckFor(paginationKey.getState(state)!.index.blocks.length),
-      }),
+      attributes: (state) => {
+        const own = paginationKey.getState(state)!;
+        const attrs: Record<string, string> = {
+          class: PAGE_VIEW_CLASS,
+          spellcheck:
+            spelling?.() === false
+              ? "false"
+              : spellcheckFor(own.index.blocks.length),
+        };
+        if (own.settings.direction === "rtl") attrs["dir"] = "rtl";
+        return attrs;
+      },
       nodeViews: {
         section: sectionNodeView(engine),
         block: blockNodeView(options.graphics),

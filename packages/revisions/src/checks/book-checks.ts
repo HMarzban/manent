@@ -39,7 +39,7 @@ export type BookCheck =
   | ChapterUnderTargetCheck
   | UnbalancedQuotesCheck;
 
-const WORD_RE = /\p{L}[\p{L}\p{N}'’-]*/gu;
+const WORD_RE = new RegExp("\\p{L}[\\p{L}\\p{M}\\p{N}'’\\-]*", "gu");
 
 function flatJsonBlocks(doc: DocJSON): BlockJSON[] {
   const out: BlockJSON[] = [];
@@ -76,28 +76,41 @@ function countWords(text: string): number {
 
 function startsWithOpeningQuote(text: string): boolean {
   const trimmed = text.trimStart();
-  return trimmed.startsWith('"') || trimmed.startsWith("“");
+  return (
+    trimmed.startsWith('"') ||
+    trimmed.startsWith("“") ||
+    trimmed.startsWith("«")
+  );
 }
 
 function quoteDelta(text: string): {
   readonly openDelta: number;
+  readonly guillemetDelta: number;
   readonly straightCount: number;
   readonly hasCurly: boolean;
+  readonly hasGuillemet: boolean;
 } {
   let openCurly = 0;
   let closeCurly = 0;
+  let openGuillemet = 0;
+  let closeGuillemet = 0;
   let straightCount = 0;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i]!;
     if (ch === "“") openCurly += 1;
     else if (ch === "”") closeCurly += 1;
+    else if (ch === "«") openGuillemet += 1;
+    else if (ch === "»") closeGuillemet += 1;
     else if (ch === '"') straightCount += 1;
   }
   const hasCurly = openCurly > 0 || closeCurly > 0;
+  const hasGuillemet = openGuillemet > 0 || closeGuillemet > 0;
   return {
     openDelta: openCurly - closeCurly,
+    guillemetDelta: openGuillemet - closeGuillemet,
     straightCount,
     hasCurly,
+    hasGuillemet,
   };
 }
 
@@ -238,7 +251,8 @@ export function findBookChecks(doc: DocJSON): BookCheck[] {
     const text = blockPlainText(block);
     const trimmed = text.trim();
     if (trimmed === "") continue;
-    const { openDelta, straightCount, hasCurly } = quoteDelta(trimmed);
+    const { openDelta, guillemetDelta, straightCount, hasCurly, hasGuillemet } =
+      quoteDelta(trimmed);
     const nextBlock = blocks[i + 1];
     const nextIsProse =
       nextBlock !== undefined &&
@@ -259,17 +273,30 @@ export function findBookChecks(doc: DocJSON): BookCheck[] {
         unbalanced = true;
         continuedDialogue = false;
       }
-    } else if (straightCount > 0) {
-      if (straightCount % 2 === 1 && nextStartsQuote) {
+    }
+    if (hasGuillemet) {
+      if (guillemetDelta === 1 && nextStartsQuote) {
         continuedDialogue = true;
-      } else if (straightCount % 2 === 0) {
-        continuedDialogue = false;
+      } else if (guillemetDelta === 0) {
+        if (!hasCurly) continuedDialogue = false;
       } else {
         unbalanced = true;
         continuedDialogue = false;
       }
-    } else {
-      continuedDialogue = false;
+    }
+    if (!hasCurly && !hasGuillemet) {
+      if (straightCount > 0) {
+        if (straightCount % 2 === 1 && nextStartsQuote) {
+          continuedDialogue = true;
+        } else if (straightCount % 2 === 0) {
+          continuedDialogue = false;
+        } else {
+          unbalanced = true;
+          continuedDialogue = false;
+        }
+      } else {
+        continuedDialogue = false;
+      }
     }
 
     // Silence lint on unused continuedDialogue state while keeping state machine explicit for future rules

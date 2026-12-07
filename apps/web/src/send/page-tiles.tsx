@@ -96,11 +96,12 @@ function SheetFrame(props: {
   const frame: CSSProperties = {
     width: `${widthPt * TILE_SCALE}pt`,
     height: `${heightPt * TILE_SCALE}pt`,
+    unicodeBidi: "isolate",
     ...(withBorder ? { boxShadow: "0 0 0 1px var(--page-edge)" } : {}),
   };
   return (
-    <div aria-hidden="true" className="overflow-hidden" style={frame}>
-      <div ref={sheet} className="mn-tile" style={SHEET_SCALE} />
+    <div aria-hidden="true" dir="ltr" className="overflow-hidden" style={frame}>
+      <div ref={sheet} dir="ltr" className="mn-tile" style={SHEET_SCALE} />
     </div>
   );
 }
@@ -205,8 +206,12 @@ export function PageTiles(props: {
                 className="flex flex-col items-center gap-1"
               >
                 <div
+                  dir="ltr"
                   className="flex items-stretch overflow-hidden"
-                  style={{ boxShadow: "0 0 0 1px var(--page-edge)" }}
+                  style={{
+                    boxShadow: "0 0 0 1px var(--page-edge)",
+                    unicodeBidi: "isolate",
+                  }}
                 >
                   {spread.left !== null ? (
                     <SheetFrame

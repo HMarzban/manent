@@ -2,7 +2,10 @@
 import { IMPORT_WORDS } from "@manent/ui";
 import { archiveSource } from "../../archive/archive-source.ts";
 import { compileBookProject } from "../book-compile.ts";
-import { readBookExportMeta } from "../book-export-meta.ts";
+import {
+  readBookExportMeta,
+  resolveExportDirection,
+} from "../book-export-meta.ts";
 import { loadEpubCoverAsset, loadPdfAssetsForDoc } from "../pdf-assets.ts";
 import { fileName } from "../script-file.ts";
 import type {
@@ -33,8 +36,11 @@ async function writeEpubFile(work: ExportWork): Promise<WrittenFile> {
   );
   const script = compiled?.script ?? (await scriptForExport(work.docId, title));
   if (script === null) throw new Error(`no open editor holds ${work.docId}`);
+  const direction = resolveExportDirection(bookMeta.direction, script.blocks);
   return {
     bytes: writeEpub(script, {
+      direction,
+      language: direction === "rtl" ? "ar" : undefined,
       modifiedAt: work.now(),
       assets,
       cover,

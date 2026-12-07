@@ -33,6 +33,8 @@ export interface LiveEditor {
   furniture?(): PageFurnitureOptions;
   /** Every remote cursor the page last received, drawn or not. */
   remoteCursors?(): readonly RemoteCursor[];
+  /** Refreshes plain-DOM editor decorations after a UI locale change. */
+  refreshWords?(): void;
 }
 
 const editors = new Map<string, LiveEditor>();

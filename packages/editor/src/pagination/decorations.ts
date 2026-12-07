@@ -11,6 +11,7 @@ import { Mapping, StepMap } from "prosemirror-transform";
 import { Decoration } from "prosemirror-view";
 import type { DecorationSet } from "prosemirror-view";
 import type { BreakStyle, LayoutView } from "../page/config.ts";
+import type { ScriptDirection } from "../script-editor/direction.ts";
 import { blockAttrs, columnOf, firstsOnPagesIn } from "./block-attrs.ts";
 import type { BlockContext } from "./block-attrs.ts";
 import { blockPos } from "./block-index.ts";
@@ -28,6 +29,48 @@ export interface DecorationOptions {
   readonly view: LayoutView;
   /** The title of text outside the script font. */
   readonly offFontNote: string;
+  /** Live title lookup used when UI locale switches via `i18n_refresh`. */
+  readonly getOffFontNote?: () => string;
+  /** Active script writing direction; `"auto"` adds `dir="auto"` per block. */
+  readonly direction?: ScriptDirection;
+}
+
+// Emits `mn-offfont` decorations for each off-font run, exempting narrow/thin spaces (U+202F, U+2009).
+function pushOffFontDecorations(
+  text: string,
+  runs: readonly number[],
+  pos: number,
+  title: string,
+  out: Decoration[],
+): void {
+  for (let r = 0; r + 1 < runs.length; r += 2) {
+    let cur = runs[r]!;
+    const end = runs[r + 1]!;
+    let segStart = -1;
+    while (cur < end) {
+      const ch = text.charCodeAt(cur);
+      const exempt = ch === 0x202f || ch === 0x2009;
+      if (!exempt && segStart < 0) segStart = cur;
+      else if (exempt && segStart >= 0) {
+        out.push(
+          Decoration.inline(pos + 1 + segStart, pos + 1 + cur, {
+            nodeName: "mn-offfont",
+            title,
+          }),
+        );
+        segStart = -1;
+      }
+      cur++;
+    }
+    if (segStart >= 0) {
+      out.push(
+        Decoration.inline(pos + 1 + segStart, pos + 1 + end, {
+          nodeName: "mn-offfont",
+          title,
+        }),
+      );
+    }
+  }
 }
 
 /** Throws RangeError when this build does not carry the engine that made the pagination. */
@@ -99,6 +142,9 @@ export function decorationsFor(
     firsts: firstsOnPagesIn(p, from, to),
     rows: new Set(Object.values(p.profile.elements)),
   };
+  const direction = options.direction ?? "ltr";
+  const offFontTitle = options.getOffFontNote?.() ?? options.offFontNote;
+  const skipOffFont = options.view === "reflow" && direction === "rtl";
   eachBlock(index, from, to, (i, pos, node) => {
     const patch = index.layout?.patches.get(p.blocks[i]!.id);
     if (patch?.type === "group" && patch.text === "") {
@@ -112,7 +158,8 @@ export function decorationsFor(
     }
     const replaced = patch?.text ?? null;
     const attrs = blockAttrs(context, i);
-    if (attrs !== null || replaced !== null)
+    const autoDir = direction === "auto";
+    if (attrs !== null || replaced !== null || autoDir)
       decorations.push(
         Decoration.node(pos, pos + node.nodeSize, {
           ...attrs,
@@ -120,6 +167,7 @@ export function decorationsFor(
             ? { "data-scene-sides": p.profile.furniture.sceneNumberSides }
             : null),
           ...(replaced !== null ? { "data-omitted": "" } : null),
+          ...(autoDir ? { dir: "auto" } : null),
         }),
       );
     if (replaced !== null) {
@@ -149,14 +197,12 @@ export function decorationsFor(
           ignoreSelection: true,
         }),
       );
-    const runs = engine.offFontRanges(node.textContent);
-    for (let r = 0; r + 1 < runs.length; r += 2)
-      decorations.push(
-        Decoration.inline(pos + 1 + runs[r]!, pos + 1 + runs[r + 1]!, {
-          nodeName: "mn-offfont",
-          title: options.offFontNote,
-        }),
-      );
+    if (!skipOffFont) {
+      const text = node.textContent;
+      const runs = engine.offFontRanges(text);
+      if (runs.length > 0)
+        pushOffFontDecorations(text, runs, pos, offFontTitle, decorations);
+    }
   });
   return decorations;
 }

@@ -10,15 +10,16 @@ import type {
 } from "@manent/pagination";
 import { mark } from "@manent/perf";
 import { selectAll } from "prosemirror-commands";
-import { keydownHandler } from "prosemirror-keymap";
 import type { Node } from "prosemirror-model";
 import { Plugin, PluginKey } from "prosemirror-state";
-import type { EditorState, PluginView, Transaction } from "prosemirror-state";
+import type { EditorState, Transaction } from "prosemirror-state";
 import type { DecorationSet, EditorView } from "prosemirror-view";
+import { keydownWithCodeFallback } from "../keys/code-fallback.ts";
 import { MID_BLOCK_BREAKS } from "../page/config.ts";
 import type { BrowserEngine, LayoutView } from "../page/config.ts";
+import { I18N_REFRESH_META } from "../script-editor/direction.ts";
+import type { ScriptDirection } from "../script-editor/direction.ts";
 import { keptSections } from "../sections/keep.ts";
-import { behindDrawer } from "./behind-view.ts";
 import {
   drawRequestOf,
   drawRun,
@@ -30,10 +31,9 @@ import { toIndex, updateIndex } from "./block-index.ts";
 import type { BlockIndex } from "./block-index.ts";
 import { joinRanges, rangesAfter, sectionBlocks } from "./block-ranges.ts";
 import type { BlockRange } from "./block-ranges.ts";
-import { createCaretKeeper } from "./caret.ts";
 import type { DecorationOptions } from "./decorations.ts";
 import type { IsRemote } from "./page-view.ts";
-import { ownScroller } from "./scroller.ts";
+import { paginationView } from "./plugin-view.ts";
 import { assertSameEngine, needsFullRun, withPatch } from "./settings-patch.ts";
 import type { SettingsPatch } from "./settings-patch.ts";
 
@@ -44,6 +44,8 @@ export interface PaginationSettings {
   readonly locks: LockTable;
   /** The caller's patches (omitted scenes, derived scene numbers); null by default. */
   readonly layout: LayoutPatches | null;
+  /** Script writing direction (`"ltr" | "rtl" | "auto"`); updates decorations without repaginating. */
+  readonly direction: ScriptDirection;
 }
 
 export interface PaginationState {
@@ -85,6 +87,10 @@ export interface PaginationOptions {
   readonly whenIdle?: (run: () => void) => void;
   /** The title of text outside the script font. */
   readonly offFontNote: string;
+  /** Live lookup for `offFontNote`, consulted on `i18n_refresh`. */
+  readonly getOffFontNote?: () => string;
+  /** Initial script writing direction; defaults to `"ltr"`. */
+  readonly direction?: ScriptDirection;
   /** Default: the nearest ancestor of the editor that scrolls. Its own scroll anchoring is turned off. */
   readonly scroller?: (view: EditorView) => Element;
   /** Called with the page count when the plugin's view starts and whenever the count changes. */
@@ -188,15 +194,17 @@ function initialState(
     profile: options.profile,
     locks: options.locks ?? NO_LOCKS,
     layout: options.layout ?? null,
+    direction: options.direction ?? "ltr",
   };
   assertSameEngine(settings);
   const index = toIndex(state.doc, settings.layout);
   const pagination = paginateAll(settings, index);
+  const opts = { ...decorations, direction: settings.direction };
   return {
     settings,
     index,
     pagination,
-    ...decorated(null, index, pagination, null, decorations, []),
+    ...decorated(null, index, pagination, null, opts, []),
     frozen: false,
     engineRuns: 0,
     change: null,
@@ -240,8 +248,18 @@ function applyTransaction(
   options: DecorationOptions,
 ): PaginationState {
   const patch = patchOf(tr);
-  if (patch === null && !tr.docChanged)
-    return drawRun(prev, state, drawRequestOf(tr), options);
+  const i18nRefresh = tr.getMeta(I18N_REFRESH_META) === true;
+  if (patch === null && !tr.docChanged) {
+    const opts = { ...options, direction: prev.settings.direction };
+    if (i18nRefresh && !prev.frozen) {
+      return {
+        ...prev,
+        ...decorated(null, prev.index, prev.pagination, null, opts, []),
+        change: null,
+      };
+    }
+    return drawRun(prev, state, drawRequestOf(tr), opts);
+  }
   if (patch === null && tr.getMeta("composition") !== undefined)
     return {
       ...prev,
@@ -250,86 +268,23 @@ function applyTransaction(
       change: null,
     };
   if (patch === null)
-    return settledRun(prev, prev.settings, state, tr, options);
-  const settings = withPatch(prev.settings, patch);
-  return needsFullRun(prev, patch)
-    ? fullRun(prev, settings, state, options)
-    : settledRun(prev, settings, state, tr, options);
-}
-
-function stateOf(state: EditorState): PaginationState {
-  const own = paginationKey.getState(state);
-  if (own === undefined)
-    throw new RangeError("the editor state has no pagination plugin");
-  return own;
-}
-
-/**
- * After a composition, the pages are brought up to date once the view has stopped composing; a local edit that
- * carries the caret to another page leaves its line where it was. `isRemoteState` says whether a remote change made
- * a state.
- */
-function paginationView(
-  view: EditorView,
-  options: PaginationOptions,
-  isRemoteState: (state: EditorState) => boolean,
-): PluginView {
-  // a port is called without a receiver: queueMicrotask refuses any other
-  const { defer } = options;
-  let pages = stateOf(view.state).pagination.pages.length;
-  let scroller: Element | null = null;
-  const scrollerOf = (): Element => {
-    if (
-      scroller !== null &&
-      scroller.isConnected &&
-      scroller.contains(view.dom)
-    )
-      return scroller;
-    const found = ownScroller(view, options.scroller);
-    if (view.dom.isConnected) scroller = found;
-    return found;
-  };
-  const keepCaret = createCaretKeeper(view, scrollerOf, isRemoteState);
-  const behind = behindDrawer(view, {
-    defer,
-    whenIdle: options.whenIdle,
-    own: () => stateOf(view.state),
-    scroller: scrollerOf,
-  });
-  let scheduled = false;
-  const isWaiting = () => !view.composing && stateOf(view.state).frozen;
-  const resume = () => {
-    if (scheduled || !isWaiting()) return;
-    scheduled = true;
-    defer(() => {
-      scheduled = false;
-      if (view.isDestroyed || !isWaiting()) return;
-      view.dispatch(
-        setPagination(view.state.tr, { repaginate: true }).setMeta(
-          "addToHistory",
-          false,
-        ),
-      );
+    return settledRun(prev, prev.settings, state, tr, {
+      ...options,
+      direction: prev.settings.direction,
     });
-  };
-  view.dom.addEventListener("compositionend", resume);
-  options.onPages?.(pages);
-  return {
-    update(_, prev) {
-      behind.update();
-      resume();
-      keepCaret.update(prev);
-      const count = stateOf(view.state).pagination.pages.length;
-      if (count === pages) return;
-      pages = count;
-      options.onPages?.(count);
-    },
-    destroy() {
-      view.dom.removeEventListener("compositionend", resume);
-      keepCaret.destroy();
-      behind.destroy();
-    },
-  };
+  const settings = withPatch(prev.settings, patch);
+  const opts = { ...options, direction: settings.direction };
+  if (needsFullRun(prev, patch)) return fullRun(prev, settings, state, opts);
+  const dirChanged = settings.direction !== prev.settings.direction;
+  if ((dirChanged || i18nRefresh) && !tr.docChanged && !prev.frozen) {
+    return {
+      ...prev,
+      settings,
+      ...decorated(null, prev.index, prev.pagination, null, opts, []),
+      change: null,
+    };
+  }
+  return settledRun(prev, settings, state, tr, opts);
 }
 
 /** Pagination as plugin state: the profile's pages of the document, updated in every transaction that changes it. */
@@ -341,6 +296,7 @@ export function paginationPlugin(
     style: MID_BLOCK_BREAKS[options.engine ?? "chromium"],
     view: options.view ?? "page",
     offFontNote: options.offFontNote,
+    getOffFontNote: options.getOffFontNote,
   };
   const isRemote = options.isRemote ?? (() => false);
   // the states a remote change made, kept while they are in use
@@ -365,7 +321,7 @@ export function paginationPlugin(
         return own === undefined ? null : drawn(own, state.doc);
       },
       // WebKit selects nothing when a document's first and last children are breaks that cannot be edited
-      handleKeyDown: keydownHandler({ "Mod-a": selectAll }),
+      handleKeyDown: keydownWithCodeFallback({ "Mod-a": selectAll }),
     },
   });
 }

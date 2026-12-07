@@ -37,6 +37,8 @@ export function findUnsupportedCharacters(
       const end = engine.graphemeEnd(text, at);
       const cluster = text.slice(at, end);
       if (
+        cluster !== "\u202f" &&
+        cluster !== "\u2009" &&
         subsetOf(engine, cluster) === null &&
         engine.clusterCells(text, at, end, false) > 0
       )

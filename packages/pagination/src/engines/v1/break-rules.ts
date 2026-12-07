@@ -13,11 +13,11 @@ const EM_DASH = 0x2014;
 const unitsOf = (chars: string): ReadonlySet<number> =>
   new Set(Array.from(chars, (char) => char.charCodeAt(0)));
 /** What never begins a line after a space. */
-const HELD_AFTER_SPACE = unitsOf("!?,.:;)]}/");
+const HELD_AFTER_SPACE = unitsOf("!?,.:;)]}/»›");
 /** What never begins a line. */
-const CLOSING = unitsOf("!?,.:;)]}…”’\"'»›\u00a0");
+const CLOSING = unitsOf("!?,.:;)]}…”’\"'»›\u00a0\u202f");
 /** What never ends a line. */
-const OPENING = unitsOf("([{“‘\"'«‹¡¿\u00a0");
+const OPENING = unitsOf("([{“‘\"'«‹¡¿\u00a0\u202f");
 
 const isBlank = (unit: number) =>
   unit === SPACE || unit === TAB || unit === LINE_FEED;

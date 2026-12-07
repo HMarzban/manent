@@ -107,6 +107,8 @@ export interface ImportedScript {
   readonly from: SourceFormat;
   /** Detected script format when known (e.g. `"manuscript"` for Book `.docx` files); defaults to `"screenplay"`. */
   readonly format?: FormatId;
+  /** Detected script writing direction when explicitly marked by the source file (e.g. RTL OOXML `<w:bidi/>`). */
+  readonly direction?: "ltr" | "rtl";
   /** The title page's title, null when the file gives none. */
   readonly title: string | null;
   readonly paper: "letter" | "a4" | null;
