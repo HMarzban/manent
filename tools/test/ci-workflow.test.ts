@@ -420,6 +420,14 @@ test("e2e workflow is manual on-demand with single web build, balanced 6-way ci:
     MANENT_DEMO_SKIP_BUILD: "1",
     MANENT_SKIP_BACKGROUND_SEED: "1",
   });
+  const i18nSpec = await Bun.file(
+    join(repoRoot, "e2e/i18n/rtl-and-locales.e2e.ts"),
+  ).text();
+  expect(i18nSpec).not.toContain("@frame-budget");
+  const pwConfig = await Bun.file(
+    join(repoRoot, "e2e/playwright.config.ts"),
+  ).text();
+  expect(pwConfig).not.toContain("e2e/i18n");
 
   const seedCheck = e2e.jobs["seed-check"]!;
   expect(seedCheck.needs).toBe("plan");

@@ -653,6 +653,64 @@ test("index.html and compare.html reflect Stage 5 and Ghost Follow capabilities"
   }
 });
 
+test("index.html, compare.html and design-system.html reflect 5-language, RTL and multi-calendar capabilities", async () => {
+  const indexGraph = graphOf(readJsonLd(index));
+  const app = indexGraph.find((n) => n["@type"] === "SoftwareApplication")!;
+  const features = (app.featureList as string[]).join("\n");
+  const faq = indexGraph.find((n) => n["@type"] === "FAQPage")!;
+  const wont = (
+    faq.mainEntity as { name: string; acceptedAnswer: { text: string } }[]
+  ).find((q) => q.name === "What won't Manent do?")!;
+  const [indexMain = ""] = await textOf(index, "main");
+  const [compareMain = ""] = await textOf(compare, "main");
+  const [dsMain = ""] = await textOf(designSystem, "main");
+
+  for (const needle of [
+    "GCC Arabic",
+    "Persian",
+    "Solar Hijri",
+    "Lunar Hijri",
+    "script.direction",
+    "Layout Engine v4",
+  ]) {
+    expect(indexMain, `index.html <main> includes "${needle}"`).toContain(
+      needle,
+    );
+    expect(compareMain, `compare.html <main> includes "${needle}"`).toContain(
+      needle,
+    );
+  }
+  for (const needle of [
+    "IBM Plex Sans Arabic",
+    "Vazirmatn Variable",
+    "Solar Hijri",
+    "Lunar Hijri",
+    "script.direction",
+    "U+202F",
+    "page-progression-direction",
+  ]) {
+    expect(features, `JSON-LD featureList includes "${needle}"`).toContain(
+      needle,
+    );
+  }
+  for (const needle of [
+    "IBM Plex Sans Arabic",
+    "Vazirmatn Variable",
+    "DirectionProvider",
+    "stock-rtl",
+    ".mn-dir-icon",
+    "Solar Hijri",
+    "Lunar Hijri",
+  ]) {
+    expect(dsMain, `design-system.html <main> includes "${needle}"`).toContain(
+      needle,
+    );
+  }
+  expect(wont.acceptedAnswer.text).toContain("Layout Engine v4");
+  expect(wont.acceptedAnswer.text).not.toContain("HarfBuzz");
+  expect(indexMain).not.toContain("HarfBuzz");
+});
+
 const toSiteRel = (ref: string): string => {
   const bare = stripStamp(ref).split("#")[0]!;
   if (bare.startsWith(SITE_ORIGIN)) return bare.slice(SITE_ORIGIN.length);

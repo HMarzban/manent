@@ -117,7 +117,7 @@
             "description": "Manent's Bound M brand mark, 24 calibrated studio themes, long-session eye-health standard, motion rules and components.",
             "inLanguage": "en-GB",
             "datePublished": "2026-11-27",
-            "dateModified": "2026-11-28",
+            "dateModified": "2026-12-07",
             "isPartOf": {
               "@id": "https://hmarzban.github.io/manent/#website"
             },
@@ -168,7 +168,7 @@
                 "position": 21,
                 "name": "Night frequency"
               },
-              { "@type": "ListItem", "position": 22, "name": "Twenty-sided" },
+              { "@type": "ListItem", "position": 22, "name": "Gilded die" },
               { "@type": "ListItem", "position": 23, "name": "Crossroads" },
               { "@type": "ListItem", "position": 24, "name": "Electric sheep" }
             ]
@@ -354,7 +354,7 @@
         <div class="wrap ds-hero-inner m-enter">
           <p class="lp-slug">
             <span class="lp-slug-dot" aria-hidden="true"></span>
-            ADR 0078 · BRAND, 24 THEMES &amp; EYE HEALTH
+            ADRS 0078, 0096 &amp; 0097 · BRAND, 24 THEMES, 5 LANGUAGES &amp; RTL
           </p>
 
           <h1 class="lp-display ds-hero-title" id="ds-hero-title">
@@ -839,7 +839,9 @@
               Try Manent's live Appearance switcher right on this page. Flipping
               between Dark and Light sweeps an expanding 420 ms radial iris from
               the clicked preview; auditioning any of the 24 studio palettes
-              uses a calm 220 ms tonal crossfade.
+              uses a calm 220 ms tonal crossfade. Inside the app, all 24 palette
+              names, taglines and Collector Vitrine whispers are transcreated
+              across English, العربية, فارسی, Français and Español.
             </p>
           </div>
 
@@ -1246,8 +1248,9 @@
               <h3>Pagination &amp; print invariance</h3>
               <p>
                 Themes alter colour and subtle emblems only. Margins, line
-                breaks and page counts stay identical everywhere, and print or
-                PDF always uses archival white paper.
+                breaks and page counts stay identical everywhere,
+                <code>.mn-pages</code> stays LTR-isolated under right-to-left
+                chrome, and print or PDF always uses archival white paper.
               </p>
             </article>
             <article class="ds-rule-card">
@@ -1311,6 +1314,21 @@
                   <code>⌘K</code> Command Palette, menus, toasts and dialogs —
                   adapts automatically across all 24 studio themes and system
                   contrast or motion modes.
+                </li>
+                <li>
+                  <strong
+                    >Five languages, RTL &amp; multi-calendar typography</strong
+                  >
+                  Layer-0 <code>@manent/i18n</code>, Base UI
+                  <code>&lt;DirectionProvider&gt;</code>, unhashed
+                  <code>stock-rtl</code> wrappers, one
+                  <code>.mn-dir-icon</code> mirror and Tier-2 offline
+                  <code>IBM Plex Sans Arabic</code> &amp;
+                  <code>Vazirmatn Variable</code> fonts (<code>0 KB</code> on
+                  Latin loads) power English, GCC Arabic (RTL), Persian (RTL),
+                  French and Spanish alongside Gregorian, Solar Hijri and Lunar
+                  Hijri calendars without touching hash-locked
+                  <code>stock/</code> primitives.
                 </li>
                 <li>
                   <strong>Open emblem attribution</strong>
@@ -1432,9 +1450,11 @@
               </h2>
 
               <p class="ds-cta-copy">
-                Every desktop build ships with all 24 studio themes, invariant
-                PDF pagination, offline storage and no account needed locally.
-                Customise your room without touching a single line break.
+                Every desktop build ships with five languages (English, العربية,
+                فارسی, Français and Español), Gregorian / Solar Hijri / Lunar
+                Hijri calendars, all 24 studio themes, invariant PDF pagination,
+                offline storage and no account needed locally. Customise your
+                room without touching a single line break.
               </p>
 
               <div class="actions">

@@ -113,7 +113,7 @@
             "description": "Manent beside eight script apps, a document editor and two newsroom systems, feature by feature with vendor sources. Checked 28 November 2026.",
             "inLanguage": "en-GB",
             "datePublished": "2026-11-21",
-            "dateModified": "2026-11-28",
+            "dateModified": "2026-12-07",
             "isPartOf": {
               "@id": "https://hmarzban.github.io/manent/#website"
             },
@@ -1314,8 +1314,9 @@
                     <details class="m-note">
                       <summary class="value" data-mark="yes">Yes</summary>
                       <p class="m-note-card">
-                        A season index and episode table with writer, stage, due
-                        date and pages, a board, and notes in rounds.
+                        A season index and episode table with writer, stage,
+                        multi-calendar due date (Gregorian, Solar Hijri, Lunar
+                        Hijri) and pages, a board, and notes in rounds.
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/decisions/0017-one-document-per-script.md"
                           >Decision 0017: One document per script</a
@@ -1378,8 +1379,10 @@
                       <summary class="value">Eight</summary>
                       <p class="m-note-card">
                         Screenplay, multi-camera, stage play, manuscript,
-                        animation, variety, game script and Ink, plus Show and
-                        News rundowns with reusable templates (Save template… as
+                        animation, variety, game script and Ink, plus
+                        script.direction Arabic/Persian Reflow drafting,
+                        French/Spanish typography (U+202F, «»), Show and News
+                        rundowns with reusable templates (Save template… as
                         project default or shared workspace template, Project
                         settings → Templates) and inline images &amp; broadcast
                         chyrons (Image, Lower third, Over the shoulder, Full
@@ -1450,10 +1453,13 @@
                       <p class="m-note-card">
                         In and out, with notes, dual dialogue, scene numbers,
                         revision marks and inline images/chyrons. Also imports
-                        Fountain, text-based PDF, Word (.docx), Markdown (.md)
-                        and plain text, and exports EPUB 3 (.epub), Word (.docx)
-                        and Markdown (.md) for single or multi-part books; older
-                        .fdr files are recognised with steps to save as .fdx.
+                        Fountain (with Arabic, Persian, French and Spanish cue
+                        rules), text-based PDF, Word (.docx, with RTL bidi
+                        round-trip), Markdown (.md) and plain text, and exports
+                        EPUB 3 (.epub, with native RTL spine progression), Word
+                        (.docx, with native RTL w:bidi/w:rtl) and Markdown (.md)
+                        for single or multi-part books; older .fdr files are
+                        recognised with steps to save as .fdx.
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/decisions/0034-reading-final-draft-7-files.md"
                           >Decision 0034: Final Draft files</a
@@ -1569,8 +1575,11 @@
                       <summary class="value" data-mark="yes">Yes</summary>
                       <p class="m-note-card">
                         Drawn from the same page breaks as the screen, line for
-                        line; inline images and broadcast chyrons, watermarked
-                        copies and sides.
+                        line, including French U+202F narrow non-breaking spaces
+                        and Ÿ in script and Report PDFs; inline images and
+                        broadcast chyrons, watermarked copies and sides.
+                        (Paginated RTL PDF/print awaits opt-in Layout Engine
+                        v4.)
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/export-and-print.md#export-a-pdf"
                           >Guide: Export and print</a
@@ -1822,11 +1831,16 @@
                     <details class="m-note">
                       <summary class="value" data-mark="yes">Yes</summary>
                       <p class="m-note-card">
-                        Keyboard-first navigation including a smart contextual
-                        ⌘K Command Palette (in-place settings, direct panel and
-                        Preferences jumps, scope filters) and screen-reader
-                        support checked by automated axe audits (not yet tested
-                        with screen-reader users).
+                        Five-language interface (English, GCC Arabic RTL,
+                        Persian RTL, French, Spanish) with Gregorian, Solar
+                        Hijri and Lunar Hijri calendars, WCAG 2.4.1 Skip to
+                        content, keyboard-first navigation including a smart
+                        bilingual ⌘K Command Palette (in-place settings, direct
+                        panel and Preferences jumps, scope filters),
+                        AZERTY/Arabic-safe shortcuts and screen-reader support
+                        checked by automated axe audits across all five
+                        languages and 200% zoom (not yet tested with
+                        screen-reader users).
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/preferences-and-accessibility.md#accessibility"
                           >Guide: Accessibility</a
@@ -2003,11 +2017,12 @@
                       <summary class="value" data-mark="yes">Yes</summary>
                       <p class="m-note-card">
                         Full-text workspace search (type:, folder:, after:,
-                        before:, phrases), smart ⌘K Command Palette (contextual
-                        actions, Quick Jumps, scope filters and body search),
-                        offline desktop local-node search, nested workspace
-                        folders, personal Favourites, Private folder and 30-day
-                        recoverable Trash.
+                        before:, phrases) with Arabic and Persian orthographic
+                        normalisation, smart bilingual ⌘K Command Palette
+                        (contextual actions, Quick Jumps, scope filters and body
+                        search), offline desktop local-node search, nested
+                        workspace folders, personal Favourites, Private folder
+                        and 30-day recoverable Trash.
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/architecture/workspace-search-and-ink.md"
                           >Architecture: Workspace, search and Ink</a
@@ -2816,8 +2831,9 @@
                     <details class="m-note">
                       <summary class="value" data-mark="yes">Yes</summary>
                       <p class="m-note-card">
-                        A season index and episode table with writer, stage, due
-                        date and pages, a board, and notes in rounds.
+                        A season index and episode table with writer, stage,
+                        multi-calendar due date (Gregorian, Solar Hijri, Lunar
+                        Hijri) and pages, a board, and notes in rounds.
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/decisions/0017-one-document-per-script.md"
                           >Decision 0017: One document per script</a
@@ -2879,8 +2895,10 @@
                       <summary class="value">Eight</summary>
                       <p class="m-note-card">
                         Screenplay, multi-camera, stage play, manuscript,
-                        animation, variety, game script and Ink, plus Show and
-                        News rundowns with reusable templates (Save template… as
+                        animation, variety, game script and Ink, plus
+                        script.direction Arabic/Persian Reflow drafting,
+                        French/Spanish typography (U+202F, «»), Show and News
+                        rundowns with reusable templates (Save template… as
                         project default or shared workspace template, Project
                         settings → Templates) and inline images &amp; broadcast
                         chyrons (Image, Lower third, Over the shoulder, Full
@@ -2952,10 +2970,13 @@
                       <p class="m-note-card">
                         In and out, with notes, dual dialogue, scene numbers,
                         revision marks and inline images/chyrons. Also imports
-                        Fountain, text-based PDF, Word (.docx), Markdown (.md)
-                        and plain text, and exports EPUB 3 (.epub), Word (.docx)
-                        and Markdown (.md) for single or multi-part books; older
-                        .fdr files are recognised with steps to save as .fdx.
+                        Fountain (with Arabic, Persian, French and Spanish cue
+                        rules), text-based PDF, Word (.docx, with RTL bidi
+                        round-trip), Markdown (.md) and plain text, and exports
+                        EPUB 3 (.epub, with native RTL spine progression), Word
+                        (.docx, with native RTL w:bidi/w:rtl) and Markdown (.md)
+                        for single or multi-part books; older .fdr files are
+                        recognised with steps to save as .fdx.
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/decisions/0034-reading-final-draft-7-files.md"
                           >Decision 0034: Final Draft files</a
@@ -3066,8 +3087,11 @@
                       <summary class="value" data-mark="yes">Yes</summary>
                       <p class="m-note-card">
                         Drawn from the same page breaks as the screen, line for
-                        line; inline images and broadcast chyrons, watermarked
-                        copies and sides.
+                        line, including French U+202F narrow non-breaking spaces
+                        and Ÿ in script and Report PDFs; inline images and
+                        broadcast chyrons, watermarked copies and sides.
+                        (Paginated RTL PDF/print awaits opt-in Layout Engine
+                        v4.)
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/export-and-print.md#export-a-pdf"
                           >Guide: Export and print</a
@@ -3329,11 +3353,16 @@
                     <details class="m-note">
                       <summary class="value" data-mark="yes">Yes</summary>
                       <p class="m-note-card">
-                        Keyboard-first navigation including a smart contextual
-                        ⌘K Command Palette (in-place settings, direct panel and
-                        Preferences jumps, scope filters) and screen-reader
-                        support checked by automated axe audits (not yet tested
-                        with screen-reader users).
+                        Five-language interface (English, GCC Arabic RTL,
+                        Persian RTL, French, Spanish) with Gregorian, Solar
+                        Hijri and Lunar Hijri calendars, WCAG 2.4.1 Skip to
+                        content, keyboard-first navigation including a smart
+                        bilingual ⌘K Command Palette (in-place settings, direct
+                        panel and Preferences jumps, scope filters),
+                        AZERTY/Arabic-safe shortcuts and screen-reader support
+                        checked by automated axe audits across all five
+                        languages and 200% zoom (not yet tested with
+                        screen-reader users).
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/preferences-and-accessibility.md#accessibility"
                           >Guide: Accessibility</a
@@ -3517,11 +3546,12 @@
                       <summary class="value" data-mark="yes">Yes</summary>
                       <p class="m-note-card">
                         Full-text workspace search (type:, folder:, after:,
-                        before:, phrases), smart ⌘K Command Palette (contextual
-                        actions, Quick Jumps, scope filters and body search),
-                        offline desktop local-node search, nested workspace
-                        folders, personal Favourites, Private folder and 30-day
-                        recoverable Trash.
+                        before:, phrases) with Arabic and Persian orthographic
+                        normalisation, smart bilingual ⌘K Command Palette
+                        (contextual actions, Quick Jumps, scope filters and body
+                        search), offline desktop local-node search, nested
+                        workspace folders, personal Favourites, Private folder
+                        and 30-day recoverable Trash.
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/architecture/workspace-search-and-ink.md"
                           >Architecture: Workspace, search and Ink</a
@@ -4112,8 +4142,9 @@
                     <details class="m-note">
                       <summary class="value" data-mark="yes">Yes</summary>
                       <p class="m-note-card">
-                        A season index and episode table with writer, stage, due
-                        date and pages, a board, and notes in rounds.
+                        A season index and episode table with writer, stage,
+                        multi-calendar due date (Gregorian, Solar Hijri, Lunar
+                        Hijri) and pages, a board, and notes in rounds.
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/decisions/0017-one-document-per-script.md"
                           >Decision 0017: One document per script</a
@@ -4152,8 +4183,10 @@
                       <summary class="value">Eight</summary>
                       <p class="m-note-card">
                         Screenplay, multi-camera, stage play, manuscript,
-                        animation, variety, game script and Ink, plus Show and
-                        News rundowns with reusable templates (Save template… as
+                        animation, variety, game script and Ink, plus
+                        script.direction Arabic/Persian Reflow drafting,
+                        French/Spanish typography (U+202F, «»), Show and News
+                        rundowns with reusable templates (Save template… as
                         project default or shared workspace template, Project
                         settings → Templates) and inline images &amp; broadcast
                         chyrons (Image, Lower third, Over the shoulder, Full
@@ -4198,10 +4231,13 @@
                       <p class="m-note-card">
                         In and out, with notes, dual dialogue, scene numbers,
                         revision marks and inline images/chyrons. Also imports
-                        Fountain, text-based PDF, Word (.docx), Markdown (.md)
-                        and plain text, and exports EPUB 3 (.epub), Word (.docx)
-                        and Markdown (.md) for single or multi-part books; older
-                        .fdr files are recognised with steps to save as .fdx.
+                        Fountain (with Arabic, Persian, French and Spanish cue
+                        rules), text-based PDF, Word (.docx, with RTL bidi
+                        round-trip), Markdown (.md) and plain text, and exports
+                        EPUB 3 (.epub, with native RTL spine progression), Word
+                        (.docx, with native RTL w:bidi/w:rtl) and Markdown (.md)
+                        for single or multi-part books; older .fdr files are
+                        recognised with steps to save as .fdx.
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/decisions/0034-reading-final-draft-7-files.md"
                           >Decision 0034: Final Draft files</a
@@ -4275,8 +4311,11 @@
                       <summary class="value" data-mark="yes">Yes</summary>
                       <p class="m-note-card">
                         Drawn from the same page breaks as the screen, line for
-                        line; inline images and broadcast chyrons, watermarked
-                        copies and sides.
+                        line, including French U+202F narrow non-breaking spaces
+                        and Ÿ in script and Report PDFs; inline images and
+                        broadcast chyrons, watermarked copies and sides.
+                        (Paginated RTL PDF/print awaits opt-in Layout Engine
+                        v4.)
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/export-and-print.md#export-a-pdf"
                           >Guide: Export and print</a
@@ -4441,11 +4480,16 @@
                     <details class="m-note">
                       <summary class="value" data-mark="yes">Yes</summary>
                       <p class="m-note-card">
-                        Keyboard-first navigation including a smart contextual
-                        ⌘K Command Palette (in-place settings, direct panel and
-                        Preferences jumps, scope filters) and screen-reader
-                        support checked by automated axe audits (not yet tested
-                        with screen-reader users).
+                        Five-language interface (English, GCC Arabic RTL,
+                        Persian RTL, French, Spanish) with Gregorian, Solar
+                        Hijri and Lunar Hijri calendars, WCAG 2.4.1 Skip to
+                        content, keyboard-first navigation including a smart
+                        bilingual ⌘K Command Palette (in-place settings, direct
+                        panel and Preferences jumps, scope filters),
+                        AZERTY/Arabic-safe shortcuts and screen-reader support
+                        checked by automated axe audits across all five
+                        languages and 200% zoom (not yet tested with
+                        screen-reader users).
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/preferences-and-accessibility.md#accessibility"
                           >Guide: Accessibility</a
@@ -4572,11 +4616,12 @@
                       <summary class="value" data-mark="yes">Yes</summary>
                       <p class="m-note-card">
                         Full-text workspace search (type:, folder:, after:,
-                        before:, phrases), smart ⌘K Command Palette (contextual
-                        actions, Quick Jumps, scope filters and body search),
-                        offline desktop local-node search, nested workspace
-                        folders, personal Favourites, Private folder and 30-day
-                        recoverable Trash.
+                        before:, phrases) with Arabic and Persian orthographic
+                        normalisation, smart bilingual ⌘K Command Palette
+                        (contextual actions, Quick Jumps, scope filters and body
+                        search), offline desktop local-node search, nested
+                        workspace folders, personal Favourites, Private folder
+                        and 30-day recoverable Trash.
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/architecture/workspace-search-and-ink.md"
                           >Architecture: Workspace, search and Ink</a
@@ -5031,8 +5076,9 @@
                     <details class="m-note">
                       <summary class="value" data-mark="yes">Yes</summary>
                       <p class="m-note-card">
-                        A season index and episode table with writer, stage, due
-                        date and pages, a board, and notes in rounds.
+                        A season index and episode table with writer, stage,
+                        multi-calendar due date (Gregorian, Solar Hijri, Lunar
+                        Hijri) and pages, a board, and notes in rounds.
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/decisions/0017-one-document-per-script.md"
                           >Decision 0017: One document per script</a
@@ -5060,8 +5106,10 @@
                       <summary class="value">Eight</summary>
                       <p class="m-note-card">
                         Screenplay, multi-camera, stage play, manuscript,
-                        animation, variety, game script and Ink, plus Show and
-                        News rundowns with reusable templates (Save template… as
+                        animation, variety, game script and Ink, plus
+                        script.direction Arabic/Persian Reflow drafting,
+                        French/Spanish typography (U+202F, «»), Show and News
+                        rundowns with reusable templates (Save template… as
                         project default or shared workspace template, Project
                         settings → Templates) and inline images &amp; broadcast
                         chyrons (Image, Lower third, Over the shoulder, Full
@@ -5096,10 +5144,13 @@
                       <p class="m-note-card">
                         In and out, with notes, dual dialogue, scene numbers,
                         revision marks and inline images/chyrons. Also imports
-                        Fountain, text-based PDF, Word (.docx), Markdown (.md)
-                        and plain text, and exports EPUB 3 (.epub), Word (.docx)
-                        and Markdown (.md) for single or multi-part books; older
-                        .fdr files are recognised with steps to save as .fdx.
+                        Fountain (with Arabic, Persian, French and Spanish cue
+                        rules), text-based PDF, Word (.docx, with RTL bidi
+                        round-trip), Markdown (.md) and plain text, and exports
+                        EPUB 3 (.epub, with native RTL spine progression), Word
+                        (.docx, with native RTL w:bidi/w:rtl) and Markdown (.md)
+                        for single or multi-part books; older .fdr files are
+                        recognised with steps to save as .fdx.
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/decisions/0034-reading-final-draft-7-files.md"
                           >Decision 0034: Final Draft files</a
@@ -5159,8 +5210,11 @@
                       <summary class="value" data-mark="yes">Yes</summary>
                       <p class="m-note-card">
                         Drawn from the same page breaks as the screen, line for
-                        line; inline images and broadcast chyrons, watermarked
-                        copies and sides.
+                        line, including French U+202F narrow non-breaking spaces
+                        and Ÿ in script and Report PDFs; inline images and
+                        broadcast chyrons, watermarked copies and sides.
+                        (Paginated RTL PDF/print awaits opt-in Layout Engine
+                        v4.)
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/export-and-print.md#export-a-pdf"
                           >Guide: Export and print</a
@@ -5285,11 +5339,16 @@
                     <details class="m-note">
                       <summary class="value" data-mark="yes">Yes</summary>
                       <p class="m-note-card">
-                        Keyboard-first navigation including a smart contextual
-                        ⌘K Command Palette (in-place settings, direct panel and
-                        Preferences jumps, scope filters) and screen-reader
-                        support checked by automated axe audits (not yet tested
-                        with screen-reader users).
+                        Five-language interface (English, GCC Arabic RTL,
+                        Persian RTL, French, Spanish) with Gregorian, Solar
+                        Hijri and Lunar Hijri calendars, WCAG 2.4.1 Skip to
+                        content, keyboard-first navigation including a smart
+                        bilingual ⌘K Command Palette (in-place settings, direct
+                        panel and Preferences jumps, scope filters),
+                        AZERTY/Arabic-safe shortcuts and screen-reader support
+                        checked by automated axe audits across all five
+                        languages and 200% zoom (not yet tested with
+                        screen-reader users).
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/preferences-and-accessibility.md#accessibility"
                           >Guide: Accessibility</a
@@ -5382,11 +5441,12 @@
                       <summary class="value" data-mark="yes">Yes</summary>
                       <p class="m-note-card">
                         Full-text workspace search (type:, folder:, after:,
-                        before:, phrases), smart ⌘K Command Palette (contextual
-                        actions, Quick Jumps, scope filters and body search),
-                        offline desktop local-node search, nested workspace
-                        folders, personal Favourites, Private folder and 30-day
-                        recoverable Trash.
+                        before:, phrases) with Arabic and Persian orthographic
+                        normalisation, smart bilingual ⌘K Command Palette
+                        (contextual actions, Quick Jumps, scope filters and body
+                        search), offline desktop local-node search, nested
+                        workspace folders, personal Favourites, Private folder
+                        and 30-day recoverable Trash.
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/architecture/workspace-search-and-ink.md"
                           >Architecture: Workspace, search and Ink</a
@@ -5980,8 +6040,10 @@
                       <summary class="value">Eight</summary>
                       <p class="m-note-card">
                         Screenplay, multi-camera, stage play, manuscript,
-                        animation, variety, game script and Ink, plus Show and
-                        News rundowns with reusable templates (Save template… as
+                        animation, variety, game script and Ink, plus
+                        script.direction Arabic/Persian Reflow drafting,
+                        French/Spanish typography (U+202F, «»), Show and News
+                        rundowns with reusable templates (Save template… as
                         project default or shared workspace template, Project
                         settings → Templates) and inline images &amp; broadcast
                         chyrons (Image, Lower third, Over the shoulder, Full
@@ -6082,11 +6144,12 @@
                       <summary class="value" data-mark="yes">Yes</summary>
                       <p class="m-note-card">
                         Full-text workspace search (type:, folder:, after:,
-                        before:, phrases), smart ⌘K Command Palette (contextual
-                        actions, Quick Jumps, scope filters and body search),
-                        offline desktop local-node search, nested workspace
-                        folders, personal Favourites, Private folder and 30-day
-                        recoverable Trash.
+                        before:, phrases) with Arabic and Persian orthographic
+                        normalisation, smart bilingual ⌘K Command Palette
+                        (contextual actions, Quick Jumps, scope filters and body
+                        search), offline desktop local-node search, nested
+                        workspace folders, personal Favourites, Private folder
+                        and 30-day recoverable Trash.
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/architecture/workspace-search-and-ink.md"
                           >Architecture: Workspace, search and Ink</a

@@ -124,7 +124,7 @@
             "name": "Manent — Open-source offline script & book writing app",
             "description": "Free, open-source script and book app for film, TV, stage, games and news. Write live or offline with identical pages and 24 themes.",
             "inLanguage": "en-GB",
-            "dateModified": "2026-12-06",
+            "dateModified": "2026-12-07",
             "isPartOf": {
               "@id": "https://hmarzban.github.io/manent/#website"
             },
@@ -166,7 +166,7 @@
             "applicationSubCategory": "Screenwriting software",
             "operatingSystem": "macOS, Windows, Linux, Web browser",
             "softwareVersion": "0.1.1",
-            "dateModified": "2026-12-06",
+            "dateModified": "2026-12-07",
             "downloadUrl": "https://github.com/HMarzban/manent/releases",
             "releaseNotes": "https://github.com/HMarzban/manent/releases",
             "softwareHelp": "https://github.com/HMarzban/manent/blob/main/docs/README.md",
@@ -193,16 +193,17 @@
               "Dedicated read-only Version History screen with change-aware Minimap and full revision history for scripts and rundowns: every session, named draft and issue kept, with Changes since, Who wrote this, single-scene restore, and Rundown History (In the grid, Side by side, As it was, non-colour diff badges, and whole-rundown or single-row restore with 'Before restore' backups and air-window safety)",
               "Eight script formats — screenplay, multi-camera, stage play, manuscript, animation, variety and podcasts, game script and Ink — plus Show and News rundowns with reusable templates (Save template… as project default or shared workspace template, pure stripping of dates, timings, previous values, comments and revision marks, fresh ID minting on New rundown / New script, and Project settings → Templates)",
               "Inline images and broadcast chyrons (Image, Lower third, Over the shoulder, Full screen) with adjustable line height, editable on-page captions, zero-dialog image picking, offline-first project asset storage, and PDF, FDX, Fountain, Project Archive and MOS export support",
-              "FDX, Fountain, Word (.docx) and Markdown (.md) in and out; EPUB 3 (.epub) export; text-based PDF and plain text import; older .fdr files recognised with steps to save as .fdx",
+              "FDX, Fountain (with Arabic, Persian, French and Spanish cue rules), Word (.docx, with native RTL w:bidi/w:rtl round-trip) and Markdown (.md) in and out; EPUB 3 (.epub, with native RTL page-progression-direction) export; text-based PDF and plain text import; French U+202F narrow non-breaking spaces and Ÿ in script and Report PDFs; older .fdr files recognised with steps to save as .fdx",
               "Project Archive (.zip) export, Game Script JSON and XML line-data exports, and Animation Pickup lines CSV",
               "Live Web Worker Ink compiler with inline problem markers, interactive Play Beside player for both Game Script and Ink (replay, visited gutter marks and live Variables editing), and shared Ink Reader Player links (/r/<token>)",
               "Series Board with storylines, companion outlines and room logs Beside the script, Names and facts, pre-send Checks, bare Room window with Take keys and watermarked Reader links",
               "Variety and podcast read-rate timing, T=m:ss bracket durations, collaborative Show and News rundowns with live read-only Can view and Can comment grids, remote-scrolled Prompter window with Arabic and right-to-left typography, RTL-aware mirror guide, server-arbitrated operator scroll leases (Take control, Take over, Stop controlling), docked rundown transport strip, Follow / Free scroll and feed-loss pause, direct MOS 2.8.5 and Autoscript WinPlus-IP bridge (Workspace settings → Broadcast and Desktop LAN MOS relay; verified against a deterministic mock MOS prompter and not yet tested on physical studio hardware), and desktop Prompter files folder (UTF-8, UTF-8 with BOM, Windows-1252 and Windows-1256)",
               "Full-text workspace and offline desktop search with Arabic and Persian orthographic normalisation, nested folders, personal Favourites, Private folder and 30-day recoverable Trash",
-              "Writing tools: smart contextual ⌘K Command Palette (Suggested here, Jump to quick jumps, live in-place Settings here switches, inline numeric prompts for Lines per page, Read rate and Target length, direct panel/Checks/Board/Preferences jumps, scope filters and acronym/synonym search), single-undo Rename character, Focus mode, Read aloud, daily goals and sprints, Script numbers and CSV/PDF reports",
+              "Writing tools: smart contextual ⌘K Command Palette (Suggested here, Jump to quick jumps, live in-place Settings here switches, inline numeric prompts for Lines per page, Read rate and Target length, direct panel/Checks/Board/Preferences jumps, scope filters, bilingual and autonym search, and acronym/synonym search), AZERTY/Arabic-safe keyboard shortcuts, single-undo Rename character, Focus mode, Read aloud, daily goals and sprints, Script numbers and CSV/PDF reports",
               "Workspace settings, per-project Can also permissions, read-only /api/v1/ REST API with workspace API keys, and Webhook, Slack and email notifications",
               "Whole manuscripts of 2,000 pages in one document or compiled across multiple parts, with a floating Book Format Bar (styles, chapter openings, rich inline marks, footnotes and page layout), cover and front/back matter, opt-in Layout Engine 3 (bundled Source Serif 4, paperback trims, mirrored margins, right-hand chapters, Table of Contents and facing spreads), Book checks, and PDF, EPUB 3 (.epub), Word (.docx) and Markdown (.md) export",
-              "24 calibrated studio themes (Light & Dark) with eye-health contrast floors, Hidden Gem emblems and invariant pagination, plus Clean workspace mode and custom theme-matched Desktop chrome",
+              "Five-language interface (English, GCC Arabic RTL with offline IBM Plex Sans Arabic, Persian RTL with offline Vazirmatn Variable, French and Spanish), three-calendar date engine and RTL-aware date picker (Gregorian, Solar Hijri and Lunar Hijri Umm al-Qura), dedicated Language Preferences pane, Studio Desk language switcher, script.direction Reflow drafting for Arabic and Persian, and WCAG 2.4.1 Skip-to-Content",
+              "24 calibrated studio themes (Light & Dark) transcreated across all five languages with eye-health contrast floors, Hidden Gem emblems and invariant pagination, plus Clean workspace mode and custom theme-matched Desktop chrome",
               "Desktop app for Mac, Windows and Linux with durable on-disk storage, Export everything on this device, Desktop LAN MOS relay and macOS manent:// links, plus a self-hosted server with an installable offline web app on localhost or self-hosted HTTPS",
               "No AI writing features, and no training on your scripts"
             ]
@@ -314,7 +315,7 @@
                 "name": "What won't Manent do?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Let you write on a phone; there, scripts are for reading. Run studio video playout or graphics switchers; it drives remote-scrolled Prompter windows and talks directly to external prompters over MOS 2.8.5 and Autoscript WinPlus-IP (plus Desktop LAN MOS relay), verified against a deterministic mock MOS prompter and not yet tested on physical studio hardware. Do scheduling, budgets or call sheets; it hands those tools a clean file. Right-to-left scripts: the live Broadcast Prompter and workspace search handle Arabic and right-to-left text today, while full right-to-left page layout for screenplays and books (HarfBuzz) is not shipped yet."
+                  "text": "Let you write on a phone; there, scripts are for reading. Run studio video playout or graphics switchers; it drives remote-scrolled Prompter windows and talks directly to external prompters over MOS 2.8.5 and Autoscript WinPlus-IP (plus Desktop LAN MOS relay), verified against a deterministic mock MOS prompter and not yet tested on physical studio hardware. Do scheduling, budgets or call sheets; it hands those tools a clean file. Right-to-left scripts: Manent ships a five-language interface (English, GCC Arabic RTL, Persian RTL, French and Spanish) with a Gregorian, Solar Hijri and Lunar Hijri calendar engine, Arabic and Persian Reflow drafting (script.direction), native RTL EPUB 3 and round-trip Word (.docx) export, Arabic and Persian workspace search, and the live RTL Broadcast Prompter today; paginated right-to-left PDF/print and right-spine RTL book spreads await opt-in Layout Engine v4."
                 }
               },
               {
@@ -322,7 +323,7 @@
                 "name": "How do I move my scripts from Final Draft, Fountain, Word or PDF?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Drop a Final Draft .fdx, Fountain (.fountain), Word (.docx), Markdown (.md), text-based PDF or plain-text file straight onto the Library, or use Import… — it works in the browser and offline on desktop. Manent keeps notes, dual dialogue, scene numbers and revision marks from .fdx and Fountain, and tells you in one line what came across and whether the page count changed. Older Final Draft .fdr files aren't read directly; if you drop one in, Manent recognises it and shows how to save it as .fdx in Final Draft 8 or later. You can export back to .fdx, Fountain, Word (.docx), EPUB 3 (.epub), Markdown (.md), PDF or a whole Project Archive zip at any time."
+                  "text": "Drop a Final Draft .fdx, Fountain (.fountain), Word (.docx, including RTL documents), Markdown (.md), text-based PDF or plain-text file straight onto the Library, or use Import… — it works in the browser and offline on desktop. Manent keeps notes, dual dialogue, scene numbers and revision marks from .fdx and Fountain, and tells you in one line what came across and whether the page count changed. Older Final Draft .fdr files aren't read directly; if you drop one in, Manent recognises it and shows how to save it as .fdx in Final Draft 8 or later. You can export back to .fdx, Fountain, Word (.docx, with native RTL bidi), EPUB 3 (.epub, with native RTL spine progression), Markdown (.md), PDF or a whole Project Archive zip at any time."
                 }
               },
               {
@@ -3403,12 +3404,15 @@
                 <h3>Bring your scripts. Take them anywhere.</h3>
                 <p>
                   Offline import for <code>.fdx</code>, Fountain,
-                  <code>.docx</code>, <code>.md</code>, text-based PDF and plain
-                  text — keeping notes, dual dialogue and revision marks, while
-                  recognising older <code>.fdr</code> files with steps to save
-                  as <code>.fdx</code>. Export PDF, <b>EPUB 3</b>,
-                  <b>Markdown</b>, FDX, JSON/XML or a full Project Archive
-                  <code>.zip</code>.
+                  <code>.docx</code> (including RTL), <code>.md</code>,
+                  text-based PDF and plain text — keeping notes, dual dialogue
+                  and revision marks, while recognising older
+                  <code>.fdr</code> files with steps to save as
+                  <code>.fdx</code>. Export PDF (with French
+                  <code>U+202F</code> and <code>Ÿ</code>), native RTL
+                  <b>EPUB 3</b>, round-trip RTL
+                  <b>Word</b> (<code>.docx</code>), <b>Markdown</b>, FDX,
+                  JSON/XML or a full Project Archive <code>.zip</code>.
                 </p>
               </div>
             </article>
@@ -3449,11 +3453,16 @@
               <div class="lp-bento-body">
                 <h3>Smart ⌘K Palette &amp; Offline Search</h3>
                 <p>
-                  314+ commands, inline numeric prompts (<code>lines 52</code>,
-                  <code>target 110</code>), exact <code>page 12</code> jumps,
-                  and full-text FTS5 search (<code>type:</code>,
-                  <code>folder:</code>, <code>after:</code>) across nested
-                  folders, Favourites, Private and 30-day Trash.
+                  Five languages (<b>English</b>, <b>العربية</b>, <b>فارسی</b>,
+                  <b>Français</b>, <b>Español</b>) with Gregorian, Solar Hijri
+                  and Lunar Hijri calendars, bilingual <code>⌘K</code> search
+                  over 314+ commands, inline numeric prompts (<code
+                    >lines 52</code
+                  >, <code>target 110</code>), exact <code>page 12</code> jumps,
+                  and Arabic/Persian-normalised full-text FTS5 search
+                  (<code>type:</code>, <code>folder:</code>,
+                  <code>after:</code>) across nested folders, Favourites,
+                  Private and 30-day Trash.
                 </p>
                 <button
                   type="button"
@@ -3629,8 +3638,10 @@
                   <div class="lp-prism-minisheet">
                     <p class="lp-sh">INT. STUDIO DESK - NIGHT</p>
                     <p>
-                      Anti-halation surfaces and AA/AAA contrast floors. Print
-                      paper stays white; line breaks never move.
+                      Anti-halation surfaces, AA/AAA contrast floors and
+                      transcreated theme names across all five languages. Print
+                      paper stays white and LTR-isolated; line breaks never
+                      move.
                     </p>
                   </div>
                 </div>
@@ -4172,10 +4183,16 @@
                     </li>
                   </ul>
                   <p>
-                    <b>Right-to-left scripts:</b> the live Broadcast Prompter
-                    and workspace search handle Arabic and right-to-left text
-                    today, while full right-to-left page layout for screenplays
-                    and books (<b>HarfBuzz</b>) is not shipped yet.
+                    <b>Right-to-left scripts:</b> Manent ships a five-language
+                    interface (English, GCC Arabic RTL, Persian RTL, French and
+                    Spanish) with a Gregorian, Solar Hijri and Lunar Hijri
+                    calendar engine, Arabic and Persian Reflow drafting
+                    (<code>script.direction</code>), native RTL <b>EPUB 3</b>
+                    and round-trip Word (<code>.docx</code>) export, Arabic and
+                    Persian workspace search, and the live RTL Broadcast
+                    Prompter today; paginated right-to-left PDF/print and
+                    right-spine RTL book spreads await opt-in
+                    <b>Layout Engine v4</b>.
                   </p>
                 </div>
                 <div class="lp-faq-folio-foot">
@@ -4219,20 +4236,21 @@
                   </div>
                   <p>
                     Drop a Final Draft <code>.fdx</code>, Fountain
-                    (<code>.fountain</code>), Word (<code>.docx</code>),
-                    Markdown (<code>.md</code>), text-based PDF or plain-text
-                    file straight onto the Library, or use <b>Import…</b> — it
-                    works in the browser and offline on desktop. Manent keeps
-                    notes, dual dialogue, scene numbers and revision marks from
-                    <code>.fdx</code> and Fountain, and tells you in one line
-                    what came across and whether the page count changed. Older
-                    Final Draft <code>.fdr</code> files aren't read directly; if
-                    you drop one in, Manent recognises it and shows how to save
-                    it as <code>.fdx</code> in Final Draft 8 or later. You can
-                    export back to <code>.fdx</code>, Fountain, Word
-                    (<code>.docx</code>), EPUB 3 (<code>.epub</code>), Markdown
-                    (<code>.md</code>), PDF or a whole Project Archive zip at
-                    any time.
+                    (<code>.fountain</code>), Word (<code>.docx</code>,
+                    including RTL documents), Markdown (<code>.md</code>),
+                    text-based PDF or plain-text file straight onto the Library,
+                    or use <b>Import…</b> — it works in the browser and offline
+                    on desktop. Manent keeps notes, dual dialogue, scene numbers
+                    and revision marks from <code>.fdx</code> and Fountain, and
+                    tells you in one line what came across and whether the page
+                    count changed. Older Final Draft <code>.fdr</code> files
+                    aren't read directly; if you drop one in, Manent recognises
+                    it and shows how to save it as <code>.fdx</code> in Final
+                    Draft 8 or later. You can export back to <code>.fdx</code>,
+                    Fountain, Word (<code>.docx</code>, with native RTL bidi),
+                    EPUB 3 (<code>.epub</code>, with native RTL spine
+                    progression), Markdown (<code>.md</code>), PDF or a whole
+                    Project Archive zip at any time.
                   </p>
                 </div>
                 <div class="lp-faq-folio-foot">

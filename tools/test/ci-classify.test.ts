@@ -98,7 +98,10 @@ describe("workspace mapping and reverse-dependency closure", () => {
     expect(workspaceOfPath("apps\\server\\src\\main.ts")).toBe("server");
     expect(workspaceOfPath("tools/desktop/package-dmg.ts")).toBe("tools");
     expect(workspaceOfPath("bench/crdt/aged.ts")).toBe("bench");
+    expect(workspaceOfPath("packages/i18n/src/calendar.ts")).toBe("i18n");
+    expect(workspaceOfPath("packages/ui/src/locales/fa/common.ts")).toBe("ui");
     expect(workspaceOfPath("e2e/clone/fresh-clone.test.ts")).toBe("e2e");
+    expect(workspaceOfPath("e2e/i18n/rtl-and-locales.e2e.ts")).toBe("e2e");
     expect(workspaceOfPath("packages/unknown/src/x.ts")).toBeNull();
     expect(workspaceOfPath("docs/README.md")).toBeNull();
     expect(workspaceOfPath("package.json")).toBeNull();
@@ -109,6 +112,15 @@ describe("workspace mapping and reverse-dependency closure", () => {
     expect(affectedWorkspacesFor(["packages/ui/src/button.tsx"])).toEqual([
       "ui",
       "web",
+    ]);
+    expect(
+      affectedWorkspacesFor(["packages/ui/src/locales/fa/common.ts"]),
+    ).toEqual(["ui", "web"]);
+    expect(
+      affectedWorkspacesFor(["packages/i18n/src/locales/ar/settings.ts"]),
+    ).toEqual(["commands", "desktop", "i18n", "ui", "web"]);
+    expect(affectedWorkspacesFor(["e2e/i18n/rtl-and-locales.e2e.ts"])).toEqual([
+      "e2e",
     ]);
     expect(affectedWorkspacesFor(["packages/commands/src/index.ts"])).toEqual([
       "commands",
@@ -285,6 +297,61 @@ describe("classifyChangedFiles routing", () => {
       crossOsShards: [],
       crossOsShardTotal: 0,
       affectedWorkspaces: ["web"],
+    });
+
+    expect(
+      classifyChangedFiles(
+        [
+          "packages/i18n/src/calendar.ts",
+          "packages/i18n/src/locales/fa/settings.ts",
+        ],
+        { event: "push" },
+      ),
+    ).toEqual({
+      runCode: true,
+      runSite: false,
+      runClone: false,
+      verifyScope: "linux-full",
+      osTargets: [...LINUX_OS_TARGETS],
+      cloneOsTargets: [],
+      crossOsRoots: [],
+      crossOsShards: [],
+      crossOsShardTotal: 0,
+      affectedWorkspaces: ["commands", "desktop", "i18n", "ui", "web"],
+    });
+
+    expect(
+      classifyChangedFiles(["packages/ui/src/locales/ar/document.ts"], {
+        event: "push",
+      }),
+    ).toEqual({
+      runCode: true,
+      runSite: false,
+      runClone: false,
+      verifyScope: "linux-full",
+      osTargets: [...LINUX_OS_TARGETS],
+      cloneOsTargets: [],
+      crossOsRoots: [],
+      crossOsShards: [],
+      crossOsShardTotal: 0,
+      affectedWorkspaces: ["ui", "web"],
+    });
+
+    expect(
+      classifyChangedFiles(["e2e/i18n/rtl-and-locales.e2e.ts"], {
+        event: "push",
+      }),
+    ).toEqual({
+      runCode: true,
+      runSite: false,
+      runClone: false,
+      verifyScope: "linux-full",
+      osTargets: [...LINUX_OS_TARGETS],
+      cloneOsTargets: [],
+      crossOsRoots: [],
+      crossOsShards: [],
+      crossOsShardTotal: 0,
+      affectedWorkspaces: ["e2e"],
     });
   });
 
@@ -874,6 +941,29 @@ describe("verify-affected planning and local diff collection", () => {
       verifyScope: "all-full",
       osTargets: [...ALL_OS_TARGETS],
       cloneOsTargets: [...ALL_OS_TARGETS],
+    });
+
+    const i18nPlan = planAffectedRun([
+      "packages/i18n/src/locales/fa/settings.ts",
+    ]);
+    expect(i18nPlan.mode).toBe("affected");
+    expect(i18nPlan.roots).toEqual([
+      "./apps/desktop",
+      "./apps/web",
+      "./packages/commands",
+      "./packages/i18n",
+      "./packages/ui",
+    ]);
+
+    const localeCopyPlan = planAffectedRun([
+      "packages/ui/src/locales/ar/editor.ts",
+    ]);
+    expect(localeCopyPlan.mode).toBe("affected");
+    expect(localeCopyPlan.roots).toEqual(["./apps/web", "./packages/ui"]);
+
+    expect(planAffectedRun(["e2e/i18n/rtl-and-locales.e2e.ts"])).toMatchObject({
+      mode: "full",
+      roots: [...ALL_UNIT_ROOTS],
     });
 
     expect(planAffectedRun(["e2e/editor/basic.e2e.ts"])).toMatchObject({

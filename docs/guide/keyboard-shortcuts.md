@@ -51,6 +51,8 @@ Enter, Tab and Shift+Tab move between elements as [Writing a script](writing.md#
 
 **Zoom.** In a browser, Ctrl+=, Ctrl+- and Ctrl+0 are left to the browser's own zoom, and the page zooms from **View ▾ → Zoom**. In the desktop app they are Zoom in, Zoom out and Zoom: 100 %.
 
+**International keyboards (AZERTY, Spanish, Arabic and Persian).** Shortcuts stay reliable across non-QWERTY and non-Latin layouts: on French AZERTY keyboards, the top-row `6` key (`-`) does not collide with Zoom out (`Ctrl+-`); bracket shortcuts (`[` and `]`) fall back to physical bracket key positions when a layout maps them to dead or shifted keys (AZERTY, Spanish and Arabic); and on Arabic or Persian keyboards, editor shortcuts and element-picker keys fall back to physical Latin key positions so you can keep writing without switching keyboard layout.
+
 ## Command palette
 
 ![Manent's smart Command Palette open over a screenplay dialogue line, showing scope filters, Suggested here, Jump to MARA's next line, in-place Settings here switches and Last used](../images/command-palette.png)
@@ -63,18 +65,18 @@ Open the command palette with **Ctrl+K** (⌘K on a Mac) from anywhere. Before y
 - **Last used** keeps your most-used recent commands on this device (deduplicated against the sections above).
 - **Menus** lists the full menu groups; press **Enter** or **→** on a menu to browse inside it, and **←** or **Backspace** on an empty field to return.
 
-Press **Tab** (or **Shift+Tab**) to filter by **All**, **Commands**, **Settings**, **Go to** or **Scripts**, or type a leading prefix shortcut (`>` for Commands, `,` for Settings, `#` for Go to, `/` for Scripts). Search matches word starts, apostrophe-free forms (`contd` finds `(CONT'D)`), multi-word acronyms (`fm` finds `Focus mode`), exact page and scene numbers (`page 12`, `p 12`, `scene 4`, `sc 4`) and common synonyms (`zen`, `sidebar`, `scene numbers`, `checks`, `board`, `preferences keyboard`).
+Press **Tab** (or **Shift+Tab**) to filter by **All**, **Commands**, **Settings**, **Go to** or **Scripts**, or type a leading prefix shortcut (`>` for Commands, `,` or Arabic `،` for Settings, `#` for Go to, `/` for Scripts). Search is bilingual and autonym-aware: you can type a command, setting or language in your active language, in English, or in its native script (`العربية`, `فارسی`, `Français`, `Español`), matching word starts, apostrophe-free forms (`contd` finds `(CONT'D)`), Arabic and Persian orthographic variants, Arabic/Persian numerals (`٠–٩` / `۰–۹`), multi-word acronyms (`fm` finds `Focus mode`), exact page and scene numbers (`page 12`, `p 12`, `scene 4`, `sc 4`) and common synonyms (`zen`, `sidebar`, `scene numbers`, `checks`, `board`, `preferences keyboard`, `preferences language`).
 
 You can also jump straight to panels, settings panes and numeric figures from the palette:
 
-- **Direct panel and screen jumps:** type **Scenes** (**Chapters** in a manuscript, **Knots** in Ink), **Cuts**, **Details**, **Comments**, **Checks** (opens and expands pre-send Checks in Details), **Board** (on a series episode, keeping the current episode selected), **Keyboard shortcuts** (`preferences keyboard`), or **Preferences: Writing**, **Preferences: Appearance**, **Preferences: Account** and **Preferences: This browser** (**Preferences: This device** in the desktop app).
+- **Direct panel and screen jumps:** type **Scenes** (**Chapters** in a manuscript, **Knots** in Ink), **Cuts**, **Details**, **Comments**, **Checks** (opens and expands pre-send Checks in Details), **Board** (on a series episode, keeping the current episode selected), **Keyboard shortcuts** (`preferences keyboard`), or **Preferences: Writing**, **Preferences: Appearance**, **Preferences: Language**, **Preferences: Account** and **Preferences: This browser** (**Preferences: This device** in the desktop app).
 - **Inline numeric settings:** run **Lines per page**, **Read rate** or **Target length** — or type a figure straight after the name (`lines 52`, `read rate 12.5`, `target 110`, `lines default`) to pre-fill the inline prompt — with immediate validation, Undo, and empty-submission reset on **Lines per page** and **Target length**. Locked scripts and non-owner project roles explain clearly why a figure cannot change.
 
 **Escape** closes the palette in one press and returns focus to where you were.
 
 ## Find and Go to
 
-**Find** (Ctrl+F) opens a floating Find bar in the top-right corner over the page without shifting the script, holding the selected text if there is any. It looks as you type and counts the matches ("3 of 17"). Enter goes to the next match and Shift+Enter to the previous one; Escape closes the bar. **Replace** opens a second field with **Replace** and **Replace all**; it is there only for people who can edit the script.
+**Find** (Ctrl+F) opens a floating Find bar in the top-right corner over the page without shifting the script, holding the selected text if there is any. It looks as you type (folding Arabic and Persian orthographic variants and diacritics automatically when searching Arabic or Persian text) and counts the matches ("3 of 17"). Enter goes to the next match and Shift+Enter to the previous one; Escape closes the bar. **Replace** opens a second field with **Replace** and **Replace all**; it is there only for people who can edit the script.
 
 **Go to** (Ctrl+G) opens the command palette on places: the script's scenes ("Sc. 12 · INT. LIGHTHOUSE - NIGHT"), its pages, a character's next line, your scripts and projects, and the people in the script. Type to narrow the list, and Enter goes there.
 
