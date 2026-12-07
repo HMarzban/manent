@@ -96,7 +96,8 @@ export default defineConfig({
       workers: 1,
     },
   ],
-  use: { baseURL: `http://localhost:${E2E_PORT}`, locale: "en-GB" },
+  // Pin en-US so "system" resolves deterministically to English while new scripts default to US Letter (54 lines/page).
+  use: { baseURL: `http://localhost:${E2E_PORT}`, locale: "en-US" },
   reporter: "line",
   // the tests stop and start the one server
   workers: 1,

@@ -20,7 +20,7 @@ import {
 const trees = createTempTrees("manent-parallel-runners-");
 afterAll(() => trees.removeAll());
 
-test("planE2eRuns assigns distinct ports, web build dirs and project flags per engine", () => {
+test("planE2eRuns assigns distinct ports, web build dirs, output dirs and project flags per engine", () => {
   const plans = planE2eRuns({
     basePort: 4800,
     webDirs: {
@@ -36,13 +36,14 @@ test("planE2eRuns assigns distinct ports, web build dirs and project flags per e
       engine: "chromium",
       port: 4800,
       webDir: "/tmp/c",
+      outputDir: "test-results-chromium",
       args: [
         "run",
         "--filter",
         "@manent/e2e",
         "test",
-        "--project",
-        "chromium",
+        "--project=chromium",
+        "--output=test-results-chromium",
         "smoke",
       ],
     },
@@ -50,13 +51,14 @@ test("planE2eRuns assigns distinct ports, web build dirs and project flags per e
       engine: "firefox",
       port: 4810,
       webDir: "/tmp/f",
+      outputDir: "test-results-firefox",
       args: [
         "run",
         "--filter",
         "@manent/e2e",
         "test",
-        "--project",
-        "firefox",
+        "--project=firefox",
+        "--output=test-results-firefox",
         "smoke",
       ],
     },
@@ -64,20 +66,21 @@ test("planE2eRuns assigns distinct ports, web build dirs and project flags per e
       engine: "webkit",
       port: 4820,
       webDir: "/tmp/w",
+      outputDir: "test-results-webkit",
       args: [
         "run",
         "--filter",
         "@manent/e2e",
         "test",
-        "--project",
-        "webkit",
+        "--project=webkit",
+        "--output=test-results-webkit",
         "smoke",
       ],
     },
   ]);
 });
 
-test("parseE2eParallelArgs and planShardedE2eRuns plan isolated ports and shards for single-engine runs", () => {
+test("parseE2eParallelArgs and planShardedE2eRuns plan isolated ports, output dirs and shards for single-engine runs", () => {
   expect(parseE2eParallelArgs([])).toEqual({
     engine: null,
     shards: 1,
@@ -128,12 +131,14 @@ test("parseE2eParallelArgs and planShardedE2eRuns plan isolated ports and shards
       totalShards: 4,
       port: 4800,
       webDir: "/tmp/s1",
+      outputDir: "test-results-chromium-shard-1",
       args: [
         "run",
         "--filter",
         "@manent/e2e",
         "test",
         "--project=chromium",
+        "--output=test-results-chromium-shard-1",
         "--shard=1/4",
         "--grep-invert",
         "@frame-budget",
@@ -146,12 +151,14 @@ test("parseE2eParallelArgs and planShardedE2eRuns plan isolated ports and shards
       totalShards: 4,
       port: 4810,
       webDir: "/tmp/s2",
+      outputDir: "test-results-chromium-shard-2",
       args: [
         "run",
         "--filter",
         "@manent/e2e",
         "test",
         "--project=chromium",
+        "--output=test-results-chromium-shard-2",
         "--shard=2/4",
         "--grep-invert",
         "@frame-budget",
@@ -164,12 +171,14 @@ test("parseE2eParallelArgs and planShardedE2eRuns plan isolated ports and shards
       totalShards: 4,
       port: 4820,
       webDir: "/tmp/s3",
+      outputDir: "test-results-chromium-shard-3",
       args: [
         "run",
         "--filter",
         "@manent/e2e",
         "test",
         "--project=chromium",
+        "--output=test-results-chromium-shard-3",
         "--shard=3/4",
         "--grep-invert",
         "@frame-budget",
@@ -182,12 +191,14 @@ test("parseE2eParallelArgs and planShardedE2eRuns plan isolated ports and shards
       totalShards: 4,
       port: 4830,
       webDir: "/tmp/s4",
+      outputDir: "test-results-chromium-shard-4",
       args: [
         "run",
         "--filter",
         "@manent/e2e",
         "test",
         "--project=chromium",
+        "--output=test-results-chromium-shard-4",
         "--shard=4/4",
         "--grep-invert",
         "@frame-budget",
@@ -210,7 +221,15 @@ test("parseE2eParallelArgs and planShardedE2eRuns plan isolated ports and shards
       totalShards: 1,
       port: 4800,
       webDir: "/tmp/f1",
-      args: ["run", "--filter", "@manent/e2e", "test", "--project=firefox"],
+      outputDir: "test-results-firefox",
+      args: [
+        "run",
+        "--filter",
+        "@manent/e2e",
+        "test",
+        "--project=firefox",
+        "--output=test-results-firefox",
+      ],
     },
   ]);
 });

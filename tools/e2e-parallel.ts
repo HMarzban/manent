@@ -1,4 +1,4 @@
-// Runs E2E browsers or single-engine shards concurrently, building the web app once and isolating each worker's port and web folder.
+// Runs E2E browsers or single-engine shards concurrently, building the web app once and isolating each worker's port, web folder and Playwright output folder.
 import { mkdtempSync, rmSync } from "node:fs";
 import { cp } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -14,6 +14,7 @@ export interface EnginePlan {
   engine: E2eEngine;
   port: number;
   webDir: string;
+  outputDir: string;
   args: string[];
 }
 
@@ -24,6 +25,7 @@ export interface ShardPlan {
   totalShards: number;
   port: number;
   webDir: string;
+  outputDir: string;
   args: string[];
 }
 
@@ -86,30 +88,34 @@ export function parseE2eParallelArgs(argv: readonly string[]): ParallelE2eCli {
   return { engine, shards: shards ?? 1, extraArgs };
 }
 
-/** Builds per-engine port, build folder and Playwright argument lists. */
+/** Builds per-engine port, build folder, output folder and Playwright argument lists. */
 export function planE2eRuns(options: {
   basePort: number;
   webDirs: Readonly<Record<E2eEngine, string>>;
   extraArgs?: readonly string[];
 }): EnginePlan[] {
   const extra = options.extraArgs ?? [];
-  return E2E_ENGINES.map((engine, index) => ({
-    engine,
-    port: options.basePort + index * PORT_STRIDE,
-    webDir: options.webDirs[engine],
-    args: [
-      "run",
-      "--filter",
-      "@manent/e2e",
-      "test",
-      "--project",
+  return E2E_ENGINES.map((engine, index) => {
+    const outputDir = `test-results-${engine}`;
+    return {
       engine,
-      ...extra,
-    ],
-  }));
+      port: options.basePort + index * PORT_STRIDE,
+      webDir: options.webDirs[engine],
+      outputDir,
+      args: [
+        "run",
+        "--filter",
+        "@manent/e2e",
+        "test",
+        `--project=${engine}`,
+        `--output=${outputDir}`,
+        ...extra,
+      ],
+    };
+  });
 }
 
-/** Builds single-engine N-shard port, isolated web folder and Playwright argument lists. */
+/** Builds single-engine N-shard port, isolated web folder, output folder and Playwright argument lists. */
 export function planShardedE2eRuns(options: {
   engine: E2eEngine;
   shards: number;
@@ -128,6 +134,10 @@ export function planShardedE2eRuns(options: {
   const extra = options.extraArgs ?? [];
   return Array.from({ length: options.shards }, (_, index) => {
     const shard = index + 1;
+    const outputDir =
+      options.shards === 1
+        ? `test-results-${options.engine}`
+        : `test-results-${options.engine}-shard-${shard}`;
     const shardArgs =
       options.shards > 1 ? [`--shard=${shard}/${options.shards}`] : [];
     return {
@@ -140,12 +150,14 @@ export function planShardedE2eRuns(options: {
       totalShards: options.shards,
       port: options.basePort + index * PORT_STRIDE,
       webDir: options.webDirs[index]!,
+      outputDir,
       args: [
         "run",
         "--filter",
         "@manent/e2e",
         "test",
         `--project=${options.engine}`,
+        `--output=${outputDir}`,
         ...shardArgs,
         ...extra,
       ],
