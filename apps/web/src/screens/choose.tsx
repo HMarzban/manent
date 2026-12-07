@@ -24,7 +24,7 @@ import { FactsContext } from "../state/bridge-contexts.ts";
 import { showcaseActions } from "../state/showcase.store.ts";
 import type { TabPerson } from "../session.ts";
 import { usePageTitle } from "../shell/use-page-title.ts";
-import { TEXT, chooseHintFor } from "../text.ts";
+import { chooseHintFor, useWebText } from "../text.ts";
 import { ChooseBodySkeleton } from "./choose/choose-skeleton.tsx";
 import { CleanWorkspaceCta } from "./choose/clean-workspace-cta.tsx";
 import { LanguageToggle } from "./choose/language-toggle.tsx";
@@ -51,8 +51,9 @@ const WITHOUT_LIST = {
 
 function Back(props: { next: string }): ReactNode {
   const navigate = useNavigate();
-  const hasLeadingChevron = TEXT.back.startsWith("‹ ");
-  const visible = hasLeadingChevron ? TEXT.back.slice(2) : TEXT.back;
+  const text = useWebText();
+  const hasLeadingChevron = text.back.startsWith("‹ ");
+  const visible = hasLeadingChevron ? text.back.slice(2) : text.back;
   return (
     <a
       href={props.next}
@@ -70,7 +71,7 @@ function Back(props: { next: string }): ReactNode {
         className="mn-dir-icon size-icon shrink-0"
       />
       {hasLeadingChevron ? (
-        <span className="sr-only">{TEXT.back.slice(0, 2)}</span>
+        <span className="sr-only">{text.back.slice(0, 2)}</span>
       ) : null}
       <span>{visible}</span>
     </a>
@@ -205,7 +206,9 @@ export function ChooseScreen(props: {
   );
 
   const brandWords = useWords("brand");
-  usePageTitle(TEXT.chooseTitle, null);
+  const chooseWords = useWords("choose");
+  const text = useWebText();
+  usePageTitle(text.chooseTitle, null);
   useEffect(() => {
     focusHeading(document);
   }, []);
@@ -334,10 +337,10 @@ export function ChooseScreen(props: {
         </div>
 
         <h1 tabIndex={-1} className="text-display text-fg outline-none">
-          {TEXT.chooseTitle}
+          {text.chooseTitle}
         </h1>
         <p className="mt-1.5 max-w-[38rem] text-ui text-fg-muted">
-          {chooseHintFor(onDesktop)}
+          {chooseHintFor(onDesktop, chooseWords)}
         </p>
 
         {(choices.isError || unreachable) && (
@@ -349,7 +352,7 @@ export function ChooseScreen(props: {
               aria-hidden="true"
               className="size-icon-lg shrink-0"
             />
-            {TEXT.chooseUnreachable}
+            {text.chooseUnreachable}
           </p>
         )}
 

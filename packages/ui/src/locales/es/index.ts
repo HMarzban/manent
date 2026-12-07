@@ -1,4 +1,4 @@
-// Catálogo completo de interfaz de usuario en español (`es`) con las 81 tablas de palabras.
+// Catálogo completo de interfaz de usuario en español (`es`) con las 82 tablas de palabras.
 import type { FullUiLocaleCatalog } from "../../i18n-react/catalog.ts";
 import {
   ES_ACCOUNT,
@@ -62,6 +62,7 @@ import {
   ES_LINKS,
   ES_PALETTE,
   ES_REVIEW,
+  ES_STATUS,
   ES_SYNC_CENTRE,
 } from "./palette-sync.ts";
 import { ES_PREFERENCES } from "./preferences.ts";
@@ -175,6 +176,7 @@ export const UI_LOCALE: FullUiLocaleCatalog = Object.freeze({
   showTemplate: ES_SHOW_TEMPLATE,
   showcase: ES_SHOWCASE,
   sortable: ES_SORTABLE,
+  status: ES_STATUS,
   studioCategoryLabels: ES_STUDIO_CATEGORY_LABELS,
   suggestions: ES_SUGGESTIONS,
   syncCentre: ES_SYNC_CENTRE,

@@ -2,11 +2,11 @@
 import {
   Avatar,
   Button,
-  DEMO_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   chooseStageHintFor,
+  useWords,
 } from "@manent/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -24,7 +24,7 @@ import {
 } from "../services/context.tsx";
 import type { TabPerson } from "../session.ts";
 import { useAnnouncer } from "../shell/announcer-region.tsx";
-import { TEXT, serverStatusText } from "../text.ts";
+import { serverStatusText, useWebText } from "../text.ts";
 import { BarButton } from "./bar-button.tsx";
 import { useBarSurfaceSync } from "./demo-stage-hooks.ts";
 import { SERVER_STATUS_QUERY, useServerState } from "./use-demo.ts";
@@ -61,17 +61,18 @@ export function CollapsedDemoTab(props: {
   readonly onExpand: () => void;
 }): ReactNode {
   const { keystrokeP50, onExpand } = props;
+  const demoWords = useWords("demo");
   const speedLabel =
-    keystrokeP50 === null ? null : DEMO_WORDS.msShort(keystrokeP50);
+    keystrokeP50 === null ? null : demoWords.msShort(keystrokeP50);
   return (
     <button
       type="button"
-      aria-label={DEMO_WORDS.showDemoBar}
+      aria-label={demoWords.showDemoBar}
       onClick={onExpand}
       className="mn-demo-collapsed-tab focus-visible:outline-2 focus-visible:outline-focus"
     >
       <span aria-hidden="true" className="mn-demo-dot" data-tone="ok" />
-      <span>{DEMO_WORDS.demo}</span>
+      <span>{demoWords.demo}</span>
       {speedLabel !== null ? (
         <span className="text-fg-muted tabular-nums">{speedLabel}</span>
       ) : null}
@@ -86,15 +87,14 @@ export function ActiveWritersPill(props: {
   readonly onStop: () => void;
 }): ReactNode {
   const { count, pending, onStop } = props;
+  const demoWords = useWords("demo");
   return (
     <div
       className="mn-demo-pill shrink-0 pe-1 font-medium tabular-nums"
       data-tone="active"
     >
       <UsersIcon aria-hidden="true" className="size-3.5 text-fg-accent" />
-      <span className="hidden md:inline">
-        {DEMO_WORDS.writersTyping(count)}
-      </span>
+      <span className="hidden md:inline">{demoWords.writersTyping(count)}</span>
       <span className="md:hidden">{count}</span>
       <Button
         variant="outline"
@@ -103,7 +103,7 @@ export function ActiveWritersPill(props: {
         className="h-6 rounded-full px-2 text-micro"
         onClick={onStop}
       >
-        {DEMO_WORDS.stop}
+        {demoWords.stop}
       </Button>
     </div>
   );
@@ -112,6 +112,7 @@ export function ActiveWritersPill(props: {
 export function HideDemoBarButton(props: {
   readonly onHide: () => void;
 }): ReactNode {
+  const demoWords = useWords("demo");
   return (
     <Tooltip>
       <TooltipTrigger
@@ -119,7 +120,7 @@ export function HideDemoBarButton(props: {
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={DEMO_WORDS.hideDemoBar}
+            aria-label={demoWords.hideDemoBar}
             onClick={props.onHide}
             className="hidden h-7 w-7 rounded-full text-fg-muted hover:text-fg sm:inline-flex"
           />
@@ -128,7 +129,7 @@ export function HideDemoBarButton(props: {
         <ChevronUpIcon aria-hidden="true" className="size-3.5" />
       </TooltipTrigger>
       <TooltipContent className="data-closed:hidden">
-        {DEMO_WORDS.hideDemoBar}
+        {demoWords.hideDemoBar}
       </TooltipContent>
     </Tooltip>
   );
@@ -142,6 +143,7 @@ export function PreShellControls(props: {
   barRef?: RefObject<HTMLElement | null>;
 }): ReactNode {
   const { person, onPersonClick, control, resetting, barRef } = props;
+  const demoWords = useWords("demo");
   const onDesktop = useOptionalEnvironment()?.where.shell === "desktop";
   return (
     <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-2">
@@ -150,7 +152,7 @@ export function PreShellControls(props: {
           variant="ghost"
           size="sm"
           data-tour="demo:person"
-          aria-label={DEMO_WORDS.person(person.name)}
+          aria-label={demoWords.person(person.name)}
           onClick={onPersonClick}
           className="h-7 rounded-full px-1.5 sm:px-2"
         >
@@ -165,7 +167,7 @@ export function PreShellControls(props: {
         </Button>
       ) : (
         <span className="hidden truncate text-meta text-fg-muted md:inline">
-          {chooseStageHintFor(onDesktop)}
+          {chooseStageHintFor(onDesktop, demoWords)}
         </span>
       )}
       {control !== null ? (
@@ -215,6 +217,8 @@ export function ServerStatusControl(
   const answered = useServerState(props);
   const state = resetting ? "resetting" : answered;
   const announcer = useAnnouncer();
+  const demoWords = useWords("demo");
+  const text = useWebText();
 
   const action = useMutation({
     mutationFn: async (kind: "stop" | "start") => {
@@ -222,7 +226,7 @@ export function ServerStatusControl(
         if (kind === "stop") await client.stop();
         else await client.start();
       } catch (err) {
-        announcer.announce(DEMO_WORDS.serverRefused);
+        announcer.announce(demoWords.serverRefused);
         throw err;
       } finally {
         void queryClient.invalidateQueries({ queryKey });
@@ -235,8 +239,8 @@ export function ServerStatusControl(
     const before = known.current;
     known.current = state;
     if (before !== null && state !== null && state !== before)
-      announcer.announce(serverStatusText(state));
-  }, [announcer, state]);
+      announcer.announce(serverStatusText(state, { demo: demoWords }));
+  }, [announcer, demoWords, state]);
 
   const kind =
     state === "running"
@@ -252,7 +256,7 @@ export function ServerStatusControl(
         className="flex min-w-0 items-center gap-1.5"
       >
         <span data-slot="bar-status" className="sr-only">
-          {state && serverStatusText(state)}
+          {state && serverStatusText(state, { demo: demoWords })}
         </span>
         {kind === "start" ? (
           <div className="mn-demo-pill pe-1 font-medium" data-tone="danger">
@@ -261,7 +265,7 @@ export function ServerStatusControl(
               className="mn-demo-dot"
               data-tone="danger"
             />
-            <span className="hidden sm:inline">{DEMO_WORDS.serverPaused}</span>
+            <span className="hidden sm:inline">{demoWords.serverPaused}</span>
             <Button
               variant="destructive"
               size="sm"
@@ -269,20 +273,20 @@ export function ServerStatusControl(
               className="h-6 rounded-full px-2 text-micro font-semibold"
               onClick={() => action.mutate("start")}
             >
-              {TEXT.startServer}
+              {text.startServer}
             </Button>
           </div>
         ) : kind === "stop" ? (
           <BarButton
-            label={TEXT.stopServer}
+            label={text.stopServer}
             icon={PowerIcon}
-            hint={DEMO_WORDS.stopServerHint}
+            hint={demoWords.stopServerHint}
             disabled={action.isPending}
             onClick={() => action.mutate("stop")}
           />
         ) : state !== null ? (
           <span className="truncate text-meta text-fg-muted">
-            {serverStatusText(state)}
+            {serverStatusText(state, { demo: demoWords })}
           </span>
         ) : null}
       </div>
@@ -305,19 +309,19 @@ export function ServerStatusControl(
         />
         <span>
           {state === "running"
-            ? DEMO_WORDS.serverLive
+            ? demoWords.serverLive
             : state === "stopped" || state === "failed"
-              ? DEMO_WORDS.serverPaused
+              ? demoWords.serverPaused
               : state
-                ? serverStatusText(state)
-                : DEMO_WORDS.serverLive}
+                ? serverStatusText(state, { demo: demoWords })
+                : demoWords.serverLive}
         </span>
       </div>
       {kind !== null ? (
         <BarButton
-          label={kind === "stop" ? TEXT.stopServer : TEXT.startServer}
+          label={kind === "stop" ? text.stopServer : text.startServer}
           icon={PowerIcon}
-          hint={kind === "stop" ? DEMO_WORDS.stopServerHint : undefined}
+          hint={kind === "stop" ? demoWords.stopServerHint : undefined}
           disabled={action.isPending}
           onClick={() => {
             action.mutate(kind);

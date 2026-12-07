@@ -1,5 +1,6 @@
 // Add writers: inline 3-step writer slider (1, 5, 20) and scene placement switch inside Demo controls.
-import { Button, DEMO_WORDS, Segmented, joinNames } from "@manent/ui";
+import { Button, Segmented, useI18n, useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   WriterPlacement,
@@ -18,29 +19,21 @@ import { POLL_MS } from "./use-demo.ts";
 
 const TOUR = "demo:writers";
 const WRITER_STEPS = [1, 5, 20] as const;
-const PLACEMENT_OPTIONS: readonly { value: WriterPlacement; label: string }[] =
-  Object.freeze([
-    { value: "own_scenes", label: DEMO_WORDS.writersOtherScenes },
-    { value: "caret_scene", label: DEMO_WORDS.writersThisScene },
-  ]);
 /** The first element of the running writers query's key. */
 export const WRITERS_QUERY = "demo-writers";
-/** The accessible label for the active placement's count buttons. */
-const PLACEMENT_LINES: Readonly<Record<WriterPlacement, string>> =
-  Object.freeze({
-    own_scenes: DEMO_WORDS.writersChoice,
-    caret_scene: DEMO_WORDS.writersHereChoice,
-  });
 
 /** The writers typing in the script, as the server last told; null when none is. */
 export type RunningWriters = WritersResponse | null;
 
-function labelOf(running: RunningWriters): string {
-  if (running === null) return DEMO_WORDS.addWriters;
+function labelOf(
+  running: RunningWriters,
+  demoWords: UiWordTables["demo"],
+): string {
+  if (running === null) return demoWords.addWriters;
   const { count, asked } = running;
   return count < asked
-    ? DEMO_WORDS.writersShort(count, asked)
-    : DEMO_WORDS.writersTyping(count);
+    ? demoWords.writersShort(count, asked)
+    : demoWords.writersTyping(count);
 }
 
 const isPlacement = (value: string): value is WriterPlacement =>
@@ -64,6 +57,7 @@ export function useScriptWriters(props: {
 } {
   const { docId, signedIn, unreachable } = props;
   const { api, userId } = useServices();
+  const demoWords = useWords("demo");
   const announcer = useAnnouncer();
   const queryClient = useQueryClient();
   const facts = useContext(FactsContext);
@@ -116,7 +110,7 @@ export function useScriptWriters(props: {
       () => {
         if (!mounted.current || seq !== requestSeq.current) return;
         setPending(false);
-        announcer.announce(DEMO_WORDS.writersRefused);
+        announcer.announce(demoWords.writersRefused);
       },
     );
   };
@@ -134,15 +128,17 @@ export function WritersControl(props: {
   unreachable: string | null;
 }): ReactNode {
   const { docId, signedIn, unreachable } = props;
-  if (docId === null) return <Unavailable reason={DEMO_WORDS.needsScript} />;
-  if (!signedIn) return <Unavailable reason={DEMO_WORDS.needsSyncedScript} />;
+  const demoWords = useWords("demo");
+  if (docId === null) return <Unavailable reason={demoWords.needsScript} />;
+  if (!signedIn) return <Unavailable reason={demoWords.needsSyncedScript} />;
   return <ScriptWriters key={docId} docId={docId} unreachable={unreachable} />;
 }
 
 function Unavailable(props: { reason: string }): ReactNode {
+  const demoWords = useWords("demo");
   return (
     <BarButton
-      label={DEMO_WORDS.addWriters}
+      label={demoWords.addWriters}
       icon={UsersIcon}
       tour={TOUR}
       unavailable={props.reason}
@@ -156,6 +152,8 @@ function ScriptWriters(props: {
   unreachable: string | null;
 }): ReactNode {
   const { docId, unreachable } = props;
+  const demoWords = useWords("demo");
+  const { formatters } = useI18n();
   const [previewStep, setPreviewStep] = useState(1);
   const [preferredPlacement, setPreferredPlacement] =
     useState<WriterPlacement>("own_scenes");
@@ -165,7 +163,7 @@ function ScriptWriters(props: {
     unreachable,
   });
 
-  if (!canEdit) return <Unavailable reason={DEMO_WORDS.needsEdit} />;
+  if (!canEdit) return <Unavailable reason={demoWords.needsEdit} />;
   if (unreachable !== null) return <Unavailable reason={unreachable} />;
 
   const active = running !== null;
@@ -174,6 +172,15 @@ function ScriptWriters(props: {
     active && running.placement !== null
       ? running.placement
       : preferredPlacement;
+  const placementOptions: readonly { value: WriterPlacement; label: string }[] =
+    [
+      { value: "own_scenes", label: demoWords.writersOtherScenes },
+      { value: "caret_scene", label: demoWords.writersThisScene },
+    ];
+  const placementLine =
+    placement === "own_scenes"
+      ? demoWords.writersChoice
+      : demoWords.writersHereChoice;
   const stepCount = WRITER_STEPS[stepIndex] ?? 5;
   const fillRatio = !active
     ? 0
@@ -204,7 +211,7 @@ function ScriptWriters(props: {
               className="size-3.5 shrink-0 text-fg-muted"
             />
           )}
-          <span className="truncate">{labelOf(running)}</span>
+          <span className="truncate">{labelOf(running, demoWords)}</span>
         </span>
         {active ? (
           <Button
@@ -214,7 +221,7 @@ function ScriptWriters(props: {
             className="h-6 shrink-0 px-2 text-micro"
             onClick={() => ask(0, "own_scenes")}
           >
-            {DEMO_WORDS.stopWriters}
+            {demoWords.stopWriters}
           </Button>
         ) : null}
       </div>
@@ -244,8 +251,8 @@ function ScriptWriters(props: {
             value={stepIndex}
             disabled={pending}
             data-active={active ? "true" : "false"}
-            aria-label={DEMO_WORDS.addWriters}
-            aria-valuetext={DEMO_WORDS.writersTyping(stepCount)}
+            aria-label={demoWords.addWriters}
+            aria-valuetext={demoWords.writersTyping(stepCount)}
             className="mn-demo-slider"
             onChange={(event) => chooseStep(Number(event.currentTarget.value))}
             onClick={() => {
@@ -256,7 +263,7 @@ function ScriptWriters(props: {
 
         <div
           role="group"
-          aria-label={PLACEMENT_LINES[placement]}
+          aria-label={placementLine}
           className="flex items-center justify-between"
         >
           {WRITER_STEPS.map((count, i) => (
@@ -276,10 +283,10 @@ function ScriptWriters(props: {
 
       <div className="mn-demo-segmented-full flex w-full">
         <Segmented
-          label={DEMO_WORDS.writersWhereLabel}
+          label={demoWords.writersWhereLabel}
           size="sm"
           value={placement}
-          options={PLACEMENT_OPTIONS}
+          options={placementOptions}
           onChange={(value) => {
             if (!isPlacement(value)) return;
             setPreferredPlacement(value);
@@ -290,7 +297,7 @@ function ScriptWriters(props: {
 
       {running !== null && running.names.length > 0 ? (
         <p className="line-clamp-2 text-micro text-fg-muted">
-          {joinNames(running.names)}
+          {formatters.joinNames(running.names)}
         </p>
       ) : null}
     </div>

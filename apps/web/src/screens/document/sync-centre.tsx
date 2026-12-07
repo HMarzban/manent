@@ -2,12 +2,13 @@
 import {
   CommandButton,
   PopoverTitle,
-  SYNC_CENTRE_WORDS,
   cn,
   statusText,
+  useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
-import type { StatusFacts } from "@manent/ui";
+import type { StatusFacts, UiWordTables } from "@manent/ui";
 import {
   CloudCheckIcon,
   DownloadIcon,
@@ -24,17 +25,20 @@ import { CommandAction } from "./status-bar.tsx";
 import { isStatusSettled } from "./status-writer.ts";
 
 /** The line under a status the person may not understand; null for every other status. */
-function explanation(facts: StatusFacts): string | null {
+function explanation(
+  facts: StatusFacts,
+  syncCentreWords: UiWordTables["syncCentre"],
+): string | null {
   // these statuses are shown only online, on a script that has synced, to a person who can edit or comment
   if (facts.neverSynced || facts.network === "offline") return null;
   if (facts.access === "view" || facts.access === "too_old") return null;
   switch (facts.server) {
     case "server_old":
-      return SYNC_CENTRE_WORDS.serverOld;
+      return syncCentreWords.serverOld;
     case "unreachable":
-      return SYNC_CENTRE_WORDS.unreachable;
+      return syncCentreWords.unreachable;
     case "app_old":
-      return SYNC_CENTRE_WORDS.appOld;
+      return syncCentreWords.appOld;
     case "synced":
     case "syncing":
     case "sign_in":
@@ -62,11 +66,14 @@ function Part(props: { className?: string; children: ReactNode }): ReactNode {
 export function SyncCentre(props: { doc: DocumentServices }): ReactNode {
   const { doc } = props;
   const { messages } = useServices();
+  const statusWords = useWords("status");
+  const syncCentreWords = useWords("syncCentre");
+  const { formatters } = useI18n();
   const facts = useSubscribable(doc.status);
   const waiting = useSubscribable(doc.waitingByScene);
   const receipts = useSyncExternalStore(messages.subscribe, messages.receipts);
-  const words = statusText(facts);
-  const line = explanation(facts);
+  const words = statusText(facts, statusWords, formatters);
+  const line = explanation(facts, syncCentreWords);
   const settled = isStatusSettled(facts) && waiting.length === 0;
   const signInExpired =
     !facts.neverSynced &&
@@ -76,7 +83,7 @@ export function SyncCentre(props: { doc: DocumentServices }): ReactNode {
     <>
       <Part className="gap-1">
         <PopoverTitle className="text-title font-semibold">
-          {SYNC_CENTRE_WORDS.title}
+          {syncCentreWords.title}
         </PopoverTitle>
         {line === null ? null : <p className="text-fg-muted">{line}</p>}
       </Part>
@@ -93,7 +100,7 @@ export function SyncCentre(props: { doc: DocumentServices }): ReactNode {
           </div>
           <CommandAction
             commandId="doc.export"
-            label={SYNC_CENTRE_WORDS.exportCopy}
+            label={syncCentreWords.exportCopy}
             icon={DownloadIcon}
           />
         </Part>
@@ -105,7 +112,7 @@ export function SyncCentre(props: { doc: DocumentServices }): ReactNode {
               aria-hidden="true"
               className="mt-0.5 size-icon shrink-0 text-fg-muted"
             />
-            <p>{SYNC_CENTRE_WORDS.neverSynced(facts.shell === "desktop")}</p>
+            <p>{syncCentreWords.neverSynced(facts.shell === "desktop")}</p>
           </div>
           <CommandButton id="app.signInToSync" variant="outline" size="sm" />
         </Part>
@@ -116,7 +123,7 @@ export function SyncCentre(props: { doc: DocumentServices }): ReactNode {
               aria-hidden="true"
               className="mt-0.5 size-icon shrink-0 text-attention"
             />
-            <p>{SYNC_CENTRE_WORDS.signInExpired}</p>
+            <p>{syncCentreWords.signInExpired}</p>
           </div>
           <CommandButton id="app.signInToSync" variant="outline" size="sm" />
         </Part>
@@ -129,12 +136,12 @@ export function SyncCentre(props: { doc: DocumentServices }): ReactNode {
               className="size-icon shrink-0 text-attention"
             />
             <p className="text-attention">
-              {SYNC_CENTRE_WORDS.toReview(facts.toReview)}
+              {syncCentreWords.toReview(facts.toReview)}
             </p>
           </div>
           <CommandAction
             commandId="history.review"
-            label={SYNC_CENTRE_WORDS.review}
+            label={syncCentreWords.review}
           />
         </Part>
       )}
@@ -145,7 +152,7 @@ export function SyncCentre(props: { doc: DocumentServices }): ReactNode {
               aria-hidden="true"
               className="size-icon shrink-0 text-ok"
             />
-            <p className="text-fg-muted">{SYNC_CENTRE_WORDS.empty}</p>
+            <p className="text-fg-muted">{syncCentreWords.empty}</p>
           </div>
         </Part>
       ) : waiting.length === 0 ? null : (
@@ -153,7 +160,7 @@ export function SyncCentre(props: { doc: DocumentServices }): ReactNode {
           <ul className="flex flex-col gap-1 text-meta tabular-nums">
             {waiting.map((row) => (
               <li key={row.scene}>
-                {SYNC_CENTRE_WORDS.waitingInScene(row.scene, row.count)}
+                {syncCentreWords.waitingInScene(row.scene, row.count)}
               </li>
             ))}
           </ul>
@@ -172,7 +179,7 @@ export function SyncCentre(props: { doc: DocumentServices }): ReactNode {
         <Part className="sticky bottom-0 bg-chrome py-2">
           <CommandAction
             commandId="doc.export"
-            label={SYNC_CENTRE_WORDS.exportCopy}
+            label={syncCentreWords.exportCopy}
             icon={DownloadIcon}
           />
         </Part>

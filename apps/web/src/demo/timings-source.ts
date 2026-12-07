@@ -1,7 +1,12 @@
 // The rows of the demo bar's Timings: this window's performance marks, read as the benchmark reads its samples.
 import type { MarkRecord } from "@manent/perf";
 import { DEMO_WORDS } from "@manent/ui";
-import type { Subscribable } from "@manent/ui";
+import type { Subscribable, UiWordTables } from "@manent/ui";
+
+type TimingsWords = Pick<
+  UiWordTables["demo"],
+  "timingRows" | "nothingMeasured" | "stats" | "bytes"
+>;
 
 /** The most recent samples of each mark a row is read from. */
 export const TIMINGS_WINDOW = 200;
@@ -21,8 +26,6 @@ export interface TimingsRow {
   /** Median milliseconds when the row measures a latency; null when unmeasured or non-latency. */
   p50Ms: number | null;
 }
-
-const [KEYSTROKE, PAGINATION, ROUND_TRIP, SIZE] = DEMO_WORDS.timingRows;
 
 /** The smallest sample with at least p % of the samples at or below it: the benchmark's nearest rank. */
 const nearestRank = (sorted: readonly number[], p: number): number =>
@@ -54,13 +57,13 @@ export function readKeystrokeP50(
 function metricOf(
   records: readonly MarkRecord[],
   name: string,
+  words: TimingsWords,
 ): { stats: string; p50Ms: number | null } {
   const sorted = sortedDurations(records, name);
-  if (sorted.length === 0)
-    return { stats: DEMO_WORDS.nothingMeasured, p50Ms: null };
+  if (sorted.length === 0) return { stats: words.nothingMeasured, p50Ms: null };
   const p50 = nearestRank(sorted, 50);
   return {
-    stats: DEMO_WORDS.stats(p50, nearestRank(sorted, 95), sorted.length),
+    stats: words.stats(p50, nearestRank(sorted, 95), sorted.length),
     p50Ms: p50,
   };
 }
@@ -68,20 +71,35 @@ function metricOf(
 function rowsOf(
   records: readonly MarkRecord[],
   doc: DocSize | null,
+  words: TimingsWords,
 ): TimingsRow[] {
-  const keystroke = metricOf(records, "editor.keystroke");
-  const pagination = metricOf(records, "pagination.engine");
-  const sync = metricOf(records, "sync.ack");
+  const [keystrokeLabel, paginationLabel, roundTripLabel, sizeLabel] =
+    words.timingRows;
+  const keystroke = metricOf(records, "editor.keystroke", words);
+  const pagination = metricOf(records, "pagination.engine", words);
+  const sync = metricOf(records, "sync.ack", words);
   return [
-    { label: KEYSTROKE, stats: keystroke.stats, p50Ms: keystroke.p50Ms },
-    { label: PAGINATION, stats: pagination.stats, p50Ms: pagination.p50Ms },
-    { label: ROUND_TRIP, stats: sync.stats, p50Ms: sync.p50Ms },
     {
-      label: SIZE,
+      label: keystrokeLabel ?? DEMO_WORDS.timingRows[0],
+      stats: keystroke.stats,
+      p50Ms: keystroke.p50Ms,
+    },
+    {
+      label: paginationLabel ?? DEMO_WORDS.timingRows[1],
+      stats: pagination.stats,
+      p50Ms: pagination.p50Ms,
+    },
+    {
+      label: roundTripLabel ?? DEMO_WORDS.timingRows[2],
+      stats: sync.stats,
+      p50Ms: sync.p50Ms,
+    },
+    {
+      label: sizeLabel ?? DEMO_WORDS.timingRows[3],
       stats:
         doc === null
-          ? DEMO_WORDS.nothingMeasured
-          : DEMO_WORDS.bytes(doc.liveBytes / 1000),
+          ? words.nothingMeasured
+          : words.bytes(doc.liveBytes / 1000),
       p50Ms: null,
     },
   ];
@@ -105,11 +123,13 @@ export function createTimingsSource(options: {
   read: () => readonly MarkRecord[];
   doc: () => DocSize | null;
   now: () => number;
+  words?: TimingsWords;
 }): Subscribable<TimingsRow[]> {
+  const words = options.words ?? DEMO_WORDS;
   let readAt = options.now();
   let doc = options.doc();
   let docReadAt = readAt;
-  let rows = rowsOf(options.read(), doc);
+  let rows = rowsOf(options.read(), doc, words);
   return {
     get() {
       const now = options.now();
@@ -119,7 +139,7 @@ export function createTimingsSource(options: {
         docReadAt = now;
         doc = options.doc();
       }
-      const next = rowsOf(options.read(), doc);
+      const next = rowsOf(options.read(), doc, words);
       if (!isSameRows(next, rows)) rows = next;
       return rows;
     },

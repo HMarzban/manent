@@ -222,3 +222,41 @@ export const FR_SYNC_CENTRE: UiWordTables["syncCentre"] = Object.freeze({
     `Sc.\u00a0${scene} · ${frCount(n)} en attente`,
   exportCopy: "Exporter une copie",
 });
+
+export const FR_STATUS: UiWordTables["status"] = Object.freeze({
+  viewOnly: "Lecture seule",
+  readOnlyTooOld: "Lecture seule — mettez Manent à jour pour modifier",
+  cantSaveOffline:
+    "Impossible d’enregistrer sur cet appareil — exportez une copie",
+  notSavedOnDevice: "Non enregistré sur cet appareil",
+  saved: "Enregistré",
+  onThisDeviceOnly: "Sur cet appareil uniquement",
+  onlyInThisBrowser: "Dans ce navigateur uniquement — sans sauvegarde externe",
+  accessRemoved: "Accès retiré",
+  accessRemovedNotSent: (n: number): string =>
+    frPluralForm(
+      n,
+      (c) => `Accès retiré, ${c} non envoyé`,
+      (c) => `Accès retiré, ${c} non envoyés`,
+    ),
+  deleted: "Supprimé",
+  deletedNotSent: (n: number): string =>
+    frPluralForm(
+      n,
+      (c) => `Supprimé, ${c} non envoyé`,
+      (c) => `Supprimé, ${c} non envoyés`,
+    ),
+  offline: "Hors ligne",
+  offlineSinceDate: (date: string): string => `Hors ligne depuis le ${date}`,
+  offlineSinceDayTime: (day: string, time: string): string =>
+    `Hors ligne depuis ${day} ${time}`,
+  signInToSync: "Se connecter pour synchroniser",
+  cantReachManent: "Manent injoignable",
+  serverOutOfDate: "Serveur obsolète",
+  updateToSync: "Mettre Manent à jour pour synchroniser",
+  syncing: "Synchronisation…",
+  synced: "Synchronisé",
+  withWaiting: (head: string, n: number): string =>
+    `${head}, ${frCount(n)} en attente`,
+  syncedToReview: (n: number): string => `Synchronisé, ${frCount(n)} à revoir`,
+});

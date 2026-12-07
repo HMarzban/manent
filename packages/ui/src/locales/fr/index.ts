@@ -22,6 +22,7 @@ import {
   FR_CLOSE,
   FR_COMMENTS,
   FR_REVIEW,
+  FR_STATUS,
   FR_SUGGESTIONS,
   FR_SYNC_CENTRE,
 } from "./comments.ts";
@@ -157,6 +158,7 @@ export const UI_LOCALE: FullUiLocaleCatalog = Object.freeze({
   showTemplate: FR_SHOW_TEMPLATE,
   showcase: FR_SHOWCASE,
   sortable: FR_SORTABLE,
+  status: FR_STATUS,
   studioCategoryLabels: FR_STUDIO_CATEGORY_LABELS,
   suggestions: FR_SUGGESTIONS,
   syncCentre: FR_SYNC_CENTRE,

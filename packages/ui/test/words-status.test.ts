@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { brotliDecompressSync } from "node:zlib";
+import { createFormatters, resolveLocale } from "@manent/i18n";
 import {
   formatCount,
   formatDate,
@@ -7,10 +8,11 @@ import {
   formatTime,
   formatWhen,
   joinNames,
+  loadUiLocale,
   statusText,
   SYNCED_AFTER_MS,
 } from "../src/index.ts";
-import type { StatusFacts } from "../src/index.ts";
+import type { FullUiLocaleCatalog, StatusFacts } from "../src/index.ts";
 
 const TUE_17_NOV_15_00 = new Date(2026, 10, 17, 15, 0).getTime();
 const MON_16_NOV_10_00 = new Date(2026, 10, 16, 10, 0).getTime();
@@ -407,4 +409,58 @@ test("a day, a date and a time read as the interface writes them", () => {
     formatTime(TUE_3_NOV_09_00),
     formatDate(new Date(2026, 0, 31).getTime()),
   ]).toEqual(["Fri", "3 Nov", "14:10", "09:00", "31 Jan"]);
+});
+
+test("statusText localises device, server and offline dates across ar, fr and es", async () => {
+  const [ar, fr, es] = (await Promise.all([
+    loadUiLocale("ar"),
+    loadUiLocale("fr"),
+    loadUiLocale("es"),
+  ])) as [FullUiLocaleCatalog, FullUiLocaleCatalog, FullUiLocaleCatalog];
+
+  const arFmt = createFormatters(resolveLocale("ar"));
+  const frFmt = createFormatters(resolveLocale("fr"));
+  const esFmt = createFormatters(resolveLocale("es"));
+
+  expect(statusText(facts({ server: "syncing" }), ar.status, arFmt)).toEqual({
+    device: "محفوظ",
+    server: "جارٍ المزامنة…",
+    tone: "normal",
+    spans: false,
+  });
+  expect(statusText(facts({}), ar.status, arFmt)).toEqual({
+    device: "محفوظ",
+    server: "متزامن",
+    tone: "quiet",
+    spans: false,
+  });
+  expect(statusText(facts({ server: "syncing" }), fr.status, frFmt)).toEqual({
+    device: "Enregistré",
+    server: "Synchronisation…",
+    tone: "normal",
+    spans: false,
+  });
+  expect(statusText(facts({}), fr.status, frFmt)).toEqual({
+    device: "Enregistré",
+    server: "Synchronisé",
+    tone: "quiet",
+    spans: false,
+  });
+  expect(statusText(facts({ server: "syncing" }), es.status, esFmt)).toEqual({
+    device: "Guardado",
+    server: "Sincronizando…",
+    tone: "normal",
+    spans: false,
+  });
+  expect(
+    statusText(
+      facts({
+        network: "offline",
+        offlineSinceAt: TUE_3_NOV_09_00,
+        waiting: 2,
+      }),
+      ar.status,
+      arFmt,
+    ).server,
+  ).toBe(`دون اتصال منذ ${arFmt.formatDate(TUE_3_NOV_09_00)}، 2 قيد الانتظار`);
 });

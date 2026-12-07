@@ -105,6 +105,7 @@ export async function openIndexes(
     messages,
     announce: (text) => options.dom.announce(text),
     now: options.now,
+    i18n: options.i18n,
   });
   return {
     privateIndex,

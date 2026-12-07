@@ -373,8 +373,8 @@ test("ar, fr and es CoreLocaleOverlays cover 100% of settings, choices, pointers
   }
 });
 
-test("zero ADR 0032 banned-word hits across all 4 locales (en, ar, fr, es): core, 81 UI domains, 24 themes and desktop menus", async () => {
-  // Canonical English: core settings/commands/pointers + all 81 UI domains + sampled UI functions
+test("zero ADR 0032 banned-word hits across all 4 locales (en, ar, fr, es): core, 82 UI domains, 24 themes and desktop menus", async () => {
+  // Canonical English: core settings/commands/pointers + all 82 UI domains + sampled UI functions
   expect(checkLabeledBannedWords("en", collectEnglishCoreLabels())).toEqual([]);
   expect(
     checkLabeledBannedWords("en", collectStaticLabels(UI_WORDS_EN, "ui.en")),
@@ -386,7 +386,7 @@ test("zero ADR 0032 banned-word hits across all 4 locales (en, ar, fr, es): core
     ),
   ).toEqual([]);
 
-  // Non-English locales: core overlays (settings, commands, pointers, submenus, 24 themes) + all 81 UI domains + sampled UI functions
+  // Non-English locales: core overlays (settings, commands, pointers, submenus, 24 themes) + all 82 UI domains + sampled UI functions
   for (const locale of ["ar", "fr", "es"] as const) {
     const core = await loadCoreLocale(locale);
     const ui = (await loadUiLocale(locale)) as FullUiLocaleCatalog;

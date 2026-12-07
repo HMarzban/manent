@@ -89,6 +89,13 @@ export const AR_APPEARANCE_STUDIO: UiWordTables["appearanceStudio"] =
   });
 
 export const AR_CHOOSE: UiWordTables["choose"] = Object.freeze({
+  chooseTitle: "اختر هويتك",
+  chooseHintWeb:
+    "اختر أي شخص. يمكنك التبديل في أي وقت، ويمكن لكل علامة تبويب في المتصفح أن تكون لشخص مختلف.",
+  chooseHintDesktop:
+    "اختر أي شخص. يمكنك التبديل في أي وقت، ويبقى عملك محفوظاً على هذا الجهاز.",
+  chooseUnreachable: "تعذّر الوصول إلى Manent. شغّل الخادم ثم اختر مجدداً.",
+  chosen: "مختار",
   deskRegion: "المكتب",
   themeSwitchLabel: "المظهر",
   languageSwitchLabel: "اللغة",

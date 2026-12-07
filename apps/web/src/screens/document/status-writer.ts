@@ -1,6 +1,12 @@
 // The status beside the title, written straight into its two text nodes, so a change of words renders nothing.
 import { SYNCED_AFTER_MS, statusText } from "@manent/ui";
-import type { StatusFacts, StatusWords, Subscribable } from "@manent/ui";
+import type {
+  StatusFacts,
+  StatusFormatters,
+  StatusWordTable,
+  StatusWords,
+  Subscribable,
+} from "@manent/ui";
 
 /** The shape drawn before a slot's words: one per kind of statement, told apart without colour. */
 export type DeviceShape = "saved" | "not-saved";
@@ -42,8 +48,12 @@ function serverShape(facts: StatusFacts): ServerShape {
 }
 
 /** The words and shapes of `facts`, the shapes following the same precedence as the words. */
-function shownOf(facts: StatusFacts): Shown {
-  const words = statusText(facts);
+function shownOf(
+  facts: StatusFacts,
+  statusWords?: StatusWordTable,
+  formatters?: StatusFormatters,
+): Shown {
+  const words = statusText(facts, statusWords, formatters);
   if (!words.spans)
     return {
       words,
@@ -115,8 +125,10 @@ export function createStatusWriter(options: {
   source: Subscribable<StatusFacts>;
   now: () => number;
   schedule: (fn: () => void, delayMs: number) => () => void;
+  words?: StatusWordTable;
+  formatters?: StatusFormatters;
 }): () => void {
-  const { source, now, schedule } = options;
+  const { source, now, schedule, words, formatters } = options;
   let busy = false;
   let syncedAt = 0;
   let cancel: (() => void) | null = null;
@@ -132,7 +144,11 @@ export function createStatusWriter(options: {
     }
     const held = facts.server === "synced" && now() < syncedAt;
     const at = { ...facts, now: now() };
-    const shown = shownOf(held ? { ...at, server: "syncing" } : at);
+    const shown = shownOf(
+      held ? { ...at, server: "syncing" } : at,
+      words,
+      formatters,
+    );
     paint(shown, painted, options);
     painted = shown;
     if (held) cancel = schedule(() => write(source.get()), syncedAt - now());

@@ -1,6 +1,6 @@
 // Textos en español de la paleta de comandos, centro de sincronización, revisión sin conexión, cierre y enlaces.
 import type { UiWordTables } from "../../i18n-react/catalog.ts";
-import { fmtCount, fmtJoin, quotedEs } from "./helpers.ts";
+import { fmtCount, fmtJoin, pluralEs, quotedEs } from "./helpers.ts";
 
 const inSceneEs = (scene: string | null, text: string): string =>
   scene === null ? text : `${scene} · ${text}`;
@@ -107,6 +107,36 @@ export const ES_SYNC_CENTRE: UiWordTables["syncCentre"] = Object.freeze({
   waitingInScene: (scene: string, n: number): string =>
     `Esc. ${scene} · ${fmtCount(n)} pendientes`,
   exportCopy: "Exportar una copia",
+});
+
+export const ES_STATUS: UiWordTables["status"] = Object.freeze({
+  viewOnly: "Solo lectura",
+  readOnlyTooOld: "Solo lectura — actualiza Manent para editar",
+  cantSaveOffline:
+    "No se puede guardar en este dispositivo — exporta una copia",
+  notSavedOnDevice: "No guardado en este dispositivo",
+  saved: "Guardado",
+  onThisDeviceOnly: "Solo en este dispositivo",
+  onlyInThisBrowser: "Solo en este navegador — sin respaldo",
+  accessRemoved: "Acceso retirado",
+  accessRemovedNotSent: (n: number): string =>
+    `Acceso retirado, ${fmtCount(n)} sin enviar`,
+  deleted: "Eliminado",
+  deletedNotSent: (n: number): string => `Eliminado, ${fmtCount(n)} sin enviar`,
+  offline: "Sin conexión",
+  offlineSinceDate: (date: string): string => `Sin conexión desde el ${date}`,
+  offlineSinceDayTime: (day: string, time: string): string =>
+    `Sin conexión desde ${day} ${time}`,
+  signInToSync: "Inicia sesión para sincronizar",
+  cantReachManent: "No se puede conectar con Manent",
+  serverOutOfDate: "Servidor desactualizado",
+  updateToSync: "Actualiza Manent para sincronizar",
+  syncing: "Sincronizando…",
+  synced: "Sincronizado",
+  withWaiting: (head: string, n: number): string =>
+    `${head}, ${pluralEs(n, "pendiente", "pendientes")}`,
+  syncedToReview: (n: number): string =>
+    `Sincronizado, ${fmtCount(n)} por revisar`,
 });
 
 export const ES_REVIEW: UiWordTables["review"] = Object.freeze({

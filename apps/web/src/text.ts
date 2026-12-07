@@ -1,6 +1,6 @@
 // Every sentence the web app shows, in one place; reactive hooks compose with `@manent/ui` word tables.
 
-import { BRAND_WORDS, DEMO_WORDS, useWords } from "@manent/ui";
+import { BRAND_WORDS, CHOOSE_WORDS, DEMO_WORDS, useWords } from "@manent/ui";
 import type { UiWordTables } from "@manent/ui";
 import type { ControlState } from "./api.ts";
 import { isCleanWorkspace } from "./demo/demo-mode.ts";
@@ -34,38 +34,61 @@ export type WebTextTable = Readonly<Record<keyof typeof TEXT, string>>;
 /** Composes web shell copy with localized `@manent/ui` domains where available, falling back to canonical `TEXT`. */
 export function webTextFrom(words: {
   readonly brand: UiWordTables["brand"];
+  readonly choose?: UiWordTables["choose"];
   readonly demo: UiWordTables["demo"];
   readonly library: UiWordTables["library"];
 }): WebTextTable {
+  const choose = words.choose ?? CHOOSE_WORDS;
   return {
     ...TEXT,
     appName: `${words.brand.name} ${words.demo.demo.toLowerCase()}`,
+    chooseTitle: choose.chooseTitle,
+    chooseHint: choose.chooseHintWeb,
+    chooseUnreachable: choose.chooseUnreachable,
+    chosen: choose.chosen,
     back: `‹ ${words.library.title}`,
     libraryTitle: words.library.title,
+    stopServer: words.demo.stopServer,
+    startServer: words.demo.startServer,
     serverRunning: words.demo.serverLive,
+    serverStopped: words.demo.serverStopped,
+    serverStarting: words.demo.serverStarting,
+    serverFailed: words.demo.serverFailed,
+    demoUnreachable: words.demo.demoUnreachable,
   };
 }
 
 /** Reactive hook returning web shell copy composed from active locale UI word tables. */
 export function useWebText(): WebTextTable {
   const brand = useWords("brand");
+  const choose = useWords("choose");
   const demo = useWords("demo");
   const library = useWords("library");
-  return webTextFrom({ brand, demo, library });
+  return webTextFrom({ brand, choose, demo, library });
 }
 
 export function serverStatusText(
   state: ControlState,
   words?: {
-    readonly demo?: Pick<UiWordTables["demo"], "resetting" | "serverLive">;
+    readonly demo?: Partial<
+      Pick<
+        UiWordTables["demo"],
+        | "resetting"
+        | "serverLive"
+        | "serverStopped"
+        | "serverStarting"
+        | "serverFailed"
+        | "demoUnreachable"
+      >
+    >;
   },
 ): string {
   const map: Record<ControlState, string> = {
     running: words?.demo?.serverLive ?? TEXT.serverRunning,
-    stopped: TEXT.serverStopped,
-    starting: TEXT.serverStarting,
-    failed: TEXT.serverFailed,
-    unreachable: TEXT.demoUnreachable,
+    stopped: words?.demo?.serverStopped ?? TEXT.serverStopped,
+    starting: words?.demo?.serverStarting ?? TEXT.serverStarting,
+    failed: words?.demo?.serverFailed ?? TEXT.serverFailed,
+    unreachable: words?.demo?.demoUnreachable ?? TEXT.demoUnreachable,
     resetting: words?.demo?.resetting ?? DEMO_WORDS.resetting,
   };
   return map[state];
@@ -75,7 +98,12 @@ const CHOOSE_HINT_DESKTOP =
   "Pick anyone. You can switch at any time, and your work stays saved on this device.";
 
 /** The chooser's subtitle for the desktop app or the browser. */
-export function chooseHintFor(desktop: boolean): string {
+export function chooseHintFor(
+  desktop: boolean,
+  words?: Pick<UiWordTables["choose"], "chooseHintWeb" | "chooseHintDesktop">,
+): string {
+  if (words !== undefined)
+    return desktop ? words.chooseHintDesktop : words.chooseHintWeb;
   return desktop ? CHOOSE_HINT_DESKTOP : TEXT.chooseHint;
 }
 

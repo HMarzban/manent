@@ -113,11 +113,11 @@ function assertStructuralParity(
   }
 }
 
-test("UI_LOCALE matches UI_WORDS_EN exhaustively across all 81 domains with zero banned French words", () => {
+test("UI_LOCALE matches UI_WORDS_EN exhaustively across all 82 domains with zero banned French words", () => {
   const enDomains = Object.keys(UI_WORDS_EN).toSorted() as UiWordDomain[];
   const frDomains = Object.keys(UI_LOCALE).toSorted() as UiWordDomain[];
   expect(frDomains).toEqual(enDomains);
-  expect(frDomains.length).toBe(81);
+  expect(frDomains.length).toBe(82);
 
   const staticStrings: Array<{ path: string; text: string }> = [];
   for (const domain of enDomains) {

@@ -85,6 +85,7 @@ import {
   AR_LINKS,
   AR_REVIEW,
   AR_SHARING,
+  AR_STATUS,
   AR_SYNC_CENTRE,
 } from "./sharing.ts";
 import { AR_SHOWCASE } from "./showcase.ts";
@@ -163,6 +164,7 @@ export const UI_LOCALE: FullUiLocaleCatalog = Object.freeze({
   showTemplate: AR_SHOW_TEMPLATE,
   showcase: AR_SHOWCASE,
   sortable: AR_SORTABLE,
+  status: AR_STATUS,
   studioCategoryLabels: AR_STUDIO_CATEGORY_LABELS,
   suggestions: AR_SUGGESTIONS,
   syncCentre: AR_SYNC_CENTRE,

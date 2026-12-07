@@ -3,6 +3,14 @@ import type { UiWordTables } from "../../i18n-react/catalog.ts";
 import type { ChooseSpotlightCopy } from "../../words/choose.ts";
 
 export const FR_CHOOSE: UiWordTables["choose"] = Object.freeze({
+  chooseTitle: "Choisissez qui vous êtes",
+  chooseHintWeb:
+    "Choisissez n’importe qui. Vous pouvez changer à tout moment, et chaque onglet du navigateur peut incarner une autre personne.",
+  chooseHintDesktop:
+    "Choisissez n’importe qui. Vous pouvez changer à tout moment, et votre travail reste enregistré sur cet appareil.",
+  chooseUnreachable:
+    "Impossible de joindre Manent. Démarrez le serveur, puis choisissez à nouveau.",
+  chosen: "Choisi",
   deskRegion: "Bureau",
   themeSwitchLabel: "Thème",
   languageSwitchLabel: "Langue",

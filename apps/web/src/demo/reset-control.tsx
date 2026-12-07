@@ -1,5 +1,5 @@
 // Reset: the demo seeded again for everyone, after the consequence dialog.
-import { ConsequenceDialog, DEMO_WORDS } from "@manent/ui";
+import { ConsequenceDialog, useWords } from "@manent/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { RotateCcwIcon } from "lucide-react";
 import { useState } from "react";
@@ -19,6 +19,7 @@ import type { DemoControl } from "./use-demo.ts";
 export function ResetControl(props: DemoControl): ReactNode {
   const { client } = props;
   const { storage, tabStorage } = useEnvironment();
+  const demoWords = useWords("demo");
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -39,17 +40,17 @@ export function ResetControl(props: DemoControl): ReactNode {
       setOpen(false);
     } catch {
       setBusy(false);
-      setRefusal(DEMO_WORDS.resetRefused);
+      setRefusal(demoWords.resetRefused);
     }
   };
 
   return (
     <>
       <BarButton
-        label={DEMO_WORDS.reset}
+        label={demoWords.reset}
         icon={RotateCcwIcon}
         tour="demo:reset"
-        hint={DEMO_WORDS.resetHint}
+        hint={demoWords.resetHint}
         onClick={() => {
           setRefusal(null);
           setOpen(true);
@@ -57,10 +58,10 @@ export function ResetControl(props: DemoControl): ReactNode {
       />
       <ConsequenceDialog
         open={open}
-        title={DEMO_WORDS.resetTitle}
-        body={DEMO_WORDS.resetBody}
-        action={DEMO_WORDS.resetAction}
-        busyLabel={busy ? DEMO_WORDS.resettingAction : null}
+        title={demoWords.resetTitle}
+        body={demoWords.resetBody}
+        action={demoWords.resetAction}
+        busyLabel={busy ? demoWords.resettingAction : null}
         refusal={refusal}
         destructive
         onAction={() => void reset()}

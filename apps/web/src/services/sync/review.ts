@@ -2,8 +2,20 @@
 import { observeScript } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
 import type { DocHandle } from "@manent/sync-client";
-import { createValue, statusText } from "@manent/ui";
-import type { MessageQueue, Subscribable } from "@manent/ui";
+import { createValue, resolveWordDomain, statusText } from "@manent/ui";
+import type {
+  MessageQueue,
+  StatusFormatters,
+  Subscribable,
+  UiLocaleCatalog,
+} from "@manent/ui";
+
+interface ReviewI18n {
+  readonly uiCatalog: Subscribable<UiLocaleCatalog>;
+  readonly store: {
+    getSnapshot(): { readonly formatters: StatusFormatters };
+  };
+}
 import { cached } from "./cached.ts";
 import type { PersonSync } from "./create-sync.ts";
 import type { ReviewPort } from "./document-source.ts";
@@ -145,12 +157,18 @@ function createAnnouncing(options: {
   countOf: (docId: string) => Subscribable<number>;
   announce: (text: string) => void;
   now: () => number;
+  i18n?: ReviewI18n;
 }): (docId: string) => void {
-  const { sync, followed } = options;
+  const { sync, followed, i18n } = options;
   const announce = (docId: string): void => {
     const open = followed.get(docId);
     if (open?.handle == null || open.unannounced <= 0) return;
     open.unannounced = 0;
+    const statusWords =
+      i18n === undefined
+        ? undefined
+        : resolveWordDomain(i18n.uiCatalog.get(), "status");
+    const formatters = i18n?.store.getSnapshot().formatters;
     const words = statusText(
       toStatusFacts({
         status: open.handle.status.get(),
@@ -163,6 +181,8 @@ function createAnnouncing(options: {
         toReview: options.countOf(docId).get(),
         now: options.now(),
       }),
+      statusWords,
+      formatters,
     );
     options.announce(
       [words.device, words.server].filter((w) => w !== null).join(" · "),
@@ -254,6 +274,7 @@ export function createReviewStore(options: {
   messages: MessageQueue;
   announce: (text: string) => void;
   now: () => number;
+  i18n?: ReviewI18n;
 }): ReviewStore {
   const { privateIndex, sync } = options;
   const followed = new Map<string, Followed>();

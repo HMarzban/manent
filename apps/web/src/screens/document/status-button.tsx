@@ -1,5 +1,12 @@
 // The status beside the title: two slots of fixed width, written without React, that open the Sync centre.
-import { Button, Popover, PopoverContent, PopoverTrigger } from "@manent/ui";
+import {
+  Button,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  useI18n,
+  useWords,
+} from "@manent/ui";
 import type { StatusFacts, Subscribable } from "@manent/ui";
 import {
   CloudCheckIcon,
@@ -66,6 +73,8 @@ function SlotIcons(props: {
 /** Keeps the status of `source` written into the two slots for as long as they are drawn. */
 export function useStatusSlots(source: Subscribable<StatusFacts>) {
   const { now, schedule } = useEnvironment();
+  const statusWords = useWords("status");
+  const { formatters } = useI18n();
   const root = useRef<HTMLSpanElement>(null);
   const deviceSlot = useRef<HTMLSpanElement>(null);
   const serverSlot = useRef<HTMLSpanElement>(null);
@@ -87,13 +96,15 @@ export function useStatusSlots(source: Subscribable<StatusFacts>) {
       source,
       now,
       schedule,
+      words: statusWords,
+      formatters,
     });
     return () => {
       stop();
       device.remove();
       server.remove();
     };
-  }, [source, now, schedule]);
+  }, [source, now, schedule, statusWords, formatters]);
   return { root, deviceSlot, serverSlot };
 }
 

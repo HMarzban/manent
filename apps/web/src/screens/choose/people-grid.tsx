@@ -1,6 +1,6 @@
 // Person roster grid on Choose who you are: tactile archival cards with rail, avatar halo and enter arrow.
 import type { SignInChoice } from "@manent/sync-protocol";
-import { Avatar } from "@manent/ui";
+import { Avatar, useWords } from "@manent/ui";
 import {
   ArrowRightIcon,
   ClapperboardIcon,
@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { initialsOf } from "../../initials.ts";
-import { TEXT } from "../../text.ts";
 import { CHOOSE_GRID_COMPACT, CHOOSE_GRID_SPLIT } from "./choose-skeleton.tsx";
 
 function RoleIcon(props: { choice: SignInChoice }): ReactNode {
@@ -59,6 +58,7 @@ export function PeopleGrid(props: {
     onChoose,
     onSpotlight,
   } = props;
+  const chooseWords = useWords("choose");
 
   return (
     <ul
@@ -125,7 +125,7 @@ export function PeopleGrid(props: {
                   {choice.title}
                   {chosen && (
                     <span className="mn-tag ms-2 align-text-bottom">
-                      {TEXT.chosen}
+                      {chooseWords.chosen}
                     </span>
                   )}
                 </span>

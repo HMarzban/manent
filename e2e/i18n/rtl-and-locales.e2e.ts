@@ -118,6 +118,12 @@ test("cold boot and live switching across en, ar (GCC), fr and es on ChooseScree
       await expect(page.locator("html")).toHaveAttribute("lang", expected.lang);
       await expect(page.locator("html")).toHaveAttribute("dir", expected.dir);
       if (locale === "ar") {
+        await expect(page.locator("h1")).toHaveText("اختر هويتك");
+        const demoBar = page.locator("section[data-surface='demo']");
+        await expect(demoBar).toContainText("عرض تجريبي");
+        await expect(demoBar).toContainText("اختر شخصاً للبدء");
+        await expect(demoBar).not.toContainText("Pick a person");
+        await expect(demoBar).not.toContainText("Stop the server");
         await maybeShot(page, "choose-ar-light.png");
       }
       await page.reload({ waitUntil: "domcontentloaded" });
@@ -136,16 +142,23 @@ test("cold boot and live switching across en, ar (GCC), fr and es on ChooseScree
     for (const locale of ["ar", "fr", "es"] as const) {
       const expected = LOCALE_EXPECT[locale];
       await selectPreferenceLanguage(page, locale);
+      const demoBar = page.locator("section[data-surface='demo']");
       if (locale === "ar") {
         const preview = page.locator("[data-language-preview]");
         await expect(preview).toContainText("نوفمبر");
         await expect(preview).toContainText("2026");
         await expect(preview).toContainText("12,345");
         await expect(preview).toContainText(/85\u200e?%/);
+        await expect(demoBar).toContainText("مباشر");
+        await expect(demoBar).not.toContainText("Exploring freely");
         await maybeShot(page, "preferences-language-ar-light.png");
       } else if (locale === "fr") {
+        await expect(demoBar).toContainText("En direct");
+        await expect(demoBar).not.toContainText("Exploring freely");
         await maybeShot(page, "preferences-language-fr-light.png");
       } else if (locale === "es") {
+        await expect(demoBar).toContainText("En directo");
+        await expect(demoBar).not.toContainText("Exploring freely");
         await maybeShot(page, "preferences-language-es-light.png");
       }
       await committedOnDevice(page, "leo");
@@ -246,8 +259,19 @@ test(".mn-pages keeps LTR isolation and pixel-identical line geometry under html
     }
 
     // Open Scenes sidebar in Arabic RTL via locale-independent shortcut and capture Script Studio screenshot
+    await expect(page.locator("[data-tour='title:board']")).toContainText(
+      "اللوحة",
+    );
+    await expect(page.locator("[data-tour='status:device']")).toHaveText(
+      "محفوظ",
+    );
+    await expect(page.locator("[data-tour='status:server']")).not.toContainText(
+      /Sync/i,
+    );
     await pressKeyOf(page, "view.leftPanel");
-    await expect(page.locator("[data-region='left_panel']")).toBeVisible();
+    const leftPanel = page.locator("[data-region='left_panel']");
+    await expect(leftPanel).toBeVisible();
+    await expect(leftPanel).not.toContainText(/\b\d+\s+open\b/i);
     await maybeShot(page, "script-studio-ar-light.png");
   } finally {
     await resetLanguageFor(page, "sam").catch(() => {});

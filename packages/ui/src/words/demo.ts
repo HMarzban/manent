@@ -34,7 +34,13 @@ export const DEMO_WORDS = {
   needsEdit: "needs edit access",
   /** For a person who has not signed in, whose scripts are only on their device. */
   needsSyncedScript: "needs a synced script",
-  /** The button's label is the web app's own. */
+  /** The button's label and tooltip. */
+  stopServer: "Stop the server",
+  startServer: "Start the server",
+  serverStopped: "Server stopped. Start it before reloading this tab.",
+  serverStarting: "Starting the server…",
+  serverFailed: "Couldn't start the server. See the terminal.",
+  demoUnreachable: "The demo is not running. Run make demo again.",
   stopServerHint:
     "Stops the server at once. Nothing synced is lost, and each window connects again by itself.",
   timings: "Timings",
@@ -70,6 +76,8 @@ export const DEMO_WORDS = {
   /** Demo rail, live timings instrument and three-tier Demo controls. */
   chooseStageHint:
     "Pick a person to start — open a second tab at any time to see changes merge live.",
+  chooseStageHintDesktop:
+    "Pick a person to start — works offline on this device and syncs when back online.",
   proofLab: "Demo controls",
   proofLabSubtitle: "Each control placed by what it can affect.",
   scopeWindow: "01 · This window",
@@ -134,9 +142,12 @@ export const DEMO_WORDS = {
   continueTrack: (title: string): string => `Next in ${title}`,
 } as const;
 
-const DESKTOP_CHOOSE_STAGE_HINT =
-  "Pick a person to start — works offline on this device and syncs when back online.";
-
-export function chooseStageHintFor(desktop: boolean): string {
-  return desktop ? DESKTOP_CHOOSE_STAGE_HINT : DEMO_WORDS.chooseStageHint;
+export function chooseStageHintFor(
+  desktop: boolean,
+  words: {
+    readonly chooseStageHint: string;
+    readonly chooseStageHintDesktop: string;
+  } = DEMO_WORDS,
+): string {
+  return desktop ? words.chooseStageHintDesktop : words.chooseStageHint;
 }

@@ -50,6 +50,12 @@ export const AR_DEMO: UiWordTables["demo"] = Object.freeze({
   needsServer: "يتطلب تشغيل الخادم",
   needsEdit: "يتطلب صلاحية التحرير",
   needsSyncedScript: "يتطلب نصاً متزامناً",
+  stopServer: "إيقاف الخادم",
+  startServer: "تشغيل الخادم",
+  serverStopped: "توقف الخادم. شغّله قبل إعادة تحميل علامة التبويب هذه.",
+  serverStarting: "جارٍ تشغيل الخادم…",
+  serverFailed: "تعذّر تشغيل الخادم. راجع الطرفية.",
+  demoUnreachable: "العرض التجريبي غير قيد التشغيل. شغّل make demo مجدداً.",
   stopServerHint:
     "يوقف الخادم فوراً. لا يُفقد أي تغيير متزامن، وتعاود كل نافذة الاتصال تلقائياً.",
   timings: "القياسات الزمنية",
@@ -78,6 +84,8 @@ export const AR_DEMO: UiWordTables["demo"] = Object.freeze({
   seedingFailed: "تعذّر التجهيز. أعد ضبط العرض التجريبي للمحاولة مجدداً.",
   chooseStageHint:
     "اختر شخصاً للبدء — افتح علامة تبويب ثانية في أي وقت لمشاهدة التغييرات تندمج مباشرةً.",
+  chooseStageHintDesktop:
+    "اختر شخصاً للبدء — يعمل دون اتصال على هذا الجهاز ويتزامن عند عودة الاتصال.",
   proofLab: "عناصر التحكم التجريبية",
   proofLabSubtitle: "مرتّبة بحسب نطاق تأثير كل عنصر تحكم.",
   scopeWindow: "01 · هذه النافذة",

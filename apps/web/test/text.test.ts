@@ -1,5 +1,13 @@
 import { expect, test } from "bun:test";
-import { TEXT, pageTitle, serverStatusText } from "../src/text.ts";
+import { loadUiLocale } from "@manent/ui";
+import type { FullUiLocaleCatalog } from "@manent/ui";
+import {
+  TEXT,
+  chooseHintFor,
+  pageTitle,
+  serverStatusText,
+  webTextFrom,
+} from "../src/text.ts";
 
 test("the fixed sentences", () => {
   expect(TEXT).toEqual({
@@ -50,4 +58,46 @@ test("each tab is titled with its screen and person", () => {
   expect(pageTitle("Library", "Dana Reyes")).toBe(
     "Library — Dana Reyes — Manent demo",
   );
+});
+
+test("webTextFrom, chooseHintFor and serverStatusText localise cleanly in ar, fr and es", async () => {
+  const [ar, fr, es] = (await Promise.all([
+    loadUiLocale("ar"),
+    loadUiLocale("fr"),
+    loadUiLocale("es"),
+  ])) as [FullUiLocaleCatalog, FullUiLocaleCatalog, FullUiLocaleCatalog];
+
+  const arText = webTextFrom({
+    brand: ar.brand,
+    choose: ar.choose,
+    demo: ar.demo,
+    library: ar.library,
+  });
+  expect(arText.chooseTitle).toBe("اختر هويتك");
+  expect(arText.stopServer).toBe("إيقاف الخادم");
+  expect(arText.startServer).toBe("تشغيل الخادم");
+  expect(arText.back).toBe(`‹ ${ar.library.title}`);
+  expect(chooseHintFor(false, ar.choose)).toBe(ar.choose.chooseHintWeb);
+  expect(chooseHintFor(true, ar.choose)).toBe(ar.choose.chooseHintDesktop);
+  expect(serverStatusText("running", { demo: ar.demo })).toBe("الخادم يعمل");
+  expect(serverStatusText("stopped", { demo: ar.demo })).toBe(
+    ar.demo.serverStopped,
+  );
+
+  expect(
+    webTextFrom({
+      brand: fr.brand,
+      choose: fr.choose,
+      demo: fr.demo,
+      library: fr.library,
+    }).stopServer,
+  ).toBe("Arrêter le serveur");
+  expect(
+    webTextFrom({
+      brand: es.brand,
+      choose: es.choose,
+      demo: es.demo,
+      library: es.library,
+    }).stopServer,
+  ).toBe("Detener el servidor");
 });

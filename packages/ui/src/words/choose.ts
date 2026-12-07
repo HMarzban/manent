@@ -20,6 +20,13 @@ export interface ChooseSpotlightCopy {
 }
 
 export const CHOOSE_WORDS = Object.freeze({
+  chooseTitle: "Choose who you are",
+  chooseHintWeb:
+    "Pick anyone. You can switch at any time, and each browser tab can be a different person.",
+  chooseHintDesktop:
+    "Pick anyone. You can switch at any time, and your work stays saved on this device.",
+  chooseUnreachable: "Can't reach Manent. Start the server, then choose again.",
+  chosen: "Chosen",
   deskRegion: "Desk",
   themeSwitchLabel: "Theme",
   languageSwitchLabel: "Language",

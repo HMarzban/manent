@@ -1,5 +1,5 @@
 // The demo stage: an Archival Stone & Studio Ochre proof margin above the shipping app.
-import { DEMO_WORDS, Skeleton, SurfaceBoundary } from "@manent/ui";
+import { Skeleton, SurfaceBoundary, useWords } from "@manent/ui";
 import { Suspense, useRef } from "react";
 import type { ReactNode } from "react";
 import { loadApart } from "../load-apart.ts";
@@ -31,11 +31,12 @@ export function DemoBar(props: {
   resetting: boolean;
 }): ReactNode {
   const sectionRef = useRef<HTMLElement>(null);
+  const demoWords = useWords("demo");
   return (
     <section
       ref={sectionRef}
       data-surface="demo"
-      aria-label={DEMO_WORDS.demo}
+      aria-label={demoWords.demo}
       className="mn-bar relative flex h-demobar min-h-demobar min-w-0 max-w-full shrink-0 items-center gap-2 overflow-x-clip border-b border-line bg-chrome px-2.5 text-meta text-fg sm:gap-2.5 sm:px-3.5"
     >
       <span
@@ -43,7 +44,7 @@ export function DemoBar(props: {
         data-fill
       >
         <span aria-hidden="true" className="mn-demo-dot" />
-        {DEMO_WORDS.demo}
+        {demoWords.demo}
       </span>
       {/* controls whose code cannot load leave the bar, and the tab, as they are */}
       <SurfaceBoundary fallback={() => null}>

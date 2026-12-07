@@ -1,7 +1,7 @@
 // Where am I?: the caret's element, character, scene and page (with its revision), the status and the mode, read
 // once through the shell's polite announcer each time it is asked.
 import type { LayoutBlock } from "@manent/pagination";
-import { PLACE_WORDS, READOUT_WORDS, statusText } from "@manent/ui";
+import { statusText, useI18n, useWords } from "@manent/ui";
 import { useContext, useEffect, useRef } from "react";
 import { livePagination } from "../../editor-host/live-editor.ts";
 import { useAnnouncer } from "../../shell/announcer-region.tsx";
@@ -32,32 +32,54 @@ export function useWhereAmI(docId: string, mode: string | null): void {
   const facts = useContext(FactsContext);
   const status = useOpenDocument(docId)?.status ?? null;
   const announcer = useAnnouncer();
+  const statusWords = useWords("status");
+  const readoutWords = useWords("readout");
+  const placeWords = useWords("place");
+  const { formatters } = useI18n();
   const heard = useRef(asked);
   useEffect(() => {
     if (asked === heard.current || facts === null || status === null) return;
     heard.current = asked;
     const scene = facts.get("scene");
     const blockId = facts.get("blockId");
-    const { device, server } = statusText(status.get());
-    const page = pageReadoutOf({
-      page: facts.get("page"),
-      pageCount: facts.get("pageCount"),
-      pageRevision: facts.get("pageRevision"),
-      pageOrdinal: facts.get("pageOrdinal"),
-    });
+    const { device, server } = statusText(
+      status.get(),
+      statusWords,
+      formatters,
+    );
+    const page = pageReadoutOf(
+      {
+        page: facts.get("page"),
+        pageCount: facts.get("pageCount"),
+        pageRevision: facts.get("pageRevision"),
+        pageOrdinal: facts.get("pageOrdinal"),
+      },
+      readoutWords,
+    );
     const element = facts.get("element");
     const parts = [
       element,
       cueOf(livePagination(docId)?.blocks ?? [], blockId),
-      scene === null ? null : READOUT_WORDS.scene(scene),
+      scene === null ? null : readoutWords.scene(scene),
       page,
       device,
       server,
       mode,
     ];
     announcer.announce(
-      PLACE_WORDS.whereAmI(parts.filter((part) => part !== null)),
+      placeWords.whereAmI(parts.filter((part) => part !== null)),
       "polite",
     );
-  }, [asked, docId, facts, status, announcer, mode]);
+  }, [
+    asked,
+    docId,
+    facts,
+    status,
+    announcer,
+    mode,
+    statusWords,
+    readoutWords,
+    placeWords,
+    formatters,
+  ]);
 }

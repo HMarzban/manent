@@ -9,7 +9,6 @@ import {
 import type { DocHandle } from "@manent/sync-client";
 import {
   Button,
-  DEMO_WORDS,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -17,6 +16,7 @@ import {
   TooltipContent,
   TooltipTrigger,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { ChevronDownIcon, GaugeIcon } from "lucide-react";
 import { useEffect, useMemo, useReducer, useState } from "react";
@@ -102,12 +102,11 @@ export function LiveInstrument(props: {
     open,
     onOpenChange,
   } = props;
+  const demoWords = useWords("demo");
   const offline = mode === "offline";
   const slow = mode === "slow";
   const speedText =
-    keystrokeP50 === null
-      ? DEMO_WORDS.timings
-      : DEMO_WORDS.msShort(keystrokeP50);
+    keystrokeP50 === null ? demoWords.timings : demoWords.msShort(keystrokeP50);
 
   const trigger = (
     <PopoverTrigger
@@ -116,7 +115,7 @@ export function LiveInstrument(props: {
           type="button"
           data-tour={TOUR}
           data-tone={offline || slow ? "attention" : undefined}
-          aria-label={DEMO_WORDS.timings}
+          aria-label={demoWords.timings}
           className="mn-demo-pill cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-focus"
         />
       }
@@ -127,11 +126,7 @@ export function LiveInstrument(props: {
         data-tone={offline || slow ? "attention" : "ok"}
       />
       <span>
-        {offline
-          ? DEMO_WORDS.offline
-          : slow
-            ? DEMO_WORDS.slow
-            : DEMO_WORDS.live}
+        {offline ? demoWords.offline : slow ? demoWords.slow : demoWords.live}
       </span>
       <span
         aria-hidden="true"
@@ -140,7 +135,7 @@ export function LiveInstrument(props: {
         <GaugeIcon aria-hidden="true" className="size-3.5" />
         <span>
           {offline && keystrokeP50 !== null
-            ? `${speedText} ${DEMO_WORDS.localLabel}`
+            ? `${speedText} ${demoWords.localLabel}`
             : speedText}
         </span>
       </span>
@@ -157,7 +152,7 @@ export function LiveInstrument(props: {
         <Tooltip disabled={open}>
           <TooltipTrigger render={trigger} />
           <TooltipContent className="data-closed:hidden">
-            {DEMO_WORDS.timingsHint}
+            {demoWords.timingsHint}
           </TooltipContent>
         </Tooltip>
         <PopoverContent
@@ -170,20 +165,20 @@ export function LiveInstrument(props: {
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-fg">
-                    {DEMO_WORDS.connectionHeading}
+                    {demoWords.connectionHeading}
                   </span>
                   <span className="text-micro text-fg-muted">
-                    {DEMO_WORDS.scopeWindowHint}
+                    {demoWords.scopeWindowHint}
                   </span>
                 </div>
                 <ConnectionChoice control={connection} tour fullWidth />
                 {offline ? (
                   <div className="mn-demo-banner">
-                    <span>{DEMO_WORDS.offlineBanner}</span>
+                    <span>{demoWords.offlineBanner}</span>
                   </div>
                 ) : slow ? (
                   <div className="mn-demo-banner">
-                    <span>{DEMO_WORDS.slowBanner}</span>
+                    <span>{demoWords.slowBanner}</span>
                   </div>
                 ) : null}
               </div>
@@ -198,10 +193,10 @@ export function LiveInstrument(props: {
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-fg">
-                  {DEMO_WORDS.speedHeading}
+                  {demoWords.speedHeading}
                 </span>
                 <span className="text-micro font-medium text-ok tabular-nums">
-                  {DEMO_WORDS.speedBudget}
+                  {demoWords.speedBudget}
                 </span>
               </div>
               <TimingRows
@@ -221,7 +216,7 @@ export function LiveInstrument(props: {
           className="h-6 rounded-full px-2 text-micro font-semibold"
           onClick={() => connection.set("online")}
         >
-          {offline ? DEMO_WORDS.reconnect : DEMO_WORDS.backToNormal}
+          {offline ? demoWords.reconnect : demoWords.backToNormal}
         </Button>
       ) : null}
     </div>
@@ -257,6 +252,7 @@ function TimingRows(props: {
   serverStopped: boolean;
 }): ReactNode {
   const { schedule } = useEnvironment();
+  const demoWords = useWords("demo");
   const handle = useOpenHandle(props.docId);
   const source = useMemo(
     () =>
@@ -268,8 +264,9 @@ function TimingRows(props: {
             ? null
             : { liveBytes: handle.doc().encodeState().byteLength },
         now: () => performance.now(),
+        words: demoWords,
       }),
-    [handle],
+    [handle, demoWords],
   );
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
@@ -282,14 +279,14 @@ function TimingRows(props: {
   const rows = useSubscribable(source);
   const [keystroke, pagination, sync, size] = rows;
   const syncLabel = props.serverStopped
-    ? DEMO_WORDS.pausedServer
+    ? demoWords.pausedServer
     : props.offline
-      ? DEMO_WORDS.pausedOffline
-      : (sync?.stats ?? DEMO_WORDS.nothingMeasured);
+      ? demoWords.pausedOffline
+      : (sync?.stats ?? demoWords.nothingMeasured);
   const sizeLabel =
     props.docId === null
-      ? DEMO_WORDS.openScriptPrompt
-      : (size?.stats ?? DEMO_WORDS.nothingMeasured);
+      ? demoWords.openScriptPrompt
+      : (size?.stats ?? demoWords.nothingMeasured);
 
   const meterRows = [keystroke, pagination].filter(
     (row): row is NonNullable<typeof row> => row !== undefined,
@@ -310,7 +307,7 @@ function TimingRows(props: {
                 <span className="font-medium text-fg tabular-nums">
                   {row.p50Ms === null
                     ? row.stats
-                    : DEMO_WORDS.msShort(row.p50Ms)}
+                    : demoWords.msShort(row.p50Ms)}
                 </span>
               </div>
               <div aria-hidden="true" className="mn-demo-meter-track">
@@ -355,7 +352,7 @@ function TimingRows(props: {
       </dl>
 
       <p className="text-micro leading-snug text-fg-muted">
-        {DEMO_WORDS.speedNote}
+        {demoWords.speedNote}
       </p>
     </div>
   );

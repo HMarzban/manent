@@ -104,7 +104,9 @@ const sceneLength = (eighths: number): string => {
   const pages = Math.floor(eighths / 8);
   const rest = eighths % 8;
   if (rest === 0) return arCount(pages);
-  return pages === 0 ? `${rest}/8` : `${arCount(pages)} ${rest}/8`;
+  return pages === 0
+    ? `\u2066${rest}/8\u2069`
+    : `\u2066${arCount(pages)} ${rest}/8\u2069`;
 };
 
 const EXCERPT_LIMIT = 40;

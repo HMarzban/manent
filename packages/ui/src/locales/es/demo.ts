@@ -28,6 +28,12 @@ export const ES_DEMO: UiWordTables["demo"] = Object.freeze({
   needsServer: "requiere el servidor en marcha",
   needsEdit: "requiere permiso de edición",
   needsSyncedScript: "requiere un guion sincronizado",
+  stopServer: "Detener el servidor",
+  startServer: "Iniciar el servidor",
+  serverStopped: "Servidor detenido. Inícialo antes de recargar esta pestaña.",
+  serverStarting: "Iniciando el servidor…",
+  serverFailed: "No se pudo iniciar el servidor. Revisa la terminal.",
+  demoUnreachable: "La demo no está en marcha. Ejecuta make demo de nuevo.",
   stopServerHint:
     "Detiene el servidor al instante. Nada sincronizado se pierde y cada ventana se reconecta sola.",
   timings: "Tiempos",
@@ -58,6 +64,8 @@ export const ES_DEMO: UiWordTables["demo"] = Object.freeze({
     "No se pudo preparar. Restablece la demo para intentarlo de nuevo.",
   chooseStageHint:
     "Elige una persona para empezar — abre una segunda pestaña en cualquier momento para ver los cambios combinarse en directo.",
+  chooseStageHintDesktop:
+    "Elige una persona para empezar — funciona sin conexión en este dispositivo y se sincroniza al volver en línea.",
   proofLab: "Controles de demo",
   proofLabSubtitle: "Cada control agrupado según su alcance.",
   scopeWindow: "01 · Esta ventana",

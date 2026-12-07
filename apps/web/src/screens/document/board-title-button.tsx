@@ -1,11 +1,11 @@
 // Contextual Board button in the script title bar for Series episodes: zero chrome on non-series projects.
 import {
-  BOARD_WORDS,
   Button,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { useRouter } from "@tanstack/react-router";
 import { Columns3Icon } from "lucide-react";
@@ -20,6 +20,7 @@ import { useServices } from "../../services/context.tsx";
 export function BoardTitleButton(props: { readonly docId: string }): ReactNode {
   const { docId } = props;
   const { library } = useServices();
+  const boardWords = useWords("board");
   const router = useRouter();
   const kindSource = useMemo(
     () => library.documentKind(docId),
@@ -50,9 +51,9 @@ export function BoardTitleButton(props: { readonly docId: string }): ReactNode {
         }
       >
         <Columns3Icon aria-hidden="true" className="size-icon shrink-0" />
-        <span className="@max-2xl:sr-only">{BOARD_WORDS.board}</span>
+        <span className="@max-2xl:sr-only">{boardWords.board}</span>
       </TooltipTrigger>
-      <TooltipContent>{BOARD_WORDS.board}</TooltipContent>
+      <TooltipContent>{boardWords.board}</TooltipContent>
     </Tooltip>
   );
 }

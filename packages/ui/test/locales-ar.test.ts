@@ -126,12 +126,12 @@ function checkStructure(
   }
 }
 
-test("ar UI catalog covers 100% of all 81 UI_WORDS_EN domains with zero leaks or orthography violations", async () => {
+test("ar UI catalog covers 100% of all 82 UI_WORDS_EN domains with zero leaks or orthography violations", async () => {
   const ar = (await loadUiLocale("ar")) as FullUiLocaleCatalog;
   const enDomains = Object.keys(UI_WORDS_EN).toSorted();
   const arDomains = Object.keys(ar).toSorted();
   expect(arDomains).toEqual(enDomains);
-  expect(arDomains).toHaveLength(81);
+  expect(arDomains).toHaveLength(82);
 
   const staticStrings: [string, string][] = [];
   const identicalLeaks: string[] = [];
@@ -246,4 +246,8 @@ test("ar UI catalog enforces GCC pluralisation, oblique duals, WGA revision colo
   expect(ar.productionOutputs.sides).toBe("صفحات التصوير");
   expect(ar.material.cuts).toBe("القصاصات");
   expect(ar.library.trashHeading).toBe("سلة المهملات");
+  // Mixed screenplay page-eighth fractions stay LTR-isolated in RTL rows
+  expect(ar.scenes.length(10)).toBe("\u20661 2/8\u2069");
+  expect(ar.scenes.length(7)).toBe("\u20667/8\u2069");
+  expect(ar.scenes.length(8)).toBe("1");
 });

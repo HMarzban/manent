@@ -1,11 +1,6 @@
 // Unified 38 px Archival Stone & Studio Ochre Demo Showcase Rail.
 // Orchestrates Zone A navigation, Zone B persona & status caption, and Zone C live controls in one zero-occlusion bar.
-import {
-  DEMO_WORDS,
-  SHOWCASE_WORDS,
-  useCommandState,
-  useSubscribable,
-} from "@manent/ui";
+import { useCommandState, useSubscribable, useWords } from "@manent/ui";
 import type { Subscribable } from "@manent/ui";
 import { useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -63,6 +58,8 @@ export function ShowcaseRail(props: {
   const env = useEnvironment();
   const services = useServices();
   const router = useRouter();
+  const demoWords = useWords("demo");
+  const showcaseWords = useWords("showcase");
   const pointerRef = useRef<ShowcasePointerHandle | null>(null);
   const connection = useConnectionControl();
   const mode = useSubscribable(
@@ -73,10 +70,10 @@ export function ShowcaseRail(props: {
   const server = useServerState(control);
   const serverStopped = server === "stopped" || server === "failed";
   const unreachable = offline
-    ? DEMO_WORDS.needsConnection
+    ? demoWords.needsConnection
     : server === null || server === "running"
       ? null
-      : DEMO_WORDS.needsServer;
+      : demoWords.needsServer;
 
   const progress = useTourProgress();
   const activeTrackId = useTourTrack();
@@ -142,7 +139,7 @@ export function ShowcaseRail(props: {
       closePopover();
       openSecondWindow();
       showcase.pushFeedback(
-        SHOWCASE_WORDS.feedback.secondWindow(ctx.companion.name),
+        showcaseWords.feedback.secondWindow(ctx.companion.name),
       );
     },
   };
@@ -164,7 +161,7 @@ export function ShowcaseRail(props: {
         connection.set(next);
         if (next === prev || isScriptedOffline) return;
         showcase.noteUserOverride("connection");
-        const fb = SHOWCASE_WORDS.feedback;
+        const fb = showcaseWords.feedback;
         showcase.pushFeedback(
           next === "offline"
             ? fb.offline(writersCount > 0)
@@ -174,7 +171,7 @@ export function ShowcaseRail(props: {
         );
       },
     };
-  }, [connection, isScriptedOffline, showcase, writersCount]);
+  }, [connection, isScriptedOffline, showcase, showcaseWords, writersCount]);
 
   const toggleQuickWriters = (): void => {
     if (!canQuickWriters || docId === null) return;
@@ -184,8 +181,8 @@ export function ShowcaseRail(props: {
     writers.ask(next, "own_scenes");
     showcase.pushFeedback(
       next > 0
-        ? SHOWCASE_WORDS.feedback.writersJoined(next)
-        : SHOWCASE_WORDS.feedback.writersStopped,
+        ? showcaseWords.feedback.writersJoined(next)
+        : showcaseWords.feedback.writersStopped,
     );
   };
 
@@ -209,7 +206,7 @@ export function ShowcaseRail(props: {
   const serverReadout =
     control !== null && (!serverStopped || isCollapsed) ? (
       <span data-slot="bar-status" className="sr-only">
-        {server && serverStatusText(server)}
+        {server && serverStatusText(server, { demo: demoWords })}
       </span>
     ) : null;
 

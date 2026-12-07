@@ -1,5 +1,5 @@
 // One row in the Scenes tab's List view: a scene row with marks, people, length and menu, or an act/section/knot heading.
-import { DOCUMENT_WORDS, Row } from "@manent/ui";
+import { Row, useWords } from "@manent/ui";
 import { memo } from "react";
 import type { ReactNode } from "react";
 import { useServices } from "../services/context.tsx";
@@ -25,13 +25,14 @@ function SceneLine(props: {
   goTo: () => void;
 }): ReactNode {
   const { row, parts, current, viewed, goTo } = props;
+  const docWords = useWords("document");
   if (row.omitted)
     return (
       <Row current={current} viewed={viewed} onActivate={goTo}>
         <span className="whitespace-pre text-fg-muted">
           {row.number === null
-            ? DOCUMENT_WORDS.omitted
-            : `${row.number}  ${DOCUMENT_WORDS.omitted}`}
+            ? docWords.omitted
+            : `${row.number}  ${docWords.omitted}`}
         </span>
       </Row>
     );

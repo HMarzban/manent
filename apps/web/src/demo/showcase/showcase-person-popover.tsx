@@ -3,12 +3,12 @@ import { DEMO_PEOPLE } from "@manent/demo";
 import {
   Avatar,
   Button,
-  DEMO_WORDS,
   Popover,
   PopoverContent,
   PopoverTrigger,
-  SHOWCASE_WORDS,
+  useWords,
 } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -28,14 +28,17 @@ export interface CompanionActions {
   readonly onCopy: () => void;
 }
 
-type RoleKey = keyof typeof SHOWCASE_WORDS.roles;
+type RoleKey = keyof UiWordTables["showcase"]["roles"];
 
-function roleForPerson(person: TabPerson): { name: string; role: string } {
-  const known = SHOWCASE_WORDS.roles[person.userId as RoleKey];
+function roleForPerson(
+  person: TabPerson,
+  showcaseWords: UiWordTables["showcase"],
+): { name: string; role: string } {
+  const known = showcaseWords.roles[person.userId as RoleKey];
   if (known !== undefined) return known;
   return {
     name: person.name.split(" ")[0] ?? person.name,
-    role: SHOWCASE_WORDS.roles.you.role,
+    role: showcaseWords.roles.you.role,
   };
 }
 
@@ -43,7 +46,7 @@ function CopyCompanionLinkButton(props: {
   readonly companion: CompanionActions;
 }): ReactNode {
   const { name, copied, onCopy } = props.companion;
-  const ctrl = SHOWCASE_WORDS.controls;
+  const ctrl = useWords("showcase").controls;
   return (
     <Button
       variant="outline"
@@ -70,7 +73,8 @@ export function CompanionLaunchSection(props: {
 }): ReactNode {
   const { companion } = props;
   const blockedWindowUrl = useTourBlockedUrl();
-  const ctrl = SHOWCASE_WORDS.controls;
+  const demoWords = useWords("demo");
+  const ctrl = useWords("showcase").controls;
   return (
     <div className="flex flex-col gap-1.5 border-t border-line pt-2">
       <div className="flex items-center gap-1.5">
@@ -99,7 +103,7 @@ export function CompanionLaunchSection(props: {
           className="inline-flex items-center gap-1.5 text-meta font-medium text-attention underline underline-offset-2"
         >
           <ExternalLinkIcon aria-hidden="true" className="size-3 shrink-0" />
-          <span>{DEMO_WORDS.openInNewTab}</span>
+          <span>{demoWords.openInNewTab}</span>
         </a>
       ) : null}
     </div>
@@ -121,14 +125,16 @@ export function ShowcasePersonPopover(
   props: ShowcasePersonPopoverProps,
 ): ReactNode {
   const { person, companion, serverStopped, open, onOpenChange } = props;
-  const roleInfo = roleForPerson(person);
+  const demoWords = useWords("demo");
+  const showcaseWords = useWords("showcase");
+  const roleInfo = roleForPerson(person, showcaseWords);
   const trigger = (
     <Button
       variant="ghost"
       size="sm"
       data-tour="demo:person"
-      aria-label={DEMO_WORDS.person(person.name)}
-      title={SHOWCASE_WORDS.personChipLabel(person.name)}
+      aria-label={demoWords.person(person.name)}
+      title={showcaseWords.personChipLabel(person.name)}
       onClick={serverStopped ? props.onAllPeople : undefined}
       className="mn-demo-person-chip shrink-0"
     >
@@ -172,10 +178,10 @@ export function ShowcasePersonPopover(
         <div className="flex flex-col gap-3 text-ui">
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold text-fg">
-              {DEMO_WORDS.switchDesk}
+              {demoWords.switchDesk}
             </span>
             <span className="text-micro text-fg-muted">
-              {DEMO_WORDS.scopeWindowHint}
+              {demoWords.scopeWindowHint}
             </span>
           </div>
           <div className="flex flex-col gap-0.5">
@@ -223,10 +229,10 @@ export function ShowcasePersonPopover(
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold text-fg">
-                  {SHOWCASE_WORDS.controls.openSecondWindow(companion.name)}
+                  {showcaseWords.controls.openSecondWindow(companion.name)}
                 </span>
                 <span className="block text-meta text-fg-muted">
-                  {DEMO_WORDS.openSecondWindowHint}
+                  {demoWords.openSecondWindowHint}
                 </span>
               </span>
               <ExternalLinkIcon
@@ -236,7 +242,7 @@ export function ShowcasePersonPopover(
             </button>
             <div className="flex items-center justify-between gap-2">
               <p className="text-micro leading-snug text-fg-muted">
-                {SHOWCASE_WORDS.controls.secondWindowSessionHint}
+                {showcaseWords.controls.secondWindowSessionHint}
               </p>
               <CopyCompanionLinkButton companion={companion} />
             </div>
@@ -249,7 +255,7 @@ export function ShowcasePersonPopover(
                 props.onAllPeople();
               }}
             >
-              {DEMO_WORDS.allPeople}
+              {demoWords.allPeople}
             </Button>
           </div>
         </div>

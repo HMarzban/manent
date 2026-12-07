@@ -69,6 +69,34 @@ export const AR_SYNC_CENTRE: UiWordTables["syncCentre"] = Object.freeze({
   exportCopy: "تصدير نسخة",
 });
 
+export const AR_STATUS: UiWordTables["status"] = Object.freeze({
+  viewOnly: "للقراءة فقط",
+  readOnlyTooOld: "للقراءة فقط — حدّث Manent للتحرير",
+  cantSaveOffline: "تعذّر الحفظ على هذا الجهاز — صدّر نسخة",
+  notSavedOnDevice: "غير محفوظ على هذا الجهاز",
+  saved: "محفوظ",
+  onThisDeviceOnly: "على هذا الجهاز فقط",
+  onlyInThisBrowser: "في هذا المتصفح فقط — دون نسخة احتياطية",
+  accessRemoved: "أُزيلت الصلاحية",
+  accessRemovedNotSent: (n: number): string =>
+    `أُزيلت الصلاحية، ${arCount(n)} غير مُرسَل`,
+  deleted: "محذوف",
+  deletedNotSent: (n: number): string => `محذوف، ${arCount(n)} غير مُرسَل`,
+  offline: "دون اتصال",
+  offlineSinceDate: (date: string): string => `دون اتصال منذ ${date}`,
+  offlineSinceDayTime: (day: string, time: string): string =>
+    `دون اتصال منذ ${day} ${time}`,
+  signInToSync: "سجّل الدخول للمزامنة",
+  cantReachManent: "تعذّر الوصول إلى Manent",
+  serverOutOfDate: "الخادم قديم",
+  updateToSync: "حدّث Manent للمزامنة",
+  syncing: "جارٍ المزامنة…",
+  synced: "متزامن",
+  withWaiting: (head: string, n: number): string =>
+    `${head}، ${arCount(n)} قيد الانتظار`,
+  syncedToReview: (n: number): string => `متزامن، ${arCount(n)} للمراجعة`,
+});
+
 export const AR_SHARING: UiWordTables["sharing"] = Object.freeze({
   close: "إغلاق",
   sendDraft: "إرسال مسودة للقراءة…",

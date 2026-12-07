@@ -1,6 +1,7 @@
 // Declarative Zone B priority caption renderer for the unified Demo Showcase Rail.
 // Priority: pop-up recovery > server stopped > offline > takeover > feedback > heavy book > ambient > playing > idle.
-import { Button, DEMO_WORDS, SHOWCASE_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { ExternalLinkIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { tourActions, useTourBlockedUrl } from "../../state/tour.store.ts";
@@ -8,7 +9,7 @@ import type { ShowcaseController } from "./use-showcase.ts";
 
 type CaptionTone = "attention" | "danger" | "takeover" | "ok";
 type DotTone = "attention" | "danger" | "accent" | "default" | "none";
-type ChapterCopyId = keyof typeof SHOWCASE_WORDS.chapters;
+type ChapterCopyId = keyof UiWordTables["showcase"]["chapters"];
 
 function clearBlocked(): void {
   tourActions.setBlockedWindow(null);
@@ -75,6 +76,8 @@ interface ShowcaseZoneBProps {
 
 export function ShowcaseZoneB(props: ShowcaseZoneBProps): ReactNode {
   const { showcase } = props;
+  const demoWords = useWords("demo");
+  const showcaseWords = useWords("showcase");
   const blockedWindowUrl = useTourBlockedUrl();
   const { state: sc, chapter, totalChapters } = showcase;
   const isActive = sc.mode === "active";
@@ -85,7 +88,7 @@ export function ShowcaseZoneB(props: ShowcaseZoneBProps): ReactNode {
       <CaptionRow
         tone="attention"
         dot="attention"
-        text={SHOWCASE_WORDS.popupBlocked}
+        text={showcaseWords.popupBlocked}
         live={false}
       >
         <a
@@ -95,13 +98,13 @@ export function ShowcaseZoneB(props: ShowcaseZoneBProps): ReactNode {
           onClick={clearBlocked}
           className="inline-flex shrink-0 items-center gap-1 text-micro font-semibold text-attention underline underline-offset-2"
         >
-          <span>{DEMO_WORDS.openInNewTab}</span>
+          <span>{demoWords.openInNewTab}</span>
           <ExternalLinkIcon aria-hidden="true" className="size-3" />
         </a>
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={DEMO_WORDS.stop}
+          aria-label={demoWords.stop}
           onClick={clearBlocked}
           className="h-5 w-5 shrink-0 rounded-full text-fg-muted hover:text-fg"
         >
@@ -116,7 +119,7 @@ export function ShowcaseZoneB(props: ShowcaseZoneBProps): ReactNode {
       <CaptionRow
         tone="danger"
         dot="danger"
-        text={SHOWCASE_WORDS.serverStopped}
+        text={showcaseWords.serverStopped}
       />
     );
   }
@@ -126,10 +129,10 @@ export function ShowcaseZoneB(props: ShowcaseZoneBProps): ReactNode {
       <CaptionRow
         tone="attention"
         dot="attention"
-        text={SHOWCASE_WORDS.offlineLocal}
+        text={showcaseWords.offlineLocal}
       >
         <CaptionBtn variant="outline" onClick={props.onReconnect}>
-          {DEMO_WORDS.reconnect}
+          {demoWords.reconnect}
         </CaptionBtn>
       </CaptionRow>
     );
@@ -140,14 +143,14 @@ export function ShowcaseZoneB(props: ShowcaseZoneBProps): ReactNode {
       <CaptionRow
         tone="takeover"
         dot="accent"
-        text={SHOWCASE_WORDS.pausedYourTurn}
+        text={showcaseWords.pausedYourTurn}
       >
         <div className="flex shrink-0 items-center gap-1">
           <CaptionBtn variant="outline" onClick={showcase.resume}>
-            {SHOWCASE_WORDS.resume}
+            {showcaseWords.resume}
           </CaptionBtn>
           <CaptionBtn variant="ghost" onClick={showcase.next}>
-            {isLastChapter ? SHOWCASE_WORDS.restart : SHOWCASE_WORDS.next}
+            {isLastChapter ? showcaseWords.restart : showcaseWords.next}
           </CaptionBtn>
         </div>
       </CaptionRow>
@@ -165,13 +168,13 @@ export function ShowcaseZoneB(props: ShowcaseZoneBProps): ReactNode {
         dot={sc.heavyReady ? "default" : "accent"}
         text={
           sc.heavyReady
-            ? SHOWCASE_WORDS.heavyReady
-            : SHOWCASE_WORDS.heavyPreparing
+            ? showcaseWords.heavyReady
+            : showcaseWords.heavyPreparing
         }
       >
         {sc.heavyReady ? (
           <CaptionBtn variant="outline" onClick={showcase.upgradeHeavyBook}>
-            {SHOWCASE_WORDS.openHeavyBook}
+            {showcaseWords.openHeavyBook}
           </CaptionBtn>
         ) : null}
       </CaptionRow>
@@ -179,15 +182,15 @@ export function ShowcaseZoneB(props: ShowcaseZoneBProps): ReactNode {
   }
 
   if (isActive && sc.phase === "ambient") {
-    if (!isLastChapter) return <CaptionRow text={SHOWCASE_WORDS.settled} />;
+    if (!isLastChapter) return <CaptionRow text={showcaseWords.settled} />;
     return (
-      <CaptionRow tone="ok" text={SHOWCASE_WORDS.curtainCall}>
+      <CaptionRow tone="ok" text={showcaseWords.curtainCall}>
         <div className="flex shrink-0 items-center gap-1">
           <CaptionBtn variant="outline" onClick={showcase.start}>
-            {SHOWCASE_WORDS.restart}
+            {showcaseWords.restart}
           </CaptionBtn>
           <CaptionBtn variant="ghost" onClick={props.onEnterCleanWorkspace}>
-            {SHOWCASE_WORDS.cleanWorkspace}
+            {showcaseWords.cleanWorkspace}
           </CaptionBtn>
         </div>
       </CaptionRow>
@@ -196,14 +199,14 @@ export function ShowcaseZoneB(props: ShowcaseZoneBProps): ReactNode {
 
   if (isActive) {
     const copy =
-      SHOWCASE_WORDS.chapters[chapter.id as ChapterCopyId] ??
-      SHOWCASE_WORDS.chapters["showcase-true-pages"];
+      showcaseWords.chapters[chapter.id as ChapterCopyId] ??
+      showcaseWords.chapters["showcase-true-pages"];
     const caption =
       sc.captionKey !== null
-        ? (SHOWCASE_WORDS.captions[sc.captionKey] ?? copy.caption)
+        ? (showcaseWords.captions[sc.captionKey] ?? copy.caption)
         : copy.caption;
     return <CaptionRow dot="accent" text={caption} />;
   }
 
-  return <CaptionRow dot="none" text={SHOWCASE_WORDS.idleHint} live={false} />;
+  return <CaptionRow dot="none" text={showcaseWords.idleHint} live={false} />;
 }

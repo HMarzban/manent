@@ -566,6 +566,12 @@ test("the screens' words are the design's", () => {
     needsServer: "needs the server running",
     needsEdit: "needs edit access",
     needsSyncedScript: "needs a synced script",
+    stopServer: "Stop the server",
+    startServer: "Start the server",
+    serverStopped: "Server stopped. Start it before reloading this tab.",
+    serverStarting: "Starting the server…",
+    serverFailed: "Couldn't start the server. See the terminal.",
+    demoUnreachable: "The demo is not running. Run make demo again.",
     stopServerHint:
       "Stops the server at once. Nothing synced is lost, and each window connects again by itself.",
     timings: "Timings",
@@ -596,6 +602,8 @@ test("the screens' words are the design's", () => {
     seedingFailed: "Couldn't get ready. Reset the demo to try again.",
     chooseStageHint:
       "Pick a person to start — open a second tab at any time to see changes merge live.",
+    chooseStageHintDesktop:
+      "Pick a person to start — works offline on this device and syncs when back online.",
     proofLab: "Demo controls",
     proofLabSubtitle: "Each control placed by what it can affect.",
     scopeWindow: "01 · This window",

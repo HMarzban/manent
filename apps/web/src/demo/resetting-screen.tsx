@@ -1,5 +1,5 @@
 // What stands in for every screen while the demo resets, its live progress bar, and the home reload that ends it.
-import { DEMO_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import { RotateCcwIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
@@ -59,6 +59,7 @@ export function useResetting(
 export function ResettingScreen(props: { reseeded?: boolean }): ReactNode {
   const { reseeded = false } = props;
   const { now, schedule } = useEnvironment();
+  const demoWords = useWords("demo");
   const [startedAt] = useState(() => now());
   const [elapsedMs, setElapsedMs] = useState(0);
 
@@ -94,13 +95,13 @@ export function ResettingScreen(props: { reseeded?: boolean }): ReactNode {
               tabIndex={-1}
               className="text-title font-medium text-fg outline-none"
             >
-              {DEMO_WORDS.resetting}
+              {demoWords.resetting}
             </h1>
-            <p className="text-ui text-fg-muted">{DEMO_WORDS.resettingBody}</p>
+            <p className="text-ui text-fg-muted">{demoWords.resettingBody}</p>
           </div>
           <div
             role="progressbar"
-            aria-label={DEMO_WORDS.resetting}
+            aria-label={demoWords.resetting}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={percent}

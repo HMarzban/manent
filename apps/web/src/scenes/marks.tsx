@@ -1,11 +1,6 @@
 // What a scene's row or card draws of other features: its marks in their fixed order, the people in it, and the text
 // in place of its length; and the heading the marks are drawn after.
-import {
-  AvatarStack,
-  DOCUMENT_WORDS,
-  SCENES_WORDS,
-  WRITING_TOOLS_WORDS,
-} from "@manent/ui";
+import { AvatarStack, COMMENTS_WORDS, useWords } from "@manent/ui";
 import type { Subscribable } from "@manent/ui";
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
@@ -74,6 +69,7 @@ export interface SceneParts {
 export function useSceneExtras(docId: string, format?: string): SceneExtras {
   const marks = useSources(SCENE_MARK_SOURCES, docId);
   const lengths = useSources(SCENE_LENGTH_SOURCES, docId);
+  const scenesWords = useWords("scenes");
   return useMemo(
     () => ({
       marks: (blockId) =>
@@ -87,8 +83,8 @@ export function useSceneExtras(docId: string, format?: string): SceneExtras {
         }
         if (row.eighths === null) return null;
         return format === "manuscript"
-          ? SCENES_WORDS.chapterPages(row.eighths)
-          : SCENES_WORDS.length(row.eighths);
+          ? scenesWords.chapterPages(row.eighths)
+          : scenesWords.length(row.eighths);
       },
       lengthTitle(row) {
         for (const source of lengths) {
@@ -96,10 +92,10 @@ export function useSceneExtras(docId: string, format?: string): SceneExtras {
         }
         return row.eighths === null
           ? null
-          : SCENES_WORDS.lengthPages(row.eighths);
+          : scenesWords.lengthPages(row.eighths);
       },
     }),
-    [marks, lengths, format],
+    [marks, lengths, format, scenesWords],
   );
 }
 
@@ -115,16 +111,31 @@ export const isMetaMark = (mark: SceneMark): mark is MetaMark =>
 /** A quiet tag drawn in the row's meta line or beneath a card's heading. */
 function Mark(props: { mark: MetaMark }): ReactNode {
   const { mark } = props;
+  const commentsWords = useWords("comments");
   switch (mark.kind) {
     case "count":
       return (
         <span className="mn-tag shrink-0 tabular-nums">
-          {mark.count} {mark.label}
+          {mark.label === COMMENTS_WORDS.sceneOpenLabel
+            ? commentsWords.sceneOpen(mark.count)
+            : `${mark.count} ${mark.label}`}
         </span>
       );
     case "text":
       return <span className="mn-tag shrink-0">{mark.label}</span>;
   }
+}
+
+function ChapterProgressTag(props: {
+  readonly words: number;
+  readonly targetWords: number;
+}): ReactNode {
+  const writingToolsWords = useWords("writingTools");
+  return (
+    <span className="mn-tag shrink-0 tabular-nums">
+      {writingToolsWords.numbersChapterProgress(props.words, props.targetWords)}
+    </span>
+  );
 }
 
 /** Assignment and open-comment tags for a scene, rendered outside the truncated heading line. */
@@ -158,12 +169,10 @@ export function sceneRowMeta(
     <span className="flex min-w-0 items-center gap-1.5">
       {hasMarks ? <SceneMetaMarks marks={marks} /> : null}
       {hasProgress ? (
-        <span className="mn-tag shrink-0 tabular-nums">
-          {WRITING_TOOLS_WORDS.numbersChapterProgress(
-            chapterProgress.words,
-            chapterProgress.targetWords,
-          )}
-        </span>
+        <ChapterProgressTag
+          words={chapterProgress.words}
+          targetWords={chapterProgress.targetWords}
+        />
       ) : null}
       {synopsis === "" ? null : (
         <span className="min-w-0 truncate">{synopsis}</span>
@@ -178,6 +187,7 @@ export function sceneRowMeta(
  * narrow panel, how many they are. Nothing when no one is in it.
  */
 export function ScenePeople(props: { marks: readonly SceneMark[] }): ReactNode {
+  const docWords = useWords("document");
   const people = props.marks.filter(isPersonMark);
   if (people.length === 0) return null;
   const moving = new Set(people.flatMap((p) => (p.moving ? [p.userId] : [])));
@@ -194,10 +204,10 @@ export function ScenePeople(props: { marks: readonly SceneMark[] }): ReactNode {
       </span>
       <span
         role="img"
-        aria-label={DOCUMENT_WORDS.moreAvatarsName(people.length)}
+        aria-label={docWords.moreAvatarsName(people.length)}
         className="hidden @max-3xs:inline"
       >
-        {DOCUMENT_WORDS.moreAvatars(people.length)}
+        {docWords.moreAvatars(people.length)}
       </span>
     </>
   );
@@ -209,6 +219,7 @@ export function SceneTitle(props: {
   marks: readonly SceneMark[];
 }): ReactNode {
   const { heading, marks } = props;
+  const docWords = useWords("document");
   if (!marks.some((mark) => mark.kind === "revised")) {
     return (
       <bdi dir="auto" className="block truncate">
@@ -221,7 +232,7 @@ export function SceneTitle(props: {
       <bdi dir="auto" aria-hidden="true" className="block truncate">
         {heading}
       </bdi>
-      <span className="sr-only">{DOCUMENT_WORDS.revisedName(heading)}</span>
+      <span className="sr-only">{docWords.revisedName(heading)}</span>
     </>
   );
 }
