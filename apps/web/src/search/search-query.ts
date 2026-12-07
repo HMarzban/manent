@@ -1,4 +1,5 @@
 // Client-side search query parsing, operator insertion/replacement, date presets, and excerpt highlighting.
+import { normalizeArabicSearch } from "@manent/sync-protocol";
 
 export const SEARCHABLE_DOC_KINDS = [
   "script",
@@ -33,6 +34,14 @@ const KNOWN_OPERATORS: readonly string[] = [
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TOKEN_PATTERN = new RegExp("[\\p{L}\\p{N}\\p{M}]+", "gu");
 const COMBINING_MARKS = new RegExp("\\p{M}+", "gu");
+
+/** Normalises text for client-side search matching and excerpt highlighting (Arabic/Persian folding, NFD mark stripping, lowercasing). */
+export function normalizeSearchText(raw: string): string {
+  return normalizeArabicSearch(raw)
+    .normalize("NFD")
+    .replace(COMBINING_MARKS, "")
+    .toLowerCase();
+}
 
 interface RawSpan {
   readonly kind: "phrase" | "word" | "op";
@@ -249,19 +258,18 @@ export function changedPresetDate(
   );
 }
 
-const normalize = (raw: string): string =>
-  raw.normalize("NFD").replace(COMBINING_MARKS, "").toLowerCase();
-
 function extractTokens(
   text: string,
 ): { start: number; end: number; norm: string }[] {
   const out: { start: number; end: number; norm: string }[] = [];
   for (const match of text.matchAll(TOKEN_PATTERN)) {
+    const norm = normalizeSearchText(match[0]);
+    if (norm.length === 0) continue;
     const start = match.index;
     out.push({
       start,
       end: start + match[0].length,
-      norm: normalize(match[0]),
+      norm,
     });
   }
   return out;

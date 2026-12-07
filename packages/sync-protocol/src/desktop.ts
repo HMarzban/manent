@@ -42,7 +42,17 @@ export interface NativeMenu {
 export type FirstPaintWrite = readonly ["a", string, string | null];
 
 const WINDOW_ROLES = ["room", "prompter"] as const;
-const ENCODINGS = ["utf-8", "windows-1252"] as const;
+export const PROMPTER_ENCODINGS = [
+  "utf-8",
+  "windows-1252",
+  "utf-8-bom",
+  "windows-1256",
+] as const;
+export type PrompterEncoding = (typeof PROMPTER_ENCODINGS)[number];
+
+/** Whether `value` is a supported prompter file encoding. */
+export const isPrompterEncoding = (value: unknown): value is PrompterEncoding =>
+  isOneOf(PROMPTER_ENCODINGS, value);
 
 export const WINDOW_ACTIONS = ["minimize", "toggle_maximize", "close"] as const;
 export type WindowAction = (typeof WINDOW_ACTIONS)[number];
@@ -79,7 +89,7 @@ export type PageMessage =
 export interface PrompterFilesStatus {
   rundownId: string;
   path: string;
-  encoding: (typeof ENCODINGS)[number];
+  encoding: PrompterEncoding;
   /** Characters the encoding cannot hold, written as a replacement. */
   replaced: number;
   failure: "unwritable" | null;
@@ -302,7 +312,7 @@ function readStatus(value: unknown): PrompterFilesStatus | null {
   if (!isFields(value)) return null;
   const { rundownId, path, encoding, replaced, failure } = value;
   if (!isDocId(rundownId) || !isText(path, DATA_DIR_LIMIT)) return null;
-  if (!isOneOf(ENCODINGS, encoding)) return null;
+  if (!isPrompterEncoding(encoding)) return null;
   if (typeof replaced !== "number" || !Number.isSafeInteger(replaced))
     return null;
   if (replaced < 0 || (failure !== null && failure !== "unwritable"))

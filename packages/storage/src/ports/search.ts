@@ -1,7 +1,7 @@
 // The search index port, kept in its own derived SQLite file beside the control file.
 
 /** Schema version stored in search.sqlite's PRAGMA user_version; any mismatch rebuilds the file empty. */
-export const SEARCH_INDEX_VERSION = 1;
+export const SEARCH_INDEX_VERSION = 2;
 
 /** File name of the derived search index beside control.sqlite. */
 export const SEARCH_INDEX_FILE = "search.sqlite";

@@ -5,7 +5,7 @@ import type {
   HttpErrorCode,
   PrompterFilesStatus,
 } from "@manent/sync-protocol";
-import { isDocId } from "@manent/sync-protocol";
+import { isDocId, isPrompterEncoding } from "@manent/sync-protocol";
 import { readPerson } from "../auth/people.ts";
 import type { LocalRoute, LocalRouteContext } from "../http/local-routes.ts";
 import type { PrompterEncoding } from "./encoding.ts";
@@ -44,7 +44,7 @@ function readStartRequest(body: unknown): StartRequest | null {
     !isAbsolute(folder)
   )
     return null;
-  if (encoding !== "utf-8" && encoding !== "windows-1252") return null;
+  if (!isPrompterEncoding(encoding)) return null;
   return { rundownId, folder, encoding };
 }
 

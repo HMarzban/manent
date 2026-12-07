@@ -3,6 +3,7 @@ import { Button, PROMPTER_WINDOW_WORDS, Skeleton } from "@manent/ui";
 import { useMemo } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { EmptyHeroCard } from "../../../empty-hero-card.tsx";
+import { hasArabicScript } from "./prompter-blocks.ts";
 import type {
   PrompterBlockKind,
   PrompterReadingStory,
@@ -10,32 +11,56 @@ import type {
 import type { PrompterTextSize } from "./prompter-storage.ts";
 
 export const PROMPTER_LINE_HEIGHT = 1.35;
+export const PROMPTER_ARABIC_LINE_HEIGHT = 1.55;
 export const PROMPTER_COLUMN_MAX_WIDTH = "32ch";
 
 const BLOCK_STYLES: Readonly<Record<PrompterBlockKind, CSSProperties>> =
   Object.freeze({
-    character: {
+    character: Object.freeze({
       fontSize: "0.45em",
       lineHeight: 1.4,
       marginTop: "1.1em",
       marginBottom: "0.25em",
-    },
-    parenthetical: {
+    }),
+    parenthetical: Object.freeze({
       fontSize: "0.75em",
       lineHeight: PROMPTER_LINE_HEIGHT,
       marginTop: "0.15em",
       marginBottom: "0.15em",
-    },
-    dialogue: {
+    }),
+    dialogue: Object.freeze({
       lineHeight: PROMPTER_LINE_HEIGHT,
       marginTop: "0.1em",
       marginBottom: "0.1em",
-    },
+    }),
   });
 const FIRST_CHARACTER_STYLE: CSSProperties = Object.freeze({
   ...BLOCK_STYLES.character,
   marginTop: 0,
 });
+const ARABIC_BLOCK_STYLES: Readonly<Record<PrompterBlockKind, CSSProperties>> =
+  Object.freeze({
+    character: Object.freeze({
+      ...BLOCK_STYLES.character,
+      letterSpacing: 0,
+      lineHeight: PROMPTER_ARABIC_LINE_HEIGHT,
+    }),
+    parenthetical: Object.freeze({
+      ...BLOCK_STYLES.parenthetical,
+      letterSpacing: 0,
+      lineHeight: PROMPTER_ARABIC_LINE_HEIGHT,
+    }),
+    dialogue: Object.freeze({
+      ...BLOCK_STYLES.dialogue,
+      letterSpacing: 0,
+      lineHeight: PROMPTER_ARABIC_LINE_HEIGHT,
+    }),
+  });
+const FIRST_CHARACTER_ARABIC_STYLE: CSSProperties = Object.freeze({
+  ...ARABIC_BLOCK_STYLES.character,
+  marginTop: 0,
+});
+const CHARACTER_ARABIC_CLASS = "font-semibold text-fg-muted";
 const BLOCK_CLASSES: Readonly<Record<PrompterBlockKind, string>> =
   Object.freeze({
     character: "font-semibold uppercase tracking-[0.06em] text-fg-muted",
@@ -43,12 +68,26 @@ const BLOCK_CLASSES: Readonly<Record<PrompterBlockKind, string>> =
     dialogue: "font-medium text-fg",
   });
 
+function blockStyle(
+  kind: PrompterBlockKind,
+  arabic: boolean,
+  firstCharacter: boolean,
+): CSSProperties {
+  if (arabic) {
+    return firstCharacter
+      ? FIRST_CHARACTER_ARABIC_STYLE
+      : ARABIC_BLOCK_STYLES[kind];
+  }
+  return firstCharacter ? FIRST_CHARACTER_STYLE : BLOCK_STYLES[kind];
+}
+
 export function PrompterStoriesBody(props: {
   readonly stories: readonly PrompterReadingStory[];
   readonly textSize: PrompterTextSize;
   readonly mirror: boolean;
+  readonly rtl: boolean;
 }): ReactNode {
-  const { stories, textSize, mirror } = props;
+  const { stories, textSize, mirror, rtl } = props;
   const wrapperStyle = useMemo<CSSProperties>(
     () => ({
       fontSize: `${textSize}px`,
@@ -63,27 +102,33 @@ export function PrompterStoriesBody(props: {
   return (
     <div
       data-prompter-mirror={mirror ? "on" : "off"}
+      data-prompter-dir={rtl ? "rtl" : "ltr"}
       className="mx-auto flex w-full shrink-0 flex-col px-4 sm:px-12"
       style={wrapperStyle}
     >
       {stories.map((story) => (
         <section key={story.rowId} data-prompter-story={story.rowId}>
-          {story.blocks.map((block, index) => (
-            <p
-              key={block.key}
-              data-prompter-block={block.key}
-              data-prompter-row={story.rowId}
-              data-block-kind={block.kind}
-              className={BLOCK_CLASSES[block.kind]}
-              style={
-                index === 0 && block.kind === "character"
-                  ? FIRST_CHARACTER_STYLE
-                  : BLOCK_STYLES[block.kind]
-              }
-            >
-              {block.text}
-            </p>
-          ))}
+          {story.blocks.map((block, index) => {
+            const arabic = hasArabicScript(block.text);
+            const firstCharacter = index === 0 && block.kind === "character";
+            return (
+              <p
+                key={block.key}
+                dir="auto"
+                data-prompter-block={block.key}
+                data-prompter-row={story.rowId}
+                data-block-kind={block.kind}
+                className={
+                  arabic && block.kind === "character"
+                    ? CHARACTER_ARABIC_CLASS
+                    : BLOCK_CLASSES[block.kind]
+                }
+                style={blockStyle(block.kind, arabic, firstCharacter)}
+              >
+                {block.text}
+              </p>
+            );
+          })}
         </section>
       ))}
     </div>

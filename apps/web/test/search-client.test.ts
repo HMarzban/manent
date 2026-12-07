@@ -5,6 +5,7 @@ import { offlineSearchWorkspace } from "../src/search/offline-search.ts";
 import {
   changedPresetDate,
   highlightExcerpt,
+  normalizeSearchText,
   parseClientQuery,
   setQueryOperator,
 } from "../src/search/search-query.ts";
@@ -269,4 +270,141 @@ test("palette createDocumentSource answers titles across workspaces immediately 
       "Harbour Lights · in the text",
     ],
   ]);
+});
+
+test("normalizeSearchText, highlightExcerpt, and offlineSearchWorkspace fold Arabic/Persian variants and ZWNJ consistently", () => {
+  // Non-Arabic Latin strings lowercase and strip combining marks cleanly
+  expect(normalizeSearchText("Harbour Lights — Café")).toBe(
+    "harbour lights — cafe",
+  );
+
+  // Alef, Heh/Ta Marbuta, Yeh/Alef Maksura/Persian Yeh, Waw-Hamza, Persian Kaf, harakat & Tatweel
+  expect(normalizeSearchText("آأإٱ ةۀە ىیئ ؤ ک مُحَمَّدٌ ســــلام")).toBe(
+    "اااا ههه ييي و ك محمد سلام",
+  );
+
+  // Excerpt highlighting matches un-normalised original text spans cleanly
+  expect(
+    highlightExcerpt(
+      "التقى أَحْمَدُ في القَاهِرَةِ مع کِتَاب ســــلام.",
+      ["احمد", "القاهره", "كتاب", "سلام"],
+      [],
+    ),
+  ).toEqual([
+    { text: "التقى ", matched: false },
+    { text: "أَحْمَدُ", matched: true },
+    { text: " في ", matched: false },
+    { text: "القَاهِرَةِ", matched: true },
+    { text: " مع ", matched: false },
+    { text: "کِتَاب", matched: true },
+    { text: " ", matched: false },
+    { text: "ســــلام", matched: true },
+    { text: ".", matched: false },
+  ]);
+
+  // Bare Tatweel / diacritics never highlight empty spans
+  expect(
+    highlightExcerpt("التقى أَحْمَدُ", ["ـــ", "\u064E\u0651"], []),
+  ).toEqual([{ text: "التقى أَحْمَدُ", matched: false }]);
+
+  // Offline title & folder search folds Arabic/Persian variants and rejects bare tatweel/diacritics
+  const folders: FolderEntry[] = [
+    {
+      id: "f-ar",
+      name: "أخبار القاهرة",
+      parentId: null,
+      createdAt: 1,
+      createdByUserId: "dana",
+    },
+  ];
+  const projects: ProjectItem[] = [
+    {
+      projectId: "p-ar",
+      title: "نشرة أَحْمَد — کِتَاب",
+      kind: "news",
+      firstDocId: "d-ar",
+      lastEdited: { byName: "Dana", at: 200 },
+      place: { kind: "synced" },
+    },
+  ];
+  const documents = new Map<string, DocumentEntry>([
+    [
+      "d-ar",
+      {
+        projectId: "p-ar",
+        title: "نشرة القَاهِرَة المسائية",
+        kind: "script",
+        createdAt: 10,
+        editedAt: 200,
+        editedByUserId: "dana",
+        airDate: null,
+        rundownId: null,
+        trashedAt: null,
+        trashedByUserId: null,
+      },
+    ],
+  ]);
+  const projectFolders = new Map<string, string | null>([["p-ar", "f-ar"]]);
+
+  expect(
+    offlineSearchWorkspace({
+      workspaceId: "medium",
+      query: 'احمد القاهره كتاب folder:"اخبار القاهره"',
+      projects,
+      documents,
+      folders,
+      projectFolders,
+    }).map((hit) => hit.docId),
+  ).toEqual(["d-ar"]);
+
+  expect(
+    offlineSearchWorkspace({
+      workspaceId: "medium",
+      query: "ـــ \u064E\u0651",
+      projects,
+      documents,
+      folders,
+      projectFolders,
+    }),
+  ).toEqual([]);
+
+  // Persian ZWNJ (U+200C) behaves as a token boundary matching spaces both ways offline
+  const zwnjProjects: ProjectItem[] = [
+    {
+      projectId: "p-z1",
+      title: "می‌روم به خانه‌ها",
+      kind: "film",
+      firstDocId: "d-z1",
+      lastEdited: { byName: "Dana", at: 300 },
+      place: { kind: "synced" },
+    },
+    {
+      projectId: "p-z2",
+      title: "می روم به خانه ها",
+      kind: "film",
+      firstDocId: "d-z2",
+      lastEdited: { byName: "Dana", at: 200 },
+      place: { kind: "synced" },
+    },
+  ];
+  expect(
+    offlineSearchWorkspace({
+      workspaceId: "medium",
+      query: '"می روم" "خانه ها"',
+      projects: zwnjProjects,
+      documents: new Map(),
+      folders: [],
+      projectFolders: new Map(),
+    }).map((hit) => hit.docId),
+  ).toEqual(["d-z1", "d-z2"]);
+  expect(
+    offlineSearchWorkspace({
+      workspaceId: "medium",
+      query: '"می‌روم" "خانه‌ها"',
+      projects: zwnjProjects,
+      documents: new Map(),
+      folders: [],
+      projectFolders: new Map(),
+    }).map((hit) => hit.docId),
+  ).toEqual(["d-z1", "d-z2"]);
 });

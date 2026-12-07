@@ -1,4 +1,5 @@
-// The desktop Prompter files consequence dialog: Encoding (UTF-8 / Windows-1252) and Write to with Choose….
+// The desktop Prompter files consequence dialog: Encoding (UTF-8 / Windows-1252 / UTF-8 with BOM / Windows-1256) and Write to with Choose….
+import { isPrompterEncoding } from "@manent/sync-protocol";
 import {
   Button,
   ConsequenceDialog,
@@ -17,6 +18,25 @@ import type { PrompterFilesEncoding } from "./store.ts";
 
 const WORDS = PROMPTER_FILES_WORDS;
 
+const ENCODING_OPTIONS: readonly {
+  readonly value: PrompterFilesEncoding;
+  readonly label: string;
+  readonly help?: string;
+}[] = Object.freeze([
+  { value: "utf-8", label: WORDS.utf8 },
+  {
+    value: "windows-1252",
+    label: WORDS.windows1252,
+    help: WORDS.windows1252Help,
+  },
+  { value: "utf-8-bom", label: WORDS.utf8Bom, help: WORDS.utf8BomHelp },
+  {
+    value: "windows-1256",
+    label: WORDS.windows1256,
+    help: WORDS.windows1256Help,
+  },
+]);
+
 export function PrompterFilesDialog(props: {
   readonly rundownId: string;
   onClose(): void;
@@ -28,11 +48,9 @@ export function PrompterFilesDialog(props: {
   const [folder, setFolder] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
-  const encodingId = useId();
-  const utf8Id = useId();
-  const win1252Id = useId();
-  const win1252HelpId = useId();
-  const placeId = useId();
+  const id = useId();
+  const encodingId = `${id}-encoding`;
+  const placeId = `${id}-place`;
 
   useEffect(() => {
     setEncoding("utf-8");
@@ -88,29 +106,40 @@ export function PrompterFilesDialog(props: {
             aria-labelledby={encodingId}
             value={encoding}
             onValueChange={(value) => {
-              if (value === "utf-8" || value === "windows-1252") {
+              if (isPrompterEncoding(value)) {
                 setEncoding(value);
                 setRefusal(null);
               }
             }}
           >
-            <label className="flex cursor-pointer items-center gap-2 text-ui text-fg">
-              <RadioGroupItem value="utf-8" aria-labelledby={utf8Id} />
-              <span id={utf8Id}>{WORDS.utf8}</span>
-            </label>
-            <div className="flex flex-col gap-1">
-              <label className="flex cursor-pointer items-center gap-2 text-ui text-fg">
-                <RadioGroupItem
-                  value="windows-1252"
-                  aria-labelledby={win1252Id}
-                  aria-describedby={win1252HelpId}
-                />
-                <span id={win1252Id}>{WORDS.windows1252}</span>
-              </label>
-              <p id={win1252HelpId} className="ps-6 text-meta text-fg-muted">
-                {WORDS.windows1252Help}
-              </p>
-            </div>
+            {ENCODING_OPTIONS.map((opt) => {
+              const labelId = `${id}-${opt.value}`;
+              const helpId =
+                opt.help !== undefined ? `${id}-${opt.value}-help` : undefined;
+              const row = (
+                <label
+                  key={opt.value}
+                  className="flex cursor-pointer items-center gap-2 text-ui text-fg"
+                >
+                  <RadioGroupItem
+                    value={opt.value}
+                    aria-labelledby={labelId}
+                    aria-describedby={helpId}
+                  />
+                  <span id={labelId}>{opt.label}</span>
+                </label>
+              );
+              return opt.help === undefined ? (
+                row
+              ) : (
+                <div key={opt.value} className="flex flex-col gap-1">
+                  {row}
+                  <p id={helpId} className="ps-6 text-meta text-fg-muted">
+                    {opt.help}
+                  </p>
+                </div>
+              );
+            })}
           </RadioGroup>
         </div>
 

@@ -1032,3 +1032,35 @@ test("local-node defers opening search.sqlite until a document is indexed or sea
   expect(existsSync(join(searchDir, SEARCH_INDEX_FILE))).toBe(true);
   await h.close();
 });
+
+test("local-node offline /api/search matches Arabic and Persian orthographic variants while returning original text", async () => {
+  const searchDir = makeTempDir();
+  const h = createHarness({ searchDir });
+
+  await h.chooses("you");
+  await h.createLocalPrivateDoc(
+    "you",
+    "نشرة القَاهِرَة — کتاب",
+    "أَحْمَدُ يقرأ ســــلام من خانۀ تهران.",
+  );
+
+  h.goOffline();
+  const res = await h.search(
+    "you",
+    `q=${encodeURIComponent("احمد القاهره كتاب سلام خانه")}`,
+  );
+  expect(res.status).toBe(200);
+  expect((res.body as SearchResponse).results).toEqual([
+    {
+      docId: LOCAL_DOC,
+      workspaceId: null,
+      title: "نشرة القَاهِرَة — کتاب",
+      projectTitle: "Solo Film",
+      kind: "script",
+      changedAt: START_AT,
+      excerpt: "أَحْمَدُ يقرأ ســــلام من خانۀ تهران.",
+    },
+  ]);
+  expect(h.cloudCallsWhileOffline()).toBe(0);
+  await h.close();
+});

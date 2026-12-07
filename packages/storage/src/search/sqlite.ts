@@ -10,6 +10,7 @@ import type {
   SearchQuery,
 } from "../ports/search.ts";
 import { openDatabase, transact } from "../sqlite/files.ts";
+import { normalizeArabicSearch } from "./normalize.ts";
 import { runSearchQuery } from "./query.ts";
 
 /** Where to open the derived search index: a storage directory (using search.sqlite) or an explicit path (such as ":memory:"). */
@@ -190,8 +191,15 @@ export function openSqliteSearchIndex(
         for (const folderId of entry.folderIds) {
           stmts.insertFolder.run(entry.docId, folderId);
         }
-        stmts.insertViewerFts.run(rowid, entry.title, entry.text);
-        stmts.insertEditorFts.run(rowid, entry.title, entry.text, editorBody);
+        const ftsTitle = normalizeArabicSearch(entry.title);
+        const ftsBody = normalizeArabicSearch(entry.text);
+        stmts.insertViewerFts.run(rowid, ftsTitle, ftsBody);
+        stmts.insertEditorFts.run(
+          rowid,
+          ftsTitle,
+          ftsBody,
+          normalizeArabicSearch(editorBody),
+        );
       });
     },
     remove(docId: string): void {

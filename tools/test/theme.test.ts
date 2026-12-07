@@ -572,3 +572,22 @@ test("Book mirrored sheets draw quiet spine cues and the floating Book format ba
   expect(focusedProps.get("box-shadow")).toBe("var(--elev-overlay)");
   expect(focusedProps.get("background-color")).toBe("var(--bg-chrome)");
 });
+
+test("RTL prompter blocks reset letter-spacing and text-transform outside page layout rules", () => {
+  const rtlBlockRule = theme.rules.find(
+    (r) =>
+      r.atRules.length === 0 && r.selector === "[data-prompter-block]:dir(rtl)",
+  );
+  const props = new Map(
+    (rtlBlockRule?.declarations ?? []).map((d) => [d.property, d.value]),
+  );
+  expect({
+    letterSpacing: props.get("letter-spacing"),
+    textTransform: props.get("text-transform"),
+    pageLayoutViolations: layoutRulesOnPage(theme),
+  }).toEqual({
+    letterSpacing: "0",
+    textTransform: "none",
+    pageLayoutViolations: [],
+  });
+});

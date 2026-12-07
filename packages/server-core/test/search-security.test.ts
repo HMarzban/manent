@@ -707,3 +707,61 @@ test("scheduleCatchUp indexes newly placed documents incrementally via clock tic
 
   h.search.stop();
 });
+
+test("folder: operator matches Arabic and Persian orthographic variants online via normalizeArabicSearch", async () => {
+  const h = createHarness();
+  await seedCorpus(h);
+
+  const commit = h.sync.authorityWrite(WS_MAIN_INDEX, {
+    userId: "dana",
+    origin: "system",
+    edit(doc) {
+      const folders = jsonMap(doc, "folders");
+      folders.set("f-ar-news", {
+        name: "أخبار",
+        parentId: null,
+        createdAt: Date.UTC(2026, 10, 14, 15, 0, 0),
+        createdByUserId: "dana",
+      });
+      folders.set("f-fa-comedy", {
+        name: "کمدی",
+        parentId: "f-ar-news",
+        createdAt: Date.UTC(2026, 10, 14, 15, 0, 0),
+        createdByUserId: "dana",
+      });
+      jsonMap(doc, "projects").set(PROJ_FILM, {
+        title: "The Founding Road",
+        kind: "film",
+        createdAt: Date.UTC(2026, 10, 14, 15, 0, 0),
+        createdByUserId: "dana",
+        folderId: "f-fa-comedy",
+      });
+      return { ok: true };
+    },
+    inTransaction() {},
+  });
+  await h.flush();
+  await commit;
+
+  const byArabicFolder = await h.get(
+    `?q=${encodeURIComponent("Tamsin folder:اخبار")}&workspaceId=${WS_MAIN}`,
+    "ana",
+  );
+  expect(
+    (byArabicFolder.body as SearchResponse).results
+      .map((r) => r.docId)
+      .toSorted(),
+  ).toEqual([DOC_PUBLIC, DOC_OUTLINE].toSorted());
+
+  const byPersianFolder = await h.get(
+    `?q=${encodeURIComponent("Tamsin folder:كمدي")}&workspaceId=${WS_MAIN}`,
+    "ana",
+  );
+  expect(
+    (byPersianFolder.body as SearchResponse).results
+      .map((r) => r.docId)
+      .toSorted(),
+  ).toEqual([DOC_PUBLIC, DOC_OUTLINE].toSorted());
+
+  h.search.stop();
+});

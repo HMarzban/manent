@@ -135,6 +135,10 @@ const submitBtn = (): HTMLButtonElement =>
       b.textContent === "Try again",
   )!;
 
+const radioLabelText = (el: HTMLElement): string =>
+  document.getElementById(el.getAttribute("aria-labelledby") ?? "")
+    ?.textContent ?? "";
+
 test("dialog renders S3-PF copy, focuses Cancel, handles Choose…/directory_chosen, refusals, and POST 204", async () => {
   const requests: {
     method: string;
@@ -425,4 +429,103 @@ test("PrompterFilesHost restores focus to the opener button when closed", async 
   act(() => prompterFilesStore.close());
   await flush();
   expect(document.activeElement).toBe(trigger);
+});
+
+test("dialog renders all four encodings in additive order, submits utf-8-bom and windows-1256, and names Windows-1256 in replaced messages", async () => {
+  const posted: unknown[] = [];
+  const { host, services } = mountHost({
+    fetchImpl: async (_input, init) => {
+      if (init?.method === "POST") {
+        posted.push(JSON.parse(String(init.body)));
+        return new Response(null, { status: 204 });
+      }
+      return Response.json(null);
+    },
+  });
+  await flush();
+
+  act(() => prompterFilesStore.open(RUNDOWN_ID));
+  await nextFrame();
+
+  const radios = [...document.querySelectorAll<HTMLElement>('[role="radio"]')];
+  expect(radios).toHaveLength(4);
+  expect(radios.map(radioLabelText)).toEqual([
+    PROMPTER_FILES_WORDS.utf8,
+    PROMPTER_FILES_WORDS.windows1252,
+    PROMPTER_FILES_WORDS.utf8Bom,
+    PROMPTER_FILES_WORDS.windows1256,
+  ]);
+  expect(radios[0]!.hasAttribute("aria-describedby")).toBe(false);
+  expect(radios[1]!.hasAttribute("aria-describedby")).toBe(true);
+  expect(document.body.textContent).toContain(PROMPTER_FILES_WORDS.utf8BomHelp);
+  expect(document.body.textContent).toContain(
+    PROMPTER_FILES_WORDS.windows1256Help,
+  );
+
+  // Submit UTF-8 with BOM
+  act(() =>
+    host.emit({ v: 1, t: "directory_chosen", path: "/Users/ana/Arabic" }),
+  );
+  act(() => radios[2]!.click());
+  act(() => submitBtn().click());
+  await flush();
+  expect(posted.at(-1)).toEqual({
+    rundownId: RUNDOWN_ID,
+    folder: "/Users/ana/Arabic",
+    encoding: "utf-8-bom",
+  });
+
+  // Reopen and submit Windows-1256
+  act(() => prompterFilesStore.open(RUNDOWN_ID));
+  await nextFrame();
+  act(() =>
+    host.emit({ v: 1, t: "directory_chosen", path: "/Users/ana/Arabic1256" }),
+  );
+  const nextRadios = [
+    ...document.querySelectorAll<HTMLElement>('[role="radio"]'),
+  ];
+  act(() => nextRadios[3]!.click());
+  act(() => submitBtn().click());
+  await flush();
+  expect(posted.at(-1)).toEqual({
+    rundownId: RUNDOWN_ID,
+    folder: "/Users/ana/Arabic1256",
+    encoding: "windows-1256",
+  });
+
+  // Replaced message names Windows-1256 for windows-1256 runs
+  act(() =>
+    host.emit({
+      v: 1,
+      t: "prompter_files",
+      status: {
+        rundownId: RUNDOWN_ID,
+        path: "/Users/ana/Arabic1256",
+        encoding: "windows-1256",
+        replaced: 1,
+        failure: null,
+      },
+    }),
+  );
+  expect(services.messages.current()?.text).toBe(
+    "Wrote 1 character as ? because Windows-1256 can't hold it.",
+  );
+  services.messages.dismiss(services.messages.current()!.id);
+
+  act(() =>
+    host.emit({
+      v: 1,
+      t: "prompter_files",
+      status: {
+        rundownId: RUNDOWN_ID,
+        path: "/Users/ana/Arabic1256",
+        encoding: "windows-1256",
+        replaced: 3,
+        failure: null,
+      },
+    }),
+  );
+  expect(services.messages.current()?.text).toBe(
+    "Wrote 3 characters as ? because Windows-1256 can't hold them.",
+  );
 });

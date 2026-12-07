@@ -5,19 +5,17 @@ import type { ProjectItem } from "../services/ports.ts";
 import { folderAncestorIds } from "../services/sync/folders.ts";
 import type { FolderEntry } from "../services/sync/folders.ts";
 import type { DocumentEntry } from "../services/sync/index-entries.ts";
-import { SEARCHABLE_DOC_KINDS, parseClientQuery } from "./search-query.ts";
+import {
+  SEARCHABLE_DOC_KINDS,
+  normalizeSearchText,
+  parseClientQuery,
+} from "./search-query.ts";
 import type { SearchableDocKind } from "./search-query.ts";
 
-const COMBINING_MARKS = new RegExp("\\p{M}+", "gu");
-const WHITESPACE_RUN = new RegExp("\\s+", "g");
+const WHITESPACE_RUN = new RegExp("[\\s\\u200c]+", "g");
 
 const fold = (text: string): string =>
-  text
-    .normalize("NFD")
-    .replace(COMBINING_MARKS, "")
-    .toLowerCase()
-    .replace(WHITESPACE_RUN, " ")
-    .trim();
+  normalizeSearchText(text).replace(WHITESPACE_RUN, " ").trim();
 
 const isSearchableKind = (kind: string): kind is SearchableDocKind =>
   (SEARCHABLE_DOC_KINDS as readonly string[]).includes(kind);
@@ -85,7 +83,9 @@ export function offlineSearchWorkspace(options: {
   const projectsById = new Map(
     options.projects.map((project) => [project.projectId, project]),
   );
-  const terms = [...parsed.words, ...parsed.phrases].map(fold).filter(Boolean);
+  const rawTerms = [...parsed.words, ...parsed.phrases];
+  const terms = rawTerms.map(fold).filter(Boolean);
+  if (rawTerms.length > 0 && terms.length === 0) return [];
 
   const hits: SearchResult[] = [];
   if (options.documents.size > 0) {

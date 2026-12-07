@@ -27,6 +27,43 @@ function isSpokenKind(type: unknown): type is PrompterBlockKind {
 const blockText = (block: BlockJSON): string =>
   (block.content ?? []).map((run) => run.text).join("");
 
+const ARABIC_SCRIPT =
+  /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const STRONG_DIR = new RegExp(
+  "([\\u05D0-\\u05EA\\u05F0-\\u05F4\\u0620-\\u064A\\u066E-\\u066F\\u0671-\\u06D5\\u06EE-\\u06EF\\u06FA-\\u06FC\\u0750-\\u077F\\u08A0-\\u08C9\\uFB1D\\uFB1F-\\uFB28\\uFB2A-\\uFD3D\\uFD50-\\uFDFC\\uFE70-\\uFEFC])|(\\p{L})",
+  "u",
+);
+
+/** Whether `text` contains any Arabic or Persian script character requiring cursive glyph joining. */
+export function hasArabicScript(text: string): boolean {
+  return ARABIC_SCRIPT.test(text);
+}
+
+/** Whether any block across `stories` contains Arabic or Persian script characters. */
+export function storiesHaveArabic(
+  stories: readonly PrompterReadingStory[],
+): boolean {
+  for (const story of stories) {
+    for (const block of story.blocks) {
+      if (hasArabicScript(block.text)) return true;
+    }
+  }
+  return false;
+}
+
+/** Whether the first block with a strong directional letter across `stories` is right-to-left (UAX #9 P2/P3). */
+export function isRtlStories(
+  stories: readonly PrompterReadingStory[],
+): boolean {
+  for (const story of stories) {
+    for (const block of story.blocks) {
+      const match = STRONG_DIR.exec(block.text);
+      if (match !== null) return match[1] !== undefined;
+    }
+  }
+  return false;
+}
+
 /**
  * Resolves each story row's reading blocks in run order: speaker names, parentheticals and dialogue only,
  * with header rows, brackets, slugs and general text excluded and dual dialogue flattened in speech order.

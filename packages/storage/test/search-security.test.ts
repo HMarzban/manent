@@ -266,4 +266,98 @@ test("reopening search.sqlite with a mismatched user_version rebuilds all tables
     .get()?.user_version;
   verifyVersion.close();
   expect(version).toBe(SEARCH_INDEX_VERSION);
+  expect(SEARCH_INDEX_VERSION).toBe(2);
+});
+
+test("Arabic and Persian FTS5 normalisation matches orthographic variants, preserves original title/excerpt, isolates editor text, and rejects bare diacritics/tatweel", () => {
+  const index = openSqliteSearchIndex({ path: ":memory:" });
+  index.put(
+    entry({
+      docId: "ar-1",
+      title: "نشرة القَاهِرَة — أَحْمَد",
+      text: "التقى أَحْمَدُ مع إبراهيم في القَاهِرَةِ حول مُؤْتَمَر ســــلام بين موسى، رئيس التحرير.",
+      editorText: "ملاحظة محرّر عن آفاق ٱسم سري.",
+      changedAt: 7000,
+    }),
+  );
+  index.put(
+    entry({
+      docId: "fa-1",
+      title: "کتاب‌های خانۀ تهران",
+      text: "نویسنده دربارهٔ کتاب جدید در تهران و شهرە سخن می‌گوید.",
+      changedAt: 8000,
+    }),
+  );
+
+  // Alef (أ/إ/آ/ٱ), Ta Marbuta (ة), Waw-Hamza (ؤ), Alef Maksura (ى), Yeh-Hamza (ئ), harakat & Tatweel
+  expect(
+    index.query({
+      words: ["احمد", "ابراهيم", "القاهره", "موتمر", "سلام", "موسي", "رييس"],
+      phrases: ["في القاهره"],
+      docIds: ["ar-1", "fa-1"],
+      limit: 10,
+    }),
+  ).toEqual([
+    {
+      docId: "ar-1",
+      title: "نشرة القَاهِرَة — أَحْمَد",
+      excerpt:
+        "التقى أَحْمَدُ مع إبراهيم في القَاهِرَةِ حول مُؤْتَمَر ســــلام بين موسى، رئيس التحرير.",
+    },
+  ]);
+
+  // Persian Kaf (ک → ك), Persian Yeh (ی → ي), Heh with Yeh Above (ۀ → ه), Ae (ە → ه)
+  expect(
+    index.query({
+      words: ["كتاب", "خانه", "شهره"],
+      phrases: ["كتاب جديد"],
+      docIds: ["ar-1", "fa-1"],
+      limit: 10,
+    }),
+  ).toEqual([
+    {
+      docId: "fa-1",
+      title: "کتاب‌های خانۀ تهران",
+      excerpt: "نویسنده دربارهٔ کتاب جدید در تهران و شهرە سخن می‌گوید.",
+    },
+  ]);
+
+  // Editor-only Arabic text stays invisible to viewers and matches for editors with Alef Madda/Wasla folded
+  expect(
+    index.query({
+      words: ["افاق", "اسم"],
+      phrases: [],
+      docIds: ["ar-1"],
+      limit: 10,
+    }),
+  ).toEqual([]);
+  expect(
+    index.query({
+      words: ["افاق", "اسم"],
+      phrases: [],
+      docIds: ["ar-1"],
+      editorDocIds: ["ar-1"],
+      limit: 10,
+    }),
+  ).toEqual([
+    {
+      docId: "ar-1",
+      title: "نشرة القَاهِرَة — أَحْمَد",
+      excerpt: "ملاحظة محرّر عن آفاق ٱسم سري.",
+    },
+  ]);
+
+  // Bare Tatweel and bare Arabic diacritics return [] safely (impossible plan, never FTS5 syntax error or match-all)
+  for (const emptyTerm of ["ـــ", "\u064E\u0651", "ـ\u064B\u0652ـ"]) {
+    expect(
+      index.query({
+        words: [emptyTerm],
+        phrases: [],
+        docIds: ["ar-1", "fa-1"],
+        limit: 10,
+      }),
+    ).toEqual([]);
+  }
+
+  index.close();
 });

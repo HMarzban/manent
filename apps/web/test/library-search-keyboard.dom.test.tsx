@@ -42,7 +42,11 @@ import {
 import type { PersonServices, ProjectItem } from "../src/services/ports.ts";
 import { writePerson } from "../src/session.ts";
 import { bindGuard, createGuard } from "../src/state/guard.ts";
-import { testEnvironment, testServices } from "./services.fixtures.ts";
+import {
+  MemoryStorage,
+  testEnvironment,
+  testServices,
+} from "./services.fixtures.ts";
 
 withDom();
 bindGuard(createGuard({ flavour: "test" }));
@@ -149,6 +153,9 @@ test("SearchField ArrowDown moves into SearchResults Rows, ArrowUp returns to fi
     ),
   ];
   expect(rows.length).toBe(2);
+  expect(rows[0]!.querySelector('[dir="auto"]')?.textContent).toBe(
+    "Harbour Lights",
+  );
 
   act(() => input.focus());
   act(() => {
@@ -240,6 +247,77 @@ test("SearchField ArrowDown moves into SearchResults Rows, ArrowUp returns to fi
   expect(host!.querySelector('[role="alert"]')?.textContent).toBe(
     SEARCH_WORDS.tooLong,
   );
+
+  // Online Arabic search hit renders dir="auto" on both title and excerpt spans and highlights normalised matches
+  act(() => root!.unmount());
+  root = null;
+  host?.remove();
+  const onlineEnv = testEnvironment({
+    online: () => true,
+    tabStorage: new MemoryStorage(),
+  });
+  writePerson(onlineEnv.tabStorage, {
+    userId: "sam",
+    name: "Sam",
+    token: "tok-ar",
+  });
+  const onlineServices = testServices({
+    userId: "sam",
+    environment: onlineEnv,
+  });
+  const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      async () =>
+        Response.json({
+          results: [
+            {
+              docId: "11111111-1111-4111-8111-111111111111",
+              workspaceId: "ws-1",
+              title: "نشرة القَاهِرَة",
+              projectTitle: "الأخبار",
+              kind: "script",
+              changedAt: onlineEnv.now(),
+              excerpt: "التقى أَحْمَدُ في القَاهِرَةِ.",
+            },
+          ],
+        }),
+      { preconnect: () => {} },
+    ),
+  );
+  try {
+    await mountInRouter(
+      onlineServices,
+      onlineEnv,
+      () => (
+        <SearchResults
+          workspaceId="ws-1"
+          continueList={[]}
+          projects={[]}
+          problem={false}
+        />
+      ),
+      `/?w=ws-1&q=${encodeURIComponent("احمد القاهره")}`,
+    );
+    await act(async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 20));
+    });
+    const autoSpans = [
+      ...host!.querySelectorAll<HTMLElement>(
+        '[data-search-results] [dir="auto"]',
+      ),
+    ];
+    expect(autoSpans.map((el) => el.textContent)).toEqual([
+      "نشرة القَاهِرَة",
+      "التقى أَحْمَدُ في القَاهِرَةِ.",
+    ]);
+    expect(
+      [...host!.querySelectorAll("[data-search-results] mark")].map(
+        (el) => el.textContent,
+      ),
+    ).toEqual(["أَحْمَدُ", "القَاهِرَةِ"]);
+  } finally {
+    fetchSpy.mockRestore();
+  }
 });
 
 test("PitchPopover traps Tab and restores opener focus on Escape, Enter submit, and outside pointerdown", () => {

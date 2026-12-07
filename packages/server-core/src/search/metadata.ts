@@ -2,6 +2,7 @@
 import { ORIGIN_LOAD, createDoc, discardPending, loadDoc } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
 import type { Home, Storage } from "@manent/storage";
+import { normalizeArabicSearch } from "@manent/sync-protocol";
 import type { DocKind } from "@manent/sync-protocol";
 import type { Committed } from "../sync/write-path-ports.ts";
 import { SEARCH_EXTRACTORS } from "./extractors.ts";
@@ -78,7 +79,10 @@ export function allWorkspaceIndexIds(storage: Storage): string[] {
   return ids;
 }
 
-/** Resolves folder names (case-insensitive) to matching folder ids plus all nested descendant folder ids. */
+const foldFolderName = (name: string): string =>
+  normalizeArabicSearch(name).toLowerCase();
+
+/** Resolves folder names (case- and Arabic/Persian-variant-insensitive) to matching folder ids plus all nested descendant folder ids. */
 export function resolveFolderIds(
   folderNames: readonly string[],
   folderMaps: readonly ReadonlyMap<string, FolderInfo>[],
@@ -86,13 +90,13 @@ export function resolveFolderIds(
   if (folderNames.length === 0) return [];
   let intersection: Set<string> | null = null;
   for (const name of folderNames) {
-    const needle = name.toLowerCase();
+    const needle = foldFolderName(name);
     const matched = new Set<string>();
     for (const folders of folderMaps) {
       const children = new Map<string, string[]>();
       const seeds: string[] = [];
       for (const folder of folders.values()) {
-        if (folder.name.toLowerCase() === needle) seeds.push(folder.id);
+        if (foldFolderName(folder.name) === needle) seeds.push(folder.id);
         if (folder.parentId !== null) {
           const list = children.get(folder.parentId) ?? [];
           list.push(folder.id);

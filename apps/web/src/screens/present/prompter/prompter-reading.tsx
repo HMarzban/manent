@@ -20,8 +20,10 @@ import type {
   PrompterRemoteScroll,
   RemoteScrollController,
 } from "../../../prompter/remote-scroll.ts";
+import { isRtlStories, storiesHaveArabic } from "./prompter-blocks.ts";
 import type { PrompterReadingStory } from "./prompter-blocks.ts";
 import {
+  PROMPTER_ARABIC_LINE_HEIGHT,
   PROMPTER_LINE_HEIGHT,
   PrompterHero,
   PrompterLoadingBody,
@@ -53,7 +55,6 @@ const DEFAULT_CLOCK = Object.freeze({
   },
 });
 
-const LINE_HEIGHT = PROMPTER_LINE_HEIGHT;
 const BLOCK_SELECTOR = "[data-prompter-block]";
 const INTERACTIVE_SPACE_TARGET =
   'button, a, input, textarea, select, [role="switch"], [contenteditable="true"]';
@@ -103,10 +104,11 @@ function scrollDelta(
   event: KeyboardEvent,
   container: HTMLElement,
   textSize: PrompterTextSize,
+  lineHeight: number,
 ): number | "start" | "end" | null {
   if (event.metaKey || event.ctrlKey || event.altKey) return null;
   if (matchesSelector(event.target, TYPING_TARGET)) return null;
-  const lineStep = Math.round(textSize * LINE_HEIGHT);
+  const lineStep = Math.round(textSize * lineHeight);
   const pageStep = Math.max(lineStep, container.clientHeight - lineStep);
   const inControl = matchesSelector(event.target, CONTROL_NAV_TARGET);
   if (event.key === "ArrowDown") return inControl ? null : lineStep;
@@ -141,8 +143,13 @@ export function PrompterReading(props: PrompterReadingProps): ReactNode {
   const scrollRef = useRef<HTMLElement | null>(null);
   const anchorRef = useRef<TopAnchor | null>(null);
   const lastScrollTopRef = useRef(0);
-  const linePxRef = useRef(textSize * LINE_HEIGHT);
-  linePxRef.current = textSize * LINE_HEIGHT;
+  const rtl = useMemo(() => isRtlStories(stories), [stories]);
+  const hasArabic = useMemo(() => storiesHaveArabic(stories), [stories]);
+  const lineHeight = hasArabic
+    ? PROMPTER_ARABIC_LINE_HEIGHT
+    : PROMPTER_LINE_HEIGHT;
+  const linePxRef = useRef(textSize * lineHeight);
+  linePxRef.current = textSize * lineHeight;
   const onModeChangeRef = useRef(onFollowModeChange);
   onModeChangeRef.current = onFollowModeChange;
   const controllerRef = useRef<RemoteScrollController | null>(null);
@@ -223,7 +230,7 @@ export function PrompterReading(props: PrompterReadingProps): ReactNode {
         controllerRef.current?.setMode("follow");
         return;
       }
-      const move = scrollDelta(event, container, textSize);
+      const move = scrollDelta(event, container, textSize, lineHeight);
       if (move === null) return;
       event.preventDefault();
       controllerRef.current?.notifyOwnMove();
@@ -233,7 +240,7 @@ export function PrompterReading(props: PrompterReadingProps): ReactNode {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [textSize]);
+  }, [textSize, lineHeight]);
 
   // hold the block at the top of the reading area in place across feed updates and text-size changes
   useLayoutEffect(() => {
@@ -257,6 +264,7 @@ export function PrompterReading(props: PrompterReadingProps): ReactNode {
     anchorRef.current = readTopAnchor(container);
   }, [stories, textSize]);
 
+  const guideOnRight = rtl !== mirror;
   const backLabel =
     onBack !== undefined ? PROMPTER_WINDOW_WORDS.backToRundown : undefined;
   const renderers = useMemo<SurfaceRenderers>(() => {
@@ -265,6 +273,7 @@ export function PrompterReading(props: PrompterReadingProps): ReactNode {
         stories={stories}
         textSize={textSize}
         mirror={mirror}
+        rtl={rtl}
       />
     );
     return {
@@ -299,21 +308,22 @@ export function PrompterReading(props: PrompterReadingProps): ReactNode {
         />
       ),
     };
-  }, [stories, textSize, mirror, backLabel, onBack, onReload]);
+  }, [stories, textSize, mirror, rtl, backLabel, onBack, onReload]);
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       {stories.length > 0 ? (
         <div
           aria-hidden="true"
+          data-guide-side={guideOnRight ? "right" : "left"}
           style={GUIDE_STYLE}
           className={
-            mirror
+            guideOnRight
               ? "mn-prompter-guide pointer-events-none absolute inset-x-0 z-10 flex -translate-y-1/2 items-center justify-end px-3 text-accent"
               : "mn-prompter-guide pointer-events-none absolute inset-x-0 z-10 flex -translate-y-1/2 items-center px-3 text-accent"
           }
         >
-          {mirror ? (
+          {guideOnRight ? (
             <ChevronLeftIcon className="size-5 shrink-0" />
           ) : (
             <ChevronRightIcon className="size-5 shrink-0" />

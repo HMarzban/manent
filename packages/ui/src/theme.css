@@ -4410,6 +4410,11 @@ html[data-cursors="off"] :is(.mn-who-caret, .mn-who-sel, .mn-who-tab) {
   }
 }
 
+[data-prompter-block]:dir(rtl) {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 /* --------------------------------------------------------------------------
    MOTION. The system's setting always applies:
    nothing moves or scales, and fades of 100 ms remain.

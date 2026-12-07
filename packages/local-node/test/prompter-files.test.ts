@@ -24,7 +24,9 @@ import { createTempTrees } from "@manent/testkit";
 import {
   createPrompterFilesWriter,
   createShellChannel,
+  encodeUtf8Bom,
   encodeWindows1252,
+  encodeWindows1256,
   feedFromPrompterHandle,
   formatRunOrderDuration,
   localRoutes,
@@ -109,6 +111,150 @@ test("encodeWindows1252 encodes ASCII, Latin-1, all 27 special code points, and 
     0x43, 0x61, 0x66, 0xe9, 0x97, 0x3f, 0x3f, 0x3f,
   ]);
   expect(encoded.replaced).toBe(3);
+});
+
+test("encodeUtf8Bom prepends EF BB BF to Arabic and empty strings with replaced: 0", () => {
+  const empty = encodeUtf8Bom("");
+  expect([...empty.bytes]).toEqual([0xef, 0xbb, 0xbf]);
+  expect(empty.replaced).toBe(0);
+
+  const arabic = encodeUtf8Bom("مساء الخير");
+  expect([arabic.bytes[0], arabic.bytes[1], arabic.bytes[2]]).toEqual([
+    0xef, 0xbb, 0xbf,
+  ]);
+  expect(
+    new TextDecoder("utf-8", { ignoreBOM: true }).decode(arabic.bytes.slice(3)),
+  ).toBe("مساء الخير");
+  expect(arabic.replaced).toBe(0);
+});
+
+test("encodeWindows1256 round-trips all 256 WHATWG bytes exactly and replaces unencodable scalars once each", () => {
+  const decoder = new TextDecoder("windows-1256");
+  for (let byte = 0; byte <= 0xff; byte++) {
+    const ch = decoder.decode(new Uint8Array([byte]));
+    const encoded = encodeWindows1256(ch);
+    expect([...encoded.bytes]).toEqual([byte]);
+    expect(encoded.replaced).toBe(0);
+  }
+
+  // Arabic + Persian letters (پ چ ژ گ ک) + ZWNJ/RLM round-trip cleanly
+  const sample = "أهلاً بكم — گپ\u200cچاپ\u200f";
+  const roundTripped = encodeWindows1256(sample);
+  expect(roundTripped.replaced).toBe(0);
+  expect(decoder.decode(roundTripped.bytes)).toBe(sample);
+
+  // Latin-1 codepoints NOT in windows-1256 (Ç U+00C7, ñ U+00F1, ß U+00DF) + CJK + emoji must become '?' (0x3F), never Latin-1 passthrough
+  const unencodable = "اÇñß日😀";
+  const result = encodeWindows1256(unencodable);
+  expect([...result.bytes]).toEqual([0xc7, 0x3f, 0x3f, 0x3f, 0x3f, 0x3f]);
+  expect(result.replaced).toBe(5);
+});
+
+test("writer and routes support utf-8-bom and windows-1256 for Arabic rundowns and reject unknown encodings", async () => {
+  const bomFolder = await trees.tree({});
+  const win1256Folder = await trees.tree({});
+  const { clock } = createFakeClock(0);
+  const rows: PrompterRow[] = [
+    {
+      rowId: "r-ar",
+      kind: "story",
+      number: 1,
+      title: "النشرة المسائية",
+      storyId: "doc-ar",
+      durationMs: 45_000,
+    },
+  ];
+  const stories = new Map<string, readonly BlockJSON[]>([
+    ["r-ar", speech("المذيع", "مساء الخير — 日")],
+  ]);
+
+  const bomWriter = createPrompterFilesWriter({
+    rundownId: RUNDOWN_A,
+    folder: bomFolder,
+    encoding: "utf-8-bom",
+    feed: fakeFeed({ runOrder: rows, stories }).feed,
+    clock,
+    onStatus: () => {},
+  });
+  const bomOrder = readFileSync(join(bomFolder, "run-order.txt"));
+  const bomStory = readFileSync(join(bomFolder, "01-story.txt"));
+  expect([bomOrder[0], bomOrder[1], bomOrder[2]]).toEqual([0xef, 0xbb, 0xbf]);
+  expect([bomStory[0], bomStory[1], bomStory[2]]).toEqual([0xef, 0xbb, 0xbf]);
+  expect(bomStory.slice(3).toString("utf8")).toBe(
+    "المذيع\r\nمساء الخير — 日\r\n",
+  );
+  bomWriter.stop();
+
+  const winStatuses: (PrompterFilesStatus | null)[] = [];
+  const winWriter = createPrompterFilesWriter({
+    rundownId: RUNDOWN_A,
+    folder: win1256Folder,
+    encoding: "windows-1256",
+    feed: fakeFeed({ runOrder: rows, stories }).feed,
+    clock,
+    onStatus: (s) => winStatuses.push(s),
+  });
+  const winStoryBytes = readFileSync(join(win1256Folder, "01-story.txt"));
+  expect(new TextDecoder("windows-1256").decode(winStoryBytes)).toBe(
+    "المذيع\r\nمساء الخير — ?\r\n",
+  );
+  expect(winStatuses.at(-1)).toEqual({
+    rundownId: RUNDOWN_A,
+    path: win1256Folder,
+    encoding: "windows-1256",
+    replaced: 1,
+    failure: null,
+  });
+  winWriter.stop();
+
+  // Route accepts utf-8-bom and windows-1256, rejects unknown encoding
+  const records = createMemoryRecords();
+  const sessions = createSignedSessionStore({
+    secret: records.secret(),
+    now: () => 1_000,
+  });
+  records.savePerson({
+    userId: "sam",
+    name: "Sam Okafor",
+    wantsCloud: true,
+    cloudToken: null,
+    chosenAt: 1,
+  });
+  const token = sessions.issue("sam");
+  const shell = createShellChannel({ clock, heartbeatMs: 30_000 });
+  const handle = makePrompterHandle();
+  const routes = localRoutes({
+    records,
+    shell,
+    sessions,
+    signInToSync: async () => ({ ok: true }),
+    onFocus: () => {},
+    storeUsage: () => ({ scripts: 0, bytes: 0 }),
+    setConnection: () => {},
+    clientOf: () =>
+      ({ prompter: () => handle.handle }) as unknown as SyncClient,
+    clock,
+    onClose: () => {},
+  });
+  const post = async (encoding: string, folder: string) => {
+    const res = await routes(
+      new Request(`${BASE}/api/local/prompter-files`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}` },
+        body: JSON.stringify({ rundownId: RUNDOWN_A, folder, encoding }),
+      }),
+    );
+    return res!.status;
+  };
+  expect(await post("iso-8859-6", bomFolder)).toBe(400);
+  expect(await post("utf-8-bom", bomFolder)).toBe(204);
+  expect(await post("windows-1256", win1256Folder)).toBe(204);
+  await routes(
+    new Request(`${BASE}/api/local/prompter-files`, {
+      method: "DELETE",
+      headers: { authorization: `Bearer ${token}` },
+    }),
+  );
 });
 
 test("formatRunOrderDuration formats nearest second halves up without @manent/ui", () => {

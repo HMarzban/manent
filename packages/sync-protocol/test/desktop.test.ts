@@ -6,8 +6,10 @@ import {
   NATIVE_MENU_IDS,
   NATIVE_ROLES,
   OPENED_FILE_EXTENSIONS,
+  PROMPTER_ENCODINGS,
   UPDATE_STATES,
   WINDOW_ACTIONS,
+  isPrompterEncoding,
   parseDesktopGlobal,
   parsePageMessage,
   parseShellMessage,
@@ -427,9 +429,59 @@ test("the shell channel's messages are pinned", () => {
         failure: null,
       },
     },
+    {
+      v: 1,
+      t: "prompter_files",
+      status: {
+        rundownId: "018f0000-0000-7abc-af01-020304050607",
+        path: "/home/sam/prompter",
+        encoding: "utf-8-bom",
+        replaced: 0,
+        failure: null,
+      },
+    },
+    {
+      v: 1,
+      t: "prompter_files",
+      status: {
+        rundownId: "018f0000-0000-7abc-af01-020304050607",
+        path: "/home/sam/prompter",
+        encoding: "windows-1256",
+        replaced: 1,
+        failure: null,
+      },
+    },
     { v: 1, t: "prompter_files", status: null },
   ];
   for (const m of shells) expect(parseShellMessage(m)).toEqual(m);
+  expect([...PROMPTER_ENCODINGS]).toEqual([
+    "utf-8",
+    "windows-1252",
+    "utf-8-bom",
+    "windows-1256",
+  ]);
+  expect([
+    isPrompterEncoding("utf-8"),
+    isPrompterEncoding("windows-1252"),
+    isPrompterEncoding("utf-8-bom"),
+    isPrompterEncoding("windows-1256"),
+    isPrompterEncoding("iso-8859-6"),
+    isPrompterEncoding(null),
+    isPrompterEncoding(123),
+  ]).toEqual([true, true, true, true, false, false, false]);
+  expect(
+    parseShellMessage({
+      v: 1,
+      t: "prompter_files",
+      status: {
+        rundownId: "018f0000-0000-7abc-af01-020304050607",
+        path: "/home/sam/prompter",
+        encoding: "iso-8859-6",
+        replaced: 0,
+        failure: null,
+      },
+    }),
+  ).toBeNull();
 });
 
 test("anything that is not a message of this version is refused whole", () => {

@@ -1,4 +1,5 @@
 // Unicode61-aligned tokenisation, safe FTS5 query construction, and body excerpt extraction.
+import { normalizeArabicSearch } from "./normalize.ts";
 
 const TOKEN_PATTERN = new RegExp("[\\p{L}\\p{N}\\p{M}]+", "gu");
 const COMBINING_MARKS = new RegExp("\\p{M}+", "gu");
@@ -20,17 +21,22 @@ export type FtsQueryPlan =
   | { readonly kind: "match"; readonly match: string };
 
 const normalizeToken = (raw: string): string =>
-  raw.normalize("NFD").replace(COMBINING_MARKS, "").toLowerCase();
+  normalizeArabicSearch(raw)
+    .normalize("NFD")
+    .replace(COMBINING_MARKS, "")
+    .toLowerCase();
 
 /** Splits text into unicode61-style word tokens with byte-safe UTF-16 spans and folded forms. */
 export function tokenize(text: string): TextToken[] {
   const tokens: TextToken[] = [];
   for (const match of text.matchAll(TOKEN_PATTERN)) {
     const raw = match[0];
+    const norm = normalizeToken(raw);
+    if (norm.length === 0) continue;
     const start = match.index;
     tokens.push({
       raw,
-      norm: normalizeToken(raw),
+      norm,
       start,
       end: start + raw.length,
     });
@@ -51,7 +57,9 @@ export function buildFtsQuery(
   for (const term of [...words, ...phrases]) {
     const tokens = tokenize(term);
     if (tokens.length === 0) return { kind: "impossible" };
-    const quoted = tokens.map((token) => token.raw).join(" ");
+    const quoted = tokens
+      .map((token) => normalizeArabicSearch(token.raw))
+      .join(" ");
     parts.push(`"${quoted}"`);
   }
   return { kind: "match", match: parts.join(" AND ") };

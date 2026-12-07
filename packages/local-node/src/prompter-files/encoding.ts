@@ -1,6 +1,7 @@
-// Windows-1252 and UTF-8 encoders for prompter text files.
+// UTF-8, UTF-8 with BOM, Windows-1252 and Windows-1256 encoders for prompter text files.
+import type { PrompterEncoding } from "@manent/sync-protocol";
 
-export type PrompterEncoding = "utf-8" | "windows-1252";
+export type { PrompterEncoding };
 
 export interface EncodedPrompterText {
   readonly bytes: Uint8Array;
@@ -38,25 +39,159 @@ const WINDOWS_1252_EXTRA: ReadonlyMap<number, number> = new Map([
   [0x0178, 0x9f], // Ÿ
 ]);
 
+/** Exhaustive 128-entry WHATWG Windows-1256 table mapping Unicode code points to bytes 0x80..0xFF. */
+const WINDOWS_1256_MAP: ReadonlyMap<number, number> = new Map([
+  [0x20ac, 0x80],
+  [0x067e, 0x81],
+  [0x201a, 0x82],
+  [0x0192, 0x83],
+  [0x201e, 0x84],
+  [0x2026, 0x85],
+  [0x2020, 0x86],
+  [0x2021, 0x87],
+  [0x02c6, 0x88],
+  [0x2030, 0x89],
+  [0x0679, 0x8a],
+  [0x2039, 0x8b],
+  [0x0152, 0x8c],
+  [0x0686, 0x8d],
+  [0x0698, 0x8e],
+  [0x0688, 0x8f],
+  [0x06af, 0x90],
+  [0x2018, 0x91],
+  [0x2019, 0x92],
+  [0x201c, 0x93],
+  [0x201d, 0x94],
+  [0x2022, 0x95],
+  [0x2013, 0x96],
+  [0x2014, 0x97],
+  [0x06a9, 0x98],
+  [0x2122, 0x99],
+  [0x0691, 0x9a],
+  [0x203a, 0x9b],
+  [0x0153, 0x9c],
+  [0x200c, 0x9d],
+  [0x200d, 0x9e],
+  [0x06ba, 0x9f],
+  [0x00a0, 0xa0],
+  [0x060c, 0xa1],
+  [0x00a2, 0xa2],
+  [0x00a3, 0xa3],
+  [0x00a4, 0xa4],
+  [0x00a5, 0xa5],
+  [0x00a6, 0xa6],
+  [0x00a7, 0xa7],
+  [0x00a8, 0xa8],
+  [0x00a9, 0xa9],
+  [0x06be, 0xaa],
+  [0x00ab, 0xab],
+  [0x00ac, 0xac],
+  [0x00ad, 0xad],
+  [0x00ae, 0xae],
+  [0x00af, 0xaf],
+  [0x00b0, 0xb0],
+  [0x00b1, 0xb1],
+  [0x00b2, 0xb2],
+  [0x00b3, 0xb3],
+  [0x00b4, 0xb4],
+  [0x00b5, 0xb5],
+  [0x00b6, 0xb6],
+  [0x00b7, 0xb7],
+  [0x00b8, 0xb8],
+  [0x00b9, 0xb9],
+  [0x061b, 0xba],
+  [0x00bb, 0xbb],
+  [0x00bc, 0xbc],
+  [0x00bd, 0xbd],
+  [0x00be, 0xbe],
+  [0x061f, 0xbf],
+  [0x06c1, 0xc0],
+  [0x0621, 0xc1],
+  [0x0622, 0xc2],
+  [0x0623, 0xc3],
+  [0x0624, 0xc4],
+  [0x0625, 0xc5],
+  [0x0626, 0xc6],
+  [0x0627, 0xc7],
+  [0x0628, 0xc8],
+  [0x0629, 0xc9],
+  [0x062a, 0xca],
+  [0x062b, 0xcb],
+  [0x062c, 0xcc],
+  [0x062d, 0xcd],
+  [0x062e, 0xce],
+  [0x062f, 0xcf],
+  [0x0630, 0xd0],
+  [0x0631, 0xd1],
+  [0x0632, 0xd2],
+  [0x0633, 0xd3],
+  [0x0634, 0xd4],
+  [0x0635, 0xd5],
+  [0x0636, 0xd6],
+  [0x00d7, 0xd7],
+  [0x0637, 0xd8],
+  [0x0638, 0xd9],
+  [0x0639, 0xda],
+  [0x063a, 0xdb],
+  [0x0640, 0xdc],
+  [0x0641, 0xdd],
+  [0x0642, 0xde],
+  [0x0643, 0xdf],
+  [0x00e0, 0xe0],
+  [0x0644, 0xe1],
+  [0x00e2, 0xe2],
+  [0x0645, 0xe3],
+  [0x0646, 0xe4],
+  [0x0647, 0xe5],
+  [0x0648, 0xe6],
+  [0x00e7, 0xe7],
+  [0x00e8, 0xe8],
+  [0x00e9, 0xe9],
+  [0x00ea, 0xea],
+  [0x00eb, 0xeb],
+  [0x0649, 0xec],
+  [0x064a, 0xed],
+  [0x00ee, 0xee],
+  [0x00ef, 0xef],
+  [0x064b, 0xf0],
+  [0x064c, 0xf1],
+  [0x064d, 0xf2],
+  [0x064e, 0xf3],
+  [0x00f4, 0xf4],
+  [0x064f, 0xf5],
+  [0x0650, 0xf6],
+  [0x00f7, 0xf7],
+  [0x0651, 0xf8],
+  [0x00f9, 0xf9],
+  [0x0652, 0xfa],
+  [0x00fb, 0xfb],
+  [0x00fc, 0xfc],
+  [0x200e, 0xfd],
+  [0x200f, 0xfe],
+  [0x06d2, 0xff],
+]);
+
 const QUESTION_MARK = 0x3f;
 const UTF8_ENCODER = new TextEncoder();
+const UTF8_BOM = new Uint8Array([0xef, 0xbb, 0xbf]);
 
-/**
- * Encodes `text` as Windows-1252 using the hand-coded table: ASCII (0x00..0x7F),
- * Latin-1 Supplement (0xA0..0xFF), and the 27 Windows-1252 characters in 0x80..0x9F.
- * Every other Unicode scalar value becomes `?` (0x3F) and increments `replaced` once.
- */
-export function encodeWindows1252(text: string): EncodedPrompterText {
+/** Encodes `text` as UTF-8 with a leading EF BB BF byte-order mark, even when `text` is empty. */
+export function encodeUtf8Bom(text: string): EncodedPrompterText {
+  const payload = UTF8_ENCODER.encode(text);
+  const bytes = new Uint8Array(UTF8_BOM.byteLength + payload.byteLength);
+  bytes.set(UTF8_BOM, 0);
+  bytes.set(payload, UTF8_BOM.byteLength);
+  return { bytes, replaced: 0 };
+}
+
+function encodeSingleByte(
+  text: string,
+  mapByte: (codePoint: number) => number | undefined,
+): EncodedPrompterText {
   const out: number[] = [];
   let replaced = 0;
   for (const ch of text) {
-    const codePoint = ch.codePointAt(0);
-    if (codePoint === undefined) continue;
-    if (codePoint <= 0x7f || (codePoint >= 0xa0 && codePoint <= 0xff)) {
-      out.push(codePoint);
-      continue;
-    }
-    const mapped = WINDOWS_1252_EXTRA.get(codePoint);
+    const mapped = mapByte(ch.codePointAt(0)!);
     if (mapped !== undefined) {
       out.push(mapped);
     } else {
@@ -67,11 +202,43 @@ export function encodeWindows1252(text: string): EncodedPrompterText {
   return { bytes: new Uint8Array(out), replaced };
 }
 
-/** Encodes `text` as UTF-8 (no BOM) or Windows-1252, returning bytes and replacement count. */
+/**
+ * Encodes `text` as Windows-1252 using the hand-coded table: ASCII (0x00..0x7F),
+ * Latin-1 Supplement (0xA0..0xFF), and the 27 Windows-1252 characters in 0x80..0x9F.
+ * Every other Unicode scalar value becomes `?` (0x3F) and increments `replaced` once.
+ */
+export function encodeWindows1252(text: string): EncodedPrompterText {
+  return encodeSingleByte(text, (cp) =>
+    cp <= 0x7f || (cp >= 0xa0 && cp <= 0xff) ? cp : WINDOWS_1252_EXTRA.get(cp),
+  );
+}
+
+/**
+ * Encodes `text` as Windows-1256 (Arabic) using the complete 128-entry WHATWG table for 0x80..0xFF.
+ * ASCII (0x00..0x7F) passes directly; every other Unicode scalar value looks up `WINDOWS_1256_MAP`
+ * and becomes `?` (0x3F) when unmapped, incrementing `replaced` once.
+ */
+export function encodeWindows1256(text: string): EncodedPrompterText {
+  return encodeSingleByte(text, (cp) =>
+    cp <= 0x7f ? cp : WINDOWS_1256_MAP.get(cp),
+  );
+}
+
+/** Encodes `text` in the chosen prompter file encoding, returning bytes and replacement count. */
 export function encodePrompterText(
   text: string,
   encoding: PrompterEncoding,
 ): EncodedPrompterText {
-  if (encoding === "windows-1252") return encodeWindows1252(text);
-  return { bytes: UTF8_ENCODER.encode(text), replaced: 0 };
+  switch (encoding) {
+    case "utf-8":
+      return { bytes: UTF8_ENCODER.encode(text), replaced: 0 };
+    case "windows-1252":
+      return encodeWindows1252(text);
+    case "utf-8-bom":
+      return encodeUtf8Bom(text);
+    case "windows-1256":
+      return encodeWindows1256(text);
+    default:
+      return encoding satisfies never;
+  }
 }

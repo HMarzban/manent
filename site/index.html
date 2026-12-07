@@ -124,7 +124,7 @@
             "name": "Manent — Open-source offline script & book writing app",
             "description": "Free, open-source script and book app for film, TV, stage, games and news. Write live or offline with identical pages and 24 themes.",
             "inLanguage": "en-GB",
-            "dateModified": "2026-11-28",
+            "dateModified": "2026-12-06",
             "isPartOf": {
               "@id": "https://hmarzban.github.io/manent/#website"
             },
@@ -166,7 +166,7 @@
             "applicationSubCategory": "Screenwriting software",
             "operatingSystem": "macOS, Windows, Linux, Web browser",
             "softwareVersion": "0.1.1",
-            "dateModified": "2026-12-03",
+            "dateModified": "2026-12-06",
             "downloadUrl": "https://github.com/HMarzban/manent/releases",
             "releaseNotes": "https://github.com/HMarzban/manent/releases",
             "softwareHelp": "https://github.com/HMarzban/manent/blob/main/docs/README.md",
@@ -197,8 +197,8 @@
               "Project Archive (.zip) export, Game Script JSON and XML line-data exports, and Animation Pickup lines CSV",
               "Live Web Worker Ink compiler with inline problem markers, interactive Play Beside player for both Game Script and Ink (replay, visited gutter marks and live Variables editing), and shared Ink Reader Player links (/r/<token>)",
               "Series Board with storylines, companion outlines and room logs Beside the script, Names and facts, pre-send Checks, bare Room window with Take keys and watermarked Reader links",
-              "Variety and podcast read-rate timing, T=m:ss bracket durations, collaborative Show and News rundowns with live read-only Can view and Can comment grids, remote-scrolled Prompter window with server-arbitrated operator scroll leases (Take control, Take over, Stop controlling), docked rundown transport strip, Follow / Free scroll and feed-loss pause, direct MOS 2.8.5 and Autoscript WinPlus-IP bridge (Workspace settings → Broadcast and Desktop LAN MOS relay; verified against a deterministic mock MOS prompter and not yet tested on physical studio hardware), and desktop Prompter files folder",
-              "Full-text workspace and offline desktop search, nested folders, personal Favourites, Private folder and 30-day recoverable Trash",
+              "Variety and podcast read-rate timing, T=m:ss bracket durations, collaborative Show and News rundowns with live read-only Can view and Can comment grids, remote-scrolled Prompter window with Arabic and right-to-left typography, RTL-aware mirror guide, server-arbitrated operator scroll leases (Take control, Take over, Stop controlling), docked rundown transport strip, Follow / Free scroll and feed-loss pause, direct MOS 2.8.5 and Autoscript WinPlus-IP bridge (Workspace settings → Broadcast and Desktop LAN MOS relay; verified against a deterministic mock MOS prompter and not yet tested on physical studio hardware), and desktop Prompter files folder (UTF-8, UTF-8 with BOM, Windows-1252 and Windows-1256)",
+              "Full-text workspace and offline desktop search with Arabic and Persian orthographic normalisation, nested folders, personal Favourites, Private folder and 30-day recoverable Trash",
               "Writing tools: smart contextual ⌘K Command Palette (Suggested here, Jump to quick jumps, live in-place Settings here switches, inline numeric prompts for Lines per page, Read rate and Target length, direct panel/Checks/Board/Preferences jumps, scope filters and acronym/synonym search), single-undo Rename character, Focus mode, Read aloud, daily goals and sprints, Script numbers and CSV/PDF reports",
               "Workspace settings, per-project Can also permissions, read-only /api/v1/ REST API with workspace API keys, and Webhook, Slack and email notifications",
               "Whole manuscripts of 2,000 pages in one document or compiled across multiple parts, with a floating Book Format Bar (styles, chapter openings, rich inline marks, footnotes and page layout), cover and front/back matter, opt-in Layout Engine 3 (bundled Source Serif 4, paperback trims, mirrored margins, right-hand chapters, Table of Contents and facing spreads), Book checks, and PDF, EPUB 3 (.epub), Word (.docx) and Markdown (.md) export",
@@ -314,7 +314,7 @@
                 "name": "What won't Manent do?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Let you write on a phone; there, scripts are for reading. Run studio video playout or graphics switchers; it drives remote-scrolled Prompter windows and talks directly to external prompters over MOS 2.8.5 and Autoscript WinPlus-IP (plus Desktop LAN MOS relay), verified against a deterministic mock MOS prompter and not yet tested on physical studio hardware. Lay out right-to-left or wide scripts exactly; their text is kept, not laid out. Do scheduling, budgets or call sheets; it hands those tools a clean file."
+                  "text": "Let you write on a phone; there, scripts are for reading. Run studio video playout or graphics switchers; it drives remote-scrolled Prompter windows and talks directly to external prompters over MOS 2.8.5 and Autoscript WinPlus-IP (plus Desktop LAN MOS relay), verified against a deterministic mock MOS prompter and not yet tested on physical studio hardware. Do scheduling, budgets or call sheets; it hands those tools a clean file. Right-to-left scripts: the live Broadcast Prompter and workspace search handle Arabic and right-to-left text today, while full right-to-left page layout for screenplays and books (HarfBuzz) is not shipped yet."
                 }
               },
               {
@@ -626,10 +626,10 @@
           </p>
 
           <ul class="lp-trust-strip" aria-label="Core guarantees">
-            <li>Apache 2.0</li>
+            <li>Apache 2.0 open source</li>
             <li>Local-first</li>
             <li>0 updates lost in 200 server kills</li>
-            <li>No account</li>
+            <li>No account to start</li>
             <li>No AI writing</li>
           </ul>
 
@@ -2133,7 +2133,8 @@
                   <li>
                     <b>18:06</b> Inside the air window, edits hold until you
                     click <b>Send</b> (with instant <b>Send previous</b>). Drive
-                    remote-scrolled Prompter windows with operator leases (<b
+                    remote-scrolled Prompter windows with Arabic/RTL typography,
+                    RTL-aware mirror guide and operator leases (<b
                       >Take control</b
                     >, <b>Take over</b>, <b>Stop controlling</b>,
                     <b>Free scroll</b>, feed-loss pause) or bridge external
@@ -3648,20 +3649,22 @@
       >
         <div class="wrap">
           <div class="lp-section-head">
-            <p class="lp-eyebrow">06 // Free, open source, and yours</p>
+            <p class="lp-eyebrow">06 // Open source, on your disk</p>
             <h2 class="lp-h2" id="yours-title" data-kinetic-head>
               <span class="lp-mask"
                 ><span class="lp-rise">Yours to keep.</span></span
               >
               <span class="lp-mask"
                 ><span class="lp-rise lp-accent"
-                  >Never rented. Never trained on.</span
+                  >Never locked in. Never trained on.</span
                 ></span
               >
             </h2>
             <p class="lp-sub">
-              Apache License 2.0. No account, no subscription, no activation
-              key, and no one can take your tool or your pages away.
+              The desktop app and self-hosted server are open source under
+              Apache License 2.0 — free to download and run with no licence key
+              or lock-in. Optional hosted workspaces and on-premises studio
+              support are planned.
             </p>
           </div>
 
@@ -4164,14 +4167,16 @@
                       physical studio hardware.
                     </li>
                     <li>
-                      Lay out right-to-left or wide scripts exactly; their text
-                      is kept, not laid out.
-                    </li>
-                    <li>
                       Do scheduling, budgets or call sheets; it hands those
                       tools a clean file.
                     </li>
                   </ul>
+                  <p>
+                    <b>Right-to-left scripts:</b> the live Broadcast Prompter
+                    and workspace search handle Arabic and right-to-left text
+                    today, while full right-to-left page layout for screenplays
+                    and books (<b>HarfBuzz</b>) is not shipped yet.
+                  </p>
                 </div>
                 <div class="lp-faq-folio-foot">
                   <a class="m-link" href="compare.html"
@@ -4457,7 +4462,7 @@
                   </g>
                 </svg>
                 <span class="lp-eyebrow lp-dl-eyebrow"
-                  >Apache 2.0 · Free forever · Zero accounts</span
+                  >Apache 2.0 · Free desktop &amp; self-hosted server</span
                 >
               </div>
 
@@ -4569,7 +4574,7 @@
                   <svg class="m-icon m-icon-sm" aria-hidden="true">
                     <use href="assets/icons.svg?v=7bd4d406#i-user-x" />
                   </svg>
-                  <span>Zero accounts or subscription</span>
+                  <span>No account needed to write locally</span>
                 </li>
                 <li>
                   <svg class="m-icon m-icon-sm" aria-hidden="true">

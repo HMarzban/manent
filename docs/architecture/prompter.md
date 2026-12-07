@@ -51,13 +51,13 @@ Prompter windows subscribe over a dedicated read-only path that holds no CRDT do
 
 Opening Present on prompter launches `/s/<rundown>/prompter` (`apps/web/src/screens/present/prompter/`):
 
-- Draws only the projected spoken blocks (speaker names, parentheticals and dialogue) in rundown row order, with local view controls for Text size, Dark and Mirror persisted for that window alone rather than in user preferences.
+- Draws only the projected spoken blocks (speaker names, parentheticals and dialogue) in rundown row order, classifying story direction from the first strong letter (ignoring digits, punctuation and combining marks while keeping extended-Latin and CJK scripts left-to-right), applying per-block `dir="auto"`, Arabic and Persian cursive typography (zero letter-spacing, no uppercase transform on Arabic speaker cues and `1.55` Arabic line height shared across rendering, remote scroll and keyboard stepping), an eye-line chevron on the reading edge under both normal and beam-splitter mirrored views (`rtl !== mirror`), and local view controls for Text size, Dark and Mirror persisted for that window alone rather than in user preferences.
 - Stores the last received feed in browser storage (`manent.prompter.feed.<rundownId>`) so a window opened offline or during a drop keeps showing the last received text immediately.
 - Displays clear operational states: `Live`, `Nothing has been sent yet`, `Feed lost hh:mm:ss — showing last received` (resuming `Live` automatically without a reload when frames return) and `Link refused`.
 
 ## Prompter file output
 
-[Decision 0057](../decisions/0057-plain-text-prompter-files.md) defines the desktop folder output format: `run-order.txt` (tab-separated rows including header rows) plus one `NN-<slug>.txt` file per story in `UTF-8` or `Windows-1252` (with CRLF line endings, no byte-order mark, `?` substitution counts for unencodable characters, and hidden-temporary atomic renames so polling readers never observe partial files). The desktop local node implements this folder writer under `packages/local-node/src/prompter-files/`.
+[Decision 0057](../decisions/0057-plain-text-prompter-files.md) defines the desktop folder output format: `run-order.txt` (tab-separated rows including header rows) plus one `NN-<slug>.txt` file per story in `UTF-8` (no byte-order mark), `Windows-1252`, `UTF-8 with BOM` (for Windows prompter software reading Arabic and right-to-left scripts) or `Windows-1256` (complete WHATWG Arabic codepage), with CRLF line endings, `?` substitution counts for unencodable characters, and hidden-temporary atomic renames so polling readers never observe partial files. The desktop local node implements this folder writer under `packages/local-node/src/prompter-files/`.
 
 ## Known limits
 

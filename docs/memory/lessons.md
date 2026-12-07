@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Classify prompter direction by strong letters only and share Arabic line height across rendering and scroll math
+
+- Date: 2026-12-06
+
+### What happened
+
+During the Arabic and right-to-left Broadcast Prompter pass, two subtle UAX #9 and layout defects appeared: (1) classifying block direction with a broad Arabic-script range (`\u0590-\u08FF`) treated Arabic-Indic and Extended Arabic-Indic digits, punctuation (`؟`, `،`) and combining marks as strong right-to-left characters while an ASCII-only left-to-right branch misclassified extended-Latin and CJK letters; and (2) `PrompterReading` rendered Arabic stories with a `1.55` line height in CSS while keeping a hardcoded `1.35` line-height multiplier in remote scroll pacing and keyboard stepping, causing scroll travel to drift behind rendered lines on Arabic rundowns.
+
+### How it was caught
+
+During the post-implementation code and minimalism audit before verification, then pinned with targeted unit tests for digit-led mixed stories, extended-Latin/CJK stories and Arabic scroll/step multipliers before fixing.
+
+### Rule
+
+Classify prompter story direction from the first strong letter only (narrowed right-to-left letter ranges with `\p{L}` left-to-right fallback, skipping digits, punctuation and marks) so script-level direction matches browser `dir="auto"`. Share one `PROMPTER_ARABIC_LINE_HEIGHT` (`1.55`) constant across CSS styling, remote scroll calculations and keyboard stepping, and pass computed story direction down from `PrompterReading` rather than scanning stories twice.
+
+### Enforced by
+
+`apps/web/src/screens/present/prompter/prompter-blocks.ts`, `apps/web/src/screens/present/prompter/prompter-reading.tsx`, `apps/web/src/screens/present/prompter/prompter-reading-states.tsx`, and `apps/web/test/prompter-reading.dom.test.tsx`.
+
+## Share Arabic and Persian search normalisation in Layer-0 sync-protocol and collapse ZWNJ offline
+
+- Date: 2026-12-06
+
+### What happened
+
+Adding Arabic and Persian orthographic normalisation initially placed the normaliser inside `@manent/storage`, which left two online/offline parity gaps: (1) `@manent/server-core` imports `@manent/storage` under `typesOnly: ["storage"]` in the package boundary rules, so `folder:` metadata matching in `packages/server-core/src/search/metadata.ts` could not import the normaliser and missed Arabic/Persian folder-name variants; and (2) browser offline search split query words on whitespace only, whereas SQLite FTS5 `unicode61` splits on Persian half-space (`U+200C`, ZWNJ), causing compound Persian titles to match online while missing offline.
+
+### How it was caught
+
+During the post-implementation boundary and parity audit, then reproduced with targeted unit tests covering Arabic/Persian `folder:` filtering and ZWNJ offline title matching.
+
+### Rule
+
+Keep pure cross-layer search text normalisation (`normalizeArabicSearch`) in Layer-0 `@manent/sync-protocol` so `@manent/storage`, `@manent/server-core` (`resolveFolderIds`) and `apps/web` share one exact implementation without adding forbidden package edges. Bump `SEARCH_INDEX_VERSION` whenever FTS5 indexing transforms change so existing `search.sqlite` files refresh cleanly on startup, and collapse `U+200C` alongside whitespace in browser offline matching (`new RegExp("[\\s\\u200c]+", "g")`).
+
+### Enforced by
+
+`packages/sync-protocol/src/search-http.ts`, `packages/storage/src/search/normalize.ts`, `packages/storage/src/ports/search.ts`, `packages/server-core/src/search/metadata.ts`, `apps/web/src/search/search-query.ts`, `apps/web/src/search/offline-search.ts`, `packages/storage/test/search-security.test.ts`, `packages/server-core/test/search-security.test.ts`, and `apps/web/test/search-client.test.ts`.
+
 ## Finalise cross-OS SQLite seeds out of WAL, use cross-OS workspace-relative timings caches, and give `startServer` hooks 30 s timeouts on Windows
 
 - Date: 2026-12-03

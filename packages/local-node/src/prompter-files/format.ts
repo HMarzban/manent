@@ -75,7 +75,7 @@ function sanitizeField(value: string): string {
 
 /**
  * Builds the encoded `run-order.txt` and per-story `NN-<slug>.txt` files for a snapshot.
- * Every line ends with `\r\n`, the last included; UTF-8 carries no BOM.
+ * Every line ends with `\r\n`, the last included; `utf-8` carries no BOM while `utf-8-bom` prepends EF BB BF.
  */
 export function buildPrompterFiles(
   runOrder: readonly PrompterRow[],

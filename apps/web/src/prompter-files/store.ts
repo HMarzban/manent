@@ -72,6 +72,14 @@ function readErrorCode(body: unknown): string | null {
   return typeof body.error === "string" ? body.error : null;
 }
 
+const ENCODING_LABELS: Readonly<Record<PrompterFilesEncoding, string>> =
+  Object.freeze({
+    "utf-8": PROMPTER_FILES_WORDS.utf8,
+    "windows-1252": PROMPTER_FILES_WORDS.windows1252,
+    "utf-8-bom": PROMPTER_FILES_WORDS.utf8Bom,
+    "windows-1256": PROMPTER_FILES_WORDS.windows1256,
+  });
+
 function refusalFor(code: string | null): string {
   if (code === "busy") return PROMPTER_FILES_WORDS.refusedBusy;
   if (code === "unreachable") return PROMPTER_FILES_WORDS.refusedUnreachable;
@@ -134,7 +142,10 @@ function applyStatus(
     binding.messages.withdraw(REPLACED_MESSAGE_ID);
     binding.messages.push({
       id: REPLACED_MESSAGE_ID,
-      text: PROMPTER_FILES_WORDS.replacedMessage(next.replaced),
+      text: PROMPTER_FILES_WORDS.replacedMessage(
+        next.replaced,
+        ENCODING_LABELS[next.encoding],
+      ),
       actions: [],
       lifetime: "brief",
       ownWork: false,

@@ -9,6 +9,15 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import type { PrompterFollowMode } from "../src/prompter/remote-scroll.ts";
+import {
+  hasArabicScript,
+  isRtlStories,
+  storiesHaveArabic,
+} from "../src/screens/present/prompter/prompter-blocks.ts";
+import {
+  PROMPTER_ARABIC_LINE_HEIGHT,
+  PROMPTER_LINE_HEIGHT,
+} from "../src/screens/present/prompter/prompter-reading-states.tsx";
 import { PrompterReading } from "../src/screens/present/prompter/prompter-reading.tsx";
 import { createClock } from "./services.fixtures.ts";
 
@@ -298,4 +307,352 @@ test("manual scrollbar drag triggers Free scroll while programmatic rAF scroll d
     main.dispatchEvent(new Event("scroll"));
   });
   expect(modes).toEqual(["free"]);
+});
+
+const storyOf = (text: string) => [
+  {
+    rowId: "r-1",
+    blocks: [{ key: "r-1:0", rowId: "r-1", kind: "dialogue" as const, text }],
+  },
+];
+
+function measurePrompterScroll(text: string): {
+  readonly remoteScrollTop: number;
+  readonly arrowStep: number;
+} {
+  let nowMs = 1_700_000_000_000;
+  const frames: Array<() => void> = [];
+  const container = document.createElement("div");
+  document.body.replaceChildren(container);
+  mounted = createRoot(container);
+  act(() =>
+    mounted?.render(
+      <TimingProvider timing={{ now: () => nowMs, schedule: () => () => {} }}>
+        <PrompterReading
+          surfaceState={{ kind: "ready" }}
+          stories={[
+            {
+              rowId: "row-1",
+              blocks: [
+                {
+                  key: "row-1:0",
+                  rowId: "row-1",
+                  kind: "dialogue",
+                  text,
+                },
+              ],
+            },
+          ]}
+          textSize={48}
+          mirror={false}
+          remoteScroll={{
+            state: {
+              seq: 1,
+              playing: true,
+              linesPerSecond: 2,
+              rowId: "row-1",
+              lineOffset: 0,
+              updatedAt: nowMs,
+              operatorUserId: "ana",
+              operatorDeviceId: "dev-1",
+            },
+            clockOffsetMs: 0,
+          }}
+          followMode="follow"
+          clock={{
+            now: () => nowMs,
+            frame: (cb) => {
+              frames.push(cb);
+              return () => {};
+            },
+          }}
+        />
+      </TimingProvider>,
+    ),
+  );
+  const main = container.querySelector<HTMLElement>("main")!;
+  Object.defineProperty(main, "scrollHeight", { value: 4000 });
+  Object.defineProperty(main, "clientHeight", { value: 1000 });
+
+  nowMs += 5000;
+  frames.shift()?.();
+  const remoteScrollTop = Math.round(main.scrollTop);
+
+  main.scrollTop = 200;
+  main.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      key: "ArrowDown",
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+  const arrowStep = main.scrollTop - 200;
+
+  act(() => mounted?.unmount());
+  mounted = null;
+  return { remoteScrollTop, arrowStep };
+}
+
+test("Arabic/RTL prompter helpers follow UAX #9 P2/P3 (ignoring Arabic/Persian digits and punctuation) and detect Arabic stories", () => {
+  expect([
+    hasArabicScript("مساء الخير"),
+    hasArabicScript("تهران — گپ"),
+    hasArabicScript("News: الأخبار"),
+    hasArabicScript("Good evening."),
+    hasArabicScript("שלום"),
+    hasArabicScript("12345"),
+  ]).toEqual([true, true, true, false, false, false]);
+
+  expect([
+    isRtlStories([]),
+    isRtlStories(storyOf("مساء الخير")),
+    isRtlStories(storyOf("١٢٣ مساء الخير")),
+    isRtlStories(storyOf("مساء الخير CNN")),
+    isRtlStories(storyOf("שלום")),
+    isRtlStories(storyOf("١٢٣ ANCHOR")),
+    isRtlStories(storyOf("۱۲۳ News")),
+    isRtlStories(storyOf("؟ LIVE")),
+    isRtlStories(storyOf("Việt الأخبار")),
+    isRtlStories(storyOf("ệ الأخبار")),
+    isRtlStories(storyOf("日本語 الأخبار")),
+    isRtlStories(storyOf("Good evening — مساء الخير")),
+    isRtlStories(storyOf("12345")),
+    isRtlStories(storyOf("")),
+    isRtlStories([
+      {
+        rowId: "r-1",
+        blocks: [
+          { key: "r-1:0", rowId: "r-1", kind: "character", text: "101" },
+          {
+            key: "r-1:1",
+            rowId: "r-1",
+            kind: "dialogue",
+            text: "أهلاً بكم في نشرة الأخبار.",
+          },
+        ],
+      },
+    ]),
+    isRtlStories([
+      {
+        rowId: "r-1",
+        blocks: [
+          { key: "r-1:0", rowId: "r-1", kind: "character", text: "ANCHOR" },
+          { key: "r-1:1", rowId: "r-1", kind: "dialogue", text: "مساء الخير" },
+        ],
+      },
+    ]),
+  ]).toEqual([
+    false,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+    false,
+  ]);
+
+  expect([
+    storiesHaveArabic([]),
+    storiesHaveArabic(storyOf("Good evening.")),
+    storiesHaveArabic(storyOf("שלום")),
+    storiesHaveArabic(storyOf("Good evening — مساء الخير")),
+  ]).toEqual([false, false, false, true]);
+});
+
+test("PrompterReading applies Arabic/RTL typography, dir=auto, and physically exact eye-line chevron across LTR/RTL and mirror combinations", () => {
+  expect(PROMPTER_LINE_HEIGHT).toBe(1.35);
+  expect(PROMPTER_ARABIC_LINE_HEIGHT).toBe(1.55);
+
+  const clock = createClock();
+  const container = document.createElement("div");
+  document.body.replaceChildren(container);
+  mounted = createRoot(container);
+
+  const arabicStories = [
+    {
+      rowId: "ar-1",
+      blocks: [
+        {
+          key: "ar-1:0",
+          rowId: "ar-1",
+          kind: "character" as const,
+          text: "المذيع",
+        },
+        {
+          key: "ar-1:1",
+          rowId: "ar-1",
+          kind: "parenthetical" as const,
+          text: "(بهدوء)",
+        },
+        {
+          key: "ar-1:2",
+          rowId: "ar-1",
+          kind: "dialogue" as const,
+          text: "مساء الخير وأهلاً بكم في نشرة الأخبار.",
+        },
+      ],
+    },
+    {
+      rowId: "en-2",
+      blocks: [
+        {
+          key: "en-2:0",
+          rowId: "en-2",
+          kind: "character" as const,
+          text: "CORRESPONDENT",
+        },
+        {
+          key: "en-2:1",
+          rowId: "en-2",
+          kind: "dialogue" as const,
+          text: "Live from the press gallery.",
+        },
+      ],
+    },
+  ];
+  const latinStories = [
+    {
+      rowId: "en-1",
+      blocks: [
+        {
+          key: "en-1:0",
+          rowId: "en-1",
+          kind: "character" as const,
+          text: "ANCHOR",
+        },
+        {
+          key: "en-1:1",
+          rowId: "en-1",
+          kind: "dialogue" as const,
+          text: "Good evening.",
+        },
+      ],
+    },
+  ];
+
+  const renderCase = (
+    stories: typeof arabicStories | typeof latinStories,
+    mirror: boolean,
+  ) => {
+    act(() =>
+      mounted?.render(
+        <TimingProvider timing={{ now: clock.now, schedule: clock.schedule }}>
+          <PrompterReading
+            surfaceState={{ kind: "ready" }}
+            stories={stories}
+            textSize={48}
+            mirror={mirror}
+          />
+        </TimingProvider>,
+      ),
+    );
+    const guide = container.querySelector<HTMLElement>(".mn-prompter-guide")!;
+    const mirrorWrap = container.querySelector<HTMLElement>(
+      "[data-prompter-mirror]",
+    )!;
+    const svg = guide.querySelector("svg")!;
+    return {
+      prompterDir: mirrorWrap.getAttribute("data-prompter-dir"),
+      mirrorAttr: mirrorWrap.getAttribute("data-prompter-mirror"),
+      guideSide: guide.getAttribute("data-guide-side"),
+      justifyEnd: guide.className.includes("justify-end"),
+      chevronLeft: svg.getAttribute("class")?.includes("lucide-chevron-left"),
+      chevronRight: svg.getAttribute("class")?.includes("lucide-chevron-right"),
+    };
+  };
+
+  // All four (rtl, mirror) physical combinations for guideOnRight = rtl !== mirror
+  expect(renderCase(latinStories, false)).toEqual({
+    prompterDir: "ltr",
+    mirrorAttr: "off",
+    guideSide: "left",
+    justifyEnd: false,
+    chevronLeft: false,
+    chevronRight: true,
+  });
+  expect(renderCase(latinStories, true)).toEqual({
+    prompterDir: "ltr",
+    mirrorAttr: "on",
+    guideSide: "right",
+    justifyEnd: true,
+    chevronLeft: true,
+    chevronRight: false,
+  });
+  expect(renderCase(arabicStories, true)).toEqual({
+    prompterDir: "rtl",
+    mirrorAttr: "on",
+    guideSide: "left",
+    justifyEnd: false,
+    chevronLeft: false,
+    chevronRight: true,
+  });
+  expect(renderCase(arabicStories, false)).toEqual({
+    prompterDir: "rtl",
+    mirrorAttr: "off",
+    guideSide: "right",
+    justifyEnd: true,
+    chevronLeft: true,
+    chevronRight: false,
+  });
+
+  // Per-block dir="auto", zero letter-spacing & 1.55 line-height on Arabic blocks, untouched Latin blocks
+  const blocks = [
+    ...container.querySelectorAll<HTMLElement>("[data-prompter-block]"),
+  ];
+  expect(blocks.map((el) => el.getAttribute("dir"))).toEqual([
+    "auto",
+    "auto",
+    "auto",
+    "auto",
+    "auto",
+  ]);
+  const [arChar, arParen, arDial, enChar, enDial] = blocks;
+  expect({
+    arCharClass: arChar!.className,
+    arCharLetterSpacing: arChar!.style.letterSpacing,
+    arCharLineHeight: arChar!.style.lineHeight,
+    arCharMarginTop: arChar!.style.marginTop,
+    arParenLetterSpacing: arParen!.style.letterSpacing,
+    arParenLineHeight: arParen!.style.lineHeight,
+    arDialLetterSpacing: arDial!.style.letterSpacing,
+    arDialLineHeight: arDial!.style.lineHeight,
+    enCharHasUpper: enChar!.className.includes("uppercase"),
+    enCharHasTracking: enChar!.className.includes("tracking-[0.06em]"),
+    enDialLetterSpacing: enDial!.style.letterSpacing,
+    enDialLineHeight: enDial!.style.lineHeight,
+  }).toEqual({
+    arCharClass: "font-semibold text-fg-muted",
+    arCharLetterSpacing: "0px",
+    arCharLineHeight: "1.55",
+    arCharMarginTop: "0px",
+    arParenLetterSpacing: "0px",
+    arParenLineHeight: "1.55",
+    arDialLetterSpacing: "0px",
+    arDialLineHeight: "1.55",
+    enCharHasUpper: true,
+    enCharHasTracking: true,
+    enDialLetterSpacing: "",
+    enDialLineHeight: "1.35",
+  });
+});
+
+test("PrompterReading uses 1.55 line height for Arabic remote scroll and ArrowDown stepping vs 1.35 for Latin", () => {
+  // Eye-line sits at 30% of clientHeight (300 px): 10 lines * 48px * lineHeight - 300
+  expect(measurePrompterScroll("Good evening.")).toEqual({
+    remoteScrollTop: Math.round(10 * 48 * 1.35 - 300),
+    arrowStep: Math.round(48 * 1.35),
+  });
+  expect(measurePrompterScroll("مساء الخير وأهلاً بكم.")).toEqual({
+    remoteScrollTop: Math.round(10 * 48 * 1.55 - 300),
+    arrowStep: Math.round(48 * 1.55),
+  });
 });

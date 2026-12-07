@@ -14,7 +14,7 @@ A script leaves Manent as a PDF, EPUB 3 (`.epub`, for Books), Word (`.docx`), Ma
    - **Projects:** **Project archive (`.zip`)** holding every script's FDX, Fountain, named-draft JSON files, cached project images and a manifest.
 4. Click **Export 1 file**. Manent saves the file offline on your device and confirms what was exported.
 
-In the desktop app, **Export everything on this device…** backs up every local script on your disk in one archive, and desktop **Prompter files** folder output writes `run-order.txt` and `NN-<slug>.txt` in UTF-8 or Windows-1252 (verified against Manent's own reader only).
+In the desktop app, **Export everything on this device…** backs up every local script on your disk in one archive, and desktop **Prompter files** folder output writes `run-order.txt` and `NN-<slug>.txt` in UTF-8, Windows-1252, UTF-8 with BOM or Windows-1256 (verified against Manent's own reader only).
 
 If the script holds a character that the script font cannot draw, the **Checks** row of a PDF names it and says that it prints as a box. The page also marks such text while you write. For FDX and Fountain, the **Checks** row names anything the format cannot hold and leaves out of the file.
 

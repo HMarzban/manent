@@ -10,6 +10,12 @@ export const PROMPTER_FILES_WORDS = Object.freeze({
   windows1252: "Windows-1252",
   windows1252Help:
     "For prompter software that can't read UTF-8. A character Windows-1252 can't hold is written as ?.",
+  utf8Bom: "UTF-8 with BOM",
+  utf8BomHelp:
+    "For Windows prompter software that needs a BOM to read Arabic and other right-to-left scripts as UTF-8.",
+  windows1256: "Windows-1256",
+  windows1256Help:
+    "For older Arabic prompter software that can't read UTF-8. A character Windows-1256 can't hold is written as ?.",
   placeLabel: "Write to",
   choose: "Choose…",
   chooseLabel: "Choose where to write prompter files",
@@ -23,10 +29,10 @@ export const PROMPTER_FILES_WORDS = Object.freeze({
   refusedOther: "Couldn't write prompter files. Try again.",
   stoppedMessage: (path: string): string =>
     `Stopped writing prompter files. The files stay in ${path}.`,
-  replacedMessage: (count: number): string =>
+  replacedMessage: (count: number, encodingLabel: string): string =>
     count === 1
-      ? "Wrote 1 character as ? because Windows-1252 can't hold it."
-      : `Wrote ${formatCount(count)} characters as ? because Windows-1252 can't hold them.`,
+      ? `Wrote 1 character as ? because ${encodingLabel} can't hold it.`
+      : `Wrote ${formatCount(count)} characters as ? because ${encodingLabel} can't hold them.`,
   unwritableMessage: (path: string): string =>
     `Stopped writing prompter files: Manent couldn't write to ${path}.`,
 });
