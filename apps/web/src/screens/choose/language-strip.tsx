@@ -37,7 +37,7 @@ export function LanguageStrip(): ReactNode {
   };
 
   return (
-    <fieldset className="mb-5 min-w-0 border-0 p-0">
+    <fieldset className="mb-4 min-w-0 border-0 p-0">
       <legend className="sr-only">{chooseWords.languageSwitchLabel}</legend>
       <div className="mn-choose-step-head mb-2">
         <span className="mn-choose-step-label">

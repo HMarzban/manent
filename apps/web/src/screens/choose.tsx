@@ -325,10 +325,10 @@ export function ChooseScreen(props: {
         className={
           compact
             ? "mn-choose-shell mx-auto flex w-full max-w-content-wide flex-col px-6 py-8"
-            : "mn-choose-shell mx-auto flex w-full max-w-[68rem] flex-col px-6 py-10 sm:py-12"
+            : "mn-choose-shell mx-auto flex w-full max-w-[68rem] flex-col px-6 py-6 sm:py-8"
         }
       >
-        <div className="mb-7 flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-line pb-3.5">
           <div className="flex min-w-0 items-center gap-3">
             <span className="mn-choose-brand-badge inline-flex size-9 shrink-0 items-center justify-center rounded-surface">
               <ManentMark className="size-6 text-fg" decorative />
@@ -374,7 +374,7 @@ export function ChooseScreen(props: {
           </p>
         )}
 
-        <div className="mt-6">
+        <div className="mt-5">
           <TimingProvider timing={timing}>
             <SurfaceState surface="choose" state={state} render={render} />
           </TimingProvider>

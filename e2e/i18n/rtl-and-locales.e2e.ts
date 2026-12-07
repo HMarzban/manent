@@ -76,6 +76,20 @@ async function maybeShot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: join(SHOT_DIR, name), fullPage: false });
 }
 
+async function selectChooseLanguage(
+  page: Page,
+  locale: TestLocale,
+): Promise<void> {
+  const strip = page.locator(".mn-choose-lang-strip");
+  await expect(strip).toBeVisible();
+  const radio = strip.locator(`input[type="radio"][value="${locale}"]`);
+  await expect(radio).toBeAttached();
+  await strip
+    .locator(`label.mn-choose-lang-opt:has(input[value="${locale}"])`)
+    .click();
+  await expect(radio).toBeChecked();
+}
+
 async function selectPreferenceLanguage(
   page: Page,
   locale: TestLocale,
@@ -159,16 +173,19 @@ test("cold boot and live switching across en, ar (GCC), fa (Persian), fr and es 
   });
   const page = await context.newPage();
   try {
-    // 1. Pre-sign-in ChooseScreen native <select> switching & reload persistence
+    // 1. Pre-sign-in ChooseScreen LanguageStrip radio pills switching & reload persistence
     await page.goto("/choose", { waitUntil: "domcontentloaded" });
-    const select = page.locator(".mn-choose-lang select");
-    await expect(select).toBeVisible();
+    const strip = page.locator(".mn-choose-lang-strip");
+    await expect(strip).toBeVisible();
+    await expect(
+      strip.locator('input[type="radio"][value="en"]'),
+    ).toBeChecked();
     await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
 
     for (const locale of ["ar", "fa", "fr", "es", "en"] as const) {
       const expected = LOCALE_EXPECT[locale];
-      await select.selectOption(locale);
+      await selectChooseLanguage(page, locale);
       await expect(page.locator("html")).toHaveAttribute("lang", expected.lang);
       await expect(page.locator("html")).toHaveAttribute("dir", expected.dir);
       if (locale === "ar") {
@@ -201,7 +218,10 @@ test("cold boot and live switching across en, ar (GCC), fa (Persian), fr and es 
         await maybeShot(page, "choose-fa-light.png");
       }
       await page.reload({ waitUntil: "domcontentloaded" });
-      await expect(select).toBeVisible();
+      await expect(strip).toBeVisible();
+      await expect(
+        strip.locator(`input[type="radio"][value="${locale}"]`),
+      ).toBeChecked();
       await expect(page.locator("html")).toHaveAttribute("lang", expected.lang);
       await expect(page.locator("html")).toHaveAttribute("dir", expected.dir);
     }
@@ -713,9 +733,7 @@ test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fa (Light & Dark), fr an
       try {
         // 1. ChooseScreen axe audit
         await page.goto("/choose", { waitUntil: "domcontentloaded" });
-        const select = page.locator(".mn-choose-lang select");
-        await expect(select).toBeVisible();
-        await select.selectOption(item.locale);
+        await selectChooseLanguage(page, item.locale);
         await expect(page.locator("html")).toHaveAttribute(
           "lang",
           expected.lang,

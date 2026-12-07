@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
+import { DEMO_LOCALE_IDS, buildSeed, loadLocaleSeedBundle } from "@manent/demo";
 import { COMMANDS, synonymsFor } from "@manent/commands";
 import type { CommandDefinition } from "@manent/commands";
 import { initialsOf as crdtInitialsOf } from "@manent/crdt-binding";
@@ -18,6 +19,7 @@ import { openSqliteSearchIndex } from "@manent/storage";
 import { normalizeArabicSearch as syncNormalizeArabicSearch } from "@manent/sync-protocol";
 import type { FullUiLocaleCatalog } from "@manent/ui";
 import { UI_WORDS_EN, loadUiLocale } from "@manent/ui";
+import { seedFingerprint } from "../demo/seed.ts";
 import {
   checkLabeledBannedWords,
   findBannedWords,
@@ -622,4 +624,19 @@ test("selectPlural boundary smoke across en, ar (6 CLDR forms), fr, es and fa", 
   expect(selectPlural("fa", 0, twoForm, fmtInt)).toBe("one");
   expect(selectPlural("fa", 1, twoForm, fmtInt)).toBe("one");
   expect(selectPlural("fa", 2, twoForm, fmtInt)).toBe("other:2");
+});
+
+test("multilingual demo seed bundles pass ADR 0032 banned-word check and English seedFingerprint is unchanged", async () => {
+  for (const locale of DEMO_LOCALE_IDS) {
+    const bundle = await loadLocaleSeedBundle(locale);
+    const labeled = collectStaticLabels(bundle, `demo.locales.${locale}`);
+    expect(labeled.length).toBeGreaterThan(200);
+    expect(checkLabeledBannedWords(locale, labeled)).toEqual([]);
+    expect(checkLabeledBannedWords("en", labeled)).toEqual([]);
+  }
+
+  const manifest = await buildSeed();
+  expect(seedFingerprint(manifest)).toBe(
+    "a15998bc0cd626b6b651be28b7dcac7d79d4f0ad256eb55dacd62dd3cf6f4dfd",
+  );
 });

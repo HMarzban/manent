@@ -15,6 +15,8 @@ import {
   titlePage,
 } from "@manent/crdt";
 import {
+  DEMO_LOCALE_IDS,
+  loadLocaleSeedBundle,
   localeDocId,
   localeFolderId,
   localeProjectId,
@@ -527,6 +529,75 @@ test(
       "medium",
       "heavy",
     ]);
+  },
+  { timeout: 30_000 },
+);
+
+test(
+  "createLocaleSeeder seeds and adopts all 4 real Stage 2 locale bundles cleanly under 2s each",
+  async () => {
+    const dataDir = await trees.tree({});
+    const liveDataDir = join(dataDir, "data");
+    const storage = openSqliteStorage({ dir: liveDataDir, now: Date.now });
+    const renderPdf = await readServerRenderPdf();
+    const seeder = createLocaleSeeder({
+      dataDir,
+      storage,
+      renderPdf,
+      seedAt: () => 1_767_225_600_000,
+    });
+
+    try {
+      for (const locale of DEMO_LOCALE_IDS) {
+        const bundle = await loadLocaleSeedBundle(locale);
+        const started = performance.now();
+        const ref = await seeder.ensure(locale, "dana");
+        const elapsedMs = performance.now() - started;
+        expect(elapsedMs).toBeLessThan(2_000);
+        expect(ref).toEqual({
+          id: bundle.workspace.id,
+          name: bundle.workspace.name,
+          seeding: null,
+        });
+
+        for (const project of bundle.projects) {
+          for (const docSpec of project.docs) {
+            const docId = localeDocId(locale, project.slug, docSpec.suffix);
+            const doc = readDocFromStorage(storage, docId);
+            try {
+              if (docSpec.kind === "rundown") {
+                const rundown = readRundown(doc);
+                const scriptRows = rundown.rows.filter(
+                  (r) => r.kind === "script",
+                );
+                expect(scriptRows).toHaveLength(3);
+                expect(scriptRows.map((r) => r.prompter?.state)).toEqual([
+                  "changed",
+                  "on",
+                  "on",
+                ]);
+              } else {
+                const docSettings = scriptSettings(doc).entries();
+                if (docSpec.format === "ink") {
+                  expect(docSettings["script.format"]).toBe("ink");
+                  expect(docSettings["script.direction"]).toBeUndefined();
+                  expect(docSettings["script.paper"]).toBeUndefined();
+                } else {
+                  expect(docSettings["script.paper"]).toBe("a4");
+                  if (bundle.workspace.dir === "rtl") {
+                    expect(docSettings["script.direction"]).toBe("rtl");
+                  }
+                }
+              }
+            } finally {
+              doc.destroy();
+            }
+          }
+        }
+      }
+    } finally {
+      storage.close();
+    }
   },
   { timeout: 30_000 },
 );
