@@ -12,7 +12,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   RUNDOWN_WORDS,
+  useWords,
 } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useEnvironment, useServices } from "../services/context.tsx";
@@ -83,10 +85,11 @@ export function parseColumnPrefs(raw: unknown): RundownColumnPrefs {
 }
 
 /** Accessible label for a column in the Columns menu and resize handles (`Row number` for `#`). */
-export function columnMenuLabel(columnId: RundownColumnId): string {
-  return columnId === "number"
-    ? RUNDOWN_WORDS.rowNumber
-    : RUNDOWN_WORDS.columns[columnId];
+export function columnMenuLabel(
+  columnId: RundownColumnId,
+  words: UiWordTables["rundown"] = RUNDOWN_WORDS,
+): string {
+  return columnId === "number" ? words.rowNumber : words.columns[columnId];
 }
 
 export interface RundownColumnsState {
@@ -218,6 +221,7 @@ export function RundownColumnsMenu(props: {
 }): ReactNode {
   const { columns, hidden, hasCustomPrefs = false, onToggle, onReset } = props;
   const { dom } = useEnvironment();
+  const rundownWords = useWords("rundown");
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -246,12 +250,12 @@ export function RundownColumnsMenu(props: {
       <DropdownMenuContent
         side="top"
         align="end"
-        aria-label={RUNDOWN_WORDS.columnsHeading}
+        aria-label={rundownWords.columnsHeading}
         className="min-w-menu-min max-w-menu-max"
       >
         <DropdownMenuGroup>
           <DropdownMenuLabel className="mn-group-label pt-1">
-            {RUNDOWN_WORDS.columnsHeading}
+            {rundownWords.columnsHeading}
           </DropdownMenuLabel>
           {columns.map((columnId) => {
             const checked = !hiddenSet.has(columnId);
@@ -265,7 +269,7 @@ export function RundownColumnsMenu(props: {
                 className={locked ? "cursor-not-allowed" : "cursor-pointer"}
                 onCheckedChange={() => onToggle(columnId)}
               >
-                {columnMenuLabel(columnId)}
+                {columnMenuLabel(columnId, rundownWords)}
               </DropdownMenuCheckboxItem>
             );
           })}
@@ -282,7 +286,7 @@ export function RundownColumnsMenu(props: {
               }
               onClick={onReset}
             >
-              <span>{RUNDOWN_WORDS.resetColumns}</span>
+              <span>{rundownWords.resetColumns}</span>
             </DropdownMenuItem>
           </>
         ) : null}

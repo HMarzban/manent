@@ -7,6 +7,7 @@ import type {
 import { formatCount, joinNames } from "./format.ts";
 import { OUTLINE_WORDS } from "./outline.ts";
 import { PROMPTER_CONTROL_WORDS } from "./prompter-control.ts";
+import { WRITING_WORDS } from "./writing.ts";
 
 /** A fact the state bar may say. Dates and times arrive formatted ("12 Nov", "Mon 22:41"); `over` is negative ("-0:48") when the rundown runs under. */
 export type StateFact =
@@ -101,7 +102,34 @@ const line = (
   attention: false,
 });
 
-function timing(fact: Extract<StateFact, { kind: "rundown_timing" }>): string {
+export interface StateBarWords {
+  readonly rundown?: {
+    readonly timingLine: (air: string, target: string, over: string) => string;
+    readonly airWindow: string;
+  };
+  readonly prompterControl?: {
+    readonly prompterReady: string;
+    readonly takeControl: string;
+    readonly takeOver: string;
+    readonly controlsPrompter: (name: string) => string;
+  };
+  readonly writing?: {
+    readonly rowLine: (n: number) => string;
+    readonly positionLines: {
+      readonly private: string;
+      readonly suggestions: string;
+    };
+    readonly handIn: string;
+  };
+}
+
+function timing(
+  fact: Extract<StateFact, { kind: "rundown_timing" }>,
+  words?: StateBarWords,
+): string {
+  if (words?.rundown !== undefined) {
+    return words.rundown.timingLine(fact.air, fact.target, fact.over);
+  }
   const over = fact.over.startsWith("-")
     ? `Under ${fact.over.slice(1)}`
     : `Over ${fact.over}`;
@@ -124,7 +152,13 @@ function marks(
 }
 
 /** The line for `fact`; `facts` is every fact, which the air window joins to the rundown's timing. */
-function lineFor(fact: StateFact, facts: readonly StateFact[]): StateLine {
+function lineFor(
+  fact: StateFact,
+  facts: readonly StateFact[],
+  words?: StateBarWords,
+): StateLine {
+  const prompterControl = words?.prompterControl ?? PROMPTER_CONTROL_WORDS;
+  const airWindowText = words?.rundown?.airWindow ?? AIR_WINDOW;
   switch (fact.kind) {
     case "viewing_version":
       return line(
@@ -141,6 +175,12 @@ function lineFor(fact: StateFact, facts: readonly StateFact[]): StateLine {
         [{ label: "Hide", commandId: "history.hideChanges" }],
       );
     case "writing_privately":
+      if (words?.writing !== undefined && words.writing !== WRITING_WORDS) {
+        return line(
+          `${words.writing.rowLine(0)} — ${words.writing.positionLines.private}`,
+          [{ label: `${words.writing.handIn}…`, commandId: "writing.handIn" }],
+        );
+      }
       return line("Writing privately — only you can see this", [
         { label: "Hand in…", commandId: "writing.handIn" },
       ]);
@@ -173,12 +213,12 @@ function lineFor(fact: StateFact, facts: readonly StateFact[]): StateLine {
       ];
       if (held !== undefined && held.canTakeOver) {
         actions.push({
-          label: PROMPTER_CONTROL_WORDS.takeOver,
+          label: prompterControl.takeOver,
           commandId: "prompter.takeOver",
         });
       } else if (held === undefined && ready) {
         actions.push({
-          label: PROMPTER_CONTROL_WORDS.takeControl,
+          label: prompterControl.takeControl,
           commandId: "prompter.takeControl",
           tourTarget: "prompter:take_control",
         });
@@ -200,12 +240,16 @@ function lineFor(fact: StateFact, facts: readonly StateFact[]): StateLine {
     case "air_window": {
       const rundown = facts.find((f) => f.kind === "rundown_timing");
       return {
-        ...line(rundown ? `${timing(rundown)} · ${AIR_WINDOW}` : AIR_WINDOW),
+        ...line(
+          rundown
+            ? `${timing(rundown, words)} · ${airWindowText}`
+            : airWindowText,
+        ),
         attention: true,
       };
     }
     case "rundown_timing":
-      return line(timing(fact));
+      return line(timing(fact, words));
     case "recall": {
       const revision = facts.find((f) => f.kind === "revision");
       return {
@@ -255,20 +299,20 @@ function lineFor(fact: StateFact, facts: readonly StateFact[]): StateLine {
         { label: "Send to prompter", commandId: "prompter.send" },
       ]);
     case "prompter_ready":
-      return line(PROMPTER_CONTROL_WORDS.prompterReady, [
+      return line(prompterControl.prompterReady, [
         {
-          label: PROMPTER_CONTROL_WORDS.takeControl,
+          label: prompterControl.takeControl,
           commandId: "prompter.takeControl",
           tourTarget: "prompter:take_control",
         },
       ]);
     case "prompter_held":
       return line(
-        PROMPTER_CONTROL_WORDS.controlsPrompter(fact.name),
+        prompterControl.controlsPrompter(fact.name),
         fact.canTakeOver
           ? [
               {
-                label: PROMPTER_CONTROL_WORDS.takeOver,
+                label: prompterControl.takeOver,
                 commandId: "prompter.takeOver",
               },
             ]
@@ -287,18 +331,25 @@ function lineFor(fact: StateFact, facts: readonly StateFact[]): StateLine {
 function first(
   order: readonly Kind[],
   facts: readonly StateFact[],
+  words?: StateBarWords,
 ): StateLine | null {
   for (const kind of order) {
     const fact = facts.find((f) => f.kind === kind);
-    if (fact) return lineFor(fact, facts);
+    if (fact) return lineFor(fact, facts, words);
   }
   return null;
 }
 
 /** One sentence a side: the first true fact in each side's order, or null when none is. */
-export function stateBarLines(facts: readonly StateFact[]): {
+export function stateBarLines(
+  facts: readonly StateFact[],
+  words?: StateBarWords,
+): {
   left: StateLine | null;
   right: StateLine | null;
 } {
-  return { left: first(LEFT_ORDER, facts), right: first(RIGHT_ORDER, facts) };
+  return {
+    left: first(LEFT_ORDER, facts, words),
+    right: first(RIGHT_ORDER, facts, words),
+  };
 }

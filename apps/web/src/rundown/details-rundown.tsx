@@ -7,10 +7,10 @@ import {
   Button,
   Input,
   Label,
-  RUNDOWN_WORDS as RW,
   formatDuration,
   formatTime,
   useI18n,
+  useWords,
 } from "@manent/ui";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -68,6 +68,7 @@ function RundownDetailsForm(props: {
   const services = useServices();
   const { now } = useEnvironment();
   const { formatters } = useI18n();
+  const RW = useWords("rundown");
   const handleRef = useRef<DocHandle | null>(null);
   const lastDateRef = useRef<string | null>(null);
   const { isDateTaken, writeIndexAirDate } = useProjectRundownIndex(docId);

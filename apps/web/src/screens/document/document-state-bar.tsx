@@ -1,5 +1,5 @@
 // The document's state bar: the facts of its source and of every feature that adds one, a line on each side.
-import { StateBar, stateBarLines, useSubscribable } from "@manent/ui";
+import { StateBar, stateBarLines, useSubscribable, useWords } from "@manent/ui";
 import type { StateFact, Subscribable } from "@manent/ui";
 import {
   useCallback,
@@ -44,7 +44,14 @@ export function DocumentStateBar(props: {
   const own = useSubscribable(props.facts);
   // a fixed list of hooks, called in the same order every render
   const added = STATE_FACT_SOURCES.flatMap((source) => source(props.docId));
-  const { left, right } = stateBarLines([...own, ...added]);
+  const rundownWords = useWords("rundown");
+  const prompterControlWords = useWords("prompterControl");
+  const writingWords = useWords("writing");
+  const { left, right } = stateBarLines([...own, ...added], {
+    rundown: rundownWords,
+    prompterControl: prompterControlWords,
+    writing: writingWords,
+  });
   useWhereAmI(props.docId, right?.sentence ?? null);
   const { commands } = useServices();
   const [, setTick] = useState(0);

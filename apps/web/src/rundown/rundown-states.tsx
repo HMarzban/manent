@@ -3,18 +3,16 @@ import type { RundownColumnId, RundownRowJSON } from "@manent/schema";
 import {
   Button,
   CommandMenuIcon,
-  DOCUMENT_WORDS,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
   Input,
   Label,
-  PROMPTER_WORDS,
-  RUNDOWN_WORDS,
   Skeleton,
   createValue,
   messageFor,
+  useWords,
 } from "@manent/ui";
 import type { GridCellCoord, StatusFacts, Subscribable } from "@manent/ui";
 import {
@@ -46,10 +44,11 @@ const LOADING_ROWS = [
 ] as const;
 
 export function RundownLoading(): ReactNode {
+  const rundownWords = useWords("rundown");
   return (
     <div className="flex h-full flex-col bg-chrome">
       <p role="status" className="sr-only">
-        {RUNDOWN_WORDS.opening}
+        {rundownWords.opening}
       </p>
       <div aria-busy="true" className="flex min-h-0 flex-1 flex-col">
         <div
@@ -101,16 +100,17 @@ function CentredCard(props: { readonly children: ReactNode }): ReactNode {
 }
 
 export function RundownEmpty(props: { readonly canEdit: boolean }): ReactNode {
+  const rundownWords = useWords("rundown");
   return (
     <CentredCard>
       <EmptyHeroCard
         icon={<ListOrderedIcon aria-hidden="true" className="size-5" />}
-        description={RUNDOWN_WORDS.empty}
+        description={rundownWords.empty}
         actions={
           props.canEdit ? (
             <CommandAction
               commandId="rundown.addRow"
-              label={RUNDOWN_WORDS.addRow}
+              label={rundownWords.addRow}
             />
           ) : null
         }
@@ -123,6 +123,7 @@ export function RundownNoAccess(props: {
   readonly title: string;
   readonly notSent: number;
 }): ReactNode {
+  const documentWords = useWords("document");
   const { actions } = messageFor({
     kind: "access_removed",
     title: props.title,
@@ -132,7 +133,7 @@ export function RundownNoAccess(props: {
     <CentredCard>
       <EmptyHeroCard
         icon={<LockIcon aria-hidden="true" className="size-5" />}
-        description={DOCUMENT_WORDS.noAccess}
+        description={documentWords.noAccess}
         actions={
           actions.length === 0 ? null : (
             <>
@@ -154,14 +155,15 @@ export function RundownNoAccess(props: {
 export function RundownProblem(props: {
   readonly onReload: () => void;
 }): ReactNode {
+  const documentWords = useWords("document");
   return (
     <CentredCard>
       <EmptyHeroCard
         icon={<CircleAlertIcon aria-hidden="true" className="size-5" />}
-        description={DOCUMENT_WORDS.panelProblem}
+        description={documentWords.panelProblem}
         actions={
           <Button variant="outline" onClick={props.onReload}>
-            {DOCUMENT_WORDS.reloadPanel}
+            {documentWords.reloadPanel}
           </Button>
         }
       />
@@ -197,21 +199,22 @@ export function ReadOnlyPrompterStatus(props: {
   readonly online: boolean;
 }): ReactNode {
   const { row, online } = props;
+  const prompterWords = useWords("prompter");
   if (row.kind === "header") return null;
   if (!online)
     return (
       <span className="inline-flex min-w-0 items-center gap-1 text-fg-muted">
         <CloudOffIcon aria-hidden="true" className="size-icon shrink-0" />
-        <span className="truncate">{PROMPTER_WORDS.offline}</span>
+        <span className="truncate">{prompterWords.offline}</span>
       </span>
     );
   if (row.kind !== "script" || row.docId === null)
-    return <span className="text-fg-muted">{PROMPTER_WORDS.noScript}</span>;
+    return <span className="text-fg-muted">{prompterWords.noScript}</span>;
   if (row.prompter?.state === "on")
     return (
       <span className="inline-flex min-w-0 items-center gap-1 text-fg-muted">
         <CheckIcon aria-hidden="true" className="size-icon shrink-0" />
-        <span className="truncate">{PROMPTER_WORDS.onPrompter}</span>
+        <span className="truncate">{prompterWords.onPrompter}</span>
       </span>
     );
   return (
@@ -220,7 +223,7 @@ export function ReadOnlyPrompterStatus(props: {
         aria-hidden="true"
         className="size-icon shrink-0"
       />
-      <span className="truncate">{PROMPTER_WORDS.changed}</span>
+      <span className="truncate">{prompterWords.changed}</span>
     </span>
   );
 }

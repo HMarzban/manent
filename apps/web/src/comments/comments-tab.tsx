@@ -7,6 +7,7 @@ import {
   Segmented,
   Skeleton,
   WRITING_WORDS,
+  useWords,
 } from "@manent/ui";
 import { MessageSquareIcon, MessageSquarePlusIcon } from "lucide-react";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
@@ -334,8 +335,9 @@ export const commentsTab: PanelTab<"comments"> = {
   id: "comments",
   useTab(docId) {
     const services = useServices();
+    const commentsWords = useWords("comments");
     useRetainComments(docId, services);
-    return { present: docId !== null, label: COMMENTS_WORDS.tab };
+    return { present: docId !== null, label: commentsWords.tab };
   },
   Tab: CommentsTab,
 };

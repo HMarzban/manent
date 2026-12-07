@@ -77,6 +77,12 @@ export function PeopleGrid(props: {
           !dimAll &&
           spotlightUserId === choice.userId &&
           pendingUserId === null;
+        const displayName =
+          choice.userId === "you" ? chooseWords.youName : choice.name;
+        const displayTitle = chooseWords.personaTitle(
+          choice.userId,
+          choice.title,
+        );
         return (
           <li key={choice.userId} className="flex">
             <button
@@ -95,7 +101,7 @@ export function PeopleGrid(props: {
             >
               <span aria-hidden="true" className="mn-choose-rail" />
               <Avatar
-                name={choice.name}
+                name={displayName}
                 initials={choice.registered ? initialsOf(choice.name) : null}
                 colour={null}
                 size="lg"
@@ -104,7 +110,7 @@ export function PeopleGrid(props: {
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="flex items-center justify-between gap-2">
                   <span className="truncate text-title text-fg">
-                    {choice.name}
+                    {displayName}
                   </span>
                   <span className="flex shrink-0 items-center gap-1.5">
                     <RoleIcon choice={choice} />
@@ -122,7 +128,7 @@ export function PeopleGrid(props: {
                   </span>
                 </span>
                 <span className="mn-choose-role text-meta">
-                  {choice.title}
+                  {displayTitle}
                   {chosen && (
                     <span className="mn-tag ms-2 align-text-bottom">
                       {chooseWords.chosen}

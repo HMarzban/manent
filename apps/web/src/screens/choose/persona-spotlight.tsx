@@ -56,7 +56,7 @@ function MiniatureSheet(props: {
       <div className="mn-choose-sheet" dir={dir} lang={resolved.bcp47}>
         <div className="mn-choose-sheet-top">
           <span>{copy.sheetHeading}</span>
-          <span>{copy.sheetPage}</span>
+          <span dir="ltr">{copy.sheetPage}</span>
         </div>
         <div className="mn-choose-rundown">
           {words.rundownRows.map((row, index) => (
@@ -89,7 +89,7 @@ function MiniatureSheet(props: {
       >
         <div className="mn-choose-sheet-top">
           <span />
-          <span>{copy.sheetPage}</span>
+          <span dir="ltr">{copy.sheetPage}</span>
         </div>
         <div className="mn-choose-slug">
           {words.blankOpening}
@@ -123,7 +123,7 @@ function MiniatureSheet(props: {
         ) : (
           <span />
         )}
-        <span>{copy.sheetPage}</span>
+        <span dir="ltr">{copy.sheetPage}</span>
       </div>
       <div className="mn-choose-slug">{copy.sheetHeading}</div>
       <div className="mn-choose-action">
@@ -173,7 +173,11 @@ export function PersonaSpotlight(props: {
     : copyFor(choice, words);
   const rev = cleanSpotlight ? "white" : revisionFor(choice.userId);
   const spotlightKey = cleanSpotlight ? "__clean__" : choice.userId;
-  const spotlightName = cleanSpotlight ? words.cleanWorkspaceName : choice.name;
+  const spotlightName = cleanSpotlight
+    ? words.cleanWorkspaceName
+    : choice.userId === "you"
+      ? words.youName
+      : choice.name;
   const coWriters = choices
     .filter((c) => c.registered)
     .slice(0, 2)

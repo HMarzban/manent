@@ -1,4 +1,4 @@
-// 4-locale (en, ar GCC, fr, es) cold boot, live switching, RTL layout isolation, Prompter physical guide, Arabic Reflow typing, WCAG 2.2 AA axe-core and 200% zoom overflow checks.
+// 5-locale (en, ar GCC, fa Persian, fr, es) cold boot, live switching, multi-calendar Solar/Lunar Hijri, RTL layout isolation, Prompter physical guide, Arabic Reflow typing, WCAG 2.2 AA axe-core and 200% zoom overflow checks.
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { docPath, seedDoc } from "@manent/demo";
@@ -17,6 +17,7 @@ const SHOT_DIR = process.env.MANENT_I18N_SCREENSHOT_DIR ?? "";
 const LOCALE_EXPECT = {
   en: { lang: "en-GB", dir: "ltr", autonym: "English", heading: "Language" },
   ar: { lang: "ar", dir: "rtl", autonym: "العربية", heading: "اللغة" },
+  fa: { lang: "fa-IR", dir: "rtl", autonym: "فارسی", heading: "زبان" },
   fr: { lang: "fr", dir: "ltr", autonym: "Français", heading: "Langue" },
   es: { lang: "es", dir: "ltr", autonym: "Español", heading: "Idioma" },
 } as const;
@@ -88,16 +89,32 @@ async function selectPreferenceLanguage(
   );
 }
 
+async function selectPreferenceCalendar(
+  page: Page,
+  optionMatcher: string | RegExp,
+): Promise<void> {
+  const trigger = page.locator("main [role='combobox']").nth(1);
+  await expect(trigger).toBeVisible();
+  await trigger.click();
+  const option =
+    typeof optionMatcher === "string"
+      ? page.getByRole("option", { name: optionMatcher, exact: true })
+      : page.getByRole("option", { name: optionMatcher });
+  await expect(option).toBeVisible();
+  await option.click();
+}
+
 async function resetLanguageFor(page: Page, userId: string): Promise<void> {
   await signedInAs(page, userId, "/preferences/language?from=%2F");
   await selectPreferenceLanguage(page, "en");
+  await selectPreferenceCalendar(page, /^Auto\b/).catch(() => {});
   await committedOnDevice(page, userId);
 }
 
-test("cold boot and live switching across en, ar (GCC), fr and es on ChooseScreen and Preferences Language pane with reload persistence", async ({
+test("cold boot and live switching across en, ar (GCC), fa (Persian), fr and es on ChooseScreen and Preferences Language pane with reload persistence", async ({
   browser,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   const context = await browser.newContext({
     locale: "en-GB",
     colorScheme: "light",
@@ -112,7 +129,7 @@ test("cold boot and live switching across en, ar (GCC), fr and es on ChooseScree
     await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
 
-    for (const locale of ["ar", "fr", "es", "en"] as const) {
+    for (const locale of ["ar", "fa", "fr", "es", "en"] as const) {
       const expected = LOCALE_EXPECT[locale];
       await select.selectOption(locale);
       await expect(page.locator("html")).toHaveAttribute("lang", expected.lang);
@@ -125,6 +142,26 @@ test("cold boot and live switching across en, ar (GCC), fr and es on ChooseScree
         await expect(demoBar).not.toContainText("Pick a person");
         await expect(demoBar).not.toContainText("Stop the server");
         await maybeShot(page, "choose-ar-light.png");
+      } else if (locale === "fa") {
+        await expect(page.locator("h1")).toHaveText("هویت خود را انتخاب کنید");
+        const demoBar = page.locator("section[data-surface='demo']");
+        await expect(demoBar).toContainText("نمایش آزمایشی");
+        await expect(demoBar).toContainText("شخصی را برای شروع انتخاب کنید");
+        await expect(demoBar).not.toContainText("Pick a person");
+        await expect(demoBar).not.toContainText("Stop the server");
+        await expect(page.locator("body")).not.toContainText(
+          "Choose who you are",
+        );
+        await expect(page.locator("body")).not.toContainText(
+          "Start in a clean workspace",
+        );
+        await expect(page.locator("body")).not.toContainText(
+          "Showrunner, workspace owner",
+        );
+        await expect(page.locator("body")).not.toContainText(
+          "A new person with an empty workspace",
+        );
+        await maybeShot(page, "choose-fa-light.png");
       }
       await page.reload({ waitUntil: "domcontentloaded" });
       await expect(select).toBeVisible();
@@ -132,14 +169,14 @@ test("cold boot and live switching across en, ar (GCC), fr and es on ChooseScree
       await expect(page.locator("html")).toHaveAttribute("dir", expected.dir);
     }
 
-    // 2. Signed-in 6th Language pane switching, GCC Gregorian preview & reload persistence
+    // 2. Signed-in 6th Language pane switching, regional previews & reload persistence
     await signedInAs(page, "leo", "/preferences/language?from=%2F");
     await expect(page.locator('[role="tab"]')).toHaveCount(6);
     await expect(page.locator("section[aria-labelledby] h2")).toHaveText(
       "Language",
     );
 
-    for (const locale of ["ar", "fr", "es"] as const) {
+    for (const locale of ["ar", "fa", "fr", "es"] as const) {
       const expected = LOCALE_EXPECT[locale];
       await selectPreferenceLanguage(page, locale);
       const demoBar = page.locator("section[data-surface='demo']");
@@ -149,9 +186,25 @@ test("cold boot and live switching across en, ar (GCC), fr and es on ChooseScree
         await expect(preview).toContainText("2026");
         await expect(preview).toContainText("12,345");
         await expect(preview).toContainText(/85\u200e?%/);
+        await expect(page.locator("[data-calendar-lunar-note]")).toHaveCount(0);
         await expect(demoBar).toContainText("مباشر");
         await expect(demoBar).not.toContainText("Exploring freely");
         await maybeShot(page, "preferences-language-ar-light.png");
+      } else if (locale === "fa") {
+        const preview = page.locator("[data-language-preview]");
+        await expect(preview).toContainText("آبان");
+        await expect(preview).toContainText("۱۴۰۵");
+        await expect(preview).toContainText("۱۲٬۳۴۵");
+        await expect(preview).toContainText(/۸۵\u200e?٪/);
+        await expect(preview).not.toContainText("2026");
+        await expect(preview).not.toContainText("نوامبر");
+        await expect(page.locator("[data-calendar-lunar-note]")).toHaveCount(0);
+        await expect(
+          page.locator("main [role='combobox']").nth(1),
+        ).toContainText("خورشیدی");
+        await expect(demoBar).toContainText("زنده");
+        await expect(demoBar).not.toContainText("Exploring freely");
+        await maybeShot(page, "preferences-language-fa-solar-light.png");
       } else if (locale === "fr") {
         await expect(demoBar).toContainText("En direct");
         await expect(demoBar).not.toContainText("Exploring freely");
@@ -175,10 +228,10 @@ test("cold boot and live switching across en, ar (GCC), fr and es on ChooseScree
   }
 });
 
-test(".mn-pages keeps LTR isolation and pixel-identical line geometry under html[dir=rtl]", async ({
+test(".mn-pages keeps LTR isolation and pixel-identical line geometry under html[dir=rtl] in Arabic and Persian", async ({
   browser,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   const context = await browser.newContext({
     locale: "en-GB",
     colorScheme: "light",
@@ -212,31 +265,10 @@ test(".mn-pages keeps LTR isolation and pixel-identical line geometry under html
       };
     });
 
-  try {
-    await signedInAs(page, "sam", `${EPISODE_PATH}?panels=closed`);
-    await expect(page.locator("[data-tour='page'] .ProseMirror")).toBeVisible();
-    await waitForFonts(page);
-    const ltrMetrics = await measurePage();
-    expect(ltrMetrics.hostDirAttr).toBe("ltr");
-    expect(ltrMetrics.hostComputedDir).toBe("ltr");
-    expect(ltrMetrics.pagesComputedDir).toBe("ltr");
-    expect(ltrMetrics.blocks.length).toBeGreaterThanOrEqual(8);
-
-    // Switch Sam's UI to Arabic (RTL) and re-open the same English script
-    await page.goto("/preferences/language?from=%2F", {
-      waitUntil: "domcontentloaded",
-    });
-    await selectPreferenceLanguage(page, "ar");
-    await committedOnDevice(page, "sam");
-
-    await page.goto(`${EPISODE_PATH}?panels=closed`, {
-      waitUntil: "domcontentloaded",
-    });
-    await expect(page.locator("[data-tour='page'] .ProseMirror")).toBeVisible();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await waitForFonts(page);
-    const rtlMetrics = await measurePage();
-
+  const assertGeometryMatches = (
+    ltrMetrics: Awaited<ReturnType<typeof measurePage>>,
+    rtlMetrics: Awaited<ReturnType<typeof measurePage>>,
+  ): void => {
     expect(rtlMetrics.hostDirAttr).toBe("ltr");
     expect(rtlMetrics.hostComputedDir).toBe("ltr");
     expect(rtlMetrics.pagesComputedDir).toBe("ltr");
@@ -257,8 +289,40 @@ test(".mn-pages keeps LTR isolation and pixel-identical line geometry under html
         Math.abs(rtlMetrics.blocks[i]!.width - ltrMetrics.blocks[i]!.width),
       ).toBeLessThanOrEqual(1);
     }
+  };
 
-    // Open Scenes sidebar in Arabic RTL via locale-independent shortcut and capture Script Studio screenshot
+  try {
+    await signedInAs(page, "sam", `${EPISODE_PATH}?panels=closed`);
+    await expect(page.locator("[data-tour='page'] .ProseMirror")).toBeVisible();
+    await waitForFonts(page);
+    const ltrMetrics = await measurePage();
+    expect(ltrMetrics.hostDirAttr).toBe("ltr");
+    expect(ltrMetrics.hostComputedDir).toBe("ltr");
+    expect(ltrMetrics.pagesComputedDir).toBe("ltr");
+    expect(ltrMetrics.blocks.length).toBeGreaterThanOrEqual(8);
+
+    // 1. Arabic RTL isolation + chrome checks
+    await page.goto("/preferences/language?from=%2F", {
+      waitUntil: "domcontentloaded",
+    });
+    await selectPreferenceLanguage(page, "ar");
+    await committedOnDevice(page, "sam");
+
+    await page.goto(`${EPISODE_PATH}?panels=closed`, {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(page.locator("[data-tour='page'] .ProseMirror")).toBeVisible();
+    await expect(page.locator("[data-region='left_panel']")).toHaveCount(0);
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await waitForFonts(page);
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    assertGeometryMatches(ltrMetrics, await measurePage());
+
     await expect(page.locator("[data-tour='title:board']")).toContainText(
       "اللوحة",
     );
@@ -268,13 +332,203 @@ test(".mn-pages keeps LTR isolation and pixel-identical line geometry under html
     await expect(page.locator("[data-tour='status:server']")).not.toContainText(
       /Sync/i,
     );
+    await expect(page.locator("[data-region='state_bar']")).not.toContainText(
+      "Writing privately",
+    );
     await pressKeyOf(page, "view.leftPanel");
     const leftPanel = page.locator("[data-region='left_panel']");
     await expect(leftPanel).toBeVisible();
     await expect(leftPanel).not.toContainText(/\b\d+\s+open\b/i);
     await maybeShot(page, "script-studio-ar-light.png");
+    await pressKeyOf(page, "view.leftPanel");
+    await expect(leftPanel).toHaveCount(0);
+
+    // 2. Persian RTL isolation + zero English chrome leaks
+    await page.goto("/preferences/language?from=%2F", {
+      waitUntil: "domcontentloaded",
+    });
+    await selectPreferenceLanguage(page, "fa");
+    await committedOnDevice(page, "sam");
+
+    await page.goto(`${EPISODE_PATH}?panels=closed`, {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(page.locator("[data-tour='page'] .ProseMirror")).toBeVisible();
+    await expect(leftPanel).toHaveCount(0);
+    await expect(page.locator("html")).toHaveAttribute("lang", "fa-IR");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await waitForFonts(page);
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    assertGeometryMatches(ltrMetrics, await measurePage());
+
+    const demoBar = page.locator("section[data-surface='demo']");
+    await expect(demoBar).toContainText("زنده");
+    await expect(demoBar).not.toContainText("Exploring freely");
+    await expect(page.locator("[data-tour='title:board']")).toContainText(
+      "تخته",
+    );
+    await expect(page.locator("[data-tour='status:device']")).toHaveText(
+      "ذخیره شد",
+    );
+    await expect(page.locator("[data-tour='status:server']")).not.toContainText(
+      /Sync/i,
+    );
+    await expect(page.locator("[data-region='state_bar']")).not.toContainText(
+      "Writing privately",
+    );
+    await expect(page.locator("[data-region='state_bar']")).not.toContainText(
+      "Hand in",
+    );
+    await pressKeyOf(page, "view.leftPanel");
+    await expect(leftPanel).toBeVisible();
+    await expect(leftPanel).toContainText("صحنه‌ها");
+    await expect(leftPanel).not.toContainText(/\b\d+\s+open\b/i);
+    await expect(leftPanel).not.toContainText(/\bScenes\b/);
+    await maybeShot(page, "script-studio-fa-light.png");
   } finally {
     await resetLanguageFor(page, "sam").catch(() => {});
+    await context.close();
+  }
+});
+
+test("multi-calendar Solar Hijri and Lunar Hijri date picker, Umm al-Qura note and zero Franken-dates in fa and ar", async ({
+  browser,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  await ensureNewsAirWindow(request);
+  const rundownDocId = seedDoc(NEWS_RUNDOWN_KEY).docId;
+  const context = await browser.newContext({
+    locale: "en-GB",
+    colorScheme: "light",
+    viewport: { width: 1440, height: 900 },
+  });
+  const page = await context.newPage();
+  const SOLAR_MONTH_RE =
+    /(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)/;
+  const LUNAR_MONTH_FA_RE = /(محرم|صفر|ربیع|جمادی|رجب|شعبان|رمضان|شوال|ذی|ذو)/;
+  const LUNAR_MONTH_AR_RE = /(محرم|صفر|ربيع|جمادى|رجب|شعبان|رمضان|شوال|ذو|ذي)/;
+
+  try {
+    // 1. Persian defaults to Solar Hijri (خورشیدی) and hides the Lunar Hijri note
+    await signedInAs(page, "ana", "/preferences/language?from=%2F");
+    await selectPreferenceLanguage(page, "fa");
+    await expect(page.locator("main [role='combobox']").nth(1)).toContainText(
+      "خورشیدی",
+    );
+    await expect(page.locator("[data-calendar-lunar-note]")).toHaveCount(0);
+    await committedOnDevice(page, "ana");
+
+    // 2. Open Rundown Details multi-calendar DatePickerPopover in Persian Solar Hijri
+    await page.goto(`/s/${rundownDocId}?panels=closed`, {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(page.locator("html")).toHaveAttribute("lang", "fa-IR");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page.locator("[data-tour='rundown:grid']")).toBeVisible({
+      timeout: 15_000,
+    });
+
+    await pressKeyOf(page, "view.sidePanel");
+    const detailsScope = page.locator('section[data-scope="rundown"]');
+    await expect(detailsScope).toBeVisible();
+    await expect(detailsScope).toContainText("جدول پخش");
+    await expect(detailsScope).toContainText("تاریخ");
+    await expect(detailsScope).not.toContainText(/\bDate\b/);
+    await expect(detailsScope).not.toContainText(/\bTarget\b/);
+
+    const dateTrigger = detailsScope.locator("button[aria-haspopup]").first();
+    await expect(dateTrigger).toBeVisible();
+    await dateTrigger.click();
+
+    const grid = page.locator('[data-calendar="persian"]');
+    await expect(grid).toBeVisible();
+    const headers = grid.locator('[role="columnheader"]');
+    await expect(headers).toHaveCount(7);
+    await expect(headers.first()).toHaveText("شنبه");
+    await expect(headers.nth(6)).toHaveText("جمعه");
+
+    const monthHeader = grid.locator("[data-calendar-month]");
+    const initialMonthText = (await monthHeader.textContent())?.trim() ?? "";
+    expect(initialMonthText).toMatch(SOLAR_MONTH_RE);
+    expect(initialMonthText).toMatch(/[۰-۹]{4}/);
+    expect(initialMonthText).not.toMatch(/\b20\d{2}\b/);
+    await expect(grid.locator("[data-calendar-hint]")).toContainText("خورشیدی");
+
+    await maybeShot(page, "datepicker-fa-solar-light.png");
+
+    // Step forward one Solar Hijri month and pick a free day, verifying zero Franken-dates
+    await grid.locator('[data-calendar-nav="next-month"]').click();
+    await expect(monthHeader).not.toHaveText(initialMonthText);
+    const nextMonthText = (await monthHeader.textContent())?.trim() ?? "";
+    expect(nextMonthText).toMatch(SOLAR_MONTH_RE);
+    expect(nextMonthText).toMatch(/[۰-۹]{4}/);
+    expect(nextMonthText).not.toMatch(/\b20\d{2}\b/);
+
+    const freeDay = grid
+      .locator('button[data-date]:not([data-taken="true"])')
+      .nth(14);
+    await freeDay.click();
+    await expect(grid).toHaveCount(0);
+    await expect(dateTrigger).toContainText(SOLAR_MONTH_RE);
+    await expect(dateTrigger).not.toContainText(/\b20\d{2}\b/);
+
+    // Restore today's date so the shared News air-window rundown stays unchanged
+    await dateTrigger.click();
+    await expect(grid).toBeVisible();
+    await grid.locator("[data-calendar-today]").click();
+    await expect(grid).toHaveCount(0);
+
+    // 3. Switch appearance.calendar to Lunar Hijri (قمری) in Persian & verify Umm al-Qura note
+    await page.goto("/preferences/language?from=%2F", {
+      waitUntil: "domcontentloaded",
+    });
+    await selectPreferenceCalendar(page, "قمری");
+    const lunarNote = page.locator("[data-calendar-lunar-note]");
+    await expect(lunarNote).toBeVisible();
+    await expect(lunarNote).toContainText("ام‌القری");
+
+    const preview = page.locator("[data-language-preview]");
+    await expect(preview).toContainText(LUNAR_MONTH_FA_RE);
+    await expect(preview).toContainText("۱۴۴۸");
+    await expect(preview).not.toContainText("2026");
+    await expect(preview).not.toContainText("۱۴۰۵");
+    await maybeShot(page, "preferences-language-fa-lunar-light.png");
+
+    // Switching to Gregorian hides the Lunar Hijri note
+    await selectPreferenceCalendar(page, "میلادی");
+    await expect(lunarNote).toHaveCount(0);
+    await expect(preview).toContainText("نوامبر");
+    await expect(preview).toContainText("۲۰۲۶");
+
+    // Switch back to Lunar Hijri, verify reload persistence, then switch to Arabic (ar)
+    await selectPreferenceCalendar(page, "قمری");
+    await expect(lunarNote).toBeVisible();
+    await committedOnDevice(page, "ana");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(lunarNote).toBeVisible();
+    await expect(preview).toContainText("۱۴۴۸");
+
+    await selectPreferenceLanguage(page, "ar");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+    await expect(lunarNote).toBeVisible();
+    await expect(lunarNote).toContainText("أم القرى");
+    await expect(preview).toContainText(LUNAR_MONTH_AR_RE);
+    await expect(preview).toContainText("1448");
+    await expect(preview).not.toContainText("2026");
+
+    // Resetting calendar to Auto hides the note and restores GCC Gregorian in Arabic
+    await selectPreferenceCalendar(page, /^تلقائي/);
+    await expect(lunarNote).toHaveCount(0);
+    await expect(preview).toContainText("نوفمبر");
+    await expect(preview).toContainText("2026");
+  } finally {
+    await resetLanguageFor(page, "ana").catch(() => {});
     await context.close();
   }
 });
@@ -396,13 +650,15 @@ test("script.direction rtl shows DirectionStateRow, switches to Reflow view and 
   }
 });
 
-test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fr and es, plus 200% zoom has zero horizontal overflow", async ({
+test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fa (Light & Dark), fr and es, plus 200% zoom has zero horizontal overflow", async ({
   browser,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const cases = [
     { locale: "ar" as const, scheme: "light" as const, checkZoom: true },
     { locale: "ar" as const, scheme: "dark" as const, checkZoom: false },
+    { locale: "fa" as const, scheme: "light" as const, checkZoom: true },
+    { locale: "fa" as const, scheme: "dark" as const, checkZoom: false },
     { locale: "fr" as const, scheme: "light" as const, checkZoom: true },
     { locale: "es" as const, scheme: "light" as const, checkZoom: true },
   ];
@@ -452,7 +708,9 @@ test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fr and es, plus 200% zoo
         await page.goto("/preferences/device?from=%2F", {
           waitUntil: "domcontentloaded",
         });
-        const zoom200 = page.getByRole("button", { name: /200\s*%/ });
+        const zoom200 = page.getByRole("button", {
+          name: /(?:200\s*%|۲۰۰\s*٪)/,
+        });
         await expect(zoom200).toBeVisible();
         await zoom200.click();
         await expect(page.locator("html")).toHaveAttribute(
@@ -479,7 +737,7 @@ test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fr and es, plus 200% zoo
         await page.goto("/preferences/device?from=%2F", {
           waitUntil: "domcontentloaded",
         });
-        await page.getByRole("button", { name: /100\s*%/ }).click();
+        await page.getByRole("button", { name: /(?:100\s*%|۱۰۰\s*٪)/ }).click();
         await expect(page.locator("html")).not.toHaveAttribute("data-ui-size");
       }
     } finally {

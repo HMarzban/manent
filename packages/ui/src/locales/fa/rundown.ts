@@ -69,7 +69,7 @@ export const FA_RUNDOWN: UiWordTables["rundown"] = Object.freeze({
   overUnderText: (over: string): string =>
     over.startsWith("-") ? `${iso(over.slice(1))} کمبود` : `${iso(over)} اضافه`,
   airWindowRange: (start: string, end: string): string =>
-    `${iso(start)}–${iso(end)}`,
+    `\u2066${start}–${end}\u2069`,
   inAirWindow: "در بازهٔ پخش",
   dateHasRundown: "جدول پخش از پیش وجود دارد",
   datePickerToday: "امروز",

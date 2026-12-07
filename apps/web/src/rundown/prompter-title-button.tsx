@@ -2,15 +2,13 @@
 import {
   Button,
   Kbd,
-  PROMPTER_CONTROL_WORDS,
-  PROMPTER_WINDOW_WORDS,
-  RUNDOWN_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   keyLabel,
   useCommandState,
   useCommands,
+  useWords,
 } from "@manent/ui";
 import { TvIcon } from "lucide-react";
 import { useId } from "react";
@@ -27,6 +25,9 @@ export function PrompterTitleButton(props: {
 }): ReactNode {
   const { docId } = props;
   const { service, platform } = useCommands();
+  const rundownWords = useWords("rundown");
+  const windowWords = useWords("prompterWindow");
+  const controlWords = useWords("prompterControl");
   const state = useCommandState("view.presentOnPrompter");
   const prompter = usePrompterRuntime(state.visible ? docId : null);
   const view = useRundownView(docId);
@@ -40,24 +41,24 @@ export function PrompterTitleButton(props: {
     ).length ?? 0;
 
   let dotTone: "ok" | "attention" | null = null;
-  let tooltipText: string = RUNDOWN_WORDS.presentOnPrompter;
+  let tooltipText: string = rundownWords.presentOnPrompter;
   let active = false;
 
   if (prompter.isOperator) {
     active = true;
     dotTone = "ok";
-    tooltipText = PROMPTER_WINDOW_WORDS.prompterControlling;
+    tooltipText = windowWords.prompterControlling;
   } else if (prompter.operator !== null) {
     dotTone = "ok";
-    tooltipText = PROMPTER_WINDOW_WORDS.prompterWithStatus(
-      PROMPTER_CONTROL_WORDS.controlsPrompter(prompter.operator.name),
+    tooltipText = windowWords.prompterWithStatus(
+      controlWords.controlsPrompter(prompter.operator.name),
     );
   } else if (prompter.online && prompter.hasSentRow && changedCount > 0) {
     dotTone = "attention";
-    tooltipText = PROMPTER_WINDOW_WORDS.prompterChanged(changedCount);
+    tooltipText = windowWords.prompterChanged(changedCount);
   } else if (prompter.online && prompter.hasSentRow && changedCount === 0) {
     dotTone = "ok";
-    tooltipText = PROMPTER_WINDOW_WORDS.prompterLive;
+    tooltipText = windowWords.prompterLive;
   }
 
   const nonIdle = dotTone !== null;
@@ -85,7 +86,7 @@ export function PrompterTitleButton(props: {
         >
           <TvIcon aria-hidden="true" className="size-icon shrink-0" />
           <span className="@max-2xl:sr-only">
-            {RUNDOWN_WORDS.columns.prompter}
+            {rundownWords.columns.prompter}
           </span>
           {dotTone === null ? null : (
             <span

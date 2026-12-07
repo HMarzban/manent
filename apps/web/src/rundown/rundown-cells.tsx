@@ -6,7 +6,13 @@ import type {
   RundownRowJSON,
 } from "@manent/schema";
 import { RUNDOWN_WORDS, formatClockTime, formatDuration } from "@manent/ui";
-import type { GridCell, GridCellCoord, GridColumn, GridRow } from "@manent/ui";
+import type {
+  GridCell,
+  GridCellCoord,
+  GridColumn,
+  GridRow,
+  UiWordTables,
+} from "@manent/ui";
 import { ChevronRightIcon } from "lucide-react";
 import { PrompterCell } from "../prompter/prompter-cell.tsx";
 import {
@@ -50,16 +56,18 @@ export function buildGridColumns(options: {
   readonly columnIds: readonly RundownColumnId[];
   readonly prefs: RundownColumnPrefs;
   readonly people: readonly RundownPerson[];
+  readonly words?: UiWordTables["rundown"];
 }): readonly GridColumn[] {
+  const words = options.words ?? RUNDOWN_WORDS;
   const hiddenSet = new Set(options.prefs.hidden);
   return options.columnIds.map((id) => {
-    const accessible = columnMenuLabel(id);
+    const accessible = columnMenuLabel(id, words);
     const widthPx = options.prefs.widthsPx[id];
     const isFlex = FLEX_COLUMNS.has(id) && widthPx === undefined;
     return {
       id,
-      label: RUNDOWN_WORDS.columns[id],
-      accessibleLabel: id === "number" ? RUNDOWN_WORDS.rowNumber : undefined,
+      label: words.columns[id],
+      accessibleLabel: id === "number" ? words.rowNumber : undefined,
       numeric: NUMERIC_COLUMNS.has(id),
       editable: EDITABLE_COLUMNS.has(id),
       hidden: hiddenSet.has(id),
@@ -68,8 +76,8 @@ export function buildGridColumns(options: {
       minWidthPx: COLUMN_MIN_WIDTH_PX,
       maxWidthPx: COLUMN_MAX_WIDTH_PX,
       flex: isFlex,
-      resizeLabel: RUNDOWN_WORDS.resizeColumn(accessible),
-      resizeValueText: RUNDOWN_WORDS.resizeValue,
+      resizeLabel: words.resizeColumn(accessible),
+      resizeValueText: words.resizeValue,
       renderEditor:
         id === "writer"
           ? (context) => (
@@ -96,6 +104,7 @@ function buildItemCells(options: {
   readonly tourCell: GridCellCoord | null;
   readonly onOpenBeside: (rowId: string) => void;
   readonly onOpenPrevious: (rowId: string, columnId: RundownColumnId) => void;
+  readonly words: UiWordTables["rundown"];
 }): Record<string, GridCell> {
   const {
     docId,
@@ -110,6 +119,7 @@ function buildItemCells(options: {
     tourCell,
     onOpenBeside,
     onOpenPrevious,
+    words,
   } = options;
   const cells: Record<string, GridCell> = {};
   for (const colId of columnIds) {
@@ -158,15 +168,18 @@ function buildItemCells(options: {
                 <button
                   type="button"
                   tabIndex={-1}
-                  aria-label={RUNDOWN_WORDS.openBesideRow(label)}
-                  title={RUNDOWN_WORDS.openBesideRow(label)}
+                  aria-label={words.openBesideRow(label)}
+                  title={words.openBesideRow(label)}
                   className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-subtle hover:text-fg"
                   onClick={(event) => {
                     event.stopPropagation();
                     onOpenBeside(row.id);
                   }}
                 >
-                  <ChevronRightIcon aria-hidden="true" className="size-icon" />
+                  <ChevronRightIcon
+                    aria-hidden="true"
+                    className="mn-dir-icon size-icon"
+                  />
                 </button>
                 <span className="min-w-0 flex-1 truncate font-medium text-fg">
                   {text}
@@ -209,32 +222,20 @@ function buildItemCells(options: {
         };
         break;
       case "cume":
-        cells[colId] = {
-          value: offlineMissing
-            ? RUNDOWN_WORDS.dash
-            : timing.cumeMs === null
-              ? ""
-              : formatDuration(timing.cumeMs),
-        };
-        break;
       case "start":
+      case "back": {
+        const ms =
+          colId === "cume"
+            ? timing.cumeMs
+            : colId === "start"
+              ? timing.startAt
+              : timing.backAt;
+        const fmt = colId === "cume" ? formatDuration : formatClockTime;
         cells[colId] = {
-          value: offlineMissing
-            ? RUNDOWN_WORDS.dash
-            : timing.startAt === null
-              ? ""
-              : formatClockTime(timing.startAt),
+          value: offlineMissing ? words.dash : ms === null ? "" : fmt(ms),
         };
         break;
-      case "back":
-        cells[colId] = {
-          value: offlineMissing
-            ? RUNDOWN_WORDS.dash
-            : timing.backAt === null
-              ? ""
-              : formatClockTime(timing.backAt),
-        };
-        break;
+      }
       case "prompter":
         cells[colId] = {
           value: "",
@@ -269,7 +270,9 @@ export function buildGridRows(options: {
   readonly onBeforeMenuOpen: (rowId: string) => void;
   readonly onOpenBeside: (rowId: string) => void;
   readonly onOpenPrevious: (rowId: string, columnId: RundownColumnId) => void;
+  readonly words?: UiWordTables["rundown"];
 }): readonly GridRow[] {
+  const words = options.words ?? RUNDOWN_WORDS;
   const {
     rundown,
     clock,
@@ -297,14 +300,12 @@ export function buildGridRows(options: {
     };
     const title = rowTitleOf(row);
     const label =
-      title !== ""
-        ? title
-        : RUNDOWN_WORDS.rowFallback(timing.number ?? index + 1);
+      title !== "" ? title : words.rowFallback(timing.number ?? index + 1);
     const readOnly = options.readOnly === true;
     const menu = readOnly ? (
       <ReadOnlyRowMenu
         row={row}
-        label={RUNDOWN_WORDS.rowHandle(label)}
+        label={words.rowHandle(label)}
         activeCell={activeCell}
         onBeforeOpen={onBeforeMenuOpen}
         onOpenBeside={options.onOpenBeside}
@@ -315,7 +316,7 @@ export function buildGridRows(options: {
         row={row}
         rowIndex={index}
         rowCount={rundown.rows.length}
-        label={RUNDOWN_WORDS.rowHandle(label)}
+        label={words.rowHandle(label)}
         activeCell={activeCell}
         onBeforeOpen={onBeforeMenuOpen}
         onOpenPrevious={onOpenPrevious}
@@ -339,7 +340,7 @@ export function buildGridRows(options: {
             <span className="flex w-full min-w-0 items-center justify-between gap-2">
               <span className="min-w-0 truncate">{title}</span>
               <span
-                aria-label={RUNDOWN_WORDS.sectionTotal(sectionDurText)}
+                aria-label={words.sectionTotal(sectionDurText)}
                 className="shrink-0 font-normal tracking-normal text-fg-muted normal-case tabular-nums"
               >
                 {sectionDurText}
@@ -375,6 +376,7 @@ export function buildGridRows(options: {
         row.docId === besideDocId,
       cells: buildItemCells({
         ...options,
+        words,
         readOnly,
         row,
         label,

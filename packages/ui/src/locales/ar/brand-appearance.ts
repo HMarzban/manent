@@ -88,6 +88,15 @@ export const AR_APPEARANCE_STUDIO: UiWordTables["appearanceStudio"] =
     gemCredit: (author: string): string => `${iso(author)} · CC BY 3.0`,
   });
 
+const AR_PERSONA_TITLES: Readonly<Record<string, string>> = Object.freeze({
+  dana: "المشرفة الدرامية، مالكة مساحة العمل",
+  sam: "كاتب أساسي، محرر",
+  priya: "منسقة النص، محررة بصلاحيات الإنتاج",
+  leo: "مدير تنفيذي، قارئ ومعلّق",
+  ana: "منتجة أخبار، محررة جداول البث",
+  you: "شخص جديد بمساحة عمل فارغة",
+});
+
 export const AR_CHOOSE: UiWordTables["choose"] = Object.freeze({
   chooseTitle: "اختر هويتك",
   chooseHintWeb:
@@ -96,6 +105,9 @@ export const AR_CHOOSE: UiWordTables["choose"] = Object.freeze({
     "اختر أي شخص. يمكنك التبديل في أي وقت، ويبقى عملك محفوظاً على هذا الجهاز.",
   chooseUnreachable: "تعذّر الوصول إلى Manent. شغّل الخادم ثم اختر مجدداً.",
   chosen: "مختار",
+  youName: "أنت",
+  personaTitle: (userId: string, fallback: string): string =>
+    AR_PERSONA_TITLES[userId] ?? fallback,
   deskRegion: "المكتب",
   themeSwitchLabel: "المظهر",
   languageSwitchLabel: "اللغة",

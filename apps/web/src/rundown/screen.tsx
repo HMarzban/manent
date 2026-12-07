@@ -3,11 +3,10 @@ import type { RundownColumnId } from "@manent/schema";
 import type { DocKind } from "@manent/sync-protocol";
 import {
   EditableGrid,
-  LIBRARY_WORDS,
-  RUNDOWN_WORDS,
   SurfaceState,
   useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import type {
   EditableGridHandle,
@@ -133,6 +132,8 @@ export function RundownScreen(props: RundownScreenProps): ReactNode {
   const columnsState = useRundownColumns(docId, allColumns);
 
   const { formatters } = useI18n();
+  const rundownWords = useWords("rundown");
+  const libraryWords = useWords("library");
   const fallbackTitle = useDocumentTitle(docId);
   const rawDate = view.rundown?.rundown.airDate || fallbackTitle;
   const formattedDate =
@@ -140,7 +141,7 @@ export function RundownScreen(props: RundownScreenProps): ReactNode {
   const dateLabel = formattedDate !== "" ? formattedDate : fallbackTitle;
   const displayTitle =
     view.projectTitle !== null && dateLabel !== ""
-      ? RUNDOWN_WORDS.titleBar(view.projectTitle, dateLabel)
+      ? rundownWords.titleBar(view.projectTitle, dateLabel)
       : dateLabel;
 
   usePageTitle(
@@ -158,7 +159,7 @@ export function RundownScreen(props: RundownScreenProps): ReactNode {
     !view.ready ||
       view.projectTitle === null ||
       displayTitle === "" ||
-      displayTitle === LIBRARY_WORDS.untitledScript,
+      displayTitle === libraryWords.untitledScript,
   );
 
   const [loadingSince] = useState(() => now());
@@ -180,8 +181,9 @@ export function RundownScreen(props: RundownScreenProps): ReactNode {
         columnIds: allColumns,
         prefs: columnsState.prefs,
         people: view.people,
+        words: rundownWords,
       }),
-    [allColumns, columnsState.prefs, view.people],
+    [allColumns, columnsState.prefs, view.people, rundownWords],
   );
 
   const gridRef = useRef<EditableGridHandle | null>(null);
@@ -224,6 +226,7 @@ export function RundownScreen(props: RundownScreenProps): ReactNode {
       onBeforeMenuOpen: rowsBinding.onBeforeMenuOpen,
       onOpenBeside,
       onOpenPrevious: previousValue.openFor,
+      words: rundownWords,
     });
   }, [
     docId,
@@ -242,13 +245,14 @@ export function RundownScreen(props: RundownScreenProps): ReactNode {
     previousValue.tourCell,
     previousValue.openFor,
     rowsBinding.onBeforeMenuOpen,
+    rundownWords,
   ]);
 
   const onReadOnlyKey = (): void => {
     if (view.access !== "view_only") return;
     services.messages.push({
       id: `rundown.readonly.${now()}`,
-      text: RUNDOWN_WORDS.needsEditRundowns,
+      text: rundownWords.needsEditRundowns,
       lifetime: "brief",
       ownWork: false,
       actions: [],
@@ -268,7 +272,7 @@ export function RundownScreen(props: RundownScreenProps): ReactNode {
         ? titleColumn
         : (allColumns.find((col) => col === columnId) ?? titleColumn);
     const timing = view.clock.rows.find((entry) => entry.id === rowId);
-    const colLabel = columnMenuLabel(targetCol);
+    const colLabel = columnMenuLabel(targetCol, rundownWords);
 
     if (targetCol === "dur") {
       const trimmed = raw.trim();
@@ -278,7 +282,7 @@ export function RundownScreen(props: RundownScreenProps): ReactNode {
       }
       const parsed = parseDurationMs(trimmed);
       if (parsed === null) {
-        return { ok: false, message: RUNDOWN_WORDS.invalidDuration(trimmed) };
+        return { ok: false, message: rundownWords.invalidDuration(trimmed) };
       }
       session.writeCell(rowId, "dur", parsed, colLabel, timing?.number ?? null);
       return { ok: true };
@@ -291,7 +295,7 @@ export function RundownScreen(props: RundownScreenProps): ReactNode {
   const gridElement = (
     <EditableGrid
       ref={gridRef}
-      label={RUNDOWN_WORDS.gridLabel(dateLabel)}
+      label={rundownWords.gridLabel(dateLabel)}
       columns={gridColumns}
       rows={gridRows}
       activeCell={view.activeCell}
@@ -307,10 +311,10 @@ export function RundownScreen(props: RundownScreenProps): ReactNode {
         if (matched !== undefined) columnsState.resizeColumn(matched, widthPx);
       }}
       onReadOnlyKey={onReadOnlyKey}
-      headerPlaceholder={RUNDOWN_WORDS.headerPlaceholder}
+      headerPlaceholder={rundownWords.headerPlaceholder}
       announcements={{
-        movedAfter: RUNDOWN_WORDS.movedAfter,
-        movedToTop: RUNDOWN_WORDS.movedToTop,
+        movedAfter: rundownWords.movedAfter,
+        movedToTop: rundownWords.movedToTop,
       }}
       readOnly={readOnly}
       className="h-full"

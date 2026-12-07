@@ -1,6 +1,7 @@
 // Details → Rundown broadcast MOS toggle: per-rundown opt-in gated by edit_rundowns + send_to_prompter (ADR 0073).
 import { indexDocId } from "@manent/sync-protocol";
-import { BROADCAST_MOS_WORDS, Label, Switch } from "@manent/ui";
+import { Label, Switch, useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -26,11 +27,14 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 const isStatus = (v: unknown): v is MosLinkStatus =>
   v === "off" || v === "waiting" || v === "live" || v === "lost";
 
-function statusWord(status: MosLinkStatus): string {
-  if (status === "live") return BROADCAST_MOS_WORDS.statusLive;
-  if (status === "waiting") return BROADCAST_MOS_WORDS.statusWaiting;
-  if (status === "lost") return BROADCAST_MOS_WORDS.statusLost;
-  return BROADCAST_MOS_WORDS.statusOff;
+function statusWord(
+  status: MosLinkStatus,
+  words: UiWordTables["broadcastMos"],
+): string {
+  if (status === "live") return words.statusLive;
+  if (status === "waiting") return words.statusWaiting;
+  if (status === "lost") return words.statusLost;
+  return words.statusOff;
 }
 
 function statusTone(status: MosLinkStatus): string {
@@ -125,6 +129,7 @@ export function DetailsBroadcast(props: { readonly docId: string }): ReactNode {
   const { docId } = props;
   const services = useServices();
   const environment = useEnvironment();
+  const mosWords = useWords("broadcastMos");
   const navigate = useNavigate();
   const switchId = useId();
   const [state, setState] = useState<RundownBroadcastState | null>(null);
@@ -242,7 +247,7 @@ export function DetailsBroadcast(props: { readonly docId: string }): ReactNode {
             void navigate({ href });
           }}
         >
-          {BROADCAST_MOS_WORDS.notSetUp}
+          {mosWords.notSetUp}
         </a>
       </div>
     );
@@ -268,7 +273,7 @@ export function DetailsBroadcast(props: { readonly docId: string }): ReactNode {
     if (!mountedRef.current) return;
     setSaving(false);
     if (!res.ok || !isRecord(res.body)) {
-      setRefusal(BROADCAST_MOS_WORDS.unreachable);
+      setRefusal(mosWords.unreachable);
       return;
     }
     const enabled = res.body.enabled === true;
@@ -282,7 +287,7 @@ export function DetailsBroadcast(props: { readonly docId: string }): ReactNode {
     <div className="flex flex-col gap-2 border-t border-line pt-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-ui font-medium text-fg">
-          {BROADCAST_MOS_WORDS.rundownHeading}
+          {mosWords.rundownHeading}
         </span>
         <span
           role="status"
@@ -300,12 +305,12 @@ export function DetailsBroadcast(props: { readonly docId: string }): ReactNode {
                   : "muted"
             }
           />
-          <span>{statusWord(state.status)}</span>
+          <span>{statusWord(state.status, mosWords)}</span>
         </span>
       </div>
       <div className="flex items-center justify-between gap-2">
         <Label htmlFor={switchId} className="text-ui text-fg">
-          {BROADCAST_MOS_WORDS.rundownToggle}
+          {mosWords.rundownToggle}
         </Label>
         <Switch
           id={switchId}
@@ -315,9 +320,7 @@ export function DetailsBroadcast(props: { readonly docId: string }): ReactNode {
           onCheckedChange={(checked) => void handleToggle(checked)}
         />
       </div>
-      <p className="text-meta text-fg-muted">
-        {BROADCAST_MOS_WORDS.airWindowNote}
-      </p>
+      <p className="text-meta text-fg-muted">{mosWords.airWindowNote}</p>
       {refusal !== null ? (
         <p role="alert" className="text-meta text-fg">
           {refusal}

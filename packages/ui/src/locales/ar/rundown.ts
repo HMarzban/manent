@@ -97,7 +97,7 @@ export const AR_RUNDOWN: UiWordTables["rundown"] = Object.freeze({
       ? `أقل بمقدار ${iso(over.slice(1))}`
       : `أكثر بمقدار ${iso(over)}`,
   airWindowRange: (start: string, end: string): string =>
-    `${iso(start)}–${iso(end)}`,
+    `\u2066${start}–${end}\u2069`,
   inAirWindow: "ضمن نافذة البث",
   dateHasRundown: "يوجد جدول بث بالفعل",
   datePickerToday: "اليوم",

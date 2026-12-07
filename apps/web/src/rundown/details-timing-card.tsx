@@ -1,12 +1,7 @@
 // Compact live broadcast timing summary card for Details → Rundown (no heading elements so Details h2 structure stays intact).
 import type { RundownClock } from "@manent/pagination";
 import type { RundownFieldsJSON, RundownRowJSON } from "@manent/schema";
-import {
-  RUNDOWN_WORDS as RW,
-  cn,
-  formatDuration,
-  formatTime,
-} from "@manent/ui";
+import { cn, formatDuration, formatTime, useWords } from "@manent/ui";
 import type { ReactNode } from "react";
 import { formatSignedOver, prompterTally } from "./section-timing.ts";
 
@@ -17,6 +12,7 @@ export function DetailsTimingCard(props: {
   readonly nowMs: number;
 }): ReactNode {
   const { clock, fields, rows, nowMs } = props;
+  const RW = useWords("rundown");
   if (clock === null) return null;
 
   const overText =
@@ -42,7 +38,7 @@ export function DetailsTimingCard(props: {
       className="flex flex-col gap-2 rounded-surface border border-line bg-subtle p-3 text-meta"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="font-semibold tracking-[0.04em] text-fg-muted uppercase">
+        <span className="font-semibold tracking-[0.04em] rtl:tracking-normal text-fg-muted uppercase">
           {RW.timingSummary}
         </span>
         {activeAirWindow ? (

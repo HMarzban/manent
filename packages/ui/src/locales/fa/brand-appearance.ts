@@ -92,6 +92,15 @@ export const FA_APPEARANCE_STUDIO: UiWordTables["appearanceStudio"] =
     gemCredit: (author: string): string => `${iso(author)} · CC BY 3.0`,
   });
 
+const FA_PERSONA_TITLES: Readonly<Record<string, string>> = Object.freeze({
+  dana: "سرپرست نویسندگان، مالک فضای کار",
+  sam: "نویسندهٔ ثابت، ویراستار",
+  priya: "هماهنگ‌کنندهٔ متن، ویراستار با مجوز تولید",
+  leo: "مدیر اجرایی، خواننده و دیدگاه‌گذار",
+  ana: "تهیه‌کنندهٔ خبر، ویراستار جدول‌های پخش",
+  you: "کاربر تازه با فضای کار خالی",
+});
+
 export const FA_CHOOSE: UiWordTables["choose"] = Object.freeze({
   chooseTitle: "هویت خود را انتخاب کنید",
   chooseHintWeb:
@@ -101,6 +110,9 @@ export const FA_CHOOSE: UiWordTables["choose"] = Object.freeze({
   chooseUnreachable:
     "دسترسی به Manent ممکن نیست. سرور را روشن کنید و دوباره انتخاب کنید.",
   chosen: "انتخاب‌شده",
+  youName: "شما",
+  personaTitle: (userId: string, fallback: string): string =>
+    FA_PERSONA_TITLES[userId] ?? fallback,
   deskRegion: "میز کار",
   themeSwitchLabel: "حالت",
   languageSwitchLabel: "زبان",

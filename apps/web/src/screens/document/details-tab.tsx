@@ -1,5 +1,5 @@
 // The side panel's Details tab: its scopes Selection, Scene, Script and Rundown, each drawn while it has a section.
-import { DOCUMENT_WORDS, useSubscribable } from "@manent/ui";
+import { useSubscribable, useWords } from "@manent/ui";
 import {
   Suspense,
   lazy,
@@ -22,18 +22,18 @@ const ScriptSettings = lazy(async () => ({
   default: (await loadScriptSettings()).ScriptSettings,
 }));
 
-const SCOPES: readonly { scope: DetailsScope; heading: string }[] =
-  Object.freeze([
-    { scope: "selection", heading: DOCUMENT_WORDS.selectionScope },
-    { scope: "scene", heading: DOCUMENT_WORDS.sceneScope },
-    { scope: "script", heading: DOCUMENT_WORDS.scriptScope },
-    { scope: "rundown", heading: DOCUMENT_WORDS.rundownScope },
-  ]);
+const SCOPES: readonly DetailsScope[] = Object.freeze([
+  "selection",
+  "scene",
+  "script",
+  "rundown",
+]);
 
 /** The Script scope is always drawn on a non-rundown; a rundown draws its Rundown scope alone. */
 function DetailsPanel(props: { docId: string }): ReactNode {
   const { docId } = props;
   const services = useServices();
+  const documentWords = useWords("document");
   const docKindSource = useMemo(
     () => services.library.docKindOf(docId),
     [services.library, docId],
@@ -51,18 +51,24 @@ function DetailsPanel(props: { docId: string }): ReactNode {
     useSyncExternalStore(subscribeFormat, () =>
       scriptStore.get("script.format"),
     ) === "manuscript";
-  return SCOPES.map(({ scope, heading }) => {
+  return SCOPES.map((scope) => {
     if (isRundown ? scope !== "rundown" : scope === "rundown") return null;
     const sections = DETAILS_SECTIONS.filter(
       (section) => section.scope === scope,
     );
     if (scope !== "script" && sections.length === 0) return null;
     const scopeHeading =
-      isBook && scope === "scene"
-        ? DOCUMENT_WORDS.chapterScope
-        : isBook && scope === "script"
-          ? DOCUMENT_WORDS.bookScope
-          : heading;
+      scope === "selection"
+        ? documentWords.selectionScope
+        : scope === "scene"
+          ? isBook
+            ? documentWords.chapterScope
+            : documentWords.sceneScope
+          : scope === "script"
+            ? isBook
+              ? documentWords.bookScope
+              : documentWords.scriptScope
+            : documentWords.rundownScope;
     return (
       <section
         key={scope}
@@ -105,12 +111,13 @@ function DetailsTab(props: { docId: string | null }): ReactNode {
 export const detailsTab: PanelTab<"details"> = {
   id: "details",
   useTab(docId) {
+    const documentWords = useWords("document");
     const present = docId !== null;
     // fetched while a document is open, so it is ready before the tab is opened
     useEffect(() => {
       if (present) void loadScriptSettings();
     }, [present]);
-    return { present, label: DOCUMENT_WORDS.detailsTab };
+    return { present, label: documentWords.detailsTab };
   },
   Tab: DetailsTab,
 };

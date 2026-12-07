@@ -1,5 +1,6 @@
 // Status bar row readout for an open rundown: "Row 2 of 15 · Monologue", a header/unnumbered title alone, or "3 rows selected".
-import { RUNDOWN_WORDS } from "@manent/ui";
+import { RUNDOWN_WORDS, useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import type { ReactNode } from "react";
 import { rowTitleOf } from "./dur-format.ts";
 import { useRundownView } from "./rundown-session.ts";
@@ -7,11 +8,12 @@ import { useRundownView } from "./rundown-session.ts";
 /** Computes the status-bar readout text for the active or selected row(s); null when nothing is focused or selected. */
 export function rowReadoutText(
   view: ReturnType<typeof useRundownView>,
+  words: UiWordTables["rundown"] = RUNDOWN_WORDS,
 ): string | null {
   if (view === null || view.rundown === null || view.clock === null)
     return null;
   if (view.selectedRowIds.size > 1)
-    return RUNDOWN_WORDS.rowsSelected(view.selectedRowIds.size);
+    return words.rowsSelected(view.selectedRowIds.size);
 
   const focusedId =
     view.activeCell?.rowId ??
@@ -33,7 +35,7 @@ export function rowReadoutText(
   const numberedTotal = view.clock.rows.filter(
     (entry) => entry.number !== null,
   ).length;
-  return RUNDOWN_WORDS.rowReadout(
+  return words.rowReadout(
     timing.number,
     numberedTotal,
     title === "" ? null : title,
@@ -42,7 +44,8 @@ export function rowReadoutText(
 
 export function RowReadout(props: { docId: string }): ReactNode {
   const view = useRundownView(props.docId);
-  const text = rowReadoutText(view);
+  const words = useWords("rundown");
+  const text = rowReadoutText(view, words);
   if (text === null) return null;
   return (
     <span

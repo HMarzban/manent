@@ -2,6 +2,15 @@
 import type { UiWordTables } from "../../i18n-react/catalog.ts";
 import type { ChooseSpotlightCopy } from "../../words/choose.ts";
 
+const ES_PERSONA_TITLES: Readonly<Record<string, string>> = Object.freeze({
+  dana: "Showrunner, propietaria del espacio",
+  sam: "Guionista, editor",
+  priya: "Coordinadora de guion, editora con permisos de producción",
+  leo: "Ejecutivo, lector y comentarista",
+  ana: "Productora de noticias, editora de escaletas",
+  you: "Persona nueva con un espacio vacío",
+});
+
 export const ES_CHOOSE: UiWordTables["choose"] = Object.freeze({
   chooseTitle: "Elige quién eres",
   chooseHintWeb:
@@ -11,6 +20,9 @@ export const ES_CHOOSE: UiWordTables["choose"] = Object.freeze({
   chooseUnreachable:
     "No se puede conectar con Manent. Inicia el servidor y vuelve a elegir.",
   chosen: "Elegido",
+  youName: "Tú",
+  personaTitle: (userId: string, fallback: string): string =>
+    ES_PERSONA_TITLES[userId] ?? fallback,
   deskRegion: "Escritorio",
   themeSwitchLabel: "Tema",
   languageSwitchLabel: "Idioma",

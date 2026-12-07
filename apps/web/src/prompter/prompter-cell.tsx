@@ -1,10 +1,10 @@
 // Prompter column cell for each rundown row: On prompter, Changed — not on prompter (with Send), —, or Offline.
 import {
   Button,
-  PROMPTER_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  useWords,
 } from "@manent/ui";
 import {
   CheckIcon,
@@ -25,10 +25,11 @@ function SendRowButton(props: {
   onSend(): void;
 }): ReactNode {
   const { title, waiting, sending, onSend } = props;
+  const prompterWords = useWords("prompter");
   const reasonId = useId();
-  const label = PROMPTER_WORDS.sendRowLabel(title);
+  const label = prompterWords.sendRowLabel(title);
   if (waiting > 0) {
-    const waitingText = PROMPTER_WORDS.waitingChanges(waiting);
+    const waitingText = prompterWords.waitingChanges(waiting);
     return (
       <>
         <Tooltip>
@@ -50,7 +51,7 @@ function SendRowButton(props: {
               />
             }
           >
-            {PROMPTER_WORDS.send}
+            {prompterWords.send}
           </TooltipTrigger>
           <TooltipContent>{waitingText}</TooltipContent>
         </Tooltip>
@@ -77,7 +78,7 @@ function SendRowButton(props: {
         onSend();
       }}
     >
-      {PROMPTER_WORDS.send}
+      {prompterWords.send}
     </Button>
   );
 }
@@ -92,6 +93,7 @@ export function PrompterCell(props: {
   rowId: string;
 }): ReactNode {
   const { rundownId, rowId } = props;
+  const prompterWords = useWords("prompter");
   const view = useRundownView(rundownId);
   const runtime = usePrompterRuntime(rundownId);
   const row = view?.rundown?.rows.find((candidate) => candidate.id === rowId);
@@ -101,15 +103,13 @@ export function PrompterCell(props: {
     return (
       <span className="flex w-full min-w-0 items-center gap-1 text-fg-muted">
         <CloudOffIcon aria-hidden="true" className="size-icon shrink-0" />
-        <span className="min-w-0 flex-1 truncate">
-          {PROMPTER_WORDS.offline}
-        </span>
+        <span className="min-w-0 flex-1 truncate">{prompterWords.offline}</span>
       </span>
     );
   }
 
   if (row.kind !== "script" || row.docId === null) {
-    return <span className="text-fg-muted">{PROMPTER_WORDS.noScript}</span>;
+    return <span className="text-fg-muted">{prompterWords.noScript}</span>;
   }
 
   if (row.prompter?.state === "on") {
@@ -117,7 +117,7 @@ export function PrompterCell(props: {
       <span className="flex w-full min-w-0 items-center gap-1 text-fg-muted">
         <CheckIcon aria-hidden="true" className="size-icon shrink-0" />
         <span className="min-w-0 flex-1 truncate">
-          {PROMPTER_WORDS.onPrompter}
+          {prompterWords.onPrompter}
         </span>
       </span>
     );
@@ -134,9 +134,7 @@ export function PrompterCell(props: {
           aria-hidden="true"
           className="size-icon shrink-0"
         />
-        <span className="min-w-0 flex-1 truncate">
-          {PROMPTER_WORDS.changed}
-        </span>
+        <span className="min-w-0 flex-1 truncate">{prompterWords.changed}</span>
       </span>
       {runtime.canSend ? (
         <SendRowButton

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { stateBarLines } from "../src/index.ts";
+import { UI_LOCALE as FA_UI } from "../src/locales/fa/index.ts";
 import type { StateFact } from "../src/index.ts";
 
 /** The winning sentence of `side` as each fact joins the ones before it. */
@@ -398,6 +399,45 @@ test("prompter_files stays visible when prompter_ready or prompter_held is also 
     sentence: "Writing prompter files to /Volumes/Prompter",
     chip: null,
     actions: [{ label: "Stop", commandId: "prompter.stopFiles" }],
+    dismiss: null,
+    attention: false,
+  });
+});
+
+test("stateBarLines localizes rundown_timing, air_window, prompter_ready and writing_privately when word tables are supplied", () => {
+  const words = {
+    rundown: FA_UI.rundown,
+    prompterControl: FA_UI.prompterControl,
+    writing: FA_UI.writing,
+  };
+  const rundown = stateBarLines(
+    [
+      { kind: "rundown_timing", air: "18:30", target: "59:30", over: "-0:22" },
+      { kind: "air_window" },
+      { kind: "prompter_ready" },
+    ],
+    words,
+  );
+  expect(rundown.left?.sentence).toBe(
+    `${FA_UI.rundown.timingLine("18:30", "59:30", "-0:22")} · ${FA_UI.rundown.airWindow}`,
+  );
+  expect(rundown.left?.attention).toBe(true);
+  expect(rundown.right?.sentence).toBe(FA_UI.prompterControl.prompterReady);
+  expect(rundown.right?.actions).toEqual([
+    {
+      label: FA_UI.prompterControl.takeControl,
+      commandId: "prompter.takeControl",
+      tourTarget: "prompter:take_control",
+    },
+  ]);
+
+  const priv = stateBarLines([{ kind: "writing_privately" }], words);
+  expect(priv.right).toEqual({
+    sentence: `${FA_UI.writing.rowLine(0)} — ${FA_UI.writing.positionLines.private}`,
+    chip: null,
+    actions: [
+      { label: `${FA_UI.writing.handIn}…`, commandId: "writing.handIn" },
+    ],
     dismiss: null,
     attention: false,
   });
