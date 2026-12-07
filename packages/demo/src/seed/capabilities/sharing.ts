@@ -6,7 +6,7 @@ import type {
   ShareLinkExpiryMs,
   ShareRole,
 } from "@manent/sync-protocol";
-import type { SeedWorkspaceId } from "../catalogue.ts";
+import type { AnySeedWorkspaceId } from "../../locales/types.ts";
 
 export interface SeedDraftSendResult {
   readonly sendId: string;
@@ -19,7 +19,7 @@ export interface SeedSharing {
   /** Ensures the project's index exists and writes `groups` into its `groups` map. */
   setGroups(
     userId: string,
-    project: { projectId: string; workspaceId: SeedWorkspaceId },
+    project: { projectId: string; workspaceId: AnySeedWorkspaceId },
     groups: readonly GroupEntry[],
   ): Promise<void>;
   /** Gives `targetUserId` `role` on `docId` through POST /api/share/grant. */

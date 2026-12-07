@@ -6,6 +6,8 @@ import type {
 } from "@manent/server-core";
 import type { UpstreamStatus } from "@manent/sync-client";
 import type { ControlKind } from "@manent/sync-protocol";
+import { bootScript } from "../http/boot-script.ts";
+import { createWakeWatch } from "../relay/wake.ts";
 import { readPerson } from "../auth/people.ts";
 import type { NodeRecords, Person } from "../records/ports.ts";
 import { nodeDocOf } from "../relay/follow.ts";
@@ -92,10 +94,11 @@ export function dismissedDemoResponse(
   request: Request,
   records: Pick<NodeRecords, "demoDismissed">,
 ): Response | null {
+  if (!records.demoDismissed()) return null;
+  const pathname = new URL(request.url).pathname;
   if (
-    records.demoDismissed() &&
-    request.method === "GET" &&
-    new URL(request.url).pathname === "/api/demo"
+    (request.method === "GET" && pathname === "/api/demo") ||
+    (request.method === "POST" && pathname === "/api/demo/locale-seed")
   )
     return Response.json({ error: "not_found" }, { status: 404 });
   return null;
@@ -197,4 +200,47 @@ export function handOverCreatedDoc(options: {
   });
   if (person?.wantsCloud === true && person.cloudToken !== null)
     options.handOver(person.userId);
+}
+
+const WAKE_TICK_MS = 5_000;
+const WAKE_GAP_MS = 15_000;
+
+/** Builds the launch-guard boot script injector for the desktop shell, or null when headless. */
+export function createBootScriptFn(
+  boot: NodeCoreOptions["boot"],
+  records: NodeRecords,
+): (() => string) | null {
+  if (boot === null) return null;
+  return () =>
+    bootScript({
+      ...boot(),
+      session: currentSessionJson(records),
+      demoDismissed: records.demoDismissed(),
+    });
+}
+
+/** Resumes cloud sessions, probes reachability and installs the sleep/wake reconnect watch. */
+export function startNodeWakeLifecycle(options: {
+  records: NodeRecords;
+  clock: NodeCoreOptions["clock"];
+  choose: (person: Person) => void;
+  handOver: (userId: string) => void;
+  reconnect: () => void;
+  probe: () => Promise<unknown>;
+}): () => void {
+  const { records, clock, choose, handOver, reconnect, probe } = options;
+  if (!records.demoDismissed()) {
+    resumeCloudPeople({ records, onlyWantingCloud: false, choose, handOver });
+    void probe();
+  }
+  return createWakeWatch({
+    clock,
+    tickMs: WAKE_TICK_MS,
+    gapMs: WAKE_GAP_MS,
+    onWake: () => {
+      if (records.demoDismissed()) return;
+      reconnect();
+      void probe();
+    },
+  });
 }

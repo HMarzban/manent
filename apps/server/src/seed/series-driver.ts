@@ -9,7 +9,7 @@ import {
   writeSeason,
 } from "@manent/crdt";
 import type { CrdtDoc, ProjectIndexMap } from "@manent/crdt";
-import type { SeedSeries, SeedWorkspaceId } from "@manent/demo";
+import type { AnySeedWorkspaceId, SeedSeries } from "@manent/demo";
 import { docIdV7, indexDocId, projectHome } from "@manent/sync-protocol";
 import type { Driving } from "./driving.ts";
 
@@ -28,7 +28,7 @@ const mapOfSetting = (key: string): ProjectIndexMap => {
 async function ensureProjectIndex(
   d: Driving,
   userId: string,
-  project: { projectId: string; workspaceId: SeedWorkspaceId },
+  project: { projectId: string; workspaceId: AnySeedWorkspaceId },
 ): Promise<string> {
   const docId = indexDocId("project", project.projectId);
   if (d.target.storage.directory.placeOf(docId) === null) {
@@ -50,7 +50,7 @@ async function ensureProjectIndex(
 async function pushIndex<T>(
   d: Driving,
   userId: string,
-  project: { projectId: string; workspaceId: SeedWorkspaceId },
+  project: { projectId: string; workspaceId: AnySeedWorkspaceId },
   fn: (doc: CrdtDoc) => T,
 ): Promise<T> {
   const docId = await ensureProjectIndex(d, userId, project);

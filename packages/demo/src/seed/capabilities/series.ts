@@ -1,11 +1,11 @@
 // What the seed writes of a series and project index: settings, seasons, episodes, names, facts and the Board.
 import type { EpisodeEntry, SeasonEntry } from "@manent/crdt";
 import type { TextAnchor } from "@manent/schema";
-import type { SeedWorkspaceId } from "../catalogue.ts";
+import type { AnySeedWorkspaceId } from "../../locales/types.ts";
 
 export interface SeedProjectRef {
   readonly projectId: string;
-  readonly workspaceId: SeedWorkspaceId;
+  readonly workspaceId: AnySeedWorkspaceId;
 }
 
 export interface SeedProjectName {

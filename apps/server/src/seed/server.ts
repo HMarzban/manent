@@ -20,6 +20,7 @@ import {
 import type {
   Clock,
   ManentServer,
+  RenderPdf,
   SessionStore,
   SyncService,
 } from "@manent/server-core";
@@ -157,6 +158,7 @@ export async function createSeedServer(options: {
   dataDir: string;
   seedAt: number;
   rng: Rng;
+  renderPdf?: RenderPdf;
 }): Promise<SeedServer> {
   const { rng } = options;
   const clock = createSeedClock(options.seedAt);
@@ -170,7 +172,7 @@ export async function createSeedServer(options: {
     secret: rngBytes(rng, SESSION_KEY_BYTES),
     now: clock.now,
   });
-  const renderPdf = await readServerRenderPdf();
+  const renderPdf = options.renderPdf ?? (await readServerRenderPdf());
   const directory = createDemoDirectory();
   const sync = (): SyncService => server.sync!;
   const composed = composeServices({

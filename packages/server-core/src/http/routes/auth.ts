@@ -30,6 +30,16 @@ export const AUTH_ROUTES: readonly Route[] = [
       const attempt = await config.auth.signIn.authenticate(read.body);
       if (!attempt.ok)
         return failure(attempt.reason, REFUSAL_STATUS[attempt.reason]);
+      const locale =
+        typeof read.body === "object" &&
+        read.body !== null &&
+        "locale" in read.body &&
+        typeof read.body.locale === "string" &&
+        read.body.locale.length > 0
+          ? read.body.locale
+          : null;
+      if (locale !== null && config.demo?.localeSeed != null)
+        await config.demo.localeSeed.ensure(locale, attempt.identity.userId);
       return json<SignInResponse>({
         token: config.auth.sessions.issue(attempt.identity.userId),
         user: attempt.identity,
@@ -39,12 +49,22 @@ export const AUTH_ROUTES: readonly Route[] = [
   {
     method: "GET",
     path: "/api/me",
-    handle({ config, user }) {
+    handle({ config, request, user }) {
       const identity = user();
       if (identity === null) return failure("unauthenticated", 401);
+      const locale = new URL(request.url).searchParams.get("locale");
+      const base = config.auth.directory.workspacesOf(identity.userId);
+      const locWs =
+        locale !== null && locale.length > 0 && config.demo?.localeSeed != null
+          ? config.demo.localeSeed.workspaceOf(identity.userId, locale)
+          : null;
+      const workspaces =
+        locWs === null || base.some((w) => w.id === locWs.id)
+          ? base
+          : [locWs, ...base];
       return json<MeResponse>({
         ...identity,
-        workspaces: config.auth.directory.workspacesOf(identity.userId),
+        workspaces,
       });
     },
   },

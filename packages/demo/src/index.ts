@@ -145,7 +145,11 @@ export {
   localeWorkspaceId,
   localeWorkspaceMeta,
 } from "./locales/meta.ts";
-export { loadLocaleSeedBundle } from "./locales/registry.ts";
+export { findLocaleSeedDoc, loadLocaleSeedBundle } from "./locales/registry.ts";
+export type { LocaleSeedDocMatch } from "./locales/registry.ts";
+export { localeBlockToJSON } from "./locales/seeder-blocks.ts";
+export { seedLocaleBundle } from "./locales/seeder.ts";
+export type { SeedLocaleBundleOptions } from "./locales/seeder.ts";
 export type {
   AnySeedWorkspaceId,
   DemoLocaleId,

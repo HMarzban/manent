@@ -1,6 +1,6 @@
 // Who last edited a script, written in its workspace's index as the app writes a person's own changes.
 import { jsonMap } from "@manent/crdt";
-import { DEMO_WORKSPACES } from "@manent/demo";
+import { DEMO_WORKSPACES, LOCALE_DEMO_WORKSPACES } from "@manent/demo";
 import { indexDocId } from "@manent/sync-protocol";
 import { setEdited } from "../seed/driver.ts";
 import type { Edit, LiveTarget } from "../seed/driver.ts";
@@ -14,7 +14,7 @@ export async function markEdited(
   docId: string,
   edit: Edit,
 ): Promise<void> {
-  for (const { id } of DEMO_WORKSPACES) {
+  for (const { id } of [...DEMO_WORKSPACES, ...LOCALE_DEMO_WORKSPACES]) {
     const indexId = indexDocId("workspace", id);
     if (live.storage.directory.placeOf(indexId) === null) continue;
     let listed = false;

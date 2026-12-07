@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { startRound, writeGroup } from "@manent/crdt";
 import { SeedDriverError } from "@manent/demo";
-import type { SeedSharing, SeedWorkspaceId } from "@manent/demo";
+import type { AnySeedWorkspaceId, SeedSharing } from "@manent/demo";
 import { findGroups, readProjectGroups } from "@manent/server-core";
 import type { DraftSendRow } from "@manent/storage";
 import {
@@ -40,7 +40,7 @@ const hashToken = (token: string): Uint8Array =>
 async function ensureProjectIndex(
   d: Driving,
   userId: string,
-  project: { projectId: string; workspaceId: SeedWorkspaceId },
+  project: { projectId: string; workspaceId: AnySeedWorkspaceId },
 ): Promise<string> {
   const docId = indexDocId("project", project.projectId);
   if (d.target.storage.directory.placeOf(docId) === null) {

@@ -108,3 +108,37 @@ export function createDriving(
     },
   };
 }
+
+export interface SeedVersionRow {
+  readonly id: string;
+  readonly kind: string;
+  readonly name: string | null;
+}
+
+/** Every version of `docId`, newest first, page after page. */
+export async function listSeedVersions(
+  d: Driving,
+  userId: string,
+  docId: string,
+): Promise<SeedVersionRow[]> {
+  const found: SeedVersionRow[] = [];
+  let cursor: string | null = null;
+  do {
+    const query = new URLSearchParams({ docId });
+    if (cursor !== null) query.set("cursor", cursor);
+    const path = `/api/versions?${query}`;
+    const body = await d.call(userId, { method: "GET", path });
+    if (!isFields(body) || !Array.isArray(body.versions))
+      throw new SeedDriverError("unavailable", `${path} is not a list`);
+    for (const item of body.versions)
+      if (
+        isFields(item) &&
+        typeof item.id === "string" &&
+        typeof item.kind === "string" &&
+        (item.name === null || typeof item.name === "string")
+      )
+        found.push({ id: item.id, kind: item.kind, name: item.name });
+    cursor = typeof body.next === "string" ? body.next : null;
+  } while (cursor !== null);
+  return found;
+}

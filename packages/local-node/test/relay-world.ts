@@ -80,7 +80,13 @@ import {
   createMirror,
   createRelayBridge,
 } from "../src/index.ts";
-import type { CloudApi, Handover, Mirror, RelayBridge } from "../src/index.ts";
+import type {
+  CloudApi,
+  Handover,
+  LocaleWorkspaceDescriptor,
+  Mirror,
+  RelayBridge,
+} from "../src/index.ts";
 import { createNodeCore } from "../src/index.ts";
 import type { NodeCore } from "../src/index.ts";
 import { createFakeCloud, createMemoryRecords } from "../src/testing/index.ts";
@@ -1336,7 +1342,20 @@ export class CoreWorld {
     this.activity += 1;
   };
 
-  constructor(options: Pick<WorldOptions, "crashOn">) {
+  private readonly localeWorkspaces?: readonly LocaleWorkspaceDescriptor[];
+  private readonly onForward?: (
+    token: string,
+    request: Request,
+  ) => Promise<Response> | null;
+
+  constructor(
+    options: Pick<WorldOptions, "crashOn"> & {
+      localeWorkspaces?: readonly LocaleWorkspaceDescriptor[];
+      onForward?: (token: string, request: Request) => Promise<Response> | null;
+    },
+  ) {
+    this.localeWorkspaces = options.localeWorkspaces;
+    this.onForward = options.onForward;
     this.records = createMemoryRecords(options);
     this.cloudNet.serve({
       connected: (end) =>
@@ -1363,7 +1382,9 @@ export class CoreWorld {
         this.adoptions.push({ docId, workspaceId });
         return this.cloud.api.adopt(token, request);
       },
-      forward: (token, request) => this.cloud.api.forward(token, request),
+      forward: (token, request) =>
+        this.onForward?.(token, request) ??
+        this.cloud.api.forward(token, request),
     };
     return createNodeCore({
       storage: this.nodeStorage,
@@ -1387,6 +1408,7 @@ export class CoreWorld {
       registry: PRODUCT_SETTING_RULES,
       renderPdf: async () => new Uint8Array(),
       boot: null,
+      localeWorkspaces: this.localeWorkspaces,
       storeUsage: () => ({ scripts: 0, bytes: 0 }),
       nodeUrl: NODE_URL,
       wipe: async () => {
@@ -1788,7 +1810,10 @@ export class CoreWorld {
 }
 
 export function nodeWorld(
-  options: Pick<WorldOptions, "crashOn"> = {},
+  options: Pick<WorldOptions, "crashOn"> & {
+    localeWorkspaces?: readonly LocaleWorkspaceDescriptor[];
+    onForward?: (token: string, request: Request) => Promise<Response> | null;
+  } = {},
 ): CoreWorld {
   return new CoreWorld(options);
 }

@@ -10,6 +10,12 @@ import {
 } from "../generate/banks/medium/index.ts";
 import { EKBO_GUIDE, HANDED_IN_GUIDE } from "../generate/banks/small/index.ts";
 import { guideLines } from "../generate/guide.ts";
+import { localeForWorkspaceId } from "../locales/meta.ts";
+import {
+  findLocaleSeedDoc,
+  loadLocaleSeedBundle,
+} from "../locales/registry.ts";
+import type { DemoLocaleId } from "../locales/types.ts";
 import { linesOfBlocks } from "../writers/region.ts";
 import type { WriterLine } from "../writers/region.ts";
 import { SEED_DOCS, seedDoc, seedProject } from "./catalogue.ts";
@@ -50,14 +56,34 @@ async function linesOf(doc: SeedDoc): Promise<readonly WriterLine[] | null> {
 
 /**
  * The lines a writer types in `docId`, each a whole sentence or speech in the elements its format writes it
- * in: a live show's news, its screen guide's (guideLines) or its own written lines when the seed writes the
- * document; otherwise Every Key But One's. Lanternfield Studios' banks load on first use.
+ * in: a live show's news, its screen guide's (guideLines), its own written lines, or a lazily loaded
+ * non-English locale studio's native lines; otherwise Every Key But One's. Lanternfield Studios' and
+ * non-English studios' banks load on first use.
  */
 export async function writerLines(
   docId: string,
+  options?: { readonly locale?: DemoLocaleId; readonly workspaceId?: string },
 ): Promise<readonly WriterLine[]> {
-  const doc = SEED_DOCS.find((d) => d.docId === docId) ?? seedDoc(ANY_SCRIPT);
-  const lines = (await linesOf(doc)) ?? (await linesOf(seedDoc(ANY_SCRIPT)));
-  if (lines === null) throw new RangeError(`no bank writes ${ANY_SCRIPT}`);
-  return lines;
+  const englishDoc = SEED_DOCS.find((d) => d.docId === docId);
+  if (englishDoc !== undefined) {
+    const lines =
+      (await linesOf(englishDoc)) ?? (await linesOf(seedDoc(ANY_SCRIPT)));
+    if (lines === null) throw new RangeError(`no bank writes ${ANY_SCRIPT}`);
+    return lines;
+  }
+  const explicitLocale =
+    options?.locale ??
+    (options?.workspaceId !== undefined
+      ? localeForWorkspaceId(options.workspaceId)
+      : null);
+  if (explicitLocale !== null) {
+    const bundle = await loadLocaleSeedBundle(explicitLocale);
+    if (bundle.writerLines.length > 0) return bundle.writerLines;
+  }
+  const localeMatch = await findLocaleSeedDoc(docId);
+  if (localeMatch !== null && localeMatch.bundle.writerLines.length > 0)
+    return localeMatch.bundle.writerLines;
+  const fallback = await linesOf(seedDoc(ANY_SCRIPT));
+  if (fallback === null) throw new RangeError(`no bank writes ${ANY_SCRIPT}`);
+  return fallback;
 }

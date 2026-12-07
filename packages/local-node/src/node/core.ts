@@ -11,7 +11,6 @@ import type { ManentServer, ServerConfig } from "@manent/server-core";
 import { encodeUpstreamStatus } from "@manent/sync-client";
 import type { UpstreamStatus } from "@manent/sync-client";
 import { createHandover } from "../handoff/handoff.ts";
-import { bootScript } from "../http/boot-script.ts";
 import { createLaunchGuard } from "../http/launch-guard.ts";
 import { localRoutes } from "../http/local-routes.ts";
 import { workspaceNamed } from "../http/workspace-named.ts";
@@ -27,27 +26,26 @@ import {
   mirrorBeforeCreate,
 } from "../relay/mirror.ts";
 import type { Editor } from "../relay/mirror.ts";
-import { createWakeWatch } from "../relay/wake.ts";
 import { createCloudStatus } from "./cloud-status.ts";
 import type { ConnectionMode } from "./cloud-status.ts";
 import {
   closeNodeParts,
+  createBootScriptFn,
   createNodeFetch,
-  currentSessionJson,
   onDeviceStorageChange,
   ownerIn,
   resumeCloudPeople,
   sendEditorControl,
   serviceOf,
   snapshotForHandoff,
+  startNodeWakeLifecycle,
 } from "./core-helpers.ts";
+import { createNodeLocaleSeed } from "./locale-seed.ts";
 import type { NodeCoreOptions } from "./ports.ts";
 import { createReseed, watchUpstream } from "./reseed.ts";
 import { composeNodeServices } from "./services.ts";
 
 const SSE_HEARTBEAT_MS = 30_000;
-const WAKE_TICK_MS = 5_000;
-const WAKE_GAP_MS = 15_000;
 
 export interface NodeCore {
   /** The launch guard, then the node's own routes, then server-core. */
@@ -76,15 +74,15 @@ export function createNodeCore(options: NodeCoreOptions): NodeCore {
     onRecovered: () => recover(),
   });
   const { cloud } = cloudStatus;
-  const currentCloudState = () =>
+  const cloudMsg = () =>
     ({ v: 1, t: "cloud_state", online: cloudStatus.status().online }) as const;
   const shell = createShellChannel({
     clock,
     heartbeatMs: SSE_HEARTBEAT_MS,
-    onOpen: (send) => send(currentCloudState()),
+    onOpen: (send) => send(cloudMsg()),
   });
   shell.shell.onMessage((m) => {
-    if (m.t === "first_frame") shell.shell.send(currentCloudState());
+    if (m.t === "first_frame") shell.shell.send(cloudMsg());
   });
   const tokenOf = (userId: string): string | null =>
     records.person(userId)?.cloudToken ?? null;
@@ -109,6 +107,17 @@ export function createNodeCore(options: NodeCoreOptions): NodeCore {
       encodeUpstreamStatus(status),
       null,
     );
+  const localeSeed =
+    options.localeWorkspaces && options.localeWorkspaces.length > 0
+      ? createNodeLocaleSeed({
+          descriptors: options.localeWorkspaces,
+          storage,
+          records,
+          cloud,
+          waitToken: cloudSessions.waitToken,
+          waitReseed: () => reseed.wait(),
+        })
+      : null;
   const upstream = watchUpstream({
     upstream: options.upstream,
     records,
@@ -198,7 +207,12 @@ export function createNodeCore(options: NodeCoreOptions): NodeCore {
       directory: options.directory,
       sessions,
     },
-    demo: { seedId: () => records.seedId(), control: null, controls: null },
+    demo: {
+      seedId: () => records.seedId(),
+      control: null,
+      controls: null,
+      localeSeed,
+    },
     socket: {
       tickets: createTicketStore({ now: clock.now }),
       versions: options.versions,
@@ -217,7 +231,10 @@ export function createNodeCore(options: NodeCoreOptions): NodeCore {
     service,
     sessions: cloudSessions,
     wipe: options.wipe,
-    onWiped: () => composed.config.search?.catchUpNow(),
+    onWiped() {
+      localeSeed?.clear();
+      composed.config.search?.catchUpNow();
+    },
   });
   const mirror = createMirror({
     storage,
@@ -312,6 +329,7 @@ export function createNodeCore(options: NodeCoreOptions): NodeCore {
     async setDemoMode(dismissed) {
       records.setDemoDismissed(dismissed);
       if (!dismissed) return;
+      localeSeed?.clear();
       records.setSeedId(null);
       await rawRelay.close();
     },
@@ -341,41 +359,20 @@ export function createNodeCore(options: NodeCoreOptions): NodeCore {
     }),
   };
 
-  const boot = options.boot;
-  if (!records.demoDismissed()) {
-    resumeCloudPeople({
-      records,
-      onlyWantingCloud: false,
-      choose: cloudSessions.chosen,
-      handOver,
-    });
-    void cloudStatus.probe();
-  }
-
-  const stopWake = createWakeWatch({
+  const stopWake = startNodeWakeLifecycle({
+    records,
     clock,
-    tickMs: WAKE_TICK_MS,
-    gapMs: WAKE_GAP_MS,
-    onWake: () => {
-      if (records.demoDismissed()) return;
-      relay.reconnect();
-      void cloudStatus.probe();
-    },
+    choose: cloudSessions.chosen,
+    handOver,
+    reconnect: () => relay.reconnect(),
+    probe: () => cloudStatus.probe(),
   });
 
   return {
     server: createLaunchGuard({
       token: options.launchToken,
       inner,
-      bootScript:
-        boot === null
-          ? null
-          : () =>
-              bootScript({
-                ...boot(),
-                session: currentSessionJson(records),
-                demoDismissed: records.demoDismissed(),
-              }),
+      bootScript: createBootScriptFn(options.boot, records),
     }),
     shell: shell.shell,
     relay,

@@ -36,9 +36,15 @@ export const searchRoutes: readonly Route[] = [
       if (workspaceId !== null && !WORKSPACE_ID.test(workspaceId))
         return failure("bad_request", 400);
       const tz = params.get("tz");
-      const knownWorkspaces = auth.directory
+      const baseWorkspaces = auth.directory
         .workspacesOf(identity.userId)
         .map((w) => w.id);
+      const localeWorkspaces =
+        context.config.demo?.localeSeed?.seededWorkspaceIds(identity.userId) ??
+        [];
+      const knownWorkspaces = [
+        ...new Set([...baseWorkspaces, ...localeWorkspaces]),
+      ];
       const outcome = search.search(identity.userId, {
         q,
         workspaceId,

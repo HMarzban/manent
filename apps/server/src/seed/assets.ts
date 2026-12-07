@@ -1,7 +1,7 @@
 // Uploads a seeded PNG/JPEG/WebP binary asset through PUT /api/projects/:projectId/assets/:assetId.
 import { createHash } from "node:crypto";
 import { SeedDriverError } from "@manent/demo";
-import type { SeedWorkspaceId } from "@manent/demo";
+import type { AnySeedWorkspaceId } from "@manent/demo";
 import { indexDocId, projectHome } from "@manent/sync-protocol";
 import type { Driving } from "./driving.ts";
 import { isFields } from "./link.ts";
@@ -11,7 +11,7 @@ import { SEED_CALLER, SEED_HOST } from "./server.ts";
 export async function uploadSeedAsset(
   d: Driving,
   userId: string,
-  project: { projectId: string; workspaceId: SeedWorkspaceId },
+  project: { projectId: string; workspaceId: AnySeedWorkspaceId },
   bytes: Uint8Array,
 ): Promise<{ assetId: string; width: number; height: number }> {
   const { target } = d;

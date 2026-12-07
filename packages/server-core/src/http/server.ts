@@ -4,6 +4,7 @@ import type {
   DemoControls,
   Identity,
   ServerVersions,
+  WorkspaceRef,
 } from "@manent/sync-protocol";
 import { createAssetsService } from "../assets/service.ts";
 import type { AssetsService } from "../assets/service.ts";
@@ -51,6 +52,16 @@ export interface RequestContext {
   upgrade(data: ConnectionData): boolean;
 }
 
+/** Lazy per-locale demo workspace seeding seam (ADR 0098). */
+export interface DemoLocaleSeed {
+  /** Lazily seeds `locale` for `userId` when supported and authorised; returns the ready workspace ref or null. */
+  ensure(locale: string, userId: string): Promise<WorkspaceRef | null>;
+  /** Returns the seeded locale workspace ref for `userId` and `locale`, or null when unseeded/unsupported. */
+  workspaceOf(userId: string, locale: string): WorkspaceRef | null;
+  /** Every lazily seeded locale workspace id currently accessible to `userId`. */
+  seededWorkspaceIds(userId: string): readonly string[];
+}
+
 export interface ServerConfig {
   http: {
     /** Exact `host:port` values this server answers to, e.g. `localhost:4747`. */
@@ -73,6 +84,8 @@ export interface ServerConfig {
     controls: DemoControls | null;
     /** False for a home whose documents are still being seeded; absent, every home is ready. */
     isHomeReady?: (home: string) => boolean;
+    /** Optional lazy non-English demo studio seeder; absent disables locale studio hooks. */
+    localeSeed?: DemoLocaleSeed | null;
   } | null;
   socket: {
     tickets: TicketStore;

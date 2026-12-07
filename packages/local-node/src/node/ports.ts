@@ -57,6 +57,14 @@ export interface UpstreamFactory {
   store(userId: string): LocalStore;
 }
 
+/** Metadata for a lazily seeded non-English demo studio, injected by the desktop shell. */
+export interface LocaleWorkspaceDescriptor {
+  readonly locale: string;
+  readonly id: string;
+  readonly name: string;
+  readonly memberUserIds: readonly string[];
+}
+
 export interface NodeCoreOptions {
   storage: Storage;
   records: NodeRecords;
@@ -85,4 +93,6 @@ export interface NodeCoreOptions {
   wipe(): Promise<void>;
   /** Directory for the derived offline search index; absent keeps the index in memory. */
   searchDir?: string;
+  /** Lazy non-English demo studios mirrored on demand via the cloud; absent disables locale-seed forwarding. */
+  localeWorkspaces?: readonly LocaleWorkspaceDescriptor[];
 }

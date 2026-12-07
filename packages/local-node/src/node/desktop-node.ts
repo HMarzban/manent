@@ -30,7 +30,7 @@ import { openSqliteLocalStore } from "../upstream/sqlite-store.ts";
 import { bunTransport } from "../upstream/transport.ts";
 import { createNodeCore } from "./core.ts";
 import type { NodeCore } from "./core.ts";
-import type { UpstreamFactory } from "./ports.ts";
+import type { LocaleWorkspaceDescriptor, UpstreamFactory } from "./ports.ts";
 
 /** A second instance waits this long for the first one's node.json, reading it every 100 ms. */
 const NODE_FILE_WAIT_MS = 5_000;
@@ -53,6 +53,8 @@ export interface DesktopNodeOptions {
   renderPdf: RenderPdf;
   /** Passed on as the core's `boot`. */
   boot: (() => { global: DesktopGlobal; boot: FirstPaintWrite[] }) | null;
+  /** Passed on as the core's `localeWorkspaces`. */
+  localeWorkspaces?: readonly LocaleWorkspaceDescriptor[];
 }
 
 export interface DesktopNode {
@@ -266,6 +268,7 @@ export async function createDesktopNode(
           registry: PRODUCT_SETTING_RULES,
           renderPdf: options.renderPdf,
           boot: options.boot,
+          localeWorkspaces: options.localeWorkspaces,
           storeUsage: () => readStoreUsage(storeDir),
           nodeUrl,
           searchDir: join(storeDir, "node"),

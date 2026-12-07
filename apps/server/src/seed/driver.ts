@@ -8,7 +8,7 @@ import {
 } from "@manent/crdt";
 import type { CrdtDoc, JsonMapView } from "@manent/crdt";
 import { SEED_DOCS, SeedDriverError, seedProject } from "@manent/demo";
-import type { SeedDriver, SeedSession, SeedWorkspaceId } from "@manent/demo";
+import type { AnySeedWorkspaceId, SeedDriver, SeedSession } from "@manent/demo";
 import { SCHEMA_VERSION, canonicalDoc } from "@manent/schema";
 import type { DocJSON } from "@manent/schema";
 import type {
@@ -20,7 +20,7 @@ import type {
 import type { Storage } from "@manent/storage";
 import { docIdV7, indexDocId, workspaceHome } from "@manent/sync-protocol";
 import { uploadSeedAsset } from "./assets.ts";
-import { createDriving, isSeedClock } from "./driving.ts";
+import { createDriving, isSeedClock, listSeedVersions } from "./driving.ts";
 import type { Driving } from "./driving.ts";
 import { isFields } from "./link.ts";
 import {
@@ -48,8 +48,6 @@ export interface LiveTarget {
   sync: SyncService;
   clock: Clock;
 }
-
-type VersionRow = { id: string; kind: string; name: string | null };
 
 const V7_RANDOM_BYTES = 10;
 
@@ -91,7 +89,12 @@ async function uploadBefore(
 }
 
 /** The workspace whose index lists the seeded document `docId`; null for any other document, such as an index. */
-function workspaceOf(docId: string): SeedWorkspaceId | null {
+function workspaceOf(
+  docId: string,
+  extra?: ReadonlyMap<string, AnySeedWorkspaceId>,
+): AnySeedWorkspaceId | null {
+  const tracked = extra?.get(docId);
+  if (tracked !== undefined) return tracked;
   const found = SEED_DOCS.find((d) => d.docId === docId);
   return found === undefined ? null : seedProject(found.projectKey).workspaceId;
 }
@@ -124,7 +127,7 @@ export function setEdited(
  */
 async function markEdited(
   d: Driving,
-  workspaceId: SeedWorkspaceId,
+  workspaceId: AnySeedWorkspaceId,
   edits: ReadonlyMap<string, Edit>,
 ): Promise<void> {
   const indexId = indexDocId("workspace", workspaceId);
@@ -144,10 +147,11 @@ async function markEdited(
 async function writeEdits(
   d: Driving,
   edits: ReadonlyMap<string, Edit>,
+  extra?: ReadonlyMap<string, AnySeedWorkspaceId>,
 ): Promise<void> {
-  const byWorkspace = new Map<SeedWorkspaceId, Map<string, Edit>>();
+  const byWorkspace = new Map<AnySeedWorkspaceId, Map<string, Edit>>();
   for (const [docId, edit] of edits) {
-    const workspaceId = workspaceOf(docId);
+    const workspaceId = workspaceOf(docId, extra);
     if (workspaceId === null) continue;
     const own = byWorkspace.get(workspaceId) ?? new Map<string, Edit>();
     byWorkspace.set(workspaceId, own.set(docId, edit));
@@ -218,34 +222,6 @@ async function openSession(
   };
 }
 
-/** Every version of the document, newest first, page after page. */
-async function listVersions(
-  d: Driving,
-  userId: string,
-  docId: string,
-): Promise<VersionRow[]> {
-  const found: VersionRow[] = [];
-  let cursor: string | null = null;
-  do {
-    const query = new URLSearchParams({ docId });
-    if (cursor !== null) query.set("cursor", cursor);
-    const path = `/api/versions?${query}`;
-    const body = await d.call(userId, { method: "GET", path });
-    if (!isFields(body) || !Array.isArray(body.versions))
-      throw new SeedDriverError("unavailable", `${path} is not a list`);
-    for (const item of body.versions)
-      if (
-        isFields(item) &&
-        typeof item.id === "string" &&
-        typeof item.kind === "string" &&
-        (item.name === null || typeof item.name === "string")
-      )
-        found.push({ id: item.id, kind: item.kind, name: item.name });
-    cursor = typeof body.next === "string" ? body.next : null;
-  } while (cursor !== null);
-  return found;
-}
-
 /**
  * A driver whose people act on `target` one answer at a time: every edit a push on their own
  * socket, every request a call to the server's routes. Ids, keys and client ids come from `random`.
@@ -262,6 +238,7 @@ export function createSeedDriver(options: {
   const scripts = createScriptCache(target.storage);
   const d = createDriving(target, options.random, scripts.clear);
   const held = new Map<string, Edit>();
+  const docWorkspaces = new Map<string, AnySeedWorkspaceId>();
   const edited: Edited = isSeedClock(target.clock)
     ? async (userId, docId, at) => {
         scripts.clear();
@@ -270,7 +247,7 @@ export function createSeedDriver(options: {
       }
     : (userId, docId, at) => {
         scripts.clear();
-        return writeEdits(d, new Map([[docId, { userId, at }]]));
+        return writeEdits(d, new Map([[docId, { userId, at }]]), docWorkspaces);
       };
   const open = async (userId: string, docId: string) => {
     scripts.clear();
@@ -278,7 +255,7 @@ export function createSeedDriver(options: {
   };
   return {
     async writeEdits() {
-      await writeEdits(d, held);
+      await writeEdits(d, held, docWorkspaces);
       held.clear();
     },
     capabilities: d.capabilities,
@@ -296,6 +273,8 @@ export function createSeedDriver(options: {
         target.storage.directory.setRole(docId, userId, role, capabilities);
     },
     async create(userId, doc) {
+      if (doc.workspaceId !== null)
+        docWorkspaces.set(doc.docId, doc.workspaceId);
       // the route gives the script each role and capability held on the workspace's index; omit workspaceId for private docs
       const body =
         doc.workspaceId === null
@@ -304,6 +283,11 @@ export function createSeedDriver(options: {
       await d.call(userId, { method: "POST", path: "/api/docs", body });
     },
     async index(userId, workspaceId, { projects, documents, at }) {
+      const projectIdByKey = new Map(
+        projects.map((project) => [project.key, project.projectId]),
+      );
+      for (const docEntry of documents)
+        docWorkspaces.set(docEntry.docId, workspaceId);
       const session = await open(userId, indexDocId("workspace", workspaceId));
       await session.change((doc) => {
         for (const { projectId, title, kind } of projects)
@@ -315,7 +299,9 @@ export function createSeedDriver(options: {
           });
         for (const { docId, projectKey, title, kind } of documents)
           jsonMap(doc, "documents").set(docId, {
-            projectId: seedProject(projectKey).projectId,
+            projectId:
+              projectIdByKey.get(projectKey) ??
+              seedProject(projectKey).projectId,
             title,
             kind,
             createdAt: at,
@@ -347,7 +333,7 @@ export function createSeedDriver(options: {
       });
       await d.runDue();
     },
-    versions: (userId, docId) => listVersions(d, userId, docId),
+    versions: (userId, docId) => listSeedVersions(d, userId, docId),
     production: d.capabilities.has("production") ? createProduction(d) : null,
     async requestRebuild(docId) {
       scripts.clear();

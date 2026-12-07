@@ -2,7 +2,11 @@
 // that speak to the page over the node's shell channel.
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { createDemoDirectory, createDemoSignIn } from "@manent/demo";
+import {
+  LOCALE_DEMO_WORKSPACES,
+  createDemoDirectory,
+  createDemoSignIn,
+} from "@manent/demo";
 import type { LocaleId } from "@manent/i18n";
 import { appDataDir, askToFocus, createDesktopNode } from "@manent/local-node";
 import type {
@@ -334,6 +338,7 @@ async function launch(): Promise<void> {
     webDir: join(resources, "web"),
     signIn: createDemoSignIn(),
     directory: createDemoDirectory(),
+    localeWorkspaces: LOCALE_DEMO_WORKSPACES,
     versions: build.versions,
     build: version,
     platform: process.platform,

@@ -6,6 +6,7 @@ import type {
   DocRole,
   ProductionState,
 } from "@manent/sync-protocol";
+import type { AnySeedWorkspaceId } from "../locales/types.ts";
 import type { SeedPassage } from "../content/markup.ts";
 import type { PageMeter } from "../generate/fit.ts";
 import type { SeedComments } from "./capabilities/comments.ts";
@@ -16,7 +17,7 @@ import type { SeedSeries } from "./capabilities/series.ts";
 import type { SeedSharing } from "./capabilities/sharing.ts";
 import type { SeedStartFrom } from "./capabilities/start-from.ts";
 import type { SeedWritersMaterial } from "./capabilities/writers-material.ts";
-import type { SeedDoc, SeedProject, SeedWorkspaceId } from "./catalogue.ts";
+import type { SeedDoc, SeedProject } from "./catalogue.ts";
 
 /** What a seed server can do; an action whose capability is missing is skipped and reported. */
 export const SEED_CAPABILITIES = [
@@ -103,7 +104,7 @@ export interface SeedDriver {
   /** POST /api/docs as the owner for the workspace's index in its home, then each role on that index. */
   workspace(
     ownerId: string,
-    workspaceId: SeedWorkspaceId,
+    workspaceId: AnySeedWorkspaceId,
     roles: readonly {
       userId: string;
       role: DocRole;
@@ -117,16 +118,22 @@ export interface SeedDriver {
       docId: string;
       kind: DocKind;
       home: string;
-      workspaceId: SeedWorkspaceId | null;
+      workspaceId: AnySeedWorkspaceId | null;
     },
   ): Promise<void>;
   /** The workspace index's `projects` and `documents` entries, pushed by that person. */
   index(
     userId: string,
-    workspaceId: SeedWorkspaceId,
+    workspaceId: AnySeedWorkspaceId,
     entries: {
-      projects: readonly SeedProject[];
-      documents: readonly SeedDoc[];
+      projects: readonly Pick<
+        SeedProject,
+        "key" | "projectId" | "title" | "kind"
+      >[];
+      documents: readonly Pick<
+        SeedDoc,
+        "docId" | "projectKey" | "title" | "kind"
+      >[];
       at: number;
     },
   ): Promise<void>;
@@ -172,7 +179,7 @@ export interface SeedDriver {
   /** Uploads a PNG/JPEG/WebP binary asset for `projectId` via PUT /api/projects/:projectId/assets/:assetId. */
   uploadAsset(
     userId: string,
-    project: { projectId: string; workspaceId: SeedWorkspaceId },
+    project: { projectId: string; workspaceId: AnySeedWorkspaceId },
     bytes: Uint8Array,
   ): Promise<{ assetId: string; width: number; height: number }>;
 }

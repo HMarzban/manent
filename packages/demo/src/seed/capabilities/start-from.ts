@@ -1,5 +1,5 @@
 // What the seed writes of a script started from another document, and its scene-to-chapter map.
-import type { SeedWorkspaceId } from "../catalogue.ts";
+import type { AnySeedWorkspaceId } from "../../locales/types.ts";
 
 export interface SeedStartFrom {
   /**
@@ -10,7 +10,7 @@ export interface SeedStartFrom {
     userId: string,
     copy: {
       projectId: string;
-      workspaceId: SeedWorkspaceId;
+      workspaceId: AnySeedWorkspaceId;
       docId: string;
     },
     source: {

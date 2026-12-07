@@ -1,5 +1,5 @@
 // What the seed writes of a rundown: the rundown itself, and its stories.
-import type { SeedWorkspaceId } from "../catalogue.ts";
+import type { AnySeedWorkspaceId } from "../../locales/types.ts";
 
 export interface SeedRundowns {
   /**
@@ -10,7 +10,7 @@ export interface SeedRundowns {
     userId: string,
     rundown: {
       docId: string;
-      workspaceId: SeedWorkspaceId;
+      workspaceId: AnySeedWorkspaceId;
       home: string;
       airDate: string;
       airAt: number | null;
@@ -20,7 +20,7 @@ export interface SeedRundowns {
   /** Sets `rundownId` on the index entries of `storyDocIds`. */
   link(
     userId: string,
-    workspaceId: SeedWorkspaceId,
+    workspaceId: AnySeedWorkspaceId,
     link: { rundownId: string; storyDocIds: readonly string[] },
   ): Promise<void>;
 }

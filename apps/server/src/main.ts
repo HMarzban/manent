@@ -2,11 +2,7 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import {
-  createDemoDirectory,
-  createDemoSignIn,
-  createSeedTime,
-} from "@manent/demo";
+import { createDemoDirectory, createDemoSignIn } from "@manent/demo";
 import {
   ENGINE_VERSION,
   ENGINE_VERSIONS,
@@ -40,6 +36,11 @@ import { readServerRenderPdf } from "./production.ts";
 import { startBackgroundSeed } from "./seed/background.ts";
 import { runSeedCommand } from "./seed/command.ts";
 import { createHeavyState, isHeavyWaiting } from "./seed/heavy.ts";
+import {
+  createLocaleSeeder,
+  seedTimeAt,
+  sweepStaleLocaleStaging,
+} from "./seed/locale-seed.ts";
 import { onServeError } from "./serve-error.ts";
 import { composeServices, stopComposedServices } from "./services.ts";
 
@@ -168,13 +169,6 @@ function listen(
   }
 }
 
-/** The seed's clock at `seedAt`, in this machine's zone at that moment. */
-const seedTimeAt = (seedAt: number) =>
-  createSeedTime({
-    seedAt,
-    zoneOffsetMs: -new Date(seedAt).getTimezoneOffset() * 60_000,
-  });
-
 const clock: Clock = {
   now: Date.now,
   schedule(fn, delayMs) {
@@ -218,6 +212,7 @@ export async function startServer(
   const secret = await loadSessionSecret(env.dataDir);
   const renderPdf = await readServerRenderPdf();
   const skipBackgroundSeed = process.env.MANENT_SKIP_BACKGROUND_SEED === "1";
+  await sweepStaleLocaleStaging(env.dataDir);
   const waiting = await isHeavyWaiting(env.dataDir);
   let built: ManentServer | null = null;
   // the listeners bind and the server is built in one synchronous run, so no event comes first
@@ -286,6 +281,13 @@ export async function startServer(
       return null;
     },
   };
+  const localeSeed = createLocaleSeeder({
+    dataDir: env.dataDir,
+    storage,
+    renderPdf,
+    seedAt: Date.now,
+    onAdopted: () => composed.config.search?.scheduleCatchUp(),
+  });
   const serving = createServer({
     ...config,
     auth: {
@@ -295,7 +297,13 @@ export async function startServer(
     demo:
       config.demo === null
         ? null
-        : { ...config.demo, seedId, controls, isHomeReady: heavy.isHomeReady },
+        : {
+            ...config.demo,
+            seedId,
+            controls,
+            isHomeReady: heavy.isHomeReady,
+            localeSeed,
+          },
     sync: {
       ...sync,
       ...composed.sync,

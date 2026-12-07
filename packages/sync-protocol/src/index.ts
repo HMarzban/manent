@@ -287,3 +287,4 @@ export * from "./search-http.ts";
 export * from "./workspace-http.ts";
 export * from "./notifications-http.ts";
 export * from "./public-api-http.ts";
+export * from "./locale-seed-http.ts";
