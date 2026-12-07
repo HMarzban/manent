@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Match exact Automatic calendar labels on reset, wait for hidden Base UI listboxes, and reload before Firefox axe audits after live RTL flips
+
+- Date: 2026-12-07
+
+### What happened
+
+Running the full three-browser Playwright matrix (`chromium`, `firefox`, `webkit`) on `e2e/i18n/rtl-and-locales.e2e.ts` uncovered three cross-browser E2E pitfalls: (1) `resetLanguageFor` matched `/^Auto\b/` instead of `/^Automatic\b/` and swallowed the unmatched click with `.catch(() => {})`, leaking `ana`'s `islamic-umalqura` calendar preference from Chromium into subsequent Firefox and WebKit runs; (2) Base UI `<Select.Portal>` keeps closed `[role="listbox"]` nodes mounted with `hidden=""`, so waiting for `state: "detached"` stalled for 5 s per interaction; and (3) Firefox Nightly's Gecko engine hit a null-dereference `SIGSEGV` inside `axe-core`'s `target-size` rule whenever auditing Preferences `<main>` immediately after a live `ltr -> rtl` direction flip on the same document.
+
+### How it was caught
+
+From the full three-browser `i18n/rtl-and-locales.e2e.ts` run across Chromium, Firefox and WebKit, followed by DOM-subtree and per-rule `axe-core` bisection and CrashReporter stack inspection confirming the Gecko `XUL` crash inside `target-size`.
+
+### Rule
+
+Match exact option labels (`/^Automatic\b/`) in settings cleanup helpers without swallowing mismatches, and await `committedOnDevice` after resetting persisted preferences. Wait for Base UI `[role="listbox"]` elements with `state: "hidden"` rather than `state: "detached"`. In cross-browser WCAG `axe-core` audits that flip `html[dir]` live from `ltr` to `rtl` on Preferences, commit and `page.reload()` so the pane boots directly in the target direction before running full-page `axe.analyze()` — never weaken axe rules or skip Firefox.
+
+### Enforced by
+
+`e2e/i18n/rtl-and-locales.e2e.ts`.
+
 ## Classify prompter direction by strong letters only and share Arabic line height across rendering and scroll math
 
 - Date: 2026-12-06

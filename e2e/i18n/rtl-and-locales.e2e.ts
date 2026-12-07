@@ -29,6 +29,14 @@ async function violationsOf(page: Page): Promise<unknown[]> {
     .locator('aside[data-leaving="true"]')
     .waitFor({ state: "detached", timeout: 5_000 })
     .catch(() => {});
+  await settleAnimations(page, "body");
+  await waitForFonts(page);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
   const axe = new AxeBuilder({ page })
     .withTags(RULES)
     .exclude("[data-base-ui-focus-guard]");
@@ -82,6 +90,11 @@ async function selectPreferenceLanguage(
   });
   await expect(option).toBeVisible();
   await option.click();
+  await page
+    .locator('[role="listbox"]')
+    .first()
+    .waitFor({ state: "hidden", timeout: 5_000 })
+    .catch(() => {});
   await expect(page.locator("html")).toHaveAttribute("lang", target.lang);
   await expect(page.locator("html")).toHaveAttribute("dir", target.dir);
   await expect(page.locator("section[aria-labelledby] h2")).toHaveText(
@@ -102,12 +115,21 @@ async function selectPreferenceCalendar(
       : page.getByRole("option", { name: optionMatcher });
   await expect(option).toBeVisible();
   await option.click();
+  await page
+    .locator('[role="listbox"]')
+    .first()
+    .waitFor({ state: "hidden", timeout: 5_000 })
+    .catch(() => {});
 }
 
 async function resetLanguageFor(page: Page, userId: string): Promise<void> {
   await signedInAs(page, userId, "/preferences/language?from=%2F");
   await selectPreferenceLanguage(page, "en");
-  await selectPreferenceCalendar(page, /^Auto\b/).catch(() => {});
+  const calTrigger = page.locator("main [role='combobox']").nth(1);
+  await expect(calTrigger).toBeVisible();
+  if (!/^Automatic\b/.test((await calTrigger.textContent())?.trim() ?? "")) {
+    await selectPreferenceCalendar(page, /^Automatic\b/);
+  }
   await committedOnDevice(page, userId);
 }
 
@@ -527,6 +549,7 @@ test("multi-calendar Solar Hijri and Lunar Hijri date picker, Umm al-Qura note a
     await expect(lunarNote).toHaveCount(0);
     await expect(preview).toContainText("نوفمبر");
     await expect(preview).toContainText("2026");
+    await committedOnDevice(page, "ana");
   } finally {
     await resetLanguageFor(page, "ana").catch(() => {});
     await context.close();
@@ -664,85 +687,111 @@ test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fa (Light & Dark), fr an
   ];
 
   for (const item of cases) {
-    const expected = LOCALE_EXPECT[item.locale];
-    const context = await browser.newContext({
-      locale: "en-GB",
-      colorScheme: item.scheme,
-      viewport: { width: 1280, height: 800 },
-    });
-    const page = await context.newPage();
-    try {
-      // 1. ChooseScreen axe audit
-      await page.goto("/choose", { waitUntil: "domcontentloaded" });
-      const select = page.locator(".mn-choose-lang select");
-      await expect(select).toBeVisible();
-      await select.selectOption(item.locale);
-      await expect(page.locator("html")).toHaveAttribute("lang", expected.lang);
-      await expect(page.locator("html")).toHaveAttribute("dir", expected.dir);
-      await settleAnimations(page, "body");
-      expect(await violationsOf(page)).toEqual([]);
-
-      // 2. Preferences 6th Language pane axe audit
-      await signedInAs(page, "priya", "/preferences/language?from=%2F");
-      await selectPreferenceLanguage(page, item.locale);
-      await settleAnimations(page, "main");
-      expect(await violationsOf(page)).toEqual([]);
-
-      // 3. Script Studio + Scenes sidebar axe audit
-      await page.goto(`${EPISODE_PATH}?panels=closed`, {
-        waitUntil: "domcontentloaded",
+    await test.step(`${item.locale} (${item.scheme})`, async () => {
+      const expected = LOCALE_EXPECT[item.locale];
+      const context = await browser.newContext({
+        locale: "en-GB",
+        colorScheme: item.scheme,
+        viewport: { width: 1280, height: 800 },
       });
-      await expect(
-        page.locator("[data-tour='page'] .ProseMirror"),
-      ).toBeVisible();
-      const leftPanel = page.locator("[data-region='left_panel']");
-      if (!(await leftPanel.isVisible())) {
-        await pressKeyOf(page, "view.leftPanel");
-      }
-      await expect(leftPanel).toBeVisible();
-      await settleAnimations(page, "[data-region='left_panel']");
-      expect(await violationsOf(page)).toEqual([]);
-
-      // 4. 200% interface zoom zero horizontal overflow check
-      if (item.checkZoom) {
-        await page.goto("/preferences/device?from=%2F", {
-          waitUntil: "domcontentloaded",
-        });
-        const zoom200 = page.getByRole("button", {
-          name: /(?:200\s*%|۲۰۰\s*٪)/,
-        });
-        await expect(zoom200).toBeVisible();
-        await zoom200.click();
+      const page = await context.newPage();
+      try {
+        // 1. ChooseScreen axe audit
+        await page.goto("/choose", { waitUntil: "domcontentloaded" });
+        const select = page.locator(".mn-choose-lang select");
+        await expect(select).toBeVisible();
+        await select.selectOption(item.locale);
         await expect(page.locator("html")).toHaveAttribute(
-          "data-ui-size",
-          "200",
+          "lang",
+          expected.lang,
         );
+        await expect(page.locator("html")).toHaveAttribute("dir", expected.dir);
+        await settleAnimations(page, "body");
+        expect(await violationsOf(page)).toEqual([]);
 
-        for (const path of [
-          "/preferences/language?from=%2F",
-          "/preferences/appearance?from=%2F",
-        ]) {
-          await page.goto(path, { waitUntil: "domcontentloaded" });
-          await expect(
-            page.locator("section[aria-labelledby] h2"),
-          ).toBeVisible();
-          const overflow = await page.evaluate(
-            () =>
-              document.documentElement.scrollWidth >
-              document.documentElement.clientWidth,
-          );
-          expect(overflow).toBe(false);
-        }
+        // 2. Preferences 6th Language pane axe audit (clear /choose storage so boot does not race sign-in)
+        await page.evaluate(() => {
+          localStorage.clear();
+          sessionStorage.clear();
+        });
+        await signedInAs(page, "priya", "/preferences/language?from=%2F");
+        await selectPreferenceLanguage(page, item.locale);
+        await committedOnDevice(page, "priya");
+        // Reload after committing so Preferences boots directly in the target direction:
+        // Firefox Nightly hits a Gecko SIGSEGV in axe-core's `target-size` rule when
+        // auditing `<main>` immediately after a live `ltr -> rtl` flip on this pane.
+        await page.reload({ waitUntil: "domcontentloaded" });
+        await expect(page.locator("html")).toHaveAttribute(
+          "lang",
+          expected.lang,
+        );
+        await expect(page.locator("html")).toHaveAttribute("dir", expected.dir);
+        await expect(page.locator("section[aria-labelledby] h2")).toHaveText(
+          expected.heading,
+        );
+        await settleAnimations(page, "main");
+        expect(await violationsOf(page)).toEqual([]);
 
-        await page.goto("/preferences/device?from=%2F", {
+        // 3. Script Studio + Scenes sidebar axe audit
+        await page.goto(`${EPISODE_PATH}?panels=closed`, {
           waitUntil: "domcontentloaded",
         });
-        await page.getByRole("button", { name: /(?:100\s*%|۱۰۰\s*٪)/ }).click();
-        await expect(page.locator("html")).not.toHaveAttribute("data-ui-size");
+        await expect(
+          page.locator("[data-tour='page'] .ProseMirror"),
+        ).toBeVisible();
+        const leftPanel = page.locator("[data-region='left_panel']");
+        if (!(await leftPanel.isVisible())) {
+          await pressKeyOf(page, "view.leftPanel");
+        }
+        await expect(leftPanel).toBeVisible();
+        await settleAnimations(page, "[data-region='left_panel']");
+        expect(await violationsOf(page)).toEqual([]);
+
+        // 4. 200% interface zoom zero horizontal overflow check
+        if (item.checkZoom) {
+          await page.goto("/preferences/device?from=%2F", {
+            waitUntil: "domcontentloaded",
+          });
+          const zoom200 = page.getByRole("button", {
+            name: /(?:200\s*%|۲۰۰\s*٪)/,
+          });
+          await expect(zoom200).toBeVisible();
+          await zoom200.click();
+          await expect(page.locator("html")).toHaveAttribute(
+            "data-ui-size",
+            "200",
+          );
+
+          for (const path of [
+            "/preferences/language?from=%2F",
+            "/preferences/appearance?from=%2F",
+          ]) {
+            await page.goto(path, { waitUntil: "domcontentloaded" });
+            await expect(
+              page.locator("section[aria-labelledby] h2"),
+            ).toBeVisible();
+            const overflow = await page.evaluate(
+              () =>
+                document.documentElement.scrollWidth >
+                document.documentElement.clientWidth,
+            );
+            expect(overflow).toBe(false);
+          }
+
+          await page.goto("/preferences/device?from=%2F", {
+            waitUntil: "domcontentloaded",
+          });
+          await page
+            .getByRole("button", { name: /(?:100\s*%|۱۰۰\s*٪)/ })
+            .click();
+          await expect(page.locator("html")).not.toHaveAttribute(
+            "data-ui-size",
+          );
+        }
+      } finally {
+        await resetLanguageFor(page, "priya").catch(() => {});
+        await context.close();
       }
-    } finally {
-      await resetLanguageFor(page, "priya").catch(() => {});
-      await context.close();
-    }
+    });
   }
 });
