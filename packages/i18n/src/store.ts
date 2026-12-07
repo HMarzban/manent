@@ -1,0 +1,155 @@
+// Pure subscribable i18n store factory (ADR 0008: zero side effects on import, zero DOM globals).
+import { createFormatters } from "./format.ts";
+import { EMPTY_CORE_OVERLAY } from "./loader.ts";
+import { EN_RESOLVED } from "./registry.ts";
+import type {
+  CoreLocaleOverlay,
+  CorePaletteId,
+  I18nState,
+  I18nStore,
+  LocalePreference,
+  PaletteCopy,
+  ResolvedLocale,
+} from "./types.ts";
+
+export interface CreateI18nStoreOptions {
+  readonly preference?: LocalePreference;
+  readonly resolved?: ResolvedLocale;
+  readonly overlay?: CoreLocaleOverlay;
+}
+
+/** Creates an isolated i18n state store suitable for `useSyncExternalStore` and non-React services. */
+export function createI18nStore(
+  options: CreateI18nStoreOptions = {},
+): I18nStore {
+  const initialResolved = options.resolved ?? EN_RESOLVED;
+  let state: I18nState = Object.freeze({
+    preference: options.preference ?? "system",
+    resolved: initialResolved,
+    formatters: createFormatters(initialResolved),
+    overlay: options.overlay ?? EMPTY_CORE_OVERLAY,
+    pendingLocale: null,
+    loading: false,
+  });
+
+  const listeners = new Set<() => void>();
+  const notify = (): void => {
+    for (const listener of listeners) listener();
+  };
+
+  const commit = (next: I18nState): void => {
+    state = Object.freeze(next);
+    notify();
+  };
+
+  return {
+    getSnapshot: () => state,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    applyLocale: (preference, resolved, overlay) => {
+      if (
+        state.preference === preference &&
+        state.resolved.id === resolved.id &&
+        state.resolved.regionalTag === resolved.regionalTag &&
+        state.resolved.weekStart === resolved.weekStart &&
+        state.overlay === overlay &&
+        state.pendingLocale === null &&
+        !state.loading
+      ) {
+        return;
+      }
+      commit({
+        preference,
+        resolved,
+        formatters: createFormatters(resolved),
+        overlay,
+        pendingLocale: null,
+        loading: false,
+      });
+    },
+    setPendingLocale: (pendingLocale) => {
+      if (state.pendingLocale === pendingLocale) return;
+      commit({ ...state, pendingLocale });
+    },
+    setLoading: (loading) => {
+      if (state.loading === loading) return;
+      commit({ ...state, loading });
+    },
+  };
+}
+
+/** Resolves a localized palette entry from `overlay`, returning `null` when English canon should be used. */
+export function resolvePaletteCopy(
+  overlay: CoreLocaleOverlay,
+  id: CorePaletteId,
+): PaletteCopy | null {
+  return overlay.palettes[id] ?? null;
+}
+
+/** Resolves a localized setting label from `overlay`, falling back to `english`. */
+export function resolveSettingLabel(
+  overlay: CoreLocaleOverlay,
+  key: string,
+  english: string,
+): string {
+  return overlay.settings[key]?.label ?? english;
+}
+
+/** Resolves a localized setting description from `overlay`, falling back to `english`. */
+export function resolveSettingDescription(
+  overlay: CoreLocaleOverlay,
+  key: string,
+  english: string | null,
+): string | null {
+  if (english === null) return null;
+  return overlay.settings[key]?.description ?? english;
+}
+
+/** Resolves a localized setting choice label (deriving `appearance.palette` choices from the single `palettes` table). */
+export function resolveSettingChoiceLabel(
+  overlay: CoreLocaleOverlay,
+  key: string,
+  value: string,
+  english: string,
+): string {
+  if (key === "appearance.palette") {
+    const palette = overlay.palettes[value as CorePaletteId];
+    if (palette !== undefined) return palette.name;
+  }
+  return overlay.settings[key]?.choices?.[value] ?? english;
+}
+
+/** Resolves a localized command label (`active` selects `labelActive` for toggleable commands when supplied). */
+export function resolveCommandLabel(
+  overlay: CoreLocaleOverlay,
+  id: string,
+  english: string,
+  active = false,
+): string {
+  const entry = overlay.commands[id];
+  if (entry === undefined) return english;
+  return active
+    ? (entry.labelActive ?? entry.label ?? english)
+    : (entry.label ?? english);
+}
+
+/** Resolves a localized command `whyNot` reason, falling back to `english`. */
+export function resolveWhyNot(
+  overlay: CoreLocaleOverlay,
+  english: string,
+): string {
+  return overlay.whyNot[english] ?? english;
+}
+
+/** Resolves a localized submenu heading by stable `submenuId`, falling back to `english`. */
+export function resolveSubmenuLabel(
+  overlay: CoreLocaleOverlay,
+  submenuId: string,
+  english: string,
+): string {
+  return overlay.submenus[submenuId] ?? english;
+}

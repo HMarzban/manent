@@ -55,6 +55,28 @@ export const SCRIPT_SETTINGS = Object.freeze([
     keywords: [],
   }),
   setting({
+    key: "script.direction",
+    scope: "script",
+    type: t.choice([
+      { value: "ltr", label: "Left to right" },
+      { value: "rtl", label: "Right-to-left" },
+      { value: "auto", label: "Automatic" },
+    ]),
+    default: "ltr" as const,
+    label: "Direction",
+    description:
+      "Which side paragraphs start from in this script. Automatic follows the text.",
+    noun: "direction",
+    surfaces: [
+      { in: "scriptSettings", group: "page_setup", order: 22 },
+      { in: "palette" },
+    ],
+    apply: { how: "editor", effect: "decorations" },
+    boot: false,
+    guard: null,
+    keywords: ["direction", "rtl", "ltr", "arabic", "right-to-left"],
+  }),
+  setting({
     key: "script.moresAtBreaks",
     scope: "script",
     type: t.boolean(),

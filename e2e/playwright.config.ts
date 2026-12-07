@@ -96,7 +96,7 @@ export default defineConfig({
       workers: 1,
     },
   ],
-  use: { baseURL: `http://localhost:${E2E_PORT}` },
+  use: { baseURL: `http://localhost:${E2E_PORT}`, locale: "en-GB" },
   reporter: "line",
   // the tests stop and start the one server
   workers: 1,

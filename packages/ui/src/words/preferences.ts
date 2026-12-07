@@ -6,6 +6,7 @@ export const PREFERENCES_WORDS = {
   title: "Preferences",
   writing: "Writing",
   appearance: "Appearance",
+  language: "Language",
   keyboard: "Keyboard",
   account: "Account",
   /** The pane of this device's own preferences: in the desktop app, and in a browser. */
@@ -15,6 +16,16 @@ export const PREFERENCES_WORDS = {
   setByYouLabel: "Set by you",
   setByYouCount: (n: number): string => `Set by you · ${formatCount(n)}`,
   yoursLine: "Yours. These follow you to every device and affect no one else.",
+  languageLine: "Yours. Choose the language of menus, controls and dates.",
+  languagePreviewHeading: "Regional format",
+  languageScriptNote:
+    "Interface language does not change what you write or how pages print.",
+  languageSpellingNote: "Spelling follows your system's language.",
+  languageOfflineRetry: (name: string): string =>
+    `Connect once to load ${name}.`,
+  languageReadyReload: (name: string): string =>
+    `${name} is ready after reloading.`,
+  languageSwitched: (name: string): string => `Language is now ${name}.`,
   keyboardLine:
     "Yours. These follow you to every device and affect no one else. ⌘ is Ctrl on Windows and Linux.",
   /** Where this device's preferences are kept; `where` names the app or browser, null when it is not known. */

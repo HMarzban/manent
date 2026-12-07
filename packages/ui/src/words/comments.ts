@@ -23,9 +23,9 @@ export const COMMENTS_WORDS = {
   ): string => {
     const target =
       authorFirst === null ? "your comment" : `${authorFirst}'s comment`;
-    return outcome === null
-      ? `Resolved ${target}.`
-      : `Resolved ${target} as ${outcome}.`;
+    if (outcome === "addressed") return `Resolved ${target} as addressed.`;
+    if (outcome === "declined") return `Resolved ${target} as declined.`;
+    return `Resolved ${target}.`;
   },
   reopenedMessage: (authorFirst: string | null): string =>
     authorFirst === null

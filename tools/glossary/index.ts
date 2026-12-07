@@ -115,7 +115,6 @@ export const BANNED_WORD_EXCEPTION: readonly string[] = Object.freeze([
   "The demo is not running. Run make demo again.",
   "Couldn't get ready. Run make reset to try again.",
   "Nothing to set. Manent updates once every Manent tab has been closed.",
-  "Nothing to set. Manent is in English in this release; spelling follows your system's language.",
   "Get the latest Manent",
   "Page numbers came in locked: pages start where Final Draft started them, not where Manent would.",
   "Cast list",

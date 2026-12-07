@@ -8,7 +8,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@manent/settings": "workspace:*"
+    "@manent/settings": "workspace:*",
+    "@manent/i18n": "workspace:*"
   },
   "devDependencies": {
     "fast-check": "catalog:"

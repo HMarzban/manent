@@ -71,7 +71,7 @@ const STAGE_1_SETTING_KEYS: readonly string[] = [
 const stage1 = <T extends { key: string }>(list: readonly T[]): T[] =>
   list.filter((d) => STAGE_1_SETTING_KEYS.includes(d.key));
 
-test("the list of preferences is closed at fourteen", () => {
+test("the list of preferences is closed at fifteen", () => {
   expect(PREFERENCE_LIST).toEqual([
     "writing.enterAfterDialogue",
     "writing.typewriterScrolling",
@@ -85,6 +85,7 @@ test("the list of preferences is closed at fourteen", () => {
     "appearance.autoByFormat",
     "appearance.formatPalettes",
     "appearance.projectPalettes",
+    "appearance.language",
     "keyboard.shortcuts",
     "device.interfaceSize",
   ]);
@@ -495,7 +496,6 @@ test("a search never ends in nothing: one signpost and an answer for each defaul
     ["Autocomplete", "answer"],
     ["Reduce motion", "answer"],
     ["Contrast", "answer"],
-    ["Language", "answer"],
     ["Date format", "answer"],
     ["Updates", "answer"],
     ["Usage data", "answer"],
@@ -504,7 +504,7 @@ test("a search never ends in nothing: one signpost and an answer for each defaul
   expect(POINTERS[1]!.says).toBe(
     "Nothing to set. Manent saves every keystroke on this device before it is sent. The status beside the title says where your work is.",
   );
-  expect(POINTERS[11]!.says).toEqual({
+  expect(POINTERS[10]!.says).toEqual({
     desktop:
       "Nothing to set. Manent updates itself the next time it starts; This device shows which Manent you have and its channel.",
     web: "Nothing to set. Manent updates once every Manent tab has been closed.",
@@ -559,11 +559,6 @@ test("a search never ends in nothing: one signpost and an answer for each defaul
     [
       ["contrast", "high contrast", "accessibility"],
       "Nothing to set. Manent follows your system: turn on more contrast there.",
-      null,
-    ],
-    [
-      ["language", "spelling language"],
-      "Nothing to set. Manent is in English in this release; spelling follows your system's language.",
       null,
     ],
     [
@@ -690,4 +685,50 @@ test("a store over every setting answers each key with its own value type", () =
     store.set("script.paper", "a4"),
     store.get("script.paper"),
   ]).toEqual(["system", "100", { ok: true }, "a4"]);
+});
+
+test("appearance.language and script.direction declare the multilingual contracts", () => {
+  const language = SETTINGS.get("appearance.language");
+  expect([
+    language.scope,
+    language.default,
+    language.apply,
+    language.boot,
+    language.guard,
+    language.type.choices,
+  ]).toEqual([
+    "personal",
+    "system",
+    { how: "read" },
+    false,
+    null,
+    [
+      { value: "system", label: "System" },
+      { value: "en", label: "English" },
+      { value: "ar", label: "Arabic" },
+      { value: "fr", label: "French" },
+      { value: "es", label: "Spanish" },
+    ],
+  ]);
+
+  const direction = SETTINGS.get("script.direction");
+  expect([
+    direction.scope,
+    direction.default,
+    direction.apply,
+    direction.boot,
+    direction.guard,
+    direction.type.choices,
+  ]).toEqual([
+    "script",
+    "ltr",
+    { how: "editor", effect: "decorations" },
+    false,
+    null,
+    [
+      { value: "ltr", label: "Left to right" },
+      { value: "rtl", label: "Right-to-left" },
+      { value: "auto", label: "Automatic" },
+    ],
+  ]);
 });

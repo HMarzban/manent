@@ -216,4 +216,28 @@ export const APPEARANCE_SETTINGS = Object.freeze([
     guard: null,
     keywords: ["override", "project"],
   }),
+  setting({
+    key: "appearance.language",
+    scope: "personal",
+    type: t.choice([
+      { value: "system", label: "System" },
+      { value: "en", label: "English" },
+      { value: "ar", label: "Arabic" },
+      { value: "fr", label: "French" },
+      { value: "es", label: "Spanish" },
+    ]),
+    default: "system" as const,
+    label: "Interface language",
+    description:
+      "The language of menus, controls and dates. Does not change what you write.",
+    noun: "interface language",
+    surfaces: [
+      { in: "preferences", section: "appearance", order: 45 },
+      { in: "palette" },
+    ],
+    apply: { how: "read" },
+    boot: false,
+    guard: null,
+    keywords: ["language", "arabic", "french", "spanish", "english"],
+  }),
 ] as const);

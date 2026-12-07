@@ -1,4 +1,5 @@
 // Words and metadata for Manent's brand identity, 24 studio themes, Hidden Gem whispers and CC BY 3.0 icon credits.
+import type { PaletteCopy } from "@manent/i18n";
 import type { FormatPaletteKey, StudioPaletteId } from "@manent/settings";
 
 export const BRAND_WORDS = Object.freeze({
@@ -11,17 +12,14 @@ export const BRAND_WORDS = Object.freeze({
 export type StudioPaletteCategory =
   "all" | "film" | "tv" | "news" | "books" | "stage" | "podcast" | "games";
 
-export interface StudioPaletteEntry {
+export interface StudioPaletteMeta {
   readonly id: StudioPaletteId;
-  readonly name: string;
-  readonly badge: string;
   readonly categories: readonly Exclude<StudioPaletteCategory, "all">[];
-  readonly tagline: string;
-  readonly whisper: string;
-  readonly gemTag: string;
   readonly iconName: string;
   readonly iconAuthor: string;
 }
+
+export interface StudioPaletteEntry extends StudioPaletteMeta, PaletteCopy {}
 
 export const STUDIO_CATEGORY_LABELS: Readonly<
   Record<StudioPaletteCategory, string>
@@ -48,273 +46,225 @@ export const STUDIO_CATEGORY_ORDER: readonly StudioPaletteCategory[] =
     "games",
   ]);
 
-export const STUDIO_PALETTES: readonly StudioPaletteEntry[] = Object.freeze([
-  {
-    id: "studio",
+const ALL_CATEGORIES = Object.freeze([
+  "film",
+  "tv",
+  "news",
+  "books",
+  "stage",
+  "podcast",
+  "games",
+] as const);
+
+type PaletteCategory = Exclude<StudioPaletteCategory, "all">;
+type MetaTuple = readonly [
+  StudioPaletteId,
+  readonly PaletteCategory[],
+  string,
+  string,
+];
+
+const PALETTE_META_TUPLES: readonly MetaTuple[] = [
+  ["studio", ALL_CATEGORIES, "fountain-pen", "Delapouite"],
+  ["hyperdrive", ["film"], "light-sabers", "Lorc"],
+  ["starfleet", ["film", "tv"], "starfighter", "Delapouite"],
+  ["celluloid", ["film"], "film-projector", "Delapouite"],
+  ["nightwire", ["film", "games"], "sheep", "Delapouite"],
+  ["viridian", ["tv"], "maze", "Lorc"],
+  ["marquee", ["tv"], "star-swirl", "Lorc"],
+  ["newsdesk", ["news"], "radio-tower", "Delapouite"],
+  ["breakingdesk", ["news"], "satellite-communication", "Delapouite"],
+  ["broadsheet", ["news"], "newspaper", "Delapouite"],
+  ["telegraph", ["news"], "aerial-signal", "Lorc"],
+  ["sylvan", ["books"], "elven-castle", "Delapouite"],
+  ["clothbound", ["books"], "open-book", "Lorc"],
+  ["ambercourt", ["books"], "chess-queen", "Skoll"],
+  ["seaandink", ["books"], "compass", "Lorc"],
+  ["copperplate", ["books"], "scroll-quill", "Lorc"],
+  ["proscenium", ["stage"], "theater-curtains", "Delapouite"],
+  ["globetimber", ["stage"], "quill-ink", "Lorc"],
+  ["velvetbox", ["stage"], "harp", "Lorc"],
+  ["soundbooth", ["podcast"], "old-microphone", "Delapouite"],
+  ["reeltoreel", ["podcast"], "audio-cassette", "Delapouite"],
+  ["nightfreq", ["podcast"], "radar-sweep", "Lorc"],
+  ["chiaroscuro", ["games"], "dice-twenty-faces-twenty", "Delapouite"],
+  ["nocturne", ["games"], "moon-orbit", "Lorc"],
+];
+
+/** Invariant per-palette metadata (IDs, categories and CC BY 3.0 icon attribution), declared once across all locales. */
+export const STUDIO_PALETTE_META: readonly StudioPaletteMeta[] = Object.freeze(
+  PALETTE_META_TUPLES.map(([id, categories, iconName, iconAuthor]) =>
+    Object.freeze({ id, categories, iconName, iconAuthor }),
+  ),
+);
+
+/** Canonical English copy for the 24 studio themes; non-English overlays override only these four fields. */
+export const STUDIO_PALETTE_COPY: Readonly<
+  Record<StudioPaletteId, PaletteCopy>
+> = Object.freeze({
+  studio: {
     name: "Studio",
     badge: "Default",
-    categories: ["film", "tv", "news", "books", "stage", "podcast", "games"],
     tagline: "Warm archival paper and cobalt focus",
     whisper: "Two brads, three holes and a clean first draft.",
-    gemTag: "Archival",
-    iconName: "fountain-pen",
-    iconAuthor: "Delapouite",
   },
-  {
-    id: "hyperdrive",
+  hyperdrive: {
     name: "Twin suns",
     badge: "Film",
-    categories: ["film"],
     tagline: "Binary-sunset ochre and warm desert ink",
     whisper: "A long time ago, on page one of the draft.",
-    gemTag: "Twin suns",
-    iconName: "light-sabers",
-    iconAuthor: "Lorc",
   },
-  {
-    id: "starfleet",
+  starfleet: {
     name: "Starlog",
     badge: "Film",
-    categories: ["film", "tv"],
     tagline: "Warm console amber and calm slate",
     whisper: "Stardate today. Draft in progress.",
-    gemTag: "Starlog",
-    iconName: "starfighter",
-    iconAuthor: "Delapouite",
   },
-  {
-    id: "celluloid",
+  celluloid: {
     name: "Celluloid",
     badge: "Film",
-    categories: ["film"],
     tagline: "Desert sand, copper ink and archival film",
     whisper:
       "Sixty-five millimetres, desert light and a clean cut before dawn.",
-    gemTag: "Celluloid",
-    iconName: "film-projector",
-    iconAuthor: "Delapouite",
   },
-  {
-    id: "nightwire",
+  nightwire: {
     name: "Electric sheep",
     badge: "Film and games",
-    categories: ["film", "games"],
     tagline: "Rain-glass slate and calibrated cyan",
     whisper: "Rain on the glass, calibrated cyan and quiet dreams.",
-    gemTag: "Electric sheep",
-    iconName: "sheep",
-    iconAuthor: "Delapouite",
   },
-  {
-    id: "viridian",
+  viridian: {
     name: "Cold harbour",
     badge: "TV and shows",
-    categories: ["tv"],
     tagline: "Quiet corridor teal and crisp white",
     whisper: "Please try to enjoy each scene equally.",
-    gemTag: "Cold harbour",
-    iconName: "maze",
-    iconAuthor: "Lorc",
   },
-  {
-    id: "marquee",
+  marquee: {
     name: "Fifty-third",
     badge: "TV and shows",
-    categories: ["tv"],
     tagline: "Stained-glass indigo and stage gold",
     whisper: "Beneath the dome — cue cards ready in five.",
-    gemTag: "Fifty-third",
-    iconName: "star-swirl",
-    iconAuthor: "Lorc",
   },
-  {
-    id: "newsdesk",
+  newsdesk: {
     name: "Dateline",
     badge: "News",
-    categories: ["news"],
     tagline: "Broadcast slate and crisp cerulean",
     whisper: "Top of the hour — sharp copy, straight face.",
-    gemTag: "Dateline",
-    iconName: "radio-tower",
-    iconAuthor: "Delapouite",
   },
-  {
-    id: "breakingdesk",
+  breakingdesk: {
     name: "Breaking desk",
     badge: "News",
-    categories: ["news"],
     tagline: "Evening navy and calm desk crimson",
     whisper: "Key bulletin ready — crisp copy, calm hands.",
-    gemTag: "Breaking desk",
-    iconName: "satellite-communication",
-    iconAuthor: "Delapouite",
   },
-  {
-    id: "broadsheet",
+  broadsheet: {
     name: "Broadsheet",
     badge: "News",
-    categories: ["news"],
     tagline: "Gentle blush broadsheet and claret ink",
     whisper: "Broadsheet on the desk — verify twice, print once.",
-    gemTag: "Broadsheet",
-    iconName: "newspaper",
-    iconAuthor: "Delapouite",
   },
-  {
-    id: "telegraph",
+  telegraph: {
     name: "Telegraph",
     badge: "News",
-    categories: ["news"],
     tagline: "Wire-service slate and signal teal",
     whisper: "Clatter of the wire — clear facts, clean paragraphs.",
-    gemTag: "Telegraph",
-    iconName: "aerial-signal",
-    iconAuthor: "Lorc",
   },
-  {
-    id: "sylvan",
+  sylvan: {
     name: "West march",
     badge: "Books",
-    categories: ["books"],
     tagline: "Lantern parchment and deep forest green",
     whisper: "The faithful chronicle — amber light, chapter by chapter.",
-    gemTag: "West march",
-    iconName: "elven-castle",
-    iconAuthor: "Delapouite",
   },
-  {
-    id: "clothbound",
+  clothbound: {
     name: "Clothbound",
     badge: "Books",
-    categories: ["books"],
     tagline: "Sewn linen paper and library cobalt",
     whisper: "Sewn binding, uncut edges and a quiet library desk.",
-    gemTag: "Clothbound",
-    iconName: "open-book",
-    iconAuthor: "Lorc",
   },
-  {
-    id: "ambercourt",
+  ambercourt: {
     name: "Amber court",
     badge: "Books",
-    categories: ["books"],
     tagline: "Warm ivory stone and royal violet",
     whisper: "Walk the pattern steadily, page by page.",
-    gemTag: "Amber court",
-    iconName: "chess-queen",
-    iconAuthor: "Skoll",
   },
-  {
-    id: "seaandink",
+  seaandink: {
     name: "Sea and ink",
     badge: "Books",
-    categories: ["books"],
     tagline: "Sea-salt paper and maritime indigo",
     whisper: "Only in silence the word — chart the outer reach.",
-    gemTag: "Sea and ink",
-    iconName: "compass",
-    iconAuthor: "Lorc",
   },
-  {
-    id: "copperplate",
+  copperplate: {
     name: "Copperplate",
     badge: "Books",
-    categories: ["books"],
     tagline: "Archival cream and iron-gall rust",
     whisper: "Steady lines set in archival ink.",
-    gemTag: "Copperplate",
-    iconName: "scroll-quill",
-    iconAuthor: "Lorc",
   },
-  {
-    id: "proscenium",
+  proscenium: {
     name: "Ghost light",
     badge: "Stage play",
-    categories: ["stage"],
     tagline: "Playbill cream and velvet crimson",
     whisper: "The ghost light stays lit till the final curtain.",
-    gemTag: "Ghost light",
-    iconName: "theater-curtains",
-    iconAuthor: "Delapouite",
   },
-  {
-    id: "globetimber",
+  globetimber: {
     name: "Globe timber",
     badge: "Stage play",
-    categories: ["stage"],
     tagline: "Oak-warm folio and folio burgundy",
     whisper: "Quill ink and afternoon daylight on the stage.",
-    gemTag: "Globe timber",
-    iconName: "quill-ink",
-    iconAuthor: "Lorc",
   },
-  {
-    id: "velvetbox",
+  velvetbox: {
     name: "Velvet box",
     badge: "Stage play",
-    categories: ["stage"],
     tagline: "Champagne silk and royal plum",
     whisper: "Overture in two — quiet in the stalls.",
-    gemTag: "Velvet box",
-    iconName: "harp",
-    iconAuthor: "Lorc",
   },
-  {
-    id: "soundbooth",
+  soundbooth: {
     name: "Green room",
     badge: "Podcast",
-    categories: ["podcast"],
     tagline: "Acoustic foam warmth and studio amber",
     whisper: "Levels steady at minus twelve; quiet in the booth.",
-    gemTag: "Green room",
-    iconName: "old-microphone",
-    iconAuthor: "Delapouite",
   },
-  {
-    id: "reeltoreel",
+  reeltoreel: {
     name: "Reel to reel",
     badge: "Podcast",
-    categories: ["podcast"],
     tagline: "Analogue tape warmth and meter copper",
     whisper: "Fifteen inches per second — warm tape, steady needles.",
-    gemTag: "Reel to reel",
-    iconName: "audio-cassette",
-    iconAuthor: "Delapouite",
   },
-  {
-    id: "nightfreq",
+  nightfreq: {
     name: "Night frequency",
     badge: "Podcast",
-    categories: ["podcast"],
     tagline: "Late-night dial slate and soft phosphor",
     whisper: "Past midnight — calm phosphor on the dial.",
-    gemTag: "Night frequency",
-    iconName: "radar-sweep",
-    iconAuthor: "Lorc",
   },
-  {
-    id: "chiaroscuro",
+  chiaroscuro: {
     name: "Gilded die",
     badge: "Games",
-    categories: ["games"],
     tagline: "Graph-paper parchment and gilded brass",
     whisper: "Graph paper, twenty facets and ink set in gold.",
-    gemTag: "Gilded die",
-    iconName: "dice-twenty-faces-twenty",
-    iconAuthor: "Delapouite",
   },
-  {
-    id: "nocturne",
+  nocturne: {
     name: "Crossroads",
     badge: "Games",
-    categories: ["games"],
     tagline: "Lantern indigo and moonlit slate",
     whisper: "By lantern light and sea mist, every path kept.",
-    gemTag: "Crossroads",
-    iconName: "moon-orbit",
-    iconAuthor: "Lorc",
   },
-]);
+});
+
+/** Combines invariant `STUDIO_PALETTE_META` with localized copy, falling back per palette to canonical English. */
+export function mergeStudioPalettes(
+  overrides: Readonly<Partial<Record<StudioPaletteId, PaletteCopy>>>,
+): readonly StudioPaletteEntry[] {
+  return Object.freeze(
+    STUDIO_PALETTE_META.map((meta) =>
+      Object.freeze({
+        ...meta,
+        ...(overrides[meta.id] ?? STUDIO_PALETTE_COPY[meta.id]),
+      }),
+    ),
+  );
+}
+
+export const STUDIO_PALETTES: readonly StudioPaletteEntry[] =
+  mergeStudioPalettes(STUDIO_PALETTE_COPY);
 
 export const FORMAT_PALETTE_LABELS: Readonly<Record<FormatPaletteKey, string>> =
   Object.freeze({

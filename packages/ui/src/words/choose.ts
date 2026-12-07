@@ -22,6 +22,7 @@ export interface ChooseSpotlightCopy {
 export const CHOOSE_WORDS = Object.freeze({
   deskRegion: "Desk",
   themeSwitchLabel: "Theme",
+  languageSwitchLabel: "Language",
   footerLabel: "Get Manent",
   footerDesktopTitle: "Get desktop app",
   footerDesktopBody: "Mac, Windows and Linux",

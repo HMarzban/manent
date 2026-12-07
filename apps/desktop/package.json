@@ -9,7 +9,8 @@
     "@manent/storage": "workspace:*",
     "@manent/demo": "workspace:*",
     "@manent/sync-protocol": "workspace:*",
-    "@manent/perf": "workspace:*"
+    "@manent/perf": "workspace:*",
+    "@manent/i18n": "workspace:*"
   },
   "devDependencies": {
     "electrobun": "catalog:"

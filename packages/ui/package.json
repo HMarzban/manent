@@ -14,6 +14,7 @@
     "@manent/commands": "workspace:*",
     "@manent/settings": "workspace:*",
     "@manent/perf": "workspace:*",
+    "@manent/i18n": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:",
     "@base-ui/react": "catalog:",
@@ -25,6 +26,7 @@
     "@tanstack/react-hotkeys": "catalog:",
     "@tanstack/react-virtual": "catalog:",
     "@fontsource-variable/inter": "catalog:",
+    "@fontsource/ibm-plex-sans-arabic": "catalog:",
     "@dnd-kit/react": "catalog:",
     "@dnd-kit/dom": "catalog:"
   },

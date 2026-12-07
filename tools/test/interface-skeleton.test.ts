@@ -20,6 +20,7 @@ const FOLDER_ENTRIES = [
   "components/segmented",
   "components/state-bar",
   "components/surface-state",
+  "i18n-react",
   "palette",
   "settings-react",
   "subscribable",
@@ -58,6 +59,7 @@ test("the ui entry lists its folders, and every folder entry names only modules 
     [
       "./commands-react",
       "./components",
+      "./i18n-react",
       "./palette",
       "./settings-react",
       "./subscribable",

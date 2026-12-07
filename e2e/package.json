@@ -14,6 +14,7 @@
     "@manent/settings": "workspace:*",
     "@manent/sync-protocol": "workspace:*",
     "@manent/perf": "workspace:*",
+    "@manent/i18n": "workspace:*",
     "@manent/pagination": "workspace:*",
     "@manent/revisions": "workspace:*",
     "@manent/crdt": "workspace:*",

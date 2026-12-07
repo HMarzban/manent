@@ -13,12 +13,16 @@ export const SUGGESTIONS_WORDS = {
   suggestedLabel: "Suggested",
   /** The entry's line; `name` is null for the person's own suggestion. */
   suggested: (scene: string | null, name: string | null): string =>
-    inScene(scene, `${name ?? "You"} suggested this`),
+    inScene(
+      scene,
+      name === null ? "You suggested this" : `${name} suggested this`,
+    ),
   used: (name: string, scene: string | null): string =>
     scene === null
       ? `Used ${name}'s suggestion.`
       : `Used ${name}'s suggestion in ${scene}.`,
-  kept: (scene: string | null): string => `Kept ${scene ?? "it"} as it was.`,
+  kept: (scene: string | null): string =>
+    scene === null ? "Kept it as it was." : `Kept ${scene} as it was.`,
 } as const;
 
 /** What deciding a suggestion did, for the message slot. */

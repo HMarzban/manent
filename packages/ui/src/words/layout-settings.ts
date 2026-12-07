@@ -23,5 +23,8 @@ export const LAYOUT_SETTINGS_WORDS = Object.freeze({
   updateRefused: "Couldn't update the layout engine. Try again.",
   sceneNumbersNow: (valueLabel: string): string =>
     `Scene numbers are now ${valueLabel}.`,
+  directionReflowNote:
+    "Right-to-left text is shown in Reflow view so Arabic letters join cleanly.",
+  switchToReflowView: "Switch to Reflow view",
   undo: "Undo",
 });

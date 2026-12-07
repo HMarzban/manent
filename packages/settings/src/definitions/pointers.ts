@@ -72,13 +72,6 @@ export const POINTERS: readonly SearchPointer[] = Object.freeze([
     opens: null,
   },
   {
-    label: "Language",
-    keywords: ["language", "spelling language"],
-    kind: "answer",
-    says: "Nothing to set. Manent is in English in this release; spelling follows your system's language.",
-    opens: null,
-  },
-  {
     label: "Date format",
     keywords: ["date format", "dates"],
     kind: "answer",

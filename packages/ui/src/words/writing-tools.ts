@@ -35,7 +35,7 @@ export const WRITING_TOOLS_WORDS = Object.freeze({
   needsCharacter: "needs a character in the script",
   undo: "Undo",
   readAloud: "Read aloud",
-  readAloudNoVoice: "needs an English voice on this device",
+  readAloudNoVoice: "needs a voice on this device",
   goal: "Goal",
   goalScope: "Yours, on this script",
   goalEmpty:

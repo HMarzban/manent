@@ -1,6 +1,19 @@
 import { withDom } from "@manent/testkit/dom";
 import { afterEach, expect, test } from "bun:test";
-import { BOOT_KEY, writeBootCache } from "../src/boot/boot-cache.ts";
+import {
+  BOOT_KEY,
+  LOCALE_KEY,
+  LOCALE_PENDING_KEY,
+  clearPendingTabLocale,
+  collectRootBootWrites,
+  mergeLocaleBootWrites,
+  readBootWrites,
+  readDeviceLocale,
+  readPendingTabLocale,
+  writeBootCache,
+  writeDeviceLocale,
+  writePendingTabLocale,
+} from "../src/boot/boot-cache.ts";
 import { BOOT_SCRIPT, bootScriptHash } from "../src/boot/boot-script.ts";
 import type { TabStorage } from "../src/session.ts";
 
@@ -214,4 +227,63 @@ test("the boot script's hash is the sha256 a content security policy names", () 
   expect(bootScriptHash()).toBe(
     "sha256-DoGpLO26B+rYtG09kBFjTuV5IECKuM37qXjTfm/yRUk=",
   );
+});
+
+test("boot-cache locale helpers keep device fallback and pending tab locale separate and replay lang/dir without changing BOOT_SCRIPT", () => {
+  const tab = fakeStorage();
+  const device = fakeStorage();
+
+  expect([
+    LOCALE_KEY,
+    LOCALE_PENDING_KEY,
+    readDeviceLocale(device),
+    readPendingTabLocale(tab),
+  ]).toEqual(["manent.locale.v1", "manent.locale.pending", null, null]);
+
+  writeDeviceLocale("ar", device);
+  writePendingTabLocale(tab, "fr");
+  expect([readDeviceLocale(device), readPendingTabLocale(tab)]).toEqual([
+    "ar",
+    "fr",
+  ]);
+  clearPendingTabLocale(tab);
+  expect([readDeviceLocale(device), readPendingTabLocale(tab)]).toEqual([
+    "ar",
+    null,
+  ]);
+
+  document.documentElement.setAttribute("data-theme", "dark");
+  document.documentElement.setAttribute("lang", "ar");
+  document.documentElement.setAttribute("dir", "rtl");
+  const collected = collectRootBootWrites(document.documentElement);
+  writeBootCache(tab, collected, device);
+  expect(readBootWrites(tab, device)).toEqual(collected);
+
+  // Preserve saved lang/dir while offline fallback runs in English
+  document.documentElement.setAttribute("lang", "en-GB");
+  document.documentElement.setAttribute("dir", "ltr");
+  const preserved = mergeLocaleBootWrites(
+    [["a", "data-theme", "light"]],
+    document.documentElement,
+    { preserveExisting: true, storage: tab },
+  );
+  expect(preserved).toEqual([
+    ["a", "data-theme", "light"],
+    ["a", "lang", "ar"],
+    ["a", "dir", "rtl"],
+  ]);
+
+  // BOOT_SCRIPT replays lang and dir onto fresh root before first paint
+  document.documentElement.removeAttribute("lang");
+  document.documentElement.removeAttribute("dir");
+  document.documentElement.removeAttribute("data-theme");
+  runBootScript(
+    () => tab,
+    () => device,
+  );
+  expect([
+    document.documentElement.getAttribute("data-theme"),
+    document.documentElement.getAttribute("lang"),
+    document.documentElement.getAttribute("dir"),
+  ]).toEqual(["dark", "ar", "rtl"]);
 });
