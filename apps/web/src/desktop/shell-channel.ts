@@ -4,8 +4,13 @@ import { COMMANDS, menuModel } from "@manent/commands";
 import type { CommandService } from "@manent/commands";
 import type { Clock } from "@manent/sync-client";
 import { NATIVE_MENU_IDS } from "@manent/sync-protocol";
-import { EDITOR_WORDS, LIBRARY_WORDS } from "@manent/ui";
-import type { Message, MessageQueue, Subscribable } from "@manent/ui";
+import { EMPTY_UI_CATALOG, resolveWordDomain } from "@manent/ui";
+import type {
+  Message,
+  MessageQueue,
+  Subscribable,
+  UiWordTables,
+} from "@manent/ui";
 import { sendPath } from "../screens/send/form-ids.ts";
 import type { Environment, PersonServices } from "../services/ports.ts";
 import type { CloseGuard } from "../services/sync/close-guard.ts";
@@ -25,8 +30,9 @@ export function connectShellCommands(options: {
   host: DesktopHost;
   service: CommandService;
   clock: Clock;
+  menuWords?: () => UiWordTables["menu"];
 }): () => void {
-  const { host, service, clock } = options;
+  const { host, service, clock, menuWords } = options;
   const stopHearing = host.onMessage((message) => {
     if (message.t === "menu_command") service.run(message.id, "native_menu");
   });
@@ -36,6 +42,7 @@ export function connectShellCommands(options: {
     models: () =>
       NATIVE_MENU_IDS.map((menu) => menuModel(menu, COMMANDS, service)),
     clock,
+    menuWords,
   });
   const stopFollowing = service.subscribe(sender.changed);
   sender.changed();
@@ -115,11 +122,15 @@ export function answerShell(options: {
       host,
       guard: shownGuard(shown),
       queue: messages.queue,
-      exportedText: () =>
-        EDITOR_WORDS.send.exported(
+      exportedText: () => {
+        const catalog = environment.i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG;
+        const editorWords = resolveWordDomain(catalog, "editor");
+        const libraryWords = resolveWordDomain(catalog, "library");
+        return editorWords.send.exported(
           shown.get()?.library.documentTitle(docId()).get() ??
-            LIBRARY_WORDS.untitledScript,
-        ),
+            libraryWords.untitledScript,
+        );
+      },
       // the shell writes its state after every move between screens
       routeChanges: (listener) =>
         environment.shellState.subscribe(() => listener(options.pathname())),

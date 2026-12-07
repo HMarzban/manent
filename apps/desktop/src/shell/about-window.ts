@@ -2,6 +2,7 @@
 import type { WindowAction } from "@manent/sync-protocol";
 import type { Frame } from "../frames.ts";
 import { presentWindowChrome } from "../window-chrome.ts";
+import { SHELL_WORDS } from "../words.ts";
 import type {
   PresentBrowserWindow,
   PresentWindowInit,
@@ -9,7 +10,7 @@ import type {
 
 export const ABOUT_WINDOW_KEY = "about";
 
-export const ABOUT_FRAME = Object.freeze({ width: 360, height: 484 });
+export const ABOUT_FRAME = Object.freeze({ width: 384, height: 524 });
 
 const MARGIN = 48;
 
@@ -23,6 +24,7 @@ export interface AboutWindowInit extends PresentWindowInit {
 
 export interface AboutWindow {
   open(): void;
+  setTitle(title: string): void;
   handleAction(action: WindowAction): boolean;
   close(): void;
 }
@@ -31,6 +33,7 @@ export interface AboutWindowOptions {
   nodeUrl: string;
   launchToken: string;
   platform: NodeJS.Platform;
+  initialTitle?: string;
   workArea?(): Pick<Frame, "width" | "height"> | null;
   openWindow(init: AboutWindowInit): PresentBrowserWindow;
 }
@@ -61,10 +64,11 @@ export function aboutFrame(workArea?: Pick<Frame, "width" | "height"> | null): {
   };
 }
 
-/** Manages the single About Manent window: focuses it if already open and closes it cleanly on quit. */
+/** Manages the single About Manent window: focuses it if already open, updates its localized title, and closes cleanly on quit. */
 export function createAboutWindow(options: AboutWindowOptions): AboutWindow {
   const { nodeUrl, launchToken, platform, workArea, openWindow } = options;
   const chrome = presentWindowChrome(platform);
+  let currentTitle = options.initialTitle ?? SHELL_WORDS.aboutWindowTitle;
   let active: PresentBrowserWindow | null = null;
 
   return {
@@ -75,7 +79,7 @@ export function createAboutWindow(options: AboutWindowOptions): AboutWindow {
         return;
       }
       const win = openWindow({
-        title: "About Manent",
+        title: currentTitle,
         url: aboutWindowUrl(nodeUrl, launchToken),
         hidden: false,
         titleBarStyle: chrome.titleBarStyle,
@@ -94,6 +98,10 @@ export function createAboutWindow(options: AboutWindowOptions): AboutWindow {
         if (active === win) active = null;
       });
       active = win;
+    },
+    setTitle(title) {
+      currentTitle = title;
+      active?.setTitle?.(title);
     },
     handleAction(action) {
       if (active === null) return false;

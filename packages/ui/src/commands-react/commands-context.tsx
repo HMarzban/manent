@@ -38,3 +38,8 @@ export function useCommands(): Commands {
     throw new TypeError("a command was read outside a CommandsProvider");
   return commands;
 }
+
+/** What the nearest CommandsProvider holds, or null outside one. */
+export function useOptionalCommands(): Commands | null {
+  return useContext(CommandsContext);
+}

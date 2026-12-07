@@ -1,4 +1,5 @@
 // The palette's interactive ask step: filters a list of choices or reads a line of free text.
+import { normalizeSearchText } from "@manent/i18n";
 import { SearchIcon } from "lucide-react";
 import {
   useEffect,
@@ -9,10 +10,11 @@ import {
   useState,
 } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
+import { useOptionalCommands } from "../commands-react/commands-context.tsx";
 import { keyLabel } from "../commands-react/key-labels.ts";
-import { PALETTE_WORDS } from "../words/palette.ts";
+import { useI18n, useWords } from "../i18n-react/index.ts";
 import { KeyHint } from "./palette-footer.tsx";
-import { matchedRuns, matchesQuery } from "./palette-rank.ts";
+import { matchedRuns, matchesQuery, normalizeDigits } from "./palette-rank.ts";
 
 export interface PaletteAsk {
   readonly prompt: string;
@@ -55,11 +57,13 @@ export function useOutsidePress(
   }, [surface]);
 }
 
+const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
+
 function matchesChoice(query: string, choice: string): boolean {
-  const trimmed = query.trim().toLocaleLowerCase();
+  const trimmed = normalizeSearchText(normalizeDigits(query.trim()));
   if (trimmed === "") return true;
   return (
-    choice.toLocaleLowerCase().includes(trimmed) ||
+    normalizeSearchText(normalizeDigits(choice)).includes(trimmed) ||
     matchesQuery(query, [choice])
   );
 }
@@ -72,6 +76,11 @@ function choiceRuns(
   if (runs.some((run) => run.matched)) return runs;
   const trimmed = query.trim();
   if (trimmed === "") return [{ text: choice, matched: false }];
+  if (ARABIC_SCRIPT.test(choice)) {
+    return matchesChoice(query, choice)
+      ? [{ text: choice, matched: true }]
+      : [{ text: choice, matched: false }];
+  }
   const at = choice.toLocaleLowerCase().indexOf(trimmed.toLocaleLowerCase());
   if (at < 0) return [{ text: choice, matched: false }];
   return [
@@ -88,6 +97,11 @@ function AskFooter(props: {
   readonly canSubmit: boolean;
 }): ReactNode {
   const { hasChoices, canSubmit } = props;
+  const platform = useOptionalCommands()?.platform ?? "mac";
+  const { overlay } = useI18n();
+  const paletteWords = useWords("palette");
+  const label = (key: string): string =>
+    keyLabel(key, platform, overlay.keyLabels);
   return (
     <div
       aria-hidden="true"
@@ -95,20 +109,14 @@ function AskFooter(props: {
     >
       {hasChoices ? (
         <KeyHint
-          keys={[keyLabel("ArrowUp", "mac"), keyLabel("ArrowDown", "mac")]}
-          word={PALETTE_WORDS.keys.move}
+          keys={[label("ArrowUp"), label("ArrowDown")]}
+          word={paletteWords.keys.move}
         />
       ) : null}
       {canSubmit ? (
-        <KeyHint
-          keys={[keyLabel("Enter", "mac")]}
-          word={PALETTE_WORDS.keys.choose}
-        />
+        <KeyHint keys={[label("Enter")]} word={paletteWords.keys.choose} />
       ) : null}
-      <KeyHint
-        keys={[keyLabel("Escape", "mac")]}
-        word={PALETTE_WORDS.keys.close}
-      />
+      <KeyHint keys={[label("Escape")]} word={paletteWords.keys.close} />
     </div>
   );
 }
@@ -116,6 +124,7 @@ function AskFooter(props: {
 /** The palette's ask step: prompts for a filtered choice or free-text value and submits it. */
 export function PaletteAskView(props: PaletteAskViewProps): ReactNode {
   const { ask, onClose } = props;
+  const paletteWords = useWords("palette");
   const [prevAsk, setPrevAsk] = useState(ask);
   const [value, setValue] = useState(ask.initial);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -259,7 +268,7 @@ export function PaletteAskView(props: PaletteAskViewProps): ReactNode {
       </div>
       {isChoices && filtered.length === 0 ? (
         <div role="status" className="px-3 py-3 text-ui text-fg-muted">
-          {PALETTE_WORDS.noMatch(value)}
+          {paletteWords.noMatch(value)}
         </div>
       ) : null}
       {isChoices && filtered.length > 0 ? (

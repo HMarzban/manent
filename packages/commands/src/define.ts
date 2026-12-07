@@ -3,17 +3,18 @@ import type { MenuId } from "@manent/settings";
 import { isChord } from "./chord.ts";
 import type { PlatformKeys } from "./chord.ts";
 import type { CommandContext } from "./context.ts";
-import type { SurfaceId } from "./ids.ts";
+import type { SubmenuId, SurfaceId } from "./ids.ts";
 
 /** Where a command's key is heard: everywhere, in the page, or on one surface. */
 export type CommandScope = "global" | "editor" | `surface:${SurfaceId}`;
 
-/** A command's place in a menu. With a submenu, the item is drawn under that label and its own label drops the leading "{submenu}: ". */
+/** A command's place in a menu. With a submenu, the item is drawn under that label and uses its short menu label. */
 export interface MenuPlacement {
   menu: MenuId;
   group: string;
   order: number;
   submenu: string | null;
+  submenuId?: SubmenuId | null;
 }
 
 export interface SettingReader {
@@ -28,6 +29,9 @@ export interface CommandDefinition<Id extends string = string> {
   readonly id: Id;
   /** A function when the label carries its object ("Issue Pink…") or a setting's value, so that every place shows one label. */
   readonly label:
+    string | ((ctx: CommandContext, read: SettingReader) => string);
+  /** Short label used inside a menu when it differs from the standalone palette label (for example, a toggle without its action suffix). */
+  readonly menuLabel?:
     string | ((ctx: CommandContext, read: SettingReader) => string);
   readonly group: MenuId;
   /** Where the command lives, shown in the palette; null when it has no home. */

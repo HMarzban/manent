@@ -3,19 +3,19 @@ import { Autocomplete } from "@base-ui/react/autocomplete";
 import { SearchIcon, XIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { Button } from "../components/stock/button.tsx";
-import { READOUT_WORDS } from "../words/document.ts";
-import { PALETTE_WORDS } from "../words/palette.ts";
+import { useWords } from "../i18n-react/index.ts";
 import type { PaletteScope } from "./palette-sources.ts";
 
 export type PaletteInputKeyDown = NonNullable<
   ComponentProps<typeof Autocomplete.Input>["onKeyDown"]
 >;
 
-/** Leading single-character shortcuts that jump straight to a scope pill from an empty query. */
+/** Leading single-character shortcuts that jump straight to a scope pill from an empty query (incl. Arabic comma `،`). */
 export const PREFIX_SCOPE: Readonly<Record<string, PaletteScope>> =
   Object.freeze({
     ">": "commands",
     ",": "settings",
+    "،": "settings",
     "#": "places",
     "/": "documents",
   });
@@ -39,11 +39,13 @@ export function PaletteField(props: {
     onClear,
     leaveMenu,
   } = props;
+  const paletteWords = useWords("palette");
+  const readoutWords = useWords("readout");
   const fieldPlaceholder =
     menuLabel !== null
-      ? PALETTE_WORDS.placeholderIn(menuLabel)
+      ? paletteWords.placeholderIn(menuLabel)
       : scope !== "all"
-        ? PALETTE_WORDS.placeholderScope(PALETTE_WORDS.scopes[scope])
+        ? paletteWords.placeholderScope(paletteWords.scopes[scope])
         : placeholder;
   return (
     <div className="flex h-findbar shrink-0 items-center gap-2 border-b border-line px-3">
@@ -58,14 +60,14 @@ export function PaletteField(props: {
           className="text-fg-muted hover:text-fg"
           onClick={leaveMenu}
         >
-          {PALETTE_WORDS.back}
+          {paletteWords.back}
         </Button>
       )}
       <Autocomplete.Input
         autoFocus
         data-demo-target="palette-input"
         onKeyDown={onKeyDown}
-        aria-label={READOUT_WORDS.commandsHint}
+        aria-label={readoutWords.commandsHint}
         placeholder={fieldPlaceholder}
         className="mn-palette-field h-full min-w-0 flex-1 bg-transparent text-ui text-fg outline-none placeholder:text-fg-muted"
       />
@@ -73,7 +75,7 @@ export function PaletteField(props: {
         <button
           type="button"
           tabIndex={-1}
-          aria-label={PALETTE_WORDS.clearSearch}
+          aria-label={paletteWords.clearSearch}
           onMouseDown={(event) => event.preventDefault()}
           onClick={onClear}
           className="mn-palette-clear inline-flex size-6 shrink-0 items-center justify-center rounded-control text-fg-muted hover:bg-subtle hover:text-fg"
@@ -93,12 +95,13 @@ export function PaletteScopeStrip(props: {
   readonly onSelect: (scope: PaletteScope) => void;
 }): ReactNode {
   const { scopes, active, context, onSelect } = props;
+  const paletteWords = useWords("palette");
   if (scopes.length <= 1 && context === null) return null;
   return (
     <div className="flex min-h-8 shrink-0 items-center justify-between gap-2 border-b border-line bg-chrome px-3 py-1">
       <div
         role="group"
-        aria-label={PALETTE_WORDS.scopeListLabel}
+        aria-label={paletteWords.scopeListLabel}
         className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
       >
         {scopes.map((scope) => {
@@ -114,7 +117,7 @@ export function PaletteScopeStrip(props: {
               onClick={() => onSelect(scope)}
               className="mn-palette-scope inline-flex h-6 shrink-0 items-center rounded-control px-2 text-meta font-medium"
             >
-              {PALETTE_WORDS.scopes[scope]}
+              {paletteWords.scopes[scope]}
             </button>
           );
         })}

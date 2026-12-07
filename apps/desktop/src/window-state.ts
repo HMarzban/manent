@@ -1,5 +1,7 @@
 // The shell's window-state.json: each window role's frame and first-paint values, saved a moment after they settle.
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { negotiateLocale } from "@manent/i18n";
+import type { LocaleId } from "@manent/i18n";
 import type { Clock } from "@manent/server-core";
 import { parsePageMessage } from "@manent/sync-protocol";
 import type { FirstPaintWrite } from "@manent/sync-protocol";
@@ -78,6 +80,37 @@ function readFile(value: unknown): WindowStateFile | null {
     roles[role] = record;
   }
   return { v: 1, roles };
+}
+
+/** Extracts an explicit `"lang"` locale from `writes`, or returns `null` when no `"lang"` write is present. */
+export function explicitLocaleFromFirstPaint(
+  writes: readonly FirstPaintWrite[] | undefined,
+): LocaleId | null {
+  if (writes === undefined) return null;
+  for (let i = writes.length - 1; i >= 0; i -= 1) {
+    const entry = writes[i];
+    if (
+      entry?.[1] === "lang" &&
+      typeof entry[2] === "string" &&
+      entry[2] !== ""
+    ) {
+      return negotiateLocale([entry[2]]);
+    }
+  }
+  return null;
+}
+
+/** Resolves the desktop shell locale from saved `firstPaint` `"lang"` writes, falling back to OS locale. */
+export function localeFromFirstPaint(
+  writes: readonly FirstPaintWrite[] | undefined,
+  fallbackLanguages?: readonly string[],
+): LocaleId {
+  const fromPaint = explicitLocaleFromFirstPaint(writes);
+  if (fromPaint !== null) return fromPaint;
+  const fallbacks = fallbackLanguages ?? [
+    Intl.DateTimeFormat().resolvedOptions().locale,
+  ];
+  return negotiateLocale(fallbacks);
 }
 
 /** A missing, unreadable or malformed file reads as `{ v: 1, roles: {} }`. */

@@ -3,26 +3,28 @@ import type { ReactNode } from "react";
 import { useCommands } from "../commands-react/commands-context.tsx";
 import { keyLabel } from "../commands-react/key-labels.ts";
 import { Kbd } from "../components/stock/kbd.tsx";
-import { PALETTE_WORDS } from "../words/palette.ts";
+import type { UiWordTables } from "../i18n-react/catalog.ts";
+import { useI18n, useWords } from "../i18n-react/index.ts";
 import type { Entry } from "./palette-entries.ts";
 import type { PaletteRow } from "./palette-sources.ts";
 
-const ENTER_WORDS: Readonly<Record<PaletteRow["kind"], string>> = Object.freeze(
-  {
-    command: PALETTE_WORDS.keys.choose,
-    setting: PALETTE_WORDS.keys.change,
-    place: PALETTE_WORDS.keys.open,
-    document: PALETTE_WORDS.keys.open,
-    person: PALETTE_WORDS.keys.open,
-    help: PALETTE_WORDS.keys.open,
-  },
-);
-
 /** What Enter does to `keyed`; null when nothing is keyed or the keyed row cannot run now. */
-function enterWord(keyed: Entry | null): string | null {
+function enterWord(
+  keyed: Entry | null,
+  keys: UiWordTables["palette"]["keys"],
+): string | null {
   if (keyed === null) return null;
-  if (keyed.type === "menu") return PALETTE_WORDS.keys.open;
-  return keyed.row.enabled ? ENTER_WORDS[keyed.row.kind] : null;
+  if (keyed.type === "menu") return keys.open;
+  if (!keyed.row.enabled) return null;
+  const words: Readonly<Record<PaletteRow["kind"], string>> = {
+    command: keys.choose,
+    setting: keys.change,
+    place: keys.open,
+    document: keys.open,
+    person: keys.open,
+    help: keys.open,
+  };
+  return words[keyed.row.kind];
 }
 
 export function KeyHint(props: {
@@ -32,7 +34,9 @@ export function KeyHint(props: {
   return (
     <span className="flex items-center gap-1">
       {props.keys.map((key) => (
-        <Kbd key={key}>{key}</Kbd>
+        <Kbd key={key} dir="ltr">
+          {key}
+        </Kbd>
       ))}
       <span className="text-meta text-fg-muted">{props.word}</span>
     </span>
@@ -47,8 +51,11 @@ export function PaletteFooter(props: {
 }): ReactNode {
   const { keyed, inMenu, showScopeHint = false } = props;
   const { platform } = useCommands();
-  const label = (key: string): string => keyLabel(key, platform);
-  const enter = enterWord(keyed);
+  const { overlay } = useI18n();
+  const paletteWords = useWords("palette");
+  const label = (key: string): string =>
+    keyLabel(key, platform, overlay.keyLabels);
+  const enter = enterWord(keyed, paletteWords.keys);
   return (
     <div
       aria-hidden="true"
@@ -56,16 +63,16 @@ export function PaletteFooter(props: {
     >
       <KeyHint
         keys={[label("ArrowUp"), label("ArrowDown")]}
-        word={PALETTE_WORDS.keys.move}
+        word={paletteWords.keys.move}
       />
       {enter === null ? null : <KeyHint keys={[label("Enter")]} word={enter} />}
       {showScopeHint && !inMenu ? (
-        <KeyHint keys={[label("Tab")]} word={PALETTE_WORDS.keys.scope} />
+        <KeyHint keys={[label("Tab")]} word={paletteWords.keys.scope} />
       ) : null}
       {inMenu ? (
-        <KeyHint keys={[label("Backspace")]} word={PALETTE_WORDS.keys.back} />
+        <KeyHint keys={[label("Backspace")]} word={paletteWords.keys.back} />
       ) : null}
-      <KeyHint keys={[label("Escape")]} word={PALETTE_WORDS.keys.close} />
+      <KeyHint keys={[label("Escape")]} word={paletteWords.keys.close} />
     </div>
   );
 }

@@ -1,13 +1,26 @@
 // What the palette lists: a row's shape, a source's shape, and the sources of commands and settings.
-import { synonymsFor } from "@manent/commands";
+import { submenuIdFor, synonymsFor } from "@manent/commands";
 import type { CommandDefinition, CommandService } from "@manent/commands";
+import {
+  EMPTY_CORE_OVERLAY,
+  LOCALE_META,
+  isLocaleId,
+  resolveSettingLabel,
+  resolveSubmenuLabel,
+} from "@manent/i18n";
+import type { CoreLocaleOverlay, CorePaletteId } from "@manent/i18n";
 import { SECTION_IDS, SETTINGS } from "@manent/settings";
-import type { Platform, Scope, SectionId } from "@manent/settings";
+import type { MenuId, Platform, Scope } from "@manent/settings";
 import { keyLabel } from "../commands-react/key-labels.ts";
-import { MENU_WORDS, READOUT_WORDS } from "../words/document.ts";
-import { PREFERENCES_WORDS } from "../words/preferences.ts";
-import { MENU_LABELS } from "./menu-labels.ts";
-import { matchesQuery } from "./palette-rank.ts";
+import { EMPTY_UI_CATALOG, resolveWordDomain } from "../i18n-react/catalog.ts";
+import type { UiLocaleCatalog, UiWordTables } from "../i18n-react/catalog.ts";
+import { menuLabelsFor } from "./menu-labels.ts";
+import {
+  matchesPreparedQuery,
+  prepareSearchTexts,
+  wordsOf,
+} from "./palette-rank.ts";
+import type { PreparedSearch } from "./palette-rank.ts";
 
 /** One row as the palette draws it; every text is evaluated, and `keys` is the platform's label of the first chord. */
 export interface PaletteRow {
@@ -47,41 +60,108 @@ interface SourceOptions {
   service: CommandService;
   platform: Platform;
   shell: Shell;
+  /** Optional active locale core overlay (defaults to `service.overlay?.()` or English). */
+  overlay?: CoreLocaleOverlay;
+  /** Optional active UI word catalog (defaults to canonical English). */
+  uiCatalog?: UiLocaleCatalog;
   /** Optional extra matcher (e.g. trailing numeric prefill queries like "lines 50"). */
   extraMatch?: (query: string, commandId: string) => boolean;
 }
 
 const HOME_PREFERENCES = "homePreferences:";
+const SETTING_BY_KEY: ReadonlyMap<string, (typeof SETTINGS)["all"][number]> =
+  new Map(SETTINGS.all.map((s) => [s.key, s]));
 
-function paneLabel(pane: string, shell: Shell): string | null {
-  const labels: Readonly<Record<SectionId, string>> = {
-    writing: PREFERENCES_WORDS.writing,
-    appearance: PREFERENCES_WORDS.appearance,
-    keyboard: PREFERENCES_WORDS.keyboard,
-    account: PREFERENCES_WORDS.account,
-    device: PREFERENCES_WORDS.device(shell === "desktop"),
+interface SourceWords {
+  readonly overlay: CoreLocaleOverlay;
+  readonly menuWords: UiWordTables["menu"];
+  readonly prefsWords: UiWordTables["preferences"];
+  readonly readoutWords: UiWordTables["readout"];
+  readonly menuLabels: Readonly<Record<MenuId, string | null>>;
+}
+
+function resolveSourceWords(options: SourceOptions): SourceWords {
+  const overlay =
+    options.overlay ?? options.service.overlay?.() ?? EMPTY_CORE_OVERLAY;
+  const catalog = options.uiCatalog ?? EMPTY_UI_CATALOG;
+  const menuWords = resolveWordDomain(catalog, "menu");
+  return {
+    overlay,
+    menuWords,
+    prefsWords: resolveWordDomain(catalog, "preferences"),
+    readoutWords: resolveWordDomain(catalog, "readout"),
+    menuLabels: menuLabelsFor(menuWords),
   };
+}
+
+function paneLabel(
+  pane: string,
+  shell: Shell,
+  prefsWords: UiWordTables["preferences"],
+): string | null {
+  const labels: Readonly<Record<string, string>> = {
+    writing: prefsWords.writing,
+    appearance: prefsWords.appearance,
+    language: prefsWords.language,
+    keyboard: prefsWords.keyboard,
+    account: prefsWords.account,
+    device: prefsWords.device(shell === "desktop"),
+  };
+  if (pane === "language") return labels.language ?? null;
   const section = SECTION_IDS.find((id) => id === pane);
-  return section === undefined ? null : labels[section];
+  return section === undefined ? null : (labels[section] ?? null);
+}
+
+function localizedSubmenu(
+  submenu: string | null,
+  overlay: CoreLocaleOverlay,
+): string | null {
+  if (submenu === null) return null;
+  const id = submenuIdFor(submenu);
+  if (id === null) return overlay.submenus[submenu] ?? submenu;
+  const direct = overlay.submenus[id];
+  if (direct !== undefined) return direct;
+  if (id === "theme") {
+    return resolveSettingLabel(overlay, "appearance.theme", submenu);
+  }
+  if (id === "interface_size") {
+    return resolveSettingLabel(overlay, "device.uiSize", submenu);
+  }
+  return resolveSubmenuLabel(overlay, id, submenu);
 }
 
 /** The first menu of `def`'s that the palette has a word for, with its submenu ("View → Zoom"); null when none. */
-function menuHome(def: CommandDefinition): string | null {
+function menuHome(def: CommandDefinition, words: SourceWords): string | null {
   for (const { menu, submenu } of def.menus) {
-    const label = MENU_LABELS[menu];
-    if (label !== null) return MENU_WORDS.homeMenu(label, submenu);
+    const label = words.menuLabels[menu];
+    if (label !== null) {
+      return words.menuWords.homeMenu(
+        label,
+        localizedSubmenu(submenu, words.overlay),
+      );
+    }
   }
   return null;
 }
 
 /** The words of a command's home: Script settings, a Preferences pane, where revisions start, or else the menu that holds it. */
-function homeText(def: CommandDefinition, shell: Shell): string | null {
+function homeText(
+  def: CommandDefinition,
+  shell: Shell,
+  words: SourceWords,
+): string | null {
   const { home } = def;
-  if (home === "homeScriptSettings") return MENU_WORDS.homeScriptSettings;
-  if (home === "homeBeforeLock") return MENU_WORDS.homeBeforeLock;
-  if (home === null || !home.startsWith(HOME_PREFERENCES)) return menuHome(def);
-  const label = paneLabel(home.slice(HOME_PREFERENCES.length), shell);
-  return label === null ? null : MENU_WORDS.homePreferences(label);
+  if (home === "homeScriptSettings") return words.menuWords.homeScriptSettings;
+  if (home === "homeBeforeLock") return words.menuWords.homeBeforeLock;
+  if (home === null || !home.startsWith(HOME_PREFERENCES)) {
+    return menuHome(def, words);
+  }
+  const label = paneLabel(
+    home.slice(HOME_PREFERENCES.length),
+    shell,
+    words.prefsWords,
+  );
+  return label === null ? null : words.menuWords.homePreferences(label);
 }
 
 /** The commands of one kind the palette may list now: not hidden from it, and visible in this context. */
@@ -101,41 +181,122 @@ function listed(
 function baseRow(
   def: CommandDefinition,
   options: SourceOptions,
+  words: SourceWords,
 ): Pick<PaletteRow, "id" | "home" | "keys" | "checked" | "enabled" | "whyNot"> {
   const state = options.service.state(def.id);
   const [chord] = state.keys;
   return {
     id: def.id,
-    home: homeText(def, options.shell),
-    keys: chord === undefined ? null : keyLabel(chord, options.platform),
+    home: homeText(def, options.shell, words),
+    keys:
+      chord === undefined
+        ? null
+        : keyLabel(chord, options.platform, words.overlay.keyLabels),
     checked: state.checked,
     enabled: state.enabled,
     whyNot: state.whyNot,
   };
 }
 
-/** Every command but the settings', found by its evaluated label, palette keywords and synonyms. */
+/** Static bilingual (localized + English fallback + autonym) search tokens cached per `(commands, overlay)`. */
+function staticTokensFor(
+  def: CommandDefinition,
+  keywords: readonly string[],
+  overlay: CoreLocaleOverlay,
+): PreparedSearch {
+  const texts: string[] = [];
+  if (typeof def.label === "string") texts.push(def.label);
+  if (typeof def.menuLabel === "string") texts.push(def.menuLabel);
+  texts.push(...keywords, ...synonymsFor(def.id));
+  const cmdOverlay = overlay.commands[def.id];
+  if (cmdOverlay?.label !== undefined) texts.push(cmdOverlay.label);
+  if (cmdOverlay?.labelActive !== undefined) texts.push(cmdOverlay.labelActive);
+  if (cmdOverlay?.keywords !== undefined) texts.push(...cmdOverlay.keywords);
+  if (def.setting !== null) {
+    const setting = SETTING_BY_KEY.get(def.setting.key);
+    if (setting !== undefined) {
+      texts.push(setting.label, ...setting.keywords);
+    }
+    const settingOverlay = overlay.settings[def.setting.key];
+    if (settingOverlay?.label !== undefined) texts.push(settingOverlay.label);
+    if (settingOverlay?.keywords !== undefined) {
+      texts.push(...settingOverlay.keywords);
+    }
+    if (def.setting.value !== null) {
+      const rawValue = String(def.setting.value);
+      if (def.setting.key === "appearance.language" && isLocaleId(rawValue)) {
+        const meta = LOCALE_META[rawValue];
+        texts.push(meta.autonym, meta.englishName);
+      }
+      if (def.setting.key === "appearance.palette") {
+        const palette = overlay.palettes[rawValue as CorePaletteId];
+        if (palette !== undefined) {
+          texts.push(palette.name, palette.badge, palette.tagline);
+        }
+      }
+    }
+  }
+  return prepareSearchTexts(texts);
+}
+
+function createTokenCache(
+  commands: readonly CommandDefinition[],
+): (overlay: CoreLocaleOverlay) => ReadonlyMap<string, PreparedSearch> {
+  let cachedOverlay: CoreLocaleOverlay | null = null;
+  let cachedMap: ReadonlyMap<string, PreparedSearch> = new Map();
+  return (overlay) => {
+    if (cachedOverlay === overlay) return cachedMap;
+    const next = new Map<string, PreparedSearch>();
+    for (const def of commands) {
+      if ("hidden" in def.palette) continue;
+      next.set(def.id, staticTokensFor(def, def.palette.keywords, overlay));
+    }
+    cachedOverlay = overlay;
+    cachedMap = next;
+    return next;
+  };
+}
+
+/** Every command but the settings', found by its active label, English fallback, localized keywords and synonyms. */
 export function createCommandSource(options: SourceOptions): PaletteSource {
+  const tokenCache = createTokenCache(options.commands);
   return {
     kind: "command",
-    rows: (query) =>
-      listed(options, "command").flatMap(({ def, keywords }) => {
+    rows: (query) => {
+      const words = resolveSourceWords(options);
+      const queryWords = wordsOf(query);
+      const tokens = tokenCache(words.overlay);
+      return listed(options, "command").flatMap(({ def }) => {
         const label = options.service.state(def.id).label;
-        const texts = [label, ...keywords, ...synonymsFor(def.id)];
-        if (
-          !matchesQuery(query, texts) &&
-          options.extraMatch?.(query, def.id) !== true
-        )
-          return [];
+        if (queryWords.length > 0) {
+          const liveWords = wordsOf(label);
+          const liveInitials =
+            liveWords.length >= 2
+              ? liveWords.map((w) => w[0] ?? "").join("")
+              : "";
+          const prepared = tokens.get(def.id) ?? prepareSearchTexts([label]);
+          if (
+            !matchesPreparedQuery(
+              queryWords,
+              prepared,
+              liveWords,
+              liveInitials,
+            ) &&
+            options.extraMatch?.(query, def.id) !== true
+          ) {
+            return [];
+          }
+        }
         const row: PaletteRow = {
-          ...baseRow(def, options),
+          ...baseRow(def, options, words),
           kind: "command",
           label,
           value: null,
           scopeWord: null,
         };
         return [row];
-      }),
+      });
+    },
   };
 }
 
@@ -150,35 +311,58 @@ export function createSettingSource(
     scopeWords: Readonly<Record<Scope, string>>;
   },
 ): PaletteSource {
+  const tokenCache = createTokenCache(options.commands);
   return {
     kind: "setting",
-    rows: (query) =>
-      listed(options, "setting").flatMap(({ def, keywords }) => {
+    rows: (query) => {
+      const words = resolveSourceWords(options);
+      const queryWords = wordsOf(query);
+      const tokens = tokenCache(words.overlay);
+      return listed(options, "setting").flatMap(({ def }) => {
         const target = def.setting;
-        const setting = SETTINGS.all.find((s) => s.key === target?.key);
+        const setting =
+          target === null ? undefined : SETTING_BY_KEY.get(target.key);
         if (target === null || setting === undefined) return [];
         const commandLabel = options.service.state(def.id).label;
         const isSwitch = target.value === null;
         const current = options.settings.get(target.key);
         const on = current === true;
-        const value = on ? READOUT_WORDS.valueOn : READOUT_WORDS.valueOff;
+        const value = on
+          ? words.readoutWords.valueOn
+          : words.readoutWords.valueOff;
+        const rowLabel = isSwitch
+          ? resolveSettingLabel(words.overlay, setting.key, setting.label)
+          : commandLabel;
+        if (queryWords.length > 0) {
+          const liveWords = [
+            ...wordsOf(rowLabel),
+            ...wordsOf(commandLabel),
+            ...(isSwitch ? wordsOf(value) : []),
+          ];
+          const labelWords = wordsOf(rowLabel);
+          const liveInitials =
+            labelWords.length >= 2
+              ? labelWords.map((w) => w[0] ?? "").join("")
+              : "";
+          const prepared =
+            tokens.get(def.id) ?? prepareSearchTexts([rowLabel, commandLabel]);
+          if (
+            !matchesPreparedQuery(queryWords, prepared, liveWords, liveInitials)
+          ) {
+            return [];
+          }
+        }
         const row: PaletteRow = {
-          ...baseRow(def, options),
+          ...baseRow(def, options, words),
           kind: "setting",
-          label: isSwitch ? setting.label : commandLabel,
+          label: rowLabel,
           value: isSwitch ? value : null,
           scopeWord: options.scopeWords[setting.scope],
           // read from the store the value is read from, which is the open script's; a switch says its value in words
           checked: isSwitch ? null : current === target.value,
         };
-        const texts = [
-          row.label,
-          commandLabel,
-          row.value ?? "",
-          ...keywords,
-          ...synonymsFor(def.id),
-        ];
-        return matchesQuery(query, texts) ? [row] : [];
-      }),
+        return [row];
+      });
+    },
   };
 }

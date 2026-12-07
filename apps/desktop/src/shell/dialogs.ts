@@ -1,11 +1,12 @@
 // The system's dialogs: the one alert, for scripts a newer build wrote, the chooser for files to open, and the folder chooser.
 import { basename } from "node:path";
+import type { LocaleId } from "@manent/i18n";
 import {
   OPENED_FILE_EXTENSIONS,
   OPENED_FILE_LIMIT_BYTES,
 } from "@manent/sync-protocol";
 import type { FileRefusal, OpenedFile } from "@manent/sync-protocol";
-import { SHELL_WORDS } from "../words.ts";
+import { shellWordsFor } from "../words.ts";
 
 /** The shell channel carries at most this many files, and as many refusals, in one message. */
 const OPENED_FILES_LIMIT = 32;
@@ -40,12 +41,14 @@ export interface DialogUtils {
 export async function alertNewerStore(
   repository: string,
   utils: DialogUtils,
+  locale: LocaleId = "en",
 ): Promise<void> {
+  const words = shellWordsFor(locale);
   const { response } = await utils.showMessageBox({
     type: "warning",
-    title: SHELL_WORDS.newerStoreTitle,
-    message: SHELL_WORDS.newerStoreBody,
-    buttons: [SHELL_WORDS.getLatest, SHELL_WORDS.quit],
+    title: words.newerStoreTitle,
+    message: words.newerStoreBody,
+    buttons: [words.getLatest, words.quit],
     defaultId: 0,
     cancelId: 1,
   });

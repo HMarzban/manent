@@ -1,4 +1,6 @@
 // Per-tab demo appearance pin, companion-tab cleanup and Chapter 11 audition suspend guard, over injected TabStorage.
+import { isLocalePreference } from "@manent/i18n";
+import type { LocalePreference } from "@manent/i18n";
 import { STUDIO_PALETTE_IDS } from "@manent/settings";
 import type {
   SettingOrigin,
@@ -6,7 +8,7 @@ import type {
   StudioPaletteId,
 } from "@manent/settings";
 import type { TabStorage } from "../session.ts";
-import { BOOT_KEY } from "./boot-cache.ts";
+import { BOOT_KEY, LOCALE_PENDING_KEY } from "./boot-cache.ts";
 
 export const DEMO_APPEARANCE_KEY = "manent.demo.appearance";
 
@@ -16,6 +18,7 @@ const VALID_PALETTES: ReadonlySet<string> = new Set(STUDIO_PALETTE_IDS);
 const COMPANION_SESSION_KEYS: readonly string[] = Object.freeze([
   DEMO_APPEARANCE_KEY,
   BOOT_KEY,
+  LOCALE_PENDING_KEY,
   "manent.demo.connection",
   "manent.demo.tour.active",
   "manent.demo.collapsed",
@@ -24,6 +27,7 @@ const COMPANION_SESSION_KEYS: readonly string[] = Object.freeze([
 interface DemoAppearancePin {
   readonly theme?: "light" | "dark" | "system";
   readonly palette?: StudioPaletteId;
+  readonly language?: LocalePreference;
 }
 
 function isThemeChoice(value: unknown): value is "light" | "dark" | "system" {
@@ -55,12 +59,16 @@ export function readDemoAppearance(
   if (typeof parsed !== "object" || parsed === null) return null;
   const rawTheme: unknown = Reflect.get(parsed, "theme");
   const rawPalette: unknown = Reflect.get(parsed, "palette");
+  const rawLanguage: unknown = Reflect.get(parsed, "language");
   const theme = isThemeChoice(rawTheme) ? rawTheme : undefined;
   const palette = isPaletteId(rawPalette) ? rawPalette : undefined;
-  if (theme === undefined && palette === undefined) return null;
+  const language = isLocalePreference(rawLanguage) ? rawLanguage : undefined;
+  if (theme === undefined && palette === undefined && language === undefined)
+    return null;
   return {
     ...(theme === undefined ? {} : { theme }),
     ...(palette === undefined ? {} : { palette }),
+    ...(language === undefined ? {} : { language }),
   };
 }
 
@@ -70,16 +78,22 @@ export function writeDemoAppearance(
   patch: {
     readonly theme?: "light" | "dark" | "system";
     readonly palette?: string;
+    readonly language?: LocalePreference;
   },
 ): void {
   if (storage === null) return;
   const current = readDemoAppearance(storage) ?? {};
   const theme = isThemeChoice(patch.theme) ? patch.theme : current.theme;
   const palette = isPaletteId(patch.palette) ? patch.palette : current.palette;
-  if (theme === undefined && palette === undefined) return;
+  const language = isLocalePreference(patch.language)
+    ? patch.language
+    : current.language;
+  if (theme === undefined && palette === undefined && language === undefined)
+    return;
   const next: DemoAppearancePin = {
     ...(theme === undefined ? {} : { theme }),
     ...(palette === undefined ? {} : { palette }),
+    ...(language === undefined ? {} : { language }),
   };
   try {
     storage.setItem(DEMO_APPEARANCE_KEY, JSON.stringify(next));
@@ -179,15 +193,27 @@ export function bindDemoAppearancePin(
       ) {
         settings.set("appearance.palette", pin.palette);
       }
+      if (
+        pin.language !== undefined &&
+        (!onlyIfDifferent ||
+          settings.get("appearance.language") !== pin.language)
+      ) {
+        settings.set("appearance.language", pin.language);
+      }
     });
   };
 
   const handleChange = (
-    kind: "theme" | "palette",
+    kind: "theme" | "palette" | "language",
     origin: SettingOrigin,
   ): void => {
     if (!active || reasserting || isDemoAppearanceSuspended()) return;
-    const key = kind === "theme" ? "appearance.theme" : "appearance.palette";
+    const key =
+      kind === "theme"
+        ? "appearance.theme"
+        : kind === "palette"
+          ? "appearance.palette"
+          : "appearance.language";
     if (origin === "local") {
       // Only update the tab pin when this tab is pinned or running the live tour, and this device
       // holds the winning entry (never let a clock-skewed remote entry corrupt the pin or leak across
@@ -198,9 +224,13 @@ export function bindDemoAppearancePin(
         writeDemoAppearance(storage, {
           theme: settings.get("appearance.theme"),
         });
-      } else {
+      } else if (kind === "palette") {
         writeDemoAppearance(storage, {
           palette: settings.get("appearance.palette"),
+        });
+      } else {
+        writeDemoAppearance(storage, {
+          language: settings.get("appearance.language"),
         });
       }
       return;
@@ -214,7 +244,7 @@ export function bindDemoAppearancePin(
           settings.set("appearance.theme", pinned);
         });
       }
-    } else {
+    } else if (kind === "palette") {
       const pinned = pin.palette;
       if (
         pinned !== undefined &&
@@ -222,6 +252,16 @@ export function bindDemoAppearancePin(
       ) {
         withReassert(() => {
           settings.set("appearance.palette", pinned);
+        });
+      }
+    } else {
+      const pinned = pin.language;
+      if (
+        pinned !== undefined &&
+        settings.get("appearance.language") !== pinned
+      ) {
+        withReassert(() => {
+          settings.set("appearance.language", pinned);
         });
       }
     }
@@ -237,6 +277,9 @@ export function bindDemoAppearancePin(
   const stopPalette = settings.subscribe("appearance.palette", (origin) =>
     handleChange("palette", origin),
   );
+  const stopLanguage = settings.subscribe("appearance.language", (origin) =>
+    handleChange("language", origin),
+  );
 
   void ready.then(() => {
     applyPin(true);
@@ -246,5 +289,6 @@ export function bindDemoAppearancePin(
     active = false;
     stopTheme();
     stopPalette();
+    stopLanguage();
   };
 }

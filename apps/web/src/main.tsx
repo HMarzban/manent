@@ -6,6 +6,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createApi } from "./api.ts";
+import { createWebI18nRuntime } from "./boot/i18n-runtime.ts";
 import { createOfflineWarm } from "./boot/offline-warm.ts";
 import { setActiveWebUpdate, startSwLifecycle } from "./boot/sw-lifecycle.ts";
 import type {
@@ -121,8 +122,15 @@ const frame = (fn: () => void): (() => void) => {
 
 /** The world this tab runs in; `desktop` is the desktop app's shell and node, null on the web. */
 function createEnvironment(desktop: DesktopHost | null): Environment {
-  const { where, language, userAgent } = readNavigator();
+  const { where, language, languages, userAgent } = readNavigator();
   const origin = browserStorage(window);
+  const currentTabStorage = tabStorage();
+  const i18n = createWebI18nRuntime({
+    languages: () => readNavigator().languages,
+    root: document.documentElement,
+    tabStorage: currentTabStorage,
+    desktop,
+  });
   const updateState = createValue<UpdateState | null>(null);
   const personServices = createValue<PersonServices | null>(null);
   let webUpdate: WebUpdateController | undefined;
@@ -174,13 +182,15 @@ function createEnvironment(desktop: DesktopHost | null): Environment {
     ...(webUpdate === undefined ? {} : { webUpdate }),
     ...(offlineReadiness === undefined ? {} : { offlineReadiness }),
     language,
+    languages,
+    i18n,
     userAgent,
     now,
     schedule,
     frame,
     storage: origin.storage,
     storageEvents: origin.events,
-    tabStorage: tabStorage(),
+    tabStorage: currentTabStorage,
     randomId: () => crypto.randomUUID(),
     lastKeyAt: () => lastKeyAt,
     guard,
@@ -234,20 +244,25 @@ function start(
   desktop: DesktopHost | null,
 ): Environment {
   const environment = createEnvironment(desktop);
-  createRoot(container).render(
-    <StrictMode>
-      <EnvironmentProvider environment={environment}>
-        <QueryClientProvider client={queryClient}>
-          <RouterProvider router={router} />
-        </QueryClientProvider>
-      </EnvironmentProvider>
-    </StrictMode>,
-  );
-  // the shell shows the window once the page's first frame is on screen
-  if (desktop !== null)
-    afterFirstFrame(() => desktop.send({ v: 1, t: "first_frame" }), {
-      request: environment.frame,
-    });
+  const mount = (): void => {
+    createRoot(container).render(
+      <StrictMode>
+        <EnvironmentProvider environment={environment}>
+          <QueryClientProvider client={queryClient}>
+            <RouterProvider router={router} />
+          </QueryClientProvider>
+        </EnvironmentProvider>
+      </StrictMode>,
+    );
+    // the shell shows the window once the page's first frame is on screen
+    if (desktop !== null)
+      afterFirstFrame(() => desktop.send({ v: 1, t: "first_frame" }), {
+        request: environment.frame,
+      });
+  };
+  const preload = environment.i18n?.preloadInitial();
+  if (preload instanceof Promise) void preload.then(mount);
+  else mount();
   return environment;
 }
 

@@ -149,6 +149,7 @@ test("a menu model is the commands placed in it, grouped and ordered, with their
           keys: [],
           nativeRole: null,
           submenu: "Theme",
+          submenuId: "theme",
         },
       ],
     ],
@@ -209,15 +210,17 @@ test("a submenu choice drops the submenu's name in the menu and keeps it elsewhe
   expect(s.state("test.zoom125").label).toBe("Zoom: 125 %");
 });
 
-test("a checked toggle drops its turn on/off suffix in the menu and keeps it in state", () => {
+test("a checked toggle uses its structured menuLabel in the menu and keeps its action label in state", () => {
   const FIXTURE = [
     command("test.cursors", {
       label: "Show other people's cursors: turn off",
+      menuLabel: "Show other people's cursors",
       checked: () => true,
       menus: [place("view", "people", 10)],
     }),
     command("test.typewriter", {
       label: "Typewriter scrolling: turn on",
+      menuLabel: "Typewriter scrolling",
       checked: () => false,
       menus: [place("view", "writing", 10)],
     }),

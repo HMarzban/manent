@@ -34,5 +34,6 @@ export function dedupedService(
     },
     state: (id) => service.state(id),
     subscribe: (listener) => service.subscribe(listener),
+    ...(service.overlay === undefined ? {} : { overlay: service.overlay }),
   };
 }

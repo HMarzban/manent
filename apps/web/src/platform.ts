@@ -115,17 +115,26 @@ export function installHint(nav?: {
   return target === undefined ? "none" : detectInstallHint(target);
 }
 
-/** Where this tab runs, the language it asks for and its user agent, read once from the browser. */
+/** Where this tab runs, the languages it asks for and its user agent, read once from the browser. */
 export function readNavigator(): {
   where: Where;
   language: string;
+  languages: readonly string[];
   userAgent: string;
   standalone: boolean;
   installHint: InstallHint;
 } {
+  const rawLanguages = navigator.languages;
+  const languages =
+    rawLanguages.length > 0
+      ? [...rawLanguages]
+      : navigator.language === ""
+        ? []
+        : [navigator.language];
   return {
     where: detectWhere(navigator),
     language: navigator.language,
+    languages,
     userAgent: navigator.userAgent,
     standalone: isStandalone(),
     installHint: installHint(),

@@ -6,8 +6,9 @@ import { MENU_IDS } from "@manent/settings";
 import type { MenuId } from "@manent/settings";
 import { useRef } from "react";
 import { useCommands } from "../commands-react/commands-context.tsx";
-import { PALETTE_WORDS } from "../words/palette.ts";
-import { MENU_LABELS } from "./menu-labels.ts";
+import { useI18n, useWords } from "../i18n-react/index.ts";
+import type { UiWordTables } from "../i18n-react/catalog.ts";
+import { menuLabelsFor } from "./menu-labels.ts";
 import { rankRows } from "./palette-rank.ts";
 import type {
   PaletteFilter,
@@ -29,12 +30,15 @@ export interface Section {
   groups: readonly (readonly Entry[])[];
 }
 
-const SECTION_LABELS: Readonly<Record<PaletteRow["kind"], string | null>> =
-  Object.freeze({
-    ...PALETTE_WORDS.sections,
+function sectionLabelsFor(
+  paletteWords: UiWordTables["palette"],
+): Readonly<Record<PaletteRow["kind"], string | null>> {
+  return {
+    ...paletteWords.sections,
     // no source finds help yet
     help: null,
-  });
+  };
+}
 
 const SCOPE_KINDS: Readonly<
   Record<Exclude<PaletteScope, "all">, PaletteRow["kind"]>
@@ -65,9 +69,12 @@ const labelled = (sections: readonly Section[]): readonly Section[] =>
     : sections.map((section) => ({ ...section, label: null }));
 
 /** The menus that hold a command available now, each under its menu word. */
-function menuEntries(service: CommandService): Entry[] {
+function menuEntries(
+  service: CommandService,
+  menuLabels: Readonly<Record<MenuId, string | null>>,
+): Entry[] {
   return MENU_IDS.flatMap((menu): Entry[] => {
-    const label = MENU_LABELS[menu];
+    const label = menuLabels[menu];
     const held = menuModel(menu, COMMANDS, service).groups.some((group) =>
       group.some((item) => item.enabled),
     );
@@ -90,7 +97,10 @@ function keepShownOrder(
 }
 
 /** Ranked rows in one section per kind, each section in the order its first row came. */
-function sectionsByKind(rows: readonly PaletteRow[]): Section[] {
+function sectionsByKind(
+  rows: readonly PaletteRow[],
+  sectionLabels: Readonly<Record<PaletteRow["kind"], string | null>>,
+): Section[] {
   const kinds = new Map<PaletteRow["kind"], PaletteRow[]>();
   for (const row of rows) {
     const ofKind = kinds.get(row.kind);
@@ -99,9 +109,24 @@ function sectionsByKind(rows: readonly PaletteRow[]): Section[] {
   }
   return [...kinds].map(([kind, ofKind]) => ({
     key: kind,
-    label: SECTION_LABELS[kind],
+    label: sectionLabels[kind],
     groups: [asRows(ofKind)],
   }));
+}
+
+/** The sentence said in place of the list when `query` finds nothing. */
+export function paletteNoMatch(
+  filter: PaletteFilter,
+  scope: PaletteScope,
+  menu: string | null,
+  query: string,
+  paletteWords: UiWordTables["palette"],
+): string {
+  if (filter === "places" || scope === "places")
+    return paletteWords.noPlace(query);
+  return menu === null
+    ? paletteWords.noMatch(query)
+    : paletteWords.noMatchIn(menu, query);
 }
 
 /** Returns the scope pills available for the currently mounted sources. */
@@ -143,6 +168,11 @@ export function usePaletteSections(options: {
     menu,
   } = options;
   const { service } = useCommands();
+  const { overlay } = useI18n();
+  const paletteWords = useWords("palette");
+  const menuWords = useWords("menu");
+  const menuLabels = menuLabelsFor(menuWords);
+  const sectionLabels = sectionLabelsFor(paletteWords);
   const shown = useRef<{ key: string; ids: readonly string[] }>({
     key: "",
     ids: [],
@@ -191,8 +221,8 @@ export function usePaletteSections(options: {
   };
 
   if (filter === "all" && menu !== null) {
-    const groups = menuModel(menu, COMMANDS, service).groups.map((group) =>
-      group.map((item) => item.id),
+    const groups = menuModel(menu, COMMANDS, service, overlay).groups.map(
+      (group) => group.map((item) => item.id),
     );
     const found = (
       query === ""
@@ -201,12 +231,12 @@ export function usePaletteSections(options: {
     ).filter((group) => group.length > 0);
     return found.length === 0
       ? []
-      : [{ key: menu, label: MENU_LABELS[menu], groups: found }];
+      : [{ key: menu, label: menuLabels[menu], groups: found }];
   }
 
   if (filter === "all" && query === "") {
     if (scope === "places" || scope === "documents") {
-      return labelled(sectionsByKind(ranked(null)));
+      return labelled(sectionsByKind(ranked(null), sectionLabels));
     }
     if (scope === "settings") {
       const quick = asRows(rowsIn(quickSettings));
@@ -218,7 +248,7 @@ export function usePaletteSections(options: {
           : [
               {
                 key: "quick_settings",
-                label: PALETTE_WORDS.quickSettings,
+                label: paletteWords.quickSettings,
                 groups: [quick],
               },
             ]),
@@ -227,7 +257,7 @@ export function usePaletteSections(options: {
           : [
               {
                 key: "setting",
-                label: PALETTE_WORDS.sections.setting,
+                label: paletteWords.sections.setting,
                 groups: [rest],
               },
             ]),
@@ -251,7 +281,7 @@ export function usePaletteSections(options: {
         : [
             {
               key: "suggested",
-              label: PALETTE_WORDS.suggested,
+              label: paletteWords.suggested,
               groups: [suggestedRows],
             },
           ]),
@@ -260,7 +290,7 @@ export function usePaletteSections(options: {
         : [
             {
               key: "jump_to",
-              label: PALETTE_WORDS.jumpTo,
+              label: paletteWords.jumpTo,
               groups: [jumpRows],
             },
           ]),
@@ -269,20 +299,20 @@ export function usePaletteSections(options: {
         : [
             {
               key: "quick_settings",
-              label: PALETTE_WORDS.quickSettings,
+              label: paletteWords.quickSettings,
               groups: [quickRows],
             },
           ]),
       ...(last.length === 0
         ? []
-        : [{ key: "recent", label: PALETTE_WORDS.recent, groups: [last] }]),
+        : [{ key: "recent", label: paletteWords.recent, groups: [last] }]),
       {
         key: "menus",
-        label: PALETTE_WORDS.menus,
-        groups: [menuEntries(service)],
+        label: paletteWords.menus,
+        groups: [menuEntries(service, menuLabels)],
       },
     ];
     return labelled(sections);
   }
-  return labelled(sectionsByKind(ranked(null)));
+  return labelled(sectionsByKind(ranked(null), sectionLabels));
 }

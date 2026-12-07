@@ -1,9 +1,15 @@
 // The application menu: drawn from the page's model, and each click sent back to the page as its command.
+import type { LocaleId } from "@manent/i18n";
 import type { NativeMenu, ShellMessage } from "@manent/sync-protocol";
 import { ABOUT_ACTION, menuTemplate } from "../menu-template.ts";
 import type { MenuEntry } from "../menu-template.ts";
 import { ApplicationMenu } from "./sdk.ts";
 import type { ApplicationMenuItemConfig } from "./sdk.ts";
+
+export interface NativeMenuHandle {
+  draw(menus: readonly NativeMenu[] | null): void;
+  setLocale(locale: LocaleId): void;
+}
 
 function toItem({
   type,
@@ -28,17 +34,30 @@ function clicked(event: unknown): string | null {
     : null;
 }
 
-/** Sets the fixed menu at once; each `draw` replaces the whole menu. */
+/** Sets the fixed menu at once; each `draw` replaces the whole menu, and `setLocale` redraws using cached `lastMenus`. */
 export function createNativeMenu(options: {
   platform: "mac" | "windows";
+  locale?: LocaleId;
   send(message: ShellMessage): void;
   onAbout?: () => void;
-}): { draw(menus: readonly NativeMenu[] | null): void } {
-  const draw = (menus: readonly NativeMenu[] | null): void =>
+}): NativeMenuHandle {
+  let activeLocale: LocaleId = options.locale ?? "en";
+  let lastMenus: readonly NativeMenu[] | null = null;
+  const render = (): void => {
     ApplicationMenu.setApplicationMenu(
-      menuTemplate(menus, options.platform).map(toItem),
+      menuTemplate(lastMenus, options.platform, activeLocale).map(toItem),
     );
-  ApplicationMenu.on("application-menu-clicked", (event) => {
+  };
+  const draw = (menus: readonly NativeMenu[] | null): void => {
+    lastMenus = menus;
+    render();
+  };
+  const setLocale = (locale: LocaleId): void => {
+    if (locale === activeLocale) return;
+    activeLocale = locale;
+    render();
+  };
+  ApplicationMenu.on("application-menu-clicked", (event: unknown) => {
     const id = clicked(event);
     if (id === null) return;
     if (id === ABOUT_ACTION) {
@@ -47,6 +66,6 @@ export function createNativeMenu(options: {
     }
     options.send({ v: 1, t: "menu_command", id });
   });
-  draw(null);
-  return { draw };
+  render();
+  return { draw, setLocale };
 }

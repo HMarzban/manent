@@ -176,3 +176,27 @@ test("a submenu of the model is one submenu entry, at its first item's place", (
     ],
   });
 });
+
+test("menuTemplate localizes About Manent, Edit and Window menus for ar, fr and es", () => {
+  expect(menuTemplate(null, "mac", "ar")).toEqual([
+    {
+      label: "Manent",
+      submenu: [
+        { label: "حول Manent", action: ABOUT_ACTION, enabled: true },
+        { type: "separator" },
+        { role: "quit" },
+      ],
+    },
+    { label: "تحرير", submenu: EDIT_ROLES },
+    { label: "نافذة", submenu: [{ role: "minimize" }, { role: "zoom" }] },
+  ]);
+  expect(menuTemplate(null, "mac", "fr")[0]?.submenu?.[0]).toEqual({
+    label: "À propos de Manent",
+    action: ABOUT_ACTION,
+    enabled: true,
+  });
+  expect(menuTemplate(null, "windows", "es")).toEqual([
+    { label: "Edición", submenu: EDIT_ROLES },
+    { label: "Ventana", submenu: [{ role: "minimize" }, { role: "zoom" }] },
+  ]);
+});

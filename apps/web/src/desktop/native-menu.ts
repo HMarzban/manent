@@ -8,6 +8,7 @@ import type {
   NativeMenuItem,
 } from "@manent/sync-protocol";
 import { MENU_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import type { DesktopHost } from "./host.ts";
 
 /** Where the shell draws an application menu; elsewhere the palette is the menu. */
@@ -49,6 +50,7 @@ function nativeItem(item: MenuItemModel): NativeMenuItem {
 export function nativeMenus(
   models: readonly MenuModel[],
   platform: "mac" | "windows",
+  menuWords: UiWordTables["menu"] = MENU_WORDS,
 ): NativeMenu[] {
   const inApp = new Set(
     models
@@ -66,8 +68,7 @@ export function nativeMenus(
       .filter((group) => group.length > 0)
       .slice(0, MENU_LIMIT)
       .map((group) => group.slice(0, MENU_LIMIT).map(nativeItem));
-    if (groups.length > 0)
-      menus.push({ menu, label: MENU_WORDS[menu], groups });
+    if (groups.length > 0) menus.push({ menu, label: menuWords[menu], groups });
   }
   return menus;
 }
@@ -80,14 +81,16 @@ export function createMenuSender(options: {
   host: DesktopHost;
   models: () => readonly MenuModel[];
   clock: Clock;
+  menuWords?: () => UiWordTables["menu"];
 }): { changed(): void; stop(): void } {
   const { host, models, clock } = options;
+  const readMenuWords = options.menuWords ?? (() => MENU_WORDS);
   const platform = host.platform === "mac" ? "mac" : "windows";
   let last: string | null = null;
   let cancel: (() => void) | null = null;
   const flush = (): void => {
     cancel = null;
-    const menus = nativeMenus(models(), platform);
+    const menus = nativeMenus(models(), platform, readMenuWords());
     const json = JSON.stringify(menus);
     if (json === last) return;
     last = json;

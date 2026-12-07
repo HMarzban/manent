@@ -1,20 +1,35 @@
 // The tab's environment and the person's services, handed down the tree; the services are rebuilt when the person changes.
+import { isLocalePreference } from "@manent/i18n";
+import type { LocalePreference } from "@manent/i18n";
 import { markEnd, markStart } from "@manent/perf";
-import { applyAppearance, createValue } from "@manent/ui";
+import {
+  I18nProvider,
+  applyAppearance,
+  createValue,
+  useSubscribable,
+} from "@manent/ui";
 import {
   createContext,
+  useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useState,
 } from "react";
 import type { ReactNode } from "react";
 import type { Api } from "../api.ts";
-import { writeBootCache } from "../boot/boot-cache.ts";
+import {
+  clearPendingTabLocale,
+  mergeLocaleBootWrites,
+  readPendingTabLocale,
+  writeBootCache,
+} from "../boot/boot-cache.ts";
 import {
   bindDemoAppearancePin,
   readDemoAppearance,
 } from "../boot/demo-appearance.ts";
+import { createWebI18nRuntime } from "../boot/i18n-runtime.ts";
 import type { Navigation } from "../handlers/index.ts";
 import type { TabPerson } from "../session.ts";
 import type { PersonStore } from "../state/person.store.ts";
@@ -30,9 +45,59 @@ export function EnvironmentProvider(props: {
   environment: Environment;
   children: ReactNode;
 }): ReactNode {
+  const { environment, children } = props;
+  const fallbackI18n = useMemo(
+    () =>
+      environment.i18n ??
+      createWebI18nRuntime({
+        languages: () =>
+          environment.languages ??
+          (environment.language === "" ? [] : [environment.language]),
+        root: document.documentElement,
+        tabStorage: environment.tabStorage,
+        desktop: environment.desktop,
+      }),
+    [environment],
+  );
+  const resolvedEnvironment = useMemo<Environment>(
+    () =>
+      environment.i18n !== undefined
+        ? environment
+        : { ...environment, i18n: fallbackI18n },
+    [environment, fallbackI18n],
+  );
+  const uiCatalog = useSubscribable(fallbackI18n.uiCatalog);
+
+  useEffect(
+    () =>
+      fallbackI18n.attachLifecycle({
+        offlineReadiness: resolvedEnvironment.offlineReadiness,
+        hasServices: () => resolvedEnvironment.personServices.get() !== null,
+      }),
+    [fallbackI18n, resolvedEnvironment],
+  );
+
+  const switchLocale = useCallback(
+    (preference: LocalePreference): Promise<boolean> => {
+      const active = resolvedEnvironment.personServices.get();
+      if (active !== null) {
+        active.settings.set("appearance.language", preference);
+        return fallbackI18n.switchLocale(preference);
+      }
+      return fallbackI18n.switchLocale(preference, { recordPendingTab: true });
+    },
+    [fallbackI18n, resolvedEnvironment],
+  );
+
   return (
-    <EnvironmentContext.Provider value={props.environment}>
-      {props.children}
+    <EnvironmentContext.Provider value={resolvedEnvironment}>
+      <I18nProvider
+        store={fallbackI18n.store}
+        uiCatalog={uiCatalog}
+        switchLocale={switchLocale}
+      >
+        {children}
+      </I18nProvider>
     </EnvironmentContext.Provider>
   );
 }
@@ -129,7 +194,7 @@ export function usePersonServices(options: {
     };
     // signing in starts the person's services again with the token; a new name keeps them, and the store is read for it
   }, [userId, token, demoValue, environment, api, usePerson, router]);
-  // Runs BEFORE applyAppearance so a pinned demo theme/palette is written onto services.settings prior to first paint,
+  // Runs BEFORE applyAppearance so a pinned demo theme/palette/language is written onto services.settings prior to first paint,
   // and reacts if `demo` arrives asynchronously without disposing services.
   useLayoutEffect(() => {
     if (built === null || !demo) return;
@@ -143,6 +208,10 @@ export function usePersonServices(options: {
   useLayoutEffect(() => {
     if (built === null) return;
     const { services, startedAt, shellState } = built;
+    const { i18n, tabStorage } = environment;
+    let disposed = false;
+    let settled = false;
+
     shellState.set(environment.shellState.get());
     const stopShellState = environment.shellState.subscribe((next) => {
       if (usePerson.getState().person?.userId !== services.userId) return;
@@ -153,18 +222,69 @@ export function usePersonServices(options: {
       root: document.documentElement,
       frame: environment.frame,
       onBootWrites(writes) {
-        writeBootCache(environment.tabStorage, writes);
-        environment.desktop?.firstPaint(writes);
+        const merged = mergeLocaleBootWrites(writes, document.documentElement, {
+          preserveExisting:
+            !settled || (i18n?.shouldPreserveBootLocale() ?? false),
+          storage: tabStorage,
+        });
+        writeBootCache(tabStorage, merged);
+        environment.desktop?.firstPaint(merged);
       },
     });
+
+    // Hold active locale until LaterMap attaches (`services.ready`), avoiding premature `"system"` flash
+    // or clobbering `manent.boot`. Once settled: Demo tab pin -> synced `"own"` -> adopt pending tab pick -> `"system"`.
+    const stopLanguage =
+      i18n === undefined
+        ? null
+        : services.settings.subscribe("appearance.language", (origin) => {
+            if (disposed || (!settled && origin !== "local")) return;
+            const raw = services.settings.get("appearance.language");
+            if (isLocalePreference(raw)) {
+              void i18n.switchLocale(raw);
+            }
+          });
+
+    if (i18n !== undefined) {
+      void services.ready.then(() => {
+        if (disposed) return;
+        settled = true;
+        const demoPin = demoValue.get()
+          ? readDemoAppearance(tabStorage)?.language
+          : undefined;
+        if (demoPin !== undefined) {
+          clearPendingTabLocale(tabStorage);
+          void i18n.switchLocale(demoPin);
+          return;
+        }
+        const explained = services.settings.explain("appearance.language");
+        if (explained.source === "own") {
+          clearPendingTabLocale(tabStorage);
+          const own = services.settings.get("appearance.language");
+          void i18n.switchLocale(isLocalePreference(own) ? own : "system");
+          return;
+        }
+        const pending = readPendingTabLocale(tabStorage);
+        if (pending !== null) {
+          services.settings.set("appearance.language", pending);
+          clearPendingTabLocale(tabStorage);
+          void i18n.switchLocale(pending);
+          return;
+        }
+        void i18n.switchLocale("system");
+      });
+    }
+
     markEnd("ui.switch.person", startedAt);
     environment.personServices.set(services);
     return () => {
+      disposed = true;
+      stopLanguage?.();
       stopShellState();
       stop();
       environment.personServices.set(null);
       services.dispose();
     };
-  }, [built, environment, usePerson]);
+  }, [built, demoValue, environment, usePerson]);
   return built?.services ?? null;
 }

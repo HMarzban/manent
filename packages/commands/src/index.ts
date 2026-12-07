@@ -5,9 +5,18 @@ export {
   PANEL_IDS,
   SCREEN_IDS,
   SIDE_TABS,
+  SUBMENU_IDS,
   SURFACE_IDS,
+  submenuIdFor,
 } from "./ids.ts";
-export type { LeftTab, PanelId, ScreenId, SideTab, SurfaceId } from "./ids.ts";
+export type {
+  LeftTab,
+  PanelId,
+  ScreenId,
+  SideTab,
+  SubmenuId,
+  SurfaceId,
+} from "./ids.ts";
 export { breaksLayoutRules, isChord } from "./chord.ts";
 export type { Chord, Keys, PlatformKeys } from "./chord.ts";
 export type { CommandContext } from "./context.ts";

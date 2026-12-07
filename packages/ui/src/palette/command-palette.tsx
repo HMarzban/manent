@@ -4,15 +4,15 @@ import { markEnd, markStart } from "@manent/perf";
 import type { MenuId } from "@manent/settings";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
-import { READOUT_WORDS } from "../words/document.ts";
-import { PALETTE_WORDS } from "../words/palette.ts";
-import { MENU_LABELS } from "./menu-labels.ts";
+import { useI18n, useWords } from "../i18n-react/index.ts";
+import { menuLabelsFor } from "./menu-labels.ts";
 import { PaletteAskView, useOutsidePress } from "./palette-ask.tsx";
 import type { PaletteAsk } from "./palette-ask.tsx";
 import {
   availableScopes,
   entriesOf,
   keyOf,
+  paletteNoMatch,
   textOf,
   usePaletteSections,
 } from "./palette-entries.ts";
@@ -58,20 +58,6 @@ interface PaletteProps {
   enableScopes?: boolean;
 }
 
-/** The sentence said in place of the list when `query` finds nothing. */
-function noMatch(
-  filter: PaletteFilter,
-  scope: PaletteScope,
-  menu: string | null,
-  query: string,
-): string {
-  if (filter === "places" || scope === "places")
-    return PALETTE_WORDS.noPlace(query);
-  return menu === null
-    ? PALETTE_WORDS.noMatch(query)
-    : PALETTE_WORDS.noMatchIn(menu, query);
-}
-
 /** The palette's box: the search field, optional scope strip, the list of entries, and the footer. */
 function PaletteFrame(props: {
   surface: RefObject<HTMLDivElement | null>;
@@ -113,7 +99,10 @@ function PaletteFrame(props: {
     activate,
     leaveMenu,
   } = props;
-  const menuLabel = menu === null ? null : MENU_LABELS[menu];
+  const paletteWords = useWords("palette");
+  const readoutWords = useWords("readout");
+  const menuLabels = menuLabelsFor(useWords("menu"));
+  const menuLabel = menu === null ? null : menuLabels[menu];
   const showStrip = enableScopes && filter === "all" && menu === null;
   return (
     <div
@@ -145,12 +134,12 @@ function PaletteFrame(props: {
       ) : null}
       <Autocomplete.Empty className="px-3 py-3 text-ui text-fg-muted empty:p-0">
         {entries.length === 0 && query !== ""
-          ? noMatch(filter, scope, menuLabel, query)
+          ? paletteNoMatch(filter, scope, menuLabel, query, paletteWords)
           : null}
       </Autocomplete.Empty>
       <EntryList
         sections={sections}
-        label={menuLabel ?? READOUT_WORDS.commandsHint}
+        label={menuLabel ?? readoutWords.commandsHint}
         drawing={{ query, home: menu === null, activate }}
       />
       <PaletteFooter
@@ -177,6 +166,8 @@ function useActivate(options: {
   query: string;
 }): (entry: Entry) => void {
   const { onRun, onClose, toMenu, announce, query } = options;
+  const paletteWords = useWords("palette");
+  const readoutWords = useWords("readout");
   const [, setChanges] = useState(0);
   return (entry) => {
     if (entry.type === "menu") {
@@ -192,11 +183,11 @@ function useActivate(options: {
       setChanges((count) => count + 1);
       const nextValue =
         entry.row.value === null
-          ? PALETTE_WORDS.keys.change
-          : entry.row.value === READOUT_WORDS.valueOn
-            ? READOUT_WORDS.valueOff
-            : READOUT_WORDS.valueOn;
-      announce(PALETTE_WORDS.settingChanged(entry.row.label, nextValue));
+          ? paletteWords.keys.change
+          : entry.row.value === readoutWords.valueOn
+            ? readoutWords.valueOff
+            : readoutWords.valueOn;
+      announce(paletteWords.settingChanged(entry.row.label, nextValue));
       return;
     }
     onClose();
@@ -219,6 +210,7 @@ function OpenPalette(props: Omit<PaletteProps, "open">): ReactNode {
     boost,
     enableScopes = false,
   } = props;
+  const { dir } = useI18n();
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState<MenuId | null>(null);
   const [scope, setScope] = useState<PaletteScope>("all");
@@ -291,14 +283,16 @@ function OpenPalette(props: Omit<PaletteProps, "open">): ReactNode {
         return;
       }
     }
-    if (event.key === "ArrowLeft" && query === "" && menu !== null) {
+    const leaveKey = dir === "rtl" ? "ArrowRight" : "ArrowLeft";
+    const enterKey = dir === "rtl" ? "ArrowLeft" : "ArrowRight";
+    if (event.key === leaveKey && query === "" && menu !== null) {
       event.preventDefault();
       event.preventBaseUIHandler();
       toMenu(null);
       return;
     }
     if (
-      event.key === "ArrowRight" &&
+      event.key === enterKey &&
       menu === null &&
       keyedEntry?.type === "menu" &&
       event.currentTarget.selectionStart === query.length &&

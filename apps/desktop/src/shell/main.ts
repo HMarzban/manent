@@ -3,6 +3,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createDemoDirectory, createDemoSignIn } from "@manent/demo";
+import type { LocaleId } from "@manent/i18n";
 import { appDataDir, askToFocus, createDesktopNode } from "@manent/local-node";
 import type {
   DesktopNode,
@@ -22,19 +23,24 @@ import type {
 } from "@manent/server-core";
 import type {
   DesktopGlobal,
-  NativeMenu,
   PageMessage,
   ShellMessage,
 } from "@manent/sync-protocol";
 import { readBuildFile } from "../build-file.ts";
 import type { CloudProcess } from "../cloud.ts";
-import { createWindowStateWriter, readWindowState } from "../window-state.ts";
-import { SHELL_WORDS } from "../words.ts";
+import {
+  createWindowStateWriter,
+  explicitLocaleFromFirstPaint,
+  localeFromFirstPaint,
+  readWindowState,
+} from "../window-state.ts";
+import { shellWordsFor } from "../words.ts";
 import { ABOUT_WINDOW_KEY, createAboutWindow } from "./about-window.ts";
 import type { AboutWindow } from "./about-window.ts";
 import { alertNewerStore, chooseDirectory, chooseFiles } from "./dialogs.ts";
 import { freePort, onServeError, startCloud } from "./local-server.ts";
 import { createNativeMenu } from "./menus.ts";
+import type { NativeMenuHandle } from "./menus.ts";
 import { createPresentWindows } from "./present-window.ts";
 import type { PresentWindows } from "./present-window.ts";
 import { BrowserWindow, Electrobun, PATHS, Updater, Utils } from "./sdk.ts";
@@ -71,7 +77,7 @@ interface App {
   window: MainWindow;
   presentWindows: PresentWindows;
   aboutWindow: AboutWindow;
-  menu: { draw(menus: readonly NativeMenu[] | null): void } | null;
+  menu: NativeMenuHandle | null;
   windowState: ReturnType<typeof createWindowStateWriter>;
   firstFrame(): void;
   updates: RunningUpdates;
@@ -90,9 +96,15 @@ function answer(app: App, message: PageMessage): void {
       app.send({ v: 1, t: "window_state", ...app.window.state() });
       app.urlScheme.markReady();
       return;
-    case "first_paint":
+    case "first_paint": {
       app.windowState.update("main", { firstPaint: message.writes });
+      const nextLocale = explicitLocaleFromFirstPaint(message.writes);
+      if (nextLocale !== null) {
+        app.menu?.setLocale(nextLocale);
+        app.aboutWindow.setTitle(shellWordsFor(nextLocale).aboutWindowTitle);
+      }
       return;
+    }
     case "open_in_browser":
       Utils.openExternal(app.cloudUrl);
       return;
@@ -194,14 +206,15 @@ function quitCleanly(held: Held): () => Promise<void> {
 async function refuse(
   start: Extract<DesktopNodeStart, { ok: false }>,
   repository: string,
+  locale: LocaleId,
 ): Promise<void> {
   if (start.reason === "running") {
     if (start.running !== null) await askToFocus(start.running, fetch);
     process.exit(0);
     return;
   }
-  console.error(SHELL_WORDS.newerStoreLine);
-  await alertNewerStore(repository, Utils);
+  console.error(shellWordsFor(locale).newerStoreLine);
+  await alertNewerStore(repository, Utils, locale);
   process.exit(1);
 }
 
@@ -232,10 +245,13 @@ function openApp(options: {
     workArea: primaryWorkArea,
     openWindow: (init) => new BrowserWindow(init),
   });
+  const savedMain = readWindowState(options.statePath).roles.main ?? null;
+  const initialLocale = localeFromFirstPaint(savedMain?.firstPaint);
   const aboutWindow = createAboutWindow({
     nodeUrl: options.nodeUrl,
     launchToken: node.launchToken,
     platform: process.platform,
+    initialTitle: shellWordsFor(initialLocale).aboutWindowTitle,
     workArea: primaryWorkArea,
     openWindow: (init) => new BrowserWindow(init),
   });
@@ -246,13 +262,14 @@ function openApp(options: {
       ? null
       : createNativeMenu({
           platform,
+          locale: initialLocale,
           send,
           onAbout: () => aboutWindow.open(),
         });
   const window = openMainWindow({
     url: options.urlScheme.initialUrl(options.nodeUrl, node.launchToken),
     platform: process.platform,
-    saved: readWindowState(options.statePath).roles.main ?? null,
+    saved: savedMain,
     onPlaced: (patch) => windowState.update("main", patch),
     onStateChange: (state) => send({ v: 1, t: "window_state", ...state }),
     onCloseRequested: () => send({ v: 1, t: "close_requested" }),
@@ -326,7 +343,12 @@ async function launch(): Promise<void> {
       boot: readWindowState(statePath).roles.main?.firstPaint ?? [],
     }),
   });
-  if (!start.ok) return refuse(start, build.repository);
+  if (!start.ok) {
+    const initialLocale = localeFromFirstPaint(
+      readWindowState(statePath).roles.main?.firstPaint,
+    );
+    return refuse(start, build.repository, initialLocale);
+  }
   const { node } = start;
   const cloud =
     cloudPort === null

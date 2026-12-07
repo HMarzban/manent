@@ -1,5 +1,10 @@
 // One setting's row, generated from its definition: the control, its help, its default and who set it. A value with no
 // plain control (an element style, header slots, labels, fields) is drawn by a row of its own.
+import {
+  resolveSettingChoiceLabel,
+  resolveSettingDescription,
+  resolveSettingLabel,
+} from "@manent/i18n";
 import { SETTINGS } from "@manent/settings";
 import type { Choice, SettingKey, SettingValue } from "@manent/settings";
 import { cn } from "cn";
@@ -20,12 +25,13 @@ import {
   SelectValue,
 } from "../components/stock/select.tsx";
 import { Switch } from "../components/stock/switch.tsx";
-import { PREFERENCES_WORDS } from "../words/preferences.ts";
+import { useI18n, useWords } from "../i18n-react/index.ts";
 import {
   NUMBER_WORDS,
   choiceLabel,
   defaultLine,
   formatSettingValue,
+  selectChoicesFor,
   setFrom,
 } from "./setting-format.ts";
 import { useSettingsStore } from "./settings-context.tsx";
@@ -85,15 +91,22 @@ function RadioControl({
   disabled,
 }: ControlProps): ReactNode {
   const store = useSettingsStore();
+  const { overlay } = useI18n();
+  const prefsWords = useWords("preferences");
   const dark = useSyncExternalStore(subscribeToScheme, isSystemDark);
   const id = useId();
   const choices = SETTINGS.get(settingKey).type.choices ?? [];
   const textOf = (choice: Choice<string>): string =>
     settingKey === SYSTEM_THEME.key && choice.value === SYSTEM_THEME.value
-      ? PREFERENCES_WORDS.systemNow(
-          choiceLabel(choices, dark ? "dark" : "light"),
+      ? prefsWords.systemNow(
+          choiceLabel(choices, dark ? "dark" : "light", settingKey, overlay),
         )
-      : choice.label;
+      : resolveSettingChoiceLabel(
+          overlay,
+          settingKey,
+          choice.value,
+          choice.label,
+        );
   return (
     <RadioGroup
       value={value}
@@ -129,7 +142,17 @@ function SelectControl({
   disabled,
 }: ControlProps): ReactNode {
   const store = useSettingsStore();
-  const choices = SETTINGS.get(settingKey).type.choices ?? [];
+  const { overlay, resolved } = useI18n();
+  const prefsWords = useWords("preferences");
+  const choices = selectChoicesFor(
+    settingKey,
+    SETTINGS.get(settingKey).type.choices ?? [],
+    {
+      overlay,
+      resolvedLocaleId: resolved.id,
+      systemNow: prefsWords.systemNow,
+    },
+  );
   return (
     <Select
       items={choices}
@@ -142,7 +165,11 @@ function SelectControl({
       </SelectTrigger>
       <SelectContent>
         {choices.map((choice) => (
-          <SelectItem key={choice.value} value={choice.value}>
+          <SelectItem
+            key={choice.value}
+            value={choice.value}
+            lang={choice.lang}
+          >
             {choice.label}
           </SelectItem>
         ))}
@@ -157,12 +184,22 @@ function SegmentedControl({
   disabled,
 }: ControlProps): ReactNode {
   const store = useSettingsStore();
+  const { overlay } = useI18n();
   const def = SETTINGS.get(settingKey);
+  const options = (def.type.choices ?? []).map((choice) => ({
+    value: choice.value,
+    label: resolveSettingChoiceLabel(
+      overlay,
+      settingKey,
+      choice.value,
+      choice.label,
+    ),
+  }));
   return (
     <Segmented
-      label={def.label}
+      label={resolveSettingLabel(overlay, settingKey, def.label)}
       value={String(value)}
-      options={def.type.choices ?? []}
+      options={options}
       disabled={disabled}
       onChange={(chosen) => setFrom(store, settingKey, chosen)}
     />
@@ -260,14 +297,31 @@ export function SettingRow(props: {
 }): ReactNode {
   const { settingKey, deviceName, persisted, cardRow = false } = props;
   const store = useSettingsStore();
+  const { overlay, formatters } = useI18n();
+  const prefsWords = useWords("preferences");
+  const readoutWords = useWords("readout");
+  const timingWords = useWords("timing");
   const value = useSetting(settingKey);
   // read in each render that the value causes: who set it and the default line change with it
   const explained = store.explain(settingKey);
   const def = SETTINGS.get(settingKey);
+  const label = resolveSettingLabel(overlay, settingKey, def.label);
+  const description = resolveSettingDescription(
+    overlay,
+    settingKey,
+    def.description,
+  );
+  const formatContext = {
+    overlay,
+    formatters,
+    readoutWords,
+    prefsWords,
+    timingWords,
+  };
   const id = useId();
   const ids = { label: `${id}-label`, help: `${id}-help`, line: `${id}-line` };
   const describedBy =
-    def.description === null ? ids.line : `${ids.help} ${ids.line}`;
+    description === null ? ids.line : `${ids.help} ${ids.line}`;
   const Control = controlFor(settingKey);
   if (Control === null) return null;
   // radio groups and segmented controls stack under their label so narrow viewports and 200% zoom never overflow
@@ -279,7 +333,7 @@ export function SettingRow(props: {
         "relative flex gap-x-4 gap-y-2",
         cardRow ? "px-4 py-3" : "py-1",
         stacked ? "flex-col" : "flex-wrap items-center justify-between",
-        def.description === null && !explained.modified
+        description === null && !explained.modified
           ? "min-h-row"
           : "min-h-row-2",
       )}
@@ -287,7 +341,7 @@ export function SettingRow(props: {
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="inline-flex items-center gap-1.5">
           <span id={ids.label} className="text-ui font-medium text-fg">
-            {def.label}
+            {label}
           </span>
           {explained.modified ? (
             <span
@@ -296,9 +350,9 @@ export function SettingRow(props: {
             />
           ) : null}
         </span>
-        {def.description === null ? null : (
+        {description === null ? null : (
           <p id={ids.help} className="max-w-prose text-meta text-fg-muted">
-            {def.description}
+            {description}
           </p>
         )}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -308,7 +362,7 @@ export function SettingRow(props: {
               explained.modified ? "text-meta text-fg-muted" : "sr-only"
             }
           >
-            {defaultLine(settingKey, explained, deviceName)}
+            {defaultLine(settingKey, explained, deviceName, formatContext)}
           </p>
           {explained.modified ? (
             <Button
@@ -317,14 +371,12 @@ export function SettingRow(props: {
               disabled={!explained.writable}
               onClick={() => store.reset(settingKey)}
             >
-              {PREFERENCES_WORDS.reset}
+              {prefsWords.reset}
             </Button>
           ) : null}
         </div>
         {persisted ? null : (
-          <p className="text-meta text-attention">
-            {PREFERENCES_WORDS.notSavedHere}
-          </p>
+          <p className="text-meta text-attention">{prefsWords.notSavedHere}</p>
         )}
       </div>
       <div className="shrink-0">

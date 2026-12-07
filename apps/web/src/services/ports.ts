@@ -31,6 +31,7 @@ import type {
   Subscribable,
 } from "@manent/ui";
 import type { Api } from "../api.ts";
+import type { WebI18nRuntime } from "../boot/i18n-runtime.ts";
 import type { OfflineReadinessPort } from "../boot/offline-warm.ts";
 import type { WebUpdateController } from "../boot/sw-lifecycle.ts";
 import type { ConnectionControl } from "../demo/connection-transport.ts";
@@ -337,6 +338,10 @@ export interface Environment {
   offlineReadiness?: OfflineReadinessPort;
   /** The language the browser asks for ("en-GB"). */
   language: string;
+  /** Ordered BCP-47 language list from the browser (falls back to `[language]` when absent). */
+  languages?: readonly string[];
+  /** Multilingual store, catalog loader and offline recovery runtime for this window. */
+  i18n?: WebI18nRuntime;
   /** The browser's user agent, which the editor's pages read the browser's engine from. */
   userAgent: string;
   now: () => number;

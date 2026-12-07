@@ -64,3 +64,32 @@ export const SURFACE_IDS = [
   "save_template_dialog",
 ] as const;
 export type SurfaceId = (typeof SURFACE_IDS)[number];
+
+export const SUBMENU_IDS = [
+  "zoom",
+  "theme",
+  "interface_size",
+  "revision_marks",
+  "writing",
+  "tools",
+  "start_from",
+  "outline",
+] as const;
+export type SubmenuId = (typeof SUBMENU_IDS)[number];
+
+const SUBMENU_BY_LABEL: Readonly<Record<string, SubmenuId>> = Object.freeze({
+  Zoom: "zoom",
+  Theme: "theme",
+  "Interface size": "interface_size",
+  "Revision marks": "revision_marks",
+  Writing: "writing",
+  Tools: "tools",
+  "Start a … from this…": "start_from",
+  Outline: "outline",
+});
+
+/** Resolves the canonical `SubmenuId` for a submenu heading, or null when unmapped. */
+export function submenuIdFor(submenu: string | null): SubmenuId | null {
+  if (submenu === null) return null;
+  return SUBMENU_BY_LABEL[submenu] ?? null;
+}

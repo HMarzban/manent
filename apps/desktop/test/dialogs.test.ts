@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { OPENED_FILE_LIMIT_BYTES } from "@manent/sync-protocol";
 import {
+  alertNewerStore,
   chooseDirectory,
   chooseFiles,
   readOpenedPaths,
@@ -121,4 +122,30 @@ test("chooseFiles and chooseDirectory delegate to the system dialog", async () =
     }),
   ).toBeNull();
   expect(dialogCalls).toHaveLength(2);
+});
+
+test("alertNewerStore renders localized copy from @manent/i18n and opens releases on default action", async () => {
+  const boxes: unknown[] = [];
+  const opened: string[] = [];
+  const fakeUtils: DialogUtils = {
+    showMessageBox: async (options) => {
+      boxes.push(options);
+      return { response: 0 };
+    },
+    openExternal: (url) => opened.push(url),
+    openFileDialog: async () => [],
+  };
+  await alertNewerStore("example/manent", fakeUtils, "ar");
+  expect(boxes).toEqual([
+    {
+      type: "warning",
+      title: "حدّث Manent لفتح نصوصك",
+      message:
+        "فُتحت النصوص على هذا الجهاز آخر مرة بإصدار أحدث من Manent. لا يستطيع هذا الإصدار قراءتها ولم يغيّر شيئاً.",
+      buttons: ["احصل على أحدث إصدار من Manent", "إنهاء"],
+      defaultId: 0,
+      cancelId: 1,
+    },
+  ]);
+  expect(opened).toEqual(["https://github.com/example/manent/releases/latest"]);
 });

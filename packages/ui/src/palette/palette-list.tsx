@@ -28,8 +28,7 @@ import {
   isDestructiveCommand,
 } from "../commands-react/command-icons.tsx";
 import { Kbd } from "../components/stock/kbd.tsx";
-import { READOUT_WORDS } from "../words/document.ts";
-import { PALETTE_WORDS } from "../words/palette.ts";
+import { useWords } from "../i18n-react/index.ts";
 import { entriesOf, keyOf } from "./palette-entries.ts";
 import type { Entry, Section } from "./palette-entries.ts";
 import { matchedRuns } from "./palette-rank.ts";
@@ -89,6 +88,8 @@ interface Drawing {
 
 function RowContent(props: { row: PaletteRow; drawing: Drawing }): ReactNode {
   const { row, drawing } = props;
+  const paletteWords = useWords("palette");
+  const readoutWords = useWords("readout");
   const Icon = iconForRow(row);
   return (
     <>
@@ -110,21 +111,21 @@ function RowContent(props: { row: PaletteRow; drawing: Drawing }): ReactNode {
         )}
         {!row.enabled && row.whyNot !== null ? (
           <span className="text-fg-muted">
-            {PALETTE_WORDS.whyNotSuffix(row.whyNot)}
+            {paletteWords.whyNotSuffix(row.whyNot)}
           </span>
         ) : null}
         {row.scopeWord === null ? null : (
           <span className="text-fg-muted">
-            {PALETTE_WORDS.scopeSeparator(row.scopeWord)}
+            {paletteWords.scopeSeparator(row.scopeWord)}
           </span>
         )}
         {row.checked === true ? (
-          <span className="sr-only">{PALETTE_WORDS.chosen}</span>
+          <span className="sr-only">{paletteWords.chosen}</span>
         ) : null}
       </span>
       {row.value === null ? null : (
         <span
-          data-state={row.value === READOUT_WORDS.valueOn ? "on" : "off"}
+          data-state={row.value === readoutWords.valueOn ? "on" : "off"}
           className="mn-palette-toggle inline-flex h-5 shrink-0 items-center gap-1.5 rounded-full px-2 text-micro font-medium tabular-nums"
         >
           <span aria-hidden="true" className="mn-palette-toggle-dot" />
@@ -141,7 +142,7 @@ function RowContent(props: { row: PaletteRow; drawing: Drawing }): ReactNode {
         />
       ) : null}
       {row.keys === null ? null : (
-        <Kbd aria-hidden="true" className="mn-palette-kbd">
+        <Kbd dir="ltr" aria-hidden="true" className="mn-palette-kbd">
           {row.keys}
         </Kbd>
       )}
@@ -186,7 +187,7 @@ function EntryItem(props: {
           <span className="min-w-0 flex-1 truncate">{entry.label}</span>
           <ChevronRightIcon
             aria-hidden="true"
-            className="mn-palette-chevron size-icon shrink-0 text-fg-muted"
+            className="mn-palette-chevron size-icon shrink-0 text-fg-muted rtl:rotate-180"
           />
         </>
       )}

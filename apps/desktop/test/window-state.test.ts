@@ -7,6 +7,8 @@ import { fakeClock } from "@manent/server-core/testing";
 import {
   WINDOW_ROLES,
   createWindowStateWriter,
+  explicitLocaleFromFirstPaint,
+  localeFromFirstPaint,
   readWindowState,
 } from "../src/window-state.ts";
 import type { WindowRecord } from "../src/window-state.ts";
@@ -135,4 +137,22 @@ test("a state file that cannot be written leaves the window as it is", async () 
 
 test("the stored window roles are fixed", () => {
   expect(WINDOW_ROLES).toEqual(["main", "room", "prompter"]);
+});
+
+test("firstPaint lang writes hydrate desktop locale and fall back to OS locale cleanly", () => {
+  expect(
+    explicitLocaleFromFirstPaint([
+      ["a", "data-theme", "dark"],
+      ["a", "lang", "ar-AE"],
+      ["a", "dir", "rtl"],
+    ]),
+  ).toBe("ar");
+  expect(
+    explicitLocaleFromFirstPaint([["a", "data-theme", "dark"]]),
+  ).toBeNull();
+  expect(localeFromFirstPaint([["a", "lang", "fr-FR"]], ["en-GB"])).toBe("fr");
+  expect(localeFromFirstPaint([["a", "data-theme", "dark"]], ["es-MX"])).toBe(
+    "es",
+  );
+  expect(localeFromFirstPaint(undefined, ["ar-SA"])).toBe("ar");
 });

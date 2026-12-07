@@ -1,6 +1,10 @@
 // An in-window menu, drawn from the menu model: groups, submenus, marks, keys and the reason a choice is unavailable.
 import { COMMANDS, menuModel } from "@manent/commands";
-import type { CommandService, MenuItemModel } from "@manent/commands";
+import type {
+  CommandService,
+  MenuItemModel,
+  SubmenuId,
+} from "@manent/commands";
 import type { MenuId, Platform } from "@manent/settings";
 import { Fragment, useEffect, useReducer } from "react";
 import type { ReactNode } from "react";
@@ -22,7 +26,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "../components/stock/tooltip.tsx";
-import { READOUT_WORDS } from "../words/document.ts";
+import { useI18n, useWords } from "../i18n-react/index.ts";
 import {
   CommandMenuIcon,
   isDestructiveCommand,
@@ -33,6 +37,7 @@ import { keyLabel } from "./key-labels.ts";
 
 interface Run {
   submenu: string | null;
+  submenuId: SubmenuId | null;
   items: readonly MenuItemModel[];
 }
 
@@ -41,9 +46,17 @@ function runsOf(group: readonly MenuItemModel[]): readonly Run[] {
   const runs: Run[] = [];
   for (const item of group) {
     const last = runs.at(-1);
-    if (item.submenu !== null && last?.submenu === item.submenu)
+    const id = item.submenuId ?? null;
+    const sameSubmenu =
+      item.submenu !== null &&
+      last !== undefined &&
+      last.submenu !== null &&
+      (id !== null && last.submenuId !== null
+        ? last.submenuId === id
+        : last.submenu === item.submenu);
+    if (sameSubmenu)
       runs[runs.length - 1] = { ...last, items: [...last.items, item] };
-    else runs.push({ submenu: item.submenu, items: [item] });
+    else runs.push({ submenu: item.submenu, submenuId: id, items: [item] });
   }
   return runs;
 }
@@ -52,8 +65,10 @@ function MenuItem(props: {
   item: MenuItemModel;
   service: CommandService;
   platform: Platform;
+  keyLabels: Readonly<Record<string, string>>;
+  unavailable: (label: string, reason: string) => string;
 }): ReactNode {
-  const { item, service, platform } = props;
+  const { item, service, platform, keyLabels, unavailable } = props;
   const run = (): void => {
     service.run(item.id, "menu");
   };
@@ -63,7 +78,9 @@ function MenuItem(props: {
       <CommandMenuIcon id={item.id} />
       <span className="truncate">{item.label}</span>
       {chord === undefined ? null : (
-        <Kbd className="ml-auto">{keyLabel(chord, platform)}</Kbd>
+        <Kbd dir="ltr" className="ms-auto">
+          {keyLabel(chord, platform, keyLabels)}
+        </Kbd>
       )}
     </>
   );
@@ -92,9 +109,7 @@ function MenuItem(props: {
   return (
     <Tooltip>
       <TooltipTrigger render={entry} />
-      <TooltipContent>
-        {READOUT_WORDS.unavailable(label, whyNot ?? "")}
-      </TooltipContent>
+      <TooltipContent>{unavailable(label, whyNot ?? "")}</TooltipContent>
     </Tooltip>
   );
 }
@@ -121,11 +136,20 @@ export function CommandMenu(props: {
     triggerClassName,
   } = props;
   const { service, platform } = useCommands();
+  const { overlay } = useI18n();
+  const readoutWords = useWords("readout");
   const [, changed] = useReducer((n: number) => n + 1, 0);
   useEffect(() => service.subscribe(changed), [service]);
-  const model = menuModel(menu, COMMANDS, service);
+  const model = menuModel(menu, COMMANDS, service, overlay);
   const itemOf = (item: MenuItemModel): ReactNode => (
-    <MenuItem key={item.id} item={item} service={service} platform={platform} />
+    <MenuItem
+      key={item.id}
+      item={item}
+      service={service}
+      platform={platform}
+      keyLabels={overlay.keyLabels}
+      unavailable={readoutWords.unavailable}
+    />
   );
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
@@ -147,10 +171,13 @@ export function CommandMenu(props: {
                 run.submenu === null ? (
                   run.items.map(itemOf)
                 ) : (
-                  <DropdownMenuSub key={run.submenu}>
+                  <DropdownMenuSub key={run.submenuId ?? run.submenu}>
                     <DropdownMenuSubTrigger>
                       {(() => {
-                        const SubIcon = submenuIconFor(run.submenu);
+                        const SubIcon =
+                          (run.submenuId !== null
+                            ? submenuIconFor(run.submenuId)
+                            : null) ?? submenuIconFor(run.submenu);
                         return SubIcon === null ? null : (
                           <SubIcon
                             aria-hidden="true"

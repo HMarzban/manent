@@ -6,11 +6,17 @@ import type {
   RunSource,
   SettingWriter,
 } from "@manent/commands";
+import { EMPTY_CORE_OVERLAY } from "@manent/i18n";
 import { SETTINGS } from "@manent/settings";
 import type { SettingsStore } from "@manent/settings";
 import type { Clock } from "@manent/sync-client";
-import { messageFor } from "@manent/ui";
-import type { MessageQueue, StatusFacts, Subscribable } from "@manent/ui";
+import { EMPTY_UI_CATALOG, messageFor, resolveWordDomain } from "@manent/ui";
+import type {
+  MessageQueue,
+  StatusFacts,
+  Subscribable,
+  UiWordTables,
+} from "@manent/ui";
 import type { Api } from "../api.ts";
 import { dedupedService } from "../desktop/deduped-service.ts";
 import type { DesktopHost } from "../desktop/host.ts";
@@ -203,6 +209,7 @@ function reportingRuns(
     },
     state: service.state,
     subscribe: service.subscribe,
+    overlay: service.overlay,
   };
 }
 
@@ -211,6 +218,7 @@ function reachedFromShell(
   commands: CommandService,
   host: DesktopHost,
   clock: Clock,
+  menuWords: () => UiWordTables["menu"],
 ): { commands: CommandService; stop(): void } {
   const reached = dedupedService(commands, clock.now);
   let stopped = false;
@@ -218,7 +226,12 @@ function reachedFromShell(
   // the shell's menus, with what only they need, stay out of the entry
   void import("../desktop/shell-channel.ts").then((shell) => {
     if (stopped) return;
-    stopShell = shell.connectShellCommands({ host, service: reached, clock });
+    stopShell = shell.connectShellCommands({
+      host,
+      service: reached,
+      clock,
+      menuWords,
+    });
   });
   return {
     commands: reached,
@@ -274,6 +287,8 @@ export function createCommands(
     bindings: () => resolved.get().effective,
     onDisabled: (label, reason) =>
       messages.push(messageFor({ kind: "command_unavailable", label, reason })),
+    overlay: () =>
+      options.i18n?.store.getSnapshot().overlay ?? EMPTY_CORE_OVERLAY,
   });
   const access = followAccess(
     options.shellState,
@@ -286,6 +301,12 @@ export function createCommands(
     options.demo.subscribe(service.notify),
     resolved.subscribe(service.notify),
     parts.network.subscribe(service.notify),
+    ...(options.i18n === undefined
+      ? []
+      : [
+          options.i18n.store.subscribe(service.notify),
+          options.i18n.uiCatalog.subscribe(service.notify),
+        ]),
     ...SETTINGS.all.map((def) => settings.subscribe(def.key, service.notify)),
     rulerActions.subscribe(service.notify),
     formattingBarActions.subscribe(service.notify),
@@ -309,8 +330,15 @@ export function createCommands(
     unsubscribers.push(nodeCloud.signedIn.subscribe(service.notify));
   const commands = reportingRuns(service, options, parts.onCommandRan);
   // the environment's now and schedule are the clock
+  const menuWords = (): UiWordTables["menu"] =>
+    resolveWordDomain(
+      options.i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG,
+      "menu",
+    );
   const shell =
-    desktop === null ? null : reachedFromShell(commands, desktop, options);
+    desktop === null
+      ? null
+      : reachedFromShell(commands, desktop, options, menuWords);
   if (shell !== null) unsubscribers.push(shell.stop);
   return {
     commands: shell?.commands ?? commands,

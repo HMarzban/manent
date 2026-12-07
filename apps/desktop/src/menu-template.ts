@@ -1,4 +1,6 @@
 // The application menu the shell sets, from the page's model of its menus.
+import { desktopWordsFor } from "@manent/i18n";
+import type { LocaleId } from "@manent/i18n";
 import { NATIVE_MENU_IDS, NATIVE_ROLES } from "@manent/sync-protocol";
 import type { NativeMenu, NativeMenuItem } from "@manent/sync-protocol";
 
@@ -17,11 +19,7 @@ export interface MenuEntry {
 const SEPARATOR: MenuEntry = Object.freeze({ type: "separator" });
 const role = (name: string): MenuEntry => ({ role: name });
 
-// the menus the shell draws before the page has sent its model, labelled as the page labels them
 const APP_LABEL = "Manent";
-const ABOUT_LABEL = "About Manent";
-const EDIT_LABEL = "Edit";
-const WINDOW_LABEL = "Window";
 const WINDOW_ROLES = ["minimize", "zoom"] as const;
 
 /** Menu action id intercepted by the desktop shell to open the bespoke About Manent window. */
@@ -64,21 +62,24 @@ const itemsOf = (menu: NativeMenu | undefined): MenuEntry[][] =>
   (menu?.groups ?? []).map(groupEntries);
 
 /** The model's Edit menu, with every editing role it leaves out added as a last group. */
-function editEntry(menu: NativeMenu | undefined): MenuEntry {
+function editEntry(
+  menu: NativeMenu | undefined,
+  fallbackEditLabel: string,
+): MenuEntry {
   const held = new Set(menu?.groups.flat().map((item) => item.role));
   const missing = NATIVE_ROLES.filter((name) => !held.has(name)).map(role);
   return {
-    label: menu?.label ?? EDIT_LABEL,
+    label: menu?.label ?? fallbackEditLabel,
     submenu: joined([...itemsOf(menu), missing]),
   };
 }
 
-/** On macOS: About Manent (custom window), the model's own items of the app menu, then a separator and Quit. */
-function appEntry(menu: NativeMenu | undefined): MenuEntry {
+/** On macOS: localized About Manent (custom window), the model's own items of the app menu, then a separator and Quit. */
+function appEntry(menu: NativeMenu | undefined, aboutLabel: string): MenuEntry {
   return {
     label: APP_LABEL,
     submenu: [
-      { label: ABOUT_LABEL, action: ABOUT_ACTION, enabled: true },
+      { label: aboutLabel, action: ABOUT_ACTION, enabled: true },
       ...joined(itemsOf(menu)),
       SEPARATOR,
       role("quit"),
@@ -88,22 +89,25 @@ function appEntry(menu: NativeMenu | undefined): MenuEntry {
 
 /**
  * The whole application menu. Null (before the page's first model) is the fixed minimum: on macOS
- * Manent (About, Quit), Edit and Window; on Windows Edit and Window. With a model, each of its menus
+ * Manent (localized About, Quit), Edit and Window; on Windows Edit and Window. With a model, each of its menus
  * in the shell's order, and an Edit menu that always holds the editing roles.
  */
 export function menuTemplate(
   menus: readonly NativeMenu[] | null,
   platform: "mac" | "windows",
+  locale: LocaleId = "en",
 ): MenuEntry[] {
+  const words = desktopWordsFor(locale);
   const byId = new Map((menus ?? []).map((menu) => [menu.menu, menu]));
-  const entries = platform === "mac" ? [appEntry(byId.get("app"))] : [];
+  const entries =
+    platform === "mac" ? [appEntry(byId.get("app"), words.aboutMenu)] : [];
   for (const id of NATIVE_MENU_IDS) {
     const menu = byId.get(id);
-    if (id === "edit") entries.push(editEntry(menu));
+    if (id === "edit") entries.push(editEntry(menu, words.editMenu));
     else if (id !== "app" && menu !== undefined)
       entries.push({ label: menu.label, submenu: joined(itemsOf(menu)) });
   }
   if (menus === null)
-    entries.push({ label: WINDOW_LABEL, submenu: WINDOW_ROLES.map(role) });
+    entries.push({ label: words.windowMenu, submenu: WINDOW_ROLES.map(role) });
   return entries;
 }

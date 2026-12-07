@@ -1,6 +1,7 @@
-// Every sentence the web app shows, in one place.
+// Every sentence the web app shows, in one place; reactive hooks compose with `@manent/ui` word tables.
 
-import { BRAND_WORDS, DEMO_WORDS } from "@manent/ui";
+import { BRAND_WORDS, DEMO_WORDS, useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import type { ControlState } from "./api.ts";
 import { isCleanWorkspace } from "./demo/demo-mode.ts";
 
@@ -28,17 +29,46 @@ export const TEXT = {
   backToLibrary: "Back to Library",
 } as const satisfies Readonly<Record<string, string>>;
 
-const STATUS_TEXT: Record<ControlState, string> = {
-  running: TEXT.serverRunning,
-  stopped: TEXT.serverStopped,
-  starting: TEXT.serverStarting,
-  failed: TEXT.serverFailed,
-  unreachable: TEXT.demoUnreachable,
-  resetting: DEMO_WORDS.resetting,
-};
+export type WebTextTable = Readonly<Record<keyof typeof TEXT, string>>;
 
-export function serverStatusText(state: ControlState): string {
-  return STATUS_TEXT[state];
+/** Composes web shell copy with localized `@manent/ui` domains where available, falling back to canonical `TEXT`. */
+export function webTextFrom(words: {
+  readonly brand: UiWordTables["brand"];
+  readonly demo: UiWordTables["demo"];
+  readonly library: UiWordTables["library"];
+}): WebTextTable {
+  return {
+    ...TEXT,
+    appName: `${words.brand.name} ${words.demo.demo.toLowerCase()}`,
+    back: `‹ ${words.library.title}`,
+    libraryTitle: words.library.title,
+    serverRunning: words.demo.serverLive,
+  };
+}
+
+/** Reactive hook returning web shell copy composed from active locale UI word tables. */
+export function useWebText(): WebTextTable {
+  const brand = useWords("brand");
+  const demo = useWords("demo");
+  const library = useWords("library");
+  return webTextFrom({ brand, demo, library });
+}
+
+export function serverStatusText(
+  state: ControlState,
+  words?: {
+    readonly demo?: Pick<UiWordTables["demo"], "resetting" | "serverLive">;
+  },
+): string {
+  const map: Record<ControlState, string> = {
+    running: words?.demo?.serverLive ?? TEXT.serverRunning,
+    stopped: TEXT.serverStopped,
+    starting: TEXT.serverStarting,
+    failed: TEXT.serverFailed,
+    unreachable: TEXT.demoUnreachable,
+    resetting: words?.demo?.resetting ?? DEMO_WORDS.resetting,
+  };
+  return map[state];
 }
 
 const CHOOSE_HINT_DESKTOP =
@@ -50,9 +80,25 @@ export function chooseHintFor(desktop: boolean): string {
 }
 
 /** The tab title: the screen, the person when there is one, and the app. */
-export function pageTitle(screen: string, personName: string | null): string {
-  const appName = isCleanWorkspace() ? BRAND_WORDS.name : TEXT.appName;
+export function pageTitle(
+  screen: string,
+  personName: string | null,
+  brandName: string = BRAND_WORDS.name,
+  demoAppName: string = TEXT.appName,
+): string {
+  const appName = isCleanWorkspace() ? brandName : demoAppName;
   return [screen, personName, appName]
     .filter((part) => part !== null)
     .join(" — ");
+}
+
+/** Reactive helper for localized tab titles inside React screens. */
+export function usePageTitleFormatter(): (
+  screen: string,
+  personName: string | null,
+) => string {
+  const brand = useWords("brand");
+  const text = useWebText();
+  return (screen, personName) =>
+    pageTitle(screen, personName, brand.name, text.appName);
 }

@@ -118,6 +118,7 @@ function commandsOf(
         id: `setting.${key}`,
         label: (_ctx, read) =>
           `${label}: ${read.get(key) === true ? "turn off" : "turn on"}`,
+        menuLabel: label,
         checked: (_ctx, read) => read.get(key) === true,
         menus: menusOf(def, registry),
         setting: { key, value: null },
@@ -128,6 +129,7 @@ function commandsOf(
     ...shared(def),
     id: `setting.${key}.${choice.value}`,
     label: `${heading}: ${choice.label}`,
+    menuLabel: choice.label,
     checked: (_ctx, read) => read.get(key) === choice.value,
     menus: menusOf(def, registry),
     setting: { key, value: choice.value },

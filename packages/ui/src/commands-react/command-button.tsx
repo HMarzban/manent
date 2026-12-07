@@ -9,7 +9,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "../components/stock/tooltip.tsx";
-import { READOUT_WORDS } from "../words/document.ts";
+import { useI18n, useWords } from "../i18n-react/index.ts";
 import { useCommands } from "./commands-context.tsx";
 import { keyLabel } from "./key-labels.ts";
 import { useCommandState } from "./use-command-state.ts";
@@ -53,13 +53,15 @@ export function CommandButton(props: {
     className,
   } = props;
   const { service, platform } = useCommands();
+  const { overlay } = useI18n();
+  const readoutWords = useWords("readout");
   const state = useCommandState(id);
   const reasonId = useId();
   if (!state.visible) return null;
   const reason =
     state.whyNot === null
       ? null
-      : READOUT_WORDS.unavailable(state.label, state.whyNot);
+      : readoutWords.unavailable(state.label, state.whyNot);
   const [chord] = state.keys;
   // the reason sits beside the button, not in it, so that it describes the button without joining its name
   return (
@@ -97,7 +99,7 @@ export function CommandButton(props: {
         <TooltipContent>
           {reason ?? state.label}
           {reason === null && chord !== undefined ? (
-            <Kbd>{keyLabel(chord, platform)}</Kbd>
+            <Kbd dir="ltr">{keyLabel(chord, platform, overlay.keyLabels)}</Kbd>
           ) : null}
         </TooltipContent>
       </Tooltip>
