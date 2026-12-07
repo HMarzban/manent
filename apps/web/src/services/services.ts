@@ -323,13 +323,12 @@ function createSyncedParts(options: Options, sync: PersonDocuments) {
   };
 }
 
-/**
- * `person`'s services over `storage` and the person's sync, started here; `dispose` stops listening to other tabs,
- * drops every open document's store and disposes the sync.
- */
+/** `person`'s services over `storage` and sync; `dispose` drops listeners, open stores and sync. */
 export function createPersonServices(options: Options): PersonServices {
-  const rawApi = options.api;
-  const api = createCachedApi(rawApi, { token: options.person.token });
+  const api = createCachedApi(options.api, {
+    token: options.person.token,
+    getLocale: () => options.i18n?.store.getSnapshot().resolved.id ?? null,
+  });
   const scoped = { ...options, api };
   const wired = wirePerson(scoped);
   const { kept, sync, commands, messages, resolved, control } = wired;
@@ -376,7 +375,7 @@ export function createPersonServices(options: Options): PersonServices {
     closing: wired.closing,
     connection: sync.connection,
     dispose() {
-      invalidateApiCache({ api: rawApi, token: scoped.person.token });
+      invalidateApiCache({ api: options.api, token: scoped.person.token });
       stopListening();
       wired.stop();
       kept.dispose();

@@ -118,6 +118,12 @@ export const AR_LIBRARY: UiWordTables["library"] = Object.freeze({
   signIn: "سجّل الدخول للمزامنة",
   navigation: "قائمة المكتبة",
   closeNavigation: "إغلاق قائمة المكتبة",
+  otherWorkspaces: "مساحات عمل أخرى",
+  localeStudioBanner: (studio: string): string =>
+    `${iso(studio)} جاهز بهذه اللغة.`,
+  openStudio: (studio: string): string => `افتح ${iso(studio)}`,
+  dismissNotice: "إغلاق",
+  preparingStudio: (studio: string): string => `جارٍ تجهيز ${iso(studio)}…`,
 });
 
 export const AR_LIBRARY_FILES: UiWordTables["libraryFiles"] = Object.freeze({

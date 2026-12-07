@@ -3,6 +3,7 @@ import {
   SurfaceState,
   TimingProvider,
   buttonVariants,
+  useI18n,
   useWords,
 } from "@manent/ui";
 import type { SurfaceRenderers, SurfaceStateValue } from "@manent/ui";
@@ -14,6 +15,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import type { Api } from "../api.ts";
 import { AiPledge } from "../account/ai-pledge.tsx";
+import { writeDemoAppearance } from "../boot/demo-appearance.ts";
 import { enterCleanWorkspace, restoreDemoMode } from "../demo/demo-mode.ts";
 import { focusHeading } from "../focus.ts";
 import { useEnvironment, useServices } from "../services/context.tsx";
@@ -25,9 +27,10 @@ import { showcaseActions } from "../state/showcase.store.ts";
 import type { TabPerson } from "../session.ts";
 import { usePageTitle } from "../shell/use-page-title.ts";
 import { chooseHintFor, useWebText } from "../text.ts";
+import { resolveChooseNext } from "./choose/choose-next.ts";
 import { ChooseBodySkeleton } from "./choose/choose-skeleton.tsx";
 import { CleanWorkspaceCta } from "./choose/clean-workspace-cta.tsx";
-import { LanguageToggle } from "./choose/language-toggle.tsx";
+import { LanguageStrip } from "./choose/language-strip.tsx";
 import { PeopleGrid } from "./choose/people-grid.tsx";
 import {
   PersonaSpotlight,
@@ -115,8 +118,10 @@ function useChooser(
   guard: RefObject<CloseGuard | null>,
 ) {
   const navigate = useNavigate();
-  const { where, desktop } = useEnvironment();
+  const { where, desktop, tabStorage } = useEnvironment();
+  const { locale } = useI18n();
   const [unreachable, setUnreachable] = useState(false);
+  const signInLocale = locale !== "en" ? locale : undefined;
 
   const choices = useQuery({
     queryKey: ["choices"],
@@ -127,8 +132,8 @@ function useChooser(
 
   const choose = useMutation({
     mutationFn: (choice: SignInChoice) =>
-      where.shell === "desktop"
-        ? api.signIn(choice.userId)
+      where.shell === "desktop" || choice.registered
+        ? api.signIn(choice.userId, signInLocale)
         : choosePerson(choice, api),
     onSuccess: async (result, choice) => {
       setUnreachable(!result.ok && result.reason === "unreachable");
@@ -137,9 +142,12 @@ function useChooser(
         return;
       }
       if (!(await mayLeave(guard.current))) return;
-      if (choice.registered) restoreDemoMode(desktop);
+      if (choice.registered) {
+        restoreDemoMode(desktop);
+        writeDemoAppearance(tabStorage, { language: locale });
+      }
       setPerson(result.person);
-      await navigate({ href: next });
+      await navigate({ href: resolveChooseNext(next, locale) });
     },
   });
 
@@ -162,9 +170,7 @@ function useChooser(
 
   const startTour = useMutation({
     mutationFn: (choice: SignInChoice) =>
-      where.shell === "desktop"
-        ? api.signIn(choice.userId)
-        : choosePerson(choice, api),
+      api.signIn(choice.userId, signInLocale),
     onSuccess: async (result) => {
       setUnreachable(!result.ok && result.reason === "unreachable");
       if (!result.ok) {
@@ -173,6 +179,7 @@ function useChooser(
       }
       if (!(await mayLeave(guard.current))) return;
       restoreDemoMode(desktop);
+      writeDemoAppearance(tabStorage, { language: locale });
       setPerson(result.person);
       await navigate({ href: "/", replace: true });
       showcaseActions.requestLaunch(0);
@@ -205,6 +212,7 @@ export function ChooseScreen(props: {
     guard,
   );
 
+  const { formatters } = useI18n();
   const brandWords = useWords("brand");
   const chooseWords = useWords("choose");
   const text = useWebText();
@@ -245,6 +253,17 @@ export function ChooseScreen(props: {
         data-split={showStudio ? "two" : undefined}
       >
         <div className="flex min-w-0 flex-col">
+          {showStudio && <LanguageStrip />}
+          {showStudio && (
+            <div className="mn-choose-step-head mb-2">
+              <span className="mn-choose-step-label">
+                <span className="mn-choose-step-num" aria-hidden="true">
+                  {formatters.formatNumber(2)}
+                </span>
+                <span>{chooseWords.stepPersonLabel}</span>
+              </span>
+            </div>
+          )}
           <PeopleGrid
             choices={list}
             chosenUserId={person?.userId ?? null}
@@ -330,7 +349,6 @@ export function ChooseScreen(props: {
             )}
           </div>
           <div className="flex items-center gap-2">
-            {showStudio && <LanguageToggle />}
             {showStudio && <ThemeToggle />}
             {person && <Back next={next} />}
           </div>

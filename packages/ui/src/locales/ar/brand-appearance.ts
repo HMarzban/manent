@@ -1,6 +1,6 @@
 // GCC Arabic UI catalogs: brand identity, studio themes UI, format palette labels and Studio Desk chooser.
 import type { UiWordTables } from "../../i18n-react/catalog.ts";
-import { arCount, iso } from "./helpers.ts";
+import { AR_PROJECTS_NOM, arCount, arPlural, iso } from "./helpers.ts";
 
 export const AR_BRAND: UiWordTables["brand"] = Object.freeze({
   name: "Manent",
@@ -111,6 +111,10 @@ export const AR_CHOOSE: UiWordTables["choose"] = Object.freeze({
   deskRegion: "المكتب",
   themeSwitchLabel: "المظهر",
   languageSwitchLabel: "اللغة",
+  stepLanguageLabel: "اللغة",
+  stepPersonLabel: "اختر شخصاً",
+  studioSeedSummary: (studio: string, count: number): string =>
+    `${iso(studio)} · ${arPlural(count, AR_PROJECTS_NOM)}`,
   footerLabel: "احصل على Manent",
   footerDesktopTitle: "تطبيق سطح المكتب",
   footerDesktopBody: "Mac وWindows وLinux",
@@ -133,12 +137,28 @@ export const AR_CHOOSE: UiWordTables["choose"] = Object.freeze({
       body: "إقفال الصفحات، ألوان المراجعات، السجل الكامل، جداول البث والملقّن.",
     },
   ],
+  pillarsDesktop: [
+    {
+      title: "الصفحات كما تُطبع",
+      body: "تشترك كل التنسيقات في تخطيط واحد للشاشة والطباعة وملفات PDF.",
+    },
+    {
+      title: "محلي أولاً، ومزامنة فورية",
+      body: "يُحفظ كل تغيير على هذا الجهاز أولاً ويتزامن عندما يكون الخادم متصلاً.",
+    },
+    {
+      title: "مبني لغرفة الكُتّاب",
+      body: "إقفال الصفحات، ألوان المراجعات، السجل الكامل، جداول البث والملقّن.",
+    },
+  ],
   tourTip:
     "بمجرد الدخول، افتح الجولة من اللوحة الجانبية لاستكشاف Manent — أو افتح تبويباً ثانياً بشخص آخر لمشاهدة المؤشرات الحية.",
+  tourTipDesktop:
+    "بمجرد الدخول، افتح الجولة من اللوحة الجانبية لاستكشاف Manent — أو افتح Manent في متصفح لمشاهدة المؤشرات الحية جنباً إلى جنب.",
   rundownRows: [
-    { code: "01", label: "نشرة الأخبار", time: "01:30" },
-    { code: "02", label: "تقرير الميناء", time: "02:15" },
-    { code: "03", label: "ختام الأستوديو", time: "00:45" },
+    { code: "01", label: "افتتاحية نشرة الخليج", time: "01:30" },
+    { code: "02", label: "ربط مباشر من الميناء", time: "02:15" },
+    { code: "03", label: "اقتصاد الطاقة النظيفة", time: "00:45" },
   ],
   rundownTotal: "04:30",
   rundownBadge: "على الملقّن",
@@ -150,6 +170,34 @@ export const AR_CHOOSE: UiWordTables["choose"] = Object.freeze({
   cleanWorkspaceBodyDesktop:
     "يزيل شريط العرض التجريبي والجولة — مساحة عمل فارغة محفوظة على هذا الجهاز.",
   cleanWorkspaceOpening: "جارٍ فتح مساحة عملك…",
+  cleanSpotlightWeb: {
+    deskTitle: "مكتبك · مساحة عمل نظيفة",
+    revisionLabel: "مساحة عمل فارغة",
+    workspaceSummary: "فارغ · دون شريط العرض أو الجولة",
+    craftLine:
+      "مكتب هادئ دون شريط العرض التجريبي أو الجولة أو نصوص العرض. يمكنك إعادة تفعيلها في أي وقت من التفضيلات.",
+    tags: ["دون شريط العرض", "دون الجولة", "في هذا المتصفح"],
+    sheetPage: "1.",
+    sheetHeading: "داخلي. مكتب الأستوديو - نهار",
+    sheetLine: "صفحة نظيفة على مكتبك الخاص، محفوظة في هذا المتصفح.",
+    sheetSpeaker: "",
+    sheetDialogue: "",
+    sheetNote: "",
+  },
+  cleanSpotlightDesktop: {
+    deskTitle: "مكتبك · مساحة عمل نظيفة",
+    revisionLabel: "مساحة عمل فارغة",
+    workspaceSummary: "فارغ · دون شريط العرض أو الجولة",
+    craftLine:
+      "مكتب هادئ دون شريط العرض التجريبي أو الجولة أو نصوص العرض. يمكنك إعادة تفعيلها في أي وقت من التفضيلات.",
+    tags: ["دون شريط العرض", "دون الجولة", "على هذا الجهاز"],
+    sheetPage: "1.",
+    sheetHeading: "داخلي. مكتب الأستوديو - نهار",
+    sheetLine: "صفحة نظيفة على مكتبك الخاص. لا شيء يغادر هذا الجهاز.",
+    sheetSpeaker: "",
+    sheetDialogue: "",
+    sheetNote: "",
+  },
   fallback: {
     deskTitle: "مكتب الأستوديو",
     revisionLabel: "المسودة البيضاء",
@@ -165,74 +213,74 @@ export const AR_CHOOSE: UiWordTables["choose"] = Object.freeze({
   },
   personas: {
     dana: {
-      deskTitle: "غرفة الكُتّاب · The Long Night",
+      deskTitle: "استوديو الخليج · رياح الخور",
       revisionLabel: "المسودة البيضاء",
-      workspaceSummary: "غرفة الكُتّاب · 46 مشروعاً",
+      workspaceSummary: "استوديو الخليج · 5 مشاريع",
       craftLine:
         "ضبط أدوار مساحة العمل والأنماط المشتركة وجولات المراجعة وقائمة مشاريع الأستوديو.",
       tags: ["مالكة مساحة العمل", "اللوحة والمخطط", "جولات المراجعة"],
       sheetPage: "14.",
-      sheetHeading: "داخلي. غرفة الكُتّاب - نهار",
-      sheetLine: "تنتظم البطاقات على اللوحة. ويتحرك مؤشران على الصفحة نفسها.",
+      sheetHeading: "داخلي. مرسى خور دبي - فجر",
+      sheetLine: "تنسدل الشبكة على رصيف الحجر. مركبان يصطفان في السكون.",
       sheetSpeaker: "دانا",
-      sheetDialogue: "أبقِ نبضة الميناء — واحفظ التحول للفصل الثاني.",
+      sheetDialogue: "أبقِ مشهد المرسى في الفجر — التحول يبدأ مع الصبح.",
       sheetNote: "",
     },
     sam: {
-      deskTitle: "مكتب سام · أفلام وكتب ومسرح",
+      deskTitle: "استوديو الخليج · دفتر النوخذة",
       revisionLabel: "نسخة العمل",
-      workspaceSummary: "مكتب سام · غرفة الكُتّاب",
+      workspaceSummary: "استوديو الخليج · 5 مشاريع",
       craftLine:
         "اكتب في الأفلام والكتب والبودكاست والمسرح وInk مع البدائل والنسخ الخاصة.",
       tags: ["أفلام وكتب", "بدائل", "نسخة خاصة"],
       sheetPage: "1.",
-      sheetHeading: "خارجي. الميناء - فجر",
-      sheetLine: "يتحرك ضباب البحر فوق الزجاج الحجري. ضوء فانوس هادئ.",
-      sheetSpeaker: "سام",
-      sheetDialogue: "غادر قبل أن يصل أول ضوء إلى الميناء.",
+      sheetHeading: "خارجي. سوق واقف، الدوحة - غسق",
+      sheetLine: "فوانيس النحاس تشتعل فوق الممر القديم.",
+      sheetSpeaker: "راشد",
+      sheetDialogue: "الدفتر لا يُقرأ للغرباء يا سالم، يُقرأ للبحر.",
       sheetNote: "محفوظ على هذا الجهاز",
     },
     priya: {
-      deskTitle: "The Long Night · الصفحات الزرقاء",
+      deskTitle: "خط الأفق · الصفحات الزرقاء",
       revisionLabel: "المراجعة الزرقاء",
-      workspaceSummary: "غرفة الكُتّاب · 46 مشروعاً",
+      workspaceSummary: "استوديو الخليج · 5 مشاريع",
       craftLine:
         "إقفال الصفحات والمشاهد، توزيع مسودات المراجعة وتصدير صفحات التصوير PDF.",
       tags: ["إقفال الصفحات", "ألوان المراجعات", "صفحات التصوير PDF"],
       sheetPage: "42A.",
-      sheetHeading: "34A  داخلي. غرفة الميناء - ليل  34A",
-      sheetLine: "مطر بارد ينساب على الزجاج الخارجي.",
+      sheetHeading: "34A  داخلي. مركز العمليات، الرياض - ليل  34A",
+      sheetLine: "شاشات المراقبة تومض بلون أزرق هادئ.",
       sheetSpeaker: "بريا",
       sheetDialogue:
         "حافظ على إقفال الصفحات — الصفحات الزرقاء تُوزّع خلال خمس دقائق.",
       sheetNote: "*",
     },
     leo: {
-      deskTitle: "غرفة الكُتّاب · جولة تعليقات",
+      deskTitle: "استوديو الخليج · جولة تعليقات",
       revisionLabel: "يمكنه التعليق",
-      workspaceSummary: "غرفة الكُتّاب · 6 مشاريع",
+      workspaceSummary: "استوديو الخليج · 5 مشاريع",
       craftLine:
         "اقرأ المسودات، اترك تعليقات في جولات المراجعة وتابع جداول البث الحية للقراءة فقط.",
       tags: ["يمكنه التعليق", "جولات المراجعة", "جدول بث للقراءة فقط"],
       sheetPage: "28.",
-      sheetHeading: "داخلي. الغرفة - مساء",
-      sheetLine: "ينهمر المطر على الزجاج. ويخيّم السكون على المكتب.",
+      sheetHeading: "داخلي. مجلس قديم، الدوحة - مساء",
+      sheetLine: "بخور العود يعلو ببطء فوق الطاولة الخشبية.",
       sheetSpeaker: "ليو",
       sheetDialogue: "لم يوقّع أحد الصفحة بعد المسودة الأخيرة.",
-      sheetNote: "تحول حاد — أبقِ هذه النبضة مبكراً في المشهد 6.",
+      sheetNote: "تحول حاد — قدّم هذه النبضة مبكراً في المشهد 6.",
     },
     ana: {
-      deskTitle: "الأخبار · النشرة المسائية",
+      deskTitle: "نشرة الخليج المسائية",
       revisionLabel: "جدول بث مباشر",
-      workspaceSummary: "غرفة الكُتّاب · أخبار",
+      workspaceSummary: "استوديو الخليج · أخبار",
       craftLine:
         "وقّت جداول بث البرامج والأخبار الحية، أضف الصور وتحكم في الملقّن.",
       tags: ["جدول بث موقّت", "صور", "الملقّن"],
-      sheetPage: "LIVE",
-      sheetHeading: "النشرة المسائية",
+      sheetPage: "مباشر",
+      sheetHeading: "نشرة الخليج المسائية",
       sheetLine: "موقّتة مباشرة ومُرسلة فوراً إلى الملقّن.",
       sheetSpeaker: "آنا",
-      sheetDialogue: "على رأس الساعة — أمطار تمتد فوق الميناء.",
+      sheetDialogue: "مساء الخير من الخليج — نبدأ بمشاريع الطاقة النظيفة.",
       sheetNote: "04:30",
     },
     you: {

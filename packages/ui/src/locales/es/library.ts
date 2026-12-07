@@ -103,6 +103,12 @@ export const ES_LIBRARY: UiWordTables["library"] = Object.freeze({
   signIn: "Iniciar sesión para sincronizar",
   navigation: "Menú de la Biblioteca",
   closeNavigation: "Cerrar menú de la Biblioteca",
+  otherWorkspaces: "Otros espacios de trabajo",
+  localeStudioBanner: (studio: string): string =>
+    `${studio} está listo en este idioma.`,
+  openStudio: (studio: string): string => `Abrir ${studio}`,
+  dismissNotice: "Cerrar",
+  preparingStudio: (studio: string): string => `Preparando ${studio}…`,
 });
 
 export const ES_LIBRARY_FILES: UiWordTables["libraryFiles"] = Object.freeze({

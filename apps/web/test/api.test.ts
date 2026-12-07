@@ -327,3 +327,70 @@ test("createApi notifies X-Manent-Build-Id, caches choices offline, and attaches
   offline = true;
   expect(await api.choices()).toEqual(onlineChoices);
 });
+
+test("signIn, me and ensureDemoLocaleSeed forward non-English locale and omit it for English", async () => {
+  const signInAr = fakeFetch({
+    status: 200,
+    body: { token: "tok", user: { userId: "dana", name: "Dana Reyes" } },
+  });
+  await createApi({ fetch: signInAr.fetch, getToken: () => null }).signIn(
+    "dana",
+    "ar",
+  );
+  expect(signInAr.calls[0]?.body).toBe('{"userId":"dana","locale":"ar"}');
+
+  const signInEn = fakeFetch({
+    status: 200,
+    body: { token: "tok", user: { userId: "dana", name: "Dana Reyes" } },
+  });
+  await createApi({ fetch: signInEn.fetch, getToken: () => null }).signIn(
+    "dana",
+    "en",
+  );
+  expect(signInEn.calls[0]?.body).toBe('{"userId":"dana"}');
+
+  const meFa = fakeFetch({
+    status: 200,
+    body: { userId: "dana", name: "Dana Reyes", workspaces: [] },
+  });
+  await createApi({ fetch: meFa.fetch, getToken: () => "tok" }).me({
+    locale: "fa",
+  });
+  expect(meFa.calls[0]?.url).toBe("/api/me?locale=fa");
+
+  const meEn = fakeFetch({
+    status: 200,
+    body: { userId: "dana", name: "Dana Reyes", workspaces: [] },
+  });
+  await createApi({ fetch: meEn.fetch, getToken: () => "tok" }).me({
+    locale: "en",
+  });
+  expect(meEn.calls[0]?.url).toBe("/api/me");
+
+  const seedOk = fakeFetch({
+    status: 200,
+    body: {
+      workspace: { id: "demo-ws-ar", name: "استوديو الخليج" },
+      ready: true,
+    },
+  });
+  expect(
+    await createApi({
+      fetch: seedOk.fetch,
+      getToken: () => "tok",
+    }).ensureDemoLocaleSeed?.("ar"),
+  ).toEqual({ ok: true, workspaceId: "demo-ws-ar", ready: true });
+  expect(seedOk.calls[0]).toMatchObject({
+    url: "/api/demo/locale-seed",
+    method: "POST",
+    body: '{"locale":"ar"}',
+  });
+
+  const seedMissing = fakeFetch({ status: 404, body: { error: "not_found" } });
+  expect(
+    await createApi({
+      fetch: seedMissing.fetch,
+      getToken: () => "tok",
+    }).ensureDemoLocaleSeed?.("ar"),
+  ).toEqual({ ok: false, reason: "unavailable" });
+});

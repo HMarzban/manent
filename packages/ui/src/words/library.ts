@@ -106,4 +106,10 @@ export const LIBRARY_WORDS = {
   /** Accessible name of the narrow-viewport Library navigation drawer and its toggle button. */
   navigation: "Library menu",
   closeNavigation: "Close library menu",
+  otherWorkspaces: "Other workspaces",
+  localeStudioBanner: (studio: string): string =>
+    `${studio} is ready in this language.`,
+  openStudio: (studio: string): string => `Open ${studio}`,
+  dismissNotice: "Dismiss",
+  preparingStudio: (studio: string): string => `Preparing ${studio}…`,
 } as const;

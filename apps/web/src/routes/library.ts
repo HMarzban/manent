@@ -125,10 +125,18 @@ export function libraryRoutes(
     },
     beforeLoad: async ({ location }) => {
       const { person, setPerson } = usePerson.getState();
+      const domLang =
+        typeof document !== "undefined"
+          ? document.documentElement.getAttribute("lang")
+          : null;
+      const bootLocale =
+        domLang !== null && domLang !== "" && !domLang.startsWith("en")
+          ? domLang.split("-")[0]
+          : undefined;
       if (
         (await confirmPerson(person, () =>
           raceBootTimeout(
-            routeConfirmMe(api, person?.token ?? null),
+            routeConfirmMe(api, person?.token ?? null, bootLocale),
             BOOT_CONFIRM_TIMEOUT_MS,
           ),
         )) !== null

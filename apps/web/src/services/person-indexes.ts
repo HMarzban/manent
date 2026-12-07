@@ -24,32 +24,47 @@ export interface Indexes {
   stopAsking: () => void;
 }
 
-/** Asks for the person's workspaces, again every POLL_MS until answered and while one is getting ready; returns the stop. */
+/** Asks for the person's workspaces for the active locale, again every POLL_MS while seeding or unreachable; returns the stop. */
 function askWorkspaces(
   options: PersonOptions,
-  heard: (workspaces: readonly WorkspaceRef[]) => void,
+  getLocale: () => string,
+  heard: (workspaces: readonly WorkspaceRef[], locale: string) => void,
+  onLocaleChange: (nextLocale: string) => void,
 ): () => void {
   let stopped = false;
   let cancel: (() => void) | null = null;
-  const ask = (): void => {
+  let lastLocale = getLocale();
+  const ask = (locale: string): void => {
+    const req = locale !== "en" ? { locale } : undefined;
     void options.api
-      .me()
+      .me(req)
       .catch(() => ({ ok: false, reason: "unreachable" }) as const)
       .then((answer) => {
-        if (stopped) return;
+        if (stopped || locale !== getLocale()) return;
         // Never apply a mid-switch /api/me response belonging to another person to this person's Library.
         if (answer.ok && answer.me.userId !== options.person.userId) return;
-        if (answer.ok) heard(answer.me.workspaces);
+        if (answer.ok) heard(answer.me.workspaces, locale);
         const again = answer.ok
           ? answer.me.workspaces.some((w) => w.seeding?.failed === false)
           : answer.reason === "unreachable";
-        if (again) cancel = options.schedule(ask, POLL_MS);
+        if (again) cancel = options.schedule(() => ask(locale), POLL_MS);
       });
   };
-  ask();
+  const stopLocale = options.i18n?.store.subscribe(() => {
+    if (stopped) return;
+    const nextLocale = getLocale();
+    if (nextLocale === lastLocale) return;
+    lastLocale = nextLocale;
+    cancel?.();
+    cancel = null;
+    onLocaleChange(nextLocale);
+    ask(nextLocale);
+  });
+  ask(lastLocale);
   return () => {
     stopped = true;
     cancel?.();
+    stopLocale?.();
   };
 }
 
@@ -74,14 +89,26 @@ export async function openIndexes(
     userId,
     memory: sync.memory,
   });
-  const workspaces = createValue(sync.memory.workspaces(userId) ?? []);
+  const getLocale = (): string =>
+    options.i18n?.store.getSnapshot().resolved.id ?? "en";
+  const workspaces = createValue(
+    sync.memory.workspaces(userId, getLocale()) ?? [],
+  );
   const stopAsking =
     person.token === null
       ? () => {}
-      : askWorkspaces(options, (heard) => {
-          sync.memory.setWorkspaces(userId, heard);
-          workspaces.set(heard);
-        });
+      : askWorkspaces(
+          options,
+          getLocale,
+          (heard, locale) => {
+            sync.memory.setWorkspaces(userId, heard, locale);
+            workspaces.set(heard);
+          },
+          (nextLocale) => {
+            const remembered = sync.memory.workspaces(userId, nextLocale);
+            if (remembered !== null) workspaces.set(remembered);
+          },
+        );
   const library = libraryParts.createSyncLibrary({
     sync,
     privateIndex,

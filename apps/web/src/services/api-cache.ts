@@ -30,18 +30,28 @@ const metaByServices = new WeakMap<
 >();
 
 const tokenKey = (token: string | null): string => token ?? "";
+const localeKeyOf = (locale?: string | null): string =>
+  locale !== undefined && locale !== null && locale !== "" && locale !== "en"
+    ? locale
+    : "";
+const meSlotKey = (token: string | null, locale?: string | null): string =>
+  `${tokenKey(token)}\0${localeKeyOf(locale)}`;
 
-function handoffOf(api: Api, token: string | null): RouteHandoff {
-  let byToken = routeMeByApi.get(api);
-  if (byToken === undefined) {
-    byToken = new Map();
-    routeMeByApi.set(api, byToken);
+function handoffOf(
+  api: Api,
+  token: string | null,
+  locale?: string | null,
+): RouteHandoff {
+  let bySlot = routeMeByApi.get(api);
+  if (bySlot === undefined) {
+    bySlot = new Map();
+    routeMeByApi.set(api, bySlot);
   }
-  const key = tokenKey(token);
-  let slot = byToken.get(key);
+  const key = meSlotKey(token, locale);
+  let slot = bySlot.get(key);
   if (slot === undefined) {
     slot = { inFlight: null, handed: null };
-    byToken.set(key, slot);
+    bySlot.set(key, slot);
   }
   return slot;
 }
@@ -56,10 +66,14 @@ const isSeedingMe = (result: MeResult): boolean =>
 export function routeConfirmMe(
   api: Api,
   token: string | null,
+  locale?: string | null,
 ): Promise<MeResult> {
-  const slot = handoffOf(api, token);
+  const normalizedLocale = localeKeyOf(locale);
+  const slot = handoffOf(api, token, normalizedLocale);
   if (slot.inFlight !== null) return slot.inFlight;
-  const pending = api.me({ token }).then(
+  const req =
+    normalizedLocale !== "" ? { token, locale: normalizedLocale } : { token };
+  const pending = api.me(req).then(
     (result) => {
       if (slot.inFlight === pending) slot.inFlight = null;
       if (result.ok && !isSeedingMe(result)) {
@@ -78,31 +92,38 @@ export function routeConfirmMe(
 
 /**
  * Wraps `api` for one `PersonServices` instance: concurrent and short-TTL calls to `me()` and `role(docId)` coalesce
- * into one request, consuming any in-flight or just-finished route `beforeLoad` `me()` handoff once.
+ * into one request per locale, consuming any in-flight or just-finished route `beforeLoad` `me()` handoff once.
  */
 export function createCachedApi(
   api: Api,
-  options: { token: string | null },
+  options: { token: string | null; getLocale?: () => string | null },
 ): Api {
-  const { token } = options;
-  let meInFlight: Promise<MeResult> | null = null;
-  let meCached: CacheEntry<MeResult> | null = null;
+  const { token, getLocale } = options;
+  const meInFlight = new Map<string, Promise<MeResult>>();
+  const meCached = new Map<string, CacheEntry<MeResult>>();
   const roleInFlight = new Map<string, Promise<DocRole | null>>();
   const roleCached = new Map<string, CacheEntry<DocRole>>();
 
   return {
     ...api,
-    me() {
+    me(reqOptions) {
+      const effectiveLocale =
+        reqOptions?.locale !== undefined
+          ? reqOptions.locale
+          : (getLocale?.() ?? null);
+      const locKey = localeKeyOf(effectiveLocale);
       const now = Date.now();
-      if (meCached !== null && meCached.expiresAt > now)
-        return Promise.resolve(meCached.value);
-      if (meInFlight !== null) return meInFlight;
-      const slot = routeMeByApi.get(api)?.get(tokenKey(token));
+      const cached = meCached.get(locKey);
+      if (cached !== undefined && cached.expiresAt > now)
+        return Promise.resolve(cached.value);
+      const existing = meInFlight.get(locKey);
+      if (existing !== undefined) return existing;
+      const slot = routeMeByApi.get(api)?.get(meSlotKey(token, locKey));
       if (slot?.handed !== null && slot?.handed !== undefined) {
         const { value, expiresAt } = slot.handed;
         slot.handed = null;
         if (expiresAt > now) {
-          meCached = { value, expiresAt };
+          meCached.set(locKey, { value, expiresAt });
           return Promise.resolve(value);
         }
       }
@@ -111,33 +132,49 @@ export function createCachedApi(
           .then((result) => {
             if (slot.handed?.value === result) slot.handed = null;
             if (result.ok && !isSeedingMe(result))
-              meCached = {
+              meCached.set(locKey, {
                 value: result,
                 expiresAt: Date.now() + SHORT_TTL_MS,
-              };
+              });
             return result;
           })
           .finally(() => {
-            if (meInFlight === joined) meInFlight = null;
+            if (meInFlight.get(locKey) === joined) meInFlight.delete(locKey);
           });
-        meInFlight = joined;
+        meInFlight.set(locKey, joined);
         return joined;
       }
-      const pending = api.me({ token }).then(
+      const req = locKey !== "" ? { token, locale: locKey } : { token };
+      const pending = api.me(req).then(
         (result) => {
-          if (meInFlight === pending) meInFlight = null;
+          if (meInFlight.get(locKey) === pending) meInFlight.delete(locKey);
           if (result.ok && !isSeedingMe(result))
-            meCached = { value: result, expiresAt: Date.now() + SHORT_TTL_MS };
+            meCached.set(locKey, {
+              value: result,
+              expiresAt: Date.now() + SHORT_TTL_MS,
+            });
           return result;
         },
         (error: unknown) => {
-          if (meInFlight === pending) meInFlight = null;
+          if (meInFlight.get(locKey) === pending) meInFlight.delete(locKey);
           throw error;
         },
       );
-      meInFlight = pending;
+      meInFlight.set(locKey, pending);
       return pending;
     },
+    ...(api.ensureDemoLocaleSeed === undefined
+      ? {}
+      : {
+          async ensureDemoLocaleSeed(locale, reqOptions) {
+            const result = await api.ensureDemoLocaleSeed!(locale, reqOptions);
+            if (result.ok) {
+              meCached.clear();
+              invalidateApiCache({ api, token });
+            }
+            return result;
+          },
+        }),
     role(docId) {
       const now = Date.now();
       const cached = roleCached.get(docId);
@@ -219,7 +256,13 @@ export function invalidateApiCache(options: {
 }): void {
   const { api, token } = options;
   if (api !== undefined && token !== undefined) {
-    routeMeByApi.get(api)?.delete(tokenKey(token));
+    const bySlot = routeMeByApi.get(api);
+    if (bySlot !== undefined) {
+      const prefix = `${tokenKey(token)}\0`;
+      for (const slotKey of bySlot.keys()) {
+        if (slotKey.startsWith(prefix)) bySlot.delete(slotKey);
+      }
+    }
   }
   if (token !== undefined) {
     const key = tokenKey(token);

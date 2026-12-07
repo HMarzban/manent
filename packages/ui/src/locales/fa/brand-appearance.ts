@@ -1,6 +1,6 @@
 // Native Persian (fa) UI catalogs: brand identity, studio themes UI, format palette labels and Studio Desk chooser.
 import type { UiWordTables } from "../../i18n-react/catalog.ts";
-import { faCount, iso } from "./helpers.ts";
+import { faCount, faCounted, iso } from "./helpers.ts";
 
 export const FA_BRAND: UiWordTables["brand"] = Object.freeze({
   name: "Manent",
@@ -116,6 +116,10 @@ export const FA_CHOOSE: UiWordTables["choose"] = Object.freeze({
   deskRegion: "میز کار",
   themeSwitchLabel: "حالت",
   languageSwitchLabel: "زبان",
+  stepLanguageLabel: "زبان",
+  stepPersonLabel: "شخصی را انتخاب کنید",
+  studioSeedSummary: (studio: string, count: number): string =>
+    `${iso(studio)} · ${faCounted(count, "پروژه")}`,
   footerLabel: "دریافت Manent",
   footerDesktopTitle: "برنامهٔ دسکتاپ",
   footerDesktopBody: "Mac، Windows و Linux",
@@ -138,23 +142,68 @@ export const FA_CHOOSE: UiWordTables["choose"] = Object.freeze({
       body: "قفل صفحه‌ها، رنگ‌های بازنگری، سابقهٔ کامل، جدول‌های پخش و پرامپتر.",
     },
   ],
-  tourTip:
-    "پس از ورود، تور راهنما را از پانل کناری باز کنید — یا زبانهٔ دومی با کاربر دیگر باز کنید تا مکان‌نماهای زنده را ببینید.",
-  rundownRows: [
-    { code: "01", label: "بخش خبری", time: "01:30" },
-    { code: "02", label: "گزارش بندر", time: "02:15" },
-    { code: "03", label: "پایان‌بندی استودیو", time: "00:45" },
+  pillarsDesktop: [
+    {
+      title: "صفحه‌ها همان‌گونه که چاپ می‌شوند",
+      body: "همهٔ قالب‌ها از یک چیدمان واحد برای نمایشگر، چاپ و PDF بهره می‌برند.",
+    },
+    {
+      title: "ابتدا محلی، همگام‌سازی فوری",
+      body: "هر تغییر ابتدا روی همین دستگاه ذخیره می‌شود و هنگام اتصال سرور همگام می‌گردد.",
+    },
+    {
+      title: "ساخته‌شده برای اتاق نویسندگان",
+      body: "قفل صفحه‌ها، رنگ‌های بازنگری، سابقهٔ کامل، جدول‌های پخش و پرامپتر.",
+    },
   ],
-  rundownTotal: "04:30",
+  tourTip:
+    "پس از ورود، تور راهنما را از پانل کناری باز کنید یا زبانهٔ دومی با کاربر دیگر باز کنید تا مکان‌نماهای زنده را ببینید.",
+  tourTipDesktop:
+    "پس از ورود، تور راهنما را از پانل کناری باز کنید یا Manent را در مرورگر باز کنید تا مکان‌نماهای زنده را کنار هم ببینید.",
+  rundownRows: [
+    { code: "۰۱", label: "سرخط خبرهای شامگاهی", time: "۰۱:۳۰" },
+    { code: "۰۲", label: "گزارش زنده از تئاتر شهر", time: "۰۲:۱۵" },
+    { code: "۰۳", label: "هواشناسی و پایان‌بندی", time: "۰۰:۴۵" },
+  ],
+  rundownTotal: "۰۴:۳۰",
   rundownBadge: "روی پرامپتر",
   blankOpening: "داخلی. میز استودیو - روز",
   cleanWorkspaceTitle: "شروع با فضای کار پاکیزه",
   cleanWorkspaceName: "فضای کار پاکیزه",
   cleanWorkspaceBodyWeb:
-    "نوار نمایش آزمایشی و تور راهنما را کنار می‌گذارد — فضای کار خالی، ذخیره‌شده در همین مرورگر.",
+    "نوار نمایش آزمایشی و تور راهنما را کنار می‌گذارد؛ فضای کار خالی، ذخیره‌شده در همین مرورگر.",
   cleanWorkspaceBodyDesktop:
-    "نوار نمایش آزمایشی و تور راهنما را کنار می‌گذارد — فضای کار خالی، ذخیره‌شده روی همین دستگاه.",
+    "نوار نمایش آزمایشی و تور راهنما را کنار می‌گذارد؛ فضای کار خالی، ذخیره‌شده روی همین دستگاه.",
   cleanWorkspaceOpening: "در حال باز کردن فضای کار شما…",
+  cleanSpotlightWeb: {
+    deskTitle: "میز شما · فضای کار پاکیزه",
+    revisionLabel: "فضای کار خالی",
+    workspaceSummary: "خالی · بدون نوار آزمایشی و تور",
+    craftLine:
+      "میزی آرام بدون نوار آزمایشی، تور راهنما و متن‌های نمونه. هر زمان خواستید می‌توانید آن‌ها را در تنظیمات دوباره روشن کنید.",
+    tags: ["بدون نوار آزمایشی", "بدون تور", "در این مرورگر"],
+    sheetPage: "۱.",
+    sheetHeading: "داخلی. میز استودیو - روز",
+    sheetLine: "برگهٔ پاکیزه‌ای روی میز خودتان، ذخیره‌شده در همین مرورگر.",
+    sheetSpeaker: "",
+    sheetDialogue: "",
+    sheetNote: "",
+  },
+  cleanSpotlightDesktop: {
+    deskTitle: "میز شما · فضای کار پاکیزه",
+    revisionLabel: "فضای کار خالی",
+    workspaceSummary: "خالی · بدون نوار آزمایشی و تور",
+    craftLine:
+      "میزی آرام بدون نوار آزمایشی، تور راهنما و متن‌های نمونه. هر زمان خواستید می‌توانید آن‌ها را در تنظیمات دوباره روشن کنید.",
+    tags: ["بدون نوار آزمایشی", "بدون تور", "روی این دستگاه"],
+    sheetPage: "۱.",
+    sheetHeading: "داخلی. میز استودیو - روز",
+    sheetLine:
+      "برگهٔ پاکیزه‌ای روی میز خودتان. هیچ‌چیز از این دستگاه خارج نمی‌شود.",
+    sheetSpeaker: "",
+    sheetDialogue: "",
+    sheetNote: "",
+  },
   fallback: {
     deskTitle: "میز استودیو",
     revisionLabel: "پیش‌نویس سفید",
@@ -162,7 +211,7 @@ export const FA_CHOOSE: UiWordTables["choose"] = Object.freeze({
     craftLine:
       "این کاربر را انتخاب کنید تا کتابخانه باز شود و نوشتن را شروع کنید.",
     tags: ["ابتدا محلی", "همگام‌سازی فوری"],
-    sheetPage: "1.",
+    sheetPage: "۱.",
     sheetHeading: "داخلی. میز استودیو - روز",
     sheetLine: "برگهٔ پاکیزه روی میز آماده است.",
     sheetSpeaker: "نویسنده",
@@ -171,77 +220,77 @@ export const FA_CHOOSE: UiWordTables["choose"] = Object.freeze({
   },
   personas: {
     dana: {
-      deskTitle: "اتاق نویسندگان · The Long Night",
+      deskTitle: "استودیو نگارش · بادگیرهای یزد",
       revisionLabel: "پیش‌نویس سفید",
-      workspaceSummary: "اتاق نویسندگان · ۴۶ پروژه",
+      workspaceSummary: "استودیو نگارش · ۵ پروژه",
       craftLine:
         "تنظیم نقش‌های فضای کار، سبک‌های مشترک، دورهای بازبینی و فهرست پروژه‌های استودیو.",
       tags: ["مالک فضای کار", "تخته و طرح کلی", "دورهای بازبینی"],
-      sheetPage: "14.",
-      sheetHeading: "داخلی. اتاق نویسندگان - روز",
-      sheetLine:
-        "کارت‌ها روی تخته چیده شده‌اند. دو مکان‌نما هم‌زمان روی یک صفحه حرکت می‌کنند.",
+      sheetPage: "۱۴.",
+      sheetHeading: "داخلی. کارگاه سفالگری، یزد - روز",
+      sheetLine: "نور آفتاب از پنجرهٔ مشبک روی میز چوبی می‌افتد.",
       sheetSpeaker: "دانا",
       sheetDialogue:
-        "گام بندر را نگه دار — چرخش داستان را برای پردهٔ دوم بگذار.",
+        "ریتم این صحنه را نگه دار؛ چرخش داستان بماند برای پردهٔ دوم.",
       sheetNote: "",
     },
     sam: {
-      deskTitle: "میز سام · فیلم، کتاب و نمایش",
+      deskTitle: "استودیو نگارش · فصل‌های گم‌شده",
       revisionLabel: "نسخهٔ کاری",
-      workspaceSummary: "میز سام · اتاق نویسندگان",
+      workspaceSummary: "استودیو نگارش · ۵ پروژه",
       craftLine:
         "نگارش در فیلم، کتاب، پادکست، نمایش‌نامه و Ink همراه با جایگزین‌ها و نسخهٔ خصوصی.",
       tags: ["فیلم و کتاب", "جایگزین‌ها", "نسخهٔ خصوصی"],
-      sheetPage: "1.",
-      sheetHeading: "خارجی. بندر - سپیده‌دم",
-      sheetLine: "مه دریا از روی شیشه‌های سنگی می‌گذرد. نور آرام فانوس.",
-      sheetSpeaker: "سام",
-      sheetDialogue: "پیش از آنکه نخستین نور به اسکله برسد، راه بیفت.",
+      sheetPage: "۱.",
+      sheetHeading: "خارجی. حیاط خانهٔ قدیمی، شیراز - سپیده‌دم",
+      sheetLine: "بوی بهارنارنج در هوای خنک حیاط می‌پیچد.",
+      sheetSpeaker: "سهراب",
+      sheetDialogue: "دفترچه را پیش از طلوع آفتاب از زیر پله بردار.",
       sheetNote: "ذخیره‌شده روی این دستگاه",
     },
     priya: {
-      deskTitle: "The Long Night · صفحه‌های آبی",
+      deskTitle: "کوچهٔ باران‌زده · صفحه‌های آبی",
       revisionLabel: "بازنگری آبی",
-      workspaceSummary: "اتاق نویسندگان · ۴۶ پروژه",
+      workspaceSummary: "استودیو نگارش · ۵ پروژه",
       craftLine:
         "قفل صفحه‌ها و صحنه‌ها، صدور پیش‌نویس‌های بازنگری و خروجی PDF صفحات فیلم‌برداری.",
       tags: ["قفل صفحه‌ها", "رنگ‌های بازنگری", "صفحات فیلم‌برداری PDF"],
-      sheetPage: "42A.",
-      sheetHeading: "34A  داخلی. اتاق بندر - شب  34A",
-      sheetLine: "باران سرد از روی شیشهٔ بیرونی سرازیر می‌شود.",
+      sheetPage: "۴۲الف.",
+      sheetHeading: "۳۴الف  داخلی. ایستگاه راه‌آهن - شب  ۳۴الف",
+      sheetLine: "باران تند روی شیشهٔ سالن انتظار می‌کوبد.",
       sheetSpeaker: "پریا",
       sheetDialogue:
-        "شمارهٔ صفحه‌ها قفل بماند — صفحه‌های آبی تا پنج دقیقهٔ دیگر صادر می‌شوند.",
+        "قفل صفحه‌ها را نگه دارید؛ صفحه‌های آبی تا پنج دقیقهٔ دیگر صادر می‌شود.",
       sheetNote: "*",
     },
     leo: {
-      deskTitle: "اتاق نویسندگان · دور دیدگاه‌ها",
+      deskTitle: "استودیو نگارش · دور دیدگاه‌ها",
       revisionLabel: "مجاز به دیدگاه",
-      workspaceSummary: "اتاق نویسندگان · ۶ پروژه",
+      workspaceSummary: "استودیو نگارش · ۵ پروژه",
       craftLine:
         "خواندن پیش‌نویس‌ها، ثبت دیدگاه در دورهای بازبینی و دنبال کردن جدول‌های پخش زنده به‌صورت فقط خواندنی.",
       tags: ["مجاز به دیدگاه", "دورهای بازبینی", "جدول پخش فقط خواندنی"],
-      sheetPage: "28.",
-      sheetHeading: "داخلی. اتاق - عصر",
-      sheetLine: "باران بر شیشه می‌بارد. سکوتی آرام روی میز نشسته است.",
+      sheetPage: "۲۸.",
+      sheetHeading: "داخلی. کتاب‌فروشی قدیمی، تهران - عصر",
+      sheetLine: "باران روی شیشه می‌نشیند و سکوت اتاق را پر می‌کند.",
       sheetSpeaker: "لئو",
       sheetDialogue: "هیچ‌کس پس از پیش‌نویس آخر برگه را امضا نکرده است.",
-      sheetNote: "چرخش تیز — این گام را زودتر در صحنهٔ ۶ بیاورید.",
+      sheetNote: "چرخش دقیق: این لحظه را زودتر در صحنهٔ ۶ بیاورید.",
     },
     ana: {
-      deskTitle: "اخبار · بخش خبری عصر",
+      deskTitle: "بخش خبری شامگاهی",
       revisionLabel: "جدول پخش زنده",
-      workspaceSummary: "اتاق نویسندگان · اخبار",
+      workspaceSummary: "استودیو نگارش · اخبار",
       craftLine:
         "زمان‌سنجی جدول‌های پخش زندهٔ برنامه و اخبار، درج گرافیک و کنترل پرامپتر.",
       tags: ["جدول پخش زمان‌دار", "گرافیک", "پرامپتر"],
-      sheetPage: "LIVE",
-      sheetHeading: "بخش خبری عصر",
-      sheetLine: "زمان‌سنجی زنده و ارسال فوری به پرامپتر.",
+      sheetPage: "زنده",
+      sheetHeading: "بخش خبری شامگاهی",
+      sheetLine: "زمان‌سنجی زنده و ارسال مستقیم به پرامپتر.",
       sheetSpeaker: "آنا",
-      sheetDialogue: "راس ساعت — سامانهٔ بارشی سراسر بندر را دربر می‌گیرد.",
-      sheetNote: "04:30",
+      sheetDialogue:
+        "درود و شب خوش؛ با گزارش ویژهٔ هواشناسی و فناوری آغاز می‌کنیم.",
+      sheetNote: "۰۴:۳۰",
     },
     you: {
       deskTitle: "میز شما · صفحهٔ سفید",

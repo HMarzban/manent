@@ -212,10 +212,19 @@ export function usePersonServices(options: {
   useLayoutEffect(() => {
     if (built === null || !demo) return;
     return bindDemoAppearancePin(built.services, environment.tabStorage, {
-      shouldPinLocal: () =>
-        readDemoAppearance(environment.tabStorage) !== null ||
-        showcaseSelectors.isActive() ||
-        showcaseSelectors.get().pendingLaunchChapter !== null,
+      shouldPinLocal: (kind) => {
+        if (
+          showcaseSelectors.isActive() ||
+          showcaseSelectors.get().pendingLaunchChapter !== null
+        ) {
+          return true;
+        }
+        const pin = readDemoAppearance(environment.tabStorage);
+        if (pin === null) return false;
+        if (kind === "language") return pin.language !== undefined;
+        if (kind === "calendar") return pin.calendar !== undefined;
+        return pin.theme !== undefined || pin.palette !== undefined;
+      },
     });
   }, [built, demo, environment.tabStorage]);
   useLayoutEffect(() => {
@@ -252,6 +261,13 @@ export function usePersonServices(options: {
         ? null
         : services.settings.subscribe("appearance.language", (origin) => {
             if (disposed || (!settled && origin !== "local")) return;
+            if (
+              origin !== "local" &&
+              demoValue.get() &&
+              readDemoAppearance(tabStorage)?.language !== undefined
+            ) {
+              return;
+            }
             const raw = services.settings.get("appearance.language");
             if (isLocalePreference(raw)) {
               void i18n.switchLocale(raw);

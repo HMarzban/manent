@@ -5416,6 +5416,121 @@ html[data-gems="off"] .mn-gem-only {
   color: var(--fg);
 }
 
+/* ChooseScreen 2-step studio desk eyebrows & archival segmented language strip */
+.mn-choose-step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+.mn-choose-step-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  font-size: var(--type-micro);
+  line-height: var(--lh-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+:lang(ar) .mn-choose-step-label,
+:lang(fa) .mn-choose-step-label {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.mn-choose-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 9999px;
+  border: 1px solid var(--line-strong);
+  background-color: var(--bg-raised);
+  color: var(--fg);
+  font-size: 0.6875rem;
+  line-height: 1;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.mn-choose-lang-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: var(--shape-surface);
+  border: 1px solid var(--line);
+  background-color: var(--bg-well);
+}
+.mn-choose-lang-opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.125rem;
+  padding: 0.3125rem 0.8125rem;
+  border-radius: var(--shape-control);
+  border: 1px solid transparent;
+  font-size: var(--type-meta);
+  line-height: var(--lh-meta);
+  font-weight: 500;
+  color: var(--fg-muted);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    color var(--dur-fast) var(--curve-enter),
+    background-color var(--dur-fast) var(--curve-enter),
+    border-color var(--dur-fast) var(--curve-enter),
+    transform var(--dur-fast) var(--curve-enter);
+}
+/* 0 KB Latin cold-boot font guard: render inactive RTL autonyms with OS system fonts on Latin pages. */
+.mn-choose-lang-opt[data-script="rtl"] {
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Tahoma,
+    sans-serif;
+}
+:root:lang(ar) .mn-choose-lang-opt[data-script="rtl"],
+:root:lang(fa) .mn-choose-lang-opt[data-script="rtl"] {
+  font-family: var(--face-ui);
+}
+.mn-choose-lang-opt:hover {
+  color: var(--fg);
+  background-color: var(--bg-subtle);
+}
+.mn-choose-lang-opt:active {
+  transform: scale(0.98);
+}
+.mn-choose-lang-opt[data-active="true"] {
+  background-color: var(--bg-raised);
+  border-color: var(--line-strong);
+  color: var(--fg);
+  box-shadow: var(--elev-page);
+}
+.mn-choose-lang-opt:has(:focus-visible) {
+  outline: var(--focus-w) solid var(--focus);
+  outline-offset: 2px;
+}
+.mn-choose-studio-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.1875rem 0.5625rem;
+  border-radius: 9999px;
+  border: 1px solid var(--line);
+  background-color: var(--bg-raised);
+  font-size: var(--type-micro);
+  line-height: var(--lh-micro);
+  font-weight: 500;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Studio footer link cards (Desktop app, PWA install, GitHub) */
 .mn-choose-link {
   text-decoration: none;
@@ -5683,11 +5798,23 @@ html[data-gems="off"] .mn-gem-only {
   transform: translate(9px, 8px) rotate(2.1deg);
   opacity: 0.45;
 }
+[dir="rtl"] .mn-choose-sheet-back-1 {
+  transform: translate(-5px, 4px) rotate(-1.1deg);
+}
+[dir="rtl"] .mn-choose-sheet-back-2 {
+  transform: translate(-9px, 8px) rotate(-2.1deg);
+}
 .mn-choose-desk:hover .mn-choose-sheet-back-1 {
   transform: translate(7px, 5px) rotate(1.8deg);
 }
 .mn-choose-desk:hover .mn-choose-sheet-back-2 {
   transform: translate(13px, 10px) rotate(3.2deg);
+}
+[dir="rtl"] .mn-choose-desk:hover .mn-choose-sheet-back-1 {
+  transform: translate(-7px, 5px) rotate(-1.8deg);
+}
+[dir="rtl"] .mn-choose-desk:hover .mn-choose-sheet-back-2 {
+  transform: translate(-13px, 10px) rotate(-3.2deg);
 }
 .mn-choose-sheet {
   position: relative;
@@ -5706,15 +5833,25 @@ html[data-gems="off"] .mn-gem-only {
     border-color var(--dur-fast) var(--curve-enter),
     background-color var(--dur-fast) var(--curve-enter);
 }
-:lang(ar) .mn-choose-sheet,
-:lang(fa) .mn-choose-sheet {
+.mn-choose-sheet:lang(ar),
+:lang(ar) .mn-choose-sheet {
   direction: rtl;
-  font-family: var(--face-ui);
+  font-family: "IBM Plex Sans Arabic", var(--face-ui);
   letter-spacing: 0;
   line-height: 1.65;
 }
+.mn-choose-sheet:lang(fa),
+:lang(fa) .mn-choose-sheet {
+  direction: rtl;
+  font-family: "Vazirmatn Variable", "IBM Plex Sans Arabic", var(--face-ui);
+  letter-spacing: 0;
+  line-height: 1.7;
+}
 .mn-choose-desk:hover .mn-choose-sheet {
   transform: translate(-1px, -1px);
+}
+[dir="rtl"] .mn-choose-desk:hover .mn-choose-sheet {
+  transform: translate(1px, -1px);
 }
 .mn-choose-sheet[data-rev="blue"] {
   background-color: var(--page-rev-blue-paper);

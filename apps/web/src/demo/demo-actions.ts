@@ -61,7 +61,7 @@ export function useRunTourScenario(options?: {
   const control = options?.control ?? null;
   const autoRecover = options?.autoRecover ?? false;
   const services = useServices();
-  const { personServices } = useEnvironment();
+  const { personServices, i18n } = useEnvironment();
   const router = useRouter();
   const queryClient = useQueryClient();
   const announcer = useAnnouncer();
@@ -71,6 +71,20 @@ export function useRunTourScenario(options?: {
   return useCallback(
     async (scenario: TourScenario): Promise<SetupOutcome> => {
       tourActions.setBlockedWindow(null);
+      const locale = i18n?.store.getSnapshot().resolved.id ?? "en";
+      const targetOpen =
+        locale !== "en" &&
+        scenario.setup.open === "/" &&
+        scenario.setup.userId !== "you" &&
+        scenario.id !== "write-first-run"
+          ? scenario.setup.userId === "sam"
+            ? "/?w=small"
+            : "/?w=medium"
+          : scenario.setup.open;
+      const effectiveScenario: TourScenario =
+        targetOpen === scenario.setup.open
+          ? scenario
+          : { ...scenario, setup: { ...scenario.setup, open: targetOpen } };
 
       // When launching from the Demo Bar, recover offline/stopped states automatically so evaluators hit zero dead ends
       if (autoRecover) {
@@ -97,13 +111,13 @@ export function useRunTourScenario(options?: {
       }
 
       let switchedPerson = false;
-      const outcome = await runSetup(scenario, {
+      const outcome = await runSetup(effectiveScenario, {
         prepare: (id) => services.api.prepareTour(id),
         async switchPerson(userId) {
           if (userId === services.userId) return;
           switchedPerson = true;
           await router.navigate({
-            href: asPersonPath(scenario.setup.open, userId),
+            href: asPersonPath(effectiveScenario.setup.open, userId),
           });
         },
         navigate(path) {

@@ -1,13 +1,6 @@
 // Live Studio Desk folio preview and archival craft pillars for Choose who you are.
 import type { SignInChoice } from "@manent/sync-protocol";
-import {
-  ActivePaletteGem,
-  cleanSpotlightFor,
-  pillarsFor,
-  tourTipFor,
-  useI18n,
-  useWords,
-} from "@manent/ui";
+import { ActivePaletteGem, useI18n, useWords } from "@manent/ui";
 import type { ChooseSpotlightCopy } from "@manent/ui";
 import {
   CompassIcon,
@@ -15,15 +8,57 @@ import {
   LayersIcon,
   WifiOffIcon,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { loadDemoLocaleFolio } from "../../demo/demo-bridge.ts";
+import type {
+  LocaleFolioPersonaSpec,
+  LocaleFolioRundownRow,
+  LocaleFolioSpec,
+} from "../../demo/demo-bridge.ts";
 import { initialsOf } from "../../initials.ts";
 import { useEnvironment } from "../../services/context.tsx";
+
+const ASCII_LABEL = /^[A-Za-z0-9.\s:-]+$/;
+
+function pickNonEmpty(preferred: string | undefined, fallback: string): string {
+  return preferred !== undefined && preferred !== "" ? preferred : fallback;
+}
+
+function mergeFolioCopy(
+  base: ChooseSpotlightCopy,
+  override: LocaleFolioPersonaSpec | undefined,
+): ChooseSpotlightCopy {
+  if (override === undefined) return base;
+  return {
+    deskTitle: pickNonEmpty(override.deskTitle, base.deskTitle),
+    revisionLabel: pickNonEmpty(override.revisionLabel, base.revisionLabel),
+    workspaceSummary: pickNonEmpty(
+      override.workspaceSummary,
+      base.workspaceSummary,
+    ),
+    craftLine: base.craftLine,
+    tags: base.tags,
+    sheetPage: pickNonEmpty(override.sheetPage, base.sheetPage),
+    sheetHeading: pickNonEmpty(override.sheetHeading, base.sheetHeading),
+    sheetLine: pickNonEmpty(override.sheetLine, base.sheetLine),
+    sheetSpeaker: pickNonEmpty(override.sheetSpeaker, base.sheetSpeaker),
+    sheetDialogue: pickNonEmpty(override.sheetDialogue, base.sheetDialogue),
+    sheetNote: pickNonEmpty(override.sheetNote, base.sheetNote),
+  };
+}
 
 function copyFor(
   choice: SignInChoice,
   words: ReturnType<typeof useWords<"choose">>,
+  folio: LocaleFolioSpec | null,
 ): ChooseSpotlightCopy {
-  return words.personas[choice.userId] ?? words.fallback;
+  const base = words.personas[choice.userId] ?? words.fallback;
+  if (folio === null) return base;
+  const personas = folio.personas as Readonly<
+    Record<string, LocaleFolioPersonaSpec | undefined>
+  >;
+  return mergeFolioCopy(base, personas[choice.userId]);
 }
 
 function revisionFor(userId: string): "white" | "blue" | "yellow" | "green" {
@@ -39,27 +74,61 @@ function revisionFor(userId: string): "white" | "blue" | "yellow" | "green" {
   }
 }
 
-/** Miniature Courier Prime screenplay, rundown or blank sheet styled strictly via theme.css inside `.mn-pages`. */
+function useActiveLocaleFolio(locale: string): LocaleFolioSpec | null {
+  const [loaded, setLoaded] = useState<{
+    readonly locale: string;
+    readonly folio: LocaleFolioSpec | null;
+  }>({ locale: "en", folio: null });
+
+  useEffect(() => {
+    if (locale === "en") return;
+    let active = true;
+    void loadDemoLocaleFolio(locale).then((folio) => {
+      if (active) setLoaded({ locale, folio });
+    });
+    return () => {
+      active = false;
+    };
+  }, [locale]);
+
+  return loaded.locale === locale ? loaded.folio : null;
+}
+
+/** Miniature screenplay, rundown or blank sheet styled strictly via theme.css inside `.mn-pages`. */
 function MiniatureSheet(props: {
   choice: SignInChoice;
   copy: ChooseSpotlightCopy;
   coWriters: readonly string[];
+  rundownRows: readonly LocaleFolioRundownRow[];
+  rundownTotal: string;
+  rundownBadge: string;
+  blankOpening: string;
   blankOverride?: boolean;
 }): ReactNode {
-  const { choice, copy, coWriters, blankOverride = false } = props;
-  const words = useWords("choose");
+  const {
+    choice,
+    copy,
+    coWriters,
+    rundownRows,
+    rundownTotal,
+    rundownBadge,
+    blankOpening,
+    blankOverride = false,
+  } = props;
   const { dir, resolved } = useI18n();
   const id = choice.userId;
+  const pageDir =
+    dir === "rtl" && !ASCII_LABEL.test(copy.sheetPage) ? "rtl" : "ltr";
 
   if (!blankOverride && id === "ana") {
     return (
       <div className="mn-choose-sheet" dir={dir} lang={resolved.bcp47}>
         <div className="mn-choose-sheet-top">
           <span>{copy.sheetHeading}</span>
-          <span dir="ltr">{copy.sheetPage}</span>
+          <span dir={pageDir}>{copy.sheetPage}</span>
         </div>
         <div className="mn-choose-rundown">
-          {words.rundownRows.map((row, index) => (
+          {rundownRows.map((row, index) => (
             <div
               key={row.code}
               className="mn-choose-rundown-row"
@@ -71,8 +140,8 @@ function MiniatureSheet(props: {
             </div>
           ))}
           <div className="mn-choose-rundown-foot">
-            <span>{words.rundownBadge}</span>
-            <span>{words.rundownTotal}</span>
+            <span>{rundownBadge}</span>
+            <span>{rundownTotal}</span>
           </div>
         </div>
       </div>
@@ -89,10 +158,10 @@ function MiniatureSheet(props: {
       >
         <div className="mn-choose-sheet-top">
           <span />
-          <span dir="ltr">{copy.sheetPage}</span>
+          <span dir={pageDir}>{copy.sheetPage}</span>
         </div>
         <div className="mn-choose-slug">
-          {words.blankOpening}
+          {blankOpening}
           <span className="mn-choose-caret" />
         </div>
         <div className="mn-choose-action">{copy.sheetLine}</div>
@@ -123,7 +192,7 @@ function MiniatureSheet(props: {
         ) : (
           <span />
         )}
-        <span dir="ltr">{copy.sheetPage}</span>
+        <span dir={pageDir}>{copy.sheetPage}</span>
       </div>
       <div className="mn-choose-slug">{copy.sheetHeading}</div>
       <div className="mn-choose-action">
@@ -159,7 +228,7 @@ function MiniatureSheet(props: {
   );
 }
 
-/** Reactive right-column archival Studio Desk folio synced to whichever person card is hovered or focused. */
+/** Reactive right-column archival Studio Desk folio synced to whichever person card and language are active. */
 export function PersonaSpotlight(props: {
   choice: SignInChoice;
   choices: readonly SignInChoice[];
@@ -167,12 +236,17 @@ export function PersonaSpotlight(props: {
 }): ReactNode {
   const { choice, choices, cleanSpotlight = false } = props;
   const onDesktop = useEnvironment().where.shell === "desktop";
+  const { locale, dir } = useI18n();
   const words = useWords("choose");
+  const folio = useActiveLocaleFolio(locale);
+
   const copy = cleanSpotlight
-    ? cleanSpotlightFor(onDesktop)
-    : copyFor(choice, words);
+    ? onDesktop
+      ? words.cleanSpotlightDesktop
+      : words.cleanSpotlightWeb
+    : copyFor(choice, words, folio);
   const rev = cleanSpotlight ? "white" : revisionFor(choice.userId);
-  const spotlightKey = cleanSpotlight ? "__clean__" : choice.userId;
+  const spotlightKey = `${locale}:${cleanSpotlight ? "__clean__" : choice.userId}`;
   const spotlightName = cleanSpotlight
     ? words.cleanWorkspaceName
     : choice.userId === "you"
@@ -182,6 +256,13 @@ export function PersonaSpotlight(props: {
     .filter((c) => c.registered)
     .slice(0, 2)
     .map((c) => initialsOf(c.name));
+  const rundownRows =
+    folio !== null && folio.rundownRows.length > 0
+      ? folio.rundownRows
+      : words.rundownRows;
+  const rundownTotal = pickNonEmpty(folio?.rundownTotal, words.rundownTotal);
+  const rundownBadge = pickNonEmpty(folio?.rundownBadge, words.rundownBadge);
+  const blankOpening = pickNonEmpty(folio?.blankOpening, words.blankOpening);
 
   return (
     <aside aria-label={words.deskRegion} className="mn-choose-folio-wrap">
@@ -207,8 +288,8 @@ export function PersonaSpotlight(props: {
           </span>
         </div>
 
-        <div className="mn-choose-desk" aria-hidden="true">
-          <div className="mn-pages" dir="ltr" lang="en">
+        <div className="mn-choose-desk" aria-hidden="true" dir={dir}>
+          <div className="mn-pages">
             <div
               key={spotlightKey}
               className="mn-choose-stack animate-in fade-in-0 slide-in-from-bottom-1 duration-(--dur-fast) ease-out"
@@ -219,6 +300,10 @@ export function PersonaSpotlight(props: {
                 choice={choice}
                 copy={copy}
                 coWriters={coWriters}
+                rundownRows={rundownRows}
+                rundownTotal={rundownTotal}
+                rundownBadge={rundownBadge}
+                blankOpening={blankOpening}
                 blankOverride={cleanSpotlight}
               />
             </div>
@@ -259,12 +344,9 @@ const PILLAR_ICONS = [FileTextIcon, WifiOffIcon, LayersIcon] as const;
 /** Scannable archival capability pillars + quiet Tour cue shown on first visit. */
 export function StudioPillars(): ReactNode {
   const onDesktop = useEnvironment().where.shell === "desktop";
-  const { locale } = useI18n();
   const words = useWords("choose");
-  const pillars =
-    onDesktop && locale === "en" ? pillarsFor(true) : words.pillars;
-  const tourTip =
-    onDesktop && locale === "en" ? tourTipFor(true) : words.tourTip;
+  const pillars = onDesktop ? words.pillarsDesktop : words.pillars;
+  const tourTip = onDesktop ? words.tourTipDesktop : words.tourTip;
   return (
     <div className="mt-6 flex flex-col gap-3 animate-in fade-in-0 duration-(--dur-fast) ease-out">
       <ul

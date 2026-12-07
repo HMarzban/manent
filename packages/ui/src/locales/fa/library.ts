@@ -91,6 +91,13 @@ export const FA_LIBRARY: UiWordTables["library"] = Object.freeze({
   signIn: "ورود برای همگام‌سازی",
   navigation: "منوی کتابخانه",
   closeNavigation: "بستن منوی کتابخانه",
+  otherWorkspaces: "فضاهای کار دیگر",
+  localeStudioBanner: (studio: string): string =>
+    `${iso(studio)} به این زبان آماده است.`,
+  openStudio: (studio: string): string => `باز کردن ${iso(studio)}`,
+  dismissNotice: "بستن",
+  preparingStudio: (studio: string): string =>
+    `در حال آماده‌سازی ${iso(studio)}…`,
 });
 
 export const FA_LIBRARY_FILES: UiWordTables["libraryFiles"] = Object.freeze({

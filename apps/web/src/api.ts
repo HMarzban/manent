@@ -29,6 +29,14 @@ export type MeResult =
   | { ok: true; me: MeResponse }
   | { ok: false; reason: "unauthenticated" | "unreachable" };
 
+export type DemoLocaleSeedResult =
+  | {
+      readonly ok: true;
+      readonly workspaceId: string | null;
+      readonly ready: boolean;
+    }
+  | { readonly ok: false; readonly reason: "unavailable" | "unreachable" };
+
 export interface ApiRequestOptions {
   readonly timeoutMs?: number;
   readonly signal?: AbortSignal;
@@ -42,10 +50,18 @@ export interface CachedChoicesStore {
 export interface Api {
   /** Throws when the server cannot be reached and no cached choices exist. */
   choices(options?: ApiRequestOptions): Promise<readonly SignInChoice[]>;
-  signIn(userId: string): Promise<SignInResult>;
+  signIn(userId: string, locale?: string): Promise<SignInResult>;
   me(
-    options?: ApiRequestOptions & { readonly token?: string | null },
+    options?: ApiRequestOptions & {
+      readonly token?: string | null;
+      readonly locale?: string | null;
+    },
   ): Promise<MeResult>;
+  /** Ensures the lazy non-English demo locale workspace is seeded on demand. */
+  ensureDemoLocaleSeed?(
+    locale: string,
+    options?: ApiRequestOptions,
+  ): Promise<DemoLocaleSeedResult>;
   /** Null outside demo mode; throws when it cannot tell. */
   demo(options?: ApiRequestOptions): Promise<DemoResponse | null>;
   /** Who deleted the document and when; null when the server holds no record of it; throws when it cannot tell. */
@@ -207,8 +223,12 @@ export function createApi(options: {
       return list;
     },
 
-    async signIn(userId) {
-      const response = await attempt("/api/sign-in", jsonPost({ userId }));
+    async signIn(userId, locale) {
+      const payload =
+        locale !== undefined && locale !== "" && locale !== "en"
+          ? { userId, locale }
+          : { userId };
+      const response = await attempt("/api/sign-in", jsonPost(payload));
       if (response === null) return UNREACHABLE;
       if (!response.ok)
         return (await errorCodeOf(response)) === "unknown_user"
@@ -226,13 +246,53 @@ export function createApi(options: {
         reqOptions?.token !== undefined ? reqOptions.token : getToken();
       // the server knows nobody without a session, so it is not asked
       if (authToken === null) return { ok: false, reason: "unauthenticated" };
-      const response = await attempt("/api/me", {}, reqOptions);
+      const locale = reqOptions?.locale;
+      const path =
+        locale !== undefined &&
+        locale !== null &&
+        locale !== "" &&
+        locale !== "en"
+          ? `/api/me?locale=${encodeURIComponent(locale)}`
+          : "/api/me";
+      const response = await attempt(path, {}, reqOptions);
       if (response === null) return UNREACHABLE;
       if (!response.ok)
         return (await errorCodeOf(response)) === "unauthenticated"
           ? { ok: false, reason: "unauthenticated" }
           : UNREACHABLE;
       return { ok: true, me: await readAs<MeResponse>(response) };
+    },
+
+    async ensureDemoLocaleSeed(locale, reqOptions) {
+      const response = await attempt(
+        "/api/demo/locale-seed",
+        jsonPost({ locale }),
+        reqOptions,
+      );
+      if (response === null) return UNREACHABLE;
+      if (!response.ok) return { ok: false, reason: "unavailable" };
+      const body = await readJson(response);
+      const record =
+        typeof body === "object" && body !== null
+          ? (body as Record<string, unknown>)
+          : null;
+      const workspaceObj =
+        record !== null &&
+        typeof record.workspace === "object" &&
+        record.workspace !== null
+          ? (record.workspace as Record<string, unknown>)
+          : null;
+      const workspaceId =
+        typeof workspaceObj?.id === "string"
+          ? workspaceObj.id
+          : typeof record?.workspaceId === "string"
+            ? record.workspaceId
+            : null;
+      const ready =
+        typeof record?.ready === "boolean"
+          ? record.ready
+          : record?.ok !== false;
+      return { ok: true, workspaceId, ready };
     },
 
     async demo(reqOptions) {

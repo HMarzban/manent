@@ -1,4 +1,5 @@
 // Words for Choose who you are: studio craft pillars, persona desk summaries and miniature sheet lines.
+import { formatCount } from "./format.ts";
 
 export interface ChoosePillar {
   readonly title: string;
@@ -19,6 +20,27 @@ export interface ChooseSpotlightCopy {
   readonly sheetNote: string;
 }
 
+const CLEAN_SPOTLIGHT_DESKTOP: ChooseSpotlightCopy = Object.freeze({
+  deskTitle: "Your desk · Clean workspace",
+  revisionLabel: "Blank workspace",
+  workspaceSummary: "Empty · No Demo bar or Tour",
+  craftLine:
+    "A quiet desk with no Demo bar, no Tour and no demo scripts. Turn Demo and Tour back on any time in Preferences.",
+  tags: ["No Demo bar", "No Tour", "On this device"],
+  sheetPage: "1.",
+  sheetHeading: "INT. STUDIO DESK - DAY",
+  sheetLine: "A clean page on your own desk. Nothing leaves this device.",
+  sheetSpeaker: "",
+  sheetDialogue: "",
+  sheetNote: "",
+});
+
+const CLEAN_SPOTLIGHT_WEB: ChooseSpotlightCopy = Object.freeze({
+  ...CLEAN_SPOTLIGHT_DESKTOP,
+  tags: ["No Demo bar", "No Tour", "In this browser"],
+  sheetLine: "A clean page on your own desk, kept in this browser.",
+});
+
 export const CHOOSE_WORDS = Object.freeze({
   chooseTitle: "Choose who you are",
   chooseHintWeb:
@@ -32,6 +54,12 @@ export const CHOOSE_WORDS = Object.freeze({
   deskRegion: "Desk",
   themeSwitchLabel: "Theme",
   languageSwitchLabel: "Language",
+  stepLanguageLabel: "Language",
+  stepPersonLabel: "Pick a person",
+  studioSeedSummary: (studio: string, count: number): string =>
+    count === 1
+      ? `${studio} · 1 project`
+      : `${studio} · ${formatCount(count)} projects`,
   footerLabel: "Get Manent",
   footerDesktopTitle: "Get desktop app",
   footerDesktopBody: "Mac, Windows and Linux",
@@ -54,8 +82,24 @@ export const CHOOSE_WORDS = Object.freeze({
       body: "Page locks, revision colours, full history, rundowns and prompter.",
     },
   ],
+  pillarsDesktop: [
+    {
+      title: "Pages as they print",
+      body: "All formats share one layout for screen, print and PDF.",
+    },
+    {
+      title: "Offline first, live sync",
+      body: "Every change saves on this device first and syncs when the server is online.",
+    },
+    {
+      title: "Built for the room",
+      body: "Page locks, revision colours, full history, rundowns and prompter.",
+    },
+  ],
   tourTip:
     "Once inside, open Tour in the side panel for ways to try Manent — or open a second tab as another person to see live cursors.",
+  tourTipDesktop:
+    "Once inside, open Tour in the side panel for ways to try Manent — or open Manent in a browser to see live cursors side by side.",
   rundownRows: [
     { code: "01", label: "News bulletin", time: "01:30" },
     { code: "02", label: "Harbour report", time: "02:15" },
@@ -71,6 +115,8 @@ export const CHOOSE_WORDS = Object.freeze({
   cleanWorkspaceBodyDesktop:
     "Removes the Demo bar and Tour — an empty workspace kept on this device.",
   cleanWorkspaceOpening: "Opening your workspace…",
+  cleanSpotlightWeb: CLEAN_SPOTLIGHT_WEB,
+  cleanSpotlightDesktop: CLEAN_SPOTLIGHT_DESKTOP,
   fallback: {
     deskTitle: "Studio desk",
     revisionLabel: "White draft",
@@ -173,24 +219,12 @@ export const CHOOSE_WORDS = Object.freeze({
   } as Readonly<Record<string, ChooseSpotlightCopy>>,
 } as const);
 
-const DESKTOP_PILLARS: readonly ChoosePillar[] = Object.freeze([
-  CHOOSE_WORDS.pillars[0],
-  Object.freeze({
-    title: CHOOSE_WORDS.pillars[1].title,
-    body: "Every change saves on this device first and syncs when the server is online.",
-  }),
-  CHOOSE_WORDS.pillars[2],
-]);
-
-const DESKTOP_TOUR_TIP =
-  "Once inside, open Tour in the side panel for ways to try Manent — or open Manent in a browser to see live cursors side by side.";
-
 export function pillarsFor(desktop: boolean): readonly ChoosePillar[] {
-  return desktop ? DESKTOP_PILLARS : CHOOSE_WORDS.pillars;
+  return desktop ? CHOOSE_WORDS.pillarsDesktop : CHOOSE_WORDS.pillars;
 }
 
 export function tourTipFor(desktop: boolean): string {
-  return desktop ? DESKTOP_TOUR_TIP : CHOOSE_WORDS.tourTip;
+  return desktop ? CHOOSE_WORDS.tourTipDesktop : CHOOSE_WORDS.tourTip;
 }
 
 export function cleanWorkspaceBodyFor(desktop: boolean): string {
@@ -199,27 +233,8 @@ export function cleanWorkspaceBodyFor(desktop: boolean): string {
     : CHOOSE_WORDS.cleanWorkspaceBodyWeb;
 }
 
-const CLEAN_SPOTLIGHT_DESKTOP: ChooseSpotlightCopy = Object.freeze({
-  deskTitle: "Your desk · Clean workspace",
-  revisionLabel: "Blank workspace",
-  workspaceSummary: "Empty · No Demo bar or Tour",
-  craftLine:
-    "A quiet desk with no Demo bar, no Tour and no demo scripts. Turn Demo and Tour back on any time in Preferences.",
-  tags: ["No Demo bar", "No Tour", "On this device"],
-  sheetPage: "1.",
-  sheetHeading: "INT. STUDIO DESK - DAY",
-  sheetLine: "A clean page on your own desk. Nothing leaves this device.",
-  sheetSpeaker: "",
-  sheetDialogue: "",
-  sheetNote: "",
-});
-
-const CLEAN_SPOTLIGHT_WEB: ChooseSpotlightCopy = Object.freeze({
-  ...CLEAN_SPOTLIGHT_DESKTOP,
-  tags: ["No Demo bar", "No Tour", "In this browser"],
-  sheetLine: "A clean page on your own desk, kept in this browser.",
-});
-
 export function cleanSpotlightFor(desktop: boolean): ChooseSpotlightCopy {
-  return desktop ? CLEAN_SPOTLIGHT_DESKTOP : CLEAN_SPOTLIGHT_WEB;
+  return desktop
+    ? CHOOSE_WORDS.cleanSpotlightDesktop
+    : CHOOSE_WORDS.cleanSpotlightWeb;
 }

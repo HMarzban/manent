@@ -10,10 +10,11 @@ import { browserStores, createDeviceMemory } from "./sync/device-memory.ts";
 function listWorkspaces(
   api: Api,
   userId: string,
+  locale: string | null,
   onListed?: (workspaces: readonly WorkspaceRef[]) => void,
 ): () => Promise<readonly WorkspaceRef[]> {
   return async () => {
-    const answer = await api.me();
+    const answer = await api.me(locale !== null ? { locale } : undefined);
     if (!answer.ok) {
       throw new Error(
         `the server did not list the workspaces: ${answer.reason}`,
@@ -37,21 +38,29 @@ export function useWorkspaces(
   userId: string,
   enabled: boolean,
   options?: {
+    locale?: string | null;
     cached?: readonly WorkspaceRef[] | null;
     onListed?: (workspaces: readonly WorkspaceRef[]) => void;
   },
 ): UseQueryResult<readonly WorkspaceRef[]> {
+  const locale =
+    options?.locale !== undefined &&
+    options.locale !== null &&
+    options.locale !== "" &&
+    options.locale !== "en"
+      ? options.locale
+      : null;
   const remembered =
     options?.cached !== undefined
       ? options.cached
       : enabled
-        ? createDeviceMemory(browserStores()).workspaces(userId)
+        ? createDeviceMemory(browserStores()).workspaces(userId, locale)
         : null;
   const fallback =
     remembered !== null && remembered.length > 0 ? remembered : undefined;
   return useQuery({
-    queryKey: ["me", userId],
-    queryFn: listWorkspaces(api, userId, options?.onListed),
+    queryKey: locale === null ? ["me", userId] : ["me", userId, locale],
+    queryFn: listWorkspaces(api, userId, locale, options?.onListed),
     enabled,
     initialData: fallback,
     initialDataUpdatedAt: fallback !== undefined ? 0 : undefined,

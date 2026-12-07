@@ -173,13 +173,17 @@ export function isDemoAppearanceSuspended(): boolean {
  * applies any active pin before hydration (so held writes beat stale CRDT entries) and again after `ready`,
  * records local user writes into the pin, and re-asserts pinned fields when remote updates arrive.
  */
+export type DemoAppearanceField = "theme" | "palette" | "language" | "calendar";
+
 export function bindDemoAppearancePin(
   services: {
     readonly settings: SettingsStore;
     readonly ready: Promise<void>;
   },
   storage: TabStorage | null,
-  options?: { readonly shouldPinLocal?: () => boolean },
+  options?: {
+    readonly shouldPinLocal?: (kind: DemoAppearanceField) => boolean;
+  },
 ): () => void {
   const { settings, ready } = services;
   const shouldPinLocal = options?.shouldPinLocal ?? (() => true);
@@ -246,7 +250,7 @@ export function bindDemoAppearancePin(
       // Only update the tab pin when this tab is pinned or running the live tour, and this device
       // holds the winning entry (never let a clock-skewed remote entry corrupt the pin or leak across
       // an explicit manual person switch outside the tour).
-      if (!shouldPinLocal()) return;
+      if (!shouldPinLocal(kind)) return;
       if ((settings.explain(key).provenance?.on ?? null) !== null) return;
       if (kind === "theme") {
         writeDemoAppearance(storage, {
@@ -287,15 +291,10 @@ export function bindDemoAppearancePin(
         });
       }
     } else if (kind === "language") {
-      const pinned = pin.language;
-      if (
-        pinned !== undefined &&
-        settings.get("appearance.language") !== pinned
-      ) {
-        withReassert(() => {
-          settings.set("appearance.language", pinned);
-        });
-      }
+      // Never write back over a remote CRDT language update: two tabs signed into the same demo
+      // persona in different languages would otherwise ping-pong forever; context.tsx keeps this
+      // tab's i18n steady on its own demo language pin.
+      return;
     } else {
       const pinned = pin.calendar;
       if (

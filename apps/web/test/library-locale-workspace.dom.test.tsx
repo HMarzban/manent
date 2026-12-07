@@ -1,0 +1,425 @@
+import { withDom } from "@manent/testkit/dom";
+import { afterEach, expect, test } from "bun:test";
+import { DEMO_SHOWCASE_CHAPTERS } from "@manent/demo";
+import { EMPTY_CORE_OVERLAY } from "@manent/i18n";
+import type { LocaleId } from "@manent/i18n";
+import type { WorkspaceRef } from "@manent/sync-protocol";
+import { createValue, loadUiLocale } from "@manent/ui";
+import {
+  QueryClient,
+  QueryClientProvider,
+  notifyManager,
+} from "@tanstack/react-query";
+import {
+  Outlet,
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from "@tanstack/react-router";
+import type { AnyRouter } from "@tanstack/react-router";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import type { Root } from "react-dom/client";
+import type { Api } from "../src/api.ts";
+import { createWebI18nRuntime } from "../src/boot/i18n-runtime.ts";
+import { prepareChapterEntry } from "../src/demo/showcase/showcase-entry.ts";
+import type { Navigation } from "../src/handlers/index.ts";
+import { resolveChooseNext } from "../src/screens/choose/choose-next.ts";
+import { CONTINUE_VIEW_ID } from "../src/screens/library/library-address.ts";
+import { LibraryScreen } from "../src/screens/library/library-screen.tsx";
+import { defaultWorkspaceForLocale } from "../src/screens/library/locale-studio-banner.tsx";
+import { isLibraryViewId } from "../src/screens/library/view-ids.ts";
+import {
+  EnvironmentProvider,
+  ServicesProvider,
+} from "../src/services/context.tsx";
+import type {
+  ContinueItem,
+  CreateResult,
+  LibraryIndex,
+  PersonServices,
+  ProjectItem,
+} from "../src/services/ports.ts";
+import { createPersonServices } from "../src/services/services.ts";
+import { createDeviceMemory } from "../src/services/sync/device-memory.ts";
+import type { TabPerson } from "../src/session.ts";
+import { AppShell } from "../src/shell/app-shell.tsx";
+import { createShellDom } from "../src/shell/regions.tsx";
+import { bindGuard } from "../src/state/guard.ts";
+import { createPersonStore } from "../src/state/person.store.ts";
+import {
+  MemoryStorage,
+  createClock,
+  fakeApi,
+  testEnvironment,
+  testServices,
+} from "./services.fixtures.ts";
+import { until } from "./sync.fixtures.ts";
+
+withDom();
+notifyManager.setScheduler(queueMicrotask);
+
+const NOW = new Date(2026, 10, 18, 12, 0).getTime();
+const DANA: TabPerson = {
+  token: "tok-dana",
+  userId: "dana",
+  name: "Dana Reyes",
+};
+const ROOM: WorkspaceRef = {
+  id: "medium",
+  name: "Writers' room",
+  seeding: null,
+};
+const AR_STUDIO: WorkspaceRef = {
+  id: "demo-ws-ar",
+  name: "استوديو الخليج",
+  seeding: null,
+};
+
+const EN_PROJECT: ProjectItem = {
+  projectId: "en-p1",
+  title: "English Flash Trap",
+  kind: "film",
+  firstDocId: "5d2e7c1a-3b4f-4a6d-9e8c-1f2a3b4c5d6e",
+  lastEdited: { byName: "Dana", at: NOW - 60_000 },
+  place: { kind: "synced" },
+};
+const AR_PROJECT: ProjectItem = {
+  projectId: "ar-p1",
+  title: "رياح الخور",
+  kind: "film",
+  firstDocId: "8a9b0c1d-2e3f-4a5b-8c7d-6e5f4a3b2c1d",
+  lastEdited: { byName: "Dana", at: NOW - 60_000 },
+  place: { kind: "synced" },
+};
+
+let mounted: Root | null = null;
+afterEach(() => {
+  act(() => mounted?.unmount());
+  mounted = null;
+  document.documentElement.removeAttribute("lang");
+  document.documentElement.removeAttribute("dir");
+  document.body.replaceChildren();
+});
+
+function stubLibrary(
+  projectsByWs: Readonly<Record<string, readonly ProjectItem[]>>,
+): LibraryIndex {
+  const noContinue = createValue<readonly ContinueItem[]>([]);
+  const noProjects = createValue<readonly ProjectItem[]>([]);
+  const loadState = createValue<"cached" | "problem">("cached");
+  const projects = new Map(
+    Object.entries(projectsByWs).map(([id, items]) => [id, createValue(items)]),
+  );
+  return {
+    continueList: () => noContinue,
+    projects: (id) => projects.get(id) ?? noProjects,
+    readProjects: async (id) => projects.get(id)?.get() ?? [],
+    loadState: () => loadState,
+    createProject: () => new Promise<CreateResult>(() => {}),
+    importProject: () => new Promise<CreateResult>(() => {}),
+    documentTitle: () => createValue(null),
+    documentKind: () => createValue(null),
+    docKindOf: () => createValue(null),
+    documentProject: () => createValue(null),
+    renameDocument: () => {},
+    addCopy: () => new Promise<CreateResult>(() => {}),
+  };
+}
+
+async function renderLocaleLibrary(options: {
+  locale: LocaleId;
+  initialEntry?: string;
+  api: Api;
+  demo?: boolean;
+  projectsByWs?: Readonly<Record<string, readonly ProjectItem[]>>;
+}) {
+  const storage = new MemoryStorage();
+  const tabStorage = new MemoryStorage();
+  const clock = createClock(NOW);
+  const i18n = createWebI18nRuntime({
+    languages: () => [options.locale],
+    root: document.documentElement,
+    tabStorage,
+    deviceStorage: storage,
+    loadLocale: async (loc) => ({
+      ok: true,
+      locale: loc,
+      core: EMPTY_CORE_OVERLAY,
+      ui: loc === "en" ? {} : await loadUiLocale(loc),
+    }),
+  });
+  i18n.preloadInitial();
+  await i18n.switchLocale(options.locale);
+
+  const environment = testEnvironment({
+    dom: createShellDom(document),
+    now: clock.now,
+    schedule: clock.schedule,
+    frame: (fn) => {
+      fn();
+      return () => {};
+    },
+    storage,
+    tabStorage,
+    i18n,
+  });
+  bindGuard(environment.guard);
+  let router: AnyRouter | null = null;
+  const navigation: Navigation = {
+    navigate(href) {
+      void router?.navigate({ href });
+    },
+    here() {
+      const state = router?.state;
+      return {
+        routeId: state?.matches.at(-1)?.routeId ?? null,
+        href: state?.location.href ?? "/",
+        search: state?.location.search ?? {},
+      };
+    },
+  };
+  const services: PersonServices = {
+    ...createPersonServices({
+      ...environment,
+      person: DANA,
+      demo: createValue(options.demo ?? true),
+      api: options.api,
+      usePerson: createPersonStore(null),
+      router: navigation,
+    }),
+    library: stubLibrary(options.projectsByWs ?? {}),
+  };
+
+  const rootRoute = createRootRoute({
+    component: () => (
+      <ServicesProvider services={services}>
+        <AppShell>
+          <Outlet />
+        </AppShell>
+      </ServicesProvider>
+    ),
+  });
+  const libraryRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/",
+    validateSearch: (search: Record<string, unknown>) => ({
+      w: typeof search.w === "string" ? search.w : null,
+      view: isLibraryViewId(search.view) ? search.view : CONTINUE_VIEW_ID,
+      folder: typeof search.folder === "string" ? search.folder : null,
+      q: typeof search.q === "string" ? search.q : null,
+    }),
+    component: () => <LibraryScreen api={services.api} person={DANA} />,
+  });
+  router = createRouter({
+    routeTree: rootRoute.addChildren([libraryRoute]),
+    history: createMemoryHistory({
+      initialEntries: [options.initialEntry ?? "/"],
+    }),
+  });
+  await router.load();
+
+  const container = document.createElement("div");
+  document.body.append(container);
+  mounted = createRoot(container);
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  await act(async () => {
+    mounted?.render(
+      <EnvironmentProvider environment={environment}>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </EnvironmentProvider>,
+    );
+  });
+  return { container, router, services, storage };
+}
+
+test("resolveChooseNext and defaultWorkspaceForLocale enforce locale studio routing and preserve deep links", () => {
+  expect(resolveChooseNext("/?w=medium&folder=f1", "ar")).toBe("/");
+  expect(resolveChooseNext("/?w=demo-ws-ar&folder=f1", "en")).toBe("/");
+  expect(resolveChooseNext("/?w=demo-ws-ar", "ar")).toBe("/?w=demo-ws-ar");
+  expect(resolveChooseNext("/?w=heavy", "en")).toBe("/?w=heavy");
+  expect(resolveChooseNext("/s/doc-205", "ar")).toBe("/s/doc-205");
+
+  expect(defaultWorkspaceForLocale([ROOM, AR_STUDIO], "ar", "dana")).toBe(
+    "demo-ws-ar",
+  );
+  expect(defaultWorkspaceForLocale([AR_STUDIO, ROOM], "en", "dana")).toBe(
+    "medium",
+  );
+});
+
+test("DeviceMemory scopes remembered workspaces per non-English locale while preserving English key", () => {
+  const local = new MemoryStorage();
+  const memory = createDeviceMemory({ local, session: null });
+  memory.setWorkspaces("dana", [ROOM]);
+  memory.setWorkspaces("dana", [AR_STUDIO, ROOM], "ar");
+
+  expect(local.getItem("manent.sync.workspaces.dana")).not.toBeNull();
+  expect(local.getItem("manent.sync.workspaces.dana.ar")).not.toBeNull();
+  expect(memory.workspaces("dana")).toEqual([ROOM]);
+  expect(memory.workspaces("dana", "en")).toEqual([ROOM]);
+  expect(memory.workspaces("dana", "ar")).toEqual([AR_STUDIO, ROOM]);
+  expect(memory.workspaces("dana", "fa")).toBeNull();
+});
+
+test("Library auto-seeds missing locale studio while holding skeleton (zero English flash) and opens demo-ws-ar", async () => {
+  let seeded = false;
+  const seedCalls: string[] = [];
+  const seedGate = Promise.withResolvers<void>();
+  const api = fakeApi({
+    me: async () => ({
+      ok: true,
+      me: {
+        userId: "dana",
+        name: "Dana Reyes",
+        workspaces: seeded ? [AR_STUDIO, ROOM] : [ROOM],
+      },
+    }),
+    ensureDemoLocaleSeed: async (locale) => {
+      seedCalls.push(locale);
+      await seedGate.promise;
+      seeded = true;
+      return { ok: true, workspaceId: "demo-ws-ar", ready: true };
+    },
+  });
+
+  const { container, services } = await renderLocaleLibrary({
+    locale: "ar",
+    initialEntry: "/?view=projects",
+    api,
+    projectsByWs: {
+      medium: [EN_PROJECT],
+      "demo-ws-ar": [AR_PROJECT],
+    },
+  });
+
+  await act(() => until(() => seedCalls.length === 1));
+  // While seeding, English workspace projects MUST NOT flash!
+  expect(container.textContent).not.toContain("English Flash Trap");
+  expect(container.textContent).toContain("استوديو الخليج");
+
+  seedGate.resolve();
+  await act(() =>
+    until(() => container.textContent?.includes("رياح الخور") ?? false),
+  );
+  expect(seedCalls).toEqual(["ar"]);
+  expect(
+    container.querySelector('[data-tour="workspace_switcher"]')?.textContent,
+  ).toContain("استوديو الخليج");
+  services.dispose();
+});
+
+test("Explicit ?w=medium wins in Arabic locale, renders calm Open Studio banner, and groups WorkspaceSwitcher", async () => {
+  const api = fakeApi({
+    me: async () => ({
+      ok: true,
+      me: {
+        userId: "dana",
+        name: "Dana Reyes",
+        workspaces: [ROOM, AR_STUDIO],
+      },
+    }),
+  });
+
+  const { container, router, services } = await renderLocaleLibrary({
+    locale: "ar",
+    initialEntry: "/?w=medium",
+    api,
+  });
+
+  await act(() =>
+    until(
+      () => container.querySelector("[data-locale-studio-banner]") !== null,
+    ),
+  );
+  const switcher = container.querySelector<HTMLButtonElement>(
+    '[data-tour="workspace_switcher"]',
+  )!;
+  expect(switcher.textContent).toContain("Writers' room");
+
+  // Open switcher and verify active-language studio (استوديو الخليج) is grouped first with divider before Other workspaces.
+  await act(async () => switcher.click());
+  await act(() =>
+    until(() => document.querySelector("[data-other-workspaces]") !== null),
+  );
+  const menuItems = [
+    ...document.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+  ];
+  expect(menuItems[0]?.textContent).toContain("استوديو الخليج");
+  expect(menuItems[1]?.textContent).toContain("Writers' room");
+  expect(menuItems[1]?.textContent).toContain("English");
+  await act(async () => switcher.click());
+
+  // Clicking the calm banner's Open Studio button jumps cleanly to /?w=demo-ws-ar.
+  const openBtn = container.querySelector<HTMLButtonElement>(
+    "[data-locale-studio-banner] button",
+  )!;
+  expect(openBtn.textContent).toContain("استوديو الخليج");
+  await act(async () => {
+    openBtn.click();
+    await until(
+      () =>
+        (router.state.location.search as Record<string, unknown>).w ===
+        "demo-ws-ar",
+    );
+  });
+  expect((router.state.location.search as Record<string, unknown>).w).toBe(
+    "demo-ws-ar",
+  );
+  services.dispose();
+});
+
+test("Live Tour Chapter 02 resolves '/' to '/?w=medium' so Organise a whole studio stays on English Writers' room", async () => {
+  const chapter2 = DEMO_SHOWCASE_CHAPTERS.find(
+    (c) => c.id === "showcase-organise-studio",
+  )!;
+  const navigated: string[] = [];
+  const environment = testEnvironment();
+  const services = testServices({
+    userId: "dana",
+    environment,
+    api: fakeApi({
+      me: async () => ({
+        ok: true,
+        me: { userId: "dana", name: "Dana Reyes", workspaces: [ROOM] },
+      }),
+    }),
+  });
+  environment.personServices.set(services);
+  const ac = new AbortController();
+  const res = await prepareChapterEntry({
+    chapter: chapter2,
+    epoch: 1,
+    signal: ac.signal,
+    isStale: () => false,
+    getHost: () => ({
+      environment,
+      queryClient: new QueryClient(),
+      initialServices: services,
+      connection: null,
+      control: null,
+      announcer: { announce: () => {} },
+      navigateHref: async (href) => {
+        navigated.push(href);
+      },
+      getPointer: () => null,
+      closePopovers: () => {},
+    }),
+    initialServices: services,
+    lastRequestedUserId: null,
+    pendingFlushDocs: new Set(),
+    userOverrides: new Set(),
+    onRouteTarget: () => {},
+    onCleanup: () => {},
+    onSetIdaCapturer: () => {},
+  });
+  expect(res).toEqual({ useFallback: false });
+  expect(navigated).toEqual(["/?w=medium"]);
+  services.dispose();
+});

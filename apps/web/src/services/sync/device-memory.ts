@@ -23,9 +23,16 @@ export interface DeviceMemory {
   setOfflineSince(userId: string, at: number | null): void;
   openMarker(userId: string): OpenMarker | null;
   setOpenMarker(userId: string, marker: OpenMarker | null): void;
-  /** The last workspaces the server named. */
-  workspaces(userId: string): readonly WorkspaceRef[] | null;
-  setWorkspaces(userId: string, list: readonly WorkspaceRef[]): void;
+  /** The last workspaces the server named (scoped per locale when non-English). */
+  workspaces(
+    userId: string,
+    locale?: string | null,
+  ): readonly WorkspaceRef[] | null;
+  setWorkspaces(
+    userId: string,
+    list: readonly WorkspaceRef[],
+    locale?: string | null,
+  ): void;
   /** The seed this device's data belongs to. */
   seed(): string | null;
   setSeed(seedId: string): void;
@@ -118,7 +125,10 @@ function kept(storage: Storage | null) {
 
 const offlineKey = (userId: string) => `manent.sync.offline-since.${userId}`;
 const openKey = (userId: string) => `manent.sync.open.${userId}`;
-const workspacesKey = (userId: string) => `manent.sync.workspaces.${userId}`;
+const workspacesKey = (userId: string, locale?: string | null) =>
+  locale !== undefined && locale !== null && locale !== "" && locale !== "en"
+    ? `manent.sync.workspaces.${userId}.${locale}`
+    : `manent.sync.workspaces.${userId}`;
 
 export function createDeviceMemory(stores: {
   local: Storage | null;
@@ -159,10 +169,10 @@ export function createDeviceMemory(stores: {
               fromLocalSeq: marker.fromLocalSeq,
             }),
       ),
-    workspaces: (userId) =>
-      readWorkspaces(parseJson(local.get(workspacesKey(userId)))),
-    setWorkspaces: (userId, list) =>
-      local.set(workspacesKey(userId), JSON.stringify(list)),
+    workspaces: (userId, locale) =>
+      readWorkspaces(parseJson(local.get(workspacesKey(userId, locale)))),
+    setWorkspaces: (userId, list, locale) =>
+      local.set(workspacesKey(userId, locale), JSON.stringify(list)),
     seed: () => local.get("manent.seed"),
     setSeed: (seedId) => local.set("manent.seed", seedId),
     connection() {

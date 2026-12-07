@@ -716,4 +716,65 @@ test("Arabic typography, document LTR isolation, PWA physical insets and RTL sto
     faKeepsUiLineHeight: false,
     pageLayoutViolations: [],
   });
+
+  // 0 KB Latin cold-boot font guard on ChooseScreen RTL autonym pills + RTL folio sheet typography
+  const rtlPillGuard = theme.rules.find(
+    (r) =>
+      r.atRules.length === 0 &&
+      r.selector === '.mn-choose-lang-opt[data-script="rtl"]',
+  );
+  const rtlPillFont =
+    rtlPillGuard?.declarations.find((d) => d.property === "font-family")
+      ?.value ?? "";
+  const rtlPillUpgrade = theme.rules.find(
+    (r) =>
+      r.atRules.length === 0 &&
+      r.selector !== null &&
+      r.selector.includes(
+        ':root:lang(ar) .mn-choose-lang-opt[data-script="rtl"]',
+      ) &&
+      r.selector.includes(
+        ':root:lang(fa) .mn-choose-lang-opt[data-script="rtl"]',
+      ),
+  );
+  const arSheetRule = theme.rules.find(
+    (r) =>
+      r.atRules.length === 0 &&
+      r.selector !== null &&
+      r.selector.includes(".mn-choose-sheet:lang(ar)"),
+  );
+  const faSheetRule = theme.rules.find(
+    (r) =>
+      r.atRules.length === 0 &&
+      r.selector !== null &&
+      r.selector.includes(".mn-choose-sheet:lang(fa)"),
+  );
+  expect({
+    rtlPillUsesSystemFont:
+      rtlPillFont.includes("system-ui") &&
+      !rtlPillFont.includes("--face-ui") &&
+      !rtlPillFont.includes("IBM Plex") &&
+      !rtlPillFont.includes("Vazirmatn"),
+    rtlPillUpgradesUnderRtlRoot:
+      rtlPillUpgrade?.declarations.some(
+        (d) => d.property === "font-family" && d.value === "var(--face-ui)",
+      ) ?? false,
+    arSheetUsesArabicFont:
+      arSheetRule?.declarations.some(
+        (d) =>
+          d.property === "font-family" &&
+          d.value.includes("IBM Plex Sans Arabic"),
+      ) ?? false,
+    faSheetUsesPersianFont:
+      faSheetRule?.declarations.some(
+        (d) =>
+          d.property === "font-family" &&
+          d.value.includes("Vazirmatn Variable"),
+      ) ?? false,
+  }).toEqual({
+    rtlPillUsesSystemFont: true,
+    rtlPillUpgradesUnderRtlRoot: true,
+    arSheetUsesArabicFont: true,
+    faSheetUsesPersianFont: true,
+  });
 });

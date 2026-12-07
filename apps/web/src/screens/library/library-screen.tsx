@@ -15,16 +15,13 @@ import {
 import type { Subscribable } from "@manent/ui";
 import { useQuery } from "@tanstack/react-query";
 import { MenuIcon, PlusIcon, UploadIcon } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Api } from "../../api.ts";
 import { hasVisibleTourScenarios } from "../../demo/demo-bridge.ts";
 import { focusHeading } from "../../focus.ts";
-import { storageOfServices } from "../../services/api-cache.ts";
-import { useEnvironment, useServices } from "../../services/context.tsx";
+import { useServices } from "../../services/context.tsx";
 import type { ContinueItem, ProjectItem } from "../../services/ports.ts";
-import { createDeviceMemory } from "../../services/sync/device-memory.ts";
-import { useWorkspaces } from "../../services/use-workspaces.ts";
 import type { TabPerson } from "../../session.ts";
 import { ShellRegion } from "../../shell/regions.tsx";
 import { SidePosition } from "../../shell/side-position.tsx";
@@ -37,9 +34,11 @@ import { SIDE_PANEL_TABS } from "../document/side-tabs.ts";
 import { useLibraryAddress } from "./library-address.ts";
 import { LibraryNav } from "./library-nav.tsx";
 import { LibraryStatusBar } from "./library-status-bar.tsx";
+import { LocaleStudioBanner } from "./locale-studio-banner.tsx";
 import { NewProjectPopover } from "./new-project-popover.tsx";
 import { PersonMenu } from "./person-menu.tsx";
 import { SearchField } from "./search-field.tsx";
+import { useShownWorkspace } from "./use-shown-workspace.ts";
 import { CONTINUE_VIEW, LIBRARY_VIEWS } from "./views.ts";
 import type { LibraryView } from "./views.ts";
 import { WorkspaceSwitcher } from "./workspace-switcher.tsx";
@@ -49,53 +48,6 @@ const NO_ITEMS: Subscribable<readonly never[]> = createValue([]);
 const CACHED: Subscribable<"cached" | "problem"> = createValue("cached");
 // a Tour that lists no scenario is not opened on its own
 const TOUR_EMPTY = !hasVisibleTourScenarios();
-
-/**
- * The workspace shown: the one in the address, else the person's first, else the person's own desk; null while the
- * server has not yet said which workspaces a signed-in person has. `workspaces` is null for a person with no session, and
- * for a signed-in person until the server has listed them; `serverProblem` when it answered that it could not.
- */
-function useShownWorkspace(
-  api: Api,
-  person: TabPerson,
-): {
-  workspaceId: string | null;
-  workspaces: readonly WorkspaceRef[] | null;
-  serverProblem: boolean;
-} {
-  const environment = useEnvironment();
-  const services = useServices();
-  const w = useLibraryAddress().workspaceId;
-  const { userId } = person;
-  const signedIn = person.token !== null;
-  const memory = useMemo(
-    () =>
-      createDeviceMemory({
-        local: storageOfServices(services) ?? environment.storage,
-        session: null,
-      }),
-    [services, environment.storage],
-  );
-  const cached = useMemo(
-    () => (signedIn ? memory.workspaces(userId) : null),
-    [memory, userId, signedIn],
-  );
-  // a person with no session has no workspaces to ask the server about
-  const me = useWorkspaces(api, userId, signedIn, {
-    cached,
-    onListed: (list) => memory.setWorkspaces(userId, list),
-  });
-  const known = signedIn
-    ? (me.data ?? (cached !== null && cached.length > 0 ? cached : null))
-    : null;
-  const answered = !signedIn || known !== null || me.isError;
-  const fallback = answered ? (known?.[0]?.id ?? userId) : null;
-  return {
-    workspaceId: w ?? fallback,
-    workspaces: known,
-    serverProblem: signedIn && me.isError,
-  };
-}
 
 /** The view the address chooses: the search's while it holds one, else the one its `view` names, else Continue. */
 function useChosenView(): LibraryView {
@@ -234,10 +186,8 @@ function GettingReady(props: {
 
 function Library(props: { api: Api; person: TabPerson }): ReactNode {
   const { api, person } = props;
-  const { workspaceId, workspaces, serverProblem } = useShownWorkspace(
-    api,
-    person,
-  );
+  const { workspaceId, workspaces, serverProblem, preparingStudio } =
+    useShownWorkspace(api, person);
   const { continueList, projects, problem } = useWorkspaceLists(workspaceId);
   const shown = workspaces?.find((ref) => ref.id === workspaceId) ?? null;
   usePublishWorkspace({
@@ -330,13 +280,25 @@ function Library(props: { api: Api; person: TabPerson }): ReactNode {
           drawerId={navDrawerId}
         />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-8 px-4 pt-4 pb-8 sm:px-6 sm:pt-6 *:mx-auto *:w-full *:max-w-content-wide">
-          {shown?.seeding == null ? (
-            <View
-              workspaceId={workspaceId}
-              continueList={continueList}
-              projects={projects}
-              problem={problem || serverProblem}
-            />
+          {preparingStudio !== null ? (
+            <p role="status" className="pt-6 text-ui text-fg-muted">
+              {libraryWords.preparingStudio(preparingStudio)}
+            </p>
+          ) : shown?.seeding == null ? (
+            <>
+              <LocaleStudioBanner
+                api={api}
+                userId={person.userId}
+                workspaceId={workspaceId}
+                workspaces={workspaces}
+              />
+              <View
+                workspaceId={workspaceId}
+                continueList={continueList}
+                projects={projects}
+                problem={problem || serverProblem}
+              />
+            </>
           ) : (
             <GettingReady name={shown.name} seeding={shown.seeding} />
           )}

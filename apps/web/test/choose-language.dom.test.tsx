@@ -3,6 +3,7 @@ import { afterEach, expect, test } from "bun:test";
 import { EMPTY_CORE_OVERLAY } from "@manent/i18n";
 import type { LocaleId } from "@manent/i18n";
 import type { SignInChoice } from "@manent/sync-protocol";
+import { loadUiLocale } from "@manent/ui";
 import type { LoadedLocaleBundle } from "@manent/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -21,11 +22,13 @@ import {
   LOCALE_PENDING_KEY,
   readBootWrites,
 } from "../src/boot/boot-cache.ts";
+import { readDemoAppearance } from "../src/boot/demo-appearance.ts";
 import { createWebI18nRuntime } from "../src/boot/i18n-runtime.ts";
 import { resetBrowserInstallStore } from "../src/pwa/install.ts";
 import { ChooseScreen } from "../src/screens/choose.tsx";
 import { ReaderChooser } from "../src/screens/reader/reader-chooser.tsx";
 import { EnvironmentProvider } from "../src/services/context.tsx";
+import type { TabPerson } from "../src/session.ts";
 import {
   MemoryStorage,
   fakeApi,
@@ -59,12 +62,21 @@ const ROSTER: readonly SignInChoice[] = [
     title: "Script coordinator, editor with production permissions",
     registered: true,
   },
+  {
+    userId: "you",
+    name: "You",
+    title: "New person with an empty workspace",
+    registered: false,
+  },
 ];
 
 async function renderChooseWithI18n(options: {
   api: Api;
   storage?: Storage;
   tabStorage?: Storage;
+  next?: string;
+  desktop?: boolean;
+  onPerson?: (person: TabPerson) => void;
   loadLocale?: (locale: LocaleId) => Promise<LoadedLocaleBundle>;
 }) {
   const storage = options.storage ?? new MemoryStorage();
@@ -79,15 +91,28 @@ async function renderChooseWithI18n(options: {
       options.loadLocale ??
       (async (locale: LocaleId) => {
         switched.push(locale);
-        return { ok: true, locale, core: EMPTY_CORE_OVERLAY, ui: {} };
+        const ui = locale === "en" ? {} : await loadUiLocale(locale);
+        return { ok: true, locale, core: EMPTY_CORE_OVERLAY, ui };
       }),
   });
   i18n.preloadInitial();
-  const environment = testEnvironment({ storage, tabStorage, i18n });
+  const baseEnv = testEnvironment({ storage, tabStorage, i18n });
+  const environment =
+    options.desktop === true
+      ? {
+          ...baseEnv,
+          where: { ...baseEnv.where, shell: "desktop" as const },
+        }
+      : baseEnv;
 
   const rootRoute = createRootRoute();
   const router = createRouter({
     routeTree: rootRoute.addChildren([
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path: "/",
+        component: () => <div data-landed="library" />,
+      }),
       createRoute({
         getParentRoute: () => rootRoute,
         path: "/choose",
@@ -95,8 +120,8 @@ async function renderChooseWithI18n(options: {
           <ChooseScreen
             api={options.api}
             person={null}
-            setPerson={() => {}}
-            next="/"
+            setPerson={options.onPerson ?? (() => {})}
+            next={options.next ?? "/"}
             compact={false}
           />
         ),
@@ -120,10 +145,10 @@ async function renderChooseWithI18n(options: {
       </EnvironmentProvider>,
     );
   });
-  return { container, storage, tabStorage, switched, i18n };
+  return { container, storage, tabStorage, switched, i18n, router };
 }
 
-test("ChooseScreen renders LanguageToggle as a native select with autonyms and zero buttons before Dana Reyes", async () => {
+test("ChooseScreen renders 2-step LanguageStrip radio pills with native autonyms, 0 KB RTL guard and zero buttons before Dana Reyes", async () => {
   const api = fakeApi({
     choices: async () => ROSTER,
   });
@@ -132,24 +157,38 @@ test("ChooseScreen renders LanguageToggle as a native select with autonyms and z
     until(() => container.textContent?.includes("Dana Reyes") ?? false),
   );
 
-  const select = container.querySelector<HTMLSelectElement>(
-    ".mn-choose-lang select",
-  );
-  expect(select).not.toBeNull();
+  // Masthead no longer duplicates a native <select> switcher on full ChooseScreen.
+  expect(container.querySelector(".mn-choose-lang select")).toBeNull();
 
-  const optionTuples = [...(select?.options ?? [])].map((o) => [
-    o.value,
-    o.getAttribute("lang"),
-    o.textContent,
+  const labels = [
+    ...container.querySelectorAll<HTMLLabelElement>(
+      ".mn-choose-lang-strip label.mn-choose-lang-opt",
+    ),
+  ];
+  expect(
+    labels.map((label) => {
+      const input = label.querySelector<HTMLInputElement>(
+        'input[type="radio"]',
+      );
+      return [
+        input?.value,
+        label.getAttribute("lang"),
+        label.getAttribute("dir"),
+        label.getAttribute("data-script"),
+        label.textContent,
+      ];
+    }),
+  ).toEqual([
+    ["en", "en-GB", "ltr", null, "English"],
+    ["ar", "ar", "rtl", "rtl", "العربية"],
+    ["fa", "fa-IR", "rtl", "rtl", "فارسی"],
+    ["fr", "fr", "ltr", null, "Français"],
+    ["es", "es", "ltr", null, "Español"],
   ]);
-  expect(optionTuples).toEqual([
-    ["system", null, "System (now English)"],
-    ["en", "en-GB", "English"],
-    ["ar", "ar", "العربية"],
-    ["fr", "fr", "Français"],
-    ["es", "es", "Español"],
-    ["fa", "fa-IR", "فارسی"],
-  ]);
+
+  expect(container.querySelector("[data-studio-badge]")?.textContent).toBe(
+    "Writers' room · 46 projects",
+  );
 
   // First <button> on the page remains Dana Reyes (preserves showcase-rail.dom.test.tsx:464)
   const buttons = [...container.querySelectorAll("button")];
@@ -158,30 +197,30 @@ test("ChooseScreen renders LanguageToggle as a native select with autonyms and z
   );
 });
 
-test("ChooseScreen hides LanguageToggle while choices are still loading", async () => {
+test("ChooseScreen hides LanguageStrip while choices are still loading", async () => {
   const api = fakeApi({
     choices: () => new Promise(() => {}),
   });
   const { container } = await renderChooseWithI18n({ api });
-  expect(container.querySelector(".mn-choose-lang")).toBeNull();
+  expect(container.querySelector(".mn-choose-lang-strip")).toBeNull();
 });
 
-test("Pre-sign-in LanguageToggle switches root lang/dir, persists locale keys and ThemeToggle never clobbers lang/dir", async () => {
+test("LanguageStrip switches root lang/dir, live RTL folio, studio badge, clean spotlight and desktop pillars without clobbering on ThemeToggle", async () => {
   const api = fakeApi({
     choices: async () => ROSTER,
   });
   const { container, storage, tabStorage, switched } =
-    await renderChooseWithI18n({ api });
+    await renderChooseWithI18n({ api, desktop: true });
   await act(() =>
     until(() => container.textContent?.includes("Dana Reyes") ?? false),
   );
 
-  const select = container.querySelector<HTMLSelectElement>(
-    ".mn-choose-lang select",
+  const arRadio = container.querySelector<HTMLInputElement>(
+    '.mn-choose-lang-strip input[value="ar"]',
   )!;
   await act(async () => {
-    select.value = "ar";
-    select.dispatchEvent(new Event("change", { bubbles: true }));
+    arRadio.click();
+    await until(() => document.documentElement.getAttribute("lang") === "ar");
   });
 
   expect(switched).toEqual(["ar"]);
@@ -189,6 +228,35 @@ test("Pre-sign-in LanguageToggle switches root lang/dir, persists locale keys an
   expect(document.documentElement.getAttribute("dir")).toBe("rtl");
   expect(storage.getItem(LOCALE_KEY)).toBe("ar");
   expect(tabStorage.getItem(LOCALE_PENDING_KEY)).toBe("ar");
+  expect(readDemoAppearance(tabStorage)).toEqual({ language: "ar" });
+
+  // Studio badge, RTL miniature sheet and desktop pillars update immediately in Arabic
+  expect(container.querySelector("[data-studio-badge]")?.textContent).toBe(
+    "\u2068استوديو الخليج\u2069 · 5 مشاريع",
+  );
+  const sheet = container.querySelector(".mn-choose-sheet");
+  expect(sheet?.getAttribute("dir")).toBe("rtl");
+  expect(sheet?.getAttribute("lang")).toBe("ar");
+  expect(container.querySelector(".mn-choose-folio")?.textContent).toContain(
+    "استوديو الخليج",
+  );
+  expect(container.textContent).toContain("عندما يكون الخادم متصلاً");
+
+  // Hovering Start in a clean workspace renders localized Arabic clean spotlight (never hardcoded English)
+  const cleanBtn = [...container.querySelectorAll("button")].find((b) =>
+    b.textContent?.includes("مساحة عمل نظيفة"),
+  );
+  expect(cleanBtn).toBeDefined();
+  await act(async () => {
+    cleanBtn?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+    cleanBtn?.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+  });
+  expect(container.querySelector(".mn-choose-folio")?.textContent).toContain(
+    "مكتبك · مساحة عمل نظيفة",
+  );
+  expect(
+    container.querySelector(".mn-choose-folio")?.textContent,
+  ).not.toContain("No Demo bar");
 
   const bootAfterLang = new Map(
     readBootWrites(tabStorage, storage).map(([, name, val]) => [name, val]),
@@ -212,7 +280,48 @@ test("Pre-sign-in LanguageToggle switches root lang/dir, persists locale keys an
   expect(bootAfterTheme.get("dir")).toBe("rtl");
 });
 
-test("Pre-sign-in LanguageToggle never leaves html[dir=rtl] set when chunk load fails offline", async () => {
+test("Choosing a persona after picking Arabic sends locale to signIn, pins tab language and strips stale EN ?w=", async () => {
+  const signInCalls: Array<{ userId: string; locale?: string }> = [];
+  const chosen: TabPerson[] = [];
+  const api = fakeApi({
+    choices: async () => ROSTER,
+    signIn: async (userId, locale) => {
+      signInCalls.push({ userId, locale });
+      return {
+        ok: true,
+        person: { token: "tok-dana", userId, name: "Dana Reyes" },
+      };
+    },
+  });
+  const { container, tabStorage, router } = await renderChooseWithI18n({
+    api,
+    next: "/?w=medium&folder=f-1",
+    onPerson: (p) => chosen.push(p),
+  });
+  await act(() =>
+    until(() => container.textContent?.includes("Dana Reyes") ?? false),
+  );
+
+  const arRadio = container.querySelector<HTMLInputElement>(
+    '.mn-choose-lang-strip input[value="ar"]',
+  )!;
+  await act(async () => {
+    arRadio.click();
+    await until(() => document.documentElement.getAttribute("lang") === "ar");
+  });
+
+  const danaButton = container.querySelectorAll("button")[0]!;
+  await act(async () => {
+    danaButton.click();
+    await until(() => chosen.length === 1);
+  });
+
+  expect(signInCalls).toEqual([{ userId: "dana", locale: "ar" }]);
+  expect(readDemoAppearance(tabStorage)).toEqual({ language: "ar" });
+  expect(router.state.location.href).toBe("/");
+});
+
+test("Pre-sign-in LanguageStrip never leaves html[dir=rtl] set or writes pin when chunk load fails offline", async () => {
   const api = fakeApi({
     choices: async () => ROSTER,
   });
@@ -229,12 +338,11 @@ test("Pre-sign-in LanguageToggle never leaves html[dir=rtl] set when chunk load 
     until(() => container.textContent?.includes("Dana Reyes") ?? false),
   );
 
-  const select = container.querySelector<HTMLSelectElement>(
-    ".mn-choose-lang select",
+  const arRadio = container.querySelector<HTMLInputElement>(
+    '.mn-choose-lang-strip input[value="ar"]',
   )!;
   await act(async () => {
-    select.value = "ar";
-    select.dispatchEvent(new Event("change", { bubbles: true }));
+    arRadio.click();
     await Promise.resolve();
   });
 
@@ -243,9 +351,10 @@ test("Pre-sign-in LanguageToggle never leaves html[dir=rtl] set when chunk load 
   expect(i18n.store.getSnapshot().pendingLocale).toBe("ar");
   expect(storage.getItem(LOCALE_KEY)).toBeNull();
   expect(tabStorage.getItem(LOCALE_PENDING_KEY)).toBeNull();
+  expect(readDemoAppearance(tabStorage)).toBeNull();
 });
 
-test("ReaderChooser mounts LanguageToggle in its header bar beside optional Cancel", async () => {
+test("ReaderChooser keeps compact LanguageToggle in its header bar beside optional Cancel", async () => {
   const api = fakeApi({
     choices: async () => ROSTER,
   });

@@ -280,3 +280,48 @@ test("outline link lookup and checks warm-up close every handle and project inde
   expect(closedProjects).toEqual(["proj-1"]);
   base.dispose();
 });
+
+test("createCachedApi keys me() per locale and invalidates cache after ensureDemoLocaleSeed", async () => {
+  const seenLocales: Array<string | null | undefined> = [];
+  let seededAr = false;
+  const raw = fakeApi({
+    me: async (opts) => {
+      seenLocales.push(opts?.locale);
+      return {
+        ok: true,
+        me: {
+          userId: "dana",
+          name: "Dana Reyes",
+          workspaces:
+            opts?.locale === "ar" && seededAr
+              ? [{ id: "demo-ws-ar", name: "استوديو الخليج", seeding: null }]
+              : [{ id: "medium", name: "Writers' room", seeding: null }],
+        },
+      };
+    },
+    ensureDemoLocaleSeed: async () => {
+      seededAr = true;
+      return { ok: true, workspaceId: "demo-ws-ar", ready: true };
+    },
+  });
+  let currentLocale = "en";
+  const cached = createCachedApi(raw, {
+    token: "tok-loc",
+    getLocale: () => currentLocale,
+  });
+
+  const en1 = await cached.me();
+  const en2 = await cached.me();
+  expect(en1.ok && en2.ok).toBe(true);
+  expect(seenLocales).toEqual([undefined]);
+
+  currentLocale = "ar";
+  const ar1 = await cached.me();
+  expect(ar1.ok && ar1.me.workspaces[0]?.id).toBe("medium");
+  expect(seenLocales).toEqual([undefined, "ar"]);
+
+  await cached.ensureDemoLocaleSeed?.("ar");
+  const ar2 = await cached.me();
+  expect(ar2.ok && ar2.me.workspaces[0]?.id).toBe("demo-ws-ar");
+  expect(seenLocales).toEqual([undefined, "ar", "ar"]);
+});

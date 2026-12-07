@@ -262,10 +262,14 @@ export async function prepareChapterEntry(p: {
       if (p.isStale()) return null;
     }
   }
-  p.onRouteTarget(entry.userId, docIdFromPath(entry.open));
+  const targetOpen =
+    entry.open === "/" && p.chapter.id === "showcase-organise-studio"
+      ? "/?w=medium"
+      : entry.open;
+  p.onRouteTarget(entry.userId, docIdFromPath(targetOpen));
   const href = needsSwitch
-    ? asPersonPath(entry.open, entry.userId)
-    : entry.open;
+    ? asPersonPath(targetOpen, entry.userId)
+    : targetOpen;
   await p.getHost().navigateHref(href);
   if (p.isStale()) return null;
 

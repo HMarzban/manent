@@ -1,4 +1,5 @@
-// The workspace switcher: the current workspace's name, and a menu of every workspace with what it holds.
+// The workspace switcher: the current workspace's name, and a menu of every workspace grouped by active language.
+import { LOCALE_META } from "@manent/i18n";
 import type { WorkspaceRef } from "@manent/sync-protocol";
 import {
   Button,
@@ -7,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  useI18n,
   useSubscribable,
   useWords,
 } from "@manent/ui";
@@ -21,6 +23,10 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import {
+  demoWorkspaceIdForLocale,
+  localeForDemoWorkspace,
+} from "../../demo/demo-bridge.ts";
 import { useEnvironment, useServices } from "../../services/context.tsx";
 
 /** "6 projects · The Long Night", how far a workspace being seeded has got, or that its seed stopped. */
@@ -43,11 +49,12 @@ function useWorkspaceLine(workspace: WorkspaceRef): string {
 function WorkspaceItem(props: {
   name: string;
   line: string;
+  badge?: string;
   current: boolean;
   icon: LucideIcon;
   onChoose(): void;
 }): ReactNode {
-  const { name, line, current, icon: Icon, onChoose } = props;
+  const { name, line, badge, current, icon: Icon, onChoose } = props;
   return (
     <DropdownMenuItem
       aria-current={current ? "true" : undefined}
@@ -56,7 +63,14 @@ function WorkspaceItem(props: {
     >
       <Icon aria-hidden="true" className="mt-0.5 size-icon shrink-0" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-medium">{name}</span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate font-medium">{name}</span>
+          {badge !== undefined ? (
+            <span className="shrink-0 rounded-full border border-line bg-well px-1.5 py-px text-micro text-fg-muted">
+              {badge}
+            </span>
+          ) : null}
+        </span>
         <span className="truncate text-meta text-fg-muted">{line}</span>
       </span>
       {current ? (
@@ -71,19 +85,28 @@ function WorkspaceItem(props: {
 
 function SeededWorkspace(props: {
   workspace: WorkspaceRef;
+  badge?: string;
   current: boolean;
   onChoose(): void;
 }): ReactNode {
-  const { workspace, current, onChoose } = props;
+  const { workspace, badge, current, onChoose } = props;
   return (
     <WorkspaceItem
       name={workspace.name}
       line={useWorkspaceLine(workspace)}
+      badge={badge}
       current={current}
       icon={Building2Icon}
       onChoose={onChoose}
     />
   );
+}
+
+function localeBadgeFor(workspaceId: string): string {
+  const wsLocale = localeForDemoWorkspace(workspaceId);
+  return wsLocale !== null
+    ? LOCALE_META[wsLocale].autonym
+    : LOCALE_META.en.autonym;
 }
 
 /**
@@ -97,6 +120,7 @@ export function WorkspaceSwitcher(props: {
   const { current, workspaces } = props;
   const { commands } = useServices();
   const { where } = useEnvironment();
+  const { locale } = useI18n();
   const libraryWords = useWords("library");
   const workspaceWords = useWords("workspace");
   const navigate = useNavigate();
@@ -107,6 +131,16 @@ export function WorkspaceSwitcher(props: {
   if (name === undefined) return null;
   const choose = (id: string) => () =>
     void navigate({ href: `/?w=${encodeURIComponent(id)}` });
+
+  const activeLocaleWs = demoWorkspaceIdForLocale(locale);
+  const isPrimary = (ws: WorkspaceRef): boolean =>
+    activeLocaleWs !== null
+      ? ws.id === activeLocaleWs
+      : localeForDemoWorkspace(ws.id) === null;
+  const primary = workspaces?.filter(isPrimary) ?? [];
+  const other = workspaces?.filter((ws) => !isPrimary(ws)) ?? [];
+  const grouped = primary.length > 0 && other.length > 0;
+
   return (
     <DropdownMenu>
       {/* a narrow title bar shortens the name before it loses a control */}
@@ -137,7 +171,7 @@ export function WorkspaceSwitcher(props: {
           </>
         ) : (
           <>
-            {workspaces.map((workspace) => (
+            {(grouped ? primary : workspaces).map((workspace) => (
               <SeededWorkspace
                 key={workspace.id}
                 workspace={workspace}
@@ -145,6 +179,26 @@ export function WorkspaceSwitcher(props: {
                 onChoose={choose(workspace.id)}
               />
             ))}
+            {grouped ? (
+              <>
+                <DropdownMenuSeparator />
+                <div
+                  data-other-workspaces=""
+                  className="px-2 py-1 text-micro font-medium text-fg-muted"
+                >
+                  {libraryWords.otherWorkspaces}
+                </div>
+                {other.map((workspace) => (
+                  <SeededWorkspace
+                    key={workspace.id}
+                    workspace={workspace}
+                    badge={localeBadgeFor(workspace.id)}
+                    current={workspace.id === current}
+                    onChoose={choose(workspace.id)}
+                  />
+                ))}
+              </>
+            ) : null}
             <DropdownMenuSeparator />
             <DropdownMenuItem
               data-tour="workspace:settings"

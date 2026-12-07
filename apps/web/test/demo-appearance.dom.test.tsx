@@ -1561,3 +1561,90 @@ test("clock-skewed remote CRDT entry beating held write on LaterMap attach never
   });
   expect(readDemoAppearance(tabStorage)).toEqual({ theme: "light" });
 });
+
+test("two tabs signed into the same demo persona with different language pins never ping-pong via CRDT", async () => {
+  const clock = createClock(1_000);
+  const network = createMemoryNetwork({ random: () => 0 });
+  const server = relayingServer(network);
+  const sharedRandom = fixedRandom();
+  const tab1Storage = new MemoryStorage();
+  const tab2Storage = new MemoryStorage();
+  writeDemoAppearance(tab1Storage, { language: "ar" });
+  writeDemoAppearance(tab2Storage, { language: "en" });
+
+  const env1 = createSyncedEnvironment({
+    clock,
+    stores: createMemoryStoreSpace(),
+    network,
+    tabStorage: tab1Storage,
+    random: sharedRandom,
+  });
+  const env2 = createSyncedEnvironment({
+    clock,
+    stores: createMemoryStoreSpace(),
+    network,
+    tabStorage: tab2Storage,
+    random: sharedRandom,
+  });
+  bindGuard(env1.guard);
+
+  let dana1: PersonServices | null = null;
+  let dana2: PersonServices | null = null;
+  const r1 = mountNode();
+  const r2 = mountNode();
+
+  await act(async () => {
+    r1.root.render(
+      <EnvironmentProvider environment={env1}>
+        <ServicesHarness
+          person={{ token: "tok-dana-1", userId: "dana", name: "Dana Reyes" }}
+          demo
+          onServices={(s) => {
+            dana1 = s;
+          }}
+        />
+      </EnvironmentProvider>,
+    );
+    r2.root.render(
+      <EnvironmentProvider environment={env2}>
+        <ServicesHarness
+          person={{ token: "tok-dana-2", userId: "dana", name: "Dana Reyes" }}
+          demo
+          onServices={(s) => {
+            dana2 = s;
+          }}
+        />
+      </EnvironmentProvider>,
+    );
+  });
+
+  const tick = async (): Promise<void> => {
+    clock.advance(50);
+    await settle(network);
+    await turn();
+  };
+
+  await act(async () => {
+    await Promise.all([dana1!.ready, dana2!.ready]);
+    await until(
+      () =>
+        dana1!.privateIndexSynced().get() && dana2!.privateIndexSynced().get(),
+      tick,
+    );
+  });
+
+  // Tab 2 pushes a language change ("fr") locally; Tab 1 must ignore the remote CRDT update without bouncing back.
+  clock.advance(500);
+  const relayedBefore = server.relayedUpdates();
+  await act(async () => {
+    dana2!.settings.set("appearance.language", "fr");
+    await tick();
+    await tick();
+    await tick();
+  });
+
+  // Strictly bounded (at most 1 relayed update from Tab 2, zero write-back oscillation from Tab 1).
+  expect(server.relayedUpdates() - relayedBefore).toBeLessThanOrEqual(1);
+  expect(readDemoAppearance(tab1Storage)).toEqual({ language: "ar" });
+  expect(readDemoAppearance(tab2Storage)).toEqual({ language: "fr" });
+});
