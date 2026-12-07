@@ -3,8 +3,6 @@ import type {
   RundownTemplateSkeleton,
   WorkspaceTemplateEntry,
 } from "@manent/crdt";
-import type { I18nFormatters } from "@manent/i18n";
-import type { RundownFieldsJSON } from "@manent/schema";
 import type { DocHandle } from "@manent/sync-client";
 import { indexDocId } from "@manent/sync-protocol";
 import {
@@ -15,31 +13,23 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  READOUT_WORDS,
-  RUNDOWN_WORDS,
-  SHOW_TEMPLATE_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  useWords,
 } from "@manent/ui";
 import { ChevronDownIcon, PlusIcon } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
 import { useServices } from "../services/context.tsx";
-import type { CreateResult, PersonServices } from "../services/ports.ts";
 import { liveMap } from "../services/sync/private-index.ts";
 import {
-  applyRundownTemplateToHandle,
   listWorkspaceTemplates,
   readProjectRundownDefault,
 } from "../templates/template-service.ts";
 import type { StoredProjectTemplate } from "../templates/template-service.ts";
-import { createProjectRundown, planNewRundown } from "./create-rundown.ts";
-import type {
-  ExistingRundownSummary,
-  RundownProjectKind,
-} from "./create-rundown.ts";
-import { formatAirDate } from "./dur-format.ts";
+
+export { createProjectRundownWithTemplate } from "./create-rundown.ts";
 
 export interface ProjectRundownTemplates {
   readonly defaultRundown: StoredProjectTemplate<RundownTemplateSkeleton> | null;
@@ -57,6 +47,7 @@ export function useProjectRundownTemplates(
   projectId: string,
 ): ProjectRundownTemplates {
   const { projectIndex, openHandle } = useServices();
+  const templateWords = useWords("showTemplate");
   const [defaultRundown, setDefaultRundown] =
     useState<StoredProjectTemplate<RundownTemplateSkeleton> | null>(null);
   const [workspaceRundowns, setWorkspaceRundowns] = useState<
@@ -77,7 +68,7 @@ export function useProjectRundownTemplates(
             setDefaultRundown(
               readProjectRundownDefault(
                 handle.doc(),
-                SHOW_TEMPLATE_WORDS.defaultRundown,
+                templateWords.defaultRundown,
               ),
             );
         };
@@ -90,7 +81,7 @@ export function useProjectRundownTemplates(
       stop();
       void index.close();
     };
-  }, [projectIndex, projectId]);
+  }, [projectIndex, projectId, templateWords.defaultRundown]);
 
   useEffect(() => {
     if (workspaceId === null) {
@@ -125,75 +116,6 @@ export function useProjectRundownTemplates(
   return { defaultRundown, workspaceRundowns };
 }
 
-/** Creates a new rundown: blank when `skeleton` is null, or instantiated from `skeleton` with `createdFromTemplate: true`. */
-export async function createProjectRundownWithTemplate(options: {
-  readonly services: Pick<PersonServices, "library" | "messages" | "userId">;
-  readonly workspaceId: string;
-  readonly projectId: string;
-  readonly kind: RundownProjectKind;
-  readonly existing: readonly ExistingRundownSummary[];
-  readonly nowMs: number;
-  readonly skeleton: RundownTemplateSkeleton | null;
-  readonly formatters?: I18nFormatters;
-}): Promise<CreateResult & { readonly fields: RundownFieldsJSON }> {
-  const {
-    services,
-    workspaceId,
-    projectId,
-    kind,
-    existing,
-    nowMs,
-    skeleton,
-    formatters,
-  } = options;
-  if (skeleton === null)
-    return createProjectRundown({
-      services,
-      workspaceId,
-      projectId,
-      kind,
-      existing,
-      nowMs,
-      formatters,
-    });
-  const planned = planNewRundown({ existing, nowMs });
-  const fields: RundownFieldsJSON = {
-    airDate: planned.airDate,
-    airAt: planned.airAt,
-    windowLeadMs: skeleton.rundown.windowLeadMs,
-    targetMs: skeleton.rundown.targetMs ?? planned.targetMs,
-  };
-  const dateLabel =
-    formatAirDate(fields.airDate, nowMs, formatters) || fields.airDate;
-  const created = await services.library.addCopy(
-    workspaceId,
-    projectId,
-    kind,
-    dateLabel,
-    {
-      docKind: "rundown",
-      airDate: fields.airDate,
-      rundownId: null,
-      createdFromTemplate: true,
-      start: (handle) =>
-        applyRundownTemplateToHandle(handle, skeleton, {
-          userId: services.userId,
-          now: () => nowMs,
-          airDate: fields.airDate,
-          airAt: fields.airAt,
-        }),
-    },
-  );
-  services.messages.push({
-    id: `rundown.new.${nowMs}.${created.docId}`,
-    text: RUNDOWN_WORDS.newRundownFor(dateLabel),
-    lifetime: "brief",
-    ownWork: false,
-    actions: [],
-  });
-  return { ...created, fields };
-}
-
 /**
  * Single `New rundown` button when no templates exist; split button with trailing chevron menu
  * (`Blank rundown` + shared workspace templates) once a project default or workspace template exists.
@@ -205,13 +127,16 @@ export function NewRundownSplitControl(props: {
   readonly onCreate: (skeleton: RundownTemplateSkeleton | null) => void;
 }): ReactNode {
   const { disabled, reason, templates, onCreate } = props;
+  const readoutWords = useWords("readout");
+  const rundownWords = useWords("rundown");
+  const templateWords = useWords("showTemplate");
   const reasonId = useId();
   const hasTemplates =
     templates.defaultRundown !== null || templates.workspaceRundowns.length > 0;
   const unavailable =
     reason === null
       ? null
-      : READOUT_WORDS.unavailable(RUNDOWN_WORDS.newRundown, reason);
+      : readoutWords.unavailable(rundownWords.newRundown, reason);
 
   const primaryButton = (
     <Button
@@ -232,7 +157,7 @@ export function NewRundownSplitControl(props: {
       }}
     >
       <PlusIcon aria-hidden="true" data-icon="inline-start" />
-      {RUNDOWN_WORDS.newRundown}
+      {rundownWords.newRundown}
     </Button>
   );
 
@@ -264,7 +189,7 @@ export function NewRundownSplitControl(props: {
               variant="outline"
               size="icon-sm"
               data-tour="rundown:new_menu"
-              aria-label={SHOW_TEMPLATE_WORDS.moreNewRundownChoices}
+              aria-label={templateWords.moreNewRundownChoices}
               disabled={disabled}
               className={
                 disabled
@@ -282,7 +207,7 @@ export function NewRundownSplitControl(props: {
               className="cursor-pointer"
               onClick={() => onCreate(null)}
             >
-              {SHOW_TEMPLATE_WORDS.blankRundown}
+              {templateWords.blankRundown}
             </DropdownMenuItem>
           </DropdownMenuGroup>
           {templates.workspaceRundowns.length > 0 ? (

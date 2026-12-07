@@ -1,6 +1,5 @@
 // One storyline's sticky row header on the Board: lane stripe, collapse toggle, title, coverage pips, colour picker, reorder and rename.
 import {
-  BOARD_WORDS,
   Button,
   ContextMenu,
   ContextMenuContent,
@@ -11,6 +10,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   Input,
+  useWords,
 } from "@manent/ui";
 import {
   ArrowDownIcon,
@@ -69,6 +69,7 @@ export function StorylineHeader(props: StorylineHeaderProps): ReactNode {
     onHoverChange,
   } = props;
   const [renaming, setRenaming] = useState(false);
+  const boardWords = useWords("board");
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement | null>(null);
   const blurArmedRef = useRef(false);
@@ -125,17 +126,17 @@ export function StorylineHeader(props: StorylineHeaderProps): ReactNode {
     <>
       <DropdownMenuItem onClick={startRename}>
         <PencilIcon aria-hidden="true" className="size-icon shrink-0" />
-        <span>{BOARD_WORDS.rename}</span>
+        <span>{boardWords.rename}</span>
       </DropdownMenuItem>
       {onSetTone !== undefined ? (
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <PaletteIcon aria-hidden="true" className="size-icon shrink-0" />
-            <span>{BOARD_WORDS.laneColour}</span>
+            <span>{boardWords.laneColour}</span>
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             <DropdownMenuItem onClick={() => onSetTone(null)}>
-              <span className="flex-1">{BOARD_WORDS.laneColourAuto}</span>
+              <span className="flex-1">{boardWords.laneColourAuto}</span>
               {explicitTone === null ? (
                 <CheckIcon
                   aria-hidden="true"
@@ -152,7 +153,7 @@ export function StorylineHeader(props: StorylineHeaderProps): ReactNode {
                   className="mn-board-lane-dot"
                 />
                 <span className="flex-1">
-                  {BOARD_WORDS.laneColourOption(tone)}
+                  {boardWords.laneColourOption(tone)}
                 </span>
                 {explicitTone === tone ? (
                   <CheckIcon
@@ -169,18 +170,18 @@ export function StorylineHeader(props: StorylineHeaderProps): ReactNode {
         <>
           <DropdownMenuItem disabled={!canMoveUp} onClick={() => onMove(-1)}>
             <ArrowUpIcon aria-hidden="true" className="size-icon shrink-0" />
-            <span>{BOARD_WORDS.moveStorylineUp}</span>
+            <span>{boardWords.moveStorylineUp}</span>
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!canMoveDown} onClick={() => onMove(1)}>
             <ArrowDownIcon aria-hidden="true" className="size-icon shrink-0" />
-            <span>{BOARD_WORDS.moveStorylineDown}</span>
+            <span>{boardWords.moveStorylineDown}</span>
           </DropdownMenuItem>
         </>
       ) : null}
       <DropdownMenuSeparator />
       <DropdownMenuItem variant="destructive" onClick={onRemove}>
         <Trash2Icon aria-hidden="true" className="size-icon shrink-0" />
-        <span>{BOARD_WORDS.remove}</span>
+        <span>{boardWords.remove}</span>
       </DropdownMenuItem>
     </>
   );
@@ -205,8 +206,8 @@ export function StorylineHeader(props: StorylineHeaderProps): ReactNode {
             aria-expanded={!collapsed}
             aria-label={
               collapsed
-                ? BOARD_WORDS.expandStoryline(storyline.title)
-                : BOARD_WORDS.collapseStoryline(storyline.title)
+                ? boardWords.expandStoryline(storyline.title)
+                : boardWords.collapseStoryline(storyline.title)
             }
             onClick={onToggleCollapse}
             className="-ms-1 mt-0.5 shrink-0 text-fg-muted hover:text-fg"
@@ -222,8 +223,8 @@ export function StorylineHeader(props: StorylineHeaderProps): ReactNode {
           <Input
             ref={inputRef}
             autoFocus
-            aria-label={BOARD_WORDS.rename}
-            placeholder={BOARD_WORDS.storylinePlaceholder}
+            aria-label={boardWords.rename}
+            placeholder={boardWords.storylinePlaceholder}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={() => {
@@ -250,9 +251,9 @@ export function StorylineHeader(props: StorylineHeaderProps): ReactNode {
         <div
           className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-micro text-fg-muted tabular-nums${onToggleCollapse !== undefined ? " ps-6" : ""}`}
         >
-          <span>{BOARD_WORDS.cardCount(cardCount)}</span>
+          <span>{boardWords.cardCount(cardCount)}</span>
           {unlinkedCount > 0 ? (
-            <span>{BOARD_WORDS.unlinkedCount(unlinkedCount)}</span>
+            <span>{boardWords.unlinkedCount(unlinkedCount)}</span>
           ) : null}
           {episodeCoverage.length > 0 ? (
             <span

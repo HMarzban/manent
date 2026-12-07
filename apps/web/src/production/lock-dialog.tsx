@@ -9,13 +9,8 @@ import {
 } from "@manent/revisions";
 import type { ColourOrderId, NumberingScheme } from "@manent/revisions";
 import { SETTINGS } from "@manent/settings";
-import {
-  Button,
-  COPIES_WORDS,
-  ConsequenceDialog,
-  PRODUCTION_WORDS,
-} from "@manent/ui";
-import { useEffect, useState } from "react";
+import { Button, ConsequenceDialog, useWords } from "@manent/ui";
+import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useLockOnCopy } from "../copies/lock-on-copy.ts";
 import type { LockChoice } from "../copies/lock-on-copy.ts";
@@ -25,13 +20,6 @@ import { Choices } from "./choices.tsx";
 import { useDialogRequest, useDialogServices } from "./dialog-context.ts";
 import { lockedMessage } from "./messages.ts";
 import { colourOf, defaultsLine, deviceDay } from "./state-facts.ts";
-
-const WORDS = PRODUCTION_WORDS;
-
-const NUMBERING_CHOICES = NUMBERING_SCHEMES.map((value) => ({
-  value,
-  label: WORDS.numberingChoices[value],
-}));
 
 const ORDER_CHOICES = COLOUR_ORDER_IDS.map((value) => ({
   value,
@@ -74,6 +62,15 @@ function LockChoices(props: {
   disabled: boolean;
 }): ReactNode {
   const { choices, open, disabled } = props;
+  const productionWords = useWords("production");
+  const numberingChoices = useMemo(
+    () =>
+      NUMBERING_SCHEMES.map((value) => ({
+        value,
+        label: productionWords.numberingChoices[value],
+      })),
+    [productionWords],
+  );
   const [changing, setChanging] = useState(false);
   useEffect(() => {
     if (!open) setChanging(false);
@@ -90,7 +87,7 @@ function LockChoices(props: {
             <span key={colour} data-rev={colour} className="mn-rev-chip" />
           ))}
         </span>
-        <span>{defaultsLine(choices.numbering, order)}</span>
+        <span>{defaultsLine(choices.numbering, order, productionWords)}</span>
         {changing ? null : (
           <Button
             variant="link"
@@ -98,7 +95,7 @@ function LockChoices(props: {
             disabled={disabled}
             onClick={() => setChanging(true)}
           >
-            {WORDS.change}
+            {productionWords.change}
           </Button>
         )}
       </p>
@@ -107,7 +104,7 @@ function LockChoices(props: {
           <Choices
             label={SETTINGS.get("script.numbering").label}
             value={choices.numbering}
-            choices={NUMBERING_CHOICES}
+            choices={numberingChoices}
             showLegend
             disabled={disabled}
             onChoose={choices.setNumbering}
@@ -131,6 +128,8 @@ export function LockDialog(props: {
   onClose(): void;
 }): ReactNode {
   const { open, onClose } = props;
+  const productionWords = useWords("production");
+  const copiesWords = useWords("copies");
   const services = useDialogServices();
   const { messages } = useServices();
   const { now } = useEnvironment();
@@ -153,27 +152,27 @@ export function LockDialog(props: {
   const lock = (): void =>
     request.send(() => services.client.lock(choice()), {
       ok: () => {
-        messages.push(lockedMessage(next));
+        messages.push(lockedMessage(next, productionWords));
         onClose();
       },
-      refused: () => WORDS.lockRefused,
+      refused: () => productionWords.lockRefused,
     });
   const busy = onCopy.copying || request.busy;
   const busyLabel = onCopy.copying
-    ? COPIES_WORDS.copying
+    ? copiesWords.copying
     : request.busy
-      ? WORDS.lockingButton
+      ? productionWords.lockingButton
       : null;
   const copyDisabled =
     request.disabledReason !== undefined || onCopy.refusedCopy || busy;
   return (
     <ConsequenceDialog
       open={open}
-      title={WORDS.lockTitle}
+      title={productionWords.lockTitle}
       titledBy="command"
       wide
-      body={WORDS.lockBody(title, next)}
-      action={WORDS.lockButton}
+      body={productionWords.lockBody(title, next)}
+      action={productionWords.lockButton}
       busyLabel={busyLabel}
       refusal={request.refusal}
       disabledReason={request.disabledReason}
@@ -182,7 +181,7 @@ export function LockDialog(props: {
       onAction={() => (onCopy.refusedCopy ? onCopy.retry(choice()) : lock())}
       onCancel={onClose}
       alternative={{
-        label: COPIES_WORDS.tryOnCopy,
+        label: copiesWords.tryOnCopy,
         disabled: copyDisabled,
         tour: "lock:copy",
         // offline the dialog's line already says the connection's reason, and nothing is copied

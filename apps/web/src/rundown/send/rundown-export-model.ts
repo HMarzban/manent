@@ -18,13 +18,9 @@ import {
   PROMPTER_WORDS,
   RUNDOWN_SEND_WORDS,
   RUNDOWN_WORDS,
-  formatClockTime,
   formatDate,
-  formatDuration,
-  formatTime,
-  joinNames,
 } from "@manent/ui";
-import type { MissingStoryRow } from "@manent/ui";
+import type { MissingStoryRow, UiWordTables } from "@manent/ui";
 import { parseIsoDate } from "../create-rundown.ts";
 import { rowTitleOf } from "../dur-format.ts";
 
@@ -50,6 +46,10 @@ export function validateRowRange(
   fromText: string,
   toText: string,
   maxRowNumber: number,
+  words: Pick<
+    UiWordTables["rundownSend"],
+    "rowOutOfRange" | "firstBeforeLast"
+  > = RUNDOWN_SEND_WORDS,
 ): RowRangeValidation {
   if (maxRowNumber <= 0) return { ok: false, message: "" };
   const fromRaw = fromText.trim();
@@ -57,7 +57,7 @@ export function validateRowRange(
   if (!Number.isSafeInteger(from) || from < 1 || from > maxRowNumber) {
     return {
       ok: false,
-      message: RUNDOWN_SEND_WORDS.rowOutOfRange(
+      message: words.rowOutOfRange(
         fromRaw === "" ? "0" : fromRaw,
         maxRowNumber,
       ),
@@ -68,14 +68,11 @@ export function validateRowRange(
   if (!Number.isSafeInteger(to) || to < 1 || to > maxRowNumber) {
     return {
       ok: false,
-      message: RUNDOWN_SEND_WORDS.rowOutOfRange(
-        toRaw === "" ? "0" : toRaw,
-        maxRowNumber,
-      ),
+      message: words.rowOutOfRange(toRaw === "" ? "0" : toRaw, maxRowNumber),
     };
   }
   if (from > to) {
-    return { ok: false, message: RUNDOWN_SEND_WORDS.firstBeforeLast };
+    return { ok: false, message: words.firstBeforeLast };
   }
   return { ok: true, from, to };
 }
@@ -126,15 +123,17 @@ export function formatAirDateFile(airDate: string): string {
 export function summaryLineOf(
   rundown: RundownJSON,
   clock: RundownClock,
+  words: Pick<UiWordTables["rundown"], "timingLine"> = RUNDOWN_WORDS,
+  fmt: Pick<I18nFormatters, "formatDuration" | "formatTime"> = enFormatters(),
 ): string | null {
   const { airAt, targetMs } = rundown.rundown;
   const { overMs } = clock;
   if (airAt === null || targetMs === null || overMs === null) return null;
   const over =
-    overMs < 0 ? `-${formatDuration(-overMs)}` : formatDuration(overMs);
-  return RUNDOWN_WORDS.timingLine(
-    formatTime(airAt),
-    formatDuration(targetMs),
+    overMs < 0 ? `-${fmt.formatDuration(-overMs)}` : fmt.formatDuration(overMs);
+  return words.timingLine(
+    fmt.formatTime(airAt),
+    fmt.formatDuration(targetMs),
     over,
   );
 }
@@ -144,8 +143,22 @@ function formattedCellValue(options: {
   readonly colId: RundownColumnId;
   readonly timing: RowTiming;
   readonly offlineMissing: boolean;
+  readonly rundownWords: Pick<UiWordTables["rundown"], "dash">;
+  readonly prompterWords: Pick<
+    UiWordTables["prompter"],
+    "noScript" | "onPrompter" | "changed"
+  >;
+  readonly fmt: Pick<I18nFormatters, "formatClockTime" | "formatDuration">;
 }): string {
-  const { row, colId, timing, offlineMissing } = options;
+  const {
+    row,
+    colId,
+    timing,
+    offlineMissing,
+    rundownWords,
+    prompterWords,
+    fmt,
+  } = options;
   switch (colId) {
     case "number":
       return timing.number === null ? "" : String(timing.number);
@@ -159,34 +172,34 @@ function formattedCellValue(options: {
     }
     case "dur":
       return offlineMissing
-        ? RUNDOWN_WORDS.dash
+        ? rundownWords.dash
         : timing.durMs === null
           ? ""
-          : formatDuration(timing.durMs);
+          : fmt.formatDuration(timing.durMs);
     case "cume":
       return offlineMissing
-        ? RUNDOWN_WORDS.dash
+        ? rundownWords.dash
         : timing.cumeMs === null
           ? ""
-          : formatDuration(timing.cumeMs);
+          : fmt.formatDuration(timing.cumeMs);
     case "start":
       return offlineMissing
-        ? RUNDOWN_WORDS.dash
+        ? rundownWords.dash
         : timing.startAt === null
           ? ""
-          : formatClockTime(timing.startAt);
+          : fmt.formatClockTime(timing.startAt);
     case "back":
       return offlineMissing
-        ? RUNDOWN_WORDS.dash
+        ? rundownWords.dash
         : timing.backAt === null
           ? ""
-          : formatClockTime(timing.backAt);
+          : fmt.formatClockTime(timing.backAt);
     case "prompter":
       if (row.kind !== "script" || row.docId === null || row.prompter === null)
-        return PROMPTER_WORDS.noScript;
+        return prompterWords.noScript;
       return row.prompter.state === "on"
-        ? PROMPTER_WORDS.onPrompter
-        : PROMPTER_WORDS.changed;
+        ? prompterWords.onPrompter
+        : prompterWords.changed;
   }
 }
 
@@ -200,6 +213,15 @@ export function buildRundownForExport(options: {
   readonly titleColumn: "segment" | "story";
   readonly stories: ReadonlyMap<string, RundownExportStory>;
   readonly missingDocIds: ReadonlySet<string>;
+  readonly rundownWords?: Pick<UiWordTables["rundown"], "columns" | "dash">;
+  readonly prompterWords?: Pick<
+    UiWordTables["prompter"],
+    "noScript" | "onPrompter" | "changed"
+  >;
+  readonly formatters?: Pick<
+    I18nFormatters,
+    "formatClockTime" | "formatDuration"
+  >;
 }): RundownForExport {
   const {
     title,
@@ -210,6 +232,9 @@ export function buildRundownForExport(options: {
     titleColumn,
     stories,
     missingDocIds,
+    rundownWords = RUNDOWN_WORDS,
+    prompterWords = PROMPTER_WORDS,
+    formatters = enFormatters(),
   } = options;
   const timingById = new Map(clock.rows.map((entry) => [entry.id, entry]));
 
@@ -245,6 +270,9 @@ export function buildRundownForExport(options: {
         colId,
         timing,
         offlineMissing: missing,
+        rundownWords,
+        prompterWords,
+        fmt: formatters,
       });
     }
     return {
@@ -258,7 +286,7 @@ export function buildRundownForExport(options: {
   return {
     title,
     airDate: rundown.rundown.airDate,
-    columns: allColumns.map((id) => ({ id, label: RUNDOWN_WORDS.columns[id] })),
+    columns: allColumns.map((id) => ({ id, label: rundownWords.columns[id] })),
     rows: exportRows,
   };
 }
@@ -268,6 +296,7 @@ export function collectMissingRows(
   rows: readonly RundownRowJSON[],
   clock: RundownClock,
   missingDocIds: ReadonlySet<string>,
+  dash: string = RUNDOWN_WORDS.dash,
 ): readonly MissingStoryRow[] {
   const timingById = new Map(clock.rows.map((entry) => [entry.id, entry]));
   const missing: MissingStoryRow[] = [];
@@ -280,7 +309,7 @@ export function collectMissingRows(
     } else {
       missing.push({
         kind: "unnumbered",
-        title: rowTitleOf(row) || RUNDOWN_WORDS.dash,
+        title: rowTitleOf(row) || dash,
       });
     }
   }
@@ -313,6 +342,8 @@ export function collectOutsideFontSentence(
   rundown: RundownForExport,
   dateLabel: string,
   summaryLine: string | null,
+  editorWords: Pick<UiWordTables["editor"], "send"> = EDITOR_WORDS,
+  fmt: Pick<I18nFormatters, "joinNames"> = enFormatters(),
 ): string | null {
   const baseEngine = engineFor(ENGINE_VERSION);
   if (baseEngine === null) return null;
@@ -337,7 +368,7 @@ export function collectOutsideFontSentence(
   }
   if (found.size === 0) return null;
   const shown = [...found].slice(0, MAX_SHOWN_OFF_FONT);
-  return EDITOR_WORDS.send.outsideFont(found.size, joinNames(shown));
+  return editorWords.send.outsideFont(found.size, fmt.joinNames(shown));
 }
 
 /** Unique story document IDs actually held by `rows` on this device, in run order. */

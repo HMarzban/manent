@@ -1,17 +1,16 @@
 // The Board's title bar and status bar (with season summary and active studio theme gem).
 import type { SeasonEntry } from "@manent/crdt";
 import {
-  BOARD_WORDS,
   Button,
-  DOCUMENT_WORDS,
   MessageSlot,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  stateBarLines,
+  useWords,
 } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { EyeIcon, PlusIcon, PrinterIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useServices } from "../../services/context.tsx";
@@ -28,14 +27,14 @@ import { useCommandActions } from "../document/status-bar.tsx";
 export { BoardToolbar } from "./board-toolbar.tsx";
 export type { BoardToolbarProps } from "./board-toolbar.tsx";
 
-const VIEW_ONLY =
-  stateBarLines([{ kind: "role_comment" }]).left?.sentence ?? "";
-
-function seasonLabel(season: SeasonEntry): string {
+function seasonLabel(
+  season: SeasonEntry,
+  boardWords: UiWordTables["board"],
+): string {
   const title = season.title?.trim() ?? "";
   return title === ""
-    ? BOARD_WORDS.seasonOption(season.number)
-    : BOARD_WORDS.seasonOptionWithTitle(season.number, title);
+    ? boardWords.seasonOption(season.number)
+    : boardWords.seasonOptionWithTitle(season.number, title);
 }
 
 export interface BoardTitleBarProps {
@@ -64,23 +63,26 @@ export function BoardTitleBar(props: BoardTitleBarProps): ReactNode {
     onAddStoryline,
     onPrint,
   } = props;
+  const boardWords = useWords("board");
+  const documentWords = useWords("document");
+  const readerWords = useWords("reader");
   return (
     <ShellRegion
       region="title_bar"
       className="@container flex min-h-titlebar shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-chrome px-2.5 py-1 text-ui print:hidden"
     >
-      <BackButton label={DOCUMENT_WORDS.back} onClick={onBack} />
+      <BackButton label={documentWords.back} onClick={onBack} />
       <TitleBarDivider />
       <h1
         tabIndex={-1}
         className="min-w-0 flex-1 truncate text-title font-semibold outline-none"
       >
-        {BOARD_WORDS.title(projectTitle)}
+        {boardWords.title(projectTitle)}
       </h1>
       {seasons.length > 0 && activeSeason !== null ? (
         <div className="flex shrink-0 items-center gap-2 ps-1 @md:ps-2">
           <span className="hidden text-meta text-fg-muted @md:inline">
-            {BOARD_WORDS.seasonLabel}
+            {boardWords.seasonLabel}
           </span>
           <Select
             value={activeSeason.id}
@@ -89,13 +91,13 @@ export function BoardTitleBar(props: BoardTitleBarProps): ReactNode {
                 onSeasonChange(nextSeasonId);
             }}
           >
-            <SelectTrigger aria-label={BOARD_WORDS.seasonLabel}>
-              <SelectValue>{seasonLabel(activeSeason)}</SelectValue>
+            <SelectTrigger aria-label={boardWords.seasonLabel}>
+              <SelectValue>{seasonLabel(activeSeason, boardWords)}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               {seasons.map((season) => (
                 <SelectItem key={season.id} value={season.id}>
-                  {seasonLabel(season)}
+                  {seasonLabel(season, boardWords)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -105,7 +107,7 @@ export function BoardTitleBar(props: BoardTitleBarProps): ReactNode {
       {showViewOnly ? (
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-raised px-2 py-0.5 text-meta text-fg-muted">
           <EyeIcon aria-hidden="true" className="size-icon" />
-          {VIEW_ONLY}
+          {readerWords.canComment}
         </span>
       ) : null}
       {onPrint !== undefined && !empty ? (
@@ -113,8 +115,8 @@ export function BoardTitleBar(props: BoardTitleBarProps): ReactNode {
           type="button"
           variant="ghost"
           size="icon-sm"
-          aria-label={BOARD_WORDS.printBoard}
-          title={BOARD_WORDS.printBoard}
+          aria-label={boardWords.printBoard}
+          title={boardWords.printBoard}
           onClick={onPrint}
           className="cursor-pointer text-fg-muted hover:text-fg"
         >
@@ -125,14 +127,12 @@ export function BoardTitleBar(props: BoardTitleBarProps): ReactNode {
         <div className="flex shrink-0 items-center gap-2">
           <Button
             variant="default"
-            aria-label={BOARD_WORDS.addStoryline}
+            aria-label={boardWords.addStoryline}
             onClick={onAddStoryline}
             className="cursor-pointer gap-1.5 px-2 @sm:px-3"
           >
             <PlusIcon aria-hidden="true" className="size-icon" />
-            <span className="hidden @sm:inline">
-              {BOARD_WORDS.addStoryline}
-            </span>
+            <span className="hidden @sm:inline">{boardWords.addStoryline}</span>
           </Button>
         </div>
       ) : null}

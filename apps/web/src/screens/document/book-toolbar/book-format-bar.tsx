@@ -2,20 +2,19 @@
 // zero stacked bars, zero subscriptions on non-manuscript formats, true roving tabindex and calm writing dim.
 import {
   Button,
-  DOCUMENT_WORDS,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
-  EDITOR_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   horizontalStep,
   keyLabel,
   useCommands,
+  useWords,
 } from "@manent/ui";
 import {
   BookMarkedIcon,
@@ -46,24 +45,24 @@ import { keepEditorFocus } from "./keep-editor-focus.ts";
 const PAGE_AREA = Object.freeze({ gridArea: "page" });
 const PAGE_REGION = "[data-region='page']";
 const FLOATING_BAR_ATTR = "data-floating-bar";
-const W = DOCUMENT_WORDS.bookToolbar;
-
-const BOOK_ELEMENTS = Object.freeze([
-  ["1", "chapter", EDITOR_WORDS.elements.chapter, "Mod+1"],
-  ["3", "subheading", EDITOR_WORDS.elements.subheading, "Mod+3"],
-  ["4", "epigraph", EDITOR_WORDS.elements.epigraph, "Mod+4"],
-  ["2", "body", EDITOR_WORDS.elements.body, "Mod+2"],
-  ["5", "quote", EDITOR_WORDS.elements.quote, "Mod+5"],
-  ["6", "break", EDITOR_WORDS.elements.break, "Mod+6"],
-  ["8", "group", EDITOR_WORDS.elements.group, "Mod+8"],
-  ["9", "act_break", EDITOR_WORDS.actBreaks.new_act, "Mod+9"],
-] as const);
 
 function ElementPicker(): ReactNode {
   const { editor } = useServices();
   const { dom } = useEnvironment();
   const { platform } = useCommands();
-  const element = useEditorFact("element") ?? EDITOR_WORDS.elements.body;
+  const W = useWords("document").bookToolbar;
+  const editorWords = useWords("editor");
+  const bookElements = [
+    ["1", "chapter", editorWords.elements.chapter, "Mod+1"],
+    ["3", "subheading", editorWords.elements.subheading, "Mod+3"],
+    ["4", "epigraph", editorWords.elements.epigraph, "Mod+4"],
+    ["2", "body", editorWords.elements.body, "Mod+2"],
+    ["5", "quote", editorWords.elements.quote, "Mod+5"],
+    ["6", "break", editorWords.elements.break, "Mod+6"],
+    ["8", "group", editorWords.elements.group, "Mod+8"],
+    ["9", "act_break", editorWords.actBreaks.new_act, "Mod+9"],
+  ] as const;
+  const element = useEditorFact("element") ?? editorWords.elements.body;
   const blockType = useEditorFact("blockType");
 
   return (
@@ -97,7 +96,7 @@ function ElementPicker(): ReactNode {
         onMouseDown={keepEditorFocus}
         className="w-48"
       >
-        {BOOK_ELEMENTS.map(([slot, type, label, chord]) => (
+        {bookElements.map(([slot, type, label, chord]) => (
           <DropdownMenuItem
             key={slot}
             data-active={blockType === type ? "true" : undefined}
@@ -121,6 +120,7 @@ function InsertMenu(props: { readonly overflow?: boolean }): ReactNode {
   const { commands, editor } = useServices();
   const { dom } = useEnvironment();
   const { platform } = useCommands();
+  const W = useWords("document").bookToolbar;
   return (
     <DropdownMenu
       onOpenChange={(next, details) => {
@@ -245,6 +245,7 @@ function syncRovingTabIndex(
 
 function FloatingBookPill(props: { readonly docId: string }): ReactNode {
   const { dom } = useEnvironment();
+  const W = useWords("document").bookToolbar;
   const pillRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {

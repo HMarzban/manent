@@ -1,5 +1,5 @@
 // Shared History baseline menu, draft-naming hook, and safe ConsequenceDialog for rundown full/row restore.
-import type { RestoreScopeBody, SinceResponse } from "@manent/sync-protocol";
+import type { SinceResponse } from "@manent/sync-protocol";
 import {
   Button,
   CommandButton,
@@ -9,16 +9,14 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  HISTORY_WORDS,
-  RUNDOWN_HISTORY_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   createValue,
-  formatPosition,
   historyMessage,
   useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import {
   ChevronDownIcon,
@@ -39,6 +37,10 @@ import { useRundownView } from "../../rundown/rundown-session.ts";
 import { useEnvironment, useServices } from "../../services/context.tsx";
 import { historyActions, useHistory } from "../../state/history.store.ts";
 import type { HistoryState } from "../../state/history.store.ts";
+import { rundownRestoreDialogCopy } from "./history-rundown-format.ts";
+import type { RundownRestoreTarget } from "./history-rundown-format.ts";
+
+export type { RundownRestoreTarget };
 
 const CHEVRON = (
   <ChevronDownIcon
@@ -128,12 +130,13 @@ export function BaselineMenu(props: {
 }): ReactNode {
   const { userId } = useServices();
   const { formatters } = useI18n();
+  const historyWords = useWords("history");
   const lastOpened = readLastOpened(userId, props.docId);
   const sinceOpened =
     lastOpened === null ? null : sinceOpenedBaseline(lastOpened);
   return (
     <div className="flex items-center gap-2 text-ui">
-      <span className="shrink-0">{HISTORY_WORDS.changesSince}</span>
+      <span className="shrink-0">{historyWords.changesSince}</span>
       <DropdownMenu>
         <DropdownMenuTrigger
           data-changes-since=""
@@ -148,7 +151,7 @@ export function BaselineMenu(props: {
         >
           {props.offered === null ? (
             <span className="truncate text-fg-muted">
-              {HISTORY_WORDS.chooseBaseline}
+              {historyWords.chooseBaseline}
             </span>
           ) : (
             <span className="truncate" title={props.offered.title}>
@@ -183,64 +186,11 @@ export function BaselineMenu(props: {
   );
 }
 
-/** Pending restore confirmation for a rundown version (full rundown or single row). */
-export type RundownRestoreTarget =
-  | {
-      readonly kind: "all";
-      readonly docId: string;
-      readonly versionId: string;
-      readonly ref: string;
-    }
-  | {
-      readonly kind: "row";
-      readonly docId: string;
-      readonly versionId: string;
-      readonly ref: string;
-      readonly rowId: string;
-      /** 1-based display row number for item/script rows; null for header rows. */
-      readonly rowNum: number | null;
-      /** Header title when `rowNum` is null. */
-      readonly rowTitle: string;
-    };
-
 const restoreTarget = createValue<RundownRestoreTarget | null>(null);
 
 /** Opens the rundown restore `ConsequenceDialog` for a full rundown or single row. */
 export function openRundownRestore(target: RundownRestoreTarget | null): void {
   restoreTarget.set(target);
-}
-
-function dialogCopyOf(target: RundownRestoreTarget): {
-  readonly title: string;
-  readonly action: string;
-  readonly body: string;
-  readonly scope: RestoreScopeBody;
-} {
-  if (target.kind === "all") {
-    return {
-      title: RUNDOWN_HISTORY_WORDS.restoreTitle(target.ref),
-      action: RUNDOWN_HISTORY_WORDS.restoreButton(target.ref),
-      body: RUNDOWN_HISTORY_WORDS.restoreBody,
-      scope: { kind: "script" },
-    };
-  }
-  if (target.rowNum !== null) {
-    return {
-      title: RUNDOWN_HISTORY_WORDS.restoreRowTitle(target.rowNum, target.ref),
-      action: RUNDOWN_HISTORY_WORDS.restoreRowButton(target.rowNum),
-      body: RUNDOWN_HISTORY_WORDS.restoreRowBody(target.rowNum),
-      scope: { kind: "row", rowId: target.rowId },
-    };
-  }
-  return {
-    title: RUNDOWN_HISTORY_WORDS.restoreHeaderTitle(
-      target.rowTitle,
-      target.ref,
-    ),
-    action: RUNDOWN_HISTORY_WORDS.restoreHeaderButton(target.rowTitle),
-    body: RUNDOWN_HISTORY_WORDS.restoreHeaderBody(target.rowTitle),
-    scope: { kind: "row", rowId: target.rowId },
-  };
 }
 
 /** Safe `ConsequenceDialog` for rundown full and row restores, including the air-window notice when live. */
@@ -250,6 +200,8 @@ export function RundownRestoreDialog(props: {
   const target = useSubscribable(restoreTarget);
   const { history, messages } = useServices();
   const { dom, now } = useEnvironment();
+  const historyWords = useWords("history");
+  const rundownHistoryWords = useWords("rundownHistory");
   const view = useRundownView(props.docId);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -289,7 +241,7 @@ export function RundownRestoreDialog(props: {
   }, [isOpen, dom]);
 
   if (!isOpen) return null;
-  const copy = dialogCopyOf(target);
+  const copy = rundownRestoreDialogCopy(target, rundownHistoryWords);
   const airWindow = view?.clock?.airWindow ?? null;
   const currentMs = now();
   const inAirWindow =
@@ -315,11 +267,11 @@ export function RundownRestoreDialog(props: {
           );
           return;
         }
-        setRefusal(HISTORY_WORDS.refused(target.ref));
+        setRefusal(historyWords.refused(target.ref));
       })
       .catch(() => {
         setBusy(false);
-        setRefusal(HISTORY_WORDS.refused(target.ref));
+        setRefusal(historyWords.refused(target.ref));
       });
   };
 
@@ -341,7 +293,7 @@ export function RundownRestoreDialog(props: {
             aria-hidden="true"
             className="mt-0.5 size-icon shrink-0 text-attention"
           />
-          <span>{RUNDOWN_HISTORY_WORDS.inAirWindow}</span>
+          <span>{rundownHistoryWords.inAirWindow}</span>
         </p>
       ) : null}
     </ConsequenceDialog>
@@ -351,6 +303,8 @@ export function RundownRestoreDialog(props: {
 /** Previous/Next change stepper shared by script History changes. */
 export function HistoryChangeStepper(props: { count: number }): ReactNode {
   const { commands } = useServices();
+  const historyWords = useWords("history");
+  const { formatters } = useI18n();
   const step = useHistory("step") ?? 0;
   const renderStep = (
     id: "history.previousChange" | "history.nextChange",
@@ -380,19 +334,19 @@ export function HistoryChangeStepper(props: { count: number }): ReactNode {
     <div className="inline-flex h-control-sm items-center rounded-control border border-line bg-raised p-0.5 text-meta">
       {renderStep(
         "history.previousChange",
-        HISTORY_WORDS.previousChange,
+        historyWords.previousChange,
         ChevronLeftIcon,
       )}
       <span
-        aria-label={HISTORY_WORDS.stepName(step, props.count)}
+        aria-label={historyWords.stepName(step, props.count)}
         dir="ltr"
         className="px-1.5 tnum text-fg-muted"
       >
-        {formatPosition(step, props.count)}
+        {formatters.formatPosition(step, props.count)}
       </span>
       {renderStep(
         "history.nextChange",
-        HISTORY_WORDS.nextChange,
+        historyWords.nextChange,
         ChevronRightIcon,
       )}
     </div>

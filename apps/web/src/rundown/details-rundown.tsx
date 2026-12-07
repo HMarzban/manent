@@ -3,15 +3,7 @@ import { setRundownFields } from "@manent/crdt";
 import type { RundownClock } from "@manent/pagination";
 import type { RundownFieldsJSON, RundownRowJSON } from "@manent/schema";
 import type { DocHandle } from "@manent/sync-client";
-import {
-  Button,
-  Input,
-  Label,
-  formatDuration,
-  formatTime,
-  useI18n,
-  useWords,
-} from "@manent/ui";
+import { Button, Input, Label, useI18n, useWords } from "@manent/ui";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useEnvironment, useServices } from "../services/context.tsx";
@@ -118,9 +110,10 @@ function RundownDetailsForm(props: {
     fields.airDate === ""
       ? ""
       : formatAirDate(fields.airDate, nowMs, formatters) || fields.airDate;
-  const airDisplay = fields.airAt === null ? "" : formatTime(fields.airAt);
+  const airDisplay =
+    fields.airAt === null ? "" : formatters.formatTime(fields.airAt);
   const targetDisplay =
-    fields.targetMs === null ? "" : formatDuration(fields.targetMs);
+    fields.targetMs === null ? "" : formatters.formatDuration(fields.targetMs);
   const windowMinutes = Math.round(fields.windowLeadMs / MS_PER_MINUTE);
 
   const writeFields = (patch: Partial<RundownFieldsJSON>): boolean => {

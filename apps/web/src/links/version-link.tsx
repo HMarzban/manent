@@ -3,11 +3,10 @@
 import type { I18nFormatters } from "@manent/i18n";
 import {
   Button,
-  HISTORY_WORDS,
-  LINKS_WORDS,
   Skeleton,
   useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { HistoryIcon } from "lucide-react";
@@ -69,6 +68,7 @@ function useOpenLink(
 ): Shown {
   const { history, messages } = useServices();
   const { formatters } = useI18n();
+  const historyWords = useWords("history");
   const { schedule } = useEnvironment();
   const navigate = useNavigate();
   const listed = useSubscribable(
@@ -112,7 +112,7 @@ function useOpenLink(
           text: found.said,
           actions: [
             {
-              label: HISTORY_WORDS.changesSince,
+              label: historyWords.changesSince,
               commandId: "history.changesSince",
             },
           ],
@@ -133,6 +133,7 @@ function useOpenLink(
     docId,
     formatters,
     history,
+    historyWords,
     listed,
     messages,
     navigate,
@@ -144,6 +145,7 @@ function useOpenLink(
 
 function NotInHistory(props: { docId: string; shown: Shown }): ReactNode {
   const navigate = useNavigate();
+  const linksWords = useWords("links");
   if (props.shown.kind === "waiting") {
     return (
       <div
@@ -167,21 +169,21 @@ function NotInHistory(props: { docId: string; shown: Shown }): ReactNode {
         icon={<HistoryIcon aria-hidden="true" className="size-5" />}
         headingAs="h1"
         headingTabIndex={-1}
-        title={LINKS_WORDS.versionUnavailable}
-        description={LINKS_WORDS.notInHistory}
+        title={linksWords.versionUnavailable}
+        description={linksWords.notInHistory}
         descriptionRole="alert"
         actions={
           <>
             <Button
               onClick={() => void navigate({ href: `/s/${props.docId}` })}
             >
-              {LINKS_WORDS.openScript}
+              {linksWords.openScript}
             </Button>
             <Button
               variant="outline"
               onClick={() => void navigate({ href: "/" })}
             >
-              {LINKS_WORDS.backToLibrary}
+              {linksWords.backToLibrary}
             </Button>
           </>
         }
@@ -212,6 +214,7 @@ export function ChangesLink(): ReactNode {
   const params: { docId: string; a: string; b: string } = useParams({
     strict: false,
   });
+  const linksWords = useWords("links");
   const shown = useOpenLink(params.docId, (rows) => {
     const since = rowOf(rows, params.a);
     if (since === null) return missing(params.a);
@@ -226,7 +229,7 @@ export function ChangesLink(): ReactNode {
       row: until,
       mode: "as_it_was",
       // the message has words for a named version only
-      said: name === null ? null : LINKS_WORDS.comparedEarlier(name),
+      said: name === null ? null : linksWords.comparedEarlier(name),
     };
   });
   return <NotInHistory docId={params.docId} shown={shown} />;

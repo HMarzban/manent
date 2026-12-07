@@ -1,10 +1,13 @@
-import { WRITING_TOOLS_WORDS } from "@manent/ui";
+import { WRITING_TOOLS_WORDS, resolveWordDomain } from "@manent/ui";
 import { SCRIPT_ONLY_FORMATS } from "../script-file.ts";
 import type { ExportFileType } from "../script-file.ts";
 
 export const characterReportFileType: ExportFileType = {
   id: "character_report",
   label: WRITING_TOOLS_WORDS.characterReportCsv,
+
+  labelFor: (catalog) =>
+    resolveWordDomain(catalog, "writingTools").characterReportCsv,
   mime: "text/csv;charset=utf-8",
   docKinds: ["script"],
   formats: SCRIPT_ONLY_FORMATS,

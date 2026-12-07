@@ -41,7 +41,7 @@ export function RundownFooterBar(props: {
   const tally = prompterTally(rows);
   const overText =
     clock?.overMs !== null && clock?.overMs !== undefined
-      ? formatSignedOver(clock.overMs)
+      ? formatSignedOver(clock.overMs, formatters.formatDuration)
       : null;
   const isolate = (value: string): string =>
     dir === "rtl" ? `\u2066${value}\u2069` : value;

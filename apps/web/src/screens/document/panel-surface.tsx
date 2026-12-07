@@ -1,5 +1,5 @@
 // Where a panel is drawn, beside the page or over it, and what a panel's list draws in each state.
-import { Button, DOCUMENT_WORDS, Skeleton } from "@manent/ui";
+import { Button, Skeleton, useWords } from "@manent/ui";
 import type { SurfaceRenderers } from "@manent/ui";
 import { CircleAlertIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
@@ -74,6 +74,26 @@ export function PanelPlace(props: {
   );
 }
 
+function PanelProblem(props: { reload(): void }): ReactNode {
+  const docWords = useWords("document");
+  return (
+    <div className="flex min-h-0 flex-1 overflow-y-auto p-3">
+      <div className="flex min-h-full w-full flex-col items-center justify-center">
+        <EmptyHeroCard
+          compact
+          icon={<CircleAlertIcon aria-hidden="true" className="size-4" />}
+          description={docWords.panelProblem}
+          actions={
+            <Button variant="outline" size="sm" onClick={props.reload}>
+              {docWords.reloadPanel}
+            </Button>
+          }
+        />
+      </div>
+    </div>
+  );
+}
+
 /** The list as it is while offline or read-only (nothing here changes it); a skeleton while it loads and nothing if not yours. */
 export function panelRenderers(content: {
   ready(): ReactNode;
@@ -83,22 +103,7 @@ export function panelRenderers(content: {
     ready: content.ready,
     empty: content.empty,
     loading: () => <PanelListSkeleton />,
-    problem: (_state, reload) => (
-      <div className="flex min-h-0 flex-1 overflow-y-auto p-3">
-        <div className="flex min-h-full w-full flex-col items-center justify-center">
-          <EmptyHeroCard
-            compact
-            icon={<CircleAlertIcon aria-hidden="true" className="size-4" />}
-            description={DOCUMENT_WORDS.panelProblem}
-            actions={
-              <Button variant="outline" size="sm" onClick={reload}>
-                {DOCUMENT_WORDS.reloadPanel}
-              </Button>
-            }
-          />
-        </div>
-      </div>
-    ),
+    problem: (_state, reload) => <PanelProblem reload={reload} />,
     offline: content.ready,
     read_only: content.ready,
     no_access: () => null,

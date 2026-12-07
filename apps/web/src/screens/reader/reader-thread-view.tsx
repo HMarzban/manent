@@ -4,22 +4,15 @@ import type { Choice } from "@manent/settings";
 import {
   Avatar,
   Button,
-  COMMENTS_WORDS,
-  DIALOG_WORDS,
   Input,
-  READER_WORDS,
-  SHARING_WORDS,
   Segmented,
   useI18n,
+  useWords,
 } from "@manent/ui";
 import { MessageSquareIcon, XIcon } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import {
-  dayTimeLabel,
-  fullNameFor,
-  resolvedLineLabel,
-} from "../../comments/comments-format.ts";
+import { dayTimeLabel, fullNameFor } from "../../comments/comments-format.ts";
 import { MentionField } from "../../comments/mention-field.tsx";
 import { BodyText } from "../../comments/thread-body.tsx";
 import { initialsOf } from "../../initials.ts";
@@ -27,11 +20,6 @@ import type {
   ReaderCommentsSession,
   ReaderCommentsState,
 } from "../../reader/reader-comments.ts";
-
-const OUTCOME_CHOICES: readonly Choice<CommentOutcome>[] = [
-  { value: "addressed", label: COMMENTS_WORDS.addressed },
-  { value: "declined", label: COMMENTS_WORDS.declined },
-];
 
 export function ReaderThreadView(props: {
   threadId: string;
@@ -54,6 +42,17 @@ export function ReaderThreadView(props: {
     onClose,
   } = props;
   const { formatters } = useI18n();
+  const commentsWords = useWords("comments");
+  const dialogWords = useWords("dialog");
+  const readerWords = useWords("reader");
+  const sharingWords = useWords("sharing");
+  const outcomeChoices = useMemo<readonly Choice<CommentOutcome>[]>(
+    () => [
+      { value: "addressed", label: commentsWords.addressed },
+      { value: "declined", label: commentsWords.declined },
+    ],
+    [commentsWords.addressed, commentsWords.declined],
+  );
   const [resolving, setResolving] = useState(false);
   const [outcome, setOutcome] = useState<CommentOutcome>("addressed");
   const [reason, setReason] = useState("");
@@ -87,7 +86,7 @@ export function ReaderThreadView(props: {
         else confirmResolve();
       }}
     >
-      {COMMENTS_WORDS.resolve}
+      {commentsWords.resolve}
     </Button>
   );
 
@@ -118,7 +117,7 @@ export function ReaderThreadView(props: {
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={SHARING_WORDS.close}
+          aria-label={sharingWords.close}
           onClick={onClose}
         >
           <XIcon aria-hidden="true" />
@@ -154,7 +153,7 @@ export function ReaderThreadView(props: {
                     decorative
                   />
                   <span className="truncate text-meta text-fg-muted">
-                    {COMMENTS_WORDS.authorMeta(
+                    {commentsWords.authorMeta(
                       replyAuthor,
                       dayTimeLabel(reply.createdAt, currentNow, formatters),
                     )}
@@ -174,7 +173,11 @@ export function ReaderThreadView(props: {
       {thread.state.kind === "resolved" ? (
         <div className="flex flex-col gap-2 border-t border-line pt-2.5">
           <p className="text-meta text-fg-muted">
-            {resolvedLineLabel(thread, state.people, currentNow, formatters)}
+            {commentsWords.resolvedLine(
+              thread.state.outcome,
+              fullNameFor(thread.state.byUserId, state.people),
+              formatters.formatDayTime(thread.state.at, currentNow),
+            )}
           </p>
           {thread.state.reason === null || thread.state.reason === "" ? null : (
             <p className="text-ui text-fg-muted">{thread.state.reason}</p>
@@ -183,7 +186,7 @@ export function ReaderThreadView(props: {
             <div className="flex justify-end gap-2">
               {onStartAnother !== undefined ? (
                 <Button variant="ghost" size="sm" onClick={onStartAnother}>
-                  {READER_WORDS.addAnotherComment}
+                  {readerWords.addAnotherComment}
                 </Button>
               ) : null}
               <Button
@@ -191,7 +194,7 @@ export function ReaderThreadView(props: {
                 size="sm"
                 onClick={() => session.reopen(threadId)}
               >
-                {COMMENTS_WORDS.reopen}
+                {commentsWords.reopen}
               </Button>
             </div>
           ) : null}
@@ -201,10 +204,10 @@ export function ReaderThreadView(props: {
           {resolving ? (
             <div className="flex flex-col gap-2 rounded-control bg-subtle p-2.5">
               <Segmented
-                label={COMMENTS_WORDS.resolve}
+                label={commentsWords.resolve}
                 size="sm"
                 value={outcome}
-                options={OUTCOME_CHOICES}
+                options={outcomeChoices}
                 onChange={(next) => {
                   if (next === "addressed" || next === "declined")
                     setOutcome(next);
@@ -212,12 +215,12 @@ export function ReaderThreadView(props: {
               />
               <label className="flex flex-col gap-1">
                 <span className="text-meta text-fg-muted">
-                  {COMMENTS_WORDS.reason}
+                  {commentsWords.reason}
                 </span>
                 <Input
                   value={reason}
-                  placeholder={COMMENTS_WORDS.reasonPlaceholder}
-                  aria-label={COMMENTS_WORDS.reason}
+                  placeholder={commentsWords.reasonPlaceholder}
+                  aria-label={commentsWords.reason}
                   onChange={(event) => setReason(event.target.value)}
                 />
               </label>
@@ -227,17 +230,17 @@ export function ReaderThreadView(props: {
                   size="sm"
                   onClick={() => setResolving(false)}
                 >
-                  {DIALOG_WORDS.cancel}
+                  {dialogWords.cancel}
                 </Button>
                 <Button size="sm" onClick={confirmResolve}>
-                  {COMMENTS_WORDS.resolve}
+                  {commentsWords.resolve}
                 </Button>
               </div>
             </div>
           ) : (
             <MentionField
-              placeholder={COMMENTS_WORDS.replyPlaceholder}
-              submitLabel={COMMENTS_WORDS.reply}
+              placeholder={commentsWords.replyPlaceholder}
+              submitLabel={commentsWords.reply}
               mentions
               people={state.people}
               peopleState={state.peopleState}
@@ -256,7 +259,7 @@ export function ReaderThreadView(props: {
                 onClick={onStartAnother}
                 className="text-meta text-fg-muted hover:text-fg"
               >
-                {READER_WORDS.addAnotherComment}
+                {readerWords.addAnotherComment}
               </Button>
             </div>
           ) : null}

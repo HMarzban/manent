@@ -1,10 +1,10 @@
 // Shared workspace folder subscriptions and the main-column Folder view (`?view=folder&folder=<id>`).
 import {
   CommandButton,
-  LIBRARY_FILES_WORDS,
   Row,
   createValue,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import type { Subscribable } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
@@ -113,6 +113,7 @@ function SubfolderTableRow(props: {
     targetFolderId: sub.id,
     folders,
   });
+  const filesWords = useWords("libraryFiles");
   const Icon = isOver ? FolderOpenIcon : FolderIcon;
 
   return (
@@ -124,7 +125,7 @@ function SubfolderTableRow(props: {
         {(menu) => (
           <Row
             leading={<Icon aria-hidden="true" className="size-icon" />}
-            meta={LIBRARY_FILES_WORDS.folderSummary(subCount, projCount)}
+            meta={filesWords.folderSummary(subCount, projCount)}
             onActivate={isRenaming ? undefined : () => openFolder(sub.id)}
             menu={menu}
           >
@@ -145,6 +146,7 @@ export function FolderView(props: LibraryViewProps): ReactNode {
   const { workspaceId, projects } = props;
   const { where, now } = useEnvironment();
   const navigate = useNavigate();
+  const filesWords = useWords("libraryFiles");
   const folderId = useLibraryAddress().folder;
   const { folders, projectsByFolder, renaming } = useWorkspaceFolders(
     workspaceId,
@@ -152,9 +154,9 @@ export function FolderView(props: LibraryViewProps): ReactNode {
   );
   const heading =
     folderId === null
-      ? LIBRARY_FILES_WORDS.projectsHeading
-      : LIBRARY_FILES_WORDS.folderPath(folderPathNames(folders, folderId)) ||
-        LIBRARY_FILES_WORDS.projectsHeading;
+      ? filesWords.projectsHeading
+      : filesWords.folderPath(folderPathNames(folders, folderId)) ||
+        filesWords.projectsHeading;
   const subfolders = useMemo(
     () => (folderId === null ? [] : childFoldersOf(folders, folderId)),
     [folders, folderId],
@@ -186,10 +188,7 @@ export function FolderView(props: LibraryViewProps): ReactNode {
         subtitle={
           empty
             ? null
-            : LIBRARY_FILES_WORDS.folderSummary(
-                subfolders.length,
-                directProjects.length,
-              )
+            : filesWords.folderSummary(subfolders.length, directProjects.length)
         }
         actions={
           empty ? undefined : (

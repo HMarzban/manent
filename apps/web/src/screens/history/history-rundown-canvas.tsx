@@ -1,7 +1,7 @@
 // Strictly read-only Rundown review & comparison canvas for `/s/$docId/history` with Change-Aware Minimap TOC.
 import type { RundownComparison } from "@manent/revisions";
 import type { RundownColumnId, RundownJSON } from "@manent/schema";
-import { HISTORY_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { RundownHistoryOverlay } from "../document/history-rundown-diff.tsx";
@@ -43,6 +43,8 @@ export function HistoryRundownCanvas(props: {
     onBack,
   } = props;
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const historyWords = useWords("history");
+  const rundownWords = useWords("rundown");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
 
@@ -53,8 +55,15 @@ export function HistoryRundownCanvas(props: {
           ? baselineRundown
           : currentRundown,
         baselineRundown === null || mode === "as_it_was" ? null : comparison,
+        rundownWords.rowFallback,
       ),
-    [currentRundown, baselineRundown, comparison, mode],
+    [
+      currentRundown,
+      baselineRundown,
+      comparison,
+      mode,
+      rundownWords.rowFallback,
+    ],
   );
 
   useEffect(() => {
@@ -119,7 +128,7 @@ export function HistoryRundownCanvas(props: {
         ) : currentRundown !== null ? (
           <div className="flex min-h-0 flex-1 flex-col">
             <header className="shrink-0 border-b border-line bg-chrome px-3 py-2 text-meta font-medium text-fg-muted">
-              {HISTORY_WORDS.workingPreview}
+              {historyWords.workingPreview}
             </header>
             <div className="min-h-0 flex-1 overflow-auto">
               <AsItWasGrid rundown={currentRundown} columns={columns} />

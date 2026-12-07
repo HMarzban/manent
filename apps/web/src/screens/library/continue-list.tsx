@@ -1,14 +1,13 @@
 // Continue: the documents this person last worked on, across every project, each saying where it is; and the
 // Library's Continue view, which draws it over the projects.
 import {
-  LIBRARY_FILES_WORDS,
-  LIBRARY_WORDS,
   Row,
   Skeleton,
   SurfaceState,
   VirtualRows,
   cn,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import type { SurfaceRenderers, SurfaceStateValue } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
@@ -26,7 +25,7 @@ import {
   PLACE_MENU_OFFSET,
   RowContextMenu,
   RowMenu,
-  placeProps,
+  usePlaceProps,
 } from "./row-place.tsx";
 
 // structured placeholder widths for the two library sections while the workspace is not known
@@ -61,13 +60,14 @@ const PLACEHOLDER_SECTIONS: readonly {
  * named as the document is not named twice.
  */
 function useSecondLine(item: ContinueItem): string {
+  const newProjectCards = useWords("newProjectCards");
   let line: string | null = null;
   for (const source of DOCUMENT_ROW_LINES) {
     const said = source.useLine(item.docId);
     line ??= said;
   }
   if (line !== null) return line;
-  const kind = kindLabel(item.kind);
+  const kind = kindLabel(item.kind, newProjectCards);
   return item.projectTitle === item.title
     ? kind
     : [item.projectTitle, kind].join(" · ");
@@ -81,7 +81,7 @@ function ContinueRow(props: {
   const { item, shell, open } = props;
   const { library } = useServices();
   const meta = useSecondLine(item);
-  const { trailing, ...place } = placeProps(item.place, shell);
+  const { trailing, ...place } = usePlaceProps(item.place, shell);
   const workspaceId = useActiveDragWorkspace();
   const projectIdSource = useMemo(
     () => library.documentProject(item.docId),
@@ -140,6 +140,8 @@ export function ContinueList(props: {
   open(docId: string): void;
 }): ReactNode {
   const { items, shell, open } = props;
+  const libraryWords = useWords("library");
+  const filesWords = useWords("libraryFiles");
   if (items.length === 0) return null;
   const renderRow = (index: number): ReactNode => {
     const item = items[index];
@@ -148,13 +150,13 @@ export function ContinueList(props: {
   };
   return (
     <section
-      aria-label={LIBRARY_WORDS.continueHeading}
+      aria-label={libraryWords.continueHeading}
       className="@container flex shrink-0 flex-col"
     >
       <div className="flex items-baseline justify-between gap-2 px-3 pt-4 pb-1">
-        <h2 className="mn-group-label p-0!">{LIBRARY_WORDS.continueHeading}</h2>
+        <h2 className="mn-group-label p-0!">{libraryWords.continueHeading}</h2>
         <span className="text-meta text-fg-muted">
-          {LIBRARY_FILES_WORDS.continueNote}
+          {filesWords.continueNote}
         </span>
       </div>
       <div
@@ -167,7 +169,7 @@ export function ContinueList(props: {
         <VirtualRows
           count={items.length}
           rowHeight="two"
-          label={LIBRARY_WORDS.continueHeading}
+          label={libraryWords.continueHeading}
           renderRow={renderRow}
         />
       </div>
@@ -225,9 +227,10 @@ export function ContinueView(props: {
   const { workspaceId, continueList, projects } = props;
   const { where, now } = useEnvironment();
   const navigate = useNavigate();
+  const libraryWords = useWords("library");
   const [arrivedAt] = useState(() => now());
   const open = (docId: string) => void navigate({ href: `/s/${docId}` });
-  const problem = <p className="text-ui">{LIBRARY_WORDS.problem}</p>;
+  const problem = <p className="text-ui">{libraryWords.problem}</p>;
   const lists =
     projects.length === 0 ? (
       <NoProjects problem={props.problem ? problem : null} />

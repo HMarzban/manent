@@ -1,14 +1,7 @@
 // The Ruler's row between the state bar and the panels: the caret block's indent and right edge over the page's text column.
 import { CELLS_PER_INCH } from "@manent/pagination";
 import type { ElementStyle } from "@manent/settings";
-import { DOC_ROLES, indexDocId } from "@manent/sync-protocol";
-import {
-  Button,
-  PROJECT_WORDS,
-  Ruler,
-  SHARING_WORDS,
-  useSubscribable,
-} from "@manent/ui";
+import { Button, Ruler, useSubscribable, useWords } from "@manent/ui";
 import type { Message, StatusFacts, Subscribable } from "@manent/ui";
 import {
   useCallback,
@@ -22,14 +15,14 @@ import {
 import type { ReactNode, RefObject } from "react";
 import type { PageFrame } from "../../editor-host/page-frame.ts";
 import type { CaretElementInfo } from "../../editor-host/ruler-element.ts";
-import { readPerson } from "../../session.ts";
-import { useEnvironment, useServices } from "../../services/context.tsx";
+import { useServices } from "../../services/context.tsx";
 import type { PersonServices } from "../../services/ports.ts";
 import { useEditorFact } from "../../state/facts.store.ts";
 import { useProductionContext } from "../../state/production-context.store.ts";
 import { useRulerShown } from "../../state/ruler.store.ts";
 import { useKeepPageStill } from "./document-state-bar.tsx";
 import { useOpenDocument } from "./open-document.ts";
+import { ProjectStyleProbe } from "./ruler-style-probe.ts";
 
 type RulerElementModule = typeof import("../../editor-host/ruler-element.ts");
 
@@ -70,47 +63,6 @@ const loadRulerElement = (): Promise<RulerElementModule> =>
       );
 
 const toInches = (cells: number): number => Math.round(cells) / CELLS_PER_INCH;
-
-function ProjectStyleProbe(props: {
-  docId: string;
-  projectId: string;
-  onOwner: (owner: boolean) => void;
-}): null {
-  const { docId, projectId, onOwner } = props;
-  const { userId } = useServices();
-  const { tabStorage } = useEnvironment();
-  useEffect(() => {
-    let active = true;
-    const person = readPerson(tabStorage);
-    const token = person?.userId === userId ? person.token : null;
-    const describe = (id: string): Promise<unknown> =>
-      fetch("/api/docs/describe", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token === null ? {} : { Authorization: `Bearer ${token}` }),
-        },
-        body: JSON.stringify({ docId: id }),
-      }).then((res) => (res.status === 200 ? res.json() : null));
-    void describe(indexDocId("project", projectId))
-      .then((body) => (body === null ? describe(docId) : body))
-      .then((body: unknown) => {
-        if (!active || typeof body !== "object" || body === null) return;
-        const role = Reflect.get(body, "role");
-        const caps = Reflect.get(body, "capabilities");
-        if (!DOC_ROLES.some((known) => known === role) || !Array.isArray(caps))
-          return;
-        onOwner(role === "owner" || caps.includes("issue_revisions"));
-      })
-      .catch(() => {
-        // leave default until answered; the server refuses a write the role may not make
-      });
-    return () => {
-      active = false;
-    };
-  }, [docId, projectId, tabStorage, userId, onOwner]);
-  return null;
-}
 
 /** The page's frame for `docId`; null until its code has loaded and while no paged editor of it is open. */
 function usePageFrame(docId: string): PageFrame | null {
@@ -191,6 +143,8 @@ function RulerBarContent(props: {
   const { docId, barRef, onLayout } = props;
   const services = useServices();
   const { editor } = services;
+  const projectWords = useWords("project");
+  const sharingWords = useWords("sharing");
   const columnCells = useEditorFact("columnCells");
   const indent = useEditorFact("blockIndent");
   const width = useEditorFact("blockWidth");
@@ -293,8 +247,8 @@ function RulerBarContent(props: {
     editor.run({ kind: "layout", indent: null, width: null });
     const message: Message = {
       id: `apply_to_every_${info.specKey}`,
-      text: PROJECT_WORDS.appliedToEvery(element),
-      actions: [{ label: SHARING_WORDS.undo, commandId: "settings.undo" }],
+      text: projectWords.appliedToEvery(element),
+      actions: [{ label: sharingWords.undo, commandId: "settings.undo" }],
       lifetime: "reverse",
       ownWork: false,
     };
@@ -368,7 +322,7 @@ function RulerBarContent(props: {
                   );
                 }}
               >
-                {PROJECT_WORDS.applyToEvery(element)}
+                {projectWords.applyToEvery(element)}
               </Button>
             </div>
           ) : null}

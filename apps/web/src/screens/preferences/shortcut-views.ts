@@ -1,14 +1,17 @@
 // Shortcut view model for Preferences → Keyboard: custom bindings, reserved-key notes, and shell filtering.
 import { COMMANDS, ELEMENT_COMMAND_SLOTS, isChord } from "@manent/commands";
 import type { CommandDefinition, Keys } from "@manent/commands";
+import { resolveCommandLabel } from "@manent/i18n";
 import { latestEntries } from "@manent/settings";
 import type { KeyValueMap, MenuId } from "@manent/settings";
 import {
-  PREFERENCES_WORDS,
   keyLabel,
   useCommands,
+  useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import type { Where } from "../../platform.ts";
 import { useEnvironment, useServices } from "../../services/context.tsx";
@@ -108,16 +111,20 @@ function alwaysWorks(
   id: string,
   where: Where,
   paletteKeys: Keys,
+  prefsWords: UiWordTables["preferences"],
+  keyLabels: Readonly<Record<string, string>>,
 ): string | null {
   const slot = ELEMENT_COMMAND_SLOTS[id];
   if (slot !== undefined)
-    return PREFERENCES_WORDS.alwaysWorksElement(
-      keyLabel(PICKER_CHORD, where.platform) + " then " + slot,
+    return prefsWords.alwaysWorksElement(
+      `${keyLabel(PICKER_CHORD, where.platform, keyLabels)} then ${slot}`,
     );
   const [palette] = paletteKeys;
   return palette === undefined
     ? null
-    : PREFERENCES_WORDS.alwaysWorksCommand(keyLabel(palette, where.platform));
+    : prefsWords.alwaysWorksCommand(
+        keyLabel(palette, where.platform, keyLabels),
+      );
 }
 
 /** Every note a row carries: VoiceOver's own chords, and a key this browser usually keeps, with the way that always works. */
@@ -126,20 +133,21 @@ function notesFor(
   keys: Keys,
   where: Where,
   paletteKeys: Keys,
+  prefsWords: UiWordTables["preferences"],
+  keyLabels: Readonly<Record<string, string>>,
 ): string[] {
   const notes: string[] = [];
-  if (hasVoiceOverChord(keys, where))
-    notes.push(PREFERENCES_WORDS.voiceOverNote);
+  if (hasVoiceOverChord(keys, where)) notes.push(prefsWords.voiceOverNote);
   // no record of a key that has run on this device is kept yet, so every such key is said to be at risk
   const [reserved] = keys.flatMap((chord) =>
     reservedHere(chord, where).map((key) => ({ chord, effect: key.effect })),
   );
   if (reserved !== undefined) {
-    const may = PREFERENCES_WORDS.mayNotWork(
-      keyLabel(reserved.chord, where.platform),
+    const may = prefsWords.mayNotWork(
+      keyLabel(reserved.chord, where.platform, keyLabels),
       reserved.effect,
     );
-    const way = alwaysWorks(id, where, paletteKeys);
+    const way = alwaysWorks(id, where, paletteKeys, prefsWords, keyLabels);
     notes.push(way === null ? may : `${may} ${way}`);
   }
   return notes;
@@ -148,6 +156,8 @@ function notesFor(
 /** A row of every listed command for the active shell, in the order of `COMMANDS`. */
 export function useShortcutViews(): readonly ShortcutView[] {
   const { service, resolved } = useCommands();
+  const { overlay } = useI18n();
+  const prefsWords = useWords("preferences");
   const { effective } = useSubscribable(resolved);
   const custom = useCustomShortcuts(useServices().keys);
   const { where } = useEnvironment();
@@ -161,12 +171,19 @@ export function useShortcutViews(): readonly ShortcutView[] {
     return {
       id: def.id,
       group: def.group,
-      label: labelOf(service, def.id),
+      label: resolveCommandLabel(overlay, def.id, labelOf(service, def.id)),
       keys,
       defaults: def.keys[where.platform],
       custom: custom.get(def.id) ?? null,
-      fixed: def.keysFixed ? PREFERENCES_WORDS.fixedClipboard : null,
-      notes: notesFor(def.id, keys, where, paletteKeys),
+      fixed: def.keysFixed ? prefsWords.fixedClipboard : null,
+      notes: notesFor(
+        def.id,
+        keys,
+        where,
+        paletteKeys,
+        prefsWords,
+        overlay.keyLabels,
+      ),
       mayNotWork: keys.some((chord) => reservedHere(chord, where).length > 0),
     };
   });

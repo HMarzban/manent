@@ -37,6 +37,7 @@ const formatOf = (value: unknown): FormatId =>
 async function inspectUnknownDoc(
   services: PersonServices,
   docId: string,
+  untitledScript: string,
 ): Promise<WaitingScript | null> {
   try {
     const handle = await services.openHandle(docId);
@@ -51,7 +52,7 @@ async function inspectUnknownDoc(
           ? known
           : tpTitle !== ""
             ? tpTitle
-            : LIBRARY_WORDS.untitledScript;
+            : untitledScript;
       const format = handle.settings.get()["script.format"];
       return {
         docId,
@@ -70,6 +71,7 @@ async function inspectUnknownDoc(
 export async function resolveWaitingScripts(
   services: PersonServices,
   waiting: readonly WaitingDocumentSummary[],
+  untitledScript: string = LIBRARY_WORDS.untitledScript,
 ): Promise<WaitingScript[]> {
   const { liveEditor } = await import("../editor-host/live-editor.ts");
   const privateIndexId = indexDocId("user", services.userId);
@@ -81,7 +83,7 @@ export async function resolveWaitingScripts(
     if (kind === "script" || kind === "ink") {
       scripts.push({
         docId,
-        title: knownTitle ?? LIBRARY_WORDS.untitledScript,
+        title: knownTitle ?? untitledScript,
         docKind: kind,
       });
     } else if (kind !== null) {
@@ -89,11 +91,11 @@ export async function resolveWaitingScripts(
     } else if (knownTitle !== null || liveEditor(docId) !== null) {
       scripts.push({
         docId,
-        title: knownTitle ?? LIBRARY_WORDS.untitledScript,
+        title: knownTitle ?? untitledScript,
         docKind: "script",
       });
     } else {
-      const found = await inspectUnknownDoc(services, docId);
+      const found = await inspectUnknownDoc(services, docId, untitledScript);
       if (found !== null) scripts.push(found);
     }
   }

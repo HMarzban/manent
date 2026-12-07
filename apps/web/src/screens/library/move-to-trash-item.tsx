@@ -2,13 +2,12 @@
 import {
   DropdownMenuItem,
   DropdownMenuSeparator,
-  LIBRARY_FILES_WORDS,
-  LIBRARY_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   useCommandState,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { Trash2Icon } from "lucide-react";
@@ -27,12 +26,14 @@ export function MoveToTrashRowItem(props: {
   const services = useServices();
   const { where } = useEnvironment();
   const navigate = useNavigate();
+  const filesWords = useWords("libraryFiles");
+  const libraryWords = useWords("library");
   const online = useCommandState("library.restore").enabled;
   const titleSource = useMemo(
     () => services.library.documentTitle(docId),
     [services.library, docId],
   );
-  const title = useSubscribable(titleSource) ?? LIBRARY_WORDS.untitledScript;
+  const title = useSubscribable(titleSource) ?? libraryWords.untitledScript;
   const signedIn = (readPerson(tabStorage())?.token ?? null) !== null;
   const [canDelete, setCanDelete] = useState<boolean>(
     () => trashActions.get(docId).canDelete,
@@ -55,9 +56,9 @@ export function MoveToTrashRowItem(props: {
   if (signedIn && !canDelete) return null;
 
   const reason = !signedIn
-    ? `${LIBRARY_FILES_WORDS.moveToTrash} — ${LIBRARY_FILES_WORDS.moveToTrashNeverSyncedReason}`
+    ? `${filesWords.moveToTrash} — ${filesWords.moveToTrashNeverSyncedReason}`
     : !online
-      ? `${LIBRARY_FILES_WORDS.moveToTrash} ${LIBRARY_FILES_WORDS.moveToTrashOfflineReason}.`
+      ? `${filesWords.moveToTrash} ${filesWords.moveToTrashOfflineReason}.`
       : null;
 
   const trashIcon = (
@@ -76,7 +77,7 @@ export function MoveToTrashRowItem(props: {
                 className="cursor-not-allowed"
               >
                 {trashIcon}
-                {LIBRARY_FILES_WORDS.moveToTrash}
+                {filesWords.moveToTrash}
               </DropdownMenuItem>
             }
           />
@@ -98,7 +99,7 @@ export function MoveToTrashRowItem(props: {
           }
         >
           {trashIcon}
-          {LIBRARY_FILES_WORDS.moveToTrash}
+          {filesWords.moveToTrash}
         </DropdownMenuItem>
       )}
     </>

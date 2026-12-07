@@ -1,6 +1,7 @@
 // What an import keeps with the script, and the one line that says what came in.
 import type { ImportRecord, ImportedScript } from "@manent/formats";
 import { IMPORT_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 
 export function importRecordOf(
   script: ImportedScript,
@@ -29,23 +30,30 @@ export function importRecordOf(
   };
 }
 
-const CLAUSES: Readonly<Record<ImportRecord["from"], readonly string[]>> =
-  Object.freeze({
-    fdx: [IMPORT_WORDS.finalDraftClause, IMPORT_WORDS.shortcutsClause],
-    fdr: [IMPORT_WORDS.finalDraftClause],
-    fountain: [],
-    text: [],
-    pdf: [IMPORT_WORDS.pdfClause],
-    docx: [],
-    ink: [],
-    markdown: [],
-  });
+function clausesFor(
+  from: ImportRecord["from"],
+  words: UiWordTables["import"],
+): readonly string[] {
+  switch (from) {
+    case "fdx":
+      return [words.finalDraftClause, words.shortcutsClause];
+    case "fdr":
+      return [words.finalDraftClause];
+    case "pdf":
+      return [words.pdfClause];
+    default:
+      return [];
+  }
+}
 
 /** The summary of what came in, with the clauses of the file's format; the same in the message and in Details. */
-export function summaryOf(record: ImportRecord): string {
+export function summaryOf(
+  record: ImportRecord,
+  words: UiWordTables["import"] = IMPORT_WORDS,
+): string {
   const { pages, scenes, notes } = record.counts;
   return [
-    IMPORT_WORDS.summary(record.title, pages, scenes, notes),
-    ...CLAUSES[record.from],
+    words.summary(record.title, pages, scenes, notes),
+    ...clausesFor(record.from, words),
   ].join(" ");
 }

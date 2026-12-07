@@ -2,17 +2,15 @@
 import type { RundownTemplateSkeleton } from "@manent/crdt";
 import type { I18nFormatters } from "@manent/i18n";
 import {
-  DEMO_WORDS,
-  LIBRARY_WORDS,
-  RUNDOWN_WORDS,
   Row,
   Skeleton,
   VirtualRows,
   cn,
-  formatTime,
   useCommandState,
   useI18n,
+  useWords,
 } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { ChevronRightIcon, ListOrderedIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -24,7 +22,7 @@ import {
   PLACE_COLUMN,
   PLACE_HEAD,
   RowMenu,
-  placeProps,
+  usePlaceProps,
 } from "../screens/library/row-place.tsx";
 import type { EpisodeLastEdited } from "../screens/library/series/series-facts.ts";
 import { useEnvironment, useServices } from "../services/context.tsx";
@@ -59,10 +57,12 @@ function formatLastEdited(
   edited: EpisodeLastEdited,
   now: number,
   formatters: I18nFormatters,
+  rundownWords: Pick<UiWordTables["rundown"], "dash">,
+  libraryWords: Pick<UiWordTables["library"], "changedSinceOpened" | "edited">,
 ): string {
-  if (edited === null) return RUNDOWN_WORDS.dash;
-  if ("changedSinceOpened" in edited) return LIBRARY_WORDS.changedSinceOpened;
-  return LIBRARY_WORDS.edited(
+  if (edited === null) return rundownWords.dash;
+  if ("changedSinceOpened" in edited) return libraryWords.changedSinceOpened;
+  return libraryWords.edited(
     edited.byName,
     formatters.formatWhen(edited.at, now),
   );
@@ -78,15 +78,17 @@ function RundownListRow(props: {
 }): ReactNode {
   const { item, expanded, shell, now, onToggle, onOpen } = props;
   const { formatters } = useI18n();
+  const rundownWords = useWords("rundown");
+  const libraryWords = useWords("library");
   const fallback =
     item.fallbackTitle !== "" &&
-    item.fallbackTitle !== LIBRARY_WORDS.untitledScript
+    item.fallbackTitle !== libraryWords.untitledScript
       ? item.fallbackTitle
-      : RUNDOWN_WORDS.dash;
+      : rundownWords.dash;
   const dateLabel =
     (item.airDate === "" ? "" : formatAirDate(item.airDate, now, formatters)) ||
     fallback;
-  const { trailing, ...place } = placeProps(item.place, shell);
+  const { trailing, ...place } = usePlaceProps(item.place, shell);
   const leadingControl =
     item.stories.length > 0 ? (
       <button
@@ -94,8 +96,8 @@ function RundownListRow(props: {
         aria-expanded={expanded}
         aria-label={
           expanded
-            ? RUNDOWN_WORDS.collapseRundown(dateLabel)
-            : RUNDOWN_WORDS.expandRundown(dateLabel)
+            ? rundownWords.collapseRundown(dateLabel)
+            : rundownWords.expandRundown(dateLabel)
         }
         className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-control text-fg-muted hover:bg-subtle hover:text-fg"
         onClick={onToggle}
@@ -121,15 +123,23 @@ function RundownListRow(props: {
           {dateLabel}
         </span>
         <span className={cn(COL_AIR, "text-meta text-fg-muted")}>
-          {item.airAt === null ? RUNDOWN_WORDS.dash : formatTime(item.airAt)}
+          {item.airAt === null
+            ? rundownWords.dash
+            : formatters.formatTime(item.airAt)}
         </span>
         <span className={cn(COL_ROWS, "text-meta text-fg-muted")}>
           {item.rowCount === null
-            ? RUNDOWN_WORDS.dash
-            : RUNDOWN_WORDS.rowCount(item.rowCount)}
+            ? rundownWords.dash
+            : rundownWords.rowCount(item.rowCount)}
         </span>
         <span className={cn(COL_EDITED, "text-meta text-fg-muted")}>
-          {formatLastEdited(item.lastEdited, now, formatters)}
+          {formatLastEdited(
+            item.lastEdited,
+            now,
+            formatters,
+            rundownWords,
+            libraryWords,
+          )}
         </span>
       </span>
     </Row>
@@ -144,7 +154,9 @@ function StoryListRow(props: {
 }): ReactNode {
   const { story, shell, now, onOpen } = props;
   const { formatters } = useI18n();
-  const { trailing, ...place } = placeProps(story.place, shell);
+  const rundownWords = useWords("rundown");
+  const libraryWords = useWords("library");
+  const { trailing, ...place } = usePlaceProps(story.place, shell);
   return (
     <Row onActivate={onOpen} trailing={trailing} {...place}>
       <span className="flex min-w-0 items-center gap-2">
@@ -154,11 +166,17 @@ function StoryListRow(props: {
         <span aria-hidden="true" className={COL_AIR} />
         <span className={cn(COL_STORY_ROW, "text-meta text-fg-muted")}>
           {story.rowNumber === null
-            ? RUNDOWN_WORDS.dash
-            : RUNDOWN_WORDS.storyRowLabel(story.rowNumber)}
+            ? rundownWords.dash
+            : rundownWords.storyRowLabel(story.rowNumber)}
         </span>
         <span className={cn(COL_EDITED, "text-meta text-fg-muted")}>
-          {formatLastEdited(story.lastEdited, now, formatters)}
+          {formatLastEdited(
+            story.lastEdited,
+            now,
+            formatters,
+            rundownWords,
+            libraryWords,
+          )}
         </span>
       </span>
     </Row>
@@ -199,6 +217,9 @@ export function RundownsView(props: ProjectViewProps): ReactNode {
   const services = useServices();
   const { now: clockNow } = useEnvironment();
   const { formatters } = useI18n();
+  const demoWords = useWords("demo");
+  const libraryWords = useWords("library");
+  const rundownWords = useWords("rundown");
   const data = useRundownsData(project.projectId);
   const templates = useProjectRundownTemplates(
     data.workspaceId,
@@ -227,6 +248,7 @@ export function RundownsView(props: ProjectViewProps): ReactNode {
       nowMs: clockNow(),
       skeleton,
       formatters,
+      words: rundownWords,
     })
       .then((created) => open(created.docId))
       .finally(() => setCreating(false));
@@ -286,7 +308,7 @@ export function RundownsView(props: ProjectViewProps): ReactNode {
   const newButton = (
     <NewRundownSplitControl
       disabled={disabled}
-      reason={newCmd.whyNot ?? (!data.canEdit ? DEMO_WORDS.needsEdit : null)}
+      reason={newCmd.whyNot ?? (!data.canEdit ? demoWords.needsEdit : null)}
       templates={templates}
       onCreate={onNewRundown}
     />
@@ -327,7 +349,7 @@ export function RundownsView(props: ProjectViewProps): ReactNode {
         <div data-tour="library:rundowns" className="flex justify-center py-4">
           <EmptyHeroCard
             icon={<ListOrderedIcon aria-hidden="true" className="size-5" />}
-            title={RUNDOWN_WORDS.noRundownsYet}
+            title={rundownWords.noRundownsYet}
             actions={newButton}
           />
         </div>
@@ -337,13 +359,11 @@ export function RundownsView(props: ProjectViewProps): ReactNode {
           className={cn("mn-table flex flex-col", PLACE_COLUMN)}
         >
           <div className="mn-table-head flex shrink-0 items-center gap-2 px-3">
-            <span className="min-w-0 flex-1">{RUNDOWN_WORDS.libraryDate}</span>
-            <span className={COL_AIR}>{RUNDOWN_WORDS.libraryAir}</span>
-            <span className={COL_ROWS}>{RUNDOWN_WORDS.libraryRows}</span>
-            <span className={COL_EDITED}>
-              {RUNDOWN_WORDS.libraryLastEdited}
-            </span>
-            <span className={PLACE_HEAD}>{LIBRARY_WORDS.statusColumn}</span>
+            <span className="min-w-0 flex-1">{rundownWords.libraryDate}</span>
+            <span className={COL_AIR}>{rundownWords.libraryAir}</span>
+            <span className={COL_ROWS}>{rundownWords.libraryRows}</span>
+            <span className={COL_EDITED}>{rundownWords.libraryLastEdited}</span>
+            <span className={PLACE_HEAD}>{libraryWords.statusColumn}</span>
           </div>
           <div
             className={flatRows.length > VIRTUAL_LIMIT ? "h-96" : "shrink-0"}

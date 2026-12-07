@@ -12,6 +12,7 @@ import type {
   MouseEvent as ReactMouseEvent,
   RefObject,
 } from "react";
+import { useWords } from "../../i18n-react/context.tsx";
 import { handleGridKeyDown } from "./grid-keyboard.ts";
 import type { SurfaceKeyRunner } from "./grid-surface-keys.tsx";
 import {
@@ -98,6 +99,7 @@ export function useGridController({
   >(() => new Set());
   const [editing, setEditing] = useState<EditState | null>(null);
   const [said, setSaid] = useState("");
+  const sortableWords = useWords("sortable");
   const anchorRowId = useRef<string | null>(null);
   const pendingFocus = useRef<GridCellCoord | null>(null);
   const [, redraw] = useReducer((count: number) => count + 1, 0);
@@ -240,7 +242,9 @@ export function useGridController({
         }
         const to = Math.min(rows.length - 1, Math.max(0, index + by));
         if (to === index) return;
-        setSaid(moveAnnouncement(rows, index, to, announcements));
+        setSaid(
+          moveAnnouncement(rows, index, to, announcements, sortableWords.moved),
+        );
         const colId = resolvedCoord?.columnId ?? visibleColumns[0]?.id;
         if (colId !== undefined) {
           focusCellLater({ rowId: row.id, columnId: colId }, to);
@@ -254,6 +258,7 @@ export function useGridController({
           activeRowId: resolvedCoord?.rowId ?? null,
           direction: by,
           announcements,
+          fallbackMoved: sortableWords.moved,
         });
         if (block === null) return false;
         setSaid(block.announcement);
@@ -288,6 +293,7 @@ export function useGridController({
     [
       rows,
       announcements,
+      sortableWords,
       resolvedCoord,
       visibleColumns,
       focusCellLater,

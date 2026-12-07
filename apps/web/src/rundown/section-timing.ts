@@ -4,8 +4,11 @@ import type { RundownRowJSON } from "@manent/schema";
 import { formatDuration } from "@manent/ui";
 
 /** Formats a signed over/under duration in milliseconds ("-1:12" when under, "0:48" when over). */
-export function formatSignedOver(overMs: number): string {
-  const magnitude = formatDuration(Math.abs(overMs));
+export function formatSignedOver(
+  overMs: number,
+  fmtDuration: (ms: number) => string = formatDuration,
+): string {
+  const magnitude = fmtDuration(Math.abs(overMs));
   return overMs < 0 ? `-${magnitude}` : magnitude;
 }
 

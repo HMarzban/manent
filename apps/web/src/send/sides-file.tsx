@@ -8,12 +8,12 @@ import {
 import type { SidesScene } from "@manent/revisions";
 import {
   DropdownMenuItem,
-  PRODUCTION_OUTPUTS_WORDS,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  useWords,
 } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { FileTextIcon } from "lucide-react";
@@ -26,7 +26,7 @@ import {
 } from "../editor-host/live-editor.ts";
 import { sendPath } from "../screens/send/form-ids.ts";
 import { useProductionContext } from "../state/production-context.store.ts";
-import type { SendWhatControlsProps, SendWhatOption } from "./what-options.ts";
+import type { SendWhatControlsProps } from "./what-options.ts";
 
 interface SidesRange {
   readonly firstId: string;
@@ -148,8 +148,9 @@ function useEditorPagination(docId: string): Pagination | null {
   );
 }
 
-function SidesRangeControls(props: SendWhatControlsProps): ReactNode {
+export function SidesRangeControls(props: SendWhatControlsProps): ReactNode {
   const { docId, onChange } = props;
+  const words = useWords("productionOutputs");
   const firstControlId = useId();
   const lastControlId = useId();
   const pagination = useEditorPagination(docId);
@@ -171,17 +172,14 @@ function SidesRangeControls(props: SendWhatControlsProps): ReactNode {
     () =>
       pickable.map((scene) => ({
         value: scene.blockId,
-        label: PRODUCTION_OUTPUTS_WORDS.sceneChoice(
-          scene.number,
-          scene.heading,
-        ),
+        label: words.sceneChoice(scene.number, scene.heading),
       })),
-    [pickable],
+    [pickable, words],
   );
   if (choice === null)
     return (
       <p className="rounded-control border border-line bg-subtle px-3 py-2 text-ui text-fg-muted">
-        {PRODUCTION_OUTPUTS_WORDS.noScenesForSides}
+        {words.noScenesForSides}
       </p>
     );
   const indexOf = (id: string): number =>
@@ -215,7 +213,7 @@ function SidesRangeControls(props: SendWhatControlsProps): ReactNode {
           htmlFor={firstControlId}
           className="w-20 shrink-0 text-meta text-fg-muted"
         >
-          {PRODUCTION_OUTPUTS_WORDS.firstScene}
+          {words.firstScene}
         </label>
         <Select
           items={items}
@@ -224,7 +222,7 @@ function SidesRangeControls(props: SendWhatControlsProps): ReactNode {
         >
           <SelectTrigger
             id={firstControlId}
-            aria-label={PRODUCTION_OUTPUTS_WORDS.firstScene}
+            aria-label={words.firstScene}
             className="min-w-0 flex-1 cursor-pointer"
           >
             <SelectValue />
@@ -247,7 +245,7 @@ function SidesRangeControls(props: SendWhatControlsProps): ReactNode {
           htmlFor={lastControlId}
           className="w-20 shrink-0 text-meta text-fg-muted"
         >
-          {PRODUCTION_OUTPUTS_WORDS.lastScene}
+          {words.lastScene}
         </label>
         <Select
           items={items}
@@ -256,7 +254,7 @@ function SidesRangeControls(props: SendWhatControlsProps): ReactNode {
         >
           <SelectTrigger
             id={lastControlId}
-            aria-label={PRODUCTION_OUTPUTS_WORDS.lastScene}
+            aria-label={words.lastScene}
             className="min-w-0 flex-1 cursor-pointer"
           >
             <SelectValue />
@@ -284,6 +282,7 @@ export function SidesSceneItem(props: {
   headingId: string;
 }): ReactNode {
   const { docId, headingId } = props;
+  const words = useWords("productionOutputs");
   const locked = useProductionContext(docId)?.locked === true;
   const navigate = useNavigate();
   if (!locked) return null;
@@ -297,17 +296,7 @@ export function SidesSceneItem(props: {
       }}
     >
       <FileTextIcon aria-hidden="true" className="size-icon text-fg-muted" />
-      {PRODUCTION_OUTPUTS_WORDS.includeInSides}
+      {words.includeInSides}
     </DropdownMenuItem>
   );
 }
-
-export const SIDES_WHAT_OPTION: SendWhatOption = {
-  id: "sides_scenes",
-  label: PRODUCTION_OUTPUTS_WORDS.rangeOfScenes,
-  appliesTo: ["export", "send_draft"],
-  transform: null,
-  fileTypes: ["sides"],
-  lockedOnly: true,
-  Controls: SidesRangeControls,
-};

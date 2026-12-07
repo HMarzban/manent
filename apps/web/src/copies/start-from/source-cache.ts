@@ -1,8 +1,9 @@
 // Cached `source` entries from project indexes, so Beside and Open beside can read them without blocking render.
 import { observeProjectMap, readSources } from "@manent/crdt";
 import type { SourceEntry } from "@manent/crdt";
-import { useSubscribable } from "@manent/ui";
+import { LIBRARY_WORDS, resolveWordDomain, useSubscribable } from "@manent/ui";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
+import type { BesideChoice, BesideHere } from "../../beside/kinds.ts";
 import { useServices } from "../../services/context.tsx";
 import type { PersonServices } from "../../services/ports.ts";
 
@@ -108,4 +109,21 @@ export function useSourceEntry(docId: string | null): SourceEntry | null {
     };
   }, [services, docId, projectId]);
   return entry;
+}
+
+/** Offers the open document's recorded source in Open beside; warms the cache on first ask if not yet read. */
+export function sourceChoices(here: BesideHere): readonly BesideChoice[] {
+  const cached = peekSource(here.docId);
+  if (cached === undefined) {
+    void loadSourceFor(here.services, here.docId);
+    return [];
+  }
+  if (cached === null) return [];
+  const untitled =
+    here.catalog === undefined
+      ? LIBRARY_WORDS.untitledScript
+      : resolveWordDomain(here.catalog, "library").untitledScript;
+  const label =
+    here.services.library.documentTitle(cached.docId).get() ?? untitled;
+  return [{ docId: cached.docId, label }];
 }

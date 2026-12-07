@@ -94,6 +94,7 @@ export function PrompterCell(props: {
 }): ReactNode {
   const { rundownId, rowId } = props;
   const prompterWords = useWords("prompter");
+  const rundownWords = useWords("rundown");
   const view = useRundownView(rundownId);
   const runtime = usePrompterRuntime(rundownId);
   const row = view?.rundown?.rows.find((candidate) => candidate.id === rowId);
@@ -123,7 +124,7 @@ export function PrompterCell(props: {
     );
   }
 
-  const title = titleForRow(view, rowId);
+  const title = titleForRow(view, rowId, rundownWords);
   const waiting = runtime.waitingByDocId.get(row.docId) ?? 0;
   const sending = runtime.inFlightRows.has(rowId);
 

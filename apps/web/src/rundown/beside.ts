@@ -174,7 +174,7 @@ export function useLiveDuration(
   docId: string,
 ): (rowId: string) => number | null {
   const services = useServices();
-  const { now, language, schedule } = useEnvironment();
+  const { now, language, schedule, i18n } = useEnvironment();
   const beside = useBeside();
   const sideTab = usePanel("side").tab;
   const view = useRundownView(docId);
@@ -235,9 +235,10 @@ export function useLiveDuration(
         titleColumn,
         origin,
         now,
+        i18n,
         schedule,
         onStep(step) {
-          recordRundownUndo(docId, groupedUndoEntry(step, services));
+          recordRundownUndo(docId, groupedUndoEntry(step, services, i18n));
           if (origin === "split") lastDroppedRef.current = null;
         },
       });
@@ -277,7 +278,7 @@ export function useLiveDuration(
       if (rundownActions.slot("imports") === importsSlot)
         rundownActions.provide("imports", Object.freeze({}));
     };
-  }, [docId, services, now, schedule]);
+  }, [docId, services, now, schedule, i18n]);
 
   useEffect(() => {
     const area = findRundownPageArea(document);
@@ -288,16 +289,17 @@ export function useLiveDuration(
         rundownDocId: docId,
         services,
         now,
+        i18n,
         onDropped(target) {
           lastDroppedRef.current = target;
         },
         onStep(step) {
-          recordRundownUndo(docId, groupedUndoEntry(step, services));
+          recordRundownUndo(docId, groupedUndoEntry(step, services, i18n));
         },
       },
       language,
     );
-  }, [docId, services, language, now]);
+  }, [docId, services, language, now, i18n]);
 
   useEffect(() => {
     const prev = prevBesideRef.current;

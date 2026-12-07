@@ -1,11 +1,13 @@
 // What Export writes: the shape of a file type, a file's name, the FDX or Fountain file of a script with what it leaves
 // out, and the browser download that saves it.
-import type { KeptItem, KeptKind, ScriptForExport } from "@manent/formats";
+import type { KeptItem, ScriptForExport } from "@manent/formats";
+import type { I18nFormatters } from "@manent/i18n";
 import type { Pagination } from "@manent/pagination";
 import { FORMATS } from "@manent/schema";
 import type { FormatId } from "@manent/schema";
 import type { DocKind } from "@manent/sync-protocol";
-import { IMPORT_WORDS, joinNames } from "@manent/ui";
+import { IMPORT_WORDS, joinNames, resolveWordDomain } from "@manent/ui";
+import type { UiLocaleCatalog, UiWordTables } from "@manent/ui";
 import type { SendFormId } from "../screens/send/form-ids.ts";
 
 /** What a file type writes from: the document, its title, and the pages the frame shows (null for a format without pages). */
@@ -29,6 +31,8 @@ export interface ExportFileType {
   readonly id: string;
   /** Its choice in the As row. */
   readonly label: string;
+  /** Resolves its localized choice in the As row from `catalog`. */
+  readonly labelFor?: (catalog: UiLocaleCatalog) => string;
   /** The MIME type it is saved with. */
   readonly mime: string;
   /** The kinds of document it serves. */
@@ -39,6 +43,8 @@ export interface ExportFileType {
   readonly forms: readonly SendFormId[];
   /** Whether Print offers it; when it does not, the reason Print gives, or null for none. */
   readonly print: { offered: true } | { offered: false; reason: string | null };
+  /** Resolves the localized Print refusal reason from `catalog` when `print.offered` is false. */
+  readonly printReasonFor?: (catalog: UiLocaleCatalog) => string | null;
   /** Offered only while page numbers are locked. */
   readonly lockedOnly: boolean;
   /** The indices of the pages its file holds, for the pages shown; null holds every page. */
@@ -50,7 +56,13 @@ export interface ExportFileType {
    * sentence, saying what the file leaves out, or null when it leaves out nothing; rejects when it cannot be worked out.
    */
   readonly leftOut:
-    ((work: { docId: string; title: string }) => Promise<string | null>) | null;
+    | ((work: {
+        docId: string;
+        title: string;
+        catalog?: UiLocaleCatalog;
+        formatters?: I18nFormatters;
+      }) => Promise<string | null>)
+    | null;
 }
 
 /** The formats whose scripts have pages and files: every one but Ink, whose own exports come later. */
@@ -107,26 +119,35 @@ export async function fileFor(
   };
 }
 
-const KEPT = IMPORT_WORDS.kept;
-
-const FORMAT_NAMES: Readonly<Record<"fdx" | "fountain", string>> =
-  Object.freeze({ fdx: IMPORT_WORDS.asFdx, fountain: IMPORT_WORDS.asFountain });
-
 /** The name a kept item is said by, given the other format's element names joined; null for a lock that could not be placed, which has no row. */
-const KEPT_NAMES: Readonly<
-  Record<KeptKind, (item: KeptItem, elements: string) => string | null>
-> = Object.freeze({
-  title_page: () => KEPT.title_page,
-  document_part: (item) => KEPT.document_part(item.name),
-  paragraph_part: () => KEPT.paragraph_part,
-  run_part: () => KEPT.run_part,
-  element_type: (_item, elements) => KEPT.element_type(elements),
-  scene_number: () => KEPT.scene_number,
-  note_part: () => KEPT.note_part,
-  boneyard: () => KEPT.boneyard,
-  fountain_markup: () => KEPT.fountain_markup,
-  unplaced_lock: () => null,
-});
+function keptName(
+  item: KeptItem,
+  elements: string,
+  kept: UiWordTables["import"]["kept"],
+): string | null {
+  switch (item.kind) {
+    case "title_page":
+      return kept.title_page;
+    case "document_part":
+      return kept.document_part(item.name);
+    case "paragraph_part":
+      return kept.paragraph_part;
+    case "run_part":
+      return kept.run_part;
+    case "element_type":
+      return kept.element_type(elements);
+    case "scene_number":
+      return kept.scene_number;
+    case "note_part":
+      return kept.note_part;
+    case "boneyard":
+      return kept.boneyard;
+    case "fountain_markup":
+      return kept.fountain_markup;
+    case "unplaced_lock":
+      return null;
+  }
+}
 
 /**
  * What a file in `kind` leaves out, each name once in the order first met. An element the writer turned into another
@@ -135,10 +156,13 @@ const KEPT_NAMES: Readonly<
 function leftOutSentence(
   kind: "fdx" | "fountain",
   leftOut: readonly KeptItem[],
+  words: UiWordTables["import"] = IMPORT_WORDS,
+  formatters?: I18nFormatters,
 ): string | null {
+  const join = formatters ? formatters.joinNames : joinNames;
   const made = (item: KeptItem): boolean =>
     item.kind === "element_type" && item.from === kind;
-  const elements = joinNames([
+  const elements = join([
     ...new Set(
       leftOut
         .filter((item) => item.kind === "element_type" && !made(item))
@@ -150,17 +174,17 @@ function leftOutSentence(
       leftOut.flatMap((item) => {
         const name = made(item)
           ? item.name
-          : KEPT_NAMES[item.kind](item, elements);
+          : keptName(item, elements, words.kept);
         return name === null ? [] : [name];
       }),
     ),
   ];
   const [only] = names;
   if (only === undefined) return null;
-  const format = FORMAT_NAMES[kind];
+  const format = kind === "fdx" ? words.asFdx : words.asFountain;
   return names.length === 1
-    ? IMPORT_WORDS.leftOutOne(only, format)
-    : IMPORT_WORDS.leftOut(joinNames(names), format);
+    ? words.leftOutOne(only, format)
+    : words.leftOut(join(names), format);
 }
 
 /** The script's file in `kind`, written from the open editor; rejects when no editor holds it or the writer fails. */
@@ -187,9 +211,23 @@ export async function writeScriptFile(
 /** What the script's file in `kind` leaves out, as the Checks row says it; null when nothing. */
 export async function scriptFileLeftOut(
   kind: "fdx" | "fountain",
-  work: { docId: string; title: string },
+  work: {
+    docId: string;
+    title: string;
+    catalog?: UiLocaleCatalog;
+    formatters?: I18nFormatters;
+  },
 ): Promise<string | null> {
-  return leftOutSentence(kind, (await scriptFile(kind, work)).leftOut);
+  const words =
+    work.catalog === undefined
+      ? IMPORT_WORDS
+      : resolveWordDomain(work.catalog, "import");
+  return leftOutSentence(
+    kind,
+    (await scriptFile(kind, work)).leftOut,
+    words,
+    work.formatters,
+  );
 }
 
 /** Hands `bytes` to the browser as a download named `name`, of MIME type `type`. */

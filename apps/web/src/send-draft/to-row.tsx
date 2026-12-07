@@ -3,15 +3,14 @@ import type { GroupEntry } from "@manent/crdt";
 import type { SignInChoice } from "@manent/sync-protocol";
 import {
   Button,
-  DRAFTS_WORDS,
   Input,
-  SHARING_WORDS,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
   Switch,
+  useWords,
 } from "@manent/ui";
 import { XIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -20,18 +19,6 @@ import type { KeyboardEvent, ReactNode } from "react";
 type PickerOption =
   | { kind: "group"; id: string; label: string }
   | { kind: "person"; id: string; label: string };
-
-const EXPIRY_ITEMS = SHARING_WORDS.expiryChoices.map((label, i) => ({
-  value: String(i),
-  label,
-}));
-
-function formatGroupChip(group: GroupEntry): string {
-  const count = group.memberUserIds.length;
-  return group.watermark
-    ? DRAFTS_WORDS.groupCountWatermarked(group.name, count)
-    : DRAFTS_WORDS.groupCount(group.name, count);
-}
 
 function PickerSection(props: {
   heading: string;
@@ -103,16 +90,27 @@ export function ToRowContent(props: {
     onRemovePerson,
   } = props;
 
+  const draftsWords = useWords("drafts");
+  const sharingWords = useWords("sharing");
+  const expiryItems = sharingWords.expiryChoices.map((label, i) => ({
+    value: String(i),
+    label,
+  }));
+  const groupChip = (g: GroupEntry): string =>
+    g.watermark
+      ? draftsWords.groupCountWatermarked(g.name, g.memberUserIds.length)
+      : draftsWords.groupCount(g.name, g.memberUserIds.length);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const pickerRef = useRef<HTMLDivElement>(null);
   const keyboardNav = useRef(false);
-  const listboxId = useId();
-  const linkId = useId();
-  const askId = useId();
-  const askDescId = useId();
-  const nobodyId = useId();
+  const baseId = useId();
+  const listboxId = `${baseId}-list`;
+  const linkId = `${baseId}-link`;
+  const askId = `${baseId}-ask`;
+  const askDescId = `${baseId}-ask-desc`;
+  const nobodyId = `${baseId}-nobody`;
 
   const chosenChips = [
     ...selectedGroupIds.flatMap((id) => {
@@ -122,7 +120,7 @@ export function ToRowContent(props: {
         : [
             {
               key: `g:${g.id}`,
-              label: formatGroupChip(g),
+              label: groupChip(g),
               name: g.name,
               remove: () => onRemoveGroup(g.id),
             },
@@ -153,7 +151,7 @@ export function ToRowContent(props: {
     .map((group) => ({
       kind: "group",
       id: group.id,
-      label: formatGroupChip(group),
+      label: groupChip(group),
     }));
   const personOptions: readonly PickerOption[] = people
     .filter(
@@ -243,7 +241,7 @@ export function ToRowContent(props: {
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  aria-label={DRAFTS_WORDS.removeName(chip.name)}
+                  aria-label={draftsWords.removeName(chip.name)}
                   onClick={chip.remove}
                 >
                   <XIcon aria-hidden="true" />
@@ -253,7 +251,7 @@ export function ToRowContent(props: {
           </ul>
           {distinctCount > 0 ? (
             <span className="text-meta text-fg-muted tabular-nums">
-              {DRAFTS_WORDS.peopleCount(distinctCount)}
+              {draftsWords.peopleCount(distinctCount)}
             </span>
           ) : null}
         </div>
@@ -279,8 +277,8 @@ export function ToRowContent(props: {
               : undefined
           }
           aria-autocomplete="list"
-          placeholder={DRAFTS_WORDS.addPlaceholder}
-          aria-label={DRAFTS_WORDS.addPlaceholder}
+          placeholder={draftsWords.addPlaceholder}
+          aria-label={draftsWords.addPlaceholder}
           value={query}
           onFocus={() => setOpen(true)}
           onClick={() => setOpen(true)}
@@ -295,18 +293,18 @@ export function ToRowContent(props: {
           <div
             id={anyMatches ? listboxId : undefined}
             role={anyMatches ? "listbox" : undefined}
-            aria-label={anyMatches ? DRAFTS_WORDS.addPlaceholder : undefined}
+            aria-label={anyMatches ? draftsWords.addPlaceholder : undefined}
             onMouseDown={(event) => event.preventDefault()}
             className="absolute inset-x-0 z-20 mt-1 max-h-56 overflow-auto rounded-surface border border-line bg-overlay p-1 shadow-overlay"
           >
             {!anyMatches ? (
               <p className="px-2 py-1 text-meta text-fg-muted">
-                {DRAFTS_WORDS.noMatches}
+                {draftsWords.noMatches}
               </p>
             ) : (
               <>
                 <PickerSection
-                  heading={DRAFTS_WORDS.groupsHeading}
+                  heading={draftsWords.groupsHeading}
                   listboxId={listboxId}
                   options={groupOptions}
                   offset={0}
@@ -315,7 +313,7 @@ export function ToRowContent(props: {
                   onSelect={selectOption}
                 />
                 <PickerSection
-                  heading={DRAFTS_WORDS.peopleHeading}
+                  heading={draftsWords.peopleHeading}
                   listboxId={listboxId}
                   options={personOptions}
                   offset={groupOptions.length}
@@ -337,24 +335,24 @@ export function ToRowContent(props: {
             onCheckedChange={props.onLinkEnabledChange}
           />
           <label htmlFor={linkId} className="cursor-pointer text-ui">
-            {DRAFTS_WORDS.anyoneWithThisLink}
+            {draftsWords.anyoneWithThisLink}
           </label>
         </div>
 
         {props.linkEnabled ? (
           <div className="ms-6 flex flex-col gap-2">
             <div className="flex items-center gap-2 text-ui">
-              <span className="text-fg-muted">{DRAFTS_WORDS.expires}</span>
+              <span className="text-fg-muted">{draftsWords.expires}</span>
               <Select
-                items={EXPIRY_ITEMS}
+                items={expiryItems}
                 value={String(props.expiryIndex)}
                 onValueChange={(value) => props.onExpiryChange(Number(value))}
               >
-                <SelectTrigger aria-label={DRAFTS_WORDS.expires}>
+                <SelectTrigger aria-label={draftsWords.expires}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {EXPIRY_ITEMS.map((item) => (
+                  {expiryItems.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
                       {item.label}
                     </SelectItem>
@@ -371,11 +369,11 @@ export function ToRowContent(props: {
                   aria-describedby={askDescId}
                 />
                 <label htmlFor={askId} className="cursor-pointer text-ui">
-                  {DRAFTS_WORDS.askWhoTheyAre}
+                  {draftsWords.askWhoTheyAre}
                 </label>
               </div>
               <p id={askDescId} className="text-meta text-fg-muted">
-                {DRAFTS_WORDS.askWhoTheyAreLine}
+                {draftsWords.askWhoTheyAreLine}
               </p>
             </div>
           </div>
@@ -388,12 +386,12 @@ export function ToRowContent(props: {
             onCheckedChange={props.onNobodyChange}
           />
           <label htmlFor={nobodyId} className="cursor-pointer text-ui">
-            {DRAFTS_WORDS.nobodyFileOnly}
+            {draftsWords.nobodyFileOnly}
           </label>
         </div>
       </div>
 
-      <p className="text-meta text-fg-muted">{DRAFTS_WORDS.noEmailLine}</p>
+      <p className="text-meta text-fg-muted">{draftsWords.noEmailLine}</p>
     </div>
   );
 }

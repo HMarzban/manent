@@ -1,11 +1,9 @@
 // Where a version is drawn: over the page As it was, or beside it Side by side in the frame of what is beside the page.
 // The live editor stays mounted, keeps its caret, scroll and undo, and keeps receiving remote edits.
-import { ENGINE_VERSION, engineFor } from "@manent/pagination";
-import { compareModeOf } from "@manent/revisions";
-import type { CompareNote, Comparison } from "@manent/revisions";
-import { SCHEMA_VERSION } from "@manent/schema";
+import { engineFor } from "@manent/pagination";
+import type { Comparison } from "@manent/revisions";
 import type { VersionContent } from "@manent/sync-protocol";
-import { EDITOR_WORDS, HISTORY_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import {
   useEffect,
   useLayoutEffect,
@@ -18,7 +16,6 @@ import { createPortal } from "react-dom";
 import { BesideFrame } from "../../beside/beside-frame.tsx";
 import {
   liveEditor,
-  livePagination,
   subscribeLiveEditors,
 } from "../../editor-host/live-editor.ts";
 import { ScriptPageSkeleton } from "../../editor-host/script-page-skeleton.tsx";
@@ -29,13 +26,11 @@ import { docOfContent } from "../../history/content-doc.ts";
 import { useServices } from "../../services/context.tsx";
 import { useHistory } from "../../state/history.store.ts";
 import { useOpenDocument } from "./open-document.ts";
+import { noteOf } from "./version-note.ts";
+
+export { noteOf };
 
 const PAGE_REGION = "[data-region='page']";
-
-const NOTES: Readonly<Record<CompareNote, string>> = Object.freeze({
-  newer: HISTORY_WORDS.compareNewer,
-  engines: HISTORY_WORDS.compareEngines,
-});
 
 type BaselineState =
   | { readonly kind: "loading" }
@@ -102,17 +97,6 @@ export function useBaselineContent(docId: string): VersionContent | null {
   }, [history, docId, key, entryKey]);
   const state = loaded?.key === key ? loaded.state : LOADING_BASELINE;
   return state.kind === "ready" ? state.content : null;
-}
-
-/** The header's line: why the changes are shown by text and element only, when they are. */
-export function noteOf(content: VersionContent, docId: string): string | null {
-  if (engineFor(content.engineVersion ?? ENGINE_VERSION) === null)
-    return HISTORY_WORDS.compareNewer;
-  const { note } = compareModeOf(content, {
-    schemaVersion: SCHEMA_VERSION,
-    engineVersion: livePagination(docId)?.engineVersion ?? ENGINE_VERSION,
-  });
-  return note === null ? null : NOTES[note];
 }
 
 /** The first block whose bottom is below the scroller's top edge, found by halving: blocks are in page order. */
@@ -186,6 +170,8 @@ export function VersionPane(props: {
 }): ReactNode {
   const { docId, position, content } = props;
   const { pagePorts, commands } = useServices();
+  const editorWords = useWords("editor");
+  const historyWords = useWords("history");
   const status = useOpenDocument(docId)?.status ?? null;
   const baseline = useHistory("baseline");
   const { sceneIds } = useHistory("filter");
@@ -214,7 +200,7 @@ export function VersionPane(props: {
       place: element,
       content,
       ports: pagePorts,
-      offFontNote: EDITOR_WORDS.offFontNote,
+      offFontNote: editorWords.offFontNote,
       comparison,
       sceneIds: scope,
       engineFor,
@@ -229,7 +215,15 @@ export function VersionPane(props: {
       stop?.();
       view.destroy();
     };
-  }, [content, beside, comparison, scope, pagePorts, page]);
+  }, [
+    content,
+    beside,
+    comparison,
+    scope,
+    pagePorts,
+    page,
+    editorWords.offFontNote,
+  ]);
 
   if (baseline === null) return null;
   const title =
@@ -255,7 +249,7 @@ export function VersionPane(props: {
     />
   );
   if (beside) {
-    const note = content === null ? null : noteOf(content, docId);
+    const note = content === null ? null : noteOf(content, docId, historyWords);
     return (
       <BesideFrame
         kind="version"

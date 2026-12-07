@@ -4,13 +4,13 @@ import {
   Button,
   CommandButton,
   Input,
-  PRODUCTION_WORDS,
   Row,
   SurfaceState,
   VirtualRows,
   useCommandState,
   useSubscribable,
   useTiming,
+  useWords,
 } from "@manent/ui";
 import { LockIcon } from "lucide-react";
 import { useEffect, useReducer, useRef, useState } from "react";
@@ -26,12 +26,16 @@ import type { ProductionServices } from "./services.ts";
 // the row the editor publishes, named without the editor, which no component imports
 type PageRow = NonNullable<ReturnType<ProductionServices["pages"]["row"]>>;
 
-const WORDS = PRODUCTION_WORDS;
 const READY = Object.freeze({ kind: "ready" });
 
 function LockGlyph(): ReactNode {
+  const productionWords = useWords("production");
   return (
-    <span role="img" aria-label={WORDS.lockMarkerName} className="flex">
+    <span
+      role="img"
+      aria-label={productionWords.lockMarkerName}
+      className="flex"
+    >
       <LockIcon aria-hidden="true" className="size-icon" />
     </span>
   );
@@ -169,6 +173,7 @@ function PagesList(props: {
   services: ProductionServices;
 }): ReactNode {
   const { services } = props;
+  const productionWords = useWords("production");
   const { pages, chosenPages } = services;
   // the rows are read again on every publish
   const [, published] = useReducer((n: number) => n + 1, 0);
@@ -265,7 +270,7 @@ function PagesList(props: {
                 className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line bg-chrome px-3 py-1.5 text-meta"
               >
                 <span className="font-medium text-fg tabular-nums">
-                  {WORDS.selectedCount(chosen.size)}
+                  {productionWords.selectedCount(chosen.size)}
                 </span>
                 <div className="flex flex-wrap items-center gap-1">
                   <CommandButton
@@ -291,7 +296,7 @@ function PagesList(props: {
                   className="ms-auto text-meta text-fg-muted hover:text-fg"
                   onClick={() => chosenPages.set([])}
                 >
-                  {WORDS.clearSelection}
+                  {productionWords.clearSelection}
                 </Button>
               </div>
             ) : null}
@@ -299,7 +304,7 @@ function PagesList(props: {
               <VirtualRows
                 count={count}
                 rowHeight="one"
-                label={WORDS.pagesTab}
+                label={productionWords.pagesTab}
                 renderRow={renderRow}
                 onKeyMove={(index) => {
                   if (pick.current === "range") choose(index, "range");
@@ -324,7 +329,7 @@ export const pagesTab: PanelTab<"pages"> = {
   id: "pages",
   useTab: (docId) => ({
     present: useProductionContext(docId ?? "")?.locked === true,
-    label: WORDS.pagesTab,
+    label: useWords("production").pagesTab,
   }),
   Tab: PagesTab,
 };

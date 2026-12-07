@@ -383,3 +383,15 @@ test("Escape cancels and returns focus to the opener", async () => {
     true,
   ]);
 });
+
+test("a closed question dialog with an empty trailing slot in title and action does not throw", async () => {
+  await expect(
+    render(
+      reset({
+        open: false,
+        title: "Change ?",
+        action: "Change ",
+      }),
+    ),
+  ).resolves.toBeDefined();
+});

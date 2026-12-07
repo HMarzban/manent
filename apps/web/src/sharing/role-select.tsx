@@ -1,20 +1,16 @@
 // The role a share gives, chosen from a list that starts with none chosen: the role is never defaulted.
 import {
-  SHARING_WORDS,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  useWords,
 } from "@manent/ui";
+import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { SHARE_ROLES } from "./share-requests.ts";
 import type { ShareRole } from "./share-requests.ts";
-
-const ITEMS = SHARE_ROLES.map((role) => ({
-  value: role,
-  label: SHARING_WORDS.roles[role],
-}));
 
 /** Named by `labelledBy`, the id of the words it is for, or else by its placeholder. */
 export function RoleSelect(props: {
@@ -24,9 +20,18 @@ export function RoleSelect(props: {
   className?: string;
 }): ReactNode {
   const { onChange } = props;
+  const words = useWords("sharing");
+  const items = useMemo(
+    () =>
+      SHARE_ROLES.map((role) => ({
+        value: role,
+        label: words.roles[role],
+      })),
+    [words],
+  );
   return (
     <Select
-      items={ITEMS}
+      items={items}
       value={props.value}
       onValueChange={(chosen) => {
         const role = SHARE_ROLES.find((r) => r === chosen);
@@ -36,14 +41,14 @@ export function RoleSelect(props: {
       <SelectTrigger
         aria-labelledby={props.labelledBy}
         aria-label={
-          props.labelledBy === undefined ? SHARING_WORDS.chooseRole : undefined
+          props.labelledBy === undefined ? words.chooseRole : undefined
         }
         className={props.className}
       >
-        <SelectValue placeholder={SHARING_WORDS.chooseRole} />
+        <SelectValue placeholder={words.chooseRole} />
       </SelectTrigger>
       <SelectContent>
-        {ITEMS.map((item) => (
+        {items.map((item) => (
           <SelectItem key={item.value} value={item.value}>
             {item.label}
           </SelectItem>

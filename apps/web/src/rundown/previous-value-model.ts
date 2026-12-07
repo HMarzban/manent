@@ -7,7 +7,7 @@ import type {
   RundownJSON,
   RundownRowJSON,
 } from "@manent/schema";
-import { dayNumber, formatDuration } from "@manent/ui";
+import type { CSSProperties } from "react";
 import type { GridCellCoord } from "@manent/ui";
 
 /** Corner mark visibility window for another person's cell overwrite (1 minute). */
@@ -85,7 +85,7 @@ export function formatPreviousWhen(
   nowMs: number,
   fmt: I18nFormatters = enFormatters(),
 ): string {
-  const daysAgo = dayNumber(nowMs) - dayNumber(setAt);
+  const daysAgo = fmt.dayNumber(nowMs) - fmt.dayNumber(setAt);
   if (daysAgo === 0) return fmt.formatTime(setAt);
   if (daysAgo >= 1 && daysAgo < 7) return fmt.formatDayTime(setAt, nowMs);
   return `${fmt.formatDate(setAt)} ${fmt.formatTime(setAt)}`;
@@ -95,10 +95,11 @@ export function formatPreviousWhen(
 export function formatCellDisplayValue(
   columnId: RundownColumnId,
   value: string | number | null,
+  fmt: Pick<I18nFormatters, "formatDuration"> = enFormatters(),
 ): string | null {
   if (value === null) return null;
   if (columnId === "dur") {
-    return typeof value === "number" ? formatDuration(value) : null;
+    return typeof value === "number" ? fmt.formatDuration(value) : null;
   }
   return typeof value === "string" && value !== "" ? value : null;
 }
@@ -136,4 +137,34 @@ export function tourCellOf(
     }
   }
   return best?.coord ?? null;
+}
+
+/** Computes the fixed anchor rectangle for `coord` inside `container` (or the document). */
+export function anchorStyleFor(
+  coord: GridCellCoord | null,
+  container: HTMLElement | null,
+): CSSProperties {
+  if (coord === null) return { top: 0, left: 0, width: 0, height: 0 };
+  const root: ParentNode = container ?? document;
+  const cells = root.querySelectorAll<HTMLElement>('[role="gridcell"]');
+  let fallback: HTMLElement | null = null;
+  let exact: HTMLElement | null = null;
+  for (const node of cells) {
+    if (node.dataset.rowId !== coord.rowId) continue;
+    fallback ??= node;
+    if (node.dataset.colId === coord.columnId) {
+      exact = node;
+      break;
+    }
+  }
+  const rect = (exact ?? fallback)?.getBoundingClientRect();
+  if (rect === undefined || (rect.width === 0 && rect.height === 0)) {
+    return { top: 120, left: 240, width: 1, height: 1 };
+  }
+  return {
+    top: rect.top,
+    left: rect.left,
+    width: rect.width,
+    height: rect.height,
+  };
 }

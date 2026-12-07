@@ -10,7 +10,8 @@ import type { CrdtDoc, NewRow } from "@manent/crdt";
 import { isBlockId, randomBlockId } from "@manent/schema";
 import type { BlockJSON, IdSource, RundownColumnId } from "@manent/schema";
 import type { DocHandle } from "@manent/sync-client";
-import { RUNDOWN_WORDS } from "@manent/ui";
+import { RUNDOWN_WORDS, resolveWordDomain } from "@manent/ui";
+import type { WebI18nRuntime } from "../boot/i18n-runtime.ts";
 import type { PersonServices } from "../services/ports.ts";
 import { titleColumnOf } from "./dur-format.ts";
 import { recordRundownUndo } from "./handlers.ts";
@@ -220,12 +221,13 @@ function waitForStoryHydrated(
     const stopSub = handle.status.subscribe(() => {
       if (ready()) finish();
     });
-    if (schedule !== undefined) {
-      stopTimer = schedule(finish, STORY_HYDRATE_TIMEOUT_MS);
-    } else {
-      const timer = setTimeout(finish, STORY_HYDRATE_TIMEOUT_MS);
-      stopTimer = () => clearTimeout(timer);
-    }
+    stopTimer =
+      schedule !== undefined
+        ? schedule(finish, STORY_HYDRATE_TIMEOUT_MS)
+        : (() => {
+            const timer = setTimeout(finish, STORY_HYDRATE_TIMEOUT_MS);
+            return () => clearTimeout(timer);
+          })();
   });
 }
 
@@ -245,14 +247,10 @@ export async function readStoryBlocks(
   }
 }
 
-const pushBrief = (services: PersonServices, id: string, text: string): void =>
-  services.messages.push({
-    id,
-    text,
-    lifetime: "brief",
-    ownWork: false,
-    actions: [],
-  });
+const rwOf = (i18n?: WebI18nRuntime) =>
+  i18n !== undefined
+    ? resolveWordDomain(i18n.uiCatalog.get(), "rundown")
+    : RUNDOWN_WORDS;
 
 /**
  * Splits `sourceRowId`'s story into act header rows and slug script rows as one grouped undo step, pushing S3-RG-13
@@ -267,17 +265,25 @@ export async function splitScriptRow(options: {
   readonly titleColumn: "segment" | "story";
   readonly origin: "split" | "import";
   readonly now: () => number;
+  readonly i18n?: WebI18nRuntime;
   readonly schedule?: (fn: () => void, delayMs: number) => () => void;
   readonly ids?: IdSource;
   readonly onStep?: (step: GroupedUndoStep) => void;
 }): Promise<boolean> {
-  const { services, rundownDocId, sourceRowId, storyDocId, origin } = options;
+  const { services, rundownDocId, sourceRowId, storyDocId, origin, i18n } =
+    options;
   const extracted = extractRowsFromBlocks(
     await readStoryBlocks(services, storyDocId, options.schedule),
   );
   if (extracted.slugCount < 2) {
     services.messages.withdraw(MSG_DROP_ADDED);
-    pushBrief(services, "rundown.split.need_slugs", SPLIT_NEEDS_MORE_SLUGS);
+    services.messages.push({
+      id: "rundown.split.need_slugs",
+      text: SPLIT_NEEDS_MORE_SLUGS,
+      lifetime: "brief",
+      ownWork: false,
+      actions: [],
+    });
     return false;
   }
   const rundownHandle = await services.openHandle(rundownDocId);
@@ -295,14 +301,16 @@ export async function splitScriptRow(options: {
     if (result === null) return false;
     const step: GroupedUndoStep = { kind: origin, txCount: result.txCount };
     if (options.onStep !== undefined) options.onStep(step);
-    else recordRundownUndo(rundownDocId, groupedUndoEntry(step, services));
+    else
+      recordRundownUndo(rundownDocId, groupedUndoEntry(step, services, i18n));
   } finally {
     await rundownHandle.close();
   }
+  const rw = rwOf(i18n);
   services.messages.withdraw(MSG_DROP_ADDED);
   services.messages.push({
     id: origin === "split" ? MSG_SPLIT : MSG_IMPORT,
-    text: RUNDOWN_WORDS.splitIntoRows(
+    text: rw.splitIntoRows(
       options.storyTitle,
       extracted.slugCount,
       extracted.headerCount,
@@ -371,24 +379,21 @@ export function createUndoGroupTracker(): UndoGroupTracker {
 export function groupedUndoEntry(
   step: GroupedUndoStep,
   services: PersonServices,
+  i18n?: WebI18nRuntime,
 ): RundownUndoEntry {
-  if (step.kind === "drop") {
+  const { kind, txCount: steps } = step;
+  if (kind === "drop")
     return {
       message: null,
-      steps: step.txCount,
+      steps,
       onUndo: () => services.messages.withdraw(MSG_DROP_ADDED),
     };
-  }
-  if (step.kind === "split" || step.kind === "import") {
-    const msgId = step.kind === "split" ? MSG_SPLIT : MSG_IMPORT;
-    return {
-      message:
-        step.kind === "split"
-          ? RUNDOWN_WORDS.undidSplitBySlug
-          : RUNDOWN_WORDS.undidImportRows,
-      steps: step.txCount,
-      onUndo: () => services.messages.withdraw(msgId),
-    };
-  }
-  return { message: null, steps: step.txCount };
+  if (kind !== "split" && kind !== "import") return { message: null, steps };
+  const rw = rwOf(i18n);
+  const msgId = kind === "split" ? MSG_SPLIT : MSG_IMPORT;
+  return {
+    message: kind === "split" ? rw.undidSplitBySlug : rw.undidImportRows,
+    steps,
+    onUndo: () => services.messages.withdraw(msgId),
+  };
 }

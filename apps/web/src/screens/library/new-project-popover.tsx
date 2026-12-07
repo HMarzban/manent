@@ -5,7 +5,6 @@ import {
   Button,
   CommandButton,
   HiddenGemIcon,
-  NEW_PROJECT_CARDS,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -26,7 +25,7 @@ import { formatAirDate } from "../../rundown/dur-format.ts";
 import { useEnvironment, useServices } from "../../services/context.tsx";
 import type { ProjectKind } from "../../services/ports.ts";
 import { dialogActions, useOpenDialog } from "../../state/dialog.store.ts";
-import { KindIcon } from "./project-kind.tsx";
+import { KindIcon, useProjectCards } from "./project-kind.tsx";
 
 const SURFACE = "new_project";
 const DEFAULT_COLUMNS = 4;
@@ -103,6 +102,7 @@ export function NewProjectPopover(props: {
   const { dom, now } = useEnvironment();
   const { formatters } = useI18n();
   const libraryWords = useWords("library");
+  const newProjectCards = useProjectCards();
   const rundownWords = useWords("rundown");
   const studioWords = useWords("appearanceStudio");
   const palettes = useStudioPalettes();
@@ -181,7 +181,7 @@ export function NewProjectPopover(props: {
           className="grid grid-cols-2 gap-2 sm:grid-cols-4"
           onKeyDown={moveBetweenCards}
         >
-          {NEW_PROJECT_CARDS.map((card) => (
+          {newProjectCards.map((card) => (
             <button
               key={card.kind}
               type="button"

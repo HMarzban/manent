@@ -3,7 +3,13 @@ import { jsonMap, scriptBody } from "@manent/crdt";
 import type { InkProblem } from "@manent/formats";
 import type { BlockJSON, DocJSON } from "@manent/schema";
 import { commentsDocId, indexDocId } from "@manent/sync-protocol";
-import { GAME_EXPORTS_WORDS, INK_WORDS, LIBRARY_WORDS } from "@manent/ui";
+import {
+  GAME_EXPORTS_WORDS,
+  INK_WORDS,
+  LIBRARY_WORDS,
+  resolveWordDomain,
+} from "@manent/ui";
+import type { UiLocaleCatalog, UiWordTables } from "@manent/ui";
 import { archiveSource } from "../archive/archive-source.ts";
 import { liveEditor } from "../editor-host/live-editor.ts";
 import type { LiveEditor } from "../editor-host/live-editor.ts";
@@ -20,6 +26,7 @@ import type { WrittenFile } from "./script-file.ts";
 interface ExportTarget {
   readonly docId: string;
   readonly title: string;
+  readonly catalog?: UiLocaleCatalog;
 }
 
 interface ListedInkProject {
@@ -83,6 +90,7 @@ function isIndexCandidateId(id: string): boolean {
 async function inkProjectOf(
   services: PersonServices,
   docId: string,
+  libraryWords: UiWordTables["library"] = LIBRARY_WORDS,
 ): Promise<ListedInkProject | null> {
   const me = await services.api.me();
   const listed = me.ok ? me.me.workspaces.map((w) => w.id) : [];
@@ -141,8 +149,7 @@ async function inkProjectOf(
         )
         .map(([id, entry]) => ({
           docId: id,
-          title:
-            entry.title === "" ? LIBRARY_WORDS.untitledScript : entry.title,
+          title: entry.title === "" ? libraryWords.untitledScript : entry.title,
         }));
       return { title: project.title, docs };
     } finally {
@@ -159,8 +166,14 @@ export async function gatherInkProject(
   const { compileInk, inkSourceOf, joinInkProject } =
     await import("@manent/formats");
   const services = archiveSource.get();
+  const libraryWords =
+    work.catalog === undefined
+      ? LIBRARY_WORDS
+      : resolveWordDomain(work.catalog, "library");
   const listed =
-    services === null ? null : await inkProjectOf(services, work.docId);
+    services === null
+      ? null
+      : await inkProjectOf(services, work.docId, libraryWords);
   const projectTitle = listed?.title ?? work.title;
   const docs = listed?.docs ?? [{ docId: work.docId, title: work.title }];
 
@@ -194,16 +207,15 @@ export async function gatherInkProject(
 export function formatInkProjectNotice(
   missingTitles: readonly string[],
   problems: readonly InkProblem[],
+  words: UiWordTables["gameExports"] = GAME_EXPORTS_WORDS,
 ): string | null {
   const lines: string[] = [];
   if (missingTitles.length > 0)
-    lines.push(GAME_EXPORTS_WORDS.missingFromDevice(missingTitles));
+    lines.push(words.missingFromDevice(missingTitles));
   if (problems.length > 0) {
-    lines.push(GAME_EXPORTS_WORDS.joinedProblemsNotice(problems.length));
+    lines.push(words.joinedProblemsNotice(problems.length));
     for (const problem of problems)
-      lines.push(
-        GAME_EXPORTS_WORDS.joinedProblem(problem.line, problem.message),
-      );
+      lines.push(words.joinedProblem(problem.line, problem.message));
   }
   return lines.length === 0 ? null : lines.join("\n");
 }
@@ -238,7 +250,15 @@ export async function inkProjectLeftOut(
   work: ExportTarget,
 ): Promise<string | null> {
   const gathered = await gatherInkProject(work);
-  return formatInkProjectNotice(gathered.missingTitles, gathered.problems);
+  const words =
+    work.catalog === undefined
+      ? GAME_EXPORTS_WORDS
+      : resolveWordDomain(work.catalog, "gameExports");
+  return formatInkProjectNotice(
+    gathered.missingTitles,
+    gathered.problems,
+    words,
+  );
 }
 
 /** Reports compile problems for Compiled Ink (JSON) before export; null when clean. */
@@ -251,8 +271,12 @@ export async function inkJsonLeftOut(
   ]);
   const compiled = compileInk(inkSourceOf(blocks));
   if (compiled.ok) return null;
+  const inkWords =
+    work.catalog === undefined
+      ? INK_WORDS
+      : resolveWordDomain(work.catalog, "ink");
   return compiled.problems
-    .map((problem) => INK_WORDS.checkProblem(problem.line, problem.message))
+    .map((problem) => inkWords.checkProblem(problem.line, problem.message))
     .join("\n");
 }
 

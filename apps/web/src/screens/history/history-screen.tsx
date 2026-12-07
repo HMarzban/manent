@@ -1,6 +1,12 @@
 // Dedicated Version history page (`/s/$docId/history`): strictly read-only review & comparison with Minimap TOC and timeline rail.
 import { compareRundowns } from "@manent/revisions";
-import { MessageSlot, useSubscribable, useWords, versionRef } from "@manent/ui";
+import {
+  MessageSlot,
+  useI18n,
+  useSubscribable,
+  useWords,
+  versionRef,
+} from "@manent/ui";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { HistoryIcon } from "lucide-react";
 import { useEffect, useMemo } from "react";
@@ -99,9 +105,16 @@ function RundownHistoryWorkspace(props: {
     baseline?.versionId == null
       ? null
       : (listed.rows.find((row) => row.item.id === baseline.versionId) ?? null);
+  const { formatters } = useI18n();
+  const historyWords = useWords("history");
+  const writingWords = useWords("writing");
   const refText =
     matchedRow !== null
-      ? versionRef(matchedRow.item, nameOf)
+      ? versionRef(matchedRow.item, nameOf, {
+          words: historyWords,
+          formatters,
+          beforeHandIn: writingWords.beforeHandIn,
+        })
       : (baseline?.title ?? "");
 
   return (

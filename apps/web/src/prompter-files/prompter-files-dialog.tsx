@@ -5,43 +5,23 @@ import {
   ConsequenceDialog,
   Input,
   Label,
-  PROMPTER_FILES_WORDS,
   RadioGroup,
   RadioGroupItem,
+  useWords,
 } from "@manent/ui";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useDocumentTitle } from "../screens/document/title-bar.tsx";
 import { useEnvironment } from "../services/context.tsx";
 import { startPrompterFiles } from "./store.ts";
 import type { PrompterFilesEncoding } from "./store.ts";
 
-const WORDS = PROMPTER_FILES_WORDS;
-
-const ENCODING_OPTIONS: readonly {
-  readonly value: PrompterFilesEncoding;
-  readonly label: string;
-  readonly help?: string;
-}[] = Object.freeze([
-  { value: "utf-8", label: WORDS.utf8 },
-  {
-    value: "windows-1252",
-    label: WORDS.windows1252,
-    help: WORDS.windows1252Help,
-  },
-  { value: "utf-8-bom", label: WORDS.utf8Bom, help: WORDS.utf8BomHelp },
-  {
-    value: "windows-1256",
-    label: WORDS.windows1256,
-    help: WORDS.windows1256Help,
-  },
-]);
-
 export function PrompterFilesDialog(props: {
   readonly rundownId: string;
   onClose(): void;
 }): ReactNode {
   const { rundownId, onClose } = props;
+  const words = useWords("prompterFiles");
   const { desktop } = useEnvironment();
   const title = useDocumentTitle(rundownId);
   const [encoding, setEncoding] = useState<PrompterFilesEncoding>("utf-8");
@@ -51,6 +31,29 @@ export function PrompterFilesDialog(props: {
   const id = useId();
   const encodingId = `${id}-encoding`;
   const placeId = `${id}-place`;
+  const encodingOptions = useMemo<
+    readonly {
+      readonly value: PrompterFilesEncoding;
+      readonly label: string;
+      readonly help?: string;
+    }[]
+  >(
+    () => [
+      { value: "utf-8", label: words.utf8 },
+      {
+        value: "windows-1252",
+        label: words.windows1252,
+        help: words.windows1252Help,
+      },
+      { value: "utf-8-bom", label: words.utf8Bom, help: words.utf8BomHelp },
+      {
+        value: "windows-1256",
+        label: words.windows1256,
+        help: words.windows1256Help,
+      },
+    ],
+    [words],
+  );
 
   useEffect(() => {
     setEncoding("utf-8");
@@ -78,21 +81,23 @@ export function PrompterFilesDialog(props: {
     if (submitting || emptyPlace) return;
     setSubmitting(true);
     setRefusal(null);
-    void startPrompterFiles({ rundownId, folder, encoding }).then((result) => {
-      setSubmitting(false);
-      if (!result.ok) setRefusal(result.refusal);
-    });
+    void startPrompterFiles({ rundownId, folder, encoding, words }).then(
+      (result) => {
+        setSubmitting(false);
+        if (!result.ok) setRefusal(result.refusal);
+      },
+    );
   };
 
   return (
     <ConsequenceDialog
       open
-      title={WORDS.title(title)}
-      body={WORDS.body}
-      action={WORDS.action}
-      busyLabel={submitting ? WORDS.writingAction : null}
+      title={words.title(title)}
+      body={words.body}
+      action={words.action}
+      busyLabel={submitting ? words.writingAction : null}
       refusal={refusal}
-      disabledReason={emptyPlace ? WORDS.emptyPlaceReason : undefined}
+      disabledReason={emptyPlace ? words.emptyPlaceReason : undefined}
       destructive={false}
       onAction={handleSubmit}
       onCancel={onClose}
@@ -100,7 +105,7 @@ export function PrompterFilesDialog(props: {
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <span id={encodingId} className="text-ui font-medium text-fg">
-            {WORDS.encodingLabel}
+            {words.encodingLabel}
           </span>
           <RadioGroup
             aria-labelledby={encodingId}
@@ -112,7 +117,7 @@ export function PrompterFilesDialog(props: {
               }
             }}
           >
-            {ENCODING_OPTIONS.map((opt) => {
+            {encodingOptions.map((opt) => {
               const labelId = `${id}-${opt.value}`;
               const helpId =
                 opt.help !== undefined ? `${id}-${opt.value}-help` : undefined;
@@ -144,7 +149,7 @@ export function PrompterFilesDialog(props: {
         </div>
 
         <div className="flex flex-col gap-1.5" data-tour="prompter_files:place">
-          <Label htmlFor={placeId}>{WORDS.placeLabel}</Label>
+          <Label htmlFor={placeId}>{words.placeLabel}</Label>
           <div className="flex items-center gap-2">
             <Input
               id={placeId}
@@ -161,10 +166,10 @@ export function PrompterFilesDialog(props: {
               type="button"
               variant="outline"
               disabled={submitting}
-              aria-label={WORDS.chooseLabel}
+              aria-label={words.chooseLabel}
               onClick={handleChoose}
             >
-              {WORDS.choose}
+              {words.choose}
             </Button>
           </div>
         </div>

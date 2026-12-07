@@ -1,10 +1,12 @@
 // A project's row, which opens its first document: the view of a kind PROJECT_VIEWS has no line for.
-import { LIBRARY_WORDS, Row, cn, formatWhen } from "@manent/ui";
+import type { I18nFormatters } from "@manent/i18n";
+import { Row, cn, useI18n, useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import type { ReactNode } from "react";
 import type { ProjectItem } from "../../services/ports.ts";
 import { KindIcon, kindLabel } from "./project-kind.tsx";
 import { PROJECT_ROW_ITEMS } from "./project-row-items.ts";
-import { RowContextMenu, RowMenu, placeProps } from "./row-place.tsx";
+import { RowContextMenu, RowMenu, usePlaceProps } from "./row-place.tsx";
 import { useActiveDragWorkspace, useProjectDrag } from "./folder-dnd.ts";
 
 export const KIND_COLUMN = "hidden w-col-kind shrink-0 truncate @2xl:block";
@@ -14,9 +16,17 @@ const ROW_CELLS =
 const EDITED_CELL =
   "truncate tabular-nums @max-xl:text-meta @max-xl:text-fg-muted @xl:w-col-edited";
 
-function lastEdited(edited: ProjectItem["lastEdited"], now: number): string {
-  if ("changedSinceOpened" in edited) return LIBRARY_WORDS.changedSinceOpened;
-  return LIBRARY_WORDS.edited(edited.byName, formatWhen(edited.at, now));
+function lastEdited(
+  edited: ProjectItem["lastEdited"],
+  now: number,
+  libraryWords: UiWordTables["library"],
+  formatters: I18nFormatters,
+): string {
+  if ("changedSinceOpened" in edited) return libraryWords.changedSinceOpened;
+  return libraryWords.edited(
+    edited.byName,
+    formatters.formatWhen(edited.at, now),
+  );
 }
 
 const ROW_ITEMS = PROJECT_ROW_ITEMS.filter((item) =>
@@ -31,7 +41,10 @@ export function ProjectRow(props: {
 }): ReactNode {
   const { project, shell, now, open } = props;
   const { firstDocId } = project;
-  const { trailing, ...place } = placeProps(project.place, shell);
+  const { formatters } = useI18n();
+  const libraryWords = useWords("library");
+  const newProjectCards = useWords("newProjectCards");
+  const { trailing, ...place } = usePlaceProps(project.place, shell);
   const workspaceId = useActiveDragWorkspace();
   const { draggable, isDragging, dragHandlers } = useProjectDrag({
     workspaceId,
@@ -74,10 +87,10 @@ export function ProjectRow(props: {
             <bdi>{project.title}</bdi>
           </span>
           <span className={cn(KIND_COLUMN, "text-fg-muted")}>
-            {kindLabel(project.kind)}
+            {kindLabel(project.kind, newProjectCards)}
           </span>
           <span className={EDITED_CELL}>
-            {lastEdited(project.lastEdited, now)}
+            {lastEdited(project.lastEdited, now, libraryWords, formatters)}
           </span>
         </span>
       </Row>

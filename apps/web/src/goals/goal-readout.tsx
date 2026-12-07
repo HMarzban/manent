@@ -4,8 +4,8 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-  WRITING_TOOLS_WORDS,
   cn,
+  useWords,
 } from "@manent/ui";
 import type { ReactNode } from "react";
 import { openDetailsAt } from "../screens/document/details-tab.tsx";
@@ -15,11 +15,12 @@ import { useScriptGoal } from "./use-goal.ts";
 /** Shows `{done} of {target} pages/words` beside the page count when a goal is set; clicking opens Details → Script. */
 export function GoalReadout(props: { docId: string }): ReactNode {
   const { frame } = useEnvironment();
+  const writingToolsWords = useWords("writingTools");
   const { goal, done } = useScriptGoal(props.docId);
   if (goal === null) return null;
   const reached = done >= goal.target;
-  const readout = WRITING_TOOLS_WORDS.goalReadout(done, goal.target, goal.kind);
-  const tooltip = WRITING_TOOLS_WORDS.goalTooltip(done, goal.target, goal.kind);
+  const readout = writingToolsWords.goalReadout(done, goal.target, goal.kind);
+  const tooltip = writingToolsWords.goalTooltip(done, goal.target, goal.kind);
   return (
     <Tooltip>
       <TooltipTrigger

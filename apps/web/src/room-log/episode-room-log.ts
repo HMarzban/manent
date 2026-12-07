@@ -10,6 +10,7 @@ import { randomBlockId } from "@manent/schema";
 import type { DocHandle } from "@manent/sync-client";
 import { indexDocId } from "@manent/sync-protocol";
 import { ROOM_LOG_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import type { BesideChoice, BesideHere } from "../beside/kinds.ts";
 import type { PersonServices } from "../services/ports.ts";
 import { liveMap } from "../services/sync/private-index.ts";
@@ -157,6 +158,7 @@ function startRoomLogDocument(
 export async function openOrCreateRoomLog(
   here: BesideHere,
   randomId: () => string = randomBlockId,
+  words: Pick<UiWordTables["roomLog"], "entry" | "title"> = ROOM_LOG_WORDS,
 ): Promise<string | null> {
   const { services, docId } = here;
   if (services.library.documentKind(docId).get() !== "series") return null;
@@ -183,10 +185,7 @@ export async function openOrCreateRoomLog(
       (episode.title === null
         ? String(episode.number)
         : `${episode.number} ${episode.title}`);
-    const title =
-      episodeTitle === ""
-        ? ROOM_LOG_WORDS.entry
-        : ROOM_LOG_WORDS.title(episodeTitle);
+    const title = episodeTitle === "" ? words.entry : words.title(episodeTitle);
     try {
       const created = await services.library.addCopy(
         workspaceId,
@@ -217,10 +216,18 @@ export async function openOrCreateRoomLog(
 }
 
 /** Open beside's Room log choice: offered only in a series, and never when a room log itself is the main document. */
-export function roomLogChoices(here: BesideHere): readonly BesideChoice[] {
+export function roomLogChoices(
+  here: BesideHere,
+  words: Pick<UiWordTables["roomLog"], "entry" | "title"> = ROOM_LOG_WORDS,
+): readonly BesideChoice[] {
   const { library } = here.services;
   if (library.documentKind(here.docId).get() !== "series") return [];
   if (library.docKindOf(here.docId).get() === "room_log") return [];
   if (library.documentProject(here.docId).get() === null) return [];
-  return [{ label: ROOM_LOG_WORDS.entry, open: openOrCreateRoomLog }];
+  return [
+    {
+      label: words.entry,
+      open: (target) => openOrCreateRoomLog(target, randomBlockId, words),
+    },
+  ];
 }

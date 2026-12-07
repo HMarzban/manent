@@ -1,5 +1,5 @@
 // State bar facts for an open rundown: "Air · Target · Over/Under", the air-window notice, and remote prompter control state.
-import { formatDuration, formatTime } from "@manent/ui";
+import { useI18n } from "@manent/ui";
 import type { StateFact } from "@manent/ui";
 import { useEffect, useReducer } from "react";
 import { usePrompterRuntime } from "../prompter/prompter-session.ts";
@@ -14,6 +14,7 @@ const NO_FACTS: readonly StateFact[] = Object.freeze([]);
  */
 export function useRundownFacts(docId: string): readonly StateFact[] {
   const { now, schedule } = useEnvironment();
+  const { formatters } = useI18n();
   const view = useRundownView(docId);
   const prompter = usePrompterRuntime(view !== null ? docId : null);
   const [, tick] = useReducer((n: number) => n + 1, 0);
@@ -40,11 +41,13 @@ export function useRundownFacts(docId: string): readonly StateFact[] {
   const { overMs } = view.clock;
   if (airAt !== null && targetMs !== null && overMs !== null) {
     const over =
-      overMs < 0 ? `-${formatDuration(-overMs)}` : formatDuration(overMs);
+      overMs < 0
+        ? `-${formatters.formatDuration(-overMs)}`
+        : formatters.formatDuration(overMs);
     facts.push({
       kind: "rundown_timing",
-      air: formatTime(airAt),
-      target: formatDuration(targetMs),
+      air: formatters.formatTime(airAt),
+      target: formatters.formatDuration(targetMs),
       over,
     });
     const current = now();

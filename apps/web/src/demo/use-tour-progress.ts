@@ -8,6 +8,7 @@ import {
 } from "@manent/demo";
 import type { TourScenario, TourTrackId } from "@manent/demo";
 import { DEMO_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { useEnvironment, useServices } from "../services/context.tsx";
 import { createLocalMap } from "../services/local-map.ts";
@@ -17,45 +18,51 @@ export const LISTED_TOUR_SCENARIOS: readonly TourScenario[] = Object.freeze(
   TOUR.scenarios.filter(isShown),
 );
 
-const TRACK_COPY: Readonly<
-  Record<TourTrackId, { readonly title: string; readonly body: string }>
-> = Object.freeze({
-  overview: {
-    title: DEMO_WORDS.trackOverviewTitle,
-    body: DEMO_WORDS.trackOverviewBody,
-  },
-  screenwriter: {
-    title: DEMO_WORDS.trackScreenwriterTitle,
-    body: DEMO_WORDS.trackScreenwriterBody,
-  },
-  showrunner: {
-    title: DEMO_WORDS.trackShowrunnerTitle,
-    body: DEMO_WORDS.trackShowrunnerBody,
-  },
-  coordinator: {
-    title: DEMO_WORDS.trackCoordinatorTitle,
-    body: DEMO_WORDS.trackCoordinatorBody,
-  },
-  broadcast: {
-    title: DEMO_WORDS.trackBroadcastTitle,
-    body: DEMO_WORDS.trackBroadcastBody,
-  },
-  game: {
-    title: DEMO_WORDS.trackGameTitle,
-    body: DEMO_WORDS.trackGameBody,
-  },
-  resilience: {
-    title: DEMO_WORDS.trackResilienceTitle,
-    body: DEMO_WORDS.trackResilienceBody,
-  },
-});
-
 /** Copy for a canonical Tour story track. */
-export function tourTrackCopy(trackId: TourTrackId): {
+export function tourTrackCopy(
+  trackId: TourTrackId,
+  words: UiWordTables["demo"] = DEMO_WORDS,
+): {
   readonly title: string;
   readonly body: string;
 } {
-  return TRACK_COPY[trackId];
+  switch (trackId) {
+    case "overview":
+      return {
+        title: words.trackOverviewTitle,
+        body: words.trackOverviewBody,
+      };
+    case "screenwriter":
+      return {
+        title: words.trackScreenwriterTitle,
+        body: words.trackScreenwriterBody,
+      };
+    case "showrunner":
+      return {
+        title: words.trackShowrunnerTitle,
+        body: words.trackShowrunnerBody,
+      };
+    case "coordinator":
+      return {
+        title: words.trackCoordinatorTitle,
+        body: words.trackCoordinatorBody,
+      };
+    case "broadcast":
+      return {
+        title: words.trackBroadcastTitle,
+        body: words.trackBroadcastBody,
+      };
+    case "game":
+      return {
+        title: words.trackGameTitle,
+        body: words.trackGameBody,
+      };
+    case "resilience":
+      return {
+        title: words.trackResilienceTitle,
+        body: words.trackResilienceBody,
+      };
+  }
 }
 
 export interface TourProgressSnapshot {

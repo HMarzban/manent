@@ -1,11 +1,11 @@
 // Corner cell and read-only / empty-episode Board matrix renderer sharing identical grid geometry with SortableLists.
 import type { EpisodeEntry } from "@manent/crdt";
 import {
-  BOARD_WORDS,
   Button,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  useWords,
 } from "@manent/ui";
 import { ChevronsDownUpIcon, ChevronsUpDownIcon } from "lucide-react";
 import { Fragment } from "react";
@@ -23,13 +23,14 @@ export function BoardCornerCell(props: {
   onToggleCollapseAll(): void;
 }): ReactNode {
   const { storylineCount, allCollapsed, onToggleCollapseAll } = props;
+  const boardWords = useWords("board");
   return (
     <div
       style={{ gridColumn: 1, gridRow: 1 }}
       className="mn-board-corner flex min-h-row items-center justify-between gap-1 px-2.5 py-2"
     >
       <span className="mn-group-label p-0!">
-        {BOARD_WORDS.storylinesHeading}
+        {boardWords.storylinesHeading}
       </span>
       {storylineCount > 1 ? (
         <Tooltip>
@@ -40,7 +41,7 @@ export function BoardCornerCell(props: {
                 variant="ghost"
                 size="icon-sm"
                 aria-label={
-                  allCollapsed ? BOARD_WORDS.expandAll : BOARD_WORDS.collapseAll
+                  allCollapsed ? boardWords.expandAll : boardWords.collapseAll
                 }
                 onClick={onToggleCollapseAll}
                 className="text-fg-muted hover:text-fg"
@@ -54,7 +55,7 @@ export function BoardCornerCell(props: {
             )}
           </TooltipTrigger>
           <TooltipContent>
-            {allCollapsed ? BOARD_WORDS.expandAll : BOARD_WORDS.collapseAll}
+            {allCollapsed ? boardWords.expandAll : boardWords.collapseAll}
           </TooltipContent>
         </Tooltip>
       ) : null}
@@ -100,6 +101,7 @@ export function BoardStaticMatrix(props: {
     renderCard,
     renderFooterFor,
   } = props;
+  const boardWords = useWords("board");
   return (
     <div
       data-ring="inset"
@@ -137,7 +139,7 @@ export function BoardStaticMatrix(props: {
                   {!collapsed ? (
                     <div
                       role="list"
-                      aria-label={BOARD_WORDS.cellLabel(
+                      aria-label={boardWords.cellLabel(
                         storyline.title,
                         episode.number,
                       )}

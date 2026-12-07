@@ -1,5 +1,5 @@
 // Room log Beside body: its own tag bar (landed, showrunner, joke, future) above the mounted room log editor.
-import { Button, ROOM_LOG_WORDS, useSubscribable } from "@manent/ui";
+import { Button, useSubscribable, useWords } from "@manent/ui";
 import type { RoomLogTagWord } from "@manent/ui";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -24,6 +24,7 @@ const TAG_ORDER: readonly RoomLogTagWord[] = Object.freeze([
 /** Beside's header title: `{episodeTitle} · Room log` when the episode is known, else the document's own title. */
 export function useRoomLogTitle(docId: string): string {
   const services = useServices();
+  const words = useWords("roomLog");
   const docTitle = useDocumentTitle(docId);
   const [episodeTitle, setEpisodeTitle] = useState<string | null>(null);
   useEffect(
@@ -34,20 +35,21 @@ export function useRoomLogTitle(docId: string): string {
     [services, docId],
   );
   if (episodeTitle !== null && episodeTitle !== "")
-    return ROOM_LOG_WORDS.title(episodeTitle);
+    return words.title(episodeTitle);
   return docTitle;
 }
 
 /** The four tag toggle buttons in the room log's own bar under Beside. */
 function RoomLogTagBar(props: { docId: string; canEdit: boolean }): ReactNode {
   const { docId, canEdit } = props;
+  const words = useWords("roomLog");
   const line = useSubscribable(roomLogLine(docId));
   const enabled = canEdit && line.editable && line.onLine;
   return (
     <div className="flex min-h-statebar shrink-0 flex-wrap items-center gap-2 border-b border-line bg-chrome px-3 py-1 text-ui">
       <div
         role="group"
-        aria-label={ROOM_LOG_WORDS.tagsGroup}
+        aria-label={words.tagsGroup}
         className="flex flex-wrap items-center gap-1"
       >
         {TAG_ORDER.map((tag) => {
@@ -58,16 +60,16 @@ function RoomLogTagBar(props: { docId: string; canEdit: boolean }): ReactNode {
               type="button"
               variant="outline"
               size="sm"
-              aria-label={ROOM_LOG_WORDS.tagButton(tag)}
+              aria-label={words.tagButton(tag)}
               aria-pressed={active}
-              title={!enabled && canEdit ? ROOM_LOG_WORDS.needsLine : undefined}
+              title={!enabled && canEdit ? words.needsLine : undefined}
               disabled={!enabled}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 if (enabled) runRoomLogTag(docId, tag);
               }}
             >
-              {ROOM_LOG_WORDS.tags[tag]}
+              {words.tags[tag]}
             </Button>
           );
         })}

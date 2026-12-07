@@ -1,5 +1,6 @@
 // Multi-annotation switcher strip shown inside CommentPopover when a block carries multiple comments and/or notes.
-import { COMMENTS_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { MessageSquareIcon, StickyNoteIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { fullNameFor, threadItemsOf } from "./comments-format.ts";
@@ -21,6 +22,7 @@ const previewSnippet = (text: string | undefined): string => {
 export function blockItemsOf(
   ids: readonly string[],
   state: ScriptCommentsState,
+  words: UiWordTables["comments"],
 ): BlockAnnotationItem[] {
   const entries = ids.flatMap((id): Omit<BlockAnnotationItem, "label">[] => {
     const thread = state.threads[id];
@@ -41,7 +43,7 @@ export function blockItemsOf(
       ? state.notes.find((n) => n.id === id)
       : undefined;
     if (stored !== undefined) {
-      const author = stored.note.writerName ?? COMMENTS_WORDS.noteLabel;
+      const author = stored.note.writerName ?? words.noteLabel;
       const quote = previewSnippet(stored.note.anchor?.quote);
       const body = previewSnippet(stored.note.text);
       const detail = quote !== "" ? quote : body;
@@ -64,11 +66,7 @@ export function blockItemsOf(
     const countOfKind = entry.kind === "note" ? totalNotes : totalComments;
     return {
       ...entry,
-      label: COMMENTS_WORDS.blockItemLabel(
-        entry.kind,
-        indexInKind,
-        countOfKind,
-      ),
+      label: words.blockItemLabel(entry.kind, indexInKind, countOfKind),
     };
   });
 }
@@ -80,10 +78,11 @@ export function AnnotationStrip(props: {
   onSelect(id: string): void;
 }): ReactNode {
   const { items, activeId, onSelect } = props;
+  const commentsWords = useWords("comments");
   return (
     <div
       role="group"
-      aria-label={COMMENTS_WORDS.blockAnnotations}
+      aria-label={commentsWords.blockAnnotations}
       className="flex shrink-0 flex-wrap items-center gap-1 border-b border-line px-3 py-2"
     >
       {items.map((item) => (

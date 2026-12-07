@@ -20,7 +20,7 @@ export function SkipToContent(props: {
     <a
       href="#manent-main-content"
       data-skip-to-content=""
-      className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-50 focus:rounded-control focus:border focus:border-line focus:bg-raised focus:px-3 focus:py-1.5 focus:text-ui focus:font-medium focus:text-fg focus:shadow-overlay focus:outline-2 focus:outline-focus"
+      className="fixed -top-24 start-2 z-50 inline-flex min-h-8 items-center rounded-control border border-line bg-raised px-3 py-1.5 text-ui font-medium text-fg shadow-overlay focus:top-2 focus:outline-2 focus:outline-focus"
       onClick={(event) => {
         event.preventDefault();
         props.onSkip();

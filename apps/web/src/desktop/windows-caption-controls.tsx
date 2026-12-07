@@ -1,6 +1,6 @@
 // Right-aligned Windows caption controls (Minimise, Maximise/Restore, Close) for the custom desktop titlebar.
 import type { WindowAction } from "@manent/sync-protocol";
-import { DESKTOP_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import type { ReactNode } from "react";
 
 function MinimizeGlyph(): ReactNode {
@@ -88,9 +88,10 @@ export function WindowsCaptionControls(props: {
   readonly onAction: (action: WindowAction) => void;
 }): ReactNode {
   const { maximised, closeOnly = false, onAction } = props;
+  const desktopWords = useWords("desktop");
   const maxLabel = maximised
-    ? DESKTOP_WORDS.restoreWindow
-    : DESKTOP_WORDS.maximizeWindow;
+    ? desktopWords.restoreWindow
+    : desktopWords.maximizeWindow;
   return (
     <div
       data-slot="windows-controls"
@@ -101,8 +102,8 @@ export function WindowsCaptionControls(props: {
           <button
             type="button"
             className="mn-windowbar-btn"
-            aria-label={DESKTOP_WORDS.minimizeWindow}
-            title={DESKTOP_WORDS.minimizeWindow}
+            aria-label={desktopWords.minimizeWindow}
+            title={desktopWords.minimizeWindow}
             onClick={() => onAction("minimize")}
           >
             <MinimizeGlyph />
@@ -121,8 +122,8 @@ export function WindowsCaptionControls(props: {
       <button
         type="button"
         className="mn-windowbar-btn mn-windowbar-btn-close"
-        aria-label={DESKTOP_WORDS.closeWindow}
-        title={DESKTOP_WORDS.closeWindow}
+        aria-label={desktopWords.closeWindow}
+        title={desktopWords.closeWindow}
         onClick={() => onAction("close")}
       >
         <CloseGlyph />

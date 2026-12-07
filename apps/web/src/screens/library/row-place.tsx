@@ -5,12 +5,14 @@ import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuTrigger,
-  DOCUMENT_WORDS,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-  LIBRARY_WORDS,
+  EMPTY_UI_CATALOG,
+  resolveWordDomain,
+  useWords,
 } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import {
   CloudCheckIcon,
   CloudIcon,
@@ -40,22 +42,23 @@ export const PLACE_HEAD = "w-col-kind shrink-0 truncate @3xl:w-col-edited";
 function placeOf(
   place: RowPlace,
   shell: "web" | "desktop",
+  words: UiWordTables["library"],
 ): { word: string; Icon: LucideIcon } | null {
   switch (place.kind) {
     case "synced":
-      return { word: LIBRARY_WORDS.synced, Icon: CloudCheckIcon };
+      return { word: words.synced, Icon: CloudCheckIcon };
     case "waiting":
       return {
-        word: LIBRARY_WORDS.waiting(place.count),
+        word: words.waiting(place.count),
         Icon: CloudUploadIcon,
       };
     case "never_synced":
       return {
-        word: LIBRARY_WORDS.neverSynced(shell === "desktop"),
+        word: words.neverSynced(shell === "desktop"),
         Icon: MonitorDotIcon,
       };
     case "on_server":
-      return { word: LIBRARY_WORDS.onServer, Icon: CloudIcon };
+      return { word: words.onServer, Icon: CloudIcon };
     case "not_on_device":
     case "fetching":
       return null;
@@ -80,10 +83,14 @@ export const ON_DEVICE: Readonly<Record<RowPlace["kind"], boolean>> =
 export function placeProps(
   place: RowPlace,
   shell: "web" | "desktop",
+  words: UiWordTables["library"] = resolveWordDomain(
+    EMPTY_UI_CATALOG,
+    "library",
+  ),
 ): { trailing: readonly ReactNode[]; unavailable?: string; busy?: boolean } {
   if (place.kind === "not_on_device")
-    return { trailing: [], unavailable: LIBRARY_WORDS.notOnDevice };
-  const shown = placeOf(place, shell);
+    return { trailing: [], unavailable: words.notOnDevice };
+  const shown = placeOf(place, shell, words);
   // the empty cell keeps the status column
   if (shown === null)
     return { trailing: [null], busy: place.kind === "fetching" };
@@ -98,6 +105,14 @@ export function placeProps(
   };
 }
 
+/** Reactive wrapper over `placeProps` bound to the active locale's Library word table. */
+export function usePlaceProps(
+  place: RowPlace,
+  shell: "web" | "desktop",
+): { trailing: readonly ReactNode[]; unavailable?: string; busy?: boolean } {
+  return placeProps(place, shell, useWords("library"));
+}
+
 const keepFromRow = (event: SyntheticEvent): void => event.stopPropagation();
 
 /** The handle of the menu of the row titled `title`, holding `children`; its own click and keys open the menu, never the row. */
@@ -105,6 +120,7 @@ export function RowMenu(props: {
   title: string;
   children: ReactNode;
 }): ReactNode {
+  const docWords = useWords("document");
   return (
     <span onClick={keepFromRow} onKeyDown={keepFromRow}>
       <DropdownMenu>
@@ -113,7 +129,7 @@ export function RowMenu(props: {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={DOCUMENT_WORDS.rowMenuName(props.title)}
+              aria-label={docWords.rowMenuName(props.title)}
               className="[[data-row-menu]_&]:[@media(hover:hover)]:opacity-0 [[data-row-menu]:hover_&]:opacity-100 [[data-row-menu]:focus-within_&]:opacity-100 hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 data-popup-open:opacity-100"
             />
           }

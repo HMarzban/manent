@@ -164,6 +164,7 @@ test("buildGridRows marks besideDocId row as current and builds section subtotal
     onBeforeMenuOpen: () => {},
     onOpenBeside: () => {},
     onOpenPrevious: () => {},
+    words: RUNDOWN_WORDS,
   });
 
   expect([

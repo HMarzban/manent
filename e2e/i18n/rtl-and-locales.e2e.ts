@@ -1,7 +1,7 @@
 // 5-locale (en, ar GCC, fa Persian, fr, es) cold boot, live switching, multi-calendar Solar/Lunar Hijri, RTL layout isolation, Prompter physical guide, Arabic Reflow typing, WCAG 2.2 AA axe-core and 200% zoom overflow checks.
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { docPath, seedDoc } from "@manent/demo";
+import { docPath, seedDoc, seedProject } from "@manent/demo";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { pressKeyOf, togglePanel } from "../support/interface.ts";
@@ -793,5 +793,133 @@ test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fa (Light & Dark), fr an
         await context.close();
       }
     });
+  }
+});
+
+test("secondary screens render 100% natively in Arabic (ar) and Persian (fa) with zero English UI leaks", async ({
+  browser,
+  request,
+}) => {
+  test.setTimeout(180_000);
+  await ensureNewsAirWindow(request);
+  const seriesId = seedProject("medium/harbour-lights").projectId;
+  const rundownDocId = seedDoc(NEWS_RUNDOWN_KEY).docId;
+  const context = await browser.newContext({
+    locale: "en-GB",
+    colorScheme: "light",
+    viewport: { width: 1440, height: 900 },
+  });
+  const page = await context.newPage();
+
+  try {
+    // 1. GCC Arabic (ar): Library / Folders, 2D Series Board, Version History, Share dialog
+    await signedInAs(page, "dana", "/preferences/language?from=%2F");
+    await selectPreferenceLanguage(page, "ar");
+    await committedOnDevice(page, "dana");
+
+    // Library / Folders (ar)
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page.locator("h1")).toHaveText("المكتبة", { timeout: 15_000 });
+    await expect(page.getByRole("searchbox")).toBeVisible();
+    await expect(page.locator("body")).not.toContainText("New project");
+    await expect(page.locator("body")).not.toContainText("All projects");
+    await expect(page.locator("body")).not.toContainText("Last edited");
+    await maybeShot(page, "library-ar-light.png");
+
+    // 2D Series Board (ar)
+    await page.goto(`/p/${seriesId}/board`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator("[data-tour='board']").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(
+      page.locator(".mn-board-scene-pill").filter({ hasText: "…" }),
+    ).toHaveCount(0, { timeout: 10_000 });
+    await expect(page.locator("body")).not.toContainText("Storylines");
+    await expect(page.locator("body")).not.toContainText("Unlinked");
+    await maybeShot(page, "board-ar-light.png");
+
+    // Version History /s/<doc>/history (ar)
+    await page.goto(`${EPISODE_PATH}/history`, {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(page.locator("[data-history-canvas]").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.locator("[data-region='side_panel']")).toBeVisible();
+    await expect(page.locator("body")).not.toContainText("Version history");
+    await expect(page.locator("body")).not.toContainText("Back to script");
+    await expect(page.locator("body")).not.toContainText("Read-only");
+    await expect(page.locator("body")).not.toContainText("Drafts only");
+    await maybeShot(page, "history-ar-light.png");
+
+    // Share dialog (ar)
+    await page.goto(`${EPISODE_PATH}?panels=closed`, {
+      waitUntil: "domcontentloaded",
+    });
+    const shareTrigger = page.locator("[data-tour='share']").first();
+    await expect(shareTrigger).toBeVisible({ timeout: 15_000 });
+    await shareTrigger.click();
+    const shareDialog = page.locator("[role='dialog']").first();
+    await expect(shareDialog).toBeVisible({ timeout: 10_000 });
+    await expect(shareDialog).not.toContainText("Copy link");
+    await expect(shareDialog).not.toContainText("People with access");
+    await expect(shareDialog).not.toContainText("Send a draft");
+    await maybeShot(page, "share-ar-light.png");
+    await page.keyboard.press("Escape");
+
+    // 2. Persian (fa): Library / Folders & 2D Series Board
+    await page.goto("/preferences/language?from=%2F", {
+      waitUntil: "domcontentloaded",
+    });
+    await selectPreferenceLanguage(page, "fa");
+    await committedOnDevice(page, "dana");
+
+    // Library / Folders (fa)
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("html")).toHaveAttribute("lang", "fa-IR");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page.locator("h1")).toHaveText("کتابخانه", {
+      timeout: 15_000,
+    });
+    await expect(page.getByRole("searchbox")).toBeVisible();
+    await expect(page.locator("body")).not.toContainText("New project");
+    await expect(page.locator("body")).not.toContainText("All projects");
+    await expect(page.locator("body")).not.toContainText("Last edited");
+    await maybeShot(page, "library-fa-light.png");
+
+    // 2D Series Board (fa)
+    await page.goto(`/p/${seriesId}/board`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator("[data-tour='board']").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(
+      page.locator(".mn-board-scene-pill").filter({ hasText: "…" }),
+    ).toHaveCount(0, { timeout: 10_000 });
+    await expect(page.locator("body")).not.toContainText("Storylines");
+    await expect(page.locator("body")).not.toContainText("Unlinked");
+    await maybeShot(page, "board-fa-light.png");
+
+    // 3. Persian (fa): Live Prompter (signed in as ana who owns News rundown)
+    await signedInAs(page, "ana", "/preferences/language?from=%2F");
+    await selectPreferenceLanguage(page, "fa");
+    await committedOnDevice(page, "ana");
+
+    await page.goto(`/s/${rundownDocId}/prompter`, {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(page.locator("html")).toHaveAttribute("lang", "fa-IR");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page.locator(".mn-prompter-guide")).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.locator("body")).not.toContainText("Mirror");
+    await expect(page.locator("body")).not.toContainText("Take control");
+    await maybeShot(page, "prompter-fa-light.png");
+  } finally {
+    await resetLanguageFor(page, "dana").catch(() => {});
+    await resetLanguageFor(page, "ana").catch(() => {});
+    await context.close();
   }
 });

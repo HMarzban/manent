@@ -121,6 +121,26 @@ export interface StateBarWords {
     };
     readonly handIn: string;
   };
+  readonly outline?: {
+    readonly stateBar: (beats: number) => string;
+    readonly startScript: string;
+  };
+  readonly reader?: {
+    readonly canComment: string;
+    readonly sinceLastRead: string;
+  };
+  readonly prompter?: {
+    readonly sendToPrompter: string;
+  };
+  readonly history?: {
+    readonly viewingVersion: (ref: string) => string;
+    readonly showingChangesSince: (ref: string) => string;
+  };
+  readonly room?: {
+    readonly pitchAction: string;
+    readonly takeKeysAction: string;
+  };
+  readonly labelOf?: (commandId: string) => string | undefined;
 }
 
 function timing(
@@ -162,16 +182,24 @@ function lineFor(
   switch (fact.kind) {
     case "viewing_version":
       return line(
-        fact.name === null
-          ? `Viewing the version from ${fact.date}`
-          : `Viewing ${fact.name}, ${fact.date}`,
+        words?.history !== undefined
+          ? words.history.viewingVersion(
+              fact.name === null ? fact.date : `${fact.name}, ${fact.date}`,
+            )
+          : fact.name === null
+            ? `Viewing the version from ${fact.date}`
+            : `Viewing ${fact.name}, ${fact.date}`,
         [{ label: "Back to Working", commandId: "history.backToWorking" }],
       );
     case "showing_changes":
       return line(
-        fact.date === null
-          ? `Showing changes since ${fact.name}`
-          : `Showing changes since ${fact.name}, ${fact.date}`,
+        words?.history !== undefined
+          ? words.history.showingChangesSince(
+              fact.date === null ? fact.name : `${fact.name}, ${fact.date}`,
+            )
+          : fact.date === null
+            ? `Showing changes since ${fact.name}`
+            : `Showing changes since ${fact.name}, ${fact.date}`,
         [{ label: "Hide", commandId: "history.hideChanges" }],
       );
     case "writing_privately":
@@ -190,8 +218,11 @@ function lineFor(
       ]);
     case "driving":
       return line(`${fact.name} is driving`, [
-        { label: "Pitch", commandId: "room.pitch" },
-        { label: "Take keys", commandId: "room.takeKeys" },
+        { label: words?.room?.pitchAction ?? "Pitch", commandId: "room.pitch" },
+        {
+          label: words?.room?.takeKeysAction ?? "Take keys",
+          commandId: "room.takeKeys",
+        },
       ]);
     case "following":
       return line(`Following ${fact.name}`, [
@@ -285,18 +316,21 @@ function lineFor(
     case "marks_not_collated":
       return line(marks(fact), [SHOW_COLLATED]);
     case "role_comment":
-      return line("View only — you can comment");
+      return line(words?.reader?.canComment ?? "View only — you can comment");
     case "reader_draft":
       return line(`${fact.name}, ${fact.date}`, [
         {
-          label: "Changes since you last read",
+          label: words?.reader?.sinceLastRead ?? "Changes since you last read",
           commandId: "history.sinceLastRead",
         },
         { label: "Read aloud", commandId: "readAloud.start" },
       ]);
     case "prompter_send":
       return line("", [
-        { label: "Send to prompter", commandId: "prompter.send" },
+        {
+          label: words?.prompter?.sendToPrompter ?? "Send to prompter",
+          commandId: "prompter.send",
+        },
       ]);
     case "prompter_ready":
       return line(prompterControl.prompterReady, [
@@ -318,13 +352,12 @@ function lineFor(
             ]
           : [],
       );
-    case "outline_start":
-      return line(OUTLINE_WORDS.stateBar(fact.beats), [
-        {
-          label: OUTLINE_WORDS.startScript,
-          commandId: "outline.startScript",
-        },
+    case "outline_start": {
+      const outline = words?.outline ?? OUTLINE_WORDS;
+      return line(outline.stateBar(fact.beats), [
+        { label: outline.startScript, commandId: "outline.startScript" },
       ]);
+    }
   }
 }
 
@@ -335,7 +368,17 @@ function first(
 ): StateLine | null {
   for (const kind of order) {
     const fact = facts.find((f) => f.kind === kind);
-    if (fact) return lineFor(fact, facts, words);
+    if (!fact) continue;
+    const built = lineFor(fact, facts, words);
+    const labelOf = words?.labelOf;
+    if (labelOf === undefined || built.actions.length === 0) return built;
+    return {
+      ...built,
+      actions: built.actions.map((a) => ({
+        ...a,
+        label: labelOf(a.commandId) ?? a.label,
+      })),
+    };
   }
   return null;
 }
@@ -344,10 +387,7 @@ function first(
 export function stateBarLines(
   facts: readonly StateFact[],
   words?: StateBarWords,
-): {
-  left: StateLine | null;
-  right: StateLine | null;
-} {
+): { left: StateLine | null; right: StateLine | null } {
   return {
     left: first(LEFT_ORDER, facts, words),
     right: first(RIGHT_ORDER, facts, words),

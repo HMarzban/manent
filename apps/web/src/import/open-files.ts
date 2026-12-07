@@ -16,8 +16,17 @@ import { importAnchors, lockedPagination } from "@manent/revisions";
 import { blockText, blocksOf, classifyLine, sectionize } from "@manent/schema";
 import type { BlockJSON, IdSource } from "@manent/schema";
 import { paperForRegion } from "@manent/settings";
-import { GAME_EXPORTS_WORDS, IMPORT_WORDS } from "@manent/ui";
-import type { Message, MessageQueue } from "@manent/ui";
+import {
+  GAME_EXPORTS_WORDS,
+  IMPORT_WORDS,
+  resolveWordDomain,
+} from "@manent/ui";
+import type {
+  Message,
+  MessageQueue,
+  UiLocaleCatalog,
+  UiWordTables,
+} from "@manent/ui";
 import type { LibraryIndex } from "../services/ports.ts";
 import { createInkProject } from "../services/sync/ink-project.ts";
 import { importRecordOf, summaryOf } from "./import-record.ts";
@@ -63,6 +72,7 @@ interface OpenerOptions {
   sha256: (bytes: Uint8Array) => Promise<string>;
   language: string;
   formatters?: () => I18nFormatters | undefined;
+  catalog?: () => UiLocaleCatalog | undefined;
 }
 
 /** Lower-case hexadecimal SHA-256 of the bytes. */
@@ -114,13 +124,15 @@ function formatRefusal(
   name: string,
   from: SourceFormat,
   code: FormatErrorCode,
+  importWords: UiWordTables["import"],
+  gameExportsWords: UiWordTables["gameExports"],
 ): string {
-  if (from === "ink") return GAME_EXPORTS_WORDS.inkNotUtf8(name);
+  if (from === "ink") return gameExportsWords.inkNotUtf8(name);
   if (from === "pdf" && code === "not_this_format")
-    return IMPORT_WORDS.pdfNoText(name);
+    return importWords.pdfNoText(name);
   if (from === "docx" && code === "too_large")
-    return IMPORT_WORDS.docxTooLarge(name);
-  return IMPORT_WORDS.unreadable(name, IMPORT_WORDS.formatNames[from]);
+    return importWords.docxTooLarge(name);
+  return importWords.unreadable(name, importWords.formatNames[from]);
 }
 
 /** The pages Manent gives the script under its paper, locked where the file locked them, and those that hold more than fits. */
@@ -166,12 +178,26 @@ function pagesOf(
 
 export function createFileOpener(options: OpenerOptions): FileOpener {
   const { library, messages, reopen } = options;
+  const importWords = (): UiWordTables["import"] => {
+    const catalog = options.catalog?.();
+    return catalog === undefined
+      ? IMPORT_WORDS
+      : resolveWordDomain(catalog, "import");
+  };
+  const gameExportsWords = (): UiWordTables["gameExports"] => {
+    const catalog = options.catalog?.();
+    return catalog === undefined
+      ? GAME_EXPORTS_WORDS
+      : resolveWordDomain(catalog, "gameExports");
+  };
   // the file the last `reopened` message named, which Import again imports
   let reopened: Opening | null = null;
 
   /** Reads, counts and makes the file a new script; says what came in, or why nothing did. */
   const importFile = async ({ file, reader, sha }: Opening): Promise<void> => {
     const { name } = file;
+    const words = importWords();
+    const gameWords = gameExportsWords();
     if ("refuse" in reader) {
       messages.push(refusal(reader.refuse(name)));
       return;
@@ -182,7 +208,9 @@ export function createFileOpener(options: OpenerOptions): FileOpener {
       script = await reader.read(file.bytes, options.ids);
     } catch (error) {
       if (!(error instanceof formats.FormatError)) throw error;
-      messages.push(refusal(formatRefusal(name, reader.from, error.code)));
+      messages.push(
+        refusal(formatRefusal(name, reader.from, error.code, words, gameWords)),
+      );
       return;
     }
     if (reader.from === "ink") {
@@ -193,7 +221,7 @@ export function createFileOpener(options: OpenerOptions): FileOpener {
         blocks: script.blocks,
       }).catch(() => null);
       if (made === null) {
-        messages.push(refusal(IMPORT_WORDS.notSaved(name)));
+        messages.push(refusal(words.notSaved(name)));
         return;
       }
       reopen.remember(sha, made.docId, options.now());
@@ -202,7 +230,7 @@ export function createFileOpener(options: OpenerOptions): FileOpener {
       messages.push(
         brief(
           "import_summary",
-          GAME_EXPORTS_WORDS.importedInk(title, script.blocks.length, knots),
+          gameWords.importedInk(title, script.blocks.length, knots),
         ),
       );
       return;
@@ -229,16 +257,16 @@ export function createFileOpener(options: OpenerOptions): FileOpener {
       .importProject(place.workspaceId, { title, script, record })
       .catch(() => null);
     if (made === null) {
-      messages.push(refusal(IMPORT_WORDS.notSaved(name)));
+      messages.push(refusal(words.notSaved(name)));
       return;
     }
     reopen.remember(sha, made.docId, record.importedAt);
     place.navigate(`/s/${made.docId}`);
-    const said = [summaryOf(record)];
-    if (lockKey !== null) said.push(IMPORT_WORDS.lockWaiting);
+    const said = [summaryOf(record, words)];
+    if (lockKey !== null) said.push(words.lockWaiting);
     const actions =
       record.from === "fdx"
-        ? [{ label: IMPORT_WORDS.seeShortcuts, commandId: "app.shortcuts" }]
+        ? [{ label: words.seeShortcuts, commandId: "app.shortcuts" }]
         : [];
     messages.push(brief("import_summary", said.join(" "), actions));
   };
@@ -256,30 +284,32 @@ export function createFileOpener(options: OpenerOptions): FileOpener {
     reopened = opening;
     place.navigate(`/s/${found.docId}`);
     const fmt = options.formatters?.() ?? enFormatters();
+    const words = importWords();
     const day = fmt.formatDate(found.importedAt);
     const action = {
-      label: IMPORT_WORDS.importAgain,
+      label: words.importAgain,
       commandId: "file.importAgain",
     };
     messages.push(
-      brief("import_reopened", IMPORT_WORDS.reopened(listed, day), [action]),
+      brief("import_reopened", words.reopened(listed, day), [action]),
     );
     return true;
   };
 
   /** The file's reader, after refusing a file of another kind or one too large; null when it is refused. */
   const readerOf = async (file: ImportFile): Promise<ImportReader | null> => {
+    const words = importWords();
     const extension = extensionOf(file.name);
     const reader = options.readers.find((row) => row.extension === extension);
     if (!IMPORTABLE_EXTENSIONS.includes(extension) || reader === undefined) {
       messages.push(
-        refusal(IMPORT_WORDS.notImportable(file.name, IMPORTABLE_EXTENSIONS)),
+        refusal(words.notImportable(file.name, IMPORTABLE_EXTENSIONS)),
       );
       return null;
     }
     const { IMPORT_LIMIT_BYTES } = await import("@manent/formats");
     if (file.bytes.length <= IMPORT_LIMIT_BYTES) return reader;
-    messages.push(refusal(IMPORT_WORDS.tooLarge(file.name)));
+    messages.push(refusal(words.tooLarge(file.name)));
     return null;
   };
 

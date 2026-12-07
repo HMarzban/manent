@@ -1,5 +1,5 @@
 // The script as an FDX file, written from the open editor's script.
-import { IMPORT_WORDS } from "@manent/ui";
+import { IMPORT_WORDS, resolveWordDomain } from "@manent/ui";
 import {
   SCRIPT_FILES,
   SCRIPT_ONLY_FORMATS,
@@ -11,6 +11,8 @@ import type { ExportFileType } from "../script-file.ts";
 export const fdxFileType: ExportFileType = {
   id: "fdx",
   label: IMPORT_WORDS.asFdx,
+
+  labelFor: (catalog) => resolveWordDomain(catalog, "import").asFdx,
   mime: SCRIPT_FILES.fdx.mime,
   docKinds: ["script"],
   formats: SCRIPT_ONLY_FORMATS,

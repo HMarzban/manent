@@ -2,8 +2,6 @@
 import { CELLS_PER_INCH } from "@manent/pagination";
 import {
   Button,
-  DOCUMENT_WORDS,
-  EDITOR_WORDS,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -11,6 +9,7 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  useWords,
 } from "@manent/ui";
 import {
   ChevronDownIcon,
@@ -26,18 +25,7 @@ import { rulerActions, useRulerShown } from "../../../state/ruler.store.ts";
 import { BookAlignmentMenu } from "./book-alignment-menu.tsx";
 import { keepEditorFocus } from "./keep-editor-focus.ts";
 
-const W = DOCUMENT_WORDS.bookToolbar;
 const MAX_SPACE_BEFORE = 10;
-
-const OPENING_OPTIONS = Object.freeze([
-  { value: "default" as const, label: W.indented },
-  { value: "flush" as const, label: W.flushLeft },
-  { value: "drop_cap" as const, label: W.dropCap },
-  { value: "raised_cap" as const, label: W.raisedCap },
-]);
-
-const formatInches = (cells: number): string =>
-  EDITOR_WORDS.layout.inches((cells / CELLS_PER_INCH).toFixed(1));
 
 function defaultAlignFor(blockType: string | null): "left" | "center" {
   return blockType === "chapter" ||
@@ -123,6 +111,16 @@ function StepperRow(props: {
 export function BookParagraphControls(): ReactNode {
   const { editor } = useServices();
   const { dom } = useEnvironment();
+  const W = useWords("document").bookToolbar;
+  const editorWords = useWords("editor");
+  const openingOptions = [
+    { value: "default" as const, label: W.indented },
+    { value: "flush" as const, label: W.flushLeft },
+    { value: "drop_cap" as const, label: W.dropCap },
+    { value: "raised_cap" as const, label: W.raisedCap },
+  ] as const;
+  const formatInches = (cells: number): string =>
+    editorWords.layout.inches((cells / CELLS_PER_INCH).toFixed(1));
   const blockType = useEditorFact("blockType");
   const firstLine = useEditorFact("blockFirstLine");
   const align = useEditorFact("blockAlign");
@@ -221,7 +219,7 @@ export function BookParagraphControls(): ReactNode {
                   {W.opening}
                 </span>
                 <div className="grid grid-cols-2 gap-1">
-                  {OPENING_OPTIONS.map((option) => {
+                  {openingOptions.map((option) => {
                     const active = (firstLine ?? "default") === option.value;
                     return (
                       <Button
@@ -251,7 +249,7 @@ export function BookParagraphControls(): ReactNode {
             <StepperRow
               divided
               label={W.spaceBefore}
-              valueText={EDITOR_WORDS.layout.lines(effectiveSpaceBefore)}
+              valueText={editorWords.layout.lines(effectiveSpaceBefore)}
               decreaseLabel={W.decreaseSpaceBefore}
               increaseLabel={W.increaseSpaceBefore}
               disableDecrease={effectiveSpaceBefore <= 0}

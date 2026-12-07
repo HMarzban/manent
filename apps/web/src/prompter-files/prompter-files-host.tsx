@@ -11,7 +11,7 @@ import {
 } from "./store.ts";
 
 export function PrompterFilesHost(): ReactNode {
-  const { desktop, dom, tabStorage } = useEnvironment();
+  const { desktop, dom, tabStorage, i18n } = useEnvironment();
   const services = useServices();
   const { dialogRundownId } = usePrompterFilesState();
   const isOpen = dialogRundownId !== null;
@@ -55,10 +55,11 @@ export function PrompterFilesHost(): ReactNode {
       host: desktop,
       getToken: () => readPerson(tabStorage)?.token ?? null,
       messages: services.messages,
+      i18n,
       isRundown: (docId) =>
         services.library.docKindOf(docId).get() === "rundown",
     });
-  }, [desktop, tabStorage, services.messages, services.library]);
+  }, [desktop, tabStorage, services.messages, services.library, i18n]);
 
   if (dialogRundownId === null) return null;
   return (

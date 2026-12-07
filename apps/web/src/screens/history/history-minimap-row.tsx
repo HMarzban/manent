@@ -11,8 +11,10 @@ export function MinimapRow(props: {
   readonly onJump: (blockId: string, itemId: string) => void;
 }): ReactNode {
   const { item, index, active, onJump } = props;
+  const documentWords = useWords("document");
   const historyWords = useWords("history");
   const { formatters } = useI18n();
+  const label = minimapItemLabel(item, documentWords.omitted);
   const changed = item.changeCount > 0;
   const base =
     "mn-row w-full rounded-control px-2 text-start hover:bg-subtle active:bg-control";
@@ -49,9 +51,9 @@ export function MinimapRow(props: {
           "min-w-0 flex-1 truncate",
           item.omitted ? "text-fg-muted" : changed ? "font-medium text-fg" : "",
         )}
-        title={minimapItemLabel(item)}
+        title={label}
       >
-        <bdi>{item.omitted ? minimapItemLabel(item) : item.heading}</bdi>
+        <bdi>{item.omitted ? label : item.heading}</bdi>
       </span>
       {changed ? (
         <span

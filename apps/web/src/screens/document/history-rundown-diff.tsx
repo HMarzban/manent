@@ -2,12 +2,7 @@
 import { isRundownRowChange } from "@manent/revisions";
 import type { RundownComparison, RundownRowDiff } from "@manent/revisions";
 import type { RundownColumnId, RundownJSON } from "@manent/schema";
-import {
-  Button,
-  HISTORY_WORDS,
-  RUNDOWN_HISTORY_WORDS,
-  RUNDOWN_WORDS,
-} from "@manent/ui";
+import { Button, useI18n, useWords } from "@manent/ui";
 import type { CSSProperties, ReactNode } from "react";
 import { rowTitleOf } from "../../rundown/dur-format.ts";
 import { openRundownRestore } from "./history-rundown-dialog.tsx";
@@ -32,17 +27,18 @@ function diffRowAttr(
 
 function DiffRowBadge(props: { readonly rowDiff: RundownRowDiff }): ReactNode {
   const { rowDiff } = props;
+  const rundownHistoryWords = useWords("rundownHistory");
   if (rowDiff.kind === "added") {
     return (
       <span className="rounded-micro border border-ok px-1 text-micro font-medium text-ok">
-        {RUNDOWN_HISTORY_WORDS.added}
+        {rundownHistoryWords.added}
       </span>
     );
   }
   if (rowDiff.kind === "removed") {
     return (
       <span className="rounded-micro border border-danger px-1 text-micro font-medium text-danger">
-        {RUNDOWN_HISTORY_WORDS.removed}
+        {rundownHistoryWords.removed}
       </span>
     );
   }
@@ -54,8 +50,8 @@ function DiffRowBadge(props: { readonly rowDiff: RundownRowDiff }): ReactNode {
     const fromNum = rowDiff.beforeIndex + 1;
     const label =
       rowDiff.afterIndex < rowDiff.beforeIndex
-        ? RUNDOWN_HISTORY_WORDS.movedUpFrom(fromNum)
-        : RUNDOWN_HISTORY_WORDS.movedDownFrom(fromNum);
+        ? rundownHistoryWords.movedUpFrom(fromNum)
+        : rundownHistoryWords.movedDownFrom(fromNum);
     return (
       <span className="rounded-micro border border-focus px-1 text-micro font-medium text-fg">
         {label}
@@ -87,6 +83,9 @@ function DiffTable(props: {
     restoreLabel,
     side,
   } = props;
+  const rundownWords = useWords("rundown");
+  const rundownHistoryWords = useWords("rundownHistory");
+  const { formatters } = useI18n();
   const visibleCols = columns.filter(
     (col) =>
       col === "number" ||
@@ -109,7 +108,7 @@ function DiffTable(props: {
             role="columnheader"
             className="min-w-16 flex-1 truncate"
           >
-            {RUNDOWN_WORDS.columns[col]}
+            {rundownWords.columns[col]}
           </span>
         ))}
         {canEdit && side !== "before" ? (
@@ -128,7 +127,7 @@ function DiffTable(props: {
         const isCurrentRow = currentChange?.rowId === rowDiff.id;
         const rowNum = rowDisplayNum(rowDiff, idx);
         const rowTitle =
-          rowTitleOf(displayRow) || RUNDOWN_WORDS.rowFallback(rowNum);
+          rowTitleOf(displayRow) || rundownWords.rowFallback(rowNum);
         const isHeader = displayRow.kind === "header";
         const canRestoreRow =
           canEdit &&
@@ -167,14 +166,19 @@ function DiffTable(props: {
                   ? isHeader
                     ? ""
                     : String(rowNum)
-                  : rundownCellText(displayRow, col);
+                  : rundownCellText(displayRow, col, formatters);
               const priorText =
                 cellDiff === undefined
                   ? null
                   : cellDiff.before === null || cellDiff.before === ""
-                    ? RUNDOWN_HISTORY_WORDS.wasEmpty
-                    : RUNDOWN_HISTORY_WORDS.wasValue(
-                        formatRundownCellValue(col, cellDiff.before),
+                    ? rundownHistoryWords.wasEmpty
+                    : rundownHistoryWords.wasValue(
+                        formatRundownCellValue(
+                          col,
+                          cellDiff.before,
+                          rundownHistoryWords,
+                          formatters,
+                        ),
                       );
               return (
                 <div
@@ -259,6 +263,8 @@ export function RundownHistoryOverlay(props: {
     backLabel,
     onBack,
   } = props;
+  const historyWords = useWords("history");
+  const rundownHistoryWords = useWords("rundownHistory");
   return (
     <div
       data-rundown-history-overlay=""
@@ -287,7 +293,7 @@ export function RundownHistoryOverlay(props: {
                 })
               }
             >
-              {RUNDOWN_HISTORY_WORDS.restoreButton(refText)}
+              {rundownHistoryWords.restoreButton(refText)}
             </Button>
           ) : null}
           <Button type="button" variant="outline" size="sm" onClick={onBack}>
@@ -316,12 +322,9 @@ export function RundownHistoryOverlay(props: {
                 side="before"
               />
             </section>
-            <section
-              aria-label={HISTORY_WORDS.workingLabel}
-              className="min-w-0"
-            >
+            <section aria-label={historyWords.workingLabel} className="min-w-0">
               <header className="border-b border-line bg-raised px-3 py-1.5 text-meta font-medium text-fg-muted">
-                {HISTORY_WORDS.workingLabel}
+                {historyWords.workingLabel}
               </header>
               <DiffTable
                 docId={docId}

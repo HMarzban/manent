@@ -1,30 +1,22 @@
 // Builds EditableGrid columns and rows from the rundown CRDT snapshot and timing clock.
+import { enFormatters } from "@manent/i18n";
+import type { I18nFormatters } from "@manent/i18n";
 import type { RowTiming, RundownClock } from "@manent/pagination";
 import type {
   RundownColumnId,
   RundownJSON,
   RundownRowJSON,
 } from "@manent/schema";
-import { RUNDOWN_WORDS, formatClockTime, formatDuration } from "@manent/ui";
 import type {
   GridCell,
   GridCellCoord,
-  GridColumn,
   GridRow,
   UiWordTables,
 } from "@manent/ui";
 import { ChevronRightIcon } from "lucide-react";
 import { PrompterCell } from "../prompter/prompter-cell.tsx";
-import {
-  COLUMN_MAX_WIDTH_PX,
-  COLUMN_MIN_WIDTH_PX,
-  DEFAULT_COLUMN_WIDTHS_PX,
-  columnMenuLabel,
-} from "./columns.tsx";
-import type { RundownColumnPrefs } from "./columns.tsx";
 import { rowTitleOf } from "./dur-format.ts";
 import { ROW_MENU_ITEMS, RowMenu } from "./rows.tsx";
-import type { RundownPerson } from "./rundown-access.ts";
 import {
   buildDurCell,
   cornerMarkOf,
@@ -32,62 +24,16 @@ import {
 } from "./rundown-cell-parts.tsx";
 import { ReadOnlyPrompterStatus, ReadOnlyRowMenu } from "./rundown-states.tsx";
 import { sectionDurationsByHeader } from "./section-timing.ts";
-import { WriterEditor } from "./writer-editor.tsx";
 
-const EDITABLE_COLUMNS = new Set<RundownColumnId>([
-  "segment",
-  "story",
-  "writer",
-  "presenter",
-  "type",
-  "dur",
-]);
-const NUMERIC_COLUMNS = new Set<RundownColumnId>([
-  "number",
-  "dur",
-  "cume",
-  "start",
-  "back",
-]);
-const FLEX_COLUMNS = new Set<RundownColumnId>(["segment", "story", "prompter"]);
+export { buildGridColumns } from "./rundown-cell-parts.tsx";
 
-/** Builds `GridColumn[]` for the rundown's kind with personal widths, hidden flags and resize accessibility labels. */
-export function buildGridColumns(options: {
-  readonly columnIds: readonly RundownColumnId[];
-  readonly prefs: RundownColumnPrefs;
-  readonly people: readonly RundownPerson[];
-  readonly words?: UiWordTables["rundown"];
-}): readonly GridColumn[] {
-  const words = options.words ?? RUNDOWN_WORDS;
-  const hiddenSet = new Set(options.prefs.hidden);
-  return options.columnIds.map((id) => {
-    const accessible = columnMenuLabel(id, words);
-    const widthPx = options.prefs.widthsPx[id];
-    const isFlex = FLEX_COLUMNS.has(id) && widthPx === undefined;
-    return {
-      id,
-      label: words.columns[id],
-      accessibleLabel: id === "number" ? words.rowNumber : undefined,
-      numeric: NUMERIC_COLUMNS.has(id),
-      editable: EDITABLE_COLUMNS.has(id),
-      hidden: hiddenSet.has(id),
-      widthPx,
-      defaultWidthPx: DEFAULT_COLUMN_WIDTHS_PX[id],
-      minWidthPx: COLUMN_MIN_WIDTH_PX,
-      maxWidthPx: COLUMN_MAX_WIDTH_PX,
-      flex: isFlex,
-      resizeLabel: words.resizeColumn(accessible),
-      resizeValueText: words.resizeValue,
-      renderEditor:
-        id === "writer"
-          ? (context) => (
-              <WriterEditor context={context} people={options.people} />
-            )
-          : undefined,
-      tourTarget: id === "prompter" ? "rundown:prompter_column" : undefined,
-    };
-  });
-}
+const EMPTY_TIMING: Omit<RowTiming, "id"> = Object.freeze({
+  number: null,
+  durMs: null,
+  cumeMs: null,
+  startAt: null,
+  backAt: null,
+});
 
 function buildItemCells(options: {
   readonly docId: string;
@@ -105,6 +51,7 @@ function buildItemCells(options: {
   readonly onOpenBeside: (rowId: string) => void;
   readonly onOpenPrevious: (rowId: string, columnId: RundownColumnId) => void;
   readonly words: UiWordTables["rundown"];
+  readonly formatters: I18nFormatters;
 }): Record<string, GridCell> {
   const {
     docId,
@@ -120,6 +67,7 @@ function buildItemCells(options: {
     onOpenBeside,
     onOpenPrevious,
     words,
+    formatters,
   } = options;
   const cells: Record<string, GridCell> = {};
   for (const colId of columnIds) {
@@ -127,9 +75,14 @@ function buildItemCells(options: {
     const cellPresenceNode = presenceBadges(
       cellPresence(row.id, colId),
       "cell",
+      words,
     );
-    const mark = cornerMarkOf(stored, cornerMark(row.id, colId), () =>
-      onOpenPrevious(row.id, colId),
+    const mark = cornerMarkOf(
+      stored,
+      cornerMark(row.id, colId),
+      () => onOpenPrevious(row.id, colId),
+      words,
+      formatters,
     );
     const tourTarget =
       tourCell !== null &&
@@ -149,6 +102,7 @@ function buildItemCells(options: {
         const storyBadge = presenceBadges(
           cellPresence(row.id, "story_open"),
           "script",
+          words,
         );
         // attach story presence directly on Segment/Story so hiding `#` never misplaces it
         const presence =
@@ -217,6 +171,8 @@ function buildItemCells(options: {
             liveMs: liveDuration(row.id),
             presence: cellPresenceNode,
             cornerMark: mark,
+            words,
+            formatters,
           }),
           tourTarget,
         };
@@ -230,7 +186,10 @@ function buildItemCells(options: {
             : colId === "start"
               ? timing.startAt
               : timing.backAt;
-        const fmt = colId === "cume" ? formatDuration : formatClockTime;
+        const fmt =
+          colId === "cume"
+            ? formatters.formatDuration
+            : formatters.formatClockTime;
         cells[colId] = {
           value: offlineMissing ? words.dash : ms === null ? "" : fmt(ms),
         };
@@ -270,9 +229,11 @@ export function buildGridRows(options: {
   readonly onBeforeMenuOpen: (rowId: string) => void;
   readonly onOpenBeside: (rowId: string) => void;
   readonly onOpenPrevious: (rowId: string, columnId: RundownColumnId) => void;
-  readonly words?: UiWordTables["rundown"];
+  readonly words: UiWordTables["rundown"];
+  readonly formatters?: I18nFormatters;
 }): readonly GridRow[] {
-  const words = options.words ?? RUNDOWN_WORDS;
+  const { words } = options;
+  const formatters = options.formatters ?? enFormatters();
   const {
     rundown,
     clock,
@@ -290,14 +251,7 @@ export function buildGridRows(options: {
   const besideDocId = options.besideDocId ?? null;
 
   return rundown.rows.map((row, index) => {
-    const timing = timingById.get(row.id) ?? {
-      id: row.id,
-      number: null,
-      durMs: null,
-      cumeMs: null,
-      startAt: null,
-      backAt: null,
-    };
+    const timing = timingById.get(row.id) ?? { id: row.id, ...EMPTY_TIMING };
     const title = rowTitleOf(row);
     const label =
       title !== "" ? title : words.rowFallback(timing.number ?? index + 1);
@@ -328,7 +282,7 @@ export function buildGridRows(options: {
         row.cells[titleColumn] ?? row.cells.segment ?? row.cells.story;
       const sectionMs = sectionDurs.get(row.id);
       const sectionDurText =
-        sectionMs !== undefined ? formatDuration(sectionMs) : null;
+        sectionMs !== undefined ? formatters.formatDuration(sectionMs) : null;
       return {
         id: row.id,
         kind: "header",
@@ -351,6 +305,8 @@ export function buildGridRows(options: {
           storedCell,
           cornerMark(row.id, titleColumn),
           () => onOpenPrevious(row.id, titleColumn),
+          words,
+          formatters,
         ),
         headerTourTarget:
           tourCell !== null && tourCell.rowId === row.id
@@ -377,6 +333,7 @@ export function buildGridRows(options: {
       cells: buildItemCells({
         ...options,
         words,
+        formatters,
         readOnly,
         row,
         label,

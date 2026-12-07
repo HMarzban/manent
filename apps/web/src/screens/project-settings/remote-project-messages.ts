@@ -1,8 +1,21 @@
 // Calm remote project-setting toast when another owner changes a project setting while Project settings is open.
+import { EMPTY_CORE_OVERLAY, resolveSettingLabel } from "@manent/i18n";
+import type { CoreLocaleOverlay, I18nFormatters } from "@manent/i18n";
 import { SETTINGS } from "@manent/settings";
 import type { Bag, ElementStyle, SettingKey } from "@manent/settings";
-import { DOCUMENT_WORDS, PROJECT_WORDS, messageFor } from "@manent/ui";
-import type { Message, MessageQueue } from "@manent/ui";
+import {
+  DOCUMENT_WORDS,
+  PROJECT_WORDS,
+  messageFor,
+  useI18n,
+  useWords,
+} from "@manent/ui";
+import type {
+  Message,
+  MessageQueue,
+  UiLocaleCatalog,
+  UiWordTables,
+} from "@manent/ui";
 import { useEffect } from "react";
 import { PROJECT_SETTING_KEYS } from "../../project/settings-bag.ts";
 import { elementsFor } from "../../project/style-defaults.ts";
@@ -29,6 +42,8 @@ function changedStyleElementLabel(
   after: unknown,
   template: unknown,
   projectKind: ProjectKind | null,
+  overlay: CoreLocaleOverlay = EMPTY_CORE_OVERLAY,
+  catalog?: UiLocaleCatalog,
 ): string {
   const prev =
     typeof before === "object" && before !== null
@@ -44,12 +59,16 @@ function changedStyleElementLabel(
   );
   if (changed.length === 1) {
     const templateId = typeof template === "string" ? template : "screenplay";
-    const match = elementsFor(templateId, projectKind).find(
+    const match = elementsFor(templateId, projectKind, catalog).find(
       (element) => element.key === changed[0],
     );
     if (match !== undefined) return match.label;
   }
-  return SETTINGS.get("project.style").label;
+  return resolveSettingLabel(
+    overlay,
+    "project.style",
+    SETTINGS.get("project.style").label,
+  );
 }
 
 /** Builds the calm brief toast for a remote project-setting change by another owner, or null when unsayable. */
@@ -61,9 +80,30 @@ export function remoteProjectSettingMessage(options: {
   readonly projectTitle: string | null;
   readonly projectKind: ProjectKind | null;
   readonly template: unknown;
+  readonly overlay?: CoreLocaleOverlay;
+  readonly formatters?: I18nFormatters;
+  readonly catalog?: UiLocaleCatalog;
+  readonly projectWords?: UiWordTables["project"];
+  readonly documentWords?: UiWordTables["document"];
+  readonly readoutWords?: UiWordTables["readout"];
+  readonly timingWords?: UiWordTables["timing"];
 }): Message | null {
-  const { key, byName, value, previous, projectTitle, projectKind, template } =
-    options;
+  const {
+    key,
+    byName,
+    value,
+    previous,
+    projectTitle,
+    projectKind,
+    template,
+    overlay = EMPTY_CORE_OVERLAY,
+    formatters,
+    catalog,
+    projectWords = PROJECT_WORDS,
+    documentWords = DOCUMENT_WORDS,
+    readoutWords,
+    timingWords,
+  } = options;
   const def = SETTINGS.get(key);
   const parsed = def.type.parse(value);
   if (!parsed.ok) return null;
@@ -74,11 +114,13 @@ export function remoteProjectSettingMessage(options: {
       parsed.value,
       template,
       projectKind,
+      overlay,
+      catalog,
     );
     if (projectTitle !== null) {
       return {
         id: "project_setting_changed",
-        text: PROJECT_WORDS.otherStyleChanged(
+        text: projectWords.otherStyleChanged(
           byName,
           elementLabel,
           projectTitle,
@@ -96,16 +138,24 @@ export function remoteProjectSettingMessage(options: {
   const valueLabel =
     def.type.kind === "boolean"
       ? parsed.value === true
-        ? DOCUMENT_WORDS.switchOn
-        : DOCUMENT_WORDS.switchOff
-      : formatProjectValue(key, parsed.value);
+        ? documentWords.switchOn
+        : documentWords.switchOff
+      : formatProjectValue(key, parsed.value, {
+          overlay,
+          formatters,
+          readoutWords,
+          timingWords,
+        });
   if (valueLabel === "") return null;
 
-  const noun = def.noun ?? def.label;
+  const noun =
+    def.noun !== null
+      ? (overlay.settings[key]?.label ?? def.noun)
+      : resolveSettingLabel(overlay, key, def.label);
   if (projectTitle !== null) {
     return {
       id: "project_setting_changed",
-      text: PROJECT_WORDS.otherSettingChanged(
+      text: projectWords.otherSettingChanged(
         byName,
         noun,
         valueLabel,
@@ -140,6 +190,11 @@ export function useRemoteProjectSettingMessages(options: {
   readonly messages: MessageQueue;
 }): void {
   const { bag, projectTitle, projectKind, people, userId, messages } = options;
+  const { overlay, formatters, uiCatalog } = useI18n();
+  const projectWords = useWords("project");
+  const documentWords = useWords("document");
+  const readoutWords = useWords("readout");
+  const timingWords = useWords("timing");
 
   useEffect(() => {
     let prevValues: Readonly<Record<string, unknown>> = bag.read();
@@ -175,6 +230,13 @@ export function useRemoteProjectSettingMessages(options: {
           projectTitle,
           projectKind,
           template: current["project.template"],
+          overlay,
+          formatters,
+          catalog: uiCatalog,
+          projectWords,
+          documentWords,
+          readoutWords,
+          timingWords,
         });
         if (prov !== null) seenAt.set(key, prov.at);
         if (msg !== null) {
@@ -184,5 +246,19 @@ export function useRemoteProjectSettingMessages(options: {
       }
       prevValues = current;
     });
-  }, [bag, projectTitle, projectKind, people, userId, messages]);
+  }, [
+    bag,
+    projectTitle,
+    projectKind,
+    people,
+    userId,
+    messages,
+    overlay,
+    formatters,
+    uiCatalog,
+    projectWords,
+    documentWords,
+    readoutWords,
+    timingWords,
+  ]);
 }

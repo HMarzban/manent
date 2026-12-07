@@ -11,13 +11,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Kbd,
-  SELECTION_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   cn,
   keyLabel,
   useCommands,
+  useWords,
 } from "@manent/ui";
 import {
   BanIcon,
@@ -204,6 +204,7 @@ export function MoreMenu(props: {
   const { more, marks, facts, actionContext, onApplied } = props;
   const { dom } = useEnvironment();
   const { service, platform } = useCommands();
+  const selectionWords = useWords("selection");
   const [open, setOpen] = useState(false);
 
   const grouped = groupMoreSlots(more);
@@ -231,7 +232,7 @@ export function MoreMenu(props: {
       key: "text-colour",
       content: (
         <SwatchStrip
-          heading={SELECTION_WORDS.textColour}
+          heading={selectionWords.textColour}
           entries={grouped.textColours}
           clearSwatch="text-none"
           service={service}
@@ -248,7 +249,7 @@ export function MoreMenu(props: {
       key: "highlight",
       content: (
         <SwatchStrip
-          heading={SELECTION_WORDS.highlight}
+          heading={selectionWords.highlight}
           entries={grouped.highlights}
           clearSwatch="hl-none"
           service={service}
@@ -329,7 +330,7 @@ export function MoreMenu(props: {
                   variant="ghost"
                   size="sm"
                   className="group/more-trigger gap-1 px-2"
-                  aria-label={SELECTION_WORDS.more}
+                  aria-label={selectionWords.more}
                 />
               }
             />
@@ -347,7 +348,7 @@ export function MoreMenu(props: {
             )}
           />
         </TooltipTrigger>
-        <TooltipContent>{SELECTION_WORDS.more}</TooltipContent>
+        <TooltipContent>{selectionWords.more}</TooltipContent>
       </Tooltip>
       <DropdownMenuContent
         data-selection-toolbar=""

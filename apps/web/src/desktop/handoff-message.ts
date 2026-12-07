@@ -1,7 +1,7 @@
 // A script whose first sync the server refused says why, once, and offers Export.
 import type { DocHandle, HandoffRefusal } from "@manent/sync-client";
 import { DESKTOP_WORDS } from "@manent/ui";
-import type { MessageQueue } from "@manent/ui";
+import type { MessageQueue, UiWordTables } from "@manent/ui";
 
 /**
  * Pushes one message for each document of `handles()` whose upstream status first carries a refused hand-off, and once
@@ -13,19 +13,19 @@ export function watchHandoffRefusals(options: {
   handlesChanged: (listener: () => void) => () => void;
   title: (docId: string) => string;
   queue: MessageQueue;
+  readWords?: () => UiWordTables["desktop"];
 }): () => void {
   const { title, queue } = options;
+  const readWords = options.readWords ?? (() => DESKTOP_WORDS);
   const said = new Set<string>();
   const sayOnce = (docId: string, refusal: HandoffRefusal): void => {
     const key = `${docId} ${refusal}`;
     if (said.has(key)) return;
     said.add(key);
+    const words = readWords();
     queue.push({
       id: "handoff_refused",
-      text: DESKTOP_WORDS.handoffRefused(
-        title(docId),
-        DESKTOP_WORDS.handoffReason[refusal],
-      ),
+      text: words.handoffRefused(title(docId), words.handoffReason[refusal]),
       actions: [{ label: "Export", commandId: "doc.export" }],
       lifetime: "until_dismissed",
       ownWork: true,

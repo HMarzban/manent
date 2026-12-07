@@ -4,6 +4,7 @@ import type { CrdtDoc, EpisodeEntry } from "@manent/crdt";
 import type { BlockJSON, DocJSON } from "@manent/schema";
 import type { DocHandle } from "@manent/sync-client";
 import { ROOM_LOG_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import {
   liveEditor,
   subscribeLiveEditors,
@@ -65,7 +66,10 @@ function allBlocks(doc: DocJSON): readonly BlockJSON[] {
 }
 
 /** Extracts scene headings and slugs from a script document, numbered as the outline numbers them. */
-export function extractSceneTargets(doc: DocJSON): readonly SceneTarget[] {
+export function extractSceneTargets(
+  doc: DocJSON,
+  words: Pick<UiWordTables["roomLog"], "sceneMarker"> = ROOM_LOG_WORDS,
+): readonly SceneTarget[] {
   const scenes: SceneTarget[] = [];
   let count = 0;
   for (const block of allBlocks(doc)) {
@@ -83,7 +87,7 @@ export function extractSceneTargets(doc: DocJSON): readonly SceneTarget[] {
       blockId: id,
       sceneNumber,
       heading,
-      pickerLabel: `${ROOM_LOG_WORDS.sceneMarker(sceneNumber)} · ${heading}`,
+      pickerLabel: `${words.sceneMarker(sceneNumber)} · ${heading}`,
     });
   }
   return scenes;
@@ -164,11 +168,12 @@ function buildTargets(
   episodeTitle: string | null,
   scriptDoc: CrdtDoc | null,
   outlineDoc: CrdtDoc | null,
+  words: Pick<UiWordTables["roomLog"], "sceneMarker"> = ROOM_LOG_WORDS,
 ): EpisodeTargets {
   const scenes =
     scriptDoc === null
       ? []
-      : extractSceneTargets(scriptBody(scriptDoc).materialize());
+      : extractSceneTargets(scriptBody(scriptDoc).materialize(), words);
   const beats =
     outlineDoc === null
       ? []
@@ -188,6 +193,7 @@ function buildTargets(
 export async function readEpisodeTargets(
   services: PersonServices,
   roomLogDocId: string,
+  words: Pick<UiWordTables["roomLog"], "sceneMarker"> = ROOM_LOG_WORDS,
 ): Promise<EpisodeTargets> {
   const projectId = services.library.documentProject(roomLogDocId).get();
   if (projectId === null) return EMPTY_TARGETS;
@@ -214,6 +220,7 @@ export async function readEpisodeTargets(
       episodeTitleOf(services, episode),
       scriptRef?.doc ?? null,
       outlineRef?.doc ?? null,
+      words,
     );
   } finally {
     scriptRef?.close();
@@ -229,6 +236,7 @@ export function followEpisodeTargets(
   services: PersonServices,
   roomLogDocId: string,
   onChange: (targets: EpisodeTargets) => void,
+  words: Pick<UiWordTables["roomLog"], "sceneMarker"> = ROOM_LOG_WORDS,
 ): () => void {
   let stopped = false;
   let seq = 0;
@@ -324,6 +332,7 @@ export function followEpisodeTargets(
             episodeTitleOf(services, episode),
             watchedScript?.doc ?? null,
             watchedOutline?.doc ?? null,
+            words,
           ),
         );
       };
@@ -347,6 +356,7 @@ export function followEpisodeTargets(
         episodeTitleOf(services, episode),
         scriptDoc,
         outlineDoc,
+        words,
       ),
     );
   };

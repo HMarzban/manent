@@ -1,12 +1,6 @@
 // Present mode right-edge outline mini-map: ambient tick spine, floating outline card and quick-jump filter.
-import {
-  Button,
-  DOCUMENT_WORDS,
-  Input,
-  LIBRARY_WORDS,
-  PRESENT_WORDS,
-  cn,
-} from "@manent/ui";
+import { Button, Input, cn, useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { ListTreeIcon, PinIcon, SearchIcon, XIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FocusEvent, KeyboardEvent, ReactNode } from "react";
@@ -40,6 +34,7 @@ function renderOutlineItem(
   index: number,
   active: boolean,
   onJump: (blockId: string) => void,
+  docWords: Pick<UiWordTables["document"], "omitted">,
 ): ReactNode {
   const lengthLabel = row.kind === "scene" ? formatEighths(row.eighths) : null;
   let itemClass = `${ROW_BASE_CLASS} flex items-center gap-2 py-1 text-ui`;
@@ -56,7 +51,7 @@ function renderOutlineItem(
   if (row.kind === "scene") {
     body = row.omitted ? (
       <span className="min-w-0 flex-1 truncate text-fg-muted">
-        {rowLabel(row)}
+        {rowLabel(row, docWords)}
       </span>
     ) : (
       <>
@@ -98,6 +93,9 @@ export function MiniMapToc(props: {
   onJump(blockId: string): void;
 }): ReactNode {
   const { docId, rows, activeBlockId, progress, onJump } = props;
+  const presentWords = useWords("present");
+  const docWords = useWords("document");
+  const libraryWords = useWords("library");
   const [mode, setMode] = useState<CardMode>("closed");
   const [filter, setFilter] = useState("");
   const cardId = useId();
@@ -210,7 +208,7 @@ export function MiniMapToc(props: {
   return (
     <aside
       ref={asideRef}
-      aria-label={PRESENT_WORDS.minimapLabel}
+      aria-label={presentWords.minimapLabel}
       onMouseEnter={() => setCardMode(pinned ? "pinned" : "open")}
       onMouseLeave={handleMouseLeave}
       onBlur={handleBlur}
@@ -225,8 +223,8 @@ export function MiniMapToc(props: {
                 key={tick.row.blockId}
                 type="button"
                 tabIndex={-1}
-                aria-label={PRESENT_WORDS.jumpTo(rowLabel(tick.row))}
-                title={rowLabel(tick.row)}
+                aria-label={presentWords.jumpTo(rowLabel(tick.row, docWords))}
+                title={rowLabel(tick.row, docWords)}
                 aria-current={tick.active ? "location" : undefined}
                 onClick={() => onJump(tick.row.blockId)}
                 className={cn(
@@ -256,7 +254,7 @@ export function MiniMapToc(props: {
         <Button
           {...ICON_BUTTON_PROPS}
           ref={toggleRef}
-          aria-label={PRESENT_WORDS.toggleOutline}
+          aria-label={presentWords.toggleOutline}
           aria-expanded={expanded}
           aria-controls={expanded ? cardId : undefined}
           onClick={() => {
@@ -290,18 +288,18 @@ export function MiniMapToc(props: {
           >
             <div className="flex items-center gap-2 px-1 pb-2">
               <span className="mn-group-label p-0!">
-                {PRESENT_WORDS.outline}
+                {presentWords.outline}
               </span>
               <span className="text-micro text-fg-muted">
-                {PRESENT_WORDS.sceneCount(totalScenes)}
+                {presentWords.sceneCount(totalScenes)}
               </span>
               <span className={`ms-auto text-micro ${META_NUMBER_CLASS}`}>
-                {PRESENT_WORDS.progressPercent(progress)}
+                {presentWords.progressPercent(progress)}
               </span>
               <Button
                 {...ICON_BUTTON_PROPS}
                 aria-pressed={pinned}
-                aria-label={PRESENT_WORDS.pinOutline}
+                aria-label={presentWords.pinOutline}
                 onClick={() => setCardMode(pinned ? "open" : "pinned")}
               >
                 <PinIcon
@@ -311,7 +309,7 @@ export function MiniMapToc(props: {
               </Button>
               <Button
                 {...ICON_BUTTON_PROPS}
-                aria-label={DOCUMENT_WORDS.dismiss}
+                aria-label={docWords.dismiss}
                 onClick={() => {
                   setCardMode("closed");
                   toggleRef.current?.focus();
@@ -329,8 +327,8 @@ export function MiniMapToc(props: {
                 />
                 <Input
                   type="search"
-                  aria-label={PRESENT_WORDS.filterScenes}
-                  placeholder={PRESENT_WORDS.filterPlaceholder}
+                  aria-label={presentWords.filterScenes}
+                  placeholder={presentWords.filterPlaceholder}
                   value={filter}
                   onChange={(event) => setFilter(event.target.value)}
                   className={filterInputClass}
@@ -338,7 +336,7 @@ export function MiniMapToc(props: {
                 {filter !== "" && (
                   <Button
                     {...ICON_BUTTON_PROPS}
-                    aria-label={LIBRARY_WORDS.clearSearch}
+                    aria-label={libraryWords.clearSearch}
                     className="absolute end-0.5"
                     onClick={() => {
                       setFilter("");
@@ -351,7 +349,7 @@ export function MiniMapToc(props: {
               </div>
             )}
             <nav
-              aria-label={PRESENT_WORDS.outline}
+              aria-label={presentWords.outline}
               data-ring="inset"
               className="max-h-[58vh] overflow-y-auto pt-1"
             >
@@ -360,7 +358,7 @@ export function MiniMapToc(props: {
                   role="status"
                   className="px-2 py-3 text-center text-meta text-fg-muted"
                 >
-                  {PRESENT_WORDS.noMatchingScenes}
+                  {presentWords.noMatchingScenes}
                 </p>
               ) : (
                 filteredRows.map((row, index) =>
@@ -369,6 +367,7 @@ export function MiniMapToc(props: {
                     index,
                     row.blockId === activeBlockId,
                     onJump,
+                    docWords,
                   ),
                 )
               )}

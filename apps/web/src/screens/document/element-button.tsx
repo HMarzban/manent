@@ -1,5 +1,5 @@
 // The status bar's Element button: the caret's element, which opens the element picker beside it.
-import { Button, EDITOR_WORDS, GRAPHICS_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import { ChevronDownIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -18,9 +18,11 @@ const PICKER_ID = "mn-picker";
 export function ElementButton(props: { docId: string }): ReactNode {
   const { commands } = useServices();
   const { dom, frame } = useEnvironment();
+  const editorWords = useWords("editor");
+  const graphicsWords = useWords("graphics");
   const element = useEditorFact("element");
   const access = useAccess(props.docId);
-  const isGraphic = element === GRAPHICS_WORDS.graphic;
+  const isGraphic = element === graphicsWords.graphic || element === "Graphic";
   const editable =
     element !== null && !isGraphic && (access === null || access === "edit");
   // a press takes focus from the page, which closes an open picker before the click: that click leaves it closed
@@ -80,7 +82,7 @@ export function ElementButton(props: { docId: string }): ReactNode {
       aria-expanded={open}
       // the picker's list, which the page draws beside the control that names it
       aria-controls={open ? PICKER_ID : undefined}
-      aria-label={EDITOR_WORDS.elementButton(element)}
+      aria-label={editorWords.elementButton(element)}
       className="max-w-full text-ui"
       onPointerDown={() => {
         pressedOpen.current = document.getElementById(PICKER_ID) !== null;

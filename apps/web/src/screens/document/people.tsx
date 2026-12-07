@@ -1,20 +1,20 @@
 // The people in the document, at the end of the title bar: at most three avatars, then how many more, then how many
 // have it open to read only, opening the people list.
+import type { I18nFormatters } from "@manent/i18n";
 import {
   AvatarStack,
   Button,
-  DOCUMENT_WORDS,
   DropdownMenu,
   DropdownMenuTrigger,
-  SELECTION_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   ViewerCount,
-  joinNames,
+  useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
-import type { Subscribable } from "@manent/ui";
+import type { Subscribable, UiWordTables } from "@manent/ui";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { PeopleList } from "../../selection/people-list.tsx";
@@ -26,6 +26,8 @@ const TOOLTIP_NAMES = 4;
 function hoverSummary(
   people: readonly PersonPresent[],
   viewers: number,
+  docWords: UiWordTables["document"],
+  formatters: I18nFormatters,
 ): string | null {
   const parts: string[] = [];
   if (people.length > 0) {
@@ -33,11 +35,11 @@ function hoverSummary(
     const rest = people.length - shown.length;
     parts.push(
       rest > 0
-        ? `${joinNames(shown)}, ${DOCUMENT_WORDS.moreAvatarsName(rest)}`
-        : joinNames(shown),
+        ? `${formatters.joinNames(shown)}, ${docWords.moreAvatarsName(rest)}`
+        : formatters.joinNames(shown),
     );
   }
-  if (viewers > 0) parts.push(DOCUMENT_WORDS.moreViewersName(viewers));
+  if (viewers > 0) parts.push(docWords.moreViewersName(viewers));
   return parts.length === 0 ? null : parts.join(" · ");
 }
 
@@ -50,11 +52,14 @@ export function People(props: {
   people: Subscribable<readonly PersonPresent[]>;
   viewers: Subscribable<number>;
 }): ReactNode {
+  const docWords = useWords("document");
+  const selectionWords = useWords("selection");
+  const { formatters } = useI18n();
   const people = useSubscribable(props.people);
   const viewers = useSubscribable(props.viewers);
   const [open, setOpen] = useState(false);
   if (people.length === 0 && viewers === 0 && !open) return null;
-  const summary = hoverSummary(people, viewers);
+  const summary = hoverSummary(people, viewers, docWords, formatters);
   const trigger = (
     <DropdownMenuTrigger
       render={
@@ -63,7 +68,7 @@ export function People(props: {
           data-demo-target="people-trigger"
           aria-label={
             people.length === 0 && viewers === 0
-              ? SELECTION_WORDS.hereNow
+              ? selectionWords.hereNow
               : undefined
           }
           className="shrink-0 gap-1 rounded-full px-1"
@@ -78,10 +83,10 @@ export function People(props: {
           </span>
           <span
             role="img"
-            aria-label={DOCUMENT_WORDS.moreAvatarsName(people.length)}
+            aria-label={docWords.moreAvatarsName(people.length)}
             className="hidden text-meta text-fg-muted tabular-nums @max-3xl:inline"
           >
-            {DOCUMENT_WORDS.moreAvatars(people.length)}
+            {docWords.moreAvatars(people.length)}
           </span>
         </>
       )}

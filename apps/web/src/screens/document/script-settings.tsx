@@ -6,14 +6,13 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-  DOCUMENT_WORDS,
-  LIBRARY_WORDS,
   SettingRow,
   SettingsProvider,
   useI18n,
   useSetting,
   useSettingsStore,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { ChevronRightIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -29,15 +28,6 @@ import {
 } from "./script-settings-part.ts";
 import { useOpenDocument } from "./open-document.ts";
 import { announcing, nameOf, valueLabel } from "./setting-messages.ts";
-
-const GROUP_WORDS: Readonly<Record<ScriptGroup, string>> = Object.freeze({
-  page_setup: DOCUMENT_WORDS.pageSetup,
-  mores: DOCUMENT_WORDS.mores,
-  scene_numbers: DOCUMENT_WORDS.sceneNumbersGroup,
-  revisions: DOCUMENT_WORDS.revisionsGroup,
-  header_footer: DOCUMENT_WORDS.headerFooterGroup,
-  layout_engine: DOCUMENT_WORDS.layoutEngineGroup,
-});
 
 /** Each group of `SCRIPT_GROUPS` that has a row, with its settings in their order. */
 const GROUPS: readonly { group: ScriptGroup; keys: readonly SettingKey[] }[] =
@@ -74,7 +64,11 @@ function SetBy(props: {
   const { settingKey, doc } = props;
   const { userId } = useServices();
   const { now } = useEnvironment();
-  const { formatters } = useI18n();
+  const { overlay, formatters } = useI18n();
+  const docWords = useWords("document");
+  const layoutWords = useWords("layoutSettings");
+  const readoutWords = useWords("readout");
+  const timingWords = useWords("timing");
   const store = useSettingsStore();
   useSetting(settingKey);
   const people = useSubscribable(doc.people);
@@ -85,38 +79,51 @@ function SetBy(props: {
     const was = provenance.was ?? SETTINGS.get(settingKey).default;
     return (
       <p className="text-meta text-fg-muted">
-        {DOCUMENT_WORDS.setBy(
+        {docWords.setBy(
           name,
           // a bag that does not record when a value arrived dates it to now, while it is shown
           formatters.formatDate(provenance.at ?? now()),
-          valueLabel(settingKey, was, "row"),
+          valueLabel(settingKey, was, "row", {
+            document: docWords,
+            layoutSettings: layoutWords,
+            settingContext: { overlay, formatters, readoutWords, timingWords },
+          }),
         )}
       </p>
     );
   }
   if (settingKey === "script.paper" && by === null)
     return (
-      <p className="text-meta text-fg-muted">
-        {DOCUMENT_WORDS.paperFromRegion}
-      </p>
+      <p className="text-meta text-fg-muted">{docWords.paperFromRegion}</p>
     );
   return null;
 }
 
 function SettingsHeading(): ReactNode {
   const format = useSetting("script.format");
+  const docWords = useWords("document");
   return format === "manuscript"
-    ? DOCUMENT_WORDS.bookSettingsHeading
-    : DOCUMENT_WORDS.scriptSettingsHeading;
+    ? docWords.bookSettingsHeading
+    : docWords.scriptSettingsHeading;
 }
 
 /** Concise summary shown while Script settings is collapsed, e.g. "Screenplay · US Letter". */
 function Summary(): ReactNode {
   const format = useSetting("script.format");
   const paper = useSetting("script.paper");
-  const formatText = valueLabel("script.format", format, "row");
+  const { overlay, formatters } = useI18n();
+  const docWords = useWords("document");
+  const layoutWords = useWords("layoutSettings");
+  const readoutWords = useWords("readout");
+  const timingWords = useWords("timing");
+  const words = {
+    document: docWords,
+    layoutSettings: layoutWords,
+    settingContext: { overlay, formatters, readoutWords, timingWords },
+  };
+  const formatText = valueLabel("script.format", format, "row", words);
   const text = appliesToFormat("script.paper", format)
-    ? `${formatText} · ${valueLabel("script.paper", paper, "row")}`
+    ? `${formatText} · ${valueLabel("script.paper", paper, "row", words)}`
     : formatText;
   return <p className="ps-5 text-meta text-fg-muted">{text}</p>;
 }
@@ -128,6 +135,12 @@ function Summary(): ReactNode {
 export function ScriptSettings(props: { docId: string }): ReactNode {
   const { docId } = props;
   const services = useServices();
+  const { overlay, formatters } = useI18n();
+  const docWords = useWords("document");
+  const libraryWords = useWords("library");
+  const layoutWords = useWords("layoutSettings");
+  const readoutWords = useWords("readout");
+  const timingWords = useWords("timing");
   const doc = useOpenDocument(docId);
   const [open, setOpen] = useState(hasPendingScriptSettingsOpen);
   useEffect(() => {
@@ -138,10 +151,24 @@ export function ScriptSettings(props: { docId: string }): ReactNode {
     () => services.library.documentTitle(docId),
     [services, docId],
   );
-  const title = useSubscribable(titleSource) ?? LIBRARY_WORDS.untitledScript;
+  const title = useSubscribable(titleSource) ?? libraryWords.untitledScript;
   const store = useMemo(
-    () => announcing(services.openScriptStore(docId), services),
-    [services, docId],
+    () =>
+      announcing(services.openScriptStore(docId), services, {
+        document: docWords,
+        layoutSettings: layoutWords,
+        settingContext: { overlay, formatters, readoutWords, timingWords },
+      }),
+    [
+      services,
+      docId,
+      overlay,
+      formatters,
+      docWords,
+      layoutWords,
+      readoutWords,
+      timingWords,
+    ],
   );
   if (doc === null) return null;
   return (
@@ -163,7 +190,7 @@ export function ScriptSettings(props: { docId: string }): ReactNode {
         {open ? null : <Summary />}
         <CollapsibleContent className="flex animate-in flex-col gap-2 duration-(--dur-fast) ease-out fade-in-0">
           <p className="text-meta text-fg-muted">
-            {DOCUMENT_WORDS.scriptScopeLine(title)}
+            {docWords.scriptScopeLine(title)}
           </p>
           <ReadOnlyLine doc={doc} />
           <Groups doc={doc} docId={docId} />
@@ -173,7 +200,7 @@ export function ScriptSettings(props: { docId: string }): ReactNode {
             className="self-start"
             onClick={() => services.commands.run("app.preferences", "control")}
           >
-            {DOCUMENT_WORDS.ownPreferences}
+            {docWords.ownPreferences}
           </Button>
         </CollapsibleContent>
       </Collapsible>
@@ -185,6 +212,15 @@ export function ScriptSettings(props: { docId: string }): ReactNode {
 function Groups(props: { doc: DocumentServices; docId: string }): ReactNode {
   const { doc, docId } = props;
   const format = useSetting("script.format");
+  const docWords = useWords("document");
+  const groupWords: Readonly<Record<ScriptGroup, string>> = {
+    page_setup: docWords.pageSetup,
+    mores: docWords.mores,
+    scene_numbers: docWords.sceneNumbersGroup,
+    revisions: docWords.revisionsGroup,
+    header_footer: docWords.headerFooterGroup,
+    layout_engine: docWords.layoutEngineGroup,
+  };
   return GROUPS.map(({ group, keys }) => {
     const shown = keys.filter((key) => appliesToFormat(key, format));
     if (shown.length === 0) return null;
@@ -193,7 +229,7 @@ function Groups(props: { doc: DocumentServices; docId: string }): ReactNode {
         key={group}
         className="flex flex-col border-t border-line pt-3 first:border-t-0 first:pt-0"
       >
-        <h3 className="pb-1 text-ui font-semibold">{GROUP_WORDS[group]}</h3>
+        <h3 className="pb-1 text-ui font-semibold">{groupWords[group]}</h3>
         {shown.map((key) => (
           <div key={key}>
             <Row settingKey={key} docId={docId} />
@@ -212,6 +248,7 @@ function Groups(props: { doc: DocumentServices; docId: string }): ReactNode {
 
 /** For a person who cannot edit, why every control is read-only. */
 function ReadOnlyLine(props: { doc: DocumentServices }): ReactNode {
+  const docWords = useWords("document");
   if (useSubscribable(props.doc.status).access === "edit") return null;
-  return <p className="text-meta">{DOCUMENT_WORDS.readOnlySettings}</p>;
+  return <p className="text-meta">{docWords.readOnlySettings}</p>;
 }

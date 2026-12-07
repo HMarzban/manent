@@ -5,6 +5,7 @@ import { ACT_BREAK_KINDS, FORMAT_ELEMENTS } from "@manent/schema";
 import type { BlockType, FormatId } from "@manent/schema";
 import type { ElementStyle } from "@manent/settings";
 import { PROJECT_WORDS } from "@manent/ui";
+import type { UiLocaleCatalog, UiWordTables } from "@manent/ui";
 import { editorWords } from "../editor-host/editor-words.ts";
 import type { ProjectKind } from "../services/ports.ts";
 
@@ -79,10 +80,14 @@ function defaultsOf(spec: ElementSpec | null): ElementDefaults | null {
 export function elementsFor(
   template: string,
   kind: ProjectKind | null,
+  catalog?: UiLocaleCatalog,
 ): StyleElement[] {
   const format = TEMPLATE_FORMATS[template] ?? "screenplay";
   const profile = profileFor(format);
-  const words = editorWords(kind);
+  const words = editorWords(
+    kind,
+    catalog === undefined ? undefined : () => catalog,
+  );
   const out: StyleElement[] = [];
   for (const type of FORMAT_ELEMENTS[format]) {
     if (UNSTYLED_TYPES.has(type)) continue;
@@ -128,26 +133,32 @@ export function entryHasVisibleChanges(entry: ElementStyle): boolean {
 }
 
 /** Concise one-line summary of the fields changed on an element. */
-export function changedSummary(entry: ElementStyle): string {
+export function changedSummary(
+  entry: ElementStyle,
+  words: UiWordTables["project"] = PROJECT_WORDS,
+): string {
   const parts: string[] = [];
   if (entry.capitalized !== null)
-    parts.push(PROJECT_WORDS.styleValueCapitals(entry.capitalized));
+    parts.push(words.styleValueCapitals(entry.capitalized));
   if (entry.spaceBefore !== null)
-    parts.push(PROJECT_WORDS.styleValueSpaceBefore(entry.spaceBefore));
+    parts.push(words.styleValueSpaceBefore(entry.spaceBefore));
   if (entry.indent !== null)
-    parts.push(PROJECT_WORDS.styleValueIndent(String(entry.indent)));
+    parts.push(words.styleValueIndent(String(entry.indent)));
   if (entry.width !== null)
-    parts.push(PROJECT_WORDS.styleValueWidth(String(entry.width)));
+    parts.push(words.styleValueWidth(String(entry.width)));
   return parts.join(" · ");
 }
 
 /** Concise one-line summary of the format's own defaults for an unchanged element. */
-export function defaultSummary(defaults: ElementDefaults | null): string {
-  if (defaults === null) return PROJECT_WORDS.styleFormatDefault;
+export function defaultSummary(
+  defaults: ElementDefaults | null,
+  words: UiWordTables["project"] = PROJECT_WORDS,
+): string {
+  if (defaults === null) return words.styleFormatDefault;
   const parts: string[] = [];
-  if (defaults.capitalized) parts.push(PROJECT_WORDS.styleFields.capitals);
-  parts.push(PROJECT_WORDS.styleLines(defaults.spaceBefore));
-  parts.push(PROJECT_WORDS.styleInches(defaults.indentInches));
-  parts.push(PROJECT_WORDS.styleInches(defaults.widthInches));
+  if (defaults.capitalized) parts.push(words.styleFields.capitals);
+  parts.push(words.styleLines(defaults.spaceBefore));
+  parts.push(words.styleInches(defaults.indentInches));
+  parts.push(words.styleInches(defaults.widthInches));
   return parts.join(" · ");
 }

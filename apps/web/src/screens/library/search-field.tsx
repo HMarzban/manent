@@ -1,5 +1,5 @@
 // The Library's search field, in its title bar between the workspace switcher and Import….
-import { Button, Input, SEARCH_WORDS, cn } from "@manent/ui";
+import { Button, Input, cn, useWords } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { SearchIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -16,6 +16,7 @@ const DEBOUNCE_MS = 150;
  */
 export function SearchField(): ReactNode {
   const navigate = useNavigate();
+  const searchWords = useWords("search");
   const { schedule } = useEnvironment();
   const address = useLibraryAddress();
   const { q } = address;
@@ -83,8 +84,8 @@ export function SearchField(): ReactNode {
         dir="auto"
         data-search-field="library"
         data-demo-target="library-search"
-        aria-label={SEARCH_WORDS.fieldLabel}
-        placeholder={SEARCH_WORDS.placeholder}
+        aria-label={searchWords.fieldLabel}
+        placeholder={searchWords.placeholder}
         value={value}
         onChange={(event) => scheduleQuery(event.target.value)}
         onKeyDown={(event) => {
@@ -114,7 +115,7 @@ export function SearchField(): ReactNode {
           type="button"
           variant="ghost"
           size="icon-sm"
-          aria-label={SEARCH_WORDS.clearSearch}
+          aria-label={searchWords.clearSearch}
           onClick={() => {
             setValue("");
             commitQuery("");

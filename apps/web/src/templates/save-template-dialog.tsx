@@ -4,7 +4,6 @@ import { indexDocId } from "@manent/sync-protocol";
 import type { WorkspaceRef } from "@manent/sync-protocol";
 import {
   Button,
-  DIALOG_WORDS,
   Dialog,
   DialogClose,
   DialogContent,
@@ -14,10 +13,9 @@ import {
   Label,
   RadioGroup,
   RadioGroupItem,
-  SHARING_WORDS,
-  SHOW_TEMPLATE_WORDS,
   createValue,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { QueryClientContext } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
@@ -33,7 +31,6 @@ import {
   stripHandleForTemplate,
 } from "./template-service.ts";
 
-const WORDS = SHOW_TEMPLATE_WORDS;
 const DIALOG_ID = "save_template";
 
 export interface SaveTemplateDialogProps {
@@ -64,6 +61,9 @@ export function SaveTemplateDialog(props: SaveTemplateDialogProps): ReactNode {
   } = props;
   const services = useServices();
   const { now, randomId, dom } = useEnvironment();
+  const words = useWords("showTemplate");
+  const dialogWords = useWords("dialog");
+  const sharingWords = useWords("sharing");
   const [name, setName] = useState(initialName);
   const [scope, setScope] = useState<"project" | "workspace">(
     canSaveProjectDefault ? "project" : "workspace",
@@ -116,8 +116,8 @@ export function SaveTemplateDialog(props: SaveTemplateDialogProps): ReactNode {
         id: `template.save.${now()}`,
         text:
           scope === "project"
-            ? WORDS.savedProjectDefault(trimmed)
-            : WORDS.savedInWorkspace(trimmed, workspaceName),
+            ? words.savedProjectDefault(trimmed)
+            : words.savedInWorkspace(trimmed, workspaceName),
         lifetime: "brief",
         ownWork: false,
         actions: [],
@@ -139,18 +139,18 @@ export function SaveTemplateDialog(props: SaveTemplateDialogProps): ReactNode {
         className="max-w-md gap-4 bg-chrome p-5 text-fg"
       >
         <div className="flex flex-col gap-1 pe-8">
-          <DialogTitle className="text-heading">{WORDS.saveAction}</DialogTitle>
+          <DialogTitle className="text-heading">{words.saveAction}</DialogTitle>
           <DialogDescription className="text-ui text-fg-muted">
             {docKind === "rundown"
-              ? WORDS.rundownStripNote
-              : WORDS.scriptStripNote}
+              ? words.rundownStripNote
+              : words.scriptStripNote}
           </DialogDescription>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={nameId} className="text-ui font-medium text-fg">
-              {WORDS.nameLabel}
+              {words.nameLabel}
             </Label>
             <Input
               id={nameId}
@@ -165,7 +165,7 @@ export function SaveTemplateDialog(props: SaveTemplateDialogProps): ReactNode {
             className="flex flex-col gap-2"
           >
             <legend id={scopeLabelId} className="text-ui font-medium text-fg">
-              {WORDS.whereLabel}
+              {words.whereLabel}
             </legend>
             <RadioGroup
               value={scope}
@@ -187,10 +187,10 @@ export function SaveTemplateDialog(props: SaveTemplateDialogProps): ReactNode {
                   />
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="text-ui font-medium text-fg">
-                      {WORDS.projectDefault}
+                      {words.projectDefault}
                     </span>
                     <span className="text-meta text-fg-muted">
-                      {WORDS.projectDefaultHelp(projectTitle)}
+                      {words.projectDefaultHelp(projectTitle)}
                     </span>
                   </span>
                 </label>
@@ -206,10 +206,10 @@ export function SaveTemplateDialog(props: SaveTemplateDialogProps): ReactNode {
                 />
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="text-ui font-medium text-fg">
-                    {WORDS.sharedInWorkspace(workspaceName)}
+                    {words.sharedInWorkspace(workspaceName)}
                   </span>
                   <span className="text-meta text-fg-muted">
-                    {WORDS.sharedInWorkspaceHelp(workspaceName)}
+                    {words.sharedInWorkspaceHelp(workspaceName)}
                   </span>
                 </span>
               </label>
@@ -223,14 +223,14 @@ export function SaveTemplateDialog(props: SaveTemplateDialogProps): ReactNode {
               onClick={close}
               className="cursor-pointer"
             >
-              {DIALOG_WORDS.cancel}
+              {dialogWords.cancel}
             </Button>
             <Button
               type="submit"
               disabled={!canSubmit}
               className={canSubmit ? "cursor-pointer" : "cursor-not-allowed"}
             >
-              {WORDS.saveAction}
+              {words.saveAction}
             </Button>
           </div>
         </form>
@@ -241,8 +241,8 @@ export function SaveTemplateDialog(props: SaveTemplateDialogProps): ReactNode {
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label={SHARING_WORDS.close}
-              className="absolute top-3 right-3 cursor-pointer text-fg-muted hover:text-fg"
+              aria-label={sharingWords.close}
+              className="absolute top-3 end-3 cursor-pointer text-fg-muted hover:text-fg"
             />
           }
         >

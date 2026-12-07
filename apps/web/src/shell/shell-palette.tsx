@@ -81,6 +81,9 @@ export function ShellPalette(props: {
   const { overlay, uiCatalog } = useI18n();
   const paletteWords = useWords("palette");
   const besideWords = useWords("beside");
+  const placeWords = useWords("place");
+  const readoutWords = useWords("readout");
+  const searchWords = useWords("search");
   const { where, dom, frame, online, tabStorage, schedule, now } = env;
   const router = useRouter();
   const outline = useContext(OutlineContext);
@@ -147,7 +150,12 @@ export function ShellPalette(props: {
       quickSettingsLimit: hasJumps ? 2 : DEFAULT_QUICK_SETTINGS_LIMIT,
       recentLimit: hasJumps ? 2 : DEFAULT_RECENT_LIMIT,
     });
-    const context = formatPaletteContext(signals, facts);
+    const context = formatPaletteContext(
+      signals,
+      facts,
+      paletteWords.context,
+      overlay,
+    );
     const boost = (row: PaletteRow): number =>
       row.kind === "command" || row.kind === "setting"
         ? contextBoost(row.id, signals, usage, openedNow)
@@ -167,6 +175,8 @@ export function ShellPalette(props: {
     workspaceIds,
     usageStore,
     now,
+    paletteWords.context,
+    overlay,
   ]);
 
   // before the editor's code arrives no editor is open, and there are no pages
@@ -211,6 +221,8 @@ export function ShellPalette(props: {
             createPlaceSource({
               outline,
               pagination: () => livePagination(docId),
+              placeWords,
+              readoutWords,
             }),
           ]),
       createDocumentSource({
@@ -231,6 +243,7 @@ export function ShellPalette(props: {
         debounceMs: BODY_SEARCH_DEBOUNCE_MS,
         schedule,
         onUpdate: () => setSearchVersion((v) => v + 1),
+        searchWords,
       }),
       ...(docId === null || people === null
         ? []
@@ -252,6 +265,9 @@ export function ShellPalette(props: {
     overlay,
     uiCatalog,
     paletteWords,
+    placeWords,
+    readoutWords,
+    searchWords,
   ]);
   const run = (row: PaletteRow, query = ""): void => {
     if (runBesideRow(row.id)) {

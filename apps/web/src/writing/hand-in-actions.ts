@@ -2,6 +2,7 @@
 import { enFormatters } from "@manent/i18n";
 import type { I18nFormatters } from "@manent/i18n";
 import { WRITING_WORDS, versionRef } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import type { HistoryRow } from "../history/history-rows.ts";
 import { historyView } from "../history/history-view.ts";
 import { createRestoreFlow } from "../history/restore-flow.ts";
@@ -73,6 +74,7 @@ export async function restoreBeforeHandIn(
 export function showHandedIn(
   docId: string,
   fmt: I18nFormatters = enFormatters(),
+  words: UiWordTables["writing"] = WRITING_WORDS,
 ): void {
   const handIn = othersHandIns.get(docId);
   if (handIn === undefined) return;
@@ -80,7 +82,7 @@ export function showHandedIn(
   historyActions.setBaseline({
     versionId: handIn.versionId,
     position: null,
-    title: WRITING_WORDS.beforeHandIn,
+    title: words.beforeHandIn,
     date: `${fmt.formatDay(handIn.at)} ${fmt.formatDate(handIn.at)}`,
   });
 }

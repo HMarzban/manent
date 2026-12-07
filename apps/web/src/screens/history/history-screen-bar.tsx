@@ -2,15 +2,15 @@
 import {
   Button,
   CommandButton,
-  HISTORY_WORDS,
   Kbd,
-  RUNDOWN_HISTORY_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   keyLabel,
   useCommandState,
   useCommands,
+  useI18n,
+  useWords,
   versionRef,
 } from "@manent/ui";
 import {
@@ -50,8 +50,17 @@ export function HistoryScreenBar(props: {
     onBack,
   } = props;
   const { service, platform } = useCommands();
+  const { formatters } = useI18n();
+  const historyWords = useWords("history");
+  const rundownHistoryWords = useWords("rundownHistory");
+  const writingWords = useWords("writing");
   const nameDraft = useCommandState("history.nameDraft");
   const [nameChord] = nameDraft.keys;
+  const versionOpts = {
+    words: historyWords,
+    formatters,
+    beforeHandIn: writingWords.beforeHandIn,
+  };
 
   const restore = (): void => {
     if (selectedRow === null) return;
@@ -60,7 +69,7 @@ export function HistoryScreenBar(props: {
         kind: "all",
         docId,
         versionId: selectedRow.item.id,
-        ref: versionRef(selectedRow.item, nameOf),
+        ref: versionRef(selectedRow.item, nameOf, versionOpts),
       });
       return;
     }
@@ -73,7 +82,7 @@ export function HistoryScreenBar(props: {
         <BackButton
           size="sm"
           label={
-            isRundown ? HISTORY_WORDS.backToRundown : HISTORY_WORDS.backToScript
+            isRundown ? historyWords.backToRundown : historyWords.backToScript
           }
           onClick={onBack}
         />
@@ -87,7 +96,7 @@ export function HistoryScreenBar(props: {
         </h1>
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-raised px-2 py-0.5 text-micro font-medium text-fg-muted">
           <LockIcon aria-hidden="true" className="size-3" />
-          {HISTORY_WORDS.readOnlyReview}
+          {historyWords.readOnlyReview}
         </span>
       </div>
 
@@ -136,10 +145,10 @@ export function HistoryScreenBar(props: {
             <RotateCcwIcon aria-hidden="true" className="size-3.5" />
             <span>
               {isRundown
-                ? RUNDOWN_HISTORY_WORDS.restoreButton(
-                    versionRef(selectedRow.item, nameOf),
+                ? rundownHistoryWords.restoreButton(
+                    versionRef(selectedRow.item, nameOf, versionOpts),
                   )
-                : HISTORY_WORDS.restore}
+                : historyWords.restore}
             </span>
           </Button>
         ) : null}
@@ -155,6 +164,7 @@ export function HistoryComparisonBanner(props: {
   readonly onClear: () => void;
 }): ReactNode {
   const { service } = useCommands();
+  const historyWords = useWords("history");
   const baseline = useHistory("baseline");
   const mode = useHistory("mode");
   if (baseline === null) return null;
@@ -165,8 +175,8 @@ export function HistoryComparisonBanner(props: {
       : `${baseline.title}, ${baseline.date}`;
   const headline =
     mode === "as_it_was"
-      ? HISTORY_WORDS.viewingVersion(refText)
-      : HISTORY_WORDS.showingChangesSince(refText);
+      ? historyWords.viewingVersion(refText)
+      : historyWords.showingChangesSince(refText);
 
   return (
     <div

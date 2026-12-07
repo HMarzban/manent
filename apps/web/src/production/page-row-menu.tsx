@@ -8,16 +8,15 @@ import {
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuTrigger,
-  DOCUMENT_WORDS,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  READOUT_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   useCommands,
+  useWords,
 } from "@manent/ui";
 import { EllipsisIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -35,6 +34,7 @@ function Entry(props: {
 }): ReactNode {
   const { id, Item } = props;
   const { service } = useCommands();
+  const readoutWords = useWords("readout");
   const state = service.state(id);
   if (!state.visible) return null;
   const item = (
@@ -48,7 +48,7 @@ function Entry(props: {
     <Tooltip>
       <TooltipTrigger render={item} />
       <TooltipContent>
-        {READOUT_WORDS.unavailable(state.label, state.whyNot)}
+        {readoutWords.unavailable(state.label, state.whyNot)}
       </TooltipContent>
     </Tooltip>
   );
@@ -61,6 +61,7 @@ export function PageRowMenu(props: {
   onOpen(): void;
   children(handle: ReactNode): ReactNode;
 }): ReactNode {
+  const documentWords = useWords("document");
   const opened = (open: boolean): void => {
     if (open) props.onOpen();
   };
@@ -73,7 +74,7 @@ export function PageRowMenu(props: {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={DOCUMENT_WORDS.rowMenuName(props.label)}
+              aria-label={documentWords.rowMenuName(props.label)}
             />
           }
         >

@@ -1,5 +1,5 @@
 // Inline typed Writer cell editor offering the project's people matched by first name or full name.
-import { RUNDOWN_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import type { GridEditorContext } from "@manent/ui";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
@@ -25,6 +25,7 @@ export function WriterEditor(props: {
   readonly people: readonly RundownPerson[];
 }): ReactNode {
   const { context, people } = props;
+  const rundownWords = useWords("rundown");
   const listboxId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const listboxRef = useRef<HTMLUListElement>(null);
@@ -136,7 +137,7 @@ export function WriterEditor(props: {
             : undefined
         }
         aria-autocomplete="list"
-        aria-label={RUNDOWN_WORDS.columns.writer}
+        aria-label={rundownWords.columns.writer}
         value={context.value}
         className="h-control-sm w-full min-w-0 rounded-control border border-line-strong bg-well px-2 text-ui font-normal text-fg outline-none"
         onChange={(event) => {
@@ -157,7 +158,7 @@ export function WriterEditor(props: {
           ref={listboxRef}
           id={listboxId}
           role="listbox"
-          aria-label={RUNDOWN_WORDS.columns.writer}
+          aria-label={rundownWords.columns.writer}
           className={
             openUpward
               ? "absolute start-0 bottom-full z-30 mb-1 max-h-48 min-w-full overflow-auto rounded-surface border border-line bg-overlay p-1 shadow-overlay"

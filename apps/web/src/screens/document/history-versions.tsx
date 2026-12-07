@@ -3,8 +3,6 @@
 import type { Comparison } from "@manent/revisions";
 import {
   ConsequenceDialog,
-  DOCUMENT_WORDS,
-  HISTORY_WORDS,
   Skeleton,
   SurfaceState,
   keyLabel,
@@ -12,6 +10,7 @@ import {
   useCommands,
   useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import type { SurfaceStateValue } from "@manent/ui";
 import { HistoryIcon } from "lucide-react";
@@ -69,13 +68,14 @@ function RestoreDialog(): ReactNode {
 
 function EmptyLine(): ReactNode {
   const { platform } = useCommands();
+  const historyWords = useWords("history");
   const [chord] = useCommandState("history.nameDraft").keys;
   return (
     <div className="flex flex-1 items-center justify-center px-2 py-6">
       <EmptyHeroCard
         compact
         icon={<HistoryIcon aria-hidden="true" className="size-4" />}
-        description={HISTORY_WORDS.empty(
+        description={historyWords.empty(
           chord === undefined ? "" : keyLabel(chord, platform),
         )}
       />
@@ -175,6 +175,8 @@ export function HistoryVersions(props: {
 }): ReactNode {
   const { docId, standalonePage = false } = props;
   const { history, library } = useServices();
+  const docWords = useWords("document");
+  const historyWords = useWords("history");
   const listed = useSubscribable(
     useMemo(() => history.rows(docId), [history, docId]),
   );
@@ -237,7 +239,7 @@ export function HistoryVersions(props: {
           : null;
   return (
     <section
-      aria-label={DOCUMENT_WORDS.historyTab}
+      aria-label={docWords.historyTab}
       data-tour="history_list"
       className="flex h-full min-h-0 flex-1 flex-col"
     >
@@ -263,7 +265,7 @@ export function HistoryVersions(props: {
           problem: () => (
             <>
               <p className="px-3 py-2 text-ui text-fg-muted">
-                {HISTORY_WORDS.problem}
+                {historyWords.problem}
               </p>
               {rows()}
             </>

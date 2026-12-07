@@ -4,14 +4,13 @@ import type { DocRole, WorkspacePerson } from "@manent/sync-protocol";
 import {
   Avatar,
   Button,
-  SHARING_WORDS,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  WORKSPACE_WORDS,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { TriangleExclamationPointIcon } from "lucide-react";
 import {
@@ -34,17 +33,13 @@ import {
 import type { WorkspaceSettingsGroupProps } from "./groups.ts";
 import { createWorkspaceApi, workspacePeopleHolder } from "./workspace-api.ts";
 
-const ROLE_ITEMS = DOC_ROLES.map((role) => ({
-  value: role,
-  label: SHARING_WORDS.roles[role],
-}));
-
 const firstName = (name: string): string => name.split(" ")[0] ?? name;
 
 function InlineRefusal(props: {
   sentence: string;
   onRetry?: () => void;
 }): ReactNode {
+  const workspaceWords = useWords("workspace");
   return (
     <div
       role="alert"
@@ -64,7 +59,7 @@ function InlineRefusal(props: {
           className="cursor-pointer"
           onClick={props.onRetry}
         >
-          {WORKSPACE_WORDS.tryAgain}
+          {workspaceWords.tryAgain}
         </Button>
       )}
     </div>
@@ -79,9 +74,18 @@ function WorkspaceRoleSelect(props: {
   onChange(role: DocRole): void;
 }): ReactNode {
   const { value, labelledBy, disabled, disabledReason, onChange } = props;
+  const sharingWords = useWords("sharing");
+  const roleItems = useMemo(
+    () =>
+      DOC_ROLES.map((role) => ({
+        value: role,
+        label: sharingWords.roles[role],
+      })),
+    [sharingWords.roles],
+  );
   return (
     <Select
-      items={ROLE_ITEMS}
+      items={roleItems}
       value={value}
       disabled={disabled}
       onValueChange={(chosen) => {
@@ -97,7 +101,7 @@ function WorkspaceRoleSelect(props: {
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {ROLE_ITEMS.map((item) => (
+        {roleItems.map((item) => (
           <SelectItem
             key={item.value}
             value={item.value}
@@ -120,6 +124,8 @@ function WorkspacePersonRow(props: {
   onChangeRole(person: WorkspacePerson, role: DocRole): void;
 }): ReactNode {
   const { person, canChange, online, pending, refusal, onChangeRole } = props;
+  const sharingWords = useWords("sharing");
+  const workspaceWords = useWords("workspace");
   const nameId = useId();
   const meta =
     refusal === null ? undefined : <InlineRefusal sentence={refusal} />;
@@ -128,12 +134,12 @@ function WorkspacePersonRow(props: {
       value={person.role}
       labelledBy={nameId}
       disabled={!online || pending}
-      disabledReason={!online ? WORKSPACE_WORDS.needsConnection : undefined}
+      disabledReason={!online ? workspaceWords.needsConnection : undefined}
       onChange={(next) => onChangeRole(person, next)}
     />
   ) : (
     <span className="text-meta text-fg-muted">
-      {SHARING_WORDS.roles[person.role]}
+      {sharingWords.roles[person.role]}
     </span>
   );
   return (
@@ -160,6 +166,8 @@ function WorkspacePersonRow(props: {
 
 export function PeopleGroup(props: WorkspaceSettingsGroupProps): ReactNode {
   const { workspaceId, canChange, online, api: sharedApi } = props;
+  const sharingWords = useWords("sharing");
+  const workspaceWords = useWords("workspace");
   const headingId = useId();
   const services = useServices();
   const environment = useEnvironment();
@@ -238,8 +246,8 @@ export function PeopleGroup(props: WorkspaceSettingsGroupProps): ReactNode {
             setRefusal(
               person.userId,
               answer.code === "invalid"
-                ? WORKSPACE_WORDS.needsAnOwner(personFirst, workspaceName)
-                : WORKSPACE_WORDS.couldNotChangeRole(personFirst),
+                ? workspaceWords.needsAnOwner(personFirst, workspaceName)
+                : workspaceWords.couldNotChangeRole(personFirst),
             );
             return;
           }
@@ -265,14 +273,12 @@ export function PeopleGroup(props: WorkspaceSettingsGroupProps): ReactNode {
           });
           services.messages.push({
             id: messageId,
-            text: WORKSPACE_WORDS.roleChanged(
+            text: workspaceWords.roleChanged(
               firstName(person.name),
               workspaceName,
-              SHARING_WORDS.roles[nextRole],
+              sharingWords.roles[nextRole],
             ),
-            actions: [
-              { label: SHARING_WORDS.undo, commandId: "settings.undo" },
-            ],
+            actions: [{ label: sharingWords.undo, commandId: "settings.undo" }],
             lifetime: "reverse",
             ownWork: false,
           });
@@ -288,8 +294,10 @@ export function PeopleGroup(props: WorkspaceSettingsGroupProps): ReactNode {
       services.messages,
       services.reverses,
       setRefusal,
+      sharingWords,
       workspaceId,
       workspaceName,
+      workspaceWords,
     ],
   );
 
@@ -303,31 +311,29 @@ export function PeopleGroup(props: WorkspaceSettingsGroupProps): ReactNode {
     >
       <div className="flex flex-col gap-1">
         <h2 id={headingId} className="text-title">
-          {WORKSPACE_WORDS.groups.people}
+          {workspaceWords.groups.people}
         </h2>
         <p className="text-ui text-fg-muted">
-          {WORKSPACE_WORDS.peopleScope(workspaceName)}
+          {workspaceWords.peopleScope(workspaceName)}
         </p>
       </div>
       {online ? null : (
         <SettingsNotice tone="offline">
-          {WORKSPACE_WORDS.needsConnection}
+          {workspaceWords.needsConnection}
         </SettingsNotice>
       )}
       {online && loadError ? (
         <InlineRefusal
           sentence={
             people === null
-              ? WORKSPACE_WORDS.couldNotLoad(WORKSPACE_WORDS.groups.people)
-              : WORKSPACE_WORDS.couldNotLoadCached(
-                  WORKSPACE_WORDS.groups.people,
-                )
+              ? workspaceWords.couldNotLoad(workspaceWords.groups.people)
+              : workspaceWords.couldNotLoadCached(workspaceWords.groups.people)
           }
           onRetry={() => void reload()}
         />
       ) : null}
       {people === null ? null : people.length === 0 ? (
-        <p className="text-ui text-fg-muted">{WORKSPACE_WORDS.nothingSetUp}</p>
+        <p className="text-ui text-fg-muted">{workspaceWords.nothingSetUp}</p>
       ) : (
         <SettingsCard divided>
           {people.map((person) => (

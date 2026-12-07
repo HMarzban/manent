@@ -64,7 +64,7 @@ export function WriterCell(props: {
   const shown = writerName ?? seriesWords.blank;
   const label = seriesWords.cellLabel(
     seriesWords.columns.writer,
-    episodeDisplayTitle(episode),
+    episodeDisplayTitle(episode, seriesWords.untitledEpisode),
   );
   const inner = (
     <>
@@ -173,7 +173,7 @@ export function DueCell(props: {
         : undefined;
   const label = seriesWords.cellLabel(
     seriesWords.columns.due,
-    episodeDisplayTitle(episode),
+    episodeDisplayTitle(episode, seriesWords.untitledEpisode),
   );
 
   if (!canEdit) {

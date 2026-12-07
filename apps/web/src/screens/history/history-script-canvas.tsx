@@ -2,7 +2,7 @@
 import { filterComparison } from "@manent/revisions";
 import type { Comparison } from "@manent/revisions";
 import type { VersionContent } from "@manent/sync-protocol";
-import { EDITOR_WORDS, HISTORY_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import {
   useCallback,
   useContext,
@@ -99,6 +99,8 @@ export function HistoryScriptCanvas(props: {
 }): ReactNode {
   const { docId, content, all, blockIds } = props;
   const { pagePorts, openScriptStore } = useServices();
+  const editorWords = useWords("editor");
+  const historyWords = useWords("history");
   const baseline = useHistory("baseline");
   const mode = useHistory("mode");
   const { sceneIds } = useHistory("filter");
@@ -165,7 +167,7 @@ export function HistoryScriptCanvas(props: {
         place: el,
         content,
         ports: pagePorts,
-        offFontNote: EDITOR_WORDS.offFontNote,
+        offFontNote: editorWords.offFontNote,
         comparison: null,
         sceneIds: null,
       });
@@ -185,7 +187,7 @@ export function HistoryScriptCanvas(props: {
         place: el,
         snapshot,
         ports: pagePorts,
-        offFontNote: EDITOR_WORDS.offFontNote,
+        offFontNote: editorWords.offFontNote,
         changes,
       });
       if (isSide && content !== null && olderRef.current !== null) {
@@ -193,7 +195,7 @@ export function HistoryScriptCanvas(props: {
           place: olderRef.current,
           content,
           ports: pagePorts,
-          offFontNote: EDITOR_WORDS.offFontNote,
+          offFontNote: editorWords.offFontNote,
           comparison: all,
           sceneIds,
         });
@@ -217,6 +219,7 @@ export function HistoryScriptCanvas(props: {
     mode,
     sceneIds,
     pagePorts,
+    editorWords.offFontNote,
   ]);
 
   // Track scroll progress & active scene for the Minimap TOC
@@ -303,11 +306,11 @@ export function HistoryScriptCanvas(props: {
               />
             </section>
             <section
-              aria-label={HISTORY_WORDS.workingLabel}
+              aria-label={historyWords.workingLabel}
               className="flex min-h-0 min-w-0 flex-col"
             >
               <header className="shrink-0 border-b border-line bg-chrome px-3 py-1.5 text-meta font-medium text-fg-muted">
-                {HISTORY_WORDS.workingLabel}
+                {historyWords.workingLabel}
               </header>
               <div
                 ref={primaryRef}
@@ -325,7 +328,7 @@ export function HistoryScriptCanvas(props: {
             data-tour="page"
             tabIndex={-1}
             aria-label={
-              baseline === null ? HISTORY_WORDS.workingPreview : olderLabel
+              baseline === null ? historyWords.workingPreview : olderLabel
             }
             className="mn-desk relative min-h-0 flex-1 overflow-auto overscroll-contain p-3! outline-none [&>.mn-zoom]:mx-auto"
           />

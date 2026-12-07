@@ -1,10 +1,13 @@
-import { WRITING_TOOLS_WORDS } from "@manent/ui";
+import { WRITING_TOOLS_WORDS, resolveWordDomain } from "@manent/ui";
 import { SCRIPT_ONLY_FORMATS } from "../script-file.ts";
 import type { ExportFileType } from "../script-file.ts";
 
 export const sceneReportPdfFileType: ExportFileType = {
   id: "scene_report_pdf",
   label: WRITING_TOOLS_WORDS.sceneReportPdf,
+
+  labelFor: (catalog) =>
+    resolveWordDomain(catalog, "writingTools").sceneReportPdf,
   mime: "application/pdf",
   docKinds: ["script"],
   formats: SCRIPT_ONLY_FORMATS,

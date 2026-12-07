@@ -11,6 +11,7 @@ import { alternatesBySpeech } from "./speech-alternates.ts";
 export function withAlternates(
   doc: DocJSON,
   material: MaterialSnapshot,
+  printedMark: string = MATERIAL_WORDS.printedMark,
 ): DocJSON {
   const bySpeech = alternatesBySpeech(material.alternates);
   const under = (block: BlockJSON): BlockJSON[] => {
@@ -27,7 +28,7 @@ export function withAlternates(
         content: [
           {
             type: "text",
-            text: [alternate.text, MATERIAL_WORDS.printedMark]
+            text: [alternate.text, printedMark]
               .filter((part) => part !== "")
               .join(" "),
           },

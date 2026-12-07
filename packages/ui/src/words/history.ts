@@ -173,99 +173,147 @@ export const HISTORY_WORDS = {
   animationLadder: [...SERIES_LADDER, "Record", "Animatic", "Conformed"],
 } as const;
 
+interface VersionTextOptions {
+  readonly words?: {
+    readonly savedByYou: string;
+    readonly beforeRestore: string;
+    readonly beforeReconnect: string;
+    readonly recovered: string;
+  };
+  readonly formatters?: Pick<I18nFormatters, "formatDay" | "formatTime">;
+  readonly beforeHandIn?: string;
+  readonly sentToPrompter?: string;
+}
+
 /** A label that names a version by what made it, null for a version named by its time. */
-function labelOf(item: VersionItem): string | null {
-  if (item.kind === "pre_restore") return BEFORE_RESTORE;
-  if (item.kind === "pre_merge" && item.onDevice) return BEFORE_RECONNECT;
-  if (item.kind === "recovered") return RECOVERED;
-  if (item.kind === "pre_hand_in") return "Before hand-in";
-  if (item.kind === "prompter") return "Sent to prompter";
+function labelOf(
+  item: VersionItem,
+  options?: VersionTextOptions,
+): string | null {
+  const words = options?.words;
+  if (item.kind === "pre_restore")
+    return words?.beforeRestore ?? BEFORE_RESTORE;
+  if (item.kind === "pre_merge" && item.onDevice)
+    return words?.beforeReconnect ?? BEFORE_RECONNECT;
+  if (item.kind === "recovered") return words?.recovered ?? RECOVERED;
+  if (item.kind === "pre_hand_in")
+    return options?.beforeHandIn ?? "Before hand-in";
+  if (item.kind === "prompter")
+    return options?.sentToPrompter ?? "Sent to prompter";
   return null;
 }
 
-const when = (at: number): string => `${formatDay(at)} ${formatTime(at)}`;
+const when = (
+  at: number,
+  formatters?: Pick<I18nFormatters, "formatDay" | "formatTime">,
+): string =>
+  `${(formatters?.formatDay ?? formatDay)(at)} ${(formatters?.formatTime ?? formatTime)(at)}`;
 
 /** A version's row title: its name, its label, else its day and time ("Mon 14:10"). */
 export function versionTitle(
   item: VersionItem,
   viewerUserId: string,
   _nameOf: (userId: string) => string,
+  options?: VersionTextOptions,
 ): string {
   if (item.name !== null) return item.name;
   if (item.kind === "saved" && item.createdByUserId === viewerUserId)
-    return SAVED_BY_YOU;
-  return labelOf(item) ?? when(item.createdAt);
+    return options?.words?.savedByYou ?? SAVED_BY_YOU;
+  return labelOf(item, options) ?? when(item.createdAt, options?.formatters);
 }
 
 /** A version inside a sentence: its name or label in single quotes, else "the version from Mon 14:10". */
 export function versionRef(
   item: VersionItem,
   _nameOf: (userId: string) => string,
+  options?: VersionTextOptions,
 ): string {
-  const label = item.name ?? labelOf(item);
+  const label = item.name ?? labelOf(item, options);
   return label === null
-    ? `the version from ${when(item.createdAt)}`
+    ? `the version from ${when(item.createdAt, options?.formatters)}`
     : quoted(label);
 }
 
 type Words = Omit<Message, "id">;
 
-const RESTORE_BEFORE = {
-  label: HISTORY_WORDS.restoreButton(quoted(BEFORE_RESTORE)),
-  commandId: "history.restoreBefore",
-} as const;
-const SEE_WHAT_CHANGED = {
-  label: "See what changed",
-  commandId: "history.seeWhatChanged",
-} as const;
+interface HistoryMessageWords {
+  readonly beforeRestore: string;
+  readonly restoreButton: (ref: string) => string;
+  readonly restoredYou: (ref: string) => string;
+  readonly restoredSceneYou: (scene: string, ref: string) => string;
+  readonly restoredBy: (name: string, ref: string, time: string) => string;
+  readonly restoredSceneBy: (
+    name: string,
+    scene: string,
+    ref: string,
+    time: string,
+  ) => string;
+  readonly refused: (ref: string) => string;
+  readonly savedYou: string;
+  readonly namedByOther: (name: string, draft: string) => string;
+  readonly seeWhatChanged?: string;
+}
+
+const SEE_WHAT_CHANGED_LABEL = "See what changed";
 // A message about the person's own work stays until dismissed; anything else leaves after its time.
 const OWN_WORK = { lifetime: "until_dismissed", ownWork: true } as const;
 const BRIEF = { lifetime: "brief", ownWork: false } as const;
 const REVERSE = { lifetime: "reverse", ownWork: false } as const;
 
-function wordsFor(message: HistoryMessage): Words {
+function wordsFor(
+  message: HistoryMessage,
+  words: HistoryMessageWords = HISTORY_WORDS,
+): Words {
+  const restoreBefore = {
+    label: words.restoreButton(quoted(words.beforeRestore)),
+    commandId: "history.restoreBefore",
+  } as const;
+  const seeWhatChanged = {
+    label: words.seeWhatChanged ?? SEE_WHAT_CHANGED_LABEL,
+    commandId: "history.seeWhatChanged",
+  } as const;
   switch (message.kind) {
     case "restored_you":
       return {
-        text: HISTORY_WORDS.restoredYou(message.ref),
-        actions: [RESTORE_BEFORE],
+        text: words.restoredYou(message.ref),
+        actions: [restoreBefore],
         ...REVERSE,
       };
     case "restored_scene_you":
       return {
-        text: HISTORY_WORDS.restoredSceneYou(message.scene, message.ref),
-        actions: [RESTORE_BEFORE],
+        text: words.restoredSceneYou(message.scene, message.ref),
+        actions: [restoreBefore],
         ...REVERSE,
       };
     case "restored_by":
       return {
-        text: HISTORY_WORDS.restoredBy(message.name, message.ref, message.time),
-        actions: [SEE_WHAT_CHANGED],
+        text: words.restoredBy(message.name, message.ref, message.time),
+        actions: [seeWhatChanged],
         ...OWN_WORK,
       };
     case "restored_scene_by":
       return {
-        text: HISTORY_WORDS.restoredSceneBy(
+        text: words.restoredSceneBy(
           message.name,
           message.scene,
           message.ref,
           message.time,
         ),
-        actions: [SEE_WHAT_CHANGED],
+        actions: [seeWhatChanged],
         ...OWN_WORK,
       };
     case "refused":
       return {
-        text: HISTORY_WORDS.refused(message.ref),
+        text: words.refused(message.ref),
         actions: [],
         lifetime: "until_dismissed",
         ownWork: false,
       };
     case "saved_you":
-      return { text: HISTORY_WORDS.savedYou, actions: [], ...BRIEF };
+      return { text: words.savedYou, actions: [], ...BRIEF };
     case "named_by_other":
       return {
-        text: HISTORY_WORDS.namedByOther(message.name, message.draft),
+        text: words.namedByOther(message.name, message.draft),
         actions: [],
         ...BRIEF,
       };
@@ -273,6 +321,10 @@ function wordsFor(message: HistoryMessage): Words {
 }
 
 /** The message for `message`, under `id`. */
-export function historyMessage(message: HistoryMessage, id: string): Message {
-  return { id, ...wordsFor(message) };
+export function historyMessage(
+  message: HistoryMessage,
+  id: string,
+  words?: HistoryMessageWords,
+): Message {
+  return { id, ...wordsFor(message, words) };
 }

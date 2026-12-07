@@ -1,7 +1,7 @@
 // Manent brand identity: Bound "M" Monogram, optically matched [M]anent Monogram Ligature and Stacked Lockup.
 // Zero colour literals: ink inherits currentColor and the live caret/revision spine binds to --bg-accent.
 import type { ReactNode } from "react";
-import { BRAND_WORDS } from "../../words/appearance.ts";
+import { useWords } from "../../i18n-react/context.tsx";
 
 export interface BrandProps {
   className?: string;
@@ -11,6 +11,7 @@ export interface BrandProps {
 /** Standalone Bound "M" Monogram (8.5px matched stems, 4px caret/revision slit). */
 export function ManentMark(props: BrandProps): ReactNode {
   const { className, decorative = false } = props;
+  const brandWords = useWords("brand");
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -19,7 +20,7 @@ export function ManentMark(props: BrandProps): ReactNode {
       className={className}
       role={decorative ? undefined : "img"}
       aria-hidden={decorative ? "true" : undefined}
-      aria-label={decorative ? undefined : BRAND_WORDS.name}
+      aria-label={decorative ? undefined : brandWords.name}
     >
       <path
         fill="currentColor"
@@ -40,6 +41,7 @@ export function ManentMark(props: BrandProps): ReactNode {
 /** Standalone typographic logo: optically matched 6.8px M ligature flowing directly into lowercase anent. */
 export function ManentWordmark(props: BrandProps): ReactNode {
   const { className, decorative = false } = props;
+  const brandWords = useWords("brand");
   return (
     <span
       dir="ltr"
@@ -50,7 +52,7 @@ export function ManentWordmark(props: BrandProps): ReactNode {
       }
       role={decorative ? undefined : "img"}
       aria-hidden={decorative ? "true" : undefined}
-      aria-label={decorative ? undefined : BRAND_WORDS.name}
+      aria-label={decorative ? undefined : brandWords.name}
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -72,7 +74,7 @@ export function ManentWordmark(props: BrandProps): ReactNode {
           style={{ fill: "var(--bg-accent)" }}
         />
       </svg>
-      <span aria-hidden="true">{BRAND_WORDS.ligatureTail}</span>
+      <span aria-hidden="true">{brandWords.ligatureTail}</span>
     </span>
   );
 }
@@ -80,6 +82,7 @@ export function ManentWordmark(props: BrandProps): ReactNode {
 /** Stacked lockup: Bound "M" mark above plain archival-ink Manent (zero double-bar repetition). */
 export function ManentStackedLockup(props: BrandProps): ReactNode {
   const { className, decorative = false } = props;
+  const brandWords = useWords("brand");
   return (
     <span
       dir="ltr"
@@ -92,7 +95,7 @@ export function ManentStackedLockup(props: BrandProps): ReactNode {
     >
       <ManentMark className="size-10 text-fg" decorative />
       <span className="text-heading font-semibold tracking-tight text-fg">
-        {BRAND_WORDS.name}
+        {brandWords.name}
       </span>
     </span>
   );

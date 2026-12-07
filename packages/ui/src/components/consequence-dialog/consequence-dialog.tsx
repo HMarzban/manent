@@ -59,7 +59,7 @@ const assertQuestionTitle = (
   }
   if (locale !== "en") return;
   // a label that opens a screen ends with "…", which the title's start does not have
-  const start = action.replace(/…$/, "");
+  const start = action.replace(/…$/, "").trimEnd();
   const stem = title.slice(0, -1).trimEnd();
   if (stem !== start && !stem.startsWith(`${start} `)) {
     throw new RangeError(

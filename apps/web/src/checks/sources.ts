@@ -1,4 +1,5 @@
 // What the script's checks look at before it is sent, one source per line; each source lives in its feature's folder.
+import type { UiLocaleCatalog } from "@manent/ui";
 import { livePagination } from "../editor-host/live-editor.ts";
 import { outsideFontSentence } from "../send/output-checks.tsx";
 import { bracketTimeCheck } from "../timing/checks.ts";
@@ -24,7 +25,7 @@ export interface Check {
 export interface CheckSource {
   readonly id: string;
   /** What needs a look in the script `docId` now; empty when nothing does. Never called on a keystroke. */
-  find(docId: string): readonly Check[];
+  find(docId: string, catalog?: UiLocaleCatalog): readonly Check[];
 }
 
 /** The characters the script font cannot draw, which print as boxes; nothing while no editor holds the script. */

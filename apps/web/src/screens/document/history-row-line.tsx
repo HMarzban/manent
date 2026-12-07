@@ -1,11 +1,11 @@
 // History row secondary line rendering and author avatar stack, extracted from history-version-rows.tsx.
 import {
   Avatar,
-  HISTORY_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-  joinNames,
+  useI18n,
+  useWords,
 } from "@manent/ui";
 import type { ReactNode } from "react";
 import type { HistoryRow } from "../../history/history-rows.ts";
@@ -22,11 +22,12 @@ export function HistoryAvatars(props: {
   userIds: readonly string[];
 }): ReactNode {
   const { userIds } = props;
+  const { formatters } = useI18n();
   if (userIds.length === 0) return null;
   return (
     <span
       role="img"
-      aria-label={joinNames(userIds.map(nameOf))}
+      aria-label={formatters.joinNames(userIds.map(nameOf))}
       className="flex gap-1"
     >
       {userIds.map((userId) => {
@@ -69,14 +70,15 @@ export function renderRowLine(line: RowLine): ReactNode {
 
 /** The row's second line: another feature's, else the draft's namer or the changes it holds; none for an empty version. */
 export function useRowMeta(docId: string, row: HistoryRow): ReactNode {
+  const historyWords = useWords("history");
   const chosen = useRowExtensionLine(docId, row.item);
   if (chosen !== null) return renderRowLine(chosen);
   const { item } = row;
   const text =
     item.kind === "named" || item.kind === "sent"
-      ? HISTORY_WORDS.namedBy(nameOf(item.createdByUserId), row.time)
+      ? historyWords.namedBy(nameOf(item.createdByUserId), row.time)
       : item.summary === null || item.summary.changes === 0
         ? null
-        : HISTORY_WORDS.summary(item.summary.changes, item.summary.scenes);
+        : historyWords.summary(item.summary.changes, item.summary.scenes);
   return text === null ? null : <span title={text}>{text}</span>;
 }

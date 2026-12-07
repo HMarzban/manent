@@ -3,7 +3,7 @@ import type { StudioPaletteId } from "@manent/settings";
 import { RotateCcwIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MouseEvent, PointerEvent, ReactNode } from "react";
-import { APPEARANCE_STUDIO_WORDS } from "../../words/appearance.ts";
+import { useWords } from "../../i18n-react/context.tsx";
 import { playGemFoley } from "./gem-audio.ts";
 import { GEM_SCENES } from "./gem-scene-registry.ts";
 import { BURST_DURATION_MS } from "./gem-stage-bursts.ts";
@@ -45,6 +45,7 @@ export function GemStage(props: {
   readonly onReplay: () => void;
 }): ReactNode {
   const { palette, runKey, soundEnabled, onReplay } = props;
+  const appearanceWords = useWords("appearanceStudio");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const probeRef = useRef<HTMLSpanElement | null>(null);
   const heroRef = useRef<HTMLSpanElement | null>(null);
@@ -342,7 +343,7 @@ export function GemStage(props: {
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
       onPointerDown={onPointerDown}
-      aria-label={APPEARANCE_STUDIO_WORDS.gemReplay}
+      aria-label={appearanceWords.gemReplay}
       data-gem-stage={palette}
       data-gem-run={String(runKey)}
       data-gem-bursts={String(burstCount)}

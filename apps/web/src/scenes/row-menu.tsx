@@ -9,7 +9,7 @@ import {
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
-  SCENE_MOVE_WORDS,
+  useWords,
 } from "@manent/ui";
 import {
   ArrowDownIcon,
@@ -65,6 +65,8 @@ export function MoveItem(props: {
 }): ReactNode {
   const { docId, headingId } = props;
   const { messages } = useServices();
+  const moveWords = useWords("sceneMove");
+  const outlineWords = useWords("outline");
   const rows = useMoveRows();
   const index = rows.findIndex((row) => row.blockId === headingId);
   const movable = index !== -1 && rows[index]?.kind === "scene";
@@ -72,7 +74,15 @@ export function MoveItem(props: {
   const isLast = !movable || index >= rows.length - 1;
   const moveTo = (to: number): void => {
     if (!movable) return;
-    moveSceneTo({ docId, rows, from: index, to, messages });
+    moveSceneTo({
+      docId,
+      rows,
+      from: index,
+      to,
+      messages,
+      words: moveWords,
+      undoLabel: outlineWords.undo,
+    });
   };
   return (
     <>
@@ -83,7 +93,7 @@ export function MoveItem(props: {
             aria-hidden="true"
             className="size-icon text-fg-muted"
           />
-          <span>{SCENE_MOVE_WORDS.move}</span>
+          <span>{moveWords.move}</span>
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
           <DropdownMenuItem
@@ -95,7 +105,7 @@ export function MoveItem(props: {
               aria-hidden="true"
               className="size-icon text-fg-muted"
             />
-            <span>{SCENE_MOVE_WORDS.moveUp}</span>
+            <span>{moveWords.moveUp}</span>
           </DropdownMenuItem>
           <DropdownMenuItem
             className="text-ui"
@@ -106,7 +116,7 @@ export function MoveItem(props: {
               aria-hidden="true"
               className="size-icon text-fg-muted"
             />
-            <span>{SCENE_MOVE_WORDS.moveDown}</span>
+            <span>{moveWords.moveDown}</span>
           </DropdownMenuItem>
           <DropdownMenuItem
             className="text-ui"
@@ -117,7 +127,7 @@ export function MoveItem(props: {
               aria-hidden="true"
               className="size-icon text-fg-muted"
             />
-            <span>{SCENE_MOVE_WORDS.moveToStart}</span>
+            <span>{moveWords.moveToStart}</span>
           </DropdownMenuItem>
           <DropdownMenuItem
             className="text-ui"
@@ -128,7 +138,7 @@ export function MoveItem(props: {
               aria-hidden="true"
               className="size-icon text-fg-muted"
             />
-            <span>{SCENE_MOVE_WORDS.moveToEnd}</span>
+            <span>{moveWords.moveToEnd}</span>
           </DropdownMenuItem>
         </DropdownMenuSubContent>
       </DropdownMenuSub>

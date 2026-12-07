@@ -35,6 +35,7 @@ export function TourFloatingBar(props: {
   readonly routeId?: string;
 }): ReactNode {
   const routeId = props.routeId;
+  const demoWords = useWords("demo");
   const documentWords = useWords("document");
   const tourWords = useWords("tour");
   const hasTourPanel = routeId === undefined || routeHasTourPanel(routeId);
@@ -78,7 +79,9 @@ export function TourFloatingBar(props: {
 
   const total = scenario.steps.length;
   const trackLabel =
-    activeTrackId === null ? null : tourTrackCopy(activeTrackId).title;
+    activeTrackId === null
+      ? null
+      : tourTrackCopy(activeTrackId, demoWords).title;
   const offsetWidth =
     railWidthPx !== null
       ? railWidthPx

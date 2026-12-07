@@ -7,7 +7,6 @@ import {
 import type { Paper } from "@manent/pagination";
 import {
   Button,
-  DOCUMENT_WORDS,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -16,6 +15,7 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  useWords,
 } from "@manent/ui";
 import {
   BookOpenIcon,
@@ -32,17 +32,11 @@ import {
   BookHeaderPresetSection,
   BookLayoutLinksSection,
   BookPaperSection,
-  PAPER_LABELS,
+  paperLabels,
 } from "./book-page-layout-parts.tsx";
 import { keepEditorFocus } from "./keep-editor-focus.ts";
 
-const W = DOCUMENT_WORDS.bookToolbar;
 const MIN_LINES = 10;
-
-const LINE_SPACING_OPTIONS = Object.freeze([
-  { value: "single", label: W.singleSpacing },
-  { value: "double", label: W.doubleSpacing },
-]);
 
 /** Compact icon-first Page Layout popover with live summary in its tooltip and header. */
 export function BookPageLayoutPopover(props: {
@@ -51,6 +45,11 @@ export function BookPageLayoutPopover(props: {
   const { docId } = props;
   const services = useServices();
   const { dom, frame } = useEnvironment();
+  const W = useWords("document").bookToolbar;
+  const lineSpacingOptions = [
+    { value: "single", label: W.singleSpacing },
+    { value: "double", label: W.doubleSpacing },
+  ];
   const [open, setOpen] = useState(false);
   const scriptStore = useMemo(
     () => services.openScriptStore(docId),
@@ -105,7 +104,7 @@ export function BookPageLayoutPopover(props: {
 
   const isBookPublishing = engineVersion >= 3;
   const paperValue: Paper = parsePaper(paper, engineVersion);
-  const paperLabel = PAPER_LABELS[paperValue];
+  const paperLabel = paperLabels(W)[paperValue];
   const defaultLines = defaultLinesPerPage(
     "manuscript",
     paperValue,
@@ -215,7 +214,7 @@ export function BookPageLayoutPopover(props: {
             <Segmented
               label={W.lineSpacing}
               value={lineSpacing === "single" ? "single" : "double"}
-              options={LINE_SPACING_OPTIONS}
+              options={lineSpacingOptions}
               onChange={(next) => {
                 if (next === "single" || next === "double") {
                   scriptStore.set("script.lineSpacing", next);

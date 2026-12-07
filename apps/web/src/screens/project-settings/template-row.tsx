@@ -1,17 +1,18 @@
 // Project settings' Template row: shows a Custom indicator when Format, style or ladder rows diverge, and applies per-template defaults with Undo.
+import { resolveSettingChoiceLabel, resolveSettingLabel } from "@manent/i18n";
 import { SETTINGS } from "@manent/settings";
 import {
   Button,
-  PREFERENCES_WORDS,
-  PROJECT_WORDS,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
   messageFor,
+  useI18n,
   useSetting,
   useSettingsStore,
+  useWords,
 } from "@manent/ui";
 import { useId } from "react";
 import type { ReactNode } from "react";
@@ -28,14 +29,12 @@ import type { ProjectSettingRowProps } from "./project-setting-rows.ts";
 
 const EPISODE_KINDS: ReadonlySet<string> = new Set(["series", "podcast"]);
 
-function choiceLabelOf(value: string): string {
-  const choices = SETTINGS.get("project.template").type.choices ?? [];
-  return choices.find((choice) => choice.value === value)?.label ?? value;
-}
-
 /** Custom row for `project.template` in Project settings → Format and style. */
 export function TemplateRow(props: ProjectSettingRowProps): ReactNode {
   const { settingKey, projectId } = props;
+  const { overlay } = useI18n();
+  const prefsWords = useWords("preferences");
+  const projectWords = useWords("project");
   const services = useServices();
   const store = useSettingsStore();
   const project = useProjectItem(projectId);
@@ -53,15 +52,30 @@ export function TemplateRow(props: ProjectSettingRowProps): ReactNode {
   useSetting("project.ladder");
 
   const def = SETTINGS.get("project.template");
-  const choices = def.type.choices ?? [];
+  const choices = (def.type.choices ?? []).map((choice) => ({
+    value: choice.value,
+    label: resolveSettingChoiceLabel(
+      overlay,
+      "project.template",
+      choice.value,
+      choice.label,
+    ),
+  }));
+  const choiceLabelOf = (value: string): string =>
+    choices.find((choice) => choice.value === value)?.label ?? value;
   const explained = store.explain("project.template");
   const diverged = divergesFromTemplate(store);
   const templateLabel = choiceLabelOf(template);
   const customLabel = choiceLabelOf("custom");
+  const settingLabel = resolveSettingLabel(
+    overlay,
+    "project.template",
+    def.label,
+  );
   const helperLine =
     project !== null && EPISODE_KINDS.has(project.kind)
-      ? PROJECT_WORDS.templateForEpisodes
-      : PROJECT_WORDS.templateForScripts;
+      ? projectWords.templateForEpisodes
+      : projectWords.templateForScripts;
 
   const id = useId();
   const labelId = `${id}-label`;
@@ -75,7 +89,10 @@ export function TemplateRow(props: ProjectSettingRowProps): ReactNode {
     const message = messageFor({
       kind: "setting_changed",
       byName: null,
-      noun: def.noun ?? def.label,
+      noun:
+        def.noun !== null
+          ? (overlay.settings["project.template"]?.label ?? def.noun)
+          : settingLabel,
       valueLabel: choiceLabelOf(next),
       pagesBefore: null,
       pagesAfter: null,
@@ -105,7 +122,7 @@ export function TemplateRow(props: ProjectSettingRowProps): ReactNode {
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="inline-flex items-center gap-1.5">
           <span id={labelId} className="text-ui font-medium text-fg">
-            {def.label}
+            {settingLabel}
           </span>
           {explained.modified || diverged ? (
             <span
@@ -125,7 +142,7 @@ export function TemplateRow(props: ProjectSettingRowProps): ReactNode {
         {diverged ? (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <p id={differsId} className="text-meta text-fg-muted">
-              {PROJECT_WORDS.templateDiffers(templateLabel)}
+              {projectWords.templateDiffers(templateLabel)}
             </p>
             {explained.writable ? (
               <Button
@@ -133,7 +150,7 @@ export function TemplateRow(props: ProjectSettingRowProps): ReactNode {
                 className="h-auto cursor-pointer p-0 text-meta"
                 onClick={() => applyWithUndo(template)}
               >
-                {PREFERENCES_WORDS.reset}
+                {prefsWords.reset}
               </Button>
             ) : null}
           </div>

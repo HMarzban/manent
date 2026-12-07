@@ -1,16 +1,13 @@
 // The Scenes rows' writer and progress: one mark for each scene with a writer the people list names, or progress set.
 import { ASSIGNMENT_WORDS } from "@manent/ui";
-import type { Subscribable } from "@manent/ui";
+import type { Subscribable, UiWordTables } from "@manent/ui";
 import type { SceneMark } from "../screens/document/scene-marks.ts";
-import {
-  PROGRESS_NAMES,
-  sceneAssignmentOf,
-  sceneWriterOf,
-} from "./scene-assignment.ts";
+import { sceneAssignmentOf, sceneWriterOf } from "./scene-assignment.ts";
 import type { SceneAssignment } from "./scene-assignment.ts";
 
 function marksOf(
   assignment: SceneAssignment,
+  words: UiWordTables["assignment"],
 ): ReadonlyMap<string, readonly SceneMark[]> {
   const marks = new Map<string, readonly SceneMark[]>();
   const headingIds = new Set([
@@ -24,14 +21,13 @@ function marksOf(
       marks.set(headingId, [
         {
           kind: "text",
-          label: ASSIGNMENT_WORDS.sceneMark(
-            writer.name,
-            PROGRESS_NAMES[progress],
-          ),
+          label: words.sceneMark(writer.name, words.progressNames[progress]),
         },
       ]);
     } else if (progress !== "not_started") {
-      marks.set(headingId, [{ kind: "text", label: PROGRESS_NAMES[progress] }]);
+      marks.set(headingId, [
+        { kind: "text", label: words.progressNames[progress] },
+      ]);
     }
   }
   return marks;
@@ -39,6 +35,7 @@ function marksOf(
 
 export function assignmentSceneMarks(
   docId: string,
+  words: UiWordTables["assignment"] = ASSIGNMENT_WORDS,
 ): Subscribable<ReadonlyMap<string, readonly SceneMark[]>> {
   const assignment = sceneAssignmentOf(docId);
   let read: SceneAssignment | null = null;
@@ -48,7 +45,7 @@ export function assignmentSceneMarks(
     const now = assignment.get();
     if (now !== read) {
       read = now;
-      marks = marksOf(now);
+      marks = marksOf(now, words);
     }
     return marks;
   };

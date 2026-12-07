@@ -4,13 +4,12 @@ import { COLOUR_NAMES, REVISION_COLOURS } from "@manent/revisions";
 import type { RevisionColour } from "@manent/revisions";
 import {
   Avatar,
-  BOARD_WORDS,
   DropdownMenuItem,
-  SERIES_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-  formatCount,
+  useI18n,
+  useWords,
 } from "@manent/ui";
 import {
   ArrowUpRightIcon,
@@ -56,16 +55,19 @@ export function EpisodeHeader(props: EpisodeHeaderProps): ReactNode {
     focused,
     onOpenDoc,
   } = props;
-  const title = episode.title ?? SERIES_WORDS.untitledEpisode;
+  const { formatters } = useI18n();
+  const boardWords = useWords("board");
+  const seriesWords = useWords("series");
+  const title = episode.title ?? seriesWords.untitledEpisode;
   const primaryDocId = episode.docIds.script ?? episode.docIds.outline;
   const openTooltip =
     episode.docIds.script !== null
-      ? BOARD_WORDS.openEpisodeScript(episode.number, title)
-      : BOARD_WORDS.openEpisodeOutline(episode.number, title);
+      ? boardWords.openEpisodeScript(episode.number, title)
+      : boardWords.openEpisodeOutline(episode.number, title);
 
   const fallbackStage =
     episode.docIds.script === null && episode.docIds.outline !== null
-      ? SERIES_WORDS.stages.outline
+      ? seriesWords.stages.outline
       : null;
   const stageText = episode.stage ?? fallbackStage;
   const revColour = stageText === null ? null : revisionColourFor(stageText);
@@ -130,27 +132,27 @@ export function EpisodeHeader(props: EpisodeHeaderProps): ReactNode {
               render={
                 <span
                   role="img"
-                  aria-label={BOARD_WORDS.episodeLocked}
+                  aria-label={boardWords.episodeLocked}
                   className="inline-flex shrink-0 items-center text-fg-muted"
                 />
               }
             >
               <LockIcon aria-hidden="true" className="size-3" />
             </TooltipTrigger>
-            <TooltipContent>{BOARD_WORDS.episodeLocked}</TooltipContent>
+            <TooltipContent>{boardWords.episodeLocked}</TooltipContent>
           </Tooltip>
         ) : null}
         {!showMetaRow ? (
           <span
             className="shrink-0 text-micro text-fg-muted tabular-nums"
-            title={BOARD_WORDS.cardCount(cardCount)}
+            title={boardWords.cardCount(cardCount)}
           >
-            {formatCount(cardCount)}
+            {formatters.formatCount(cardCount)}
           </span>
         ) : null}
         {hasAnyDoc ? (
           <span className="shrink-0 opacity-0 transition-opacity duration-(--dur-fast) group-hover/ep:opacity-100 group-focus-within/ep:opacity-100 has-[[data-popup-open]]:opacity-100 [@media(hover:none)]:opacity-100">
-            <RowMenu title={BOARD_WORDS.episodeActions(episode.number, title)}>
+            <RowMenu title={boardWords.episodeActions(episode.number, title)}>
               {episode.docIds.script !== null ? (
                 <DropdownMenuItem
                   onClick={() => onOpenDoc(episode.docIds.script!)}
@@ -159,7 +161,7 @@ export function EpisodeHeader(props: EpisodeHeaderProps): ReactNode {
                     aria-hidden="true"
                     className="size-icon shrink-0"
                   />
-                  <span>{BOARD_WORDS.openScript}</span>
+                  <span>{boardWords.openScript}</span>
                 </DropdownMenuItem>
               ) : null}
               {episode.docIds.outline !== null ? (
@@ -170,7 +172,7 @@ export function EpisodeHeader(props: EpisodeHeaderProps): ReactNode {
                     aria-hidden="true"
                     className="size-icon shrink-0"
                   />
-                  <span>{BOARD_WORDS.openOutline}</span>
+                  <span>{boardWords.openOutline}</span>
                 </DropdownMenuItem>
               ) : null}
               {episode.docIds.roomLog !== null ? (
@@ -181,7 +183,7 @@ export function EpisodeHeader(props: EpisodeHeaderProps): ReactNode {
                     aria-hidden="true"
                     className="size-icon shrink-0"
                   />
-                  <span>{BOARD_WORDS.openRoomLog}</span>
+                  <span>{boardWords.openRoomLog}</span>
                 </DropdownMenuItem>
               ) : null}
             </RowMenu>
@@ -220,17 +222,17 @@ export function EpisodeHeader(props: EpisodeHeaderProps): ReactNode {
           ) : null}
           {episode.pages !== null ? (
             <span className="inline-flex shrink-0 items-center gap-0.5">
-              <span>{BOARD_WORDS.pagesCount(episode.pages)}</span>
+              <span>{boardWords.pagesCount(episode.pages)}</span>
               {overTarget > 0 ? (
                 <span className="text-attention">
-                  {SERIES_WORDS.changedCount(overTarget)}
+                  {seriesWords.changedCount(overTarget)}
                 </span>
               ) : null}
             </span>
           ) : null}
           {episode.openCount !== null && episode.openCount.open > 0 ? (
             <span className="truncate text-attention">
-              {SERIES_WORDS.draftOpen(
+              {seriesWords.draftOpen(
                 episode.openCount.round,
                 episode.openCount.open,
               )}
@@ -238,9 +240,9 @@ export function EpisodeHeader(props: EpisodeHeaderProps): ReactNode {
           ) : null}
           <span
             className="ms-auto hidden shrink-0 @[12.5rem]:inline"
-            title={BOARD_WORDS.cardCount(cardCount)}
+            title={boardWords.cardCount(cardCount)}
           >
-            {BOARD_WORDS.cardCount(cardCount)}
+            {boardWords.cardCount(cardCount)}
           </span>
         </div>
       ) : null}

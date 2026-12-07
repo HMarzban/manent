@@ -1,11 +1,11 @@
 // Details → Scene → Writer: who writes the caret's scene, chosen from the people with a role on the script.
 import {
-  ASSIGNMENT_WORDS,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  useWords,
 } from "@manent/ui";
 import { useId } from "react";
 import type { ReactNode } from "react";
@@ -21,16 +21,17 @@ import {
 /** Drawn while the caret is in a scene of a script two or more people may write; read-only for a person who cannot edit. */
 export function WriterSection(props: { docId: string }): ReactNode {
   const { docId } = props;
+  const assignmentWords = useWords("assignment");
   const sceneId = useEditorFact("sceneId");
   const assignment = useSceneAssignment(docId);
   const editable = useCanEdit(docId);
   const labelId = useId();
   if (sceneId === null || assignment.people.length < 2) return null;
-  const choices = writerChoices(assignment.people);
+  const choices = writerChoices(assignment.people, assignmentWords.noWriter);
   return (
     <div className="flex min-h-row items-center justify-between gap-x-4 py-1">
       <span id={labelId} className="text-ui font-medium">
-        {ASSIGNMENT_WORDS.writer}
+        {assignmentWords.writer}
       </span>
       <Select
         items={choices}

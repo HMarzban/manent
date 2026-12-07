@@ -1,12 +1,12 @@
 // One card on the Board: lane rail, grip, sibling menu/edit actions, in-place text edit, linked scene preview and scene picker.
 import type { EpisodeEntry } from "@manent/crdt";
 import {
-  BOARD_WORDS,
   Button,
   ContextMenu,
   ContextMenuContent,
   ContextMenuTrigger,
   Textarea,
+  useWords,
 } from "@manent/ui";
 import {
   FileTextIcon,
@@ -88,6 +88,7 @@ export function BoardCardItem(props: BoardCardProps): ReactNode {
     onRemove,
   } = props;
   const services = useServices();
+  const boardWords = useWords("board");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const surfaceRef = useRef<HTMLDivElement | null>(null);
@@ -113,7 +114,7 @@ export function BoardCardItem(props: BoardCardProps): ReactNode {
     card.link !== null &&
     (scenesState === undefined || scenesState.status === "loading");
 
-  const cardAriaLabel = BOARD_WORDS.cardLabel(
+  const cardAriaLabel = boardWords.cardLabel(
     card.text,
     episode.number,
     storyline.title,
@@ -232,8 +233,8 @@ export function BoardCardItem(props: BoardCardProps): ReactNode {
           <Textarea
             autoFocus
             rows={2}
-            aria-label={BOARD_WORDS.cardPlaceholder}
-            placeholder={BOARD_WORDS.cardPlaceholder}
+            aria-label={boardWords.cardPlaceholder}
+            placeholder={boardWords.cardPlaceholder}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={() => commitEdit(false)}
@@ -258,8 +259,8 @@ export function BoardCardItem(props: BoardCardProps): ReactNode {
           {card.flagged === true ? (
             <span
               role="img"
-              aria-label={BOARD_WORDS.flaggedBadge}
-              title={BOARD_WORDS.flaggedBadge}
+              aria-label={boardWords.flaggedBadge}
+              title={boardWords.flaggedBadge}
               className="mt-0.5 shrink-0 text-attention"
             >
               <FlagIcon aria-hidden="true" className="size-3.5" />
@@ -291,7 +292,7 @@ export function BoardCardItem(props: BoardCardProps): ReactNode {
               onKeyDown={stopEvent}
               className="mn-board-scene-pill cursor-pointer text-meta text-fg-muted tabular-nums"
             >
-              <span>{BOARD_WORDS.openLinkedScene(episode.number)}</span>
+              <span>{boardWords.openLinkedScene(episode.number)}</span>
             </button>
           ) : linkMissing ? (
             <button
@@ -306,7 +307,7 @@ export function BoardCardItem(props: BoardCardProps): ReactNode {
               className="-mx-1.5 inline-flex min-h-6 cursor-pointer items-center gap-1 rounded-control px-1.5 text-meta text-attention transition-colors duration-(--dur-fast) hover:bg-subtle"
             >
               <Unlink2Icon aria-hidden="true" className="size-3 shrink-0" />
-              <span className="truncate">{BOARD_WORDS.sceneMissing}</span>
+              <span className="truncate">{boardWords.sceneMissing}</span>
             </button>
           ) : hasOutlineOnly ? (
             <button
@@ -320,7 +321,7 @@ export function BoardCardItem(props: BoardCardProps): ReactNode {
               className="-mx-1.5 inline-flex min-h-6 cursor-pointer items-center gap-1 rounded-control px-1.5 text-meta text-fg-muted transition-colors duration-(--dur-fast) hover:bg-subtle hover:text-fg"
             >
               <FileTextIcon aria-hidden="true" className="size-3 shrink-0" />
-              <span>{BOARD_WORDS.openOutline}</span>
+              <span>{boardWords.openOutline}</span>
             </button>
           ) : null}
         </div>
@@ -352,8 +353,8 @@ export function BoardCardItem(props: BoardCardProps): ReactNode {
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label={BOARD_WORDS.editCard}
-            title={BOARD_WORDS.editCard}
+            aria-label={boardWords.editCard}
+            title={boardWords.editCard}
             onClick={(event) => {
               event.stopPropagation();
               startEdit();

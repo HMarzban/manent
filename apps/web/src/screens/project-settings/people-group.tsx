@@ -1,7 +1,7 @@
 // People: the project's groups as raised cards, each with its role, watermark switch and members; only the owner changes them.
 import { readGroups, writeGroup } from "@manent/crdt";
 import type { CrdtDoc, GroupEntry } from "@manent/crdt";
-import { Avatar, PROJECT_WORDS, Row, Skeleton, Switch } from "@manent/ui";
+import { Avatar, Row, Skeleton, Switch, useWords } from "@manent/ui";
 import { useId } from "react";
 import type { ReactNode } from "react";
 import { initialsOf } from "../../initials.ts";
@@ -81,10 +81,10 @@ function GroupSection(props: {
   onWatermark(watermark: boolean): void;
 }): ReactNode {
   const { group, projectId, people, canChange, onWatermark } = props;
+  const projectWords = useWords("project");
   const ids = { group: useId(), watermark: useId(), line: useId() };
-  const role =
-    group.role === null ? null : PROJECT_WORDS.groupRoles[group.role];
-  const heading = PROJECT_WORDS.groupRow(
+  const role = group.role === null ? null : projectWords.groupRoles[group.role];
+  const heading = projectWords.groupRow(
     group.name,
     role,
     group.memberUserIds.length,
@@ -101,10 +101,10 @@ function GroupSection(props: {
       <div className="flex min-h-row-2 flex-wrap items-center justify-between gap-4 px-4 py-3">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span id={ids.watermark} className="text-ui font-medium text-fg">
-            {PROJECT_WORDS.watermark}
+            {projectWords.watermark}
           </span>
           <p id={ids.line} className="text-meta text-fg-muted">
-            {PROJECT_WORDS.watermarkLine}
+            {projectWords.watermarkLine}
           </p>
         </div>
         <Switch

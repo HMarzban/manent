@@ -5,6 +5,7 @@ import type { TextAnchor } from "@manent/schema";
 import type { DocHandle } from "@manent/sync-client";
 import { indexDocId } from "@manent/sync-protocol";
 import { FACTS_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { liveEditor } from "../editor-host/live-editor.ts";
 import type {
   SelectionActionContext,
@@ -126,6 +127,7 @@ function waitForIndexReady(handle: DocHandle): Promise<void> {
  */
 export async function pinSelectionToFacts(
   context: SelectionActionContext,
+  words: UiWordTables["facts"] = FACTS_WORDS,
 ): Promise<boolean> {
   const captured = captureSingleBlockSelection(context);
   if (captured === null) return false;
@@ -167,10 +169,10 @@ export async function pinSelectionToFacts(
     facts.set(environment.randomId(), value);
     services.messages.push({
       id: "fact_pinned",
-      text: FACTS_WORDS.pinned,
+      text: words.pinned,
       actions: [
         {
-          label: FACTS_WORDS.projectSettings,
+          label: words.projectSettings,
           commandId: "project.openSettings",
         },
       ],

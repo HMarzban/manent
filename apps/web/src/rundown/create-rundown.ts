@@ -1,5 +1,6 @@
 // Creating rundowns and starting Show and News projects on their first rundown.
 import { initRundown, readRundown } from "@manent/crdt";
+import type { RundownTemplateSkeleton } from "@manent/crdt";
 import type { I18nFormatters } from "@manent/i18n";
 import { NEWS_COLUMNS, SHOW_COLUMNS } from "@manent/schema";
 import type {
@@ -9,6 +10,7 @@ import type {
 } from "@manent/schema";
 import type { DocHandle } from "@manent/sync-client";
 import { LIBRARY_WORDS, RUNDOWN_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import type {
   CreateResult,
   PersonServices,
@@ -16,6 +18,7 @@ import type {
 } from "../services/ports.ts";
 import type { ProjectStart } from "../services/sync/create-script.ts";
 import type { DocumentEntry } from "../services/sync/index-entries.ts";
+import { applyRundownTemplateToHandle } from "../templates/template-service.ts";
 import { formatAirDate, rowTitleOf } from "./dur-format.ts";
 
 /** Project kinds whose Library view lists rundowns by date. */
@@ -210,6 +213,7 @@ export interface CreateProjectRundownOptions {
   readonly existing: readonly ExistingRundownSummary[];
   readonly nowMs: number;
   readonly formatters?: I18nFormatters;
+  readonly words?: Pick<UiWordTables["rundown"], "newRundownFor">;
 }
 
 /**
@@ -227,6 +231,7 @@ export async function createProjectRundown(
     existing,
     nowMs,
     formatters,
+    words = RUNDOWN_WORDS,
   } = options;
   const fields = planNewRundown({ existing, nowMs });
   const dateLabel =
@@ -245,7 +250,69 @@ export async function createProjectRundown(
   );
   services.messages.push({
     id: `rundown.new.${nowMs}.${created.docId}`,
-    text: RUNDOWN_WORDS.newRundownFor(dateLabel),
+    text: words.newRundownFor(dateLabel),
+    lifetime: "brief",
+    ownWork: false,
+    actions: [],
+  });
+  return { ...created, fields };
+}
+
+/** Creates a new rundown: blank when `skeleton` is null, or instantiated from `skeleton` with `createdFromTemplate: true`. */
+export async function createProjectRundownWithTemplate(options: {
+  readonly services: Pick<PersonServices, "library" | "messages" | "userId">;
+  readonly workspaceId: string;
+  readonly projectId: string;
+  readonly kind: RundownProjectKind;
+  readonly existing: readonly ExistingRundownSummary[];
+  readonly nowMs: number;
+  readonly skeleton: RundownTemplateSkeleton | null;
+  readonly formatters?: I18nFormatters;
+  readonly words?: Pick<UiWordTables["rundown"], "newRundownFor">;
+}): Promise<CreateResult & { readonly fields: RundownFieldsJSON }> {
+  const {
+    services,
+    workspaceId,
+    projectId,
+    kind,
+    existing,
+    nowMs,
+    skeleton,
+    formatters,
+    words = RUNDOWN_WORDS,
+  } = options;
+  if (skeleton === null) return createProjectRundown(options);
+  const planned = planNewRundown({ existing, nowMs });
+  const fields: RundownFieldsJSON = {
+    airDate: planned.airDate,
+    airAt: planned.airAt,
+    windowLeadMs: skeleton.rundown.windowLeadMs,
+    targetMs: skeleton.rundown.targetMs ?? planned.targetMs,
+  };
+  const dateLabel =
+    formatAirDate(fields.airDate, nowMs, formatters) || fields.airDate;
+  const created = await services.library.addCopy(
+    workspaceId,
+    projectId,
+    kind,
+    dateLabel,
+    {
+      docKind: "rundown",
+      airDate: fields.airDate,
+      rundownId: null,
+      createdFromTemplate: true,
+      start: (handle) =>
+        applyRundownTemplateToHandle(handle, skeleton, {
+          userId: services.userId,
+          now: () => nowMs,
+          airDate: fields.airDate,
+          airAt: fields.airAt,
+        }),
+    },
+  );
+  services.messages.push({
+    id: `rundown.new.${nowMs}.${created.docId}`,
+    text: words.newRundownFor(dateLabel),
     lifetime: "brief",
     ownWork: false,
     actions: [],
@@ -261,7 +328,14 @@ export function storiesForRundown(
   rundownDocId: string,
   rundown: RundownJSON | null,
   documents: ReadonlyMap<string, DocumentEntry>,
+  words?: {
+    readonly library?: Pick<UiWordTables["library"], "untitledScript">;
+    readonly rundown?: Pick<UiWordTables["rundown"], "rowFallback">;
+  },
 ): readonly RundownStoryRow[] {
+  const untitled =
+    words?.library?.untitledScript ?? LIBRARY_WORDS.untitledScript;
+  const rowFallback = words?.rundown?.rowFallback ?? RUNDOWN_WORDS.rowFallback;
   const stories: RundownStoryRow[] = [];
   const seen = new Set<string>();
   if (rundown !== null) {
@@ -279,14 +353,15 @@ export function storiesForRundown(
       const indexTitle =
         entry !== undefined &&
         entry.title !== "" &&
-        entry.title !== LIBRARY_WORDS.untitledScript
+        entry.title !== LIBRARY_WORDS.untitledScript &&
+        entry.title !== untitled
           ? entry.title
           : "";
       const title =
         indexTitle ||
         cellTitle ||
         entry?.title ||
-        RUNDOWN_WORDS.rowFallback(rowNumber ?? index + 1);
+        rowFallback(rowNumber ?? index + 1);
       stories.push({ docId: row.docId, title, rowNumber });
     }
   }
@@ -304,7 +379,7 @@ export function storiesForRundown(
   for (const [docId, entry] of linked) {
     stories.push({
       docId,
-      title: entry.title || LIBRARY_WORDS.untitledScript,
+      title: entry.title || untitled,
       rowNumber: null,
     });
   }

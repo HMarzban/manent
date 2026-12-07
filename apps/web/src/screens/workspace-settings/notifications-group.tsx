@@ -5,12 +5,12 @@ import type {
   NotificationAdapterStatus,
 } from "@manent/sync-protocol";
 import {
-  NOTIFICATIONS_WORDS,
   Skeleton,
   TooltipProvider,
-  WORKSPACE_WORDS,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { BellOffIcon, CloudOffIcon } from "lucide-react";
 import {
   useCallback,
@@ -62,14 +62,18 @@ function orderedAdapters(
   );
 }
 
-function refusalSentence(reason: AddressValidationError, raw: string): string {
+function refusalSentence(
+  reason: AddressValidationError,
+  raw: string,
+  words: UiWordTables["notifications"],
+): string {
   switch (reason) {
     case "not_web_address":
-      return NOTIFICATIONS_WORDS.notWebAddress(raw);
+      return words.notWebAddress(raw);
     case "not_slack_address":
-      return NOTIFICATIONS_WORDS.notSlackAddress;
+      return words.notSlackAddress;
     case "not_email_address":
-      return NOTIFICATIONS_WORDS.notEmailAddress(raw);
+      return words.notEmailAddress(raw);
     default: {
       const unreachable: never = reason;
       return unreachable;
@@ -81,6 +85,8 @@ export function NotificationsGroup(
   props: WorkspaceSettingsGroupProps,
 ): ReactNode {
   const { workspaceId, canChange, online } = props;
+  const notificationsWords = useWords("notifications");
+  const workspaceWords = useWords("workspace");
   const headingId = useId();
   const services = useServices();
   const environment = useEnvironment();
@@ -168,7 +174,10 @@ export function NotificationsGroup(
       const raw = drafts[adapter].trim();
       const validated = validateAddressInput(adapter, raw);
       if (!validated.ok) {
-        setRefusal(adapter, refusalSentence(validated.reason, raw));
+        setRefusal(
+          adapter,
+          refusalSentence(validated.reason, raw, notificationsWords),
+        );
         return;
       }
       const targetWorkspaceId = workspaceId;
@@ -180,15 +189,15 @@ export function NotificationsGroup(
           if (activeWorkspaceRef.current !== targetWorkspaceId) return;
           setBusyAdapter(null);
           if (!answer.ok) {
-            setRefusal(adapter, NOTIFICATIONS_WORDS.couldNotSave);
+            setRefusal(adapter, notificationsWords.couldNotSave);
             return;
           }
           holder.set({ adapters: answer.value.adapters, loadError: false });
           setDrafts((prev) => ({ ...prev, [adapter]: "" }));
           services.messages.push({
             id: `workspace.notifications.${adapter}.saved`,
-            text: NOTIFICATIONS_WORDS.savedMessage(
-              NOTIFICATIONS_WORDS.adapters[adapter],
+            text: notificationsWords.savedMessage(
+              notificationsWords.adapters[adapter],
             ),
             actions: [],
             lifetime: "brief",
@@ -201,6 +210,7 @@ export function NotificationsGroup(
       canChange,
       drafts,
       holder,
+      notificationsWords,
       online,
       services.messages,
       setRefusal,
@@ -218,14 +228,14 @@ export function NotificationsGroup(
         if (activeWorkspaceRef.current !== targetWorkspaceId) return;
         setBusyAdapter(null);
         if (!answer.ok) {
-          setRefusal(adapter, NOTIFICATIONS_WORDS.couldNotSave);
+          setRefusal(adapter, notificationsWords.couldNotSave);
           return;
         }
         holder.set({ adapters: answer.value.adapters, loadError: false });
         services.messages.push({
           id: `workspace.notifications.${adapter}.removed`,
-          text: NOTIFICATIONS_WORDS.removedMessage(
-            NOTIFICATIONS_WORDS.adapters[adapter],
+          text: notificationsWords.removedMessage(
+            notificationsWords.adapters[adapter],
           ),
           actions: [],
           lifetime: "brief",
@@ -237,6 +247,7 @@ export function NotificationsGroup(
       api,
       canChange,
       holder,
+      notificationsWords,
       online,
       services.messages,
       setRefusal,
@@ -250,12 +261,12 @@ export function NotificationsGroup(
     return (
       <section aria-labelledby={headingId} className="flex flex-col gap-4">
         <h2 id={headingId} className="text-title">
-          {WORKSPACE_WORDS.groups.notifications}
+          {workspaceWords.groups.notifications}
         </h2>
         <EmptyHeroCard
           compact
           icon={<CloudOffIcon aria-hidden="true" className="size-5" />}
-          description={WORKSPACE_WORDS.needsConnection}
+          description={workspaceWords.needsConnection}
         />
       </section>
     );
@@ -269,26 +280,26 @@ export function NotificationsGroup(
       <section aria-labelledby={headingId} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <h2 id={headingId} className="text-title">
-            {WORKSPACE_WORDS.groups.notifications}
+            {workspaceWords.groups.notifications}
           </h2>
           <p className="text-ui text-fg-muted">
-            {NOTIFICATIONS_WORDS.intro(workspaceName)}
+            {notificationsWords.intro(workspaceName)}
           </p>
         </div>
         {!online ? (
           <SettingsNotice tone="offline">
-            {WORKSPACE_WORDS.needsConnection}
+            {workspaceWords.needsConnection}
           </SettingsNotice>
         ) : null}
         {online && loadError ? (
           <InlineRefusal
             sentence={
               adapters === null
-                ? WORKSPACE_WORDS.couldNotLoad(
-                    WORKSPACE_WORDS.groups.notifications,
+                ? workspaceWords.couldNotLoad(
+                    workspaceWords.groups.notifications,
                   )
-                : WORKSPACE_WORDS.couldNotLoadCached(
-                    WORKSPACE_WORDS.groups.notifications,
+                : workspaceWords.couldNotLoadCached(
+                    workspaceWords.groups.notifications,
                   )
             }
             onRetry={online ? () => void reload() : undefined}
@@ -312,8 +323,8 @@ export function NotificationsGroup(
             <EmptyHeroCard
               compact
               icon={<BellOffIcon aria-hidden="true" className="size-5" />}
-              title={WORKSPACE_WORDS.nothingSetUp}
-              description={NOTIFICATIONS_WORDS.memberEmpty}
+              title={workspaceWords.nothingSetUp}
+              description={notificationsWords.memberEmpty}
             />
           ) : (
             <div className="divide-y divide-line rounded-surface border border-line bg-raised">

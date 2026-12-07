@@ -1,5 +1,5 @@
 // The Send screen's forms: one line per form, in the order of SEND_FORM_IDS, each heavy form body loaded on demand.
-import { SEND_WORDS, createValue, useSubscribable } from "@manent/ui";
+import { createValue, useSubscribable, useWords } from "@manent/ui";
 import type { StatusFacts, Subscribable } from "@manent/ui";
 import { Suspense, createElement, lazy, useEffect, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
@@ -62,6 +62,7 @@ export function useProductionFormAvailability(
   const production = useProductionContext(docId);
   const services = useProductionServices(docId);
   const { online, schedule } = useEnvironment();
+  const sendWords = useWords("send");
   const isOnline = online() && status.network === "online";
 
   const [settledDoc, setSettledDoc] = useState<string | null>(null);
@@ -84,36 +85,36 @@ export function useProductionFormAvailability(
     offered.docKind !== null &&
     (offered.docKind !== "script" || offered.format === "ink")
   ) {
-    return { kind: "unavailable", reason: SEND_WORDS.formUnavailable };
+    return { kind: "unavailable", reason: sendWords.formUnavailable };
   }
   if (
     opened !== null &&
     (status.server === "access_removed" || status.server === "deleted")
   ) {
-    return { kind: "unavailable", reason: SEND_WORDS.formUnavailable };
+    return { kind: "unavailable", reason: sendWords.formUnavailable };
   }
   if (production === null) {
     if (!settled) return "loading";
     return {
       kind: "unavailable",
       reason:
-        kind === "issue" ? SEND_WORDS.issueNeedsLock : SEND_WORDS.recallClosed,
+        kind === "issue" ? sendWords.issueNeedsLock : sendWords.recallClosed,
     };
   }
   if (kind === "issue") {
     if (!production.locked) {
-      return { kind: "unavailable", reason: SEND_WORDS.issueNeedsLock };
+      return { kind: "unavailable", reason: sendWords.issueNeedsLock };
     }
     if (production.canIssue) return "available";
     if (waitingAccess && !settled) return "loading";
-    return { kind: "unavailable", reason: SEND_WORDS.issueNoPermission };
+    return { kind: "unavailable", reason: sendWords.issueNoPermission };
   }
   if (!production.recallOpen) {
-    return { kind: "unavailable", reason: SEND_WORDS.recallClosed };
+    return { kind: "unavailable", reason: sendWords.recallClosed };
   }
   if (production.canIssue) return "available";
   if (waitingAccess && !settled) return "loading";
-  return { kind: "unavailable", reason: SEND_WORDS.recallNoPermission };
+  return { kind: "unavailable", reason: sendWords.recallNoPermission };
 }
 
 /** Wraps a form body loaded apart so opening one form never pulls the others into the Send screen chunk. */

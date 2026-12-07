@@ -6,6 +6,7 @@ import {
   setRowUnnumbered,
 } from "@manent/crdt";
 import type { CrdtDoc, NewRow } from "@manent/crdt";
+import type { I18nFormatters } from "@manent/i18n";
 import type { RundownClock } from "@manent/pagination";
 import { ROW_KINDS, randomBlockId } from "@manent/schema";
 import type { RowKind, RundownColumnId, RundownRowJSON } from "@manent/schema";
@@ -119,7 +120,10 @@ function formatRowForTsv(
   row: RundownRowJSON,
   columnIds: readonly RundownColumnId[],
   clock: RundownClock | null,
+  formatters?: Pick<I18nFormatters, "formatClockTime" | "formatDuration">,
 ): string {
+  const fmtDuration = formatters?.formatDuration ?? formatDuration;
+  const fmtClock = formatters?.formatClockTime ?? formatClockTime;
   if (row.kind === "header") {
     const title =
       typeof row.cells.segment?.value === "string"
@@ -147,22 +151,22 @@ function formatRowForTsv(
         }
         case "dur": {
           const typed = row.cells.dur?.value;
-          if (typeof typed === "number") return formatDuration(typed);
+          if (typeof typed === "number") return fmtDuration(typed);
           const durMs = timing?.durMs ?? row.durationMs;
-          return durMs === null ? "" : formatDuration(durMs);
+          return durMs === null ? "" : fmtDuration(durMs);
         }
         case "cume":
           return timing?.cumeMs === null || timing?.cumeMs === undefined
             ? ""
-            : formatDuration(timing.cumeMs);
+            : fmtDuration(timing.cumeMs);
         case "start":
           return timing?.startAt === null || timing?.startAt === undefined
             ? ""
-            : formatClockTime(timing.startAt);
+            : fmtClock(timing.startAt);
         case "back":
           return timing?.backAt === null || timing?.backAt === undefined
             ? ""
-            : formatClockTime(timing.backAt);
+            : fmtClock(timing.backAt);
         case "prompter":
           return "";
       }
@@ -176,12 +180,16 @@ export function serializeRowsForClipboard(options: {
   readonly rows: readonly RundownRowJSON[];
   readonly columnIds: readonly RundownColumnId[];
   readonly clock: RundownClock | null;
+  readonly formatters?: Pick<
+    I18nFormatters,
+    "formatClockTime" | "formatDuration"
+  >;
 }): {
   readonly data: RundownClipboardData;
   readonly json: string;
   readonly tsv: string;
 } {
-  const { sourceDocId, rows, columnIds, clock } = options;
+  const { sourceDocId, rows, columnIds, clock, formatters } = options;
   const payloads: ClipboardRowPayload[] = rows.map((row) => {
     const cells: Partial<Record<RundownColumnId, string | number | null>> = {};
     for (const col of STORED_COLUMNS) {
@@ -201,7 +209,7 @@ export function serializeRowsForClipboard(options: {
     rows: payloads,
   };
   const tsv = rows
-    .map((row) => formatRowForTsv(row, columnIds, clock))
+    .map((row) => formatRowForTsv(row, columnIds, clock, formatters))
     .join("\n");
   return { data, json: JSON.stringify(data), tsv };
 }
@@ -269,9 +277,19 @@ export async function pasteRundownRows(options: {
   readonly services: PersonServices;
   readonly now: () => number;
   readonly schedule: (fn: () => void, delayMs: number) => () => void;
+  readonly untitledScript?: string;
 }): Promise<PasteResult> {
-  const { docId, doc, data, afterRowId, titleColumn, services, now, schedule } =
-    options;
+  const {
+    docId,
+    doc,
+    data,
+    afterRowId,
+    titleColumn,
+    services,
+    now,
+    schedule,
+    untitledScript = LIBRARY_WORDS.untitledScript,
+  } = options;
   const hasScripts = data.rows.some(
     (row) => row.kind === "script" && row.docId !== null,
   );
@@ -285,7 +303,7 @@ export async function pasteRundownRows(options: {
   for (const row of data.rows) {
     const id = randomBlockId();
     if (row.kind === "script" && row.docId !== null && place !== null) {
-      const title = payloadTitle(row) || LIBRARY_WORDS.untitledScript;
+      const title = payloadTitle(row) || untitledScript;
       const made = await copyDocument({
         source: { docId: row.docId, versionId: null },
         target: {

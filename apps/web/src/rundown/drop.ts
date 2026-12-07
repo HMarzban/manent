@@ -5,7 +5,8 @@ import { randomBlockId } from "@manent/schema";
 import type { IdSource } from "@manent/schema";
 import { paperForRegion } from "@manent/settings";
 import { indexDocId } from "@manent/sync-protocol";
-import { LIBRARY_WORDS, RUNDOWN_WORDS } from "@manent/ui";
+import { LIBRARY_WORDS, RUNDOWN_WORDS, resolveWordDomain } from "@manent/ui";
+import type { WebI18nRuntime } from "../boot/i18n-runtime.ts";
 import { domXml } from "../import/dom-xml.ts";
 import { readImportFiles } from "../import/file-picker.ts";
 import type { ImportFile } from "../import/open-files.ts";
@@ -32,6 +33,7 @@ export interface RundownDropContext {
   readonly services: PersonServices;
   readonly rundownDocId: string;
   readonly now: () => number;
+  readonly i18n?: WebI18nRuntime;
   readonly ids?: IdSource;
   readonly onDropped?: (target: DroppedRowTarget) => void;
   readonly onStep?: (step: GroupedUndoStep) => void;
@@ -168,6 +170,14 @@ const pushDropNotice = (
         : [],
   });
 
+const dropWords = (ctx: RundownDropContext) => {
+  const c = ctx.i18n?.uiCatalog.get();
+  return {
+    rw: c !== undefined ? resolveWordDomain(c, "rundown") : RUNDOWN_WORDS,
+    lw: c !== undefined ? resolveWordDomain(c, "library") : LIBRARY_WORDS,
+  };
+};
+
 /** Drops a Manent `/s/<id>` script link onto the rundown, enforcing same-project and script-kind checks. */
 export async function dropScriptLink(
   ctx: RundownDropContext,
@@ -176,8 +186,9 @@ export async function dropScriptLink(
   afterRowId: string | null,
 ): Promise<DroppedRowTarget | null> {
   const { services, rundownDocId } = ctx;
+  const { rw, lw } = dropWords(ctx);
   if (storyDocId === rundownDocId) {
-    pushDropNotice(ctx, "refused", RUNDOWN_WORDS.cannotAddFile(rawLabel));
+    pushDropNotice(ctx, "refused", rw.cannotAddFile(rawLabel));
     return null;
   }
   const [rundownPlace, storyIndexed] = await Promise.all([
@@ -191,7 +202,7 @@ export async function dropScriptLink(
     services.library.documentTitle(storyDocId).get() ??
     rawLabel;
   if (docKind !== "script") {
-    pushDropNotice(ctx, "refused", RUNDOWN_WORDS.cannotAddFile(storyTitle));
+    pushDropNotice(ctx, "refused", rw.cannotAddFile(storyTitle));
     return null;
   }
   const storyProjectId =
@@ -205,11 +216,11 @@ export async function dropScriptLink(
     const projectName =
       rundownPlace.projectTitle ||
       getRundownView(rundownDocId)?.projectTitle ||
-      LIBRARY_WORDS.untitledScript;
+      lw.untitledScript;
     pushDropNotice(
       ctx,
       "refused",
-      RUNDOWN_WORDS.cannotAddOtherProject(storyTitle, projectName),
+      rw.cannotAddOtherProject(storyTitle, projectName),
     );
     return null;
   }
@@ -231,7 +242,7 @@ export async function dropScriptLink(
   });
   const target: DroppedRowTarget = { rowId, storyDocId, storyTitle };
   ctx.onDropped?.(target);
-  pushDropNotice(ctx, "added", RUNDOWN_WORDS.droppedScript(storyTitle));
+  pushDropNotice(ctx, "added", rw.droppedScript(storyTitle));
   return target;
 }
 
@@ -313,13 +324,17 @@ export async function dropImportFiles(
       cursorAfter,
     );
     if (target === null) {
-      pushDropNotice(ctx, "refused", RUNDOWN_WORDS.cannotAddFile(file.name));
+      pushDropNotice(
+        ctx,
+        "refused",
+        dropWords(ctx).rw.cannotAddFile(file.name),
+      );
       continue;
     }
     cursorAfter = target.rowId;
     added.push(target);
     ctx.onDropped?.(target);
-    pushDropNotice(ctx, "added", RUNDOWN_WORDS.droppedImport(file.name));
+    pushDropNotice(ctx, "added", dropWords(ctx).rw.droppedImport(file.name));
   }
   return added;
 }
@@ -354,7 +369,7 @@ export function attachRundownDrop(
     const view = getRundownView(ctx.rundownDocId);
     if (view !== undefined && view.access !== "edit") {
       if (view.access === "view_only")
-        pushDropNotice(ctx, "refused", RUNDOWN_WORDS.needsEditRundowns);
+        pushDropNotice(ctx, "refused", dropWords(ctx).rw.needsEditRundowns);
       return;
     }
     const afterRowId =
@@ -371,7 +386,7 @@ export function attachRundownDrop(
     const storyDocId = parseDroppedScriptLink(raw);
     if (storyDocId === null) {
       const label = raw.trim().split(/\r?\n/)[0] ?? "";
-      pushDropNotice(ctx, "refused", RUNDOWN_WORDS.cannotAddFile(label));
+      pushDropNotice(ctx, "refused", dropWords(ctx).rw.cannotAddFile(label));
       return;
     }
     void dropScriptLink(ctx, storyDocId, raw.trim(), afterRowId);

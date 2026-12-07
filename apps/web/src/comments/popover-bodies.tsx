@@ -1,5 +1,5 @@
 // Compose forms and writer-note view rendered inside the comment popover.
-import { Avatar, COMMENTS_WORDS, useI18n } from "@manent/ui";
+import { Avatar, useI18n, useWords } from "@manent/ui";
 import type { ReactNode } from "react";
 import { initialsOf } from "../initials.ts";
 import type { PersonServices } from "../services/ports.ts";
@@ -21,6 +21,7 @@ export function CommentCompose(props: {
   onSwitchMode(mode: PopoverMode): void;
 }): ReactNode {
   const { docId, mode, state, services, now, onSwitchMode } = props;
+  const commentsWords = useWords("comments");
   const contextQuote =
     mode.anchor !== null && mode.anchor.quote !== ""
       ? mode.anchor.quote
@@ -30,7 +31,7 @@ export function CommentCompose(props: {
   return (
     <div className="flex flex-col gap-3 p-3">
       {mode.anchor === null ? (
-        <p className="text-meta text-fg-muted">{COMMENTS_WORDS.wholeScript}</p>
+        <p className="text-meta text-fg-muted">{commentsWords.wholeScript}</p>
       ) : contextQuote !== null ? (
         <blockquote
           dir="auto"
@@ -40,8 +41,8 @@ export function CommentCompose(props: {
         </blockquote>
       ) : null}
       <MentionField
-        placeholder={COMMENTS_WORDS.composerPlaceholder}
-        submitLabel={COMMENTS_WORDS.commentLabel}
+        placeholder={commentsWords.composerPlaceholder}
+        submitLabel={commentsWords.commentLabel}
         autoFocus
         mentions
         people={state.people}
@@ -79,6 +80,7 @@ export function NoteCompose(props: {
   onClose(): void;
 }): ReactNode {
   const { docId, mode, state, writerName, now, onClose } = props;
+  const commentsWords = useWords("comments");
   return (
     <div className="flex flex-col gap-3 p-3">
       {mode.anchor.quote !== "" ? (
@@ -90,8 +92,8 @@ export function NoteCompose(props: {
         </blockquote>
       ) : null}
       <MentionField
-        placeholder={COMMENTS_WORDS.notePlaceholder}
-        submitLabel={COMMENTS_WORDS.noteLabel}
+        placeholder={commentsWords.notePlaceholder}
+        submitLabel={commentsWords.noteLabel}
         autoFocus
         mentions={false}
         people={state.people}
@@ -118,17 +120,20 @@ export function NoteBody(props: {
   now(): number;
 }): ReactNode {
   const { note, state, now } = props;
+  const commentsWords = useWords("comments");
   const { formatters } = useI18n();
   const removed = note.note.anchor !== null && state.removedIds.has(note.id);
-  const notePlace = anchorPlaceLabel(note.note.anchor, state.blockScenes);
+  const notePlace = anchorPlaceLabel(
+    note.note.anchor,
+    state.blockScenes,
+    commentsWords,
+  );
   const noteTime =
     note.note.at !== null
       ? dayTimeLabel(note.note.at, now(), formatters)
       : null;
   const noteMeta =
-    noteTime !== null
-      ? COMMENTS_WORDS.metaLine(noteTime, notePlace)
-      : notePlace;
+    noteTime !== null ? commentsWords.metaLine(noteTime, notePlace) : notePlace;
   return (
     <div className="flex flex-col gap-3 p-3">
       {note.note.writerName !== null ? (
@@ -155,7 +160,7 @@ export function NoteBody(props: {
         <p className="text-meta text-fg-muted tabular-nums">{noteMeta}</p>
       ) : null}
       {removed ? (
-        <p className="text-meta text-fg-muted">{COMMENTS_WORDS.textRemoved}</p>
+        <p className="text-meta text-fg-muted">{commentsWords.textRemoved}</p>
       ) : null}
       {note.note.anchor !== null && note.note.anchor.quote !== "" ? (
         <blockquote

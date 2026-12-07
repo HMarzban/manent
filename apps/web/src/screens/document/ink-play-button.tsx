@@ -1,7 +1,6 @@
 // Contextual Play button in the script title bar: drawn for Ink and Game Scripts, showing Ink compile problem dot and Beside toggle.
 import {
   Button,
-  INK_WORDS,
   Kbd,
   Tooltip,
   TooltipContent,
@@ -9,6 +8,7 @@ import {
   keyLabel,
   useCommandState,
   useCommands,
+  useWords,
 } from "@manent/ui";
 import { PlayIcon } from "lucide-react";
 import { useCallback, useId, useSyncExternalStore } from "react";
@@ -29,6 +29,7 @@ export function InkPlayButton(props: { readonly docId: string }): ReactNode {
   const { service, platform } = useCommands();
   const { dom } = useEnvironment();
   const services = useServices();
+  const inkWords = useWords("ink");
   const state = useCommandState("ink.play");
   const beside = useBeside();
   const problemDescId = useId();
@@ -60,10 +61,10 @@ export function InkPlayButton(props: { readonly docId: string }): ReactNode {
   const showDot = !open && problemCount > 0;
   const [chord] = state.keys;
   const tooltipText = open
-    ? INK_WORDS.closePlayer
+    ? inkWords.closePlayer
     : problemCount > 0
-      ? INK_WORDS.playWithProblems(problemCount)
-      : INK_WORDS.play;
+      ? inkWords.playWithProblems(problemCount)
+      : inkWords.play;
 
   const handleClick = (): void => {
     if (open) {
@@ -95,7 +96,7 @@ export function InkPlayButton(props: { readonly docId: string }): ReactNode {
           }
         >
           <PlayIcon aria-hidden="true" className="size-icon shrink-0" />
-          <span className="@max-2xl:sr-only">{INK_WORDS.play}</span>
+          <span className="@max-2xl:sr-only">{inkWords.play}</span>
           {showDot ? (
             <span
               aria-hidden="true"
@@ -110,7 +111,7 @@ export function InkPlayButton(props: { readonly docId: string }): ReactNode {
       </Tooltip>
       {showDot ? (
         <span id={problemDescId} className="sr-only">
-          {INK_WORDS.problemsCount(problemCount)}
+          {inkWords.problemsCount(problemCount)}
         </span>
       ) : null}
     </>

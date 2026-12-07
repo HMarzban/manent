@@ -1,14 +1,15 @@
 // Project settings → Format and style → Read rate row: number field, unit, Reset, and refused-entry line.
+import { resolveSettingDescription, resolveSettingLabel } from "@manent/i18n";
 import { DEFAULT_READ_RATE } from "@manent/pagination";
 import { SETTINGS } from "@manent/settings";
 import type { SettingKey } from "@manent/settings";
 import {
   Button,
   Input,
-  PREFERENCES_WORDS,
-  TIMING_WORDS,
+  useI18n,
   useSetting,
   useSettingsStore,
+  useWords,
 } from "@manent/ui";
 import { TriangleExclamationPointIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
@@ -46,6 +47,8 @@ function ReadRateLabel(props: {
     writable,
     onReset,
   } = props;
+  const prefsWords = useWords("preferences");
+  const timingWords = useWords("timing");
   return (
     <div className="flex min-w-0 flex-col">
       <span id={labelId} className="text-ui font-medium">
@@ -59,9 +62,7 @@ function ReadRateLabel(props: {
       {modified ? (
         <div className="flex items-center gap-2">
           <p id={lineId} className="text-meta text-fg-muted">
-            {PREFERENCES_WORDS.defaultIs(
-              TIMING_WORDS.readRateValue(defaultRate),
-            )}
+            {prefsWords.defaultIs(timingWords.readRateValue(defaultRate))}
           </p>
           {writable ? (
             <Button
@@ -69,7 +70,7 @@ function ReadRateLabel(props: {
               className="h-auto p-0 text-meta"
               onClick={onReset}
             >
-              {PREFERENCES_WORDS.reset}
+              {prefsWords.reset}
             </Button>
           ) : null}
         </div>
@@ -84,10 +85,18 @@ export function ReadRateRow(props: {
   readonly projectId: string;
 }): ReactNode {
   const { settingKey } = props;
+  const { overlay } = useI18n();
+  const timingWords = useWords("timing");
   const store = useSettingsStore();
   const value = useSetting("project.readRate");
   const explained = store.explain("project.readRate");
   const def = SETTINGS.get("project.readRate");
+  const label = resolveSettingLabel(overlay, "project.readRate", def.label);
+  const description = resolveSettingDescription(
+    overlay,
+    "project.readRate",
+    def.description,
+  );
   const id = useId();
   const ids = {
     label: `${id}-label`,
@@ -129,7 +138,7 @@ export function ReadRateRow(props: {
     }
   };
   const describedBy = [
-    ...(def.description === null ? [] : [ids.help]),
+    ...(description === null ? [] : [ids.help]),
     ...(explained.modified ? [ids.line] : []),
     ...(refused === null ? [] : [ids.error]),
   ].join(" ");
@@ -145,8 +154,8 @@ export function ReadRateRow(props: {
           labelId={ids.label}
           helpId={ids.help}
           lineId={ids.line}
-          label={def.label}
-          description={def.description}
+          label={label}
+          description={description}
           defaultRate={defaultRate}
           modified={explained.modified}
           writable={explained.writable}
@@ -174,7 +183,7 @@ export function ReadRateRow(props: {
             disabled={!explained.writable}
           />
           <span className="text-ui text-fg-muted">
-            {TIMING_WORDS.readRateUnit}
+            {timingWords.readRateUnit}
           </span>
         </div>
       </div>
@@ -188,7 +197,7 @@ export function ReadRateRow(props: {
             aria-hidden="true"
             className="mt-0.5 size-icon shrink-0 text-attention"
           />
-          <span>{TIMING_WORDS.readRateRefused(refused)}</span>
+          <span>{timingWords.readRateRefused(refused)}</span>
         </p>
       )}
     </div>

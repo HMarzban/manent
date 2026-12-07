@@ -2,23 +2,22 @@
 // are locked with, each revision, oldest first, and Unlock and End production.
 import { formatRevisionDate } from "@manent/revisions";
 import type { ProductionState } from "@manent/sync-protocol";
-import { CommandButton, PRODUCTION_WORDS, useSubscribable } from "@manent/ui";
+import { CommandButton, useSubscribable, useWords } from "@manent/ui";
 import type { ReactNode } from "react";
 import { useProductionContext } from "../state/production-context.store.ts";
 import { useProductionServices } from "./live-services.ts";
 import type { ProductionServices } from "./services.ts";
 import { colourOf, defaultsLine, deviceDay } from "./state-facts.ts";
 
-const WORDS = PRODUCTION_WORDS;
-
 /** Each revision with its colour beside its name, so a colour is never the only sign. */
 function Revisions(props: { state: ProductionState }): ReactNode {
   const { state } = props;
+  const productionWords = useWords("production");
   const order = state.colourOrder.flatMap((colour) => colourOf(colour) ?? []);
   return (
     <>
       <p className="text-meta text-fg-muted">
-        {defaultsLine(state.numbering, order)}
+        {defaultsLine(state.numbering, order, productionWords)}
       </p>
       <ul className="flex flex-col gap-1.5 rounded-surface border border-line bg-raised p-2.5 text-meta tabular-nums">
         {state.sets.map((set) => (
@@ -29,7 +28,7 @@ function Revisions(props: { state: ProductionState }): ReactNode {
               className="mn-rev-chip"
             />
             <span className="min-w-0 flex-1 text-fg">
-              {WORDS.revisionRow(
+              {productionWords.revisionRow(
                 set.name,
                 formatRevisionDate(set.issuedOn ?? deviceDay(set.startedAt)),
                 set.mark,
@@ -37,7 +36,9 @@ function Revisions(props: { state: ProductionState }): ReactNode {
               )}
             </span>
             {set.issuedAt === null ? (
-              <span className="mn-tag shrink-0">{WORDS.activeRevision}</span>
+              <span className="mn-tag shrink-0">
+                {productionWords.activeRevision}
+              </span>
             ) : null}
           </li>
         ))}
@@ -47,15 +48,20 @@ function Revisions(props: { state: ProductionState }): ReactNode {
 }
 
 function Group(props: { services: ProductionServices }): ReactNode {
+  const productionWords = useWords("production");
   const held = useSubscribable(props.services.client.current());
   const state = held?.state ?? null;
   return (
     <section className="flex flex-col gap-2 border-t border-line pt-3">
-      <h3 className="text-ui font-semibold text-fg">{WORDS.groupTitle}</h3>
+      <h3 className="text-ui font-semibold text-fg">
+        {productionWords.groupTitle}
+      </h3>
       {state !== null && state.locked ? (
         <Revisions state={state} />
       ) : (
-        <p className="text-meta text-fg-muted">{WORDS.unlockedHint}</p>
+        <p className="text-meta text-fg-muted">
+          {productionWords.unlockedHint}
+        </p>
       )}
       <div className="flex flex-wrap gap-2">
         <CommandButton id="production.lock" variant="outline" size="sm" />

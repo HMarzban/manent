@@ -3,6 +3,7 @@ import { jsonMap } from "@manent/crdt";
 import { randomBlockId } from "@manent/schema";
 import { indexDocId } from "@manent/sync-protocol";
 import { COPIES_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import type { PersonServices, ProjectKind } from "../services/ports.ts";
 import { readWorkspace } from "../services/sync/index-entries.ts";
 import { copyDocument } from "./copy-document.ts";
@@ -51,11 +52,12 @@ async function placeOf(
 export async function duplicate(
   services: PersonServices,
   source: CopySource,
+  words: UiWordTables["copies"] = COPIES_WORDS,
 ): Promise<
   | { ok: true; docId: string; title: string }
   | { ok: false; reason: "not_held" | "not_saved"; title: string }
 > {
-  const title = COPIES_WORDS.copyTitle(
+  const title = words.copyTitle(
     services.library.documentTitle(source.docId).get() ?? "",
   );
   const place = await placeOf(services, source.docId);

@@ -1,6 +1,6 @@
 // Presentational cards, accessible compiling skeleton, and keyboard scoping for the shared Ink reader player.
 import type { InkChoice, InkProblem } from "@manent/formats";
-import { INK_WORDS, READER_WORDS, Skeleton } from "@manent/ui";
+import { Skeleton, useWords } from "@manent/ui";
 import { BookOpenIcon, TriangleAlertIcon } from "lucide-react";
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { EmptyHeroCard } from "../../empty-hero-card.tsx";
@@ -97,10 +97,11 @@ export function handleReaderInkKeyDown(
 }
 
 export function ReaderInkLoading(): ReactNode {
+  const inkWords = useWords("ink");
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-raised">
       <p role="status" className="sr-only">
-        {INK_WORDS.compiling}
+        {inkWords.compiling}
       </p>
       <div
         aria-busy="true"
@@ -123,6 +124,8 @@ export function ReaderInkLoading(): ReactNode {
 export function ReaderInkProblemCard(props: {
   readonly problems: readonly InkProblem[];
 }): ReactNode {
+  const inkWords = useWords("ink");
+  const readerWords = useWords("reader");
   const shown = props.problems.slice(0, MAX_SHOWN_PROBLEMS);
   return (
     <PlayerHeroShell>
@@ -134,14 +137,14 @@ export function ReaderInkProblemCard(props: {
               className="size-5 text-attention"
             />
           }
-          title={READER_WORDS.inkProblemsTitle(props.problems.length)}
-          description={READER_WORDS.inkCompileProblemDetail}
+          title={readerWords.inkProblemsTitle(props.problems.length)}
+          description={readerWords.inkCompileProblemDetail}
         />
         {shown.length > 0 ? (
           <ul className="flex w-full flex-col gap-1.5 rounded-surface border border-line bg-well px-3.5 py-2.5 font-mono text-meta text-fg-muted">
             {shown.map((problem, index) => (
               <li key={`${problem.line}:${index}`}>
-                {INK_WORDS.checkProblem(problem.line, problem.message)}
+                {inkWords.checkProblem(problem.line, problem.message)}
               </li>
             ))}
           </ul>
@@ -152,12 +155,14 @@ export function ReaderInkProblemCard(props: {
 }
 
 export function ReaderInkEmptyCard(): ReactNode {
+  const inkWords = useWords("ink");
+  const readerWords = useWords("reader");
   return (
     <PlayerHeroShell>
       <EmptyHeroCard
         icon={<BookOpenIcon aria-hidden="true" className="size-5" />}
-        title={INK_WORDS.emptyGameScriptTitle}
-        description={READER_WORDS.inkEmptyDetail}
+        title={inkWords.emptyGameScriptTitle}
+        description={readerWords.inkEmptyDetail}
       />
     </PlayerHeroShell>
   );

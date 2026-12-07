@@ -7,9 +7,9 @@ import {
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
-  WRITING_WORDS,
   useCommandState,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import {
   GlobeIcon,
@@ -53,6 +53,7 @@ function Choice(props: {
   icon: LucideIcon;
 }): ReactNode {
   const { commands } = useServices();
+  const writingWords = useWords("writing");
   const { visible, enabled, whyNot } = useCommandState(props.commandId);
   if (!visible) return null;
   const Icon = props.icon;
@@ -69,12 +70,12 @@ function Choice(props: {
       <Icon aria-hidden="true" className="mt-0.5 size-icon shrink-0" />
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="font-medium">
-          {WRITING_WORDS.positions[props.position]}
+          {writingWords.positions[props.position]}
         </span>
         <span className="text-meta text-fg-muted">
           {!enabled && whyNot !== null
             ? whyNot
-            : WRITING_WORDS.positionLines[props.position]}
+            : writingWords.positionLines[props.position]}
         </span>
       </span>
     </DropdownMenuRadioItem>
@@ -84,6 +85,7 @@ function Choice(props: {
 /** Hidden until the server has said that someone else has a role on the script. */
 export function WritingSwitch(props: { docId: string }): ReactNode {
   const { docId } = props;
+  const writingWords = useWords("writing");
   const position = useSubscribable(writingActions.writingPositionOf(docId));
   const readAccess = () => writingActions.access(docId) === true;
   const othersHaveAccess = useSyncExternalStore(
@@ -97,7 +99,7 @@ export function WritingSwitch(props: { docId: string }): ReactNode {
       <DropdownMenuSubTrigger className="text-ui" data-tour="writing_switch">
         <PenLineIcon aria-hidden="true" className="size-icon shrink-0" />
         <span className="truncate">
-          {WRITING_WORDS.switchLabel(WRITING_WORDS.positions[position])}
+          {writingWords.switchLabel(writingWords.positions[position])}
         </span>
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="w-72 max-w-[min(18rem,var(--available-width))]">

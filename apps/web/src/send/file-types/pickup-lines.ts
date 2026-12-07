@@ -1,9 +1,12 @@
-import { WRITING_TOOLS_WORDS } from "@manent/ui";
+import { WRITING_TOOLS_WORDS, resolveWordDomain } from "@manent/ui";
 import type { ExportFileType } from "../script-file.ts";
 
 export const pickupLinesFileType: ExportFileType = {
   id: "pickup_lines",
   label: WRITING_TOOLS_WORDS.pickupLinesCsv,
+
+  labelFor: (catalog) =>
+    resolveWordDomain(catalog, "writingTools").pickupLinesCsv,
   mime: "text/csv;charset=utf-8",
   docKinds: ["script"],
   formats: ["animation"],

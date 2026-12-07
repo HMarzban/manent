@@ -5,12 +5,11 @@ import {
   HiddenGemIcon,
   PaletteGemButton,
   STUDIO_CATEGORY_ORDER,
-  STUDIO_PALETTES,
   horizontalStep,
   useStudioPalettes,
   useWords,
 } from "@manent/ui";
-import type { StudioPaletteCategory, StudioPaletteEntry } from "@manent/ui";
+import type { StudioPaletteCategory } from "@manent/ui";
 import { CheckIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
@@ -26,12 +25,6 @@ function gridColumnCount(grid: HTMLElement, fallback: number): number {
     .split(/\s+/)
     .filter((token) => token !== "" && token !== "none").length;
   return cols > 0 ? cols : fallback;
-}
-
-export function entryForPalette(id: StudioPaletteId): StudioPaletteEntry {
-  return (
-    STUDIO_PALETTES.find((entry) => entry.id === id) ?? STUDIO_PALETTES[0]!
-  );
 }
 
 /** Miniature cropped Manent window preview rendered with real data-palette + data-theme tokens. */

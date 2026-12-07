@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import type { ReactNode, Ref } from "react";
-import { SORTABLE_WORDS } from "../../words/sortable.ts";
+import { useWords } from "../../i18n-react/context.tsx";
 import { VirtualRows } from "../row/virtual-rows.tsx";
 import { useFollowFocus } from "./follow-focus.ts";
 import type { Place, SortableEntry } from "./landing.ts";
@@ -78,6 +78,7 @@ export function SortableList({
   ref,
 }: SortableListProps): ReactNode {
   const focus = useFollowFocus(items);
+  const sortableWords = useWords("sortable");
   // a move by command is no drag, so the library does not say it: this region does
   const [said, setSaid] = useState("");
   useImperativeHandle(
@@ -91,12 +92,12 @@ export function SortableList({
           );
         const to = Math.min(items.length - 1, Math.max(0, index + by));
         if (to === index) return;
-        setSaid(SORTABLE_WORDS.moved(item.label, to + 1, items.length));
+        setSaid(sortableWords.moved(item.label, to + 1, items.length));
         focus.follow(item.id);
         onMove(index, to);
       },
     }),
-    [items, onMove, focus],
+    [items, onMove, focus, sortableWords],
   );
 
   const lists = useMemo(() => [{ id: LIST_ID, items }], [items]);

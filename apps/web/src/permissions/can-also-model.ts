@@ -3,6 +3,7 @@ import { readProjectMap, writeProjectKey } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
 import type { Capability } from "@manent/sync-protocol";
 import { WORKSPACE_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 
 export type CanAlsoTickId =
   "send_to_prompter" | "edit_rundowns" | "issue_and_lock" | "delete";
@@ -16,36 +17,42 @@ export interface CanAlsoTickDef {
 }
 
 /** The four ticks in `CAPABILITIES` order (`S4-WS-21`, `S4-WS-24`, `S4-WS-25`). */
-export const CAN_ALSO_TICKS: readonly CanAlsoTickDef[] = Object.freeze([
-  {
-    id: "send_to_prompter",
-    capabilities: ["send_to_prompter"],
-    label: WORKSPACE_WORDS.canAlsoSendToPrompter,
-    grantPhrase: WORKSPACE_WORDS.canAlsoPhraseSendToPrompter,
-    revokePhrase: WORKSPACE_WORDS.canAlsoPhraseSendToPrompter,
-  },
-  {
-    id: "edit_rundowns",
-    capabilities: ["edit_rundowns"],
-    label: WORKSPACE_WORDS.canAlsoEditRundowns,
-    grantPhrase: WORKSPACE_WORDS.canAlsoPhraseEditRundowns,
-    revokePhrase: WORKSPACE_WORDS.canAlsoPhraseEditRundowns,
-  },
-  {
-    id: "issue_and_lock",
-    capabilities: ["issue_revisions", "lock_page_numbers"],
-    label: WORKSPACE_WORDS.canAlsoIssueAndLock,
-    grantPhrase: WORKSPACE_WORDS.canAlsoPhraseIssueAndLockGrant,
-    revokePhrase: WORKSPACE_WORDS.canAlsoPhraseIssueAndLockRevoke,
-  },
-  {
-    id: "delete",
-    capabilities: ["delete"],
-    label: WORKSPACE_WORDS.canAlsoDelete,
-    grantPhrase: WORKSPACE_WORDS.canAlsoPhraseDelete,
-    revokePhrase: WORKSPACE_WORDS.canAlsoPhraseDelete,
-  },
-]);
+export function canAlsoTicks(
+  words: UiWordTables["workspace"] = WORKSPACE_WORDS,
+): readonly CanAlsoTickDef[] {
+  return Object.freeze([
+    {
+      id: "send_to_prompter",
+      capabilities: ["send_to_prompter"],
+      label: words.canAlsoSendToPrompter,
+      grantPhrase: words.canAlsoPhraseSendToPrompter,
+      revokePhrase: words.canAlsoPhraseSendToPrompter,
+    },
+    {
+      id: "edit_rundowns",
+      capabilities: ["edit_rundowns"],
+      label: words.canAlsoEditRundowns,
+      grantPhrase: words.canAlsoPhraseEditRundowns,
+      revokePhrase: words.canAlsoPhraseEditRundowns,
+    },
+    {
+      id: "issue_and_lock",
+      capabilities: ["issue_revisions", "lock_page_numbers"],
+      label: words.canAlsoIssueAndLock,
+      grantPhrase: words.canAlsoPhraseIssueAndLockGrant,
+      revokePhrase: words.canAlsoPhraseIssueAndLockRevoke,
+    },
+    {
+      id: "delete",
+      capabilities: ["delete"],
+      label: words.canAlsoDelete,
+      grantPhrase: words.canAlsoPhraseDelete,
+      revokePhrase: words.canAlsoPhraseDelete,
+    },
+  ]);
+}
+
+export const CAN_ALSO_TICKS: readonly CanAlsoTickDef[] = canAlsoTicks();
 
 export interface PreviousKey {
   readonly key: Capability;

@@ -1,13 +1,8 @@
 // Project settings: unified left-rail settings shell across Format and style, Names and facts, People, Drafts, and Templates.
 import { readEpisodes } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
-import {
-  PROJECT_WORDS,
-  SEND_WORDS,
-  SHOW_TEMPLATE_WORDS,
-  SettingsProvider,
-  useWords,
-} from "@manent/ui";
+import { SettingsProvider, useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import {
   BookOpenIcon,
@@ -97,33 +92,35 @@ function SectionFrame(props: {
 
 function buildNavItems(
   showTemplates: boolean,
+  projectWords: UiWordTables["project"],
+  showTemplateWords: UiWordTables["showTemplate"],
 ): readonly SettingsNavItem<ProjectSection>[] {
   const items: SettingsNavItem<ProjectSection>[] = [
     {
       id: "format_style",
-      label: PROJECT_WORDS.groups.format_style,
+      label: projectWords.groups.format_style,
       icon: <SlidersHorizontalIcon aria-hidden="true" />,
     },
     {
       id: "names_facts",
-      label: PROJECT_WORDS.groups.names_facts,
+      label: projectWords.groups.names_facts,
       icon: <BookOpenIcon aria-hidden="true" />,
     },
     {
       id: "people",
-      label: PROJECT_WORDS.groups.people,
+      label: projectWords.groups.people,
       icon: <UsersIcon aria-hidden="true" />,
     },
     {
       id: "drafts",
-      label: PROJECT_WORDS.groups.drafts,
+      label: projectWords.groups.drafts,
       icon: <LayersIcon aria-hidden="true" />,
     },
   ];
   if (showTemplates) {
     items.push({
       id: "templates",
-      label: SHOW_TEMPLATE_WORDS.heading,
+      label: showTemplateWords.heading,
       icon: <LayoutTemplateIcon aria-hidden="true" />,
     });
   }
@@ -134,15 +131,16 @@ function formatNotices(
   project: ProjectItem | null,
   locks: { locked: number; total: number } | null,
   owner: boolean,
+  projectWords: UiWordTables["project"],
 ): { tone: "info" | "locked"; text: string }[] {
   const notices: { tone: "info" | "locked"; text: string }[] = [];
   if (project !== null && locks !== null && locks.locked > 0) {
     notices.push({
       tone: "info",
-      text: PROJECT_WORDS.lockedLine(project.kind, locks.locked, locks.total),
+      text: projectWords.lockedLine(project.kind, locks.locked, locks.total),
     });
   }
-  if (!owner) notices.push({ tone: "locked", text: PROJECT_WORDS.ownerOnly });
+  if (!owner) notices.push({ tone: "locked", text: projectWords.ownerOnly });
   return notices;
 }
 
@@ -180,12 +178,17 @@ export function ProjectSettingsScreen(): ReactNode {
     userId: services.userId,
     messages: services.messages,
   });
+  const projectWords = useWords("project");
+  const sendWords = useWords("send");
+  const showTemplateWords = useWords("showTemplate");
   const showTemplates = project !== null && isTemplateProjectKind(project.kind);
   const activeSection: ProjectSection =
     section === "templates" && !showTemplates ? "format_style" : section;
-  const navItems = useMemo(() => buildNavItems(showTemplates), [showTemplates]);
+  const navItems = useMemo(
+    () => buildNavItems(showTemplates, projectWords, showTemplateWords),
+    [showTemplates, projectWords, showTemplateWords],
+  );
 
-  const projectWords = useWords("project");
   useEffect(() => {
     focusHeading(document);
   }, []);
@@ -204,15 +207,15 @@ export function ProjectSettingsScreen(): ReactNode {
   return (
     <SettingsProvider store={store}>
       <SettingsShell
-        backLabel={SEND_WORDS.back(placeName)}
+        backLabel={sendWords.back(placeName)}
         backTitle={placeName}
         onBack={() => void navigate({ href: from })}
         title={
           project === null
-            ? PROJECT_WORDS.heading
-            : `${project.title} · ${PROJECT_WORDS.heading}`
+            ? projectWords.heading
+            : `${project.title} · ${projectWords.heading}`
         }
-        navLabel={PROJECT_WORDS.heading}
+        navLabel={projectWords.heading}
         navMode="tabs"
         navItems={navItems}
         activeNavId={activeSection}
@@ -220,27 +223,26 @@ export function ProjectSettingsScreen(): ReactNode {
       >
         {activeSection === "format_style" ? (
           <SectionFrame
-            title={PROJECT_WORDS.groups.format_style}
+            title={projectWords.groups.format_style}
             scope={
               project === null
                 ? null
-                : PROJECT_WORDS.scopeLine[project.kind](project.title)
+                : projectWords.scopeLine[project.kind](project.title)
             }
             notices={formatNotices(
               project,
               locks.kind === "ready" ? locks.value : null,
               owner,
+              projectWords,
             )}
           >
             <FormatAndStyleCards projectId={projectId} people={people} />
           </SectionFrame>
         ) : activeSection === "names_facts" ? (
           <SectionFrame
-            title={PROJECT_WORDS.groups.names_facts}
+            title={projectWords.groups.names_facts}
             notices={
-              editor
-                ? []
-                : [{ tone: "locked", text: PROJECT_WORDS.editorsOnly }]
+              editor ? [] : [{ tone: "locked", text: projectWords.editorsOnly }]
             }
           >
             <NamesGroup />
@@ -248,9 +250,9 @@ export function ProjectSettingsScreen(): ReactNode {
           </SectionFrame>
         ) : activeSection === "people" ? (
           <SectionFrame
-            title={PROJECT_WORDS.groups.people}
+            title={projectWords.groups.people}
             notices={
-              owner ? [] : [{ tone: "locked", text: PROJECT_WORDS.ownerOnly }]
+              owner ? [] : [{ tone: "locked", text: projectWords.ownerOnly }]
             }
           >
             <PeopleGroup
@@ -262,9 +264,9 @@ export function ProjectSettingsScreen(): ReactNode {
           </SectionFrame>
         ) : activeSection === "drafts" ? (
           <SectionFrame
-            title={PROJECT_WORDS.groups.drafts}
+            title={projectWords.groups.drafts}
             notices={
-              owner ? [] : [{ tone: "locked", text: PROJECT_WORDS.ownerOnly }]
+              owner ? [] : [{ tone: "locked", text: projectWords.ownerOnly }]
             }
           >
             <SettingsCard divided>

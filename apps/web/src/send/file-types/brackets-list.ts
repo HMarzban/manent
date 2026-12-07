@@ -1,5 +1,5 @@
 // Brackets list file type: tab-separated list of every Bracket block across chosen stories.
-import { RUNDOWN_SEND_WORDS } from "@manent/ui";
+import { RUNDOWN_SEND_WORDS, resolveWordDomain } from "@manent/ui";
 import {
   encodeUtf8File,
   rundownFileName,
@@ -22,6 +22,9 @@ export async function writeBracketsListFile(
 export const bracketsListFileType: ExportFileType = {
   id: "brackets_list",
   label: RUNDOWN_SEND_WORDS.types.brackets_list,
+
+  labelFor: (catalog) =>
+    resolveWordDomain(catalog, "rundownSend").types.brackets_list,
   mime: "text/plain;charset=utf-8",
   docKinds: ["rundown"],
   formats: null,

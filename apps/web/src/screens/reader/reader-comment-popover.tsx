@@ -1,6 +1,6 @@
 // Anchored comment composer and thread popover for the reader frame; never exposes writer-only notes.
 import type { TextAnchor } from "@manent/schema";
-import { Button, COMMENTS_WORDS, SHARING_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import { MessageSquareIcon, XIcon } from "lucide-react";
 import {
   useCallback,
@@ -38,6 +38,8 @@ export function ReaderCommentPopover(props: {
   onClose(): void;
 }): ReactNode {
   const { session, mode, userId, now, onSwitchMode, onClose } = props;
+  const commentsWords = useWords("comments");
+  const sharingWords = useWords("sharing");
   const subscribe = useCallback(
     (listener: () => void) => session.subscribe(listener),
     [session],
@@ -103,12 +105,12 @@ export function ReaderCommentPopover(props: {
               aria-hidden="true"
               className="size-3.5 shrink-0 text-attention"
             />
-            <span>{COMMENTS_WORDS.commentLabel}</span>
+            <span>{commentsWords.commentLabel}</span>
           </span>
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={SHARING_WORDS.close}
+            aria-label={sharingWords.close}
             onClick={onClose}
           >
             <XIcon aria-hidden="true" />
@@ -123,8 +125,8 @@ export function ReaderCommentPopover(props: {
           </blockquote>
         ) : null}
         <MentionField
-          placeholder={COMMENTS_WORDS.composerPlaceholder}
-          submitLabel={COMMENTS_WORDS.commentLabel}
+          placeholder={commentsWords.composerPlaceholder}
+          submitLabel={commentsWords.commentLabel}
           autoFocus
           mentions
           people={state.people}
@@ -178,7 +180,7 @@ export function ReaderCommentPopover(props: {
     <div
       ref={rootRef}
       role="dialog"
-      aria-label={COMMENTS_WORDS.commentLabel}
+      aria-label={commentsWords.commentLabel}
       data-open=""
       data-popup-open=""
       data-tour="comment_popover"

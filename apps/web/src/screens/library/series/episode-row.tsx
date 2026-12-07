@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import type { RowPlace } from "../../../services/ports.ts";
 import { fullNameOf } from "../../../services/sync/index-entries.ts";
 import { DOCUMENT_ROW_LINES } from "../document-row-lines.ts";
-import { WithRowMenu, placeProps } from "../row-place.tsx";
+import { WithRowMenu, usePlaceProps } from "../row-place.tsx";
 import {
   COL_MENU,
   COL_PLACE,
@@ -59,12 +59,13 @@ export function EpisodeRow(props: {
     onSave,
   } = props;
   const seriesWords = useWords("series");
+  const boardWords = useWords("board");
   const { formatters } = useI18n();
   const [editingTitle, setEditingTitle] = useState(false);
   const [editingNumber, setEditingNumber] = useState(false);
   const targetDocId = episode.docIds.script ?? episode.docIds.outline;
   const rowLine = useEpisodeRowLine(targetDocId);
-  const { trailing, unavailable, busy } = placeProps(
+  const { trailing, unavailable, busy } = usePlaceProps(
     targetDocId === null ? DEFAULT_PLACE : (props.place ?? { kind: "synced" }),
     shell,
   );
@@ -74,19 +75,21 @@ export function EpisodeRow(props: {
       ? null
       : (people.find((p) => p.userId === episode.writerUserId)?.name ??
         fullNameOf(episode.writerUserId));
+  const resolvedStage = resolvedEpisodeStage(
+    episode,
+    seriesWords.stages.outline,
+  );
   const stageText =
     episode.openCount !== null && episode.openCount.open > 0
       ? seriesWords.draftOpen(
-          resolvedEpisodeStage(episode) ?? episode.openCount.round,
+          resolvedStage ?? episode.openCount.round,
           episode.openCount.open,
         )
-      : resolvedEpisodeStage(episode);
+      : resolvedStage;
   const compactMeta = [
     writerName,
     stageText,
-    episode.pages !== null
-      ? `${formatters.formatCount(episode.pages)} pp.`
-      : null,
+    episode.pages !== null ? boardWords.pagesCount(episode.pages) : null,
     episode.dueAt !== null ? formatters.formatDate(episode.dueAt) : null,
   ]
     .filter((part): part is string => part !== null)
@@ -106,7 +109,10 @@ export function EpisodeRow(props: {
   );
 
   return (
-    <WithRowMenu title={episodeDisplayTitle(episode)} entries={menuEntries}>
+    <WithRowMenu
+      title={episodeDisplayTitle(episode, seriesWords.untitledEpisode)}
+      entries={menuEntries}
+    >
       {(menu) => (
         <div
           data-row-menu

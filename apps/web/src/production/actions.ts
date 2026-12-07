@@ -1,7 +1,7 @@
 // What each production command does on the shown script, loaded the first time one of them runs.
 import { SETTINGS } from "@manent/settings";
 import type { PageOp } from "@manent/sync-protocol";
-import { PRODUCTION_WORDS } from "@manent/ui";
+import { PRODUCTION_WORDS, SHARING_WORDS, resolveWordDomain } from "@manent/ui";
 import { runRevisionCommand } from "../editor-host/production.ts";
 import type { RevisionCommand } from "../editor-host/production.ts";
 import type { HandlerDeps } from "../handlers/index.ts";
@@ -64,7 +64,17 @@ const onText = (command: RevisionCommand) => (run: Run) =>
 const onScene =
   (command: RevisionCommand, said: typeof omittedMessage) => (run: Run) => {
     const { ran, scene } = runRevisionCommand(run.docId, command);
-    if (ran) run.deps.services.messages.push(said(scene));
+    if (!ran) return;
+    const catalog = run.deps.i18n?.uiCatalog.get();
+    const words =
+      catalog === undefined
+        ? PRODUCTION_WORDS
+        : resolveWordDomain(catalog, "production");
+    const undoLabel =
+      catalog === undefined
+        ? SHARING_WORDS.undo
+        : resolveWordDomain(catalog, "sharing").undo;
+    run.deps.services.messages.push(said(scene, words, undoLabel));
   };
 
 const opening = (kind: "lock" | "unlock" | "end") => (run: Run) => {
@@ -123,7 +133,12 @@ const ACTIONS: Readonly<Record<ProductionCommandId, (run: Run) => void>> =
     "production.end": opening("end"),
     "view.pages": ({ deps }) => {
       panelsActions.open("left", "pages");
-      if (deps.dom.pageFocused()) deps.dom.announce(PRODUCTION_WORDS.pagesTab);
+      const catalog = deps.i18n?.uiCatalog.get();
+      const pagesTab =
+        catalog === undefined
+          ? PRODUCTION_WORDS.pagesTab
+          : resolveWordDomain(catalog, "production").pagesTab;
+      if (deps.dom.pageFocused()) deps.dom.announce(pagesTab);
     },
     "view.marks.collated": showing("collated"),
     "view.marks.this_revision": showing("this_revision"),

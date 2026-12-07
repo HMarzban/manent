@@ -1,14 +1,7 @@
 // The Scenes tab's Cards: its List / Cards switch and the choice it keeps, uniform full-width cards with inline
 // synopsis editing, and the blank card after the last.
 import type { KeyValueMap } from "@manent/settings";
-import {
-  Button,
-  DOCUMENT_WORDS,
-  SCENE_MOVE_WORDS,
-  Segmented,
-  SortableList,
-  useWords,
-} from "@manent/ui";
+import { Button, Segmented, SortableList, useWords } from "@manent/ui";
 import {
   GripVerticalIcon,
   LayoutGridIcon,
@@ -133,6 +126,10 @@ const SceneCard = memo(function SceneCard(props: {
 }): ReactNode {
   const { row, parts, canEdit } = props;
   const { editor } = useServices();
+  const docWords = useWords("document");
+  const moveWords = useWords("sceneMove");
+  const placeWords = useWords("place");
+  const scenesWords = useWords("scenes");
   const current = useIsCurrentOutline(row.blockId);
   const viewed = useIsViewedOutline(row.blockId);
   const [editing, setEditing] = useState(false);
@@ -191,7 +188,11 @@ const SceneCard = memo(function SceneCard(props: {
           <div
             role="group"
             tabIndex={0}
-            aria-label={rowLabel(row)}
+            aria-label={rowLabel(row, {
+              place: placeWords,
+              sceneMove: moveWords,
+              scenes: scenesWords,
+            })}
             aria-current={current ? "true" : undefined}
             data-viewed={viewed && !current ? "true" : undefined}
             data-outline-id={row.blockId}
@@ -243,7 +244,7 @@ const SceneCard = memo(function SceneCard(props: {
               className="line-clamp-2 leading-snug font-semibold text-fg"
             >
               {row.omitted ? (
-                DOCUMENT_WORDS.omitted
+                docWords.omitted
               ) : (
                 <SceneTitle heading={row.heading} marks={marks} />
               )}
@@ -263,8 +264,8 @@ const SceneCard = memo(function SceneCard(props: {
                   autoFocus
                   rows={2}
                   data-synopsis-input=""
-                  aria-label={SCENE_MOVE_WORDS.editSynopsis}
-                  placeholder={SCENE_MOVE_WORDS.addSynopsis}
+                  aria-label={moveWords.editSynopsis}
+                  placeholder={moveWords.addSynopsis}
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   onBlur={commitEdit}
@@ -280,7 +281,7 @@ const SceneCard = memo(function SceneCard(props: {
             <span className="mt-auto flex items-center gap-2 border-t border-line pt-2 text-meta text-fg-muted tabular-nums">
               <ScenePeople marks={marks} />
               <span className="ms-auto" title={lengthTitle}>
-                {length ?? SCENE_MOVE_WORDS.noPages}
+                {length ?? moveWords.noPages}
               </span>
             </span>
           </div>
@@ -296,9 +297,9 @@ const SceneCard = memo(function SceneCard(props: {
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={SCENE_MOVE_WORDS.editSynopsis}
+                  aria-label={moveWords.editSynopsis}
                   aria-describedby={`scene-card-title-${row.blockId}`}
-                  title={SCENE_MOVE_WORDS.editSynopsis}
+                  title={moveWords.editSynopsis}
                   onClick={(event) => {
                     event.stopPropagation();
                     startEdit();

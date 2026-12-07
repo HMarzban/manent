@@ -4,13 +4,13 @@ import type { TrashListItem } from "@manent/sync-protocol";
 import {
   Button,
   ConsequenceDialog,
-  LIBRARY_FILES_WORDS,
   Skeleton,
   dayNumber,
-  joinNames,
   useCommandState,
   useI18n,
+  useWords,
 } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import {
   CircleAlertIcon,
@@ -62,11 +62,15 @@ function formatMovedWhen(
     : formatters.formatDate(at);
 }
 
-function formatDaysLeft(purgeAfterAt: number, now: number): string {
+function formatDaysLeft(
+  purgeAfterAt: number,
+  now: number,
+  filesWords: UiWordTables["libraryFiles"],
+): string {
   const remainingMs = purgeAfterAt - now;
   const underOneDay = remainingMs < DAY_MS;
   const days = Math.max(1, Math.ceil(remainingMs / DAY_MS));
-  return LIBRARY_FILES_WORDS.daysLeft(days, underOneDay);
+  return filesWords.daysLeft(days, underOneDay);
 }
 
 function TrashSkeleton(): ReactNode {
@@ -100,11 +104,12 @@ function TrashRow(props: {
 }): ReactNode {
   const { item, now, restoring, refusal, onRestore } = props;
   const { formatters } = useI18n();
-  const movedBy = LIBRARY_FILES_WORDS.movedBy(
+  const filesWords = useWords("libraryFiles");
+  const movedBy = filesWords.movedBy(
     firstNameOf(item.deletedByName),
     formatMovedWhen(item.deletedAt, now, formatters),
   );
-  const remaining = formatDaysLeft(item.purgeAfterAt, now);
+  const remaining = formatDaysLeft(item.purgeAfterAt, now, filesWords);
 
   return (
     <li className="border-t border-line first:border-t-0">
@@ -138,7 +143,7 @@ function TrashRow(props: {
           className="shrink-0 cursor-pointer"
           onClick={() => onRestore(item)}
         >
-          {LIBRARY_FILES_WORDS.restore}
+          {filesWords.restore}
         </Button>
       </div>
     </li>
@@ -155,6 +160,7 @@ export function TrashView(props: LibraryViewProps): ReactNode {
   const { workspaceId } = props;
   const services = useServices();
   const { now, where } = useEnvironment();
+  const filesWords = useWords("libraryFiles");
   const online = useCommandState("library.restore").enabled;
   const revision = useTrashRevision();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
@@ -214,17 +220,17 @@ export function TrashView(props: LibraryViewProps): ReactNode {
         }
         setRefusals((prev) => ({
           ...prev,
-          [item.docId]: LIBRARY_FILES_WORDS.restoreRefused(item.title),
+          [item.docId]: filesWords.restoreRefused(item.title),
         }));
       });
     },
-    [services],
+    [services, filesWords],
   );
 
   if (!cloudAvailable) {
     return (
       <section
-        aria-label={LIBRARY_FILES_WORDS.trashHeading}
+        aria-label={filesWords.trashHeading}
         className="flex min-h-0 flex-1 flex-col"
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -232,8 +238,8 @@ export function TrashView(props: LibraryViewProps): ReactNode {
             <EmptyHeroCard
               headingAs="h2"
               icon={<CloudOffIcon aria-hidden="true" className="size-5" />}
-              title={LIBRARY_FILES_WORDS.trashHeading}
-              description={LIBRARY_FILES_WORDS.trashOffline}
+              title={filesWords.trashHeading}
+              description={filesWords.trashOffline}
             />
           </div>
         </div>
@@ -243,10 +249,7 @@ export function TrashView(props: LibraryViewProps): ReactNode {
 
   if (workspaceId === null || state.kind === "loading") {
     return (
-      <LibraryViewSection
-        heading={LIBRARY_FILES_WORDS.trashHeading}
-        sentence={null}
-      >
+      <LibraryViewSection heading={filesWords.trashHeading} sentence={null}>
         <TrashSkeleton />
       </LibraryViewSection>
     );
@@ -255,7 +258,7 @@ export function TrashView(props: LibraryViewProps): ReactNode {
   if (state.kind === "problem") {
     return (
       <section
-        aria-label={LIBRARY_FILES_WORDS.trashHeading}
+        aria-label={filesWords.trashHeading}
         className="flex min-h-0 flex-1 flex-col"
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -263,8 +266,8 @@ export function TrashView(props: LibraryViewProps): ReactNode {
             <EmptyHeroCard
               headingAs="h2"
               icon={<CircleAlertIcon aria-hidden="true" className="size-5" />}
-              title={LIBRARY_FILES_WORDS.trashHeading}
-              description={LIBRARY_FILES_WORDS.trashProblem}
+              title={filesWords.trashHeading}
+              description={filesWords.trashProblem}
               descriptionRole="alert"
               actions={
                 <Button
@@ -273,7 +276,7 @@ export function TrashView(props: LibraryViewProps): ReactNode {
                   className="cursor-pointer"
                   onClick={() => setAttempt((count) => count + 1)}
                 >
-                  {LIBRARY_FILES_WORDS.tryAgain}
+                  {filesWords.tryAgain}
                 </Button>
               }
             />
@@ -286,8 +289,8 @@ export function TrashView(props: LibraryViewProps): ReactNode {
   if (state.items.length === 0) {
     return (
       <LibraryViewSection
-        heading={LIBRARY_FILES_WORDS.trashHeading}
-        sentence={LIBRARY_FILES_WORDS.trashEmpty}
+        heading={filesWords.trashHeading}
+        sentence={filesWords.trashEmpty}
       />
     );
   }
@@ -295,13 +298,13 @@ export function TrashView(props: LibraryViewProps): ReactNode {
   const instant = now();
   return (
     <section
-      aria-label={LIBRARY_FILES_WORDS.trashHeading}
+      aria-label={filesWords.trashHeading}
       className="flex min-h-0 flex-1 flex-col gap-6"
     >
       <LibraryViewHeader
         icon={<Trash2Icon aria-hidden="true" className="size-icon" />}
-        title={LIBRARY_FILES_WORDS.trashHeading}
-        subtitle={LIBRARY_FILES_WORDS.trashNote}
+        title={filesWords.trashHeading}
+        subtitle={filesWords.trashNote}
       />
       <ul className="mn-table flex flex-col">
         {state.items.map((item) => (
@@ -324,6 +327,8 @@ export function TrashConfirmDialog(): ReactNode {
   const confirm = useTrashConfirm();
   const services = useServices();
   const { dom } = useEnvironment();
+  const { formatters } = useI18n();
+  const filesWords = useWords("libraryFiles");
   const navigate = useNavigate();
   const isOpen = confirm !== null;
   const wasOpen = useRef(false);
@@ -364,11 +369,13 @@ export function TrashConfirmDialog(): ReactNode {
   return (
     <ConsequenceDialog
       open
-      title={LIBRARY_FILES_WORDS.moveToTrashTitle(confirm.title)}
-      body={LIBRARY_FILES_WORDS.moveToTrashBody(joinNames(confirm.otherNames))}
-      action={LIBRARY_FILES_WORDS.moveToTrashConfirm(confirm.title)}
+      title={filesWords.moveToTrashTitle(confirm.title)}
+      body={filesWords.moveToTrashBody(
+        formatters.joinNames(confirm.otherNames),
+      )}
+      action={filesWords.moveToTrashConfirm(confirm.title)}
       destructive
-      busyLabel={confirm.busy ? LIBRARY_FILES_WORDS.moveToTrash : null}
+      busyLabel={confirm.busy ? filesWords.moveToTrash : null}
       refusal={confirm.refusal}
       onCancel={() => trashActions.closeConfirm()}
       onAction={() =>

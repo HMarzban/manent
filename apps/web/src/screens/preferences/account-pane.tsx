@@ -4,11 +4,9 @@ import {
   Avatar,
   Button,
   CommandButton,
-  DESKTOP_WORDS,
-  PREFERENCES_WORDS,
-  WORKSPACE_WORDS,
   useCommandState,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
@@ -53,6 +51,8 @@ function DemoPerson(): ReactNode {
 function WorkspacesCard(props: {
   onOpenWorkspace?: (workspaceId: string) => void;
 }): ReactNode {
+  const prefsWords = useWords("preferences");
+  const workspaceWords = useWords("workspace");
   const { api, userId } = useServices();
   const [workspaces, setWorkspaces] = useState<readonly WorkspaceRef[]>([]);
   useEffect(() => {
@@ -72,7 +72,7 @@ function WorkspacesCard(props: {
   }, [api, userId]);
   if (workspaces.length === 0) return null;
   return (
-    <SettingsCard title={PREFERENCES_WORDS.workspacesGroup} divided>
+    <SettingsCard title={prefsWords.workspacesGroup} divided>
       {workspaces.map((workspace) => (
         <div
           key={workspace.id}
@@ -87,7 +87,7 @@ function WorkspacesCard(props: {
               size="sm"
               onClick={() => props.onOpenWorkspace?.(workspace.id)}
             >
-              {WORKSPACE_WORDS.title}
+              {workspaceWords.title}
             </Button>
           )}
         </div>
@@ -99,6 +99,8 @@ function WorkspacesCard(props: {
 export function AccountPane(props: {
   onOpenWorkspace?: (workspaceId: string) => void;
 }): ReactNode {
+  const desktopWords = useWords("desktop");
+  const prefsWords = useWords("preferences");
   const services = useServices();
   const { desktop } = useEnvironment();
   const desktopOnline = useDesktopCloudOnline(desktop);
@@ -112,14 +114,14 @@ export function AccountPane(props: {
         {signedOut ? (
           <div className="flex min-h-row-2 flex-wrap items-center justify-between gap-4 px-4 py-3">
             <p className="text-ui text-fg-muted">
-              {PREFERENCES_WORDS.accountNotSignedIn}
+              {prefsWords.accountNotSignedIn}
             </p>
             <CommandButton id="app.signInToSync" variant="outline" />
           </div>
         ) : (
           <div className="flex min-h-row-2 flex-wrap items-center justify-between gap-4 px-4 py-3">
             <p className="text-ui text-fg-muted">
-              {PREFERENCES_WORDS.accountSaved(synced ? "synced" : "waiting")}
+              {prefsWords.accountSaved(synced ? "synced" : "waiting")}
             </p>
             <CommandButton id="app.signOut" variant="outline" />
           </div>
@@ -127,7 +129,7 @@ export function AccountPane(props: {
       </SettingsCard>
       {desktop !== null && !desktopOnline ? (
         <SettingsNotice tone="offline">
-          {DESKTOP_WORDS.connectionNote}
+          {desktopWords.connectionNote}
         </SettingsNotice>
       ) : null}
       <WorkspacesCard onOpenWorkspace={props.onOpenWorkspace} />

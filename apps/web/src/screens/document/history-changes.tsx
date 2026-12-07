@@ -11,9 +11,8 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  HISTORY_WORDS,
-  PLACE_WORDS,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { ChevronDownIcon, FilterIcon } from "lucide-react";
 import {
@@ -138,9 +137,10 @@ function useShownChanges(
 function ShowModes(props: { offered: HistoryState["baseline"] }): ReactNode {
   const mode = useHistory("mode");
   const baseline = useHistory("baseline");
+  const historyWords = useWords("history");
   const options = MODES.map((choice, index) => ({
     value: choice,
-    label: HISTORY_WORDS.modes[index]!,
+    label: historyWords.modes[index]!,
   }));
   return (
     <HistoryModeStrip
@@ -162,6 +162,8 @@ function ChangesFilter(props: {
   authors: Authors | null;
 }): ReactNode {
   const { review } = useServices();
+  const historyWords = useWords("history");
+  const placeWords = useWords("place");
   const filter = useHistory("filter");
   const doc = review.docOf(props.docId);
   const entriesById = useMemo(
@@ -194,16 +196,16 @@ function ChangesFilter(props: {
         }
       >
         <FilterIcon aria-hidden="true" className="size-3.5 text-fg-muted" />
-        {HISTORY_WORDS.filter}
+        {historyWords.filter}
         {CHEVRON}
       </DropdownMenuTrigger>
       <DropdownMenuContent className="max-h-80 overflow-auto">
         <DropdownMenuItem onClick={scenes(null)}>
-          {HISTORY_WORDS.allScenes}
+          {historyWords.allScenes}
         </DropdownMenuItem>
         {props.all.scenes.map((sceneId) => (
           <DropdownMenuItem key={sceneId} onClick={scenes([sceneId])}>
-            {PLACE_WORDS.scene(
+            {placeWords.scene(
               (doc === null ? null : sceneOf(doc, sceneId)) ?? "",
               headingOf(sceneId),
             )}
@@ -213,7 +215,7 @@ function ChangesFilter(props: {
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={by(null)}>
-              {HISTORY_WORDS.allPeople}
+              {historyWords.allPeople}
             </DropdownMenuItem>
             {people.map((userId) => (
               <DropdownMenuItem key={userId} onClick={by([userId])}>
@@ -240,6 +242,7 @@ interface HistoryChangesProps {
 
 function ScriptHistoryChanges(props: HistoryChangesProps): ReactNode {
   const { docId, rows, content, all, standalonePage = false } = props;
+  const historyWords = useWords("history");
   const offered = useOfferedBaseline(docId, rows);
   const shown = useShownChanges(
     docId,
@@ -256,7 +259,7 @@ function ScriptHistoryChanges(props: HistoryChangesProps): ReactNode {
     [all, sceneIds, props.blockIds],
   );
   const activeShown = standalonePage ? filtered : shown;
-  const note = content === null ? null : noteOf(content, docId);
+  const note = content === null ? null : noteOf(content, docId, historyWords);
   useLayoutEffect(() => {
     const id = offered?.versionId ?? null;
     setBaselineRow(
@@ -279,7 +282,7 @@ function ScriptHistoryChanges(props: HistoryChangesProps): ReactNode {
       {all === null || activeShown === null ? null : changeCount(all) === 0 &&
         offered !== null ? (
         <p className="text-meta text-fg-muted">
-          {HISTORY_WORDS.noChangesSince(offered.title)}
+          {historyWords.noChangesSince(offered.title)}
         </p>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">

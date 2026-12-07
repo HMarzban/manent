@@ -1,8 +1,8 @@
 // The Export form's frame for a script, loaded apart from the entry: a file of a type its As row offers, of what its
 // What row chose, written from the pages on screen or from the open editor's script.
 import type { Pagination } from "@manent/pagination";
-import { EDITOR_WORDS, SEND_WORDS, Segmented } from "@manent/ui";
-import type { Message } from "@manent/ui";
+import { Segmented, useI18n, useWords } from "@manent/ui";
+import type { Message, UiWordTables } from "@manent/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { checksRow } from "../checks/send-row.tsx";
@@ -19,7 +19,6 @@ import { save } from "./script-file.ts";
 import type { ExportFileType } from "./script-file.ts";
 import { clearSidesRange } from "./sides-file.tsx";
 
-const WORDS = EDITOR_WORDS.send;
 const WRAP_AS_THRESHOLD = 4;
 
 function splitInkProjectLines(sentence: string): {
@@ -46,6 +45,7 @@ function useChecksRow(
   p: Pagination | null,
   readyWithoutPages: boolean,
 ): { readonly row: SendRow | null; readonly notice: ReactNode } {
+  const { uiCatalog, formatters } = useI18n();
   const leftOut = type?.leftOut ?? null;
   const isInkProject = type?.id === "ink_project";
   const checks = useMemo(
@@ -58,7 +58,7 @@ function useChecksRow(
     if (leftOut === null || (p === null && !readyWithoutPages))
       return undefined;
     let shown = true;
-    leftOut({ docId, title }).then(
+    leftOut({ docId, title, catalog: uiCatalog, formatters }).then(
       (sentence) => {
         if (shown && sentence !== null) setSaid(sentence);
       },
@@ -69,7 +69,7 @@ function useChecksRow(
     return () => {
       shown = false;
     };
-  }, [docId, title, leftOut, p, readyWithoutPages]);
+  }, [docId, title, leftOut, p, readyWithoutPages, uiCatalog, formatters]);
   if (leftOut === null) return { row: checks, notice: null };
   if (said === null) return { row: null, notice: null };
   if (!isInkProject) {
@@ -134,10 +134,13 @@ async function exportScript(work: {
   save(written.bytes, written.name, file.mime);
 }
 
-function exportedMessage(title: string): Message {
+function exportedMessage(
+  title: string,
+  sendWords: UiWordTables["editor"]["send"],
+): Message {
   return {
     id: "exported",
-    text: WORDS.exported(title),
+    text: sendWords.exported(title),
     actions: [],
     lifetime: "brief",
     ownWork: false,
@@ -162,6 +165,7 @@ function useExportAction(
 ): ExportAction {
   const { messages, history } = useServices();
   const { frame, now } = useEnvironment();
+  const editorSendWords = useWords("editor").send;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // the form's lifetime: work still under way when it leaves stops where it is
@@ -194,12 +198,12 @@ function useExportAction(
     } catch {
       // a form that has left ends quietly; otherwise the person is told the file was not written and may try again
       if (signal.aborted) return;
-      setProblem(WORDS.exportFailed(title));
+      setProblem(editorSendWords.exportFailed(title));
       setBusy(false);
       return;
     }
     void history.save(docId, "export");
-    messages.push(exportedMessage(title));
+    messages.push(exportedMessage(title, editorSendWords));
     back();
   };
   return { busy, problem, run };
@@ -210,6 +214,7 @@ function asRow(
   type: ExportFileType,
   types: readonly ExportFileType[],
   choose: (id: string) => void,
+  label: string,
 ): SendRow {
   const wrapClass =
     types.length > WRAP_AS_THRESHOLD
@@ -220,9 +225,12 @@ function asRow(
     content: (
       <div data-tour="send:as" className={wrapClass}>
         <Segmented
-          label={SEND_WORDS.as}
+          label={label}
           value={type.id}
-          options={types.map(({ id, label }) => ({ value: id, label }))}
+          options={types.map(({ id, label: itemLabel }) => ({
+            value: id,
+            label: itemLabel,
+          }))}
           onChange={choose}
         />
       </div>
@@ -238,6 +246,10 @@ function asRow(
 export function LiveExport(props: SendFormProps): ReactNode {
   const { docId } = props;
   const services = useServices();
+  const { uiCatalog } = useI18n();
+  const editorSendWords = useWords("editor").send;
+  const sendWords = useWords("send");
+  const libraryWords = useWords("library");
   const to = useOfferedTo(docId);
   const isInk = to.docKind === "ink" || to.format === "ink";
   const [multiPartBook, setMultiPartBook] = useState(false);
@@ -247,7 +259,7 @@ export function LiveExport(props: SendFormProps): ReactNode {
       return;
     }
     let alive = true;
-    void listBookProjectParts(services, docId).then(
+    void listBookProjectParts(services, docId, libraryWords).then(
       (project) => {
         if (alive) setMultiPartBook((project?.parts.length ?? 0) >= 2);
       },
@@ -258,8 +270,8 @@ export function LiveExport(props: SendFormProps): ReactNode {
     return () => {
       alive = false;
     };
-  }, [services, docId, to.format]);
-  const types = typesOffered("export", to);
+  }, [services, docId, to.format, libraryWords]);
+  const types = typesOffered("export", to, uiCatalog);
   const askedType = useSearchChoice("as");
   const [chosenId, choose] = useState(askedType);
   const type = types.find((entry) => entry.id === chosenId) ?? types[0] ?? null;
@@ -291,19 +303,19 @@ export function LiveExport(props: SendFormProps): ReactNode {
   const canRun = type !== null && (pages !== null || inkReady);
   return (
     <SendFrame
-      title={WORDS.exportTitle(1)}
+      title={editorSendWords.exportTitle(1)}
       aside={null}
       rows={[
         ...(checks === null ? [] : [checks]),
         ...(what === null ? [] : [what.row]),
-        ...(type === null ? [] : [asRow(type, types, choose)]),
+        ...(type === null ? [] : [asRow(type, types, choose, sendWords.as)]),
       ]}
       pages={tiles}
       hidePages={isInk}
       notice={notice}
       action={{
-        label: WORDS.exportTitle(1),
-        busyLabel: WORDS.exporting(1),
+        label: editorSendWords.exportTitle(1),
+        busyLabel: editorSendWords.exporting(1),
         busy,
         // written in one call on the main thread, which nothing can interrupt
         progress: null,

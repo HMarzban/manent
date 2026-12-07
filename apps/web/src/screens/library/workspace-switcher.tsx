@@ -2,15 +2,13 @@
 import type { WorkspaceRef } from "@manent/sync-protocol";
 import {
   Button,
-  DEMO_WORDS,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  LIBRARY_WORDS,
-  WORKSPACE_WORDS,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -28,13 +26,15 @@ import { useEnvironment, useServices } from "../../services/context.tsx";
 /** "6 projects · The Long Night", how far a workspace being seeded has got, or that its seed stopped. */
 function useWorkspaceLine(workspace: WorkspaceRef): string {
   const { library } = useServices();
+  const demoWords = useWords("demo");
+  const libraryWords = useWords("library");
   const projects = useSubscribable(library.projects(workspace.id));
   const continueList = useSubscribable(library.continueList(workspace.id));
   const { seeding } = workspace;
-  if (seeding?.failed) return DEMO_WORDS.seedingFailed;
+  if (seeding?.failed) return demoWords.seedingFailed;
   if (seeding !== null)
-    return LIBRARY_WORDS.seeding(seeding.done, seeding.total);
-  return LIBRARY_WORDS.workspaceLine(
+    return libraryWords.seeding(seeding.done, seeding.total);
+  return libraryWords.workspaceLine(
     projects.length,
     continueList[0]?.title ?? null,
   );
@@ -97,10 +97,12 @@ export function WorkspaceSwitcher(props: {
   const { current, workspaces } = props;
   const { commands } = useServices();
   const { where } = useEnvironment();
+  const libraryWords = useWords("library");
+  const workspaceWords = useWords("workspace");
   const navigate = useNavigate();
   const name =
     workspaces === null
-      ? LIBRARY_WORDS.yourDesk
+      ? libraryWords.yourDesk
       : workspaces.find((workspace) => workspace.id === current)?.name;
   if (name === undefined) return null;
   const choose = (id: string) => () =>
@@ -119,8 +121,8 @@ export function WorkspaceSwitcher(props: {
         {workspaces === null ? (
           <>
             <WorkspaceItem
-              name={LIBRARY_WORDS.yourDesk}
-              line={LIBRARY_WORDS.neverSynced(where.shell === "desktop")}
+              name={libraryWords.yourDesk}
+              line={libraryWords.neverSynced(where.shell === "desktop")}
               current
               icon={LaptopIcon}
               onChoose={choose(current)}
@@ -130,7 +132,7 @@ export function WorkspaceSwitcher(props: {
               onClick={() => commands.run("app.signInToSync", "menu")}
             >
               <LogInIcon aria-hidden="true" className="size-icon shrink-0" />
-              <span>{LIBRARY_WORDS.signIn}</span>
+              <span>{libraryWords.signIn}</span>
             </DropdownMenuItem>
           </>
         ) : (
@@ -153,7 +155,7 @@ export function WorkspaceSwitcher(props: {
               }
             >
               <SettingsIcon aria-hidden="true" className="size-icon shrink-0" />
-              <span>{WORKSPACE_WORDS.title}</span>
+              <span>{workspaceWords.title}</span>
             </DropdownMenuItem>
           </>
         )}

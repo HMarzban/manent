@@ -10,6 +10,7 @@ import {
 } from "@manent/revisions";
 import type { Pagination } from "@manent/pagination";
 import { PRODUCTION_OUTPUTS_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import {
   liveEditor,
   liveFrontPages,
@@ -259,6 +260,7 @@ export async function downloadDraftFiles(options: {
   watermarkRequired: boolean;
   watermarkName: string | null;
   now: Environment["now"];
+  productionOutputsWords?: UiWordTables["productionOutputs"];
 }): Promise<void> {
   const {
     docId,
@@ -272,6 +274,7 @@ export async function downloadDraftFiles(options: {
     watermarkRequired,
     watermarkName,
     now,
+    productionOutputsWords = PRODUCTION_OUTPUTS_WORDS,
   } = options;
   if (watermarkRequired && watermarkName === null) return;
   const front = liveFrontPages(docId) ?? [];
@@ -349,7 +352,7 @@ export async function downloadDraftFiles(options: {
         }),
       );
       const name = fileName(
-        PRODUCTION_OUTPUTS_WORDS.sidesFileName(
+        productionOutputsWords.sidesFileName(
           labelTitle,
           choice.first.number,
           choice.last.number,

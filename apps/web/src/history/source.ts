@@ -12,6 +12,7 @@ import type {
   WhoWroteResponse,
 } from "@manent/sync-protocol";
 import type { Subscribable, SurfaceStateValue } from "@manent/ui";
+import type { WebI18nRuntime } from "../boot/i18n-runtime.ts";
 import { isAuthors, isContentAnswer, isSince, isWhoWrote } from "./bodies.ts";
 import { createContentCache } from "./content-cache.ts";
 import { docOfContent } from "./content-doc.ts";
@@ -100,6 +101,7 @@ export function createHistorySource(options: {
   userId: string;
   now: () => number;
   ids: () => string;
+  i18n?: Pick<WebI18nRuntime, "store" | "uiCatalog">;
 }): HistorySource {
   const { userId } = options;
   const http = createHistoryHttp(options);
@@ -111,6 +113,7 @@ export function createHistorySource(options: {
     userId,
     now: options.now,
     opened: (docId, versionId) => cache.has(cacheKeyOf(docId, { versionId })),
+    i18n: options.i18n,
   });
 
   async function withView<T>(

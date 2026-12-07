@@ -1,5 +1,5 @@
 // Sides PDF export file type: clean locked pages for the chosen scene range with unselected scenes struck through.
-import { PRODUCTION_OUTPUTS_WORDS } from "@manent/ui";
+import { PRODUCTION_OUTPUTS_WORDS, resolveWordDomain } from "@manent/ui";
 import { loadPdfFonts } from "../pdf-fonts.ts";
 import { SCRIPT_ONLY_FORMATS, fileName } from "../script-file.ts";
 import type {
@@ -47,6 +47,8 @@ async function writeSidesFile(work: ExportWork): Promise<WrittenFile> {
 export const sidesFileType: ExportFileType = {
   id: "sides",
   label: PRODUCTION_OUTPUTS_WORDS.sides,
+
+  labelFor: (catalog) => resolveWordDomain(catalog, "productionOutputs").sides,
   mime: "application/pdf",
   docKinds: ["script"],
   formats: SCRIPT_ONLY_FORMATS,

@@ -11,7 +11,6 @@ import type { GraphicKind } from "@manent/schema";
 import type { Choice } from "@manent/settings";
 import {
   Button,
-  GRAPHICS_WORDS,
   Input,
   Label,
   Select,
@@ -19,8 +18,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  formatCount,
+  useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { MinusIcon, PlusIcon } from "lucide-react";
 import { useId, useMemo, useState, useSyncExternalStore } from "react";
@@ -36,24 +36,17 @@ import { useCanEdit } from "../screens/document/ruler-bar.tsx";
 import { useServices } from "../services/context.tsx";
 import { replaceImageFromPicker } from "./insert-graphic.ts";
 
-const KIND_CHOICES: readonly Choice<GraphicKind>[] = Object.freeze(
-  GRAPHIC_KINDS.map((value) => ({
-    value,
-    label: GRAPHICS_WORDS.kinds[value],
-  })),
-);
-
 const isGraphicKind = (value: string): value is GraphicKind =>
   GRAPHIC_KINDS.some((kind) => kind === value);
 
 const LINES_PATTERN = /^\s*(\d+)\s*(?:lines?)?\s*$/;
-const KIND_LABEL = "Kind";
-const DECREASE_HEIGHT_LABEL = "Decrease height";
-const INCREASE_HEIGHT_LABEL = "Increase height";
 const PAGE_STEP = 4;
 
-const formatDimensions = (width: number, height: number): string =>
-  `${formatCount(width)} × ${formatCount(height)} px`;
+const formatDimensions = (
+  width: number,
+  height: number,
+  formatCount: (n: number) => string,
+): string => `${formatCount(width)} × ${formatCount(height)} px`;
 
 function parseLines(text: string): number | null {
   const match = LINES_PATTERN.exec(text)?.[1];
@@ -79,6 +72,7 @@ function HeightSpinbutton(props: {
   onCommit(lines: number): void;
 }): ReactNode {
   const { value, readOnly, onCommit } = props;
+  const graphicsWords = useWords("graphics");
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const current = (draft === null ? null : parseLines(draft)) ?? value;
@@ -96,21 +90,21 @@ function HeightSpinbutton(props: {
       GRAPHIC_MAX_HEIGHT_LINES,
       Math.max(GRAPHIC_MIN_HEIGHT_LINES, target),
     );
-    setDraft(GRAPHICS_WORDS.lines(clamped));
+    setDraft(graphicsWords.lines(clamped));
     if (clamped !== value) onCommit(clamped);
   };
 
   return (
     <div className="flex items-center justify-between gap-2">
       <Label htmlFor={id} className="text-ui">
-        {GRAPHICS_WORDS.height}
+        {graphicsWords.height}
       </Label>
       <div className="flex items-center gap-1">
         <Button
           type="button"
           variant="outline"
           size="icon-sm"
-          aria-label={DECREASE_HEIGHT_LABEL}
+          aria-label={graphicsWords.decreaseHeight}
           disabled={readOnly || current <= GRAPHIC_MIN_HEIGHT_LINES}
           onClick={() => applyValue(current - 1)}
         >
@@ -123,9 +117,9 @@ function HeightSpinbutton(props: {
           aria-valuemin={GRAPHIC_MIN_HEIGHT_LINES}
           aria-valuemax={GRAPHIC_MAX_HEIGHT_LINES}
           aria-valuenow={current}
-          aria-valuetext={GRAPHICS_WORDS.lines(current)}
+          aria-valuetext={graphicsWords.lines(current)}
           readOnly={readOnly}
-          value={draft ?? GRAPHICS_WORDS.lines(value)}
+          value={draft ?? graphicsWords.lines(value)}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
@@ -163,7 +157,7 @@ function HeightSpinbutton(props: {
           type="button"
           variant="outline"
           size="icon-sm"
-          aria-label={INCREASE_HEIGHT_LABEL}
+          aria-label={graphicsWords.increaseHeight}
           disabled={readOnly || current >= GRAPHIC_MAX_HEIGHT_LINES}
           onClick={() => applyValue(current + 1)}
         >
@@ -227,6 +221,16 @@ function TextAttrField(props: {
 /** Drawn in Details → Selection when the caret or selection is inside a `"graphic"` block. */
 export function GraphicDetailsSection(props: { docId: string }): ReactNode {
   const { docId } = props;
+  const { formatters } = useI18n();
+  const graphicsWords = useWords("graphics");
+  const kindChoices = useMemo<readonly Choice<GraphicKind>[]>(
+    () =>
+      GRAPHIC_KINDS.map((value) => ({
+        value,
+        label: graphicsWords.kinds[value],
+      })),
+    [graphicsWords.kinds],
+  );
   const services = useServices();
   const editable = useCanEdit(docId);
   const kindId = useId();
@@ -257,15 +261,15 @@ export function GraphicDetailsSection(props: { docId: string }): ReactNode {
       data-tour="details:graphic"
       className="flex flex-col gap-2 border-t border-line pt-2"
     >
-      <h3 className="text-ui font-semibold">{GRAPHICS_WORDS.graphic}</h3>
+      <h3 className="text-ui font-semibold">{graphicsWords.graphic}</h3>
 
       {isBroadcast ? (
         <div className="flex flex-col gap-1">
           <Label htmlFor={kindId} className="text-ui">
-            {KIND_LABEL}
+            {graphicsWords.kindLabel}
           </Label>
           <Select
-            items={KIND_CHOICES}
+            items={kindChoices}
             value={attrs.kind}
             disabled={!editable}
             onValueChange={(chosen) => {
@@ -275,13 +279,13 @@ export function GraphicDetailsSection(props: { docId: string }): ReactNode {
           >
             <SelectTrigger
               id={kindId}
-              aria-label={KIND_LABEL}
+              aria-label={graphicsWords.kindLabel}
               className="w-full"
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {KIND_CHOICES.map((choice) => (
+              {kindChoices.map((choice) => (
                 <SelectItem key={choice.value} value={choice.value}>
                   {choice.label}
                 </SelectItem>
@@ -302,7 +306,11 @@ export function GraphicDetailsSection(props: { docId: string }): ReactNode {
 
       {attrs.aspectWidth !== null && attrs.aspectHeight !== null ? (
         <p className="text-meta text-fg-muted tabular-nums">
-          {formatDimensions(attrs.aspectWidth, attrs.aspectHeight)}
+          {formatDimensions(
+            attrs.aspectWidth,
+            attrs.aspectHeight,
+            formatters.formatCount,
+          )}
         </p>
       ) : null}
 
@@ -326,8 +334,8 @@ export function GraphicDetailsSection(props: { docId: string }): ReactNode {
             }}
           >
             {attrs.assetId === null
-              ? GRAPHICS_WORDS.chooseImage
-              : GRAPHICS_WORDS.replaceImage}
+              ? graphicsWords.chooseImage
+              : graphicsWords.replaceImage}
           </Button>
           {attrs.assetId !== null ? (
             <Button
@@ -339,7 +347,7 @@ export function GraphicDetailsSection(props: { docId: string }): ReactNode {
                 runGraphicRemoveImage(docId, blockId);
               }}
             >
-              {GRAPHICS_WORDS.removeImage}
+              {graphicsWords.removeImage}
             </Button>
           ) : null}
         </div>
@@ -349,13 +357,13 @@ export function GraphicDetailsSection(props: { docId: string }): ReactNode {
         key={`${blockId}:label`}
         label={
           scriptFormat === "manuscript"
-            ? GRAPHICS_WORDS.figureLabel
-            : GRAPHICS_WORDS.cueTag
+            ? graphicsWords.figureLabel
+            : graphicsWords.cueTag
         }
         placeholder={
           scriptFormat === "manuscript"
-            ? GRAPHICS_WORDS.figureLabelPlaceholder
-            : GRAPHICS_WORDS.cueTagPlaceholder
+            ? graphicsWords.figureLabelPlaceholder
+            : graphicsWords.cueTagPlaceholder
         }
         value={attrs.label}
         maxLength={GRAPHIC_MAX_LABEL_LENGTH}
@@ -367,8 +375,8 @@ export function GraphicDetailsSection(props: { docId: string }): ReactNode {
 
       <TextAttrField
         key={`${blockId}:alt`}
-        label={GRAPHICS_WORDS.description}
-        placeholder={GRAPHICS_WORDS.descriptionPlaceholder}
+        label={graphicsWords.description}
+        placeholder={graphicsWords.descriptionPlaceholder}
         value={attrs.alt}
         maxLength={GRAPHIC_MAX_ALT_LENGTH}
         readOnly={!editable}

@@ -1,12 +1,5 @@
 // The Send screen's Print body for a rundown: Rundown PDF or All scripts as one PDF, with What, Checks and preview tiles.
-import {
-  EDITOR_WORDS,
-  RUNDOWN_SEND_WORDS,
-  SEND_WORDS,
-  Segmented,
-  formatPosition,
-  useI18n,
-} from "@manent/ui";
+import { Segmented, useI18n, useWords } from "@manent/ui";
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -26,6 +19,7 @@ import {
   maxRowNumberOf,
   summaryLineOf,
 } from "./rundown-export-model.ts";
+import { isRundownFileTypeId } from "./rundown-file-work.ts";
 import { RundownPreviewTiles } from "./rundown-preview-tiles.tsx";
 import type { StoryPageRef } from "./rundown-preview-tiles.tsx";
 import {
@@ -58,6 +52,12 @@ export function RundownPrint(props: SendFormProps): ReactNode {
   const { docId } = props;
   const { history } = useServices();
   const { frame } = useEnvironment();
+  const { formatters } = useI18n();
+  const editorWords = useWords("editor");
+  const prompterWords = useWords("prompter");
+  const rundownWords = useWords("rundown");
+  const rundownSendWords = useWords("rundownSend");
+  const sendWords = useWords("send");
   const state = useRundownSend(docId);
 
   const printedTypes = useMemo(() => typesPrinted(RUNDOWN_OFFERED_TO), []);
@@ -99,6 +99,9 @@ export function RundownPrint(props: SendFormProps): ReactNode {
       titleColumn: state.titleColumn,
       stories: state.stories,
       missingDocIds: state.missingDocIds,
+      rundownWords,
+      prompterWords,
+      formatters,
     });
   }, [
     state.projectTitle,
@@ -110,9 +113,11 @@ export function RundownPrint(props: SendFormProps): ReactNode {
     state.titleColumn,
     state.stories,
     state.missingDocIds,
+    rundownWords,
+    prompterWords,
+    formatters,
   ]);
 
-  const { formatters } = useI18n();
   const dateLabelFull =
     state.rundown === null
       ? ""
@@ -120,14 +125,25 @@ export function RundownPrint(props: SendFormProps): ReactNode {
   const summaryLine =
     state.rundown === null || state.clock === null
       ? null
-      : summaryLineOf(state.rundown, state.clock);
+      : summaryLineOf(state.rundown, state.clock, rundownWords, formatters);
 
   const missingRows = useMemo(
     () =>
       state.clock === null || rangeInvalid
         ? []
-        : collectMissingRows(filteredRows, state.clock, state.missingDocIds),
-    [filteredRows, state.clock, rangeInvalid, state.missingDocIds],
+        : collectMissingRows(
+            filteredRows,
+            state.clock,
+            state.missingDocIds,
+            rundownWords.dash,
+          ),
+    [
+      filteredRows,
+      state.clock,
+      rangeInvalid,
+      state.missingDocIds,
+      rundownWords,
+    ],
   );
 
   const outsideFont = useMemo(
@@ -138,8 +154,17 @@ export function RundownPrint(props: SendFormProps): ReactNode {
             rundownForExport,
             dateLabelFull,
             summaryLine,
+            editorWords,
+            formatters,
           ),
-    [rundownForExport, state.loadingStories, dateLabelFull, summaryLine],
+    [
+      rundownForExport,
+      state.loadingStories,
+      dateLabelFull,
+      summaryLine,
+      editorWords,
+      formatters,
+    ],
   );
 
   const rundownPages = useMemo(() => {
@@ -154,7 +179,7 @@ export function RundownPrint(props: SendFormProps): ReactNode {
       dateLabel: dateLabelFull,
       summaryLine,
       columnIds: what.selectedColumns,
-      formatPageNumber: formatPosition,
+      formatPageNumber: formatters.formatPosition,
     });
   }, [
     printType,
@@ -164,6 +189,7 @@ export function RundownPrint(props: SendFormProps): ReactNode {
     dateLabelFull,
     summaryLine,
     what.selectedColumns,
+    formatters,
   ]);
 
   const storyPages = useMemo<readonly StoryPageRef[] | null>(() => {
@@ -198,8 +224,8 @@ export function RundownPrint(props: SendFormProps): ReactNode {
 
   const heading =
     pageCount === null || pageCount === 0
-      ? RUNDOWN_SEND_WORDS.print
-      : RUNDOWN_SEND_WORDS.printTitle(pageCount);
+      ? rundownSendWords.print
+      : rundownSendWords.printTitle(pageCount);
 
   const runPrint = async (): Promise<void> => {
     const controller = new AbortController();
@@ -245,7 +271,7 @@ export function RundownPrint(props: SendFormProps): ReactNode {
       building.current = null;
       setBusy(false);
       if (!controller.signal.aborted)
-        setProblem(RUNDOWN_SEND_WORDS.printFailed(state.displayTitle));
+        setProblem(rundownSendWords.printFailed(state.displayTitle));
       return;
     }
 
@@ -264,7 +290,7 @@ export function RundownPrint(props: SendFormProps): ReactNode {
 
   const checksRow = state.loadingStories
     ? null
-    : buildRundownChecksRow(missingRows, outsideFont);
+    : buildRundownChecksRow(missingRows, outsideFont, rundownSendWords);
 
   const rows: SendRow[] = [
     ...(checksRow === null ? [] : [checksRow]),
@@ -283,11 +309,13 @@ export function RundownPrint(props: SendFormProps): ReactNode {
       content: (
         <div data-tour="send:as">
           <Segmented
-            label={SEND_WORDS.as}
+            label={sendWords.as}
             value={printType}
             options={printedTypes.map(({ id, label }) => ({
               value: id,
-              label,
+              label: isRundownFileTypeId(id)
+                ? rundownSendWords.types[id]
+                : label,
             }))}
             onChange={(value) => {
               setProblem(null);
@@ -319,11 +347,11 @@ export function RundownPrint(props: SendFormProps): ReactNode {
         busyLabel:
           pageCount === null || pageCount === 0
             ? heading
-            : RUNDOWN_SEND_WORDS.preparing(pageCount),
+            : rundownSendWords.preparing(pageCount),
         busy,
         progress:
           busy && pageCount !== null
-            ? EDITOR_WORDS.send.progress(built, pageCount)
+            ? editorWords.send.progress(built, pageCount)
             : null,
         cancel: busy ? () => building.current?.abort() : null,
         disabledReason: null,

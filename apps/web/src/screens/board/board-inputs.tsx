@@ -1,5 +1,5 @@
 // Framed inline composers on the Board: adding a storyline row or adding a card inside a cell, guarded against double commits.
-import { BOARD_WORDS, Button, Input, Textarea } from "@manent/ui";
+import { Button, Input, Textarea, useWords } from "@manent/ui";
 import { useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import type { StorylineTone } from "../../board/model.ts";
@@ -14,6 +14,7 @@ export function AddCardInput(props: {
   onCancel(reason: "escape" | "blur" | "button"): void;
 }): ReactNode {
   const { ariaLabel, lane, onCommit, onCommitAndContinue, onCancel } = props;
+  const boardWords = useWords("board");
   const [draft, setDraft] = useState("");
   const settledRef = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -77,8 +78,8 @@ export function AddCardInput(props: {
         ref={inputRef}
         autoFocus
         rows={2}
-        aria-label={ariaLabel ?? BOARD_WORDS.addCard}
-        placeholder={BOARD_WORDS.cardPlaceholder}
+        aria-label={ariaLabel ?? boardWords.addCard}
+        placeholder={boardWords.cardPlaceholder}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
@@ -87,7 +88,7 @@ export function AddCardInput(props: {
       />
       <div className="flex items-center justify-end gap-1.5">
         <span className="me-auto hidden text-micro text-fg-muted sm:inline">
-          {BOARD_WORDS.enterToAdd}
+          {boardWords.enterToAdd}
         </span>
         <Button
           type="button"
@@ -96,7 +97,7 @@ export function AddCardInput(props: {
           onMouseDown={keepFocus}
           onClick={() => cancel("button")}
         >
-          {BOARD_WORDS.cancel}
+          {boardWords.cancel}
         </Button>
         <Button
           type="button"
@@ -106,7 +107,7 @@ export function AddCardInput(props: {
           onMouseDown={keepFocus}
           onClick={commit}
         >
-          {BOARD_WORDS.add}
+          {boardWords.add}
         </Button>
       </div>
     </div>
@@ -121,6 +122,7 @@ export function AddStorylineInput(props: {
   onCancel(reason: "escape" | "blur" | "button"): void;
 }): ReactNode {
   const { episodeCount, rowIndex, lane, onCommit, onCancel } = props;
+  const boardWords = useWords("board");
   const [draft, setDraft] = useState("");
   const settledRef = useRef(false);
 
@@ -160,8 +162,8 @@ export function AddStorylineInput(props: {
       >
         <Input
           autoFocus
-          aria-label={BOARD_WORDS.addStoryline}
-          placeholder={BOARD_WORDS.storylinePlaceholder}
+          aria-label={boardWords.addStoryline}
+          placeholder={boardWords.storylinePlaceholder}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
@@ -176,7 +178,7 @@ export function AddStorylineInput(props: {
             onMouseDown={keepFocus}
             onClick={() => cancel("button")}
           >
-            {BOARD_WORDS.cancel}
+            {boardWords.cancel}
           </Button>
           <Button
             type="button"
@@ -186,7 +188,7 @@ export function AddStorylineInput(props: {
             onMouseDown={keepFocus}
             onClick={commit}
           >
-            {BOARD_WORDS.add}
+            {boardWords.add}
           </Button>
         </div>
       </div>

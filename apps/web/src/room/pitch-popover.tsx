@@ -1,10 +1,12 @@
 // The pitch field popover anchored to the state bar: Enter pitches one alternate line, Escape or click outside closes.
-import { Input, ROOM_WORDS } from "@manent/ui";
+import { Input, useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 
 export interface PitchPopoverProps {
   place: { left: number; top: number };
+  readonly words?: UiWordTables["room"];
   onSubmit(text: string): void;
   onClose(): void;
 }
@@ -15,6 +17,8 @@ const FOCUSABLE =
 
 export function PitchPopover(props: PitchPopoverProps): ReactNode {
   const { place, onSubmit, onClose } = props;
+  const contextWords = useWords("room");
+  const words = props.words ?? contextWords;
   const rootRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
   const openerRef = useRef<Element | null>(null);
@@ -112,15 +116,15 @@ export function PitchPopover(props: PitchPopoverProps): ReactNode {
       role="dialog"
       data-open=""
       data-tour="pitch_field"
-      aria-label={ROOM_WORDS.pitchFieldLabel}
+      aria-label={words.pitchFieldLabel}
       onKeyDown={onDialogKeyDown}
       className="fixed z-50 flex w-popover animate-in flex-col overflow-hidden rounded-lg bg-overlay px-4 py-3 text-ui text-fg shadow-overlay ring-1 ring-line duration-(--dur-fast) ease-out fade-in-0 zoom-in-95"
       style={{ left: place.left, top: place.top }}
     >
       <Input
         ref={fieldRef}
-        aria-label={ROOM_WORDS.pitchFieldLabel}
-        placeholder={ROOM_WORDS.pitchFieldPlaceholder}
+        aria-label={words.pitchFieldLabel}
+        placeholder={words.pitchFieldPlaceholder}
         onKeyDown={onFieldKeyDown}
       />
     </div>

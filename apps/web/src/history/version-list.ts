@@ -12,8 +12,9 @@ import type {
   VersionListResponse,
   VersionPosition,
 } from "@manent/sync-protocol";
-import { createValue } from "@manent/ui";
+import { EMPTY_UI_CATALOG, createValue, resolveWordDomain } from "@manent/ui";
 import type { Subscribable } from "@manent/ui";
+import type { WebI18nRuntime } from "../boot/i18n-runtime.ts";
 import { historyRows } from "./history-rows.ts";
 import type { HistoryRows, ListPhase } from "./history-rows.ts";
 import { writeLastOpened } from "./last-opened.ts";
@@ -105,19 +106,29 @@ export function createVersionLists(options: {
   now: () => number;
   /** True when this tab holds the version's content. */
   opened: (docId: string, versionId: string) => boolean;
+  i18n?: Pick<WebI18nRuntime, "store" | "uiCatalog">;
 }): VersionLists {
-  const { http, userId, now } = options;
+  const { http, userId, now, i18n } = options;
   const entries = new Map<string, Entry>();
   const listened = new Set<Entry>();
+  let stopI18n: (() => void) | null = null;
 
-  const publish = (entry: Entry): void =>
+  const publish = (entry: Entry): void => {
+    const catalog = i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG;
     entry.value.set(
       historyRows(entry, {
         userId,
         now: now(),
         opened: (versionId) => options.opened(entry.docId, versionId),
+        formatters: i18n?.store.getSnapshot().formatters,
+        words: resolveWordDomain(catalog, "history"),
+        beforeHandIn: resolveWordDomain(catalog, "writing").beforeHandIn,
       }),
     );
+  };
+  const publishAll = (): void => {
+    for (const entry of listened) publish(entry);
+  };
 
   /** Runs `then` on what `ask` answers, unless nobody has listened since it was asked. */
   async function answered<T>(
@@ -252,6 +263,14 @@ export function createVersionLists(options: {
     if (listened.size === 1) {
       globalThis.addEventListener("visibilitychange", keepHidden);
       globalThis.addEventListener("pagehide", keepAll);
+      if (i18n !== undefined) {
+        const stopStore = i18n.store.subscribe(publishAll);
+        const stopCatalog = i18n.uiCatalog.subscribe(publishAll);
+        stopI18n = () => {
+          stopStore();
+          stopCatalog();
+        };
+      }
     }
     const view = options.open(entry.docId);
     entry.view = view;
@@ -316,6 +335,8 @@ export function createVersionLists(options: {
     if (listened.size === 0) {
       globalThis.removeEventListener("visibilitychange", keepHidden);
       globalThis.removeEventListener("pagehide", keepAll);
+      stopI18n?.();
+      stopI18n = null;
     }
     entry.stop();
     reset(entry);

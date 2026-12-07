@@ -1,9 +1,10 @@
 // The desktop prompter-files state: active run status, dialog state, local-node HTTP calls, and shell broadcasts.
 import { parseShellMessage } from "@manent/sync-protocol";
 import type { PrompterFilesStatus } from "@manent/sync-protocol";
-import { PROMPTER_FILES_WORDS } from "@manent/ui";
-import type { MessageQueue } from "@manent/ui";
+import { PROMPTER_FILES_WORDS, resolveWordDomain } from "@manent/ui";
+import type { MessageQueue, UiWordTables } from "@manent/ui";
 import { useSyncExternalStore } from "react";
+import type { WebI18nRuntime } from "../boot/i18n-runtime.ts";
 import type { DesktopHost } from "../desktop/host.ts";
 
 export type PrompterFilesEncoding = PrompterFilesStatus["encoding"];
@@ -15,6 +16,7 @@ export interface PrompterFilesBinding {
   readonly host: DesktopHost;
   getToken(): string | null;
   readonly messages: MessageQueue;
+  readonly i18n?: WebI18nRuntime;
   isRundown?(docId: string): boolean;
   readonly fetch?: typeof fetch;
 }
@@ -72,18 +74,38 @@ function readErrorCode(body: unknown): string | null {
   return typeof body.error === "string" ? body.error : null;
 }
 
-const ENCODING_LABELS: Readonly<Record<PrompterFilesEncoding, string>> =
-  Object.freeze({
-    "utf-8": PROMPTER_FILES_WORDS.utf8,
-    "windows-1252": PROMPTER_FILES_WORDS.windows1252,
-    "utf-8-bom": PROMPTER_FILES_WORDS.utf8Bom,
-    "windows-1256": PROMPTER_FILES_WORDS.windows1256,
-  });
+function prompterFilesWords(
+  explicit?: UiWordTables["prompterFiles"],
+): UiWordTables["prompterFiles"] {
+  if (explicit !== undefined) return explicit;
+  return binding?.i18n !== undefined
+    ? resolveWordDomain(binding.i18n.uiCatalog.get(), "prompterFiles")
+    : PROMPTER_FILES_WORDS;
+}
 
-function refusalFor(code: string | null): string {
-  if (code === "busy") return PROMPTER_FILES_WORDS.refusedBusy;
-  if (code === "unreachable") return PROMPTER_FILES_WORDS.refusedUnreachable;
-  return PROMPTER_FILES_WORDS.refusedOther;
+function encodingLabel(
+  encoding: PrompterFilesEncoding,
+  words: UiWordTables["prompterFiles"],
+): string {
+  switch (encoding) {
+    case "utf-8":
+      return words.utf8;
+    case "windows-1252":
+      return words.windows1252;
+    case "utf-8-bom":
+      return words.utf8Bom;
+    case "windows-1256":
+      return words.windows1256;
+  }
+}
+
+function refusalFor(
+  code: string | null,
+  words: UiWordTables["prompterFiles"],
+): string {
+  if (code === "busy") return words.refusedBusy;
+  if (code === "unreachable") return words.refusedUnreachable;
+  return words.refusedOther;
 }
 
 function applyStatus(
@@ -104,14 +126,15 @@ function applyStatus(
     activeRunKey = null;
     lastReplaced = 0;
     if (options.notifyMessages && binding !== null) {
+      const words = prompterFilesWords();
       binding.messages.withdraw(REPLACED_MESSAGE_ID);
       binding.messages.withdraw(UNWRITABLE_MESSAGE_ID);
       binding.messages.push({
         id: UNWRITABLE_MESSAGE_ID,
-        text: PROMPTER_FILES_WORDS.unwritableMessage(next.path),
+        text: words.unwritableMessage(next.path),
         actions: [
           {
-            label: PROMPTER_FILES_WORDS.command,
+            label: words.command,
             commandId: "prompter.reopenFiles",
           },
         ],
@@ -138,13 +161,14 @@ function applyStatus(
     binding !== null &&
     next.replaced > lastReplaced
   ) {
+    const words = prompterFilesWords();
     lastReplaced = next.replaced;
     binding.messages.withdraw(REPLACED_MESSAGE_ID);
     binding.messages.push({
       id: REPLACED_MESSAGE_ID,
-      text: PROMPTER_FILES_WORDS.replacedMessage(
+      text: words.replacedMessage(
         next.replaced,
-        ENCODING_LABELS[next.encoding],
+        encodingLabel(next.encoding, words),
       ),
       actions: [],
       lifetime: "brief",
@@ -209,9 +233,11 @@ export async function startPrompterFiles(options: {
   readonly rundownId: string;
   readonly folder: string;
   readonly encoding: PrompterFilesEncoding;
+  readonly words?: UiWordTables["prompterFiles"];
 }): Promise<StartPrompterFilesResult> {
+  const words = prompterFilesWords(options.words);
   if (binding === null) {
-    return { ok: false, refusal: PROMPTER_FILES_WORDS.refusedOther };
+    return { ok: false, refusal: words.refusedOther };
   }
   const folder = options.folder.trim();
   let response: Response;
@@ -226,7 +252,7 @@ export async function startPrompterFiles(options: {
       }),
     });
   } catch {
-    return { ok: false, refusal: PROMPTER_FILES_WORDS.refusedOther };
+    return { ok: false, refusal: words.refusedOther };
   }
   if (response.ok) {
     const next: PrompterFilesStatus = {
@@ -247,7 +273,7 @@ export async function startPrompterFiles(options: {
     return { ok: true };
   }
   const body: unknown = await response.json().catch(() => null);
-  return { ok: false, refusal: refusalFor(readErrorCode(body)) };
+  return { ok: false, refusal: refusalFor(readErrorCode(body), words) };
 }
 
 /** Resets all store state (for isolated tests). */
@@ -306,11 +332,12 @@ export const prompterFilesStore: {
         // best effort when the local node is closing
       });
       if (stoppedPath !== null) {
+        const words = prompterFilesWords();
         binding.messages.withdraw(REPLACED_MESSAGE_ID);
         binding.messages.withdraw(STOPPED_MESSAGE_ID);
         binding.messages.push({
           id: STOPPED_MESSAGE_ID,
-          text: PROMPTER_FILES_WORDS.stoppedMessage(stoppedPath),
+          text: words.stoppedMessage(stoppedPath),
           actions: [],
           lifetime: "brief",
           ownWork: false,

@@ -2,7 +2,7 @@
 import type { Pagination } from "@manent/pagination";
 import { MARK_OFFSET_CELLS, markedLines } from "@manent/revisions";
 import { CELL_PT, UNIT_PT } from "@manent/pagination";
-import { EDITOR_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import { useLayoutEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { PageTilesSkeleton } from "../screens/send/send-frame.tsx";
@@ -87,6 +87,7 @@ export function DraftPreviewTiles(props: {
   changedLines: ReadonlyMap<string, readonly number[]> | null;
 }): ReactNode {
   const { p, pageIndexes, title, watermark, changedLines } = props;
+  const editorSendWords = useWords("editor").send;
   if (p === null) return <PageTilesSkeleton />;
   const shown = pageIndexes.slice(0, TILE_PAGES);
   const more = pageIndexes.length - shown.length;
@@ -106,7 +107,7 @@ export function DraftPreviewTiles(props: {
       </ol>
       {more > 0 ? (
         <p className="mt-3 text-meta text-fg-muted">
-          {EDITOR_WORDS.send.morePages(more)}
+          {editorSendWords.morePages(more)}
         </p>
       ) : null}
     </>

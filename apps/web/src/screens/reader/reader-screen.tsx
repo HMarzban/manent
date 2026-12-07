@@ -8,6 +8,7 @@ import {
   createMessageQueue,
   useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import type { MessageQueue } from "@manent/ui";
 import {
@@ -46,7 +47,6 @@ import { SidePosition } from "../../shell/side-position.tsx";
 import { SkipToContent } from "../../shell/skip-link.tsx";
 import { usePageTitle } from "../../shell/use-page-title.ts";
 import type { PersonStore } from "../../state/person.store.ts";
-import { TEXT } from "../../text.ts";
 import { ReaderChooser } from "./reader-chooser.tsx";
 import { ReaderCommentPopover } from "./reader-comment-popover.tsx";
 import type { ReaderPopoverMode } from "./reader-comment-popover.tsx";
@@ -94,7 +94,10 @@ export function ReaderScreen(props: {
 }): ReactNode {
   const { token, api, fetch: fetchFn, usePerson } = props;
   const environment = useEnvironment();
-  const { formatters } = useI18n();
+  const { formatters, overlay } = useI18n();
+  const brandWords = useWords("brand");
+  const readerWords = useWords("reader");
+  const historyWords = useWords("history");
   const person = usePerson((state) => state.person);
   const setPerson = usePerson((state) => state.setPerson);
   const services = useSubscribable(environment.personServices);
@@ -198,7 +201,7 @@ export function ReaderScreen(props: {
     state.kind === "ready"
       ? state.draft.name
       : state.kind === "refused"
-        ? TEXT.appName
+        ? brandWords.name
         : null,
     person?.name ?? null,
   );
@@ -311,6 +314,9 @@ export function ReaderScreen(props: {
     comparison,
     readAloudFacts,
     formatters,
+    readerWords,
+    historyWords,
+    labelOf: (commandId) => overlay.commands[commandId]?.label,
   });
 
   const tappable =

@@ -2,9 +2,9 @@
 // Unlock and End production. Each keeps a draft first, so none is drawn destructive.
 import {
   ConsequenceDialog,
-  PRODUCTION_WORDS,
   SurfaceBoundary,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { Suspense, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
@@ -22,8 +22,6 @@ import { LockDialog } from "./lock-dialog.tsx";
 import { NOTHING_OPEN } from "./services.ts";
 import type { ProductionServices } from "./services.ts";
 
-const WORDS = PRODUCTION_WORDS;
-
 // Change layout… reads the open editor's pages, so it is loaded apart: the document screen never waits for the editor
 const changeLayout = loadApart(
   async () => (await import("./layout-dialog.tsx")).ChangeLayoutDialog,
@@ -37,6 +35,7 @@ function EndingDialog(props: {
   onClose(): void;
 }): ReactNode {
   const { kind, open, onClose } = props;
+  const productionWords = useWords("production");
   const services = useDialogServices();
   const title = useDocumentTitle(services.docId);
   const active = useProductionContext(services.docId)?.activeName ?? "";
@@ -47,19 +46,19 @@ function EndingDialog(props: {
   const words =
     kind === "unlock"
       ? {
-          title: WORDS.unlockTitle,
-          action: WORDS.unlockButton,
-          busy: WORDS.unlockingButton,
-          body: WORDS.unlockBody(title),
-          refused: WORDS.unlockRefused,
+          title: productionWords.unlockTitle,
+          action: productionWords.unlockButton,
+          busy: productionWords.unlockingButton,
+          body: productionWords.unlockBody(title),
+          refused: productionWords.unlockRefused,
           ask: services.client.unlock,
         }
       : {
-          title: WORDS.endTitle,
-          action: WORDS.endButton,
-          busy: WORDS.endingButton,
-          body: WORDS.endBody(active, title),
-          refused: WORDS.endRefused,
+          title: productionWords.endTitle,
+          action: productionWords.endButton,
+          busy: productionWords.endingButton,
+          body: productionWords.endBody(active, title),
+          refused: productionWords.endRefused,
           ask: services.client.end,
         };
   return (

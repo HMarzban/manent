@@ -5,7 +5,7 @@ import {
   layoutBookFrontPages,
 } from "@manent/pagination";
 import { blocksOf, sectionize } from "@manent/schema";
-import { EDITOR_WORDS } from "@manent/ui";
+import { EDITOR_WORDS, resolveWordDomain } from "@manent/ui";
 import { archiveSource } from "../../archive/archive-source.ts";
 import {
   liveFrontPages,
@@ -147,6 +147,8 @@ async function writeCleanPdf(work: ExportWork): Promise<WrittenFile> {
 export const pdfFileType: ExportFileType = {
   id: "pdf",
   label: EDITOR_WORDS.send.cleanPdf,
+
+  labelFor: (catalog) => resolveWordDomain(catalog, "editor").send.cleanPdf,
   mime: "application/pdf",
   docKinds: ["script"],
   formats: PAGED_FORMATS,

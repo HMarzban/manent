@@ -1,13 +1,7 @@
 // Shared What controls and Checks row for RundownExport and RundownPrint.
 import type { RundownColumnId } from "@manent/schema";
-import {
-  Checkbox,
-  Input,
-  RUNDOWN_SEND_WORDS,
-  RUNDOWN_WORDS,
-  Segmented,
-} from "@manent/ui";
-import type { MissingStoryRow } from "@manent/ui";
+import { Checkbox, Input, Segmented, useWords } from "@manent/ui";
+import type { MissingStoryRow, UiWordTables } from "@manent/ui";
 import { TriangleExclamationPointIcon } from "lucide-react";
 import {
   useCallback,
@@ -42,6 +36,7 @@ export function useRundownWhatState(
   defaultHiddenColumns: readonly string[],
   maxRowNumber: number,
 ): RundownWhatState {
+  const rundownSendWords = useWords("rundownSend");
   const [rowMode, setRowMode] = useState<"all" | "range">("all");
   const [fromText, setFromText] = useState("1");
   const [toText, setToText] = useState(() => String(Math.max(1, maxRowNumber)));
@@ -87,7 +82,7 @@ export function useRundownWhatState(
 
   const rangeValidation =
     rowMode === "range"
-      ? validateRowRange(fromText, toText, maxRowNumber)
+      ? validateRowRange(fromText, toText, maxRowNumber, rundownSendWords)
       : null;
 
   const activeRange =
@@ -155,6 +150,8 @@ export function RundownWhatContent(props: {
   readonly maxRowNumber: number;
 }): ReactNode {
   const { state, allColumns, maxRowNumber } = props;
+  const rundownSendWords = useWords("rundownSend");
+  const rundownWords = useWords("rundown");
   const problemMessage =
     state.rangeValidation !== null &&
     !state.rangeValidation.ok &&
@@ -163,7 +160,12 @@ export function RundownWhatContent(props: {
       : null;
   const rangeValid =
     state.rowMode === "all"
-      ? validateRowRange(state.fromText, state.toText, maxRowNumber).ok
+      ? validateRowRange(
+          state.fromText,
+          state.toText,
+          maxRowNumber,
+          rundownSendWords,
+        ).ok
       : true;
   const shownFrom = rangeValid ? state.fromText.trim() || "1" : "1";
   const shownTo = rangeValid
@@ -175,21 +177,21 @@ export function RundownWhatContent(props: {
     <div className="flex flex-col gap-4" data-tour="send:what">
       <div className="flex flex-col gap-2">
         <span className="text-ui font-medium text-fg">
-          {RUNDOWN_SEND_WORDS.rows}
+          {rundownSendWords.rows}
         </span>
         <Segmented
-          label={RUNDOWN_SEND_WORDS.rows}
+          label={rundownSendWords.rows}
           value={state.rowMode}
           options={
             maxRowNumber > 0
               ? [
-                  { value: "all", label: RUNDOWN_SEND_WORDS.allRows },
+                  { value: "all", label: rundownSendWords.allRows },
                   {
                     value: "range",
-                    label: RUNDOWN_SEND_WORDS.rowsRange(shownFrom, shownTo),
+                    label: rundownSendWords.rowsRange(shownFrom, shownTo),
                   },
                 ]
-              : [{ value: "all", label: RUNDOWN_SEND_WORDS.allRows }]
+              : [{ value: "all", label: rundownSendWords.allRows }]
           }
           onChange={(value) =>
             state.setRowMode(value === "range" ? "range" : "all")
@@ -201,7 +203,7 @@ export function RundownWhatContent(props: {
               type="number"
               min={1}
               max={Math.max(1, maxRowNumber)}
-              aria-label={RUNDOWN_SEND_WORDS.firstRow}
+              aria-label={rundownSendWords.firstRow}
               aria-invalid={problemMessage !== null ? true : undefined}
               value={state.fromText}
               onChange={(event) => state.setFromText(event.target.value)}
@@ -211,7 +213,7 @@ export function RundownWhatContent(props: {
               type="number"
               min={1}
               max={Math.max(1, maxRowNumber)}
-              aria-label={RUNDOWN_SEND_WORDS.lastRow}
+              aria-label={rundownSendWords.lastRow}
               aria-invalid={problemMessage !== null ? true : undefined}
               value={state.toText}
               onChange={(event) => state.setToText(event.target.value)}
@@ -232,7 +234,7 @@ export function RundownWhatContent(props: {
 
       <div className="flex flex-col gap-2">
         <span className="text-ui font-medium text-fg">
-          {RUNDOWN_SEND_WORDS.columns}
+          {rundownSendWords.columns}
         </span>
         <div className="grid grid-cols-3 gap-x-3 gap-y-1.5 sm:grid-cols-5">
           {allColumns.map((columnId) => {
@@ -241,9 +243,9 @@ export function RundownWhatContent(props: {
             return (
               <CheckOption
                 key={columnId}
-                label={RUNDOWN_WORDS.columns[columnId]}
+                label={rundownWords.columns[columnId]}
                 accessibleLabel={
-                  columnId === "number" ? RUNDOWN_WORDS.rowNumber : undefined
+                  columnId === "number" ? rundownWords.rowNumber : undefined
                 }
                 checked={checked}
                 disabled={locked}
@@ -253,7 +255,7 @@ export function RundownWhatContent(props: {
           })}
         </div>
         <p className="text-meta text-fg-muted">
-          {RUNDOWN_SEND_WORDS.columnsApply}
+          {rundownSendWords.columnsApply}
         </p>
       </div>
     </div>
@@ -264,10 +266,11 @@ export function RundownWhatContent(props: {
 export function buildRundownChecksRow(
   missingRows: readonly MissingStoryRow[],
   outsideFont: string | null,
+  words: Pick<UiWordTables["rundownSend"], "missingOnDevice">,
 ): SendRow | null {
   const sentences: string[] = [];
   if (missingRows.length > 0)
-    sentences.push(RUNDOWN_SEND_WORDS.missingOnDevice(missingRows));
+    sentences.push(words.missingOnDevice(missingRows));
   if (outsideFont !== null) sentences.push(outsideFont);
   if (sentences.length === 0) return null;
   return {

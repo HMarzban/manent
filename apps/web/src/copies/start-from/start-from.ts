@@ -5,8 +5,8 @@ import { randomBlockId } from "@manent/schema";
 import type { BlockJSON, FormatId, IdSource } from "@manent/schema";
 import { paperForRegion } from "@manent/settings";
 import { indexDocId } from "@manent/sync-protocol";
-import { COPIES_WORDS, LIBRARY_WORDS } from "@manent/ui";
-import type { StartFromTarget } from "@manent/ui";
+import { COPIES_WORDS, LIBRARY_WORDS, resolveWordDomain } from "@manent/ui";
+import type { StartFromTarget, UiLocaleCatalog } from "@manent/ui";
 import { firstBlock } from "../../editor-host/first-block.ts";
 import type { PersonServices, ProjectKind } from "../../services/ports.ts";
 import { readWorkspace } from "../../services/sync/index-entries.ts";
@@ -248,14 +248,21 @@ export async function startFrom(
     language: string;
     now: () => number;
     ids?: IdSource;
+    catalog?: UiLocaleCatalog;
   },
 ): Promise<StartFromResult> {
-  const { docId: sourceDocId, target, language, now } = options;
+  const { docId: sourceDocId, target, language, now, catalog } = options;
   const ids = options.ids ?? randomBlockId;
+  const libraryWords =
+    catalog === undefined
+      ? LIBRARY_WORDS
+      : resolveWordDomain(catalog, "library");
+  const copiesWords =
+    catalog === undefined ? COPIES_WORDS : resolveWordDomain(catalog, "copies");
   const sourceTitle =
     services.library.documentTitle(sourceDocId).get() ??
-    LIBRARY_WORDS.untitledScript;
-  const title = COPIES_WORDS.startFromTitle(sourceTitle, target);
+    libraryWords.untitledScript;
+  const title = copiesWords.startFromTitle(sourceTitle, target);
   const spec = TARGET_SPECS[target];
   try {
     const place = await writablePlaceOf(services, sourceDocId);

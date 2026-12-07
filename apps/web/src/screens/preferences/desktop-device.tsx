@@ -2,10 +2,10 @@
 import {
   BusyButton,
   Button,
-  DESKTOP_WORDS,
-  PREFERENCES_WORDS,
   Skeleton,
+  useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -84,6 +84,9 @@ export interface DesktopDevice {
  * window's last word on updates, each outcome said politely as it comes.
  */
 function useDesktopDevice(host: DesktopHost): DesktopDevice {
+  const { formatters } = useI18n();
+  const desktopWords = useWords("desktop");
+  const prefsWords = useWords("preferences");
   const { dom, now, schedule, tabStorage, updateState } = useEnvironment();
   const services = useServices();
   const { commands, messages } = services;
@@ -134,6 +137,7 @@ function useDesktopDevice(host: DesktopHost): DesktopDevice {
       token: readPerson(tabStorage)?.token ?? null,
       now,
       signal: controller.signal,
+      formatDate: formatters.formatDate,
       onCount(count) {
         if (mounted.current && exportAbort.current === controller)
           setExportState({ picking: true, count });
@@ -144,10 +148,7 @@ function useDesktopDevice(host: DesktopHost): DesktopDevice {
       if (outcome.kind === "exported") {
         messages.push({
           id: "export_everything",
-          text: PREFERENCES_WORDS.exportedProjects(
-            outcome.count,
-            outcome.folder,
-          ),
+          text: prefsWords.exportedProjects(outcome.count, outcome.folder),
           actions: [],
           lifetime: "brief",
           ownWork: false,
@@ -155,25 +156,33 @@ function useDesktopDevice(host: DesktopHost): DesktopDevice {
       } else if (outcome.kind === "refused") {
         messages.push({
           id: "export_everything_refused",
-          text: PREFERENCES_WORDS.exportEverythingRefused,
+          text: prefsWords.exportEverythingRefused,
           actions: [],
           lifetime: "brief",
           ownWork: false,
         });
       }
     });
-  }, [host, messages, now, services, tabStorage]);
+  }, [
+    formatters.formatDate,
+    host,
+    messages,
+    now,
+    prefsWords,
+    services,
+    tabStorage,
+  ]);
   const checkConnection = useCallback(() => {
     if (checkingConnection) return;
     setCheckingConnection(true);
     void probeDesktopCloudStatus().then((reachable) => {
       if (!mounted.current) return;
       setCheckingConnection(false);
-      if (reachable === true) dom.announce(DESKTOP_WORDS.connectionOnline);
+      if (reachable === true) dom.announce(desktopWords.connectionOnline);
       else if (reachable === false)
-        dom.announce(DESKTOP_WORDS.connectionOffline);
+        dom.announce(desktopWords.connectionOffline);
     });
-  }, [checkingConnection, dom]);
+  }, [checkingConnection, desktopWords, dom]);
   const copyFolderPath = useCallback(() => {
     const clipboard = navigator.clipboard;
     if (typeof clipboard?.writeText !== "function") return;
@@ -192,7 +201,13 @@ function useDesktopDevice(host: DesktopHost): DesktopDevice {
     );
   }, [host.dataDir, schedule]);
   const update = useSubscribable(updateState);
-  const rows = desktopDeviceRows({ host, usage: usage ?? null, update });
+  const rows = desktopDeviceRows({
+    host,
+    usage: usage ?? null,
+    update,
+    desktopWords,
+    preferencesWords: prefsWords,
+  });
   const { line } = rows.update;
   // the line the pane opened with was said when it came
   const said = useRef(line);
@@ -248,9 +263,10 @@ function StoredRowsSkeleton(): ReactNode {
 
 /** Live desktop server reachability and on-demand connection probe. */
 function DesktopConnection(props: { device: DesktopDevice }): ReactNode {
+  const desktopWords = useWords("desktop");
   const { online, checkingConnection, checkConnection } = props.device;
   return (
-    <Group heading={DESKTOP_WORDS.connectionGroup}>
+    <Group heading={desktopWords.connectionGroup}>
       <div className="flex min-h-row flex-wrap items-center justify-between gap-3 text-ui">
         <span className="flex items-center gap-2">
           <span
@@ -263,27 +279,29 @@ function DesktopConnection(props: { device: DesktopDevice }): ReactNode {
           />
           <span>
             {online
-              ? DESKTOP_WORDS.connectionOnline
-              : DESKTOP_WORDS.connectionOffline}
+              ? desktopWords.connectionOnline
+              : desktopWords.connectionOffline}
           </span>
         </span>
         <BusyButton
           variant="outline"
           size="sm"
-          label={DESKTOP_WORDS.checkConnection}
+          label={desktopWords.checkConnection}
           busyLabel={
-            checkingConnection ? DESKTOP_WORDS.checkingConnection : null
+            checkingConnection ? desktopWords.checkingConnection : null
           }
           onClick={checkConnection}
         />
       </div>
-      <p className="text-meta text-fg-muted">{DESKTOP_WORDS.connectionNote}</p>
+      <p className="text-meta text-fg-muted">{desktopWords.connectionNote}</p>
     </Group>
   );
 }
 
 /** What the node stores, and the folder it keeps it in; placeholder rows until the node answers. */
 function DesktopStoredHere(props: { device: DesktopDevice }): ReactNode {
+  const desktopWords = useWords("desktop");
+  const prefsWords = useWords("preferences");
   const {
     rows,
     loadingUsage,
@@ -295,7 +313,7 @@ function DesktopStoredHere(props: { device: DesktopDevice }): ReactNode {
     exportEverything,
   } = props.device;
   return (
-    <Group heading={PREFERENCES_WORDS.storedHere}>
+    <Group heading={prefsWords.storedHere}>
       {rows.stored === null ? (
         loadingUsage ? (
           <StoredRowsSkeleton />
@@ -303,18 +321,18 @@ function DesktopStoredHere(props: { device: DesktopDevice }): ReactNode {
       ) : (
         <>
           <ActionRow
-            label={DESKTOP_WORDS.scriptsRow}
+            label={desktopWords.scriptsRow}
             value={rows.stored.scripts}
-            action={PREFERENCES_WORDS.showInLibrary}
+            action={prefsWords.showInLibrary}
             onAction={showLibrary}
           />
           <ActionRow
-            label={DESKTOP_WORDS.folderRow}
+            label={desktopWords.folderRow}
             value={rows.stored.folder}
-            action={PREFERENCES_WORDS.showFolder}
+            action={prefsWords.showFolder}
             onAction={showFolder}
             secondaryAction={
-              copiedPath ? DESKTOP_WORDS.copiedPath : DESKTOP_WORDS.copyPath
+              copiedPath ? desktopWords.copiedPath : desktopWords.copyPath
             }
             onSecondaryAction={copyFolderPath}
           />
@@ -322,11 +340,11 @@ function DesktopStoredHere(props: { device: DesktopDevice }): ReactNode {
             <BusyButton
               variant="outline"
               size="sm"
-              label={PREFERENCES_WORDS.exportEverything}
+              label={prefsWords.exportEverything}
               busyLabel={
                 exportState.count === null
                   ? null
-                  : PREFERENCES_WORDS.exportingProjects(exportState.count)
+                  : prefsWords.exportingProjects(exportState.count)
               }
               disabled={exportState.picking}
               onClick={exportEverything}

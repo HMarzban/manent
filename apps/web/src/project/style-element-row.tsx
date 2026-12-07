@@ -3,16 +3,16 @@ import type { ElementStyle } from "@manent/settings";
 import {
   Button,
   Input,
-  PROJECT_WORDS,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
   cn,
+  useWords,
 } from "@manent/ui";
 import { ChevronRightIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import {
   changedSummary,
@@ -20,12 +20,6 @@ import {
   entryHasVisibleChanges,
 } from "./style-defaults.ts";
 import type { StyleElement } from "./style-defaults.ts";
-
-const CAPITALS_CHOICES = Object.freeze([
-  { value: "as_format", label: PROJECT_WORDS.styleCapitals.asFormat },
-  { value: "on", label: PROJECT_WORDS.styleCapitals.on },
-  { value: "off", label: PROJECT_WORDS.styleCapitals.off },
-]);
 
 function capitalsValue(capitalized: boolean | null): string {
   if (capitalized === null) return "as_format";
@@ -119,6 +113,15 @@ export function StyleElementRow(props: {
   onReset: () => void;
 }): ReactNode {
   const { element, entry, disabled, onChange, onReset } = props;
+  const projectWords = useWords("project");
+  const capitalsChoices = useMemo(
+    () => [
+      { value: "as_format", label: projectWords.styleCapitals.asFormat },
+      { value: "on", label: projectWords.styleCapitals.on },
+      { value: "off", label: projectWords.styleCapitals.off },
+    ],
+    [projectWords.styleCapitals],
+  );
   const [open, setOpen] = useState(false);
   const baseId = useId();
   const panelId = `${baseId}-panel`;
@@ -128,25 +131,27 @@ export function StyleElementRow(props: {
   const widthId = `${baseId}-width`;
   const hasChange = entryHasVisibleChanges(entry);
   const { defaults } = element;
-  const summary = hasChange ? changedSummary(entry) : defaultSummary(defaults);
+  const summary = hasChange
+    ? changedSummary(entry, projectWords)
+    : defaultSummary(defaults, projectWords);
 
   const spacePlaceholder =
     defaults === null
-      ? PROJECT_WORDS.styleAsFormat
-      : PROJECT_WORDS.styleDefaultValue(
-          PROJECT_WORDS.styleLines(defaults.spaceBefore),
+      ? projectWords.styleAsFormat
+      : projectWords.styleDefaultValue(
+          projectWords.styleLines(defaults.spaceBefore),
         );
   const indentPlaceholder =
     defaults === null
-      ? PROJECT_WORDS.styleAsFormat
-      : PROJECT_WORDS.styleDefaultValue(
-          PROJECT_WORDS.styleInches(defaults.indentInches),
+      ? projectWords.styleAsFormat
+      : projectWords.styleDefaultValue(
+          projectWords.styleInches(defaults.indentInches),
         );
   const widthPlaceholder =
     defaults === null
-      ? PROJECT_WORDS.styleAsFormat
-      : PROJECT_WORDS.styleDefaultValue(
-          PROJECT_WORDS.styleInches(defaults.widthInches),
+      ? projectWords.styleAsFormat
+      : projectWords.styleDefaultValue(
+          projectWords.styleInches(defaults.widthInches),
         );
 
   return (
@@ -193,7 +198,7 @@ export function StyleElementRow(props: {
             className="h-auto shrink-0 cursor-pointer p-0 text-meta"
             onClick={onReset}
           >
-            {PROJECT_WORDS.styleReset}
+            {projectWords.styleReset}
           </Button>
         ) : null}
       </div>
@@ -205,10 +210,10 @@ export function StyleElementRow(props: {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1">
               <label htmlFor={capitalsId} className="text-meta text-fg-muted">
-                {PROJECT_WORDS.styleFields.capitals}
+                {projectWords.styleFields.capitals}
               </label>
               <Select
-                items={CAPITALS_CHOICES}
+                items={capitalsChoices}
                 value={capitalsValue(entry.capitalized)}
                 onValueChange={(chosen) =>
                   onChange({
@@ -225,7 +230,7 @@ export function StyleElementRow(props: {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {CAPITALS_CHOICES.map((choice) => (
+                  {capitalsChoices.map((choice) => (
                     <SelectItem key={choice.value} value={choice.value}>
                       {choice.label}
                     </SelectItem>
@@ -235,7 +240,7 @@ export function StyleElementRow(props: {
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor={spaceId} className="text-meta text-fg-muted">
-                {PROJECT_WORDS.styleFields.spaceBefore}
+                {projectWords.styleFields.spaceBefore}
               </label>
               <UnitInput
                 id={spaceId}
@@ -244,13 +249,13 @@ export function StyleElementRow(props: {
                 disabled={disabled}
                 integer
                 positive={false}
-                format={PROJECT_WORDS.styleLines}
+                format={projectWords.styleLines}
                 onCommit={(spaceBefore) => onChange({ ...entry, spaceBefore })}
               />
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor={indentId} className="text-meta text-fg-muted">
-                {PROJECT_WORDS.styleFields.indent}
+                {projectWords.styleFields.indent}
               </label>
               <UnitInput
                 id={indentId}
@@ -259,13 +264,13 @@ export function StyleElementRow(props: {
                 disabled={disabled}
                 integer={false}
                 positive={false}
-                format={(n) => PROJECT_WORDS.styleInches(String(n))}
+                format={(n) => projectWords.styleInches(String(n))}
                 onCommit={(indent) => onChange({ ...entry, indent })}
               />
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor={widthId} className="text-meta text-fg-muted">
-                {PROJECT_WORDS.styleFields.width}
+                {projectWords.styleFields.width}
               </label>
               <UnitInput
                 id={widthId}
@@ -274,7 +279,7 @@ export function StyleElementRow(props: {
                 disabled={disabled}
                 integer={false}
                 positive
-                format={(n) => PROJECT_WORDS.styleInches(String(n))}
+                format={(n) => projectWords.styleInches(String(n))}
                 onCommit={(width) => onChange({ ...entry, width })}
               />
             </div>

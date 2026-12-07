@@ -5,8 +5,6 @@ import type { WorkspaceRef } from "@manent/sync-protocol";
 import {
   Button,
   CommandButton,
-  DEMO_WORDS,
-  LIBRARY_WORDS,
   ManentMark,
   Skeleton,
   createValue,
@@ -196,17 +194,19 @@ function GettingReady(props: {
   seeding: NonNullable<WorkspaceRef["seeding"]>;
 }): ReactNode {
   const { name, seeding } = props;
+  const demoWords = useWords("demo");
+  const libraryWords = useWords("library");
   if (seeding.failed) {
     return (
       <div role="status" className="pt-6">
-        <p className="text-ui">{DEMO_WORDS.seedingFailed}</p>
+        <p className="text-ui">{demoWords.seedingFailed}</p>
       </div>
     );
   }
   return (
     <div className="flex flex-col gap-4 pt-6">
       <p role="status" className="text-ui text-fg-muted">
-        {LIBRARY_WORDS.gettingReady(name, seeding.done, seeding.total)}
+        {libraryWords.gettingReady(name, seeding.done, seeding.total)}
       </p>
       <div aria-busy="true" className="mn-table flex flex-col">
         <div aria-hidden="true" className="flex flex-col">
@@ -267,7 +267,7 @@ function Library(props: { api: Api; person: TabPerson }): ReactNode {
   return (
     <div className="@container flex min-h-0 flex-1 flex-col">
       <h1 tabIndex={-1} className="sr-only">
-        {LIBRARY_WORDS.title}
+        {libraryWords.title}
       </h1>
       <ShellRegion
         region="title_bar"
@@ -279,7 +279,7 @@ function Library(props: { api: Api; person: TabPerson }): ReactNode {
           variant="ghost"
           size="icon"
           data-tour="library:nav-toggle"
-          aria-label={LIBRARY_WORDS.navigation}
+          aria-label={libraryWords.navigation}
           aria-expanded={navOpen}
           aria-controls={navDrawerId}
           className="shrink-0 cursor-pointer text-fg-muted hover:text-fg @3xl:hidden"

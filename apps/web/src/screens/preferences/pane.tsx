@@ -1,7 +1,7 @@
 // One Preferences pane: its heading, its scope line under it, then its raised cards or feature pane.
 import { SETTINGS } from "@manent/settings";
 import type { SectionId, SettingKey } from "@manent/settings";
-import { PREFERENCES_WORDS, SettingRow, useWords } from "@manent/ui";
+import { SettingRow, useWords } from "@manent/ui";
 import { useId } from "react";
 import type { ReactNode } from "react";
 import { useEnvironment } from "../../services/context.tsx";
@@ -39,7 +39,7 @@ type PreferencesWords = ReturnType<typeof useWords<"preferences">>;
 /** The label of each pane in the pane list, and its heading. */
 export function paneLabels(
   shell: "web" | "desktop",
-  words: PreferencesWords = PREFERENCES_WORDS,
+  words: PreferencesWords,
 ): Readonly<Record<SectionId, string>> {
   return {
     writing: words.writing,

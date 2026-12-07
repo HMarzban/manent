@@ -1,7 +1,7 @@
 // Preview tiles for the rundown Send screen: landscape RundownPage tiles and story script tiles via drawSheet.
 import type { RundownPage } from "@manent/formats";
 import type { Pagination } from "@manent/pagination";
-import { EDITOR_WORDS, RUNDOWN_SEND_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import { useLayoutEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { drawSheet, engineOf } from "../../send/print-pages.ts";
@@ -79,6 +79,8 @@ export function RundownPreviewTiles(props: {
   readonly storyPages: readonly StoryPageRef[] | null;
 }): ReactNode {
   const { rundownPages, storyPages } = props;
+  const editorWords = useWords("editor");
+  const rundownSendWords = useWords("rundownSend");
   const showRundown = rundownPages !== null && rundownPages.length > 0;
   const showStories = storyPages !== null && storyPages.length > 0;
   if (!showRundown && !showStories) return null;
@@ -97,7 +99,7 @@ export function RundownPreviewTiles(props: {
         <div>
           {showHeadings ? (
             <p className="mn-group-label px-0! pt-0! pb-2!">
-              {RUNDOWN_SEND_WORDS.types.rundown_pdf}
+              {rundownSendWords.types.rundown_pdf}
             </p>
           ) : null}
           <ol className="flex flex-wrap gap-x-2 gap-y-3">
@@ -107,7 +109,7 @@ export function RundownPreviewTiles(props: {
           </ol>
           {moreRundown > 0 ? (
             <p className="mt-3 text-meta text-fg-muted">
-              {EDITOR_WORDS.send.morePages(moreRundown)}
+              {editorWords.send.morePages(moreRundown)}
             </p>
           ) : null}
         </div>
@@ -117,7 +119,7 @@ export function RundownPreviewTiles(props: {
         <div>
           {showHeadings ? (
             <p className="mn-group-label px-0! pt-0! pb-2!">
-              {RUNDOWN_SEND_WORDS.types.rundown_scripts}
+              {rundownSendWords.types.rundown_scripts}
             </p>
           ) : null}
           <ol className="flex flex-wrap gap-x-2 gap-y-3">
@@ -127,7 +129,7 @@ export function RundownPreviewTiles(props: {
           </ol>
           {moreStories > 0 ? (
             <p className="mt-3 text-meta text-fg-muted">
-              {EDITOR_WORDS.send.morePages(moreStories)}
+              {editorWords.send.morePages(moreStories)}
             </p>
           ) : null}
         </div>

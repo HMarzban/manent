@@ -9,7 +9,7 @@ import type { CrdtDoc, RundownUndo } from "@manent/crdt";
 import type { RundownColumnId, RundownJSON } from "@manent/schema";
 import type { DocHandle, ViewHandle } from "@manent/sync-client";
 import { RUNDOWN_WORDS } from "@manent/ui";
-import type { GridCellCoord, StatusFacts } from "@manent/ui";
+import type { GridCellCoord, StatusFacts, UiWordTables } from "@manent/ui";
 import type { PersonServices } from "../services/ports.ts";
 import { rundownActions } from "../state/rundown.store.ts";
 import { buildRundownCommandContext } from "./command-context.ts";
@@ -224,6 +224,7 @@ export function writeRundownCell(options: {
   readonly value: string | number | null;
   readonly columnLabel: string;
   readonly rowNumber: number | null;
+  readonly words?: Pick<UiWordTables["rundown"], "undidCellChange">;
 }): RundownUndoEntry {
   const {
     handle,
@@ -234,6 +235,7 @@ export function writeRundownCell(options: {
     value,
     columnLabel,
     rowNumber,
+    words = RUNDOWN_WORDS,
   } = options;
   setCell(handle.doc(), rowId, columnId, value, { userId, now });
   const displayNumber =
@@ -247,7 +249,7 @@ export function writeRundownCell(options: {
   return {
     message:
       displayNumber !== null
-        ? RUNDOWN_WORDS.undidCellChange(columnLabel, displayNumber)
+        ? words.undidCellChange(columnLabel, displayNumber)
         : null,
   };
 }

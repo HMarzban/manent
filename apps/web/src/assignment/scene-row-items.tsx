@@ -2,13 +2,13 @@
 import { SCENE_PROGRESS } from "@manent/crdt";
 import type { SceneProgress } from "@manent/crdt";
 import {
-  ASSIGNMENT_WORDS,
   Avatar,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
+  useWords,
 } from "@manent/ui";
 import {
   CheckCircle2Icon,
@@ -22,7 +22,6 @@ import type { ReactNode } from "react";
 import { initialsOf } from "../initials.ts";
 import { useCanEdit } from "../screens/document/ruler-bar.tsx";
 import {
-  PROGRESS_NAMES,
   sceneWriterOf,
   setSceneProgress,
   setSceneWriter,
@@ -49,6 +48,7 @@ export function AssignmentRowItems(props: {
   headingId: string;
 }): ReactNode {
   const { docId, headingId } = props;
+  const assignmentWords = useWords("assignment");
   const assignment = useSceneAssignment(docId);
   const editable = useCanEdit(docId);
   return (
@@ -60,7 +60,7 @@ export function AssignmentRowItems(props: {
               aria-hidden="true"
               className="size-icon text-fg-muted"
             />
-            {ASSIGNMENT_WORDS.writer}
+            {assignmentWords.writer}
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             <DropdownMenuRadioGroup
@@ -71,25 +71,27 @@ export function AssignmentRowItems(props: {
               }}
               disabled={!editable}
             >
-              {writerChoices(assignment.people).map((choice) => (
-                <DropdownMenuRadioItem
-                  key={choice.value ?? ""}
-                  value={choice.value}
-                  closeOnClick
-                  className="text-ui"
-                >
-                  {choice.value === null ? null : (
-                    <Avatar
-                      name={choice.label}
-                      initials={initialsOf(choice.label)}
-                      colour={null}
-                      size="sm"
-                      decorative
-                    />
-                  )}
-                  {choice.label}
-                </DropdownMenuRadioItem>
-              ))}
+              {writerChoices(assignment.people, assignmentWords.noWriter).map(
+                (choice) => (
+                  <DropdownMenuRadioItem
+                    key={choice.value ?? ""}
+                    value={choice.value}
+                    closeOnClick
+                    className="text-ui"
+                  >
+                    {choice.value === null ? null : (
+                      <Avatar
+                        name={choice.label}
+                        initials={initialsOf(choice.label)}
+                        colour={null}
+                        size="sm"
+                        decorative
+                      />
+                    )}
+                    {choice.label}
+                  </DropdownMenuRadioItem>
+                ),
+              )}
             </DropdownMenuRadioGroup>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
@@ -100,7 +102,7 @@ export function AssignmentRowItems(props: {
             aria-hidden="true"
             className="size-icon text-fg-muted"
           />
-          {ASSIGNMENT_WORDS.progress}
+          {assignmentWords.progress}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
           <DropdownMenuRadioGroup
@@ -124,7 +126,7 @@ export function AssignmentRowItems(props: {
                     aria-hidden="true"
                     className="size-icon text-fg-muted"
                   />
-                  {PROGRESS_NAMES[progress]}
+                  {assignmentWords.progressNames[progress]}
                 </DropdownMenuRadioItem>
               );
             })}

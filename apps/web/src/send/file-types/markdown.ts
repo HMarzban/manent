@@ -1,5 +1,5 @@
 // Lossless Markdown (.md) export file type offered strictly for Book (manuscript) documents.
-import { IMPORT_WORDS } from "@manent/ui";
+import { IMPORT_WORDS, resolveWordDomain } from "@manent/ui";
 import { archiveSource } from "../../archive/archive-source.ts";
 import { compileBookProject } from "../book-compile.ts";
 import { readBookExportMeta } from "../book-export-meta.ts";
@@ -39,6 +39,8 @@ async function writeMarkdownFile(work: ExportWork): Promise<WrittenFile> {
 export const markdownFileType: ExportFileType = {
   id: "markdown",
   label: IMPORT_WORDS.asMarkdown,
+
+  labelFor: (catalog) => resolveWordDomain(catalog, "import").asMarkdown,
   mime: MARKDOWN_MIME,
   docKinds: ["script"],
   formats: ["manuscript"],

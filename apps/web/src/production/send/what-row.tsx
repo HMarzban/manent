@@ -1,18 +1,17 @@
 // The What row of Issue and Recall: the changed pages or the full draft, the pages a correction replaces, and the
 // one sentence both say when nothing has changed.
-import { PRODUCTION_WORDS, SEND_WORDS, Switch } from "@manent/ui";
+import { Switch, useWords } from "@manent/ui";
 import { CheckIcon } from "lucide-react";
 import { useId } from "react";
 import type { ReactNode } from "react";
 import { Choices } from "../choices.tsx";
 
-const WORDS = PRODUCTION_WORDS;
-
 function NothingSinceCallout(props: { readonly name: string }): ReactNode {
+  const productionWords = useWords("production");
   return (
     <div className="flex items-center gap-2 rounded-control border border-line bg-subtle px-3 py-2 text-ui text-fg-muted">
       <CheckIcon aria-hidden="true" className="size-icon shrink-0 text-ok" />
-      <span>{WORDS.nothingSince(props.name)}</span>
+      <span>{productionWords.nothingSince(props.name)}</span>
     </div>
   );
 }
@@ -29,22 +28,24 @@ export function IssueWhatRow(props: {
   scenes: number;
   added: readonly string[];
 }): ReactNode {
+  const sendWords = useWords("send");
+  const productionWords = useWords("production");
   if (props.since !== null) return <NothingSinceCallout name={props.since} />;
   return (
     <Choices
-      label={SEND_WORDS.what}
+      label={sendWords.what}
       value={props.what}
       onChoose={props.onWhat}
       choices={[
         {
           value: "changed",
-          label: WORDS.changedPages(
+          label: productionWords.changedPages(
             props.pages,
             props.scenes,
             props.added.join(", "),
           ),
         },
-        { value: "full", label: WORDS.fullDraft(props.name) },
+        { value: "full", label: productionWords.fullDraft(props.name) },
       ]}
     />
   );

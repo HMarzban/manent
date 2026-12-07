@@ -1,13 +1,6 @@
 // To review's suggestion entries: each one's line, its two wordings, and Use this and Keep as it was.
 import type { CrdtDoc } from "@manent/crdt";
-import {
-  Button,
-  REVIEW_WORDS,
-  Row,
-  SUGGESTIONS_WORDS,
-  formatCount,
-  useSubscribable,
-} from "@manent/ui";
+import { Button, Row, useI18n, useSubscribable, useWords } from "@manent/ui";
 import { TriangleExclamationPointIcon } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
@@ -19,11 +12,6 @@ import type { Decision } from "./decide.ts";
 import { useSuggestions } from "./review-source.ts";
 import type { Suggestion } from "./suggestion-index.ts";
 
-const CHOICES: readonly { label: string; decision: Decision }[] = [
-  { label: SUGGESTIONS_WORDS.useThis, decision: "use" },
-  { label: SUGGESTIONS_WORDS.keepAsItWas, decision: "keep" },
-];
-
 function SuggestionRow(props: {
   suggestion: Suggestion;
   doc: CrdtDoc;
@@ -31,6 +19,11 @@ function SuggestionRow(props: {
 }): ReactNode {
   const { suggestion, doc } = props;
   const { userId, messages } = useServices();
+  const suggestionsWords = useWords("suggestions");
+  const choices: readonly { label: string; decision: Decision }[] = [
+    { label: suggestionsWords.useThis, decision: "use" },
+    { label: suggestionsWords.keepAsItWas, decision: "keep" },
+  ];
   const blockId = String(suggestion.blocks[0]?.attrs?.id);
   // a walk of the script, so once per entry rather than on every change to its text
   const scene = useMemo(() => sceneWords(doc, blockId), [doc, blockId]);
@@ -49,15 +42,15 @@ function SuggestionRow(props: {
           />
         }
       >
-        {SUGGESTIONS_WORDS.suggested(scene, name)}
+        {suggestionsWords.suggested(scene, name)}
       </Row>
       {(["keep", "use"] as const).map((decision) => (
         // attribution label stays outside <p> so To review's quoted <p> cadence and textContent stay exact
         <div key={decision} className="mx-3 flex flex-col gap-0.5">
           <span className="text-micro font-medium text-fg-muted">
             {decision === "use"
-              ? SUGGESTIONS_WORDS.suggestedLabel
-              : SUGGESTIONS_WORDS.beforeLabel}
+              ? suggestionsWords.suggestedLabel
+              : suggestionsWords.beforeLabel}
           </span>
           <p
             data-tone={decision === "use" ? "suggested" : "keep"}
@@ -68,7 +61,7 @@ function SuggestionRow(props: {
         </div>
       ))}
       <div className="flex flex-wrap gap-1 px-3">
-        {CHOICES.map((choice) => (
+        {choices.map((choice) => (
           <Button
             key={choice.decision}
             variant="outline"
@@ -94,6 +87,8 @@ export function SuggestionList(props: {
   const { docId, focusPending } = props;
   const { review } = useServices();
   const { dom } = useEnvironment();
+  const reviewWords = useWords("review");
+  const { formatters } = useI18n();
   const followed = useSuggestions(docId);
   const passages = useSubscribable(review.entries(docId)).length;
   const list = useRef<HTMLDivElement | null>(null);
@@ -130,9 +125,11 @@ export function SuggestionList(props: {
   // To review is one list: while it holds passages, their heading leads it
   if (passages > 0) return rows;
   return (
-    <section aria-label={REVIEW_WORDS.heading} data-tour="to_review">
+    <section aria-label={reviewWords.heading} data-tour="to_review">
       <h3 className="mn-group-label">
-        {[REVIEW_WORDS.heading, formatCount(suggestions.length)].join(" · ")}
+        {[reviewWords.heading, formatters.formatCount(suggestions.length)].join(
+          " · ",
+        )}
       </h3>
       {rows}
     </section>

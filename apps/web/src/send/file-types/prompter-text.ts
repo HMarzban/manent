@@ -1,5 +1,5 @@
 // Prompter text file type: UTF-8 spoken text of chosen stories in run order.
-import { RUNDOWN_SEND_WORDS } from "@manent/ui";
+import { RUNDOWN_SEND_WORDS, resolveWordDomain } from "@manent/ui";
 import {
   encodeUtf8File,
   rundownFileName,
@@ -22,6 +22,9 @@ export async function writePrompterTextFile(
 export const prompterTextFileType: ExportFileType = {
   id: "prompter_text",
   label: RUNDOWN_SEND_WORDS.types.prompter_text,
+
+  labelFor: (catalog) =>
+    resolveWordDomain(catalog, "rundownSend").types.prompter_text,
   mime: "text/plain;charset=utf-8",
   docKinds: ["rundown"],
   formats: null,

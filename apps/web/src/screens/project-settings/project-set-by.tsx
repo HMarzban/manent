@@ -2,11 +2,11 @@
 import { SETTINGS } from "@manent/settings";
 import type { SettingKey } from "@manent/settings";
 import {
-  DOCUMENT_WORDS,
   formatSettingValue,
   useI18n,
   useSetting,
   useSettingsStore,
+  useWords,
 } from "@manent/ui";
 import type { ReactNode } from "react";
 import { demoPersonName } from "../../demo/demo-bridge.ts";
@@ -37,8 +37,12 @@ export function projectFirstName(
 }
 
 /** Formats a stored project setting value for provenance lines and remote-change messages. */
-export function formatProjectValue(key: SettingKey, value: unknown): string {
-  const formatted = formatSettingValue(key, value);
+export function formatProjectValue(
+  key: SettingKey,
+  value: unknown,
+  context?: Parameters<typeof formatSettingValue>[2],
+): string {
+  const formatted = formatSettingValue(key, value, context);
   if (formatted !== "") return formatted;
   if (Array.isArray(value)) {
     const labels = value.filter(
@@ -58,7 +62,10 @@ export function ProjectSetBy(props: {
   const { settingKey, people, inset = true } = props;
   const { userId } = useServices();
   const { now } = useEnvironment();
-  const { formatters } = useI18n();
+  const { overlay, formatters } = useI18n();
+  const documentWords = useWords("document");
+  const readoutWords = useWords("readout");
+  const timingWords = useWords("timing");
   const store = useSettingsStore();
   useSetting(settingKey);
   const { provenance } = store.explain(settingKey);
@@ -66,7 +73,12 @@ export function ProjectSetBy(props: {
   const name = by === userId ? null : projectPersonName(people, by);
   if (provenance === null || name === null) return null;
   const was = provenance.was ?? SETTINGS.get(settingKey).default;
-  const wasLabel = formatProjectValue(settingKey, was);
+  const wasLabel = formatProjectValue(settingKey, was, {
+    overlay,
+    formatters,
+    readoutWords,
+    timingWords,
+  });
   if (wasLabel === "") return null;
   return (
     <p
@@ -77,7 +89,7 @@ export function ProjectSetBy(props: {
           : "px-1 text-meta text-fg-muted"
       }
     >
-      {DOCUMENT_WORDS.setBy(
+      {documentWords.setBy(
         name,
         formatters.formatDate(provenance.at ?? now()),
         wasLabel,

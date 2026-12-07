@@ -5,13 +5,17 @@ import type { CrdtDoc } from "@manent/crdt";
 import { randomBlockId } from "@manent/schema";
 import type { BlockJSON } from "@manent/schema";
 import {
-  PLACE_WORDS,
-  SCENES_WORDS,
+  OUTLINE_WORDS,
   SCENE_MOVE_WORDS,
   createKeyResolver,
   useCommands,
+  useWords,
 } from "@manent/ui";
-import type { Message, MessageQueue, SortableListHandle } from "@manent/ui";
+import type {
+  MessageQueue,
+  SortableListHandle,
+  UiWordTables,
+} from "@manent/ui";
 import {
   createContext,
   useCallback,
@@ -26,7 +30,11 @@ import { productionServicesFor } from "../production/live-services.ts";
 import { useServices } from "../services/context.tsx";
 import type { OutlineRow } from "../state/outline.store.ts";
 import { productionContextActions } from "../state/production-context.store.ts";
-import type { ProductionPagesSelectors } from "../state/production-pages.store.ts";
+import { movedMessage, rowLabel, sayAfterLayout } from "./move-copy.ts";
+import type { RowLabelWords } from "./move-copy.ts";
+
+export { rowLabel };
+export type { RowLabelWords };
 
 // a scene runs up to the next of these, as the scene writer counts it
 const SCENE_ENDS: ReadonlySet<string> = new Set([
@@ -36,17 +44,6 @@ const SCENE_ENDS: ReadonlySet<string> = new Set([
   "act_break",
   "group",
 ]);
-
-// the pages are laid out again after a move and published at most every 250 ms; a move that changes no page row
-// publishes nothing, so the message is said after this long in any case
-const LAYOUT_WAIT_MS = 1000;
-
-const EIGHTHS_PER_PAGE = 8;
-
-const UNDO = Object.freeze({ label: "Undo", commandId: "edit.undo" });
-
-// letters before or after a locked page's label, as either numbering scheme writes an A-page's
-const LETTERS = /^[A-Z]+|[A-Z]+$/g;
 
 /** Every block of the script, in document order. */
 export function scriptBlocks(doc: CrdtDoc): BlockJSON[] {
@@ -91,63 +88,6 @@ function landingAfter(
   return before === undefined ? null : lastBlockOf(blocks, before);
 }
 
-const movedMessage = (text: string): Message => ({
-  id: "scenes.moved",
-  text,
-  actions: [UNDO],
-  lifetime: "reverse",
-  ownWork: false,
-});
-
-/** The locked pages whose label gained a letter between `before` and the pages as they are now, in page order. */
-function gainingPages(
-  pages: ProductionPagesSelectors,
-  before: ReadonlySet<string>,
-): string[] {
-  const rows = Array.from({ length: pages.count() }, (_, index) =>
-    pages.row(index),
-  );
-  const gained = new Set(
-    rows.flatMap((row) =>
-      row === null || before.has(row.label)
-        ? []
-        : [row.label.replace(LETTERS, "")],
-    ),
-  );
-  return rows.flatMap((row) =>
-    row !== null && row.locked && gained.has(row.label) ? [row.label] : [],
-  );
-}
-
-function lockedText(scene: string, gaining: readonly string[]): string {
-  const first = gaining[0];
-  const last = gaining.at(-1);
-  if (first === undefined || last === undefined)
-    return SCENE_MOVE_WORDS.moved(scene);
-  return first === last
-    ? SCENE_MOVE_WORDS.movedGainingPage(scene, first)
-    : SCENE_MOVE_WORDS.movedGainingPages(scene, first, last);
-}
-
-/** Says the move once the pages are laid out after it: which locked pages gain A-pages, if any. */
-function sayAfterLayout(
-  messages: MessageQueue,
-  scene: string,
-  pages: ProductionPagesSelectors,
-  before: ReadonlySet<string>,
-): void {
-  let said = false;
-  const say = (): void => {
-    if (said) return;
-    said = true;
-    stop();
-    clearTimeout(timer);
-    messages.push(movedMessage(lockedText(scene, gainingPages(pages, before))));
-  };
-  const stop = pages.subscribe(say);
-  const timer = setTimeout(say, LAYOUT_WAIT_MS);
-}
-
 /**
  * Moves the scene at `from` among the rows a list shows to the place `to`, as one undo step, and says so in the
  * message slot; a row that is no scene, or a script with no editor that can change it, does not move.
@@ -158,8 +98,18 @@ export function moveSceneTo(options: {
   from: number;
   to: number;
   messages: MessageQueue;
+  words?: UiWordTables["sceneMove"];
+  undoLabel?: string;
 }): void {
-  const { docId, rows, from, to, messages } = options;
+  const {
+    docId,
+    rows,
+    from,
+    to,
+    messages,
+    words = SCENE_MOVE_WORDS,
+    undoLabel = OUTLINE_WORDS.undo,
+  } = options;
   if (from === to) return;
   const row = rows[from];
   const editor = liveEditor(docId);
@@ -178,23 +128,10 @@ export function moveSceneTo(options: {
     ids: randomBlockId,
   });
   if (!moved.ok) return;
-  const scene =
-    row.number === null ? row.heading : SCENE_MOVE_WORDS.scene(row.number);
-  if (locked && pages !== null) sayAfterLayout(messages, scene, pages, before);
-  else messages.push(movedMessage(SCENE_MOVE_WORDS.moved(scene)));
-}
-
-/** What a list's move announcements call a row: a scene by its place and length in pages, an act or a Section by its heading. */
-export function rowLabel(row: OutlineRow): string {
-  if (row.kind !== "scene") return row.heading;
-  const place =
-    row.number === null
-      ? row.heading
-      : PLACE_WORDS.scene(row.number, row.heading);
-  if (row.eighths === null) return place;
-  return row.eighths === EIGHTHS_PER_PAGE
-    ? SCENE_MOVE_WORDS.namedOnePage(place)
-    : SCENE_MOVE_WORDS.named(place, SCENES_WORDS.length(row.eighths));
+  const scene = row.number === null ? row.heading : words.scene(row.number);
+  if (locked && pages !== null)
+    sayAfterLayout(messages, scene, pages, before, words, undoLabel);
+  else messages.push(movedMessage(words.moved(scene), undoLabel));
 }
 
 /** The rows currently shown by the active movable scenes list or card grid, for the Move row menu. */
@@ -263,6 +200,10 @@ export function useSceneMoves(options: {
   const { docId, rows } = options;
   const { messages } = useServices();
   const { service, resolved } = useCommands();
+  const placeWords = useWords("place");
+  const moveWords = useWords("sceneMove");
+  const scenesWords = useWords("scenes");
+  const outlineWords = useWords("outline");
   const area = useRef<HTMLDivElement | null>(null);
   const list = useRef<SortableListHandle | null>(null);
   const resolve = useMemo(
@@ -303,7 +244,15 @@ export function useSceneMoves(options: {
   }, []);
   const prevItems = useRef<readonly { id: string; label: string }[]>([]);
   const items = useMemo(() => {
-    const next = rows.map((row) => ({ id: row.blockId, label: rowLabel(row) }));
+    const labelWords = {
+      place: placeWords,
+      sceneMove: moveWords,
+      scenes: scenesWords,
+    };
+    const next = rows.map((row) => ({
+      id: row.blockId,
+      label: rowLabel(row, labelWords),
+    }));
     const prev = prevItems.current;
     if (
       prev.length === next.length &&
@@ -315,7 +264,7 @@ export function useSceneMoves(options: {
       return prev;
     prevItems.current = next;
     return next;
-  }, [rows]);
+  }, [rows, placeWords, moveWords, scenesWords]);
   const prevById = useRef<ReadonlyMap<string, OutlineRow>>(new Map());
   const byId = useMemo(() => {
     const prev = prevById.current;
@@ -347,8 +296,16 @@ export function useSceneMoves(options: {
   );
   const onMove = useCallback(
     (from: number, to: number): void =>
-      moveSceneTo({ docId, rows: rowsRef.current, from, to, messages }),
-    [docId, messages],
+      moveSceneTo({
+        docId,
+        rows: rowsRef.current,
+        from,
+        to,
+        messages,
+        words: moveWords,
+        undoLabel: outlineWords.undo,
+      }),
+    [docId, messages, moveWords, outlineWords.undo],
   );
   const rowOf = useCallback(
     (id: string): OutlineRow | null => byId.get(id) ?? null,

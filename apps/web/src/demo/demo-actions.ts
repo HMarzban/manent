@@ -1,7 +1,7 @@
 // Shared zero-dead-end Tour & Demo Stage action runner: set up scenarios, start tracks and recover blocked pop-ups.
 import { DEMO_PEOPLE, findTourTrack } from "@manent/demo";
 import type { DemoPerson, TourScenario, TourTrackId } from "@manent/demo";
-import { DEMO_WORDS, TOUR_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useCallback } from "react";
@@ -65,6 +65,8 @@ export function useRunTourScenario(options?: {
   const router = useRouter();
   const queryClient = useQueryClient();
   const announcer = useAnnouncer();
+  const demoWords = useWords("demo");
+  const tourWords = useWords("tour");
 
   return useCallback(
     async (scenario: TourScenario): Promise<SetupOutcome> => {
@@ -87,7 +89,7 @@ export function useRunTourScenario(options?: {
                 queryKey: [SERVER_STATUS_QUERY, control.id],
               });
             } catch {
-              announcer.announce(DEMO_WORDS.serverRefused);
+              announcer.announce(demoWords.serverRefused);
               return { ok: false, reason: "unreachable" };
             }
           }
@@ -110,7 +112,7 @@ export function useRunTourScenario(options?: {
         openWindow(url) {
           if (!openCompanionWindow(url)) {
             tourActions.setBlockedWindow(url);
-            announcer.announce(DEMO_WORDS.popupBlocked);
+            announcer.announce(demoWords.popupBlocked);
             return false;
           }
           return true;
@@ -140,7 +142,7 @@ export function useRunTourScenario(options?: {
       ) {
         drawn.messages.push({
           id: "tour_person",
-          text: TOUR_WORDS.nowPerson(person.name),
+          text: tourWords.nowPerson(person.name),
           actions: [],
           lifetime: "brief",
           ownWork: false,
@@ -158,6 +160,8 @@ export function useRunTourScenario(options?: {
       router,
       queryClient,
       announcer,
+      demoWords,
+      tourWords,
     ],
   );
 }
@@ -227,6 +231,7 @@ export function useDemoWindowActions(options: {
   } = options;
   const router = useRouter();
   const announcer = useAnnouncer();
+  const demoWords = useWords("demo");
 
   const openSecondWindow = useCallback(() => {
     const url = companionUrlFor(companion.userId, true, companionTargetPath);
@@ -239,7 +244,7 @@ export function useDemoWindowActions(options: {
     }
     if (!openCompanionWindow(url)) {
       tourActions.setBlockedWindow(url);
-      announcer.announce(DEMO_WORDS.popupBlocked);
+      announcer.announce(demoWords.popupBlocked);
     } else {
       tourActions.setBlockedWindow(null);
     }
@@ -250,6 +255,7 @@ export function useDemoWindowActions(options: {
     currentUserId,
     router,
     announcer,
+    demoWords,
   ]);
 
   const switchInPlace = useCallback(

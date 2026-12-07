@@ -1,5 +1,11 @@
 // Shared dedicated Version history controls: All/Drafts scope strip, compact segmented view-mode radiogroup, and sticky Restore footer.
-import { Button, horizontalStep, useWords, versionRef } from "@manent/ui";
+import {
+  Button,
+  horizontalStep,
+  useI18n,
+  useWords,
+  versionRef,
+} from "@manent/ui";
 import {
   AsteriskIcon,
   Columns2Icon,
@@ -176,8 +182,15 @@ export function HistorySelectionFooter(props: {
 }): ReactNode {
   const { docId, row, isRundown, canEdit } = props;
   const { commands } = useServices();
+  const { formatters } = useI18n();
   const historyWords = useWords("history");
   const rundownHistoryWords = useWords("rundownHistory");
+  const writingWords = useWords("writing");
+  const versionOpts = {
+    words: historyWords,
+    formatters,
+    beforeHandIn: writingWords.beforeHandIn,
+  };
   const baseline = useHistory("baseline");
   if (row === null && baseline === null) return null;
   const title = row?.item.name ?? row?.title ?? baseline?.title ?? "";
@@ -189,7 +202,7 @@ export function HistorySelectionFooter(props: {
         kind: "all",
         docId,
         versionId: row.item.id,
-        ref: versionRef(row.item, nameOf),
+        ref: versionRef(row.item, nameOf, versionOpts),
       });
       return;
     }
@@ -216,7 +229,9 @@ export function HistorySelectionFooter(props: {
           >
             <RotateCcwIcon aria-hidden="true" className="size-3.5" />
             {isRundown
-              ? rundownHistoryWords.restoreButton(versionRef(row.item, nameOf))
+              ? rundownHistoryWords.restoreButton(
+                  versionRef(row.item, nameOf, versionOpts),
+                )
               : historyWords.restore}
           </Button>
         ) : null}

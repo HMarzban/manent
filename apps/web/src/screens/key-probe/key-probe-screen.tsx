@@ -4,10 +4,11 @@ import { probeChords } from "@manent/commands";
 import type { ProbedKey } from "@manent/commands";
 import {
   Button,
-  KEY_PROBE_WORDS,
   Kbd,
   createKeyResolver,
   keyLabel,
+  useI18n,
+  useWords,
 } from "@manent/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -31,6 +32,8 @@ function hostOf(where: Where): ProbedKey["host"] | null {
 }
 
 export function KeyProbeScreen(): ReactNode {
+  const { overlay } = useI18n();
+  const keyProbeWords = useWords("keyProbe");
   const { where } = useEnvironment();
   const host = hostOf(where);
   const chords = useMemo(
@@ -75,9 +78,9 @@ export function KeyProbeScreen(): ReactNode {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4 p-6">
       <h1 tabIndex={-1} className="text-display outline-none">
-        {KEY_PROBE_WORDS.title}
+        {keyProbeWords.title}
       </h1>
-      <p className="text-ui text-fg-muted">{KEY_PROBE_WORDS.instruction}</p>
+      <p className="text-ui text-fg-muted">{keyProbeWords.instruction}</p>
       <ol className="flex flex-col gap-2">
         {chords.map((chord, at) => {
           const result = results[at];
@@ -87,17 +90,19 @@ export function KeyProbeScreen(): ReactNode {
               aria-current={chord === current ? "step" : undefined}
               className="flex items-center gap-3 text-ui"
             >
-              <Kbd>{keyLabel(chord, where.platform)}</Kbd>
+              <Kbd dir="ltr">
+                {keyLabel(chord, where.platform, overlay.keyLabels)}
+              </Kbd>
               {result === undefined ? null : (
                 <span>
                   {result.arrived
-                    ? KEY_PROBE_WORDS.arrived
-                    : KEY_PROBE_WORDS.notArrived}
+                    ? keyProbeWords.arrived
+                    : keyProbeWords.notArrived}
                 </span>
               )}
               {chord === current ? (
                 <Button variant="outline" onClick={notArrived}>
-                  {KEY_PROBE_WORDS.notArrived}
+                  {keyProbeWords.notArrived}
                 </Button>
               ) : null}
             </li>

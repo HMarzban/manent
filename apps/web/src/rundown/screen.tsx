@@ -227,6 +227,7 @@ export function RundownScreen(props: RundownScreenProps): ReactNode {
       onOpenBeside,
       onOpenPrevious: previousValue.openFor,
       words: rundownWords,
+      formatters,
     });
   }, [
     docId,
@@ -246,6 +247,7 @@ export function RundownScreen(props: RundownScreenProps): ReactNode {
     previousValue.openFor,
     rowsBinding.onBeforeMenuOpen,
     rundownWords,
+    formatters,
   ]);
 
   const onReadOnlyKey = (): void => {

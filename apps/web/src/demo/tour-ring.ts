@@ -1,6 +1,7 @@
 // Marks the control of an active Tour step with `[data-tour-ring]`, locates exact in-page targets,
 // centres them smoothly, and drives the imperative Tour Visual Guidance Spotlight & Callout overlay.
 import type { TourScenario } from "@manent/demo";
+import { useWords } from "@manent/ui";
 import { useLayoutEffect } from "react";
 import { subscribeEditorDemoPorts } from "../editor-host/demo-port.ts";
 import { useOptionalEnvironment } from "../services/context.tsx";
@@ -34,6 +35,7 @@ export function useTourRing(
   docId?: string | null,
 ): void {
   const environment = useOptionalEnvironment();
+  const { spotlight } = useWords("showcase");
 
   useLayoutEffect(() => {
     if (!enabled || at === null) {
@@ -170,6 +172,7 @@ export function useTourRing(
         step,
         activeDocId,
         abortController.signal,
+        spotlight,
       ).then((resolved) => {
         if (abortController.signal.aborted || resolved === null) return;
         if (resolved.exactMatch || currentTarget === null) {
@@ -180,7 +183,10 @@ export function useTourRing(
 
     const evaluate = (forcePulse: boolean): void => {
       if (abortController.signal.aborted) return;
-      const resolved = resolveTourStepTarget(step, { docId: resolveDocId() });
+      const resolved = resolveTourStepTarget(step, {
+        docId: resolveDocId(),
+        spotlight,
+      });
       applyResolved(resolved, forcePulse);
       if (isPageStep && (resolved === null || !resolved.exactMatch)) {
         triggerAsyncLocate();
@@ -311,5 +317,5 @@ export function useTourRing(
       }
       tourSpotlightController.hide("tour");
     };
-  }, [steps, at, enabled, locateNonce, docId, environment]);
+  }, [steps, at, enabled, locateNonce, docId, environment, spotlight]);
 }

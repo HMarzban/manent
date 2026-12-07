@@ -1,12 +1,12 @@
 // Details → Script → Checks: disclosure counting what needs a look, with one-click manual refresh when open.
 import {
   Button,
-  CHECKS_WORDS,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
   cn,
-  formatCount,
+  useI18n,
+  useWords,
 } from "@manent/ui";
 import { ChevronRightIcon, RefreshCwIcon } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
@@ -29,6 +29,8 @@ import {
  */
 export function ChecksSection(props: { docId: string }): ReactNode {
   const { docId } = props;
+  const checksWords = useWords("checks");
+  const { formatters } = useI18n();
   const editor = useSyncExternalStore(subscribeLiveEditors, () =>
     liveEditor(docId),
   );
@@ -63,9 +65,7 @@ export function ChecksSection(props: { docId: string }): ReactNode {
             aria-hidden="true"
             className="size-icon shrink-0 text-fg-muted duration-(--dur-fast) ease-out group-hover/disclosure:text-fg group-data-panel-open/disclosure:rotate-90 motion-safe:transition-transform"
           />
-          <span className="truncate">
-            {CHECKS_WORDS.heading(checks.length)}
-          </span>
+          <span className="truncate">{checksWords.heading(checks.length)}</span>
           {checks.length > 0 ? (
             <span
               aria-hidden="true"
@@ -73,7 +73,7 @@ export function ChecksSection(props: { docId: string }): ReactNode {
                 "mn-tag ms-auto shrink-0 font-medium text-attention tabular-nums",
               )}
             >
-              {formatCount(checks.length)}
+              {formatters.formatCount(checks.length)}
             </span>
           ) : null}
         </CollapsibleTrigger>
@@ -82,8 +82,8 @@ export function ChecksSection(props: { docId: string }): ReactNode {
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label={CHECKS_WORDS.refresh}
-            title={CHECKS_WORDS.refresh}
+            aria-label={checksWords.refresh}
+            title={checksWords.refresh}
             className="shrink-0 cursor-pointer text-fg-muted hover:text-fg"
             onClick={() => setOpenings((n) => n + 1)}
           >

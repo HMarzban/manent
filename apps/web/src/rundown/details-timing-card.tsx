@@ -1,7 +1,7 @@
 // Compact live broadcast timing summary card for Details → Rundown (no heading elements so Details h2 structure stays intact).
 import type { RundownClock } from "@manent/pagination";
 import type { RundownFieldsJSON, RundownRowJSON } from "@manent/schema";
-import { cn, formatDuration, formatTime, useWords } from "@manent/ui";
+import { cn, useI18n, useWords } from "@manent/ui";
 import type { ReactNode } from "react";
 import { formatSignedOver, prompterTally } from "./section-timing.ts";
 
@@ -12,11 +12,14 @@ export function DetailsTimingCard(props: {
   readonly nowMs: number;
 }): ReactNode {
   const { clock, fields, rows, nowMs } = props;
+  const { formatters } = useI18n();
   const RW = useWords("rundown");
   if (clock === null) return null;
 
   const overText =
-    clock.overMs === null ? null : formatSignedOver(clock.overMs);
+    clock.overMs === null
+      ? null
+      : formatSignedOver(clock.overMs, formatters.formatDuration);
   const isOver = overText !== null && !overText.startsWith("-");
   const overLabel = overText === null ? null : RW.overUnderText(overText);
   const activeAirWindow =
@@ -26,8 +29,8 @@ export function DetailsTimingCard(props: {
   const airWindowRange =
     clock.airWindow !== null && fields.windowLeadMs > 0
       ? RW.airWindowRange(
-          formatTime(clock.airWindow.startsAt),
-          formatTime(clock.airWindow.endsAt),
+          formatters.formatTime(clock.airWindow.startsAt),
+          formatters.formatTime(clock.airWindow.endsAt),
         )
       : null;
   const tally = prompterTally(rows);
@@ -57,7 +60,7 @@ export function DetailsTimingCard(props: {
         <div className="flex flex-col">
           <dt className="text-micro text-fg-muted">{RW.totalLabel}</dt>
           <dd className="text-ui font-medium text-fg">
-            {formatDuration(clock.totalMs)}
+            {formatters.formatDuration(clock.totalMs)}
           </dd>
         </div>
         {overLabel !== null ? (

@@ -1,5 +1,5 @@
 // Two-column Variety PDF file type: 40 % left directions, 60 % right speakers and dialogue.
-import { RUNDOWN_SEND_WORDS } from "@manent/ui";
+import { RUNDOWN_SEND_WORDS, resolveWordDomain } from "@manent/ui";
 import {
   fetchFontBytes,
   rundownFileName,
@@ -29,6 +29,9 @@ export async function writeVarietyTwoColumnFile(
 export const varietyTwoColumnFileType: ExportFileType = {
   id: "variety_two_column",
   label: RUNDOWN_SEND_WORDS.types.variety_two_column,
+
+  labelFor: (catalog) =>
+    resolveWordDomain(catalog, "rundownSend").types.variety_two_column,
   mime: "application/pdf",
   docKinds: ["rundown"],
   formats: null,

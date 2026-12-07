@@ -2,6 +2,7 @@
 import type { RundownUndo } from "@manent/crdt";
 import type { RundownColumnId, RundownJSON } from "@manent/schema";
 import type { DocHandle } from "@manent/sync-client";
+import { useWords } from "@manent/ui";
 import type { GridCellCoord, StatusFacts } from "@manent/ui";
 import { useEffect, useRef } from "react";
 import { useEnvironment, useServices } from "../services/context.tsx";
@@ -65,6 +66,7 @@ export function useRundownSession(
 ): RundownSessionControls {
   const services = useServices();
   const { now, tabStorage } = useEnvironment();
+  const rundownWords = useWords("rundown");
   const liveDurationRef = useRef(liveDuration);
   liveDurationRef.current = liveDuration;
 
@@ -245,6 +247,7 @@ export function useRundownSession(
           value,
           columnLabel,
           rowNumber,
+          words: rundownWords,
         }),
       );
       redoLabelsRef.current = [];

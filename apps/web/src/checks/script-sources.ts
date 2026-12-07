@@ -3,7 +3,8 @@ import { findScriptChecks } from "@manent/revisions";
 import type { ScriptCheck, ScriptCheckKind } from "@manent/revisions";
 import { FORMATS } from "@manent/schema";
 import type { DocJSON } from "@manent/schema";
-import { CHECKS_WORDS } from "@manent/ui";
+import { CHECKS_WORDS, resolveWordDomain } from "@manent/ui";
+import type { UiLocaleCatalog, UiWordTables } from "@manent/ui";
 import { liveEditor, livePagination } from "../editor-host/live-editor.ts";
 import { recordCheckDetail, snapshotChecksContext } from "./checks-context.ts";
 
@@ -15,7 +16,7 @@ interface Stage2Check {
 
 interface Stage2CheckSource {
   readonly id: string;
-  find(docId: string): readonly Stage2Check[];
+  find(docId: string, catalog?: UiLocaleCatalog): readonly Stage2Check[];
 }
 
 interface CachedRun {
@@ -89,49 +90,49 @@ function runScriptChecks(docId: string): {
   return { checks, lastSentName: ctx.lastSentName };
 }
 
-function sentenceOf(check: ScriptCheck, lastSentName: string | null): string {
+function sentenceOf(
+  check: ScriptCheck,
+  lastSentName: string | null,
+  words: UiWordTables["checks"] = CHECKS_WORDS,
+): string {
   switch (check.kind) {
     case "new_name":
-      return CHECKS_WORDS.newName(check.text);
+      return words.newName(check.text);
     case "near_match":
-      return CHECKS_WORDS.nearMatch(check.text, check.matchedName);
+      return words.nearMatch(check.text, check.matchedName);
     case "overused_word":
-      return CHECKS_WORDS.overusedWord(check.text, check.count);
+      return words.overusedWord(check.text, check.count);
     case "pages_over_target":
-      return CHECKS_WORDS.pagesOverTarget(
-        check.pages,
-        check.over,
-        check.target,
-      );
+      return words.pagesOverTarget(check.pages, check.over, check.target);
     case "new_proper_noun":
       return lastSentName === null
-        ? CHECKS_WORDS.newName(check.text)
-        : CHECKS_WORDS.newProperNounSince(check.text, lastSentName);
+        ? words.newName(check.text)
+        : words.newProperNounSince(check.text, lastSentName);
     case "empty_footnote":
-      return CHECKS_WORDS.emptyFootnote(check.ordinal);
+      return words.emptyFootnote(check.ordinal);
     case "figure_missing_alt":
-      return CHECKS_WORDS.figureMissingAlt(check.text);
+      return words.figureMissingAlt(check.text);
     case "chapter_under_target":
-      return CHECKS_WORDS.chapterUnderTarget(
-        check.text,
-        check.words,
-        check.target,
-      );
+      return words.chapterUnderTarget(check.text, check.words, check.target);
     case "unbalanced_quotes":
-      return CHECKS_WORDS.unbalancedQuotes(check.text);
+      return words.unbalancedQuotes(check.text);
   }
 }
 
 function sourceFor(kind: ScriptCheckKind): Stage2CheckSource {
   return {
     id: kind,
-    find(docId): readonly Stage2Check[] {
+    find(docId, catalog): readonly Stage2Check[] {
+      const words =
+        catalog === undefined
+          ? CHECKS_WORDS
+          : resolveWordDomain(catalog, "checks");
       const { checks, lastSentName } = runScriptChecks(docId);
       return checks
         .filter((check) => check.kind === kind)
         .map((check) => ({
           id: check.text,
-          sentence: sentenceOf(check, lastSentName),
+          sentence: sentenceOf(check, lastSentName, words),
           action: null,
         }));
     },

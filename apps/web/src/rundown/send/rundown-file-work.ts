@@ -73,3 +73,21 @@ export async function fetchFontBytes(url: string): Promise<Uint8Array> {
 export function encodeUtf8File(text: string): Uint8Array<ArrayBuffer> {
   return new Uint8Array(new TextEncoder().encode(text));
 }
+
+/** Resolves on the next animation frame, or rejects with `signal.reason` if aborted first. */
+export function waitNextFrame(
+  frame: (fn: () => void) => () => void,
+  signal: AbortSignal,
+): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const cancel = frame(resolve);
+    signal.addEventListener(
+      "abort",
+      () => {
+        cancel();
+        reject(signal.reason);
+      },
+      { once: true },
+    );
+  });
+}

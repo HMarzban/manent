@@ -1,5 +1,5 @@
 // The Memo row of Issue and Recall: Manent's memo, and the person's own once they edit it.
-import { Button, PRODUCTION_WORDS, SEND_WORDS, Textarea } from "@manent/ui";
+import { Button, Textarea, useWords } from "@manent/ui";
 import type { ReactNode } from "react";
 
 /** The person's own memo once edited, else Manent's for `pages`; null while there is no page to write it for. */
@@ -18,10 +18,12 @@ export function MemoRow(props: {
   edited: boolean;
   onEdit(memo: string): void;
 }): ReactNode {
+  const sendWords = useWords("send");
+  const productionWords = useWords("production");
   if (props.edited)
     return (
       <Textarea
-        aria-label={SEND_WORDS.memo}
+        aria-label={sendWords.memo}
         value={props.memo}
         onChange={(event) => props.onEdit(event.target.value)}
       />
@@ -30,7 +32,7 @@ export function MemoRow(props: {
     <span className="flex flex-wrap items-center gap-2">
       <span>{props.memo}</span>
       <Button variant="link" size="sm" onClick={() => props.onEdit(props.memo)}>
-        {PRODUCTION_WORDS.edit}
+        {productionWords.edit}
       </Button>
     </span>
   );

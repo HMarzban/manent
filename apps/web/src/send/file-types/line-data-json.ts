@@ -1,10 +1,12 @@
 // A Game Script's lines as JSON with stable block IDs, speaker names, and branching kinds and depths.
-import { GAME_EXPORTS_WORDS } from "@manent/ui";
+import { GAME_EXPORTS_WORDS, resolveWordDomain } from "@manent/ui";
 import type { ExportFileType } from "../script-file.ts";
 
 export const lineDataJsonFileType: ExportFileType = {
   id: "line_data_json",
   label: GAME_EXPORTS_WORDS.lineDataJson,
+
+  labelFor: (catalog) => resolveWordDomain(catalog, "gameExports").lineDataJson,
   mime: "application/json",
   docKinds: ["script"],
   formats: ["game"],

@@ -136,7 +136,15 @@ export function answerShell(options: {
         environment.shellState.subscribe(() => listener(options.pathname())),
       exportPath: () => sendPath(docId(), "export"),
     }),
-    watchRefusedFiles({ host, queue: messages.queue }),
+    watchRefusedFiles({
+      host,
+      queue: messages.queue,
+      readImportWords: () =>
+        resolveWordDomain(
+          environment.i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG,
+          "import",
+        ),
+    }),
     messages.stop,
     host.onMessage((message) => {
       if (message.t === "update_state")

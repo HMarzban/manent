@@ -1,15 +1,14 @@
 // Direct Alignment menu button for the floating Book format bar (Left, Centre, Right).
 import {
   Button,
-  DOCUMENT_WORDS,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  EDITOR_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  useWords,
 } from "@manent/ui";
 import {
   AlignCenterIcon,
@@ -21,26 +20,6 @@ import type { ReactNode } from "react";
 import { useEnvironment, useServices } from "../../../services/context.tsx";
 import { keepEditorFocus } from "./keep-editor-focus.ts";
 
-const W = DOCUMENT_WORDS.bookToolbar;
-
-const ALIGN_OPTIONS = Object.freeze([
-  {
-    value: "left" as const,
-    label: EDITOR_WORDS.layout.left,
-    Icon: AlignLeftIcon,
-  },
-  {
-    value: "center" as const,
-    label: EDITOR_WORDS.layout.centre,
-    Icon: AlignCenterIcon,
-  },
-  {
-    value: "right" as const,
-    label: EDITOR_WORDS.layout.right,
-    Icon: AlignRightIcon,
-  },
-]);
-
 /** Compact alignment dropdown showing the caret block's active alignment icon directly on the pill. */
 export function BookAlignmentMenu(props: {
   readonly align: "left" | "center" | "right";
@@ -49,6 +28,25 @@ export function BookAlignmentMenu(props: {
   const { align, isCustom } = props;
   const { editor } = useServices();
   const { dom } = useEnvironment();
+  const W = useWords("document").bookToolbar;
+  const editorWords = useWords("editor");
+  const alignOptions = [
+    {
+      value: "left" as const,
+      label: editorWords.layout.left,
+      Icon: AlignLeftIcon,
+    },
+    {
+      value: "center" as const,
+      label: editorWords.layout.centre,
+      Icon: AlignCenterIcon,
+    },
+    {
+      value: "right" as const,
+      label: editorWords.layout.right,
+      Icon: AlignRightIcon,
+    },
+  ] as const;
   const ActiveIcon =
     align === "center"
       ? AlignCenterIcon
@@ -96,7 +94,7 @@ export function BookAlignmentMenu(props: {
         onMouseDown={keepEditorFocus}
         className="w-36"
       >
-        {ALIGN_OPTIONS.map(({ value, label, Icon }) => (
+        {alignOptions.map(({ value, label, Icon }) => (
           <DropdownMenuItem
             key={value}
             data-active={align === value ? "true" : undefined}

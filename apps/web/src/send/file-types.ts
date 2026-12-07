@@ -1,6 +1,7 @@
 // The kinds of file the Send forms offer, in As order; a type adds its line here over its own module in file-types/.
 import type { FormatId } from "@manent/schema";
 import type { DocKind } from "@manent/sync-protocol";
+import type { UiLocaleCatalog } from "@manent/ui";
 import type { SendFormId } from "../screens/send/form-ids.ts";
 import { docxFileType } from "./file-types/docx.ts";
 import { epubFileType } from "./file-types/epub.ts";
@@ -76,19 +77,42 @@ function serves(type: ExportFileType, to: OfferedTo): boolean {
   );
 }
 
+function localizeFileType(
+  type: ExportFileType,
+  catalog: UiLocaleCatalog,
+): ExportFileType {
+  const label = type.labelFor?.(catalog) ?? type.label;
+  const print =
+    !type.print.offered && type.printReasonFor !== undefined
+      ? { offered: false as const, reason: type.printReasonFor(catalog) }
+      : type.print;
+  if (label === type.label && print === type.print) return type;
+  return { ...type, label, print };
+}
+
 /** The types `form`'s As row offers the document `to` describes, in list order. */
 export function typesOffered(
   form: SendFormId,
   to: OfferedTo,
+  catalog?: UiLocaleCatalog,
 ): ExportFileType[] {
-  return EXPORT_FILE_TYPES.filter(
+  const offered = EXPORT_FILE_TYPES.filter(
     (type) => type.forms.includes(form) && serves(type, to),
   );
+  return catalog === undefined
+    ? offered
+    : offered.map((type) => localizeFileType(type, catalog));
 }
 
 /** The types Print offers the document `to` describes, in list order. */
-export function typesPrinted(to: OfferedTo): ExportFileType[] {
-  return EXPORT_FILE_TYPES.filter(
+export function typesPrinted(
+  to: OfferedTo,
+  catalog?: UiLocaleCatalog,
+): ExportFileType[] {
+  const printed = EXPORT_FILE_TYPES.filter(
     (type) => type.print.offered && serves(type, to),
   );
+  return catalog === undefined
+    ? printed
+    : printed.map((type) => localizeFileType(type, catalog));
 }

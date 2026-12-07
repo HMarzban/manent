@@ -1,6 +1,6 @@
 // The Board screen: sticky 2D writers' room board with filter toolbar, episode jump, density switch, keyboard moves and Undo.
 import type { EpisodeEntry } from "@manent/crdt";
-import { BOARD_WORDS, messageFor } from "@manent/ui";
+import { messageFor, useWords } from "@manent/ui";
 import type { SortableListsHandle } from "@manent/ui";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useCallback, useRef, useState } from "react";
@@ -41,6 +41,7 @@ export function BoardScreen(): ReactNode {
   }: { season: string | null; ep: string | null } = route.useSearch();
   const navigate = useNavigate();
   const { userId, messages } = useServices();
+  const boardWords = useWords("board");
   const data = useBoardData(projectId, seasonParam, epParam);
   const scenesByScript = useEpisodeScenes(data.episodes);
   const { density, setDensity } = useBoardDensity();
@@ -136,12 +137,12 @@ export function BoardScreen(): ReactNode {
         messages.push(
           messageFor({
             kind: "command_unavailable",
-            label: BOARD_WORDS.openScript,
-            reason: BOARD_WORDS.needsScript(ep.number),
+            label: boardWords.openScript,
+            reason: boardWords.needsScript(ep.number),
           }),
         );
     },
-    [navigate, messages],
+    [navigate, messages, boardWords],
   );
 
   const handleRemoveCard = useCallback(
@@ -218,21 +219,21 @@ export function BoardScreen(): ReactNode {
   });
   const statusSummary =
     data.boardLoaded && !data.accessRemoved && data.storylines.length > 0
-      ? BOARD_WORDS.statusSummary(
+      ? boardWords.statusSummary(
           data.storylines.length,
           data.episodes.length,
           filters.seasonCards.length,
           filters.seasonCards.length - filters.unlinkedCount,
         )
       : null;
-  const label = BOARD_WORDS.title(data.lookup.project.title);
+  const label = boardWords.title(data.lookup.project.title);
   const goBack = (): void => void navigate({ href: "/" });
 
   const handleCancelStoryline = (r: "escape" | "blur" | "button"): void => {
     setAddingStoryline(false);
     if (r !== "blur")
       focusBoardSelector(
-        `[data-region="title_bar"] button[aria-label="${CSS.escape(BOARD_WORDS.addStoryline)}"]`,
+        `[data-region="title_bar"] button[aria-label="${CSS.escape(boardWords.addStoryline)}"]`,
       );
   };
   const handleCancelAddCard = (

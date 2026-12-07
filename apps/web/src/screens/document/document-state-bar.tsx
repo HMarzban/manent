@@ -44,21 +44,32 @@ export function DocumentStateBar(props: {
   const own = useSubscribable(props.facts);
   // a fixed list of hooks, called in the same order every render
   const added = STATE_FACT_SOURCES.flatMap((source) => source(props.docId));
-  const rundownWords = useWords("rundown");
-  const prompterControlWords = useWords("prompterControl");
-  const writingWords = useWords("writing");
-  const { left, right } = stateBarLines([...own, ...added], {
-    rundown: rundownWords,
-    prompterControl: prompterControlWords,
-    writing: writingWords,
-  });
-  useWhereAmI(props.docId, right?.sentence ?? null);
   const { commands } = useServices();
   const [, setTick] = useState(0);
   useEffect(
     () => commands.subscribe(() => setTick((count) => count + 1)),
     [commands],
   );
+  const rundownWords = useWords("rundown");
+  const prompterControlWords = useWords("prompterControl");
+  const prompterWords = useWords("prompter");
+  const writingWords = useWords("writing");
+  const outlineWords = useWords("outline");
+  const readerWords = useWords("reader");
+  const historyWords = useWords("history");
+  const roomWords = useWords("room");
+  const { left, right } = stateBarLines([...own, ...added], {
+    rundown: rundownWords,
+    prompterControl: prompterControlWords,
+    prompter: prompterWords,
+    writing: writingWords,
+    outline: outlineWords,
+    reader: readerWords,
+    history: historyWords,
+    room: roomWords,
+    labelOf: (id) => commands.state(id).label,
+  });
+  useWhereAmI(props.docId, right?.sentence ?? null);
   const { run, registered } = useCommandActions();
   const visibleAction = (id: string): boolean =>
     registered(id) && commands.state(id).visible;

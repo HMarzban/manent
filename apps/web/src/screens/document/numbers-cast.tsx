@@ -1,5 +1,5 @@
 // Dialogue-by-character distribution list with GPU scaleX share bars and expandable top-8 cap for Details → Numbers.
-import { Button, WRITING_TOOLS_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -15,12 +15,13 @@ export function NumbersCast(props: {
   readonly characters: readonly CharacterDialogueCount[];
 }): ReactNode {
   const { characters } = props;
+  const writingToolsWords = useWords("writingTools");
   const [expanded, setExpanded] = useState(false);
 
   if (characters.length === 0) {
     return (
       <p className="text-meta text-fg-muted">
-        {WRITING_TOOLS_WORDS.numbersNoDialogue}
+        {writingToolsWords.numbersNoDialogue}
       </p>
     );
   }
@@ -43,7 +44,7 @@ export function NumbersCast(props: {
                 {character.name}
               </dt>
               <dd className="shrink-0 text-meta text-fg-muted tabular-nums">
-                {WRITING_TOOLS_WORDS.numbersCharacterSummary(
+                {writingToolsWords.numbersCharacterSummary(
                   character.speeches,
                   character.words,
                 )}
@@ -71,8 +72,8 @@ export function NumbersCast(props: {
             onClick={() => setExpanded((v) => !v)}
           >
             {expanded
-              ? WRITING_TOOLS_WORDS.numbersShowFewer
-              : WRITING_TOOLS_WORDS.numbersShowAll(characters.length)}
+              ? writingToolsWords.numbersShowFewer
+              : writingToolsWords.numbersShowAll(characters.length)}
           </Button>
         </div>
       ) : null}

@@ -4,7 +4,7 @@
 import { cn } from "cn";
 import { PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { DOCUMENT_WORDS } from "../../words/document.ts";
+import { useWords } from "../../i18n-react/context.tsx";
 import { AvatarArt } from "./avatar-art.tsx";
 
 export type AvatarSize = "sm" | "md" | "lg";
@@ -102,6 +102,7 @@ export function AvatarStack({
   moving?: ReadonlySet<string>;
   layout?: StackLayout;
 }): ReactNode {
+  const docWords = useWords("document");
   if (people.length === 0) return null;
   const { shown, className } = LAYOUTS[layout];
   const more = people.length - shown;
@@ -120,11 +121,11 @@ export function AvatarStack({
       {more <= 0 ? null : (
         <span
           role="img"
-          aria-label={DOCUMENT_WORDS.moreAvatarsName(more)}
+          aria-label={docWords.moreAvatarsName(more)}
           data-more
           className={cn(CIRCLE, MORE_SIZES[size])}
         >
-          {DOCUMENT_WORDS.moreAvatars(more)}
+          {docWords.moreAvatars(more)}
         </span>
       )}
     </span>
@@ -133,15 +134,16 @@ export function AvatarStack({
 
 /** How many people have the script open to read only, drawn as the count that ends a stack; nothing for no one. */
 export function ViewerCount({ viewers }: { viewers: number }): ReactNode {
+  const docWords = useWords("document");
   if (viewers === 0) return null;
   return (
     <span
       role="img"
-      aria-label={DOCUMENT_WORDS.moreViewersName(viewers)}
+      aria-label={docWords.moreViewersName(viewers)}
       data-more
       className={cn(CIRCLE, "h-avatar px-2 text-micro whitespace-nowrap")}
     >
-      {DOCUMENT_WORDS.moreViewers(viewers)}
+      {docWords.moreViewers(viewers)}
     </span>
   );
 }

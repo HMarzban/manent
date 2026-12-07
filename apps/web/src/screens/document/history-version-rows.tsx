@@ -1,15 +1,14 @@
 // The rows of the History tab: Working; the versions and the changes to script settings under their days, or with
 // Drafts only the drafts oldest first; delegates rundown documents to RundownVersionRows.
+import { resolveSettingLabel } from "@manent/i18n";
 import { SETTINGS } from "@manent/settings";
 import {
   Button,
-  DOCUMENT_WORDS,
-  HISTORY_WORDS,
   Row,
   VirtualRows,
-  formatTime,
   useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { BookmarkIcon } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
@@ -39,8 +38,6 @@ export { useDraftNaming } from "./history-rundown-dialog.tsx";
 
 // the next page is asked for while a row this close to the end is drawn
 const MORE_WITHIN_ROWS = 50;
-// the person, in a setting's row, when they made the change
-const YOU = "you";
 // a named draft's archival bookmark mark, before its name
 const DRAFT_MARK = (
   <BookmarkIcon aria-hidden="true" className="size-icon text-fg-accent" />
@@ -75,6 +72,7 @@ function VersionRow(props: {
 }): ReactNode {
   const { docId, row } = props;
   const { formatters } = useI18n();
+  const historyWords = useWords("history");
   const meta = useRowMeta(docId, row);
   const authors = row.item.summary?.authorUserIds ?? [];
   const selected = useHistory("selected") === row.item.id;
@@ -110,7 +108,7 @@ function VersionRow(props: {
               ...(authors.length === 0
                 ? []
                 : [<HistoryAvatars key="avatars" userIds={authors} />]),
-              ...(row.local === null ? [] : [HISTORY_WORDS.onDevice]),
+              ...(row.local === null ? [] : [historyWords.onDevice]),
             ]}
             menu={handle ?? undefined}
             onActivate={props.onShow}
@@ -147,6 +145,7 @@ export function WorkingRow(props: {
   draft: DraftNaming;
 }): ReactNode {
   const { docId, rows, draft } = props;
+  const historyWords = useWords("history");
   const ladder = useDraftLadder(docId);
   const naming = useHistory("naming");
   const selected = useHistory("selected");
@@ -161,7 +160,7 @@ export function WorkingRow(props: {
         selected={selected === null}
         trailing={[
           <span key="current" className="mn-tag">
-            {HISTORY_WORDS.currentVersion}
+            {historyWords.currentVersion}
           </span>,
         ]}
         onActivate={() => {
@@ -169,7 +168,7 @@ export function WorkingRow(props: {
           historyActions.setBaseline(null);
         }}
       >
-        <span className="font-semibold">{HISTORY_WORDS.workingLabel}</span>
+        <span className="font-semibold">{historyWords.workingLabel}</span>
       </Row>
       {canName && naming && draft.target === null && props.answered ? (
         <NameField
@@ -196,13 +195,13 @@ export function WorkingRow(props: {
           </Row>
           {pending.failed ? (
             <div className="flex items-center gap-2 px-3 pb-1 text-meta">
-              <span>{HISTORY_WORDS.nameFailed}</span>
+              <span>{historyWords.nameFailed}</span>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => draft.name(pending.name, pending.fromVersionId)}
               >
-                {HISTORY_WORDS.tryAgain}
+                {historyWords.tryAgain}
               </Button>
             </div>
           ) : null}
@@ -216,11 +215,21 @@ export function WorkingRow(props: {
 function SettingRow(props: { change: SettingChange }): ReactNode {
   const { key, at, byUserId, was } = props.change;
   const { userId } = useServices();
-  const label = SETTINGS.get(key).label;
-  const meta = DOCUMENT_WORDS.setBy(
-    byUserId === userId ? YOU : nameOf(byUserId),
-    formatTime(at),
-    valueLabel(key, was, "row"),
+  const { overlay, formatters } = useI18n();
+  const docWords = useWords("document");
+  const layoutWords = useWords("layoutSettings");
+  const readoutWords = useWords("readout");
+  const timingWords = useWords("timing");
+  const rundownWords = useWords("rundown");
+  const label = resolveSettingLabel(overlay, key, SETTINGS.get(key).label);
+  const meta = docWords.setBy(
+    byUserId === userId ? rundownWords.you : nameOf(byUserId),
+    formatters.formatTime(at),
+    valueLabel(key, was, "row", {
+      document: docWords,
+      layoutSettings: layoutWords,
+      settingContext: { overlay, formatters, readoutWords, timingWords },
+    }),
   );
   return (
     <Row meta={<span title={meta}>{meta}</span>}>
@@ -249,6 +258,7 @@ export function VersionRows(props: {
   const ladder = useDraftLadder(docId);
   const { now } = useEnvironment();
   const { formatters } = useI18n();
+  const docWords = useWords("document");
   const draftsOnly = useHistory("draftsOnly");
   const naming = useHistory("naming");
   const changes = useSettingChanges(docId);
@@ -306,7 +316,7 @@ export function VersionRows(props: {
     <VirtualRows
       count={items.length}
       rowHeight="two"
-      label={DOCUMENT_WORDS.historyTab}
+      label={docWords.historyTab}
       renderRow={renderRow}
     />
   );

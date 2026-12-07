@@ -2,15 +2,12 @@
 import { ENGINE_VERSION } from "@manent/pagination";
 import type { UpdateState } from "@manent/sync-protocol";
 import {
-  APPEARANCE_STUDIO_WORDS,
-  BRAND_WORDS,
   BusyButton,
   Button,
-  DESKTOP_WORDS,
   HiddenGemIcon,
-  PREFERENCES_WORDS,
-  STUDIO_PALETTES,
+  useStudioPalettes,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -23,14 +20,6 @@ import { Fact, Group } from "./device-group.tsx";
 declare const MANENT_VERSION: string | undefined;
 // every manifest in the repository starts at this version
 const UNVERSIONED = "0.0.0";
-
-const WEB_UPDATE_LINES: Readonly<Record<UpdateState, string | null>> =
-  Object.freeze({
-    checking: null,
-    up_to_date: PREFERENCES_WORDS.upToDate,
-    ready: PREFERENCES_WORDS.webUpdateReady,
-    check_failed: PREFERENCES_WORDS.updateCheckFailed,
-  });
 
 /** Checks the registered service worker for an update on the web, returning the resulting update state. */
 async function checkWebUpdate(): Promise<UpdateState> {
@@ -70,10 +59,18 @@ async function checkWebUpdate(): Promise<UpdateState> {
 
 /** The web build's version and Check for updates, with a calm Reload to update action once ready. */
 function WebVersion(props: { versionLine: string }): ReactNode {
+  const prefsWords = useWords("preferences");
   const { dom, updateState, webUpdate } = useEnvironment();
   const { commands } = useServices();
   const update = useSubscribable(updateState);
-  const line = update === null ? null : WEB_UPDATE_LINES[update];
+  const line =
+    update === null || update === "checking"
+      ? null
+      : update === "up_to_date"
+        ? prefsWords.upToDate
+        : update === "ready"
+          ? prefsWords.webUpdateReady
+          : prefsWords.updateCheckFailed;
   const said = useRef(line);
   useEffect(() => {
     if (line !== null && line !== said.current) dom.announce(line);
@@ -97,9 +94,9 @@ function WebVersion(props: { versionLine: string }): ReactNode {
         <BusyButton
           variant="outline"
           size="sm"
-          label={PREFERENCES_WORDS.checkForUpdates}
+          label={prefsWords.checkForUpdates}
           busyLabel={
-            update === "checking" ? PREFERENCES_WORDS.checkingForUpdates : null
+            update === "checking" ? prefsWords.checkingForUpdates : null
           }
           onClick={checkForUpdates}
         />
@@ -108,7 +105,7 @@ function WebVersion(props: { versionLine: string }): ReactNode {
       {update === "ready" ? (
         <div>
           <Button variant="outline" size="sm" onClick={reload}>
-            {PREFERENCES_WORDS.reloadToUpdate}
+            {prefsWords.reloadToUpdate}
           </Button>
         </div>
       ) : null}
@@ -118,41 +115,45 @@ function WebVersion(props: { versionLine: string }): ReactNode {
 
 /** The version, its channel and Check for updates, with Restart to update once ready. */
 function DesktopVersion(props: { device: DesktopDevice }): ReactNode {
+  const desktopWords = useWords("desktop");
+  const prefsWords = useWords("preferences");
   const { rows, updateReady, checkForUpdates, restartToUpdate } = props.device;
   return (
     <>
       <p className="text-ui">{rows.version}</p>
-      <Fact label={DESKTOP_WORDS.channelRow} value={rows.channel} />
+      <Fact label={desktopWords.channelRow} value={rows.channel} />
       <Fact
-        label={DESKTOP_WORDS.fileTypesRow}
-        value={DESKTOP_WORDS.fileTypesValue}
+        label={desktopWords.fileTypesRow}
+        value={desktopWords.fileTypesValue}
       />
       <div className="flex flex-wrap items-center gap-2">
         <BusyButton
           variant="outline"
           size="sm"
-          label={PREFERENCES_WORDS.checkForUpdates}
-          busyLabel={
-            rows.update.busy ? PREFERENCES_WORDS.checkingForUpdates : null
-          }
+          label={prefsWords.checkForUpdates}
+          busyLabel={rows.update.busy ? prefsWords.checkingForUpdates : null}
           onClick={checkForUpdates}
         />
         {updateReady ? (
           <Button variant="default" size="sm" onClick={restartToUpdate}>
-            {DESKTOP_WORDS.restartToUpdate}
+            {desktopWords.restartToUpdate}
           </Button>
         ) : null}
       </div>
       {rows.update.line === null ? null : (
         <p className="text-ui">{rows.update.line}</p>
       )}
-      <p className="text-meta text-fg-muted">{DESKTOP_WORDS.updatesSchedule}</p>
+      <p className="text-meta text-fg-muted">{desktopWords.updatesSchedule}</p>
     </>
   );
 }
 
 /** On the web the version is the build's; in the desktop app it is the app's, with its channel and update check. */
 export function About(props: { desktop: DesktopDevice | null }): ReactNode {
+  const studioWords = useWords("appearanceStudio");
+  const brandWords = useWords("brand");
+  const prefsWords = useWords("preferences");
+  const palettes = useStudioPalettes();
   const [pledgeOpen, setPledgeOpen] = useState(false);
   const [creditsOpen, setCreditsOpen] = useState(false);
   const pledgeId = useId();
@@ -163,25 +164,23 @@ export function About(props: { desktop: DesktopDevice | null }): ReactNode {
   const versionLine =
     version === UNVERSIONED
       ? cleanWorkspace
-        ? BRAND_WORDS.name
-        : PREFERENCES_WORDS.unversioned
-      : PREFERENCES_WORDS.version(version);
+        ? brandWords.name
+        : prefsWords.unversioned
+      : prefsWords.version(version);
   return (
-    <Group heading={PREFERENCES_WORDS.about}>
+    <Group heading={prefsWords.about}>
       {props.desktop === null ? (
         <WebVersion versionLine={versionLine} />
       ) : (
         <DesktopVersion device={props.desktop} />
       )}
-      <p className="text-ui">
-        {PREFERENCES_WORDS.layoutEngine(ENGINE_VERSION)}
-      </p>
-      <p className="text-ui">{PREFERENCES_WORDS.noUsageData}</p>
+      <p className="text-ui">{prefsWords.layoutEngine(ENGINE_VERSION)}</p>
+      <p className="text-ui">{prefsWords.noUsageData}</p>
       <p className="text-meta text-fg-muted">
-        {APPEARANCE_STUDIO_WORDS.paginationGuarantee}
+        {studioWords.paginationGuarantee}
       </p>
       <div className="flex flex-col gap-1">
-        <p className="text-ui">{PREFERENCES_WORDS.aiPledge}</p>
+        <p className="text-ui">{prefsWords.aiPledge}</p>
         <div>
           <Button
             variant="link"
@@ -190,17 +189,17 @@ export function About(props: { desktop: DesktopDevice | null }): ReactNode {
             aria-controls={pledgeId}
             onClick={() => setPledgeOpen((open) => !open)}
           >
-            {PREFERENCES_WORDS.readAiPledge}
+            {prefsWords.readAiPledge}
           </Button>
         </div>
         <div id={pledgeId}>
           {pledgeOpen ? (
-            <p className="text-ui">{PREFERENCES_WORDS.aiPledgeFull}</p>
+            <p className="text-ui">{prefsWords.aiPledgeFull}</p>
           ) : null}
         </div>
       </div>
       <div className="flex flex-col gap-1">
-        <p className="text-ui">{APPEARANCE_STUDIO_WORDS.iconCreditsLead}</p>
+        <p className="text-ui">{studioWords.iconCreditsLead}</p>
         <div>
           <Button
             variant="link"
@@ -209,13 +208,13 @@ export function About(props: { desktop: DesktopDevice | null }): ReactNode {
             aria-controls={creditsId}
             onClick={() => setCreditsOpen((open) => !open)}
           >
-            {APPEARANCE_STUDIO_WORDS.iconCreditsToggle}
+            {studioWords.iconCreditsToggle}
           </Button>
         </div>
         <div id={creditsId}>
           {creditsOpen ? (
             <ul className="mt-1 divide-y divide-line rounded-surface border border-line bg-raised">
-              {STUDIO_PALETTES.map((entry) => (
+              {palettes.map((entry) => (
                 <li
                   key={entry.id}
                   className="flex items-center justify-between gap-2 px-3 py-1.5 text-meta"

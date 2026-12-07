@@ -15,7 +15,12 @@ export type {
   PrompterTakeOutcome,
 } from "./prompter-control-http.ts";
 import { PROMPTER_WORDS, formatClockTime } from "@manent/ui";
-import type { Message } from "@manent/ui";
+import type { Message, UiWordTables } from "@manent/ui";
+
+export interface PrompterMessageI18n {
+  readonly words?: UiWordTables["prompter"];
+  readonly formatClockTime?: (at: number) => string;
+}
 
 export type PrompterSendKind = "send" | "sendPrevious";
 
@@ -141,13 +146,16 @@ export function prompterSendMessage(
   id: string,
   title: string,
   sentAt: number,
+  i18n?: PrompterMessageI18n,
 ): Message {
+  const words = i18n?.words ?? PROMPTER_WORDS;
+  const fmtClock = i18n?.formatClockTime ?? formatClockTime;
   return {
     id,
-    text: PROMPTER_WORDS.sent(title, formatClockTime(sentAt)),
+    text: words.sent(title, fmtClock(sentAt)),
     actions: [
       {
-        label: PROMPTER_WORDS.sendPrevious,
+        label: words.sendPrevious,
         commandId: "prompter.sendPrevious",
       },
     ],
@@ -161,25 +169,24 @@ export function prompterSendPreviousMessage(
   title: string,
   sentAt: number,
   firstSentAt: number | null,
+  i18n?: PrompterMessageI18n,
 ): Message {
-  const nowText = formatClockTime(sentAt);
+  const words = i18n?.words ?? PROMPTER_WORDS;
+  const fmtClock = i18n?.formatClockTime ?? formatClockTime;
+  const nowText = fmtClock(sentAt);
   const text =
     firstSentAt !== null
-      ? PROMPTER_WORDS.sentPrevious(
-          title,
-          nowText,
-          formatClockTime(firstSentAt),
-        )
-      : PROMPTER_WORDS.sent(title, nowText);
+      ? words.sentPrevious(title, nowText, fmtClock(firstSentAt))
+      : words.sent(title, nowText);
   return {
     id,
     text,
     actions: [
       {
-        label: PROMPTER_WORDS.sendPrevious,
+        label: words.sendPrevious,
         commandId: "prompter.sendPrevious",
       },
-      { label: PROMPTER_WORDS.sendToPrompter, commandId: "prompter.send" },
+      { label: words.sendToPrompter, commandId: "prompter.send" },
     ],
     lifetime: "reverse",
     ownWork: false,
@@ -191,12 +198,13 @@ export function prompterRefusalMessage(
   kind: PrompterSendKind,
   code: PrompterSendRefusal,
   title: string,
+  words: UiWordTables["prompter"] = PROMPTER_WORDS,
 ): Message {
   switch (code) {
     case "forbidden":
       return {
         id,
-        text: PROMPTER_WORDS.refusedForbidden(title),
+        text: words.refusedForbidden(title),
         actions: [],
         lifetime: "brief",
         ownWork: false,
@@ -204,7 +212,7 @@ export function prompterRefusalMessage(
     case "not_in_rundown":
       return {
         id,
-        text: PROMPTER_WORDS.refusedNotInRundown(title),
+        text: words.refusedNotInRundown(title),
         actions: [],
         lifetime: "brief",
         ownWork: false,
@@ -214,8 +222,8 @@ export function prompterRefusalMessage(
         id,
         text:
           kind === "send"
-            ? PROMPTER_WORDS.refusedNoScript(title)
-            : PROMPTER_WORDS.refusedNoPrevious(title),
+            ? words.refusedNoScript(title)
+            : words.refusedNoPrevious(title),
         actions: [],
         lifetime: "brief",
         ownWork: false,
@@ -223,7 +231,7 @@ export function prompterRefusalMessage(
     case "deleted":
       return {
         id,
-        text: PROMPTER_WORDS.refusedDeleted(title),
+        text: words.refusedDeleted(title),
         actions: [],
         lifetime: "brief",
         ownWork: false,
@@ -231,7 +239,7 @@ export function prompterRefusalMessage(
     case "offline":
       return {
         id,
-        text: PROMPTER_WORDS.refusedOffline(title),
+        text: words.refusedOffline(title),
         actions: [],
         lifetime: "brief",
         ownWork: false,
@@ -239,10 +247,10 @@ export function prompterRefusalMessage(
     case "other":
       return {
         id,
-        text: PROMPTER_WORDS.refusedOther(title),
+        text: words.refusedOther(title),
         actions: [
           {
-            label: PROMPTER_WORDS.tryAgain,
+            label: words.tryAgain,
             commandId:
               kind === "send" ? "prompter.send" : "prompter.sendPrevious",
           },

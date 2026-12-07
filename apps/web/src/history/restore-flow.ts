@@ -3,33 +3,46 @@
 import type { RestoreScope } from "@manent/revisions";
 import type { VersionItem } from "@manent/sync-protocol";
 import { HISTORY_WORDS, historyMessage } from "@manent/ui";
-import type { HistoryMessage, MessageQueue } from "@manent/ui";
+import type { HistoryMessage, MessageQueue, UiWordTables } from "@manent/ui";
 import type { RestoreRequest } from "./restore-question.ts";
 import type { HistorySource } from "./source.ts";
+
+type HistoryWords = UiWordTables["history"];
 
 /** The dialog's words for restoring `ref`, the whole script or (`scene` not null) one scene of it. */
 function requestOf(
   ref: string,
   scene: string | null,
   refusal: string | null,
+  words: HistoryWords,
 ): RestoreRequest {
   return scene === null
     ? {
-        title: HISTORY_WORDS.restoreTitle(ref),
-        body: HISTORY_WORDS.restoreBody,
-        action: HISTORY_WORDS.restore,
+        title: words.restoreTitle(ref),
+        body: words.restoreBody,
+        action: words.restore,
         refusal,
       }
     : {
-        title: HISTORY_WORDS.restoreSceneTitle(scene, ref),
-        body: HISTORY_WORDS.restoreSceneBody(scene),
-        action: HISTORY_WORDS.restoreSceneButton(scene),
+        title: words.restoreSceneTitle(scene, ref),
+        body: words.restoreSceneBody(scene),
+        action: words.restoreSceneButton(scene),
         refusal,
       };
 }
 
-const push = (messages: MessageQueue, message: HistoryMessage): void =>
-  messages.push(historyMessage(message, `history.${message.kind}`));
+const push = (
+  messages: MessageQueue,
+  message: HistoryMessage,
+  words: HistoryWords,
+  seeWhatChanged?: string,
+): void =>
+  messages.push(
+    historyMessage(message, `history.${message.kind}`, {
+      ...words,
+      ...(seeWhatChanged === undefined ? {} : { seeWhatChanged }),
+    }),
+  );
 
 /**
  * `confirm` is asked when others can open the script, or while it is not known whether they can; a refusal asks it
@@ -46,12 +59,16 @@ export function createRestoreFlow(options: {
   }): Promise<boolean>;
   versionRef(item: VersionItem): string;
   sceneNumber(docId: string, headingId: string): string;
+  words?: () => HistoryWords;
+  seeWhatChanged?: () => string;
 }): {
   restore(docId: string, item: VersionItem, scope: RestoreScope): Promise<void>;
 } {
   const { source, messages } = options;
+  const getWords = (): HistoryWords => options.words?.() ?? HISTORY_WORDS;
   return {
     async restore(docId, item, scope) {
+      const words = getWords();
       const ref = options.versionRef(item);
       const scene =
         scope.kind === "scene"
@@ -60,7 +77,10 @@ export function createRestoreFlow(options: {
       const asks = source.rows(docId).get().othersCanOpen !== false;
       let refusal: string | null = null;
       for (;;) {
-        if (asks && !(await options.confirm(requestOf(ref, scene, refusal))))
+        if (
+          asks &&
+          !(await options.confirm(requestOf(ref, scene, refusal, words)))
+        )
           return;
         const result = await source.restore(docId, item.id, scope);
         if (result.ok) {
@@ -69,16 +89,18 @@ export function createRestoreFlow(options: {
             scene === null
               ? { kind: "restored_you", ref }
               : { kind: "restored_scene_you", scene, ref },
+            words,
+            options.seeWhatChanged?.(),
           );
           return;
         }
         // the row offers no restore of a version whose content this device lacks while offline
         if (result.reason === "offline") return;
         if (!asks) {
-          push(messages, { kind: "refused", ref });
+          push(messages, { kind: "refused", ref }, words);
           return;
         }
-        refusal = HISTORY_WORDS.refused(ref);
+        refusal = words.refused(ref);
       }
     },
   };

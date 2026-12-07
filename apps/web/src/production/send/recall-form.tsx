@@ -2,8 +2,8 @@
 // memo; one request, which the authority applies once.
 import { recallMemo } from "@manent/revisions";
 import type { RevisionSource } from "@manent/revisions";
-import { PRODUCTION_WORDS, useSubscribable } from "@manent/ui";
-import type { Message } from "@manent/ui";
+import { useSubscribable, useWords } from "@manent/ui";
+import type { Message, UiWordTables } from "@manent/ui";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useProductionFormAvailability } from "../../screens/send/forms.ts";
@@ -26,12 +26,14 @@ import {
 } from "./send-state.ts";
 import { RecallWhatRow } from "./what-row.tsx";
 
-const WORDS = PRODUCTION_WORDS;
-
-function sentCorrectedMessage(name: string, people: number): Message {
+function sentCorrectedMessage(
+  name: string,
+  people: number,
+  words: UiWordTables["production"],
+): Message {
   return {
     id: "production.sent_corrected",
-    text: WORDS.sentCorrected(name, people),
+    text: words.sentCorrected(name, people),
     actions: [],
     lifetime: "brief",
     ownWork: false,
@@ -45,6 +47,7 @@ function sentCorrectedMessage(name: string, people: number): Message {
 function correctionSources(
   sources: readonly RevisionSource[],
   day: string,
+  words: UiWordTables["production"],
 ): readonly RevisionSource[] {
   const active = sources.at(-1);
   const recalled = sources.at(-2);
@@ -53,7 +56,7 @@ function correctionSources(
     ...sources.slice(0, -2),
     {
       ...recalled,
-      name: WORDS.corrected(recalled.name),
+      name: words.corrected(recalled.name),
       day,
       marks: new Map([...recalled.marks, ...active.marks]),
     },
@@ -67,14 +70,18 @@ function Recall(props: {
   const { docId, services } = props;
   const { messages } = useServices();
   const { now } = useEnvironment();
+  const productionWords = useWords("production");
   const back = useBackToPage(docId);
   const state = useSubscribable(services.client.current())?.state ?? null;
   const waiting = useSubscribable(services.client.waiting());
   const { live } = useLiveProduction(docId, services);
   const today = deviceDay(now());
   const sources = useMemo(
-    () => (live === null ? [] : correctionSources(live.sources, today)),
-    [live, today],
+    () =>
+      live === null
+        ? []
+        : correctionSources(live.sources, today, productionWords),
+    [live, today, productionWords],
   );
   const request = useProductionSend("production.recall");
   const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set());
@@ -113,16 +120,20 @@ function Recall(props: {
       {
         ok: (response) => {
           messages.push(
-            sentCorrectedMessage(name, response.issue.recipientUserIds.length),
+            sentCorrectedMessage(
+              name,
+              response.issue.recipientUserIds.length,
+              productionWords,
+            ),
           );
           back();
         },
-        refused: () => WORDS.recallRefused(name),
+        refused: () => productionWords.recallRefused(name),
       },
     );
   return (
     <SendFrame
-      title={WORDS.recallTitle(name)}
+      title={productionWords.recallTitle(name)}
       aside={null}
       rows={[
         {
@@ -136,7 +147,10 @@ function Recall(props: {
             />
           ),
         },
-        { id: "to", content: WORDS.people(issue.recipientUserIds.length) },
+        {
+          id: "to",
+          content: productionWords.people(issue.recipientUserIds.length),
+        },
         ...(shownMemo === null
           ? []
           : [
@@ -159,15 +173,15 @@ function Recall(props: {
           <Packet
             p={p}
             labels={pages}
-            name={WORDS.corrected(name)}
+            name={productionWords.corrected(name)}
             sources={sources}
           />
         )
       }
       action={request.action(
         {
-          label: WORDS.recallButton(name),
-          busyLabel: WORDS.recallingButton(name),
+          label: productionWords.recallButton(name),
+          busyLabel: productionWords.recallingButton(name),
         },
         waiting,
         live === null || pages.length === 0 || shownMemo === null

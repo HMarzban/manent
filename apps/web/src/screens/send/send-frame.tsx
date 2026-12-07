@@ -1,5 +1,5 @@
 // The one frame every Send form draws: the way back, the title, the raised archival form card, the pages and the action that sends them.
-import { BusyButton, DIALOG_WORDS, SEND_WORDS, Skeleton } from "@manent/ui";
+import { BusyButton, Skeleton, useWords } from "@manent/ui";
 import {
   createContext,
   useContext,
@@ -119,16 +119,14 @@ export function SendNoticeFrame(props: {
   children: ReactNode;
 }): ReactNode {
   const { place, titleBar } = useSendHost();
+  const sendWords = useWords("send");
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), []);
   return (
     <>
       {createPortal(
         <>
-          <BackButton
-            label={SEND_WORDS.back(place.name)}
-            onClick={place.back}
-          />
+          <BackButton label={sendWords.back(place.name)} onClick={place.back} />
           <TitleBarDivider />
           <h1
             ref={headingRef}
@@ -151,6 +149,7 @@ export function SendNoticeFrame(props: {
 
 function Rows(props: { rows: readonly SendRow[] }): ReactNode {
   const { rows } = props;
+  const sendWords = useWords("send");
   const given = SEND_ROW_IDS.flatMap((id) =>
     rows.filter((row) => row.id === id),
   );
@@ -164,7 +163,7 @@ function Rows(props: { rows: readonly SendRow[] }): ReactNode {
           className="flex flex-col gap-1 px-5 py-3.5 @[34rem]:flex-row @[34rem]:gap-4 @[34rem]:py-0"
         >
           <dt className="mn-group-label w-key shrink-0 px-0! pb-0 @[34rem]:pb-1.5">
-            {SEND_WORDS[row.id]}
+            {sendWords[row.id]}
           </dt>
           <dd className="min-w-0 flex-1 text-ui break-words @[34rem]:py-4">
             {row.content}
@@ -192,6 +191,8 @@ export function SendFrame(props: {
 }): ReactNode {
   const { title, aside, rows, pages, action } = props;
   const { place, titleBar } = useSendHost();
+  const sendWords = useWords("send");
+  const dialogWords = useWords("dialog");
   const headingRef = useRef<HTMLHeadingElement>(null);
   const lineId = useId();
   const step = useBusyStep(action.busy);
@@ -199,16 +200,13 @@ export function SendFrame(props: {
   const disabledLine =
     action.disabledReason === null
       ? null
-      : DIALOG_WORDS.disabledLine(action.label, action.disabledReason);
+      : dialogWords.disabledLine(action.label, action.disabledReason);
   const describing = action.problem === null && disabledLine !== null;
   return (
     <>
       {createPortal(
         <>
-          <BackButton
-            label={SEND_WORDS.back(place.name)}
-            onClick={place.back}
-          />
+          <BackButton label={sendWords.back(place.name)} onClick={place.back} />
           <TitleBarDivider />
           <h1
             ref={headingRef}
@@ -261,7 +259,7 @@ export function SendFrame(props: {
           </div>
           {props.hidePages ? null : (
             <section
-              aria-label={SEND_WORDS.pagesRegion}
+              aria-label={sendWords.pagesRegion}
               className="w-preview max-w-full shrink-0 rounded-surface border border-line bg-desk p-4"
             >
               {pages}

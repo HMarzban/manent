@@ -11,12 +11,7 @@ import type { Paper, RundownClock } from "@manent/pagination";
 import type { RundownColumnId, RundownJSON } from "@manent/schema";
 import { paperForRegion } from "@manent/settings";
 import type { DocHandle } from "@manent/sync-client";
-import {
-  LIBRARY_WORDS,
-  RUNDOWN_WORDS,
-  useI18n,
-  useSubscribable,
-} from "@manent/ui";
+import { useI18n, useSubscribable, useWords } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEnvironment, useServices } from "../../services/context.tsx";
@@ -63,6 +58,8 @@ export interface RundownSendState {
 export function useRundownSend(docId: string): RundownSendState {
   const services = useServices();
   const { language, now, online: envOnline, schedule } = useEnvironment();
+  const libraryWords = useWords("library");
+  const rundownWords = useWords("rundown");
   const navigate = useNavigate();
 
   const [ready, setReady] = useState(false);
@@ -109,7 +106,7 @@ export function useRundownSend(docId: string): RundownSendState {
   const fallbackTitle =
     useSubscribable(
       useMemo(() => services.library.documentTitle(docId), [services, docId]),
-    ) ?? LIBRARY_WORDS.untitledScript;
+    ) ?? libraryWords.untitledScript;
 
   const storedColumns = rundown?.columns ?? [];
   const allColumns = useMemo(
@@ -329,7 +326,7 @@ export function useRundownSend(docId: string): RundownSendState {
   const resolvedProject = projectTitle ?? fallbackTitle;
   const displayTitle =
     projectTitle !== null && dateLabel !== ""
-      ? RUNDOWN_WORDS.titleBar(projectTitle, dateLabel)
+      ? rundownWords.titleBar(projectTitle, dateLabel)
       : dateLabel;
 
   const back = useCallback(() => {

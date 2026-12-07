@@ -1,16 +1,12 @@
 // Menu entries shared by a Board card's row handle and right-click context menu.
 import type { EpisodeEntry } from "@manent/crdt";
 import {
-  BOARD_WORDS,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
-  PLACE_WORDS,
-  PRODUCTION_OUTPUTS_WORDS,
-  READOUT_WORDS,
-  SERIES_WORDS,
+  useWords,
 } from "@manent/ui";
 import {
   ArrowUpRightIcon,
@@ -35,8 +31,10 @@ import type {
 } from "../../board/model.ts";
 import type { PersonServices } from "../../services/ports.ts";
 
-const episodeOptionLabel = (ep: EpisodeEntry): string =>
-  `${ep.number} · ${ep.title ?? SERIES_WORDS.untitledEpisode}`;
+const episodeOptionLabel = (
+  ep: EpisodeEntry,
+  untitledEpisode: string,
+): string => `${ep.number} · ${ep.title ?? untitledEpisode}`;
 
 export function CardMenuItems(props: {
   services: PersonServices;
@@ -74,20 +72,25 @@ export function CardMenuItems(props: {
     onMoveToStoryline,
     onRemove,
   } = props;
+  const boardWords = useWords("board");
+  const placeWords = useWords("place");
+  const prodOutputWords = useWords("productionOutputs");
+  const readoutWords = useWords("readout");
+  const seriesWords = useWords("series");
   const scriptId = episode.docIds.script;
   const hasScript = scriptId !== null;
   const hasOutline = episode.docIds.outline !== null;
   const canOpen = hasScript || hasOutline;
   const openLabel =
     card.link !== null && hasScript
-      ? BOARD_WORDS.openScene
+      ? boardWords.openScene
       : hasScript
-        ? BOARD_WORDS.openScript
-        : BOARD_WORDS.openOutline;
+        ? boardWords.openScript
+        : boardWords.openOutline;
   const loadScenes = (): void => {
     if (scriptId !== null) requestEpisodeScenes(services, scriptId);
   };
-  const needsScript = BOARD_WORDS.needsScript(episode.number);
+  const needsScript = boardWords.needsScript(episode.number);
   const scenes = scenesState?.status === "ready" ? scenesState.scenes : [];
   return (
     <>
@@ -100,17 +103,17 @@ export function CardMenuItems(props: {
       {card.link !== null && hasScript && onPreviewScene !== undefined ? (
         <DropdownMenuItem onClick={onPreviewScene}>
           <EyeIcon aria-hidden="true" className="size-icon shrink-0" />
-          <span>{BOARD_WORDS.previewScene}</span>
+          <span>{boardWords.previewScene}</span>
         </DropdownMenuItem>
       ) : null}
       <DropdownMenuItem onClick={onStartEdit}>
         <PencilIcon aria-hidden="true" className="size-icon shrink-0" />
-        <span>{BOARD_WORDS.editCard}</span>
+        <span>{boardWords.editCard}</span>
       </DropdownMenuItem>
       {onDuplicate !== undefined ? (
         <DropdownMenuItem onClick={onDuplicate}>
           <CopyIcon aria-hidden="true" className="size-icon shrink-0" />
-          <span>{BOARD_WORDS.duplicateCard}</span>
+          <span>{boardWords.duplicateCard}</span>
         </DropdownMenuItem>
       ) : null}
       {onToggleFlag !== undefined ? (
@@ -124,9 +127,7 @@ export function CardMenuItems(props: {
             }
           />
           <span>
-            {card.flagged === true
-              ? BOARD_WORDS.clearFlag
-              : BOARD_WORDS.flagCard}
+            {card.flagged === true ? boardWords.clearFlag : boardWords.flagCard}
           </span>
         </DropdownMenuItem>
       ) : null}
@@ -141,22 +142,22 @@ export function CardMenuItems(props: {
             <Link2Icon aria-hidden="true" className="size-icon shrink-0" />
             <span>
               {card.link !== null
-                ? BOARD_WORDS.changeScene
-                : BOARD_WORDS.linkToScene}
+                ? boardWords.changeScene
+                : boardWords.linkToScene}
             </span>
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
             {scenesState === undefined || scenesState.status === "loading" ? (
               <DropdownMenuItem disabled>
-                <span>{BOARD_WORDS.loadingScenes}</span>
+                <span>{boardWords.loadingScenes}</span>
               </DropdownMenuItem>
             ) : scenesState.status === "unavailable" ? (
               <DropdownMenuItem disabled>
-                <span>{BOARD_WORDS.scenesUnavailable}</span>
+                <span>{boardWords.scenesUnavailable}</span>
               </DropdownMenuItem>
             ) : scenes.length === 0 ? (
               <DropdownMenuItem disabled>
-                <span>{PRODUCTION_OUTPUTS_WORDS.noScenesForSides}</span>
+                <span>{prodOutputWords.noScenesForSides}</span>
               </DropdownMenuItem>
             ) : (
               scenes.map((scene) => (
@@ -165,7 +166,7 @@ export function CardMenuItems(props: {
                   onClick={() => onLinkScene(scene.blockId)}
                 >
                   <span className="flex-1 truncate">
-                    {PLACE_WORDS.scene(scene.number, scene.heading)}
+                    {placeWords.scene(scene.number, scene.heading)}
                   </span>
                   {card.link?.blockId === scene.blockId ? (
                     <CheckIcon
@@ -181,14 +182,11 @@ export function CardMenuItems(props: {
       ) : (
         <DropdownMenuItem
           disabled
-          title={READOUT_WORDS.unavailable(
-            BOARD_WORDS.linkToScene,
-            needsScript,
-          )}
+          title={readoutWords.unavailable(boardWords.linkToScene, needsScript)}
         >
           <Link2Icon aria-hidden="true" className="size-icon shrink-0" />
           <span className="flex flex-col">
-            <span>{BOARD_WORDS.linkToScene}</span>
+            <span>{boardWords.linkToScene}</span>
             <span className="text-meta text-fg-muted">{needsScript}</span>
           </span>
         </DropdownMenuItem>
@@ -196,13 +194,13 @@ export function CardMenuItems(props: {
       {card.link !== null ? (
         <DropdownMenuItem onClick={() => onLinkScene(null)}>
           <Unlink2Icon aria-hidden="true" className="size-icon shrink-0" />
-          <span>{BOARD_WORDS.removeLink}</span>
+          <span>{boardWords.removeLink}</span>
         </DropdownMenuItem>
       ) : null}
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <ClapperboardIcon aria-hidden="true" className="size-icon shrink-0" />
-          <span>{BOARD_WORDS.moveToEpisode}</span>
+          <span>{boardWords.moveToEpisode}</span>
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
           {episodes.map((ep) => (
@@ -210,7 +208,9 @@ export function CardMenuItems(props: {
               key={ep.id}
               onClick={() => onMoveToEpisode(ep.id)}
             >
-              <span className="flex-1 truncate">{episodeOptionLabel(ep)}</span>
+              <span className="flex-1 truncate">
+                {episodeOptionLabel(ep, seriesWords.untitledEpisode)}
+              </span>
               {ep.id === card.episodeId ? (
                 <CheckIcon
                   aria-hidden="true"
@@ -224,7 +224,7 @@ export function CardMenuItems(props: {
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <LayersIcon aria-hidden="true" className="size-icon shrink-0" />
-          <span>{BOARD_WORDS.moveToStoryline}</span>
+          <span>{boardWords.moveToStoryline}</span>
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
           {storylines.map((row) => (
@@ -251,7 +251,7 @@ export function CardMenuItems(props: {
       <DropdownMenuSeparator />
       <DropdownMenuItem variant="destructive" onClick={onRemove}>
         <Trash2Icon aria-hidden="true" className="size-icon shrink-0" />
-        <span>{BOARD_WORDS.remove}</span>
+        <span>{boardWords.remove}</span>
       </DropdownMenuItem>
     </>
   );

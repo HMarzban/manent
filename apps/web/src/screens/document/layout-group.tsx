@@ -2,24 +2,16 @@
 import { ALIGNMENTS } from "@manent/schema";
 import type { Alignment } from "@manent/schema";
 import type { Choice } from "@manent/settings";
-import { EDITOR_WORDS, Input, Label, Segmented } from "@manent/ui";
+import { Input, Label, Segmented, useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import { useServices } from "../../services/context.tsx";
 import { useEditorFact } from "../../state/facts.store.ts";
 import { useCanEdit } from "./ruler-bar.tsx";
 
-const WORDS = EDITOR_WORDS.layout;
 // the page counts ten cells to the inch, as the Ruler draws it
 const CELLS_PER_INCH = 10;
-const ALIGNMENT_LABELS: Readonly<Record<Alignment, string>> = {
-  left: WORDS.left,
-  center: WORDS.centre,
-  right: WORDS.right,
-};
-const ALIGNMENT_CHOICES: readonly Choice<Alignment>[] = Object.freeze(
-  ALIGNMENTS.map((value) => ({ value, label: ALIGNMENT_LABELS[value] })),
-);
 
 const isAlignment = (value: string): value is Alignment =>
   ALIGNMENTS.some((alignment) => alignment === value);
@@ -41,22 +33,23 @@ const numberIn = (pattern: RegExp, text: string): number | null => {
   return digits === undefined ? null : Number(digits);
 };
 
-const INCHES: Unit = {
-  shown: (cells) => WORDS.inches((cells / CELLS_PER_INCH).toFixed(1)),
+const inchesUnit = (words: UiWordTables["editor"]["layout"]): Unit => ({
+  shown: (cells) => words.inches((cells / CELLS_PER_INCH).toFixed(1)),
   amount: (cells) => cells / CELLS_PER_INCH,
   typed: (text) => {
     const typed = numberIn(IN_INCHES, text);
     return typed === null ? null : Math.round(typed * CELLS_PER_INCH);
   },
-};
-const LINES: Unit = {
-  shown: WORDS.lines,
+});
+
+const linesUnit = (words: UiWordTables["editor"]["layout"]): Unit => ({
+  shown: words.lines,
   amount: (lines) => lines,
   typed: (text) => {
     const typed = numberIn(IN_LINES, text);
     return typed === null ? null : Math.round(typed);
   },
-};
+});
 
 // one cell (a tenth of an inch) or one line, never below 0; the action clamps the rest
 const ARROW_STEPS: Readonly<Record<string, number>> = {
@@ -127,6 +120,7 @@ function LayoutField(props: {
 /** Drawn while the caret is in a block of a paged script; read-only for a person who cannot edit. */
 export function LayoutGroup(props: { docId: string }): ReactNode {
   const { editor } = useServices();
+  const words = useWords("editor").layout;
   const editable = useCanEdit(props.docId);
   const blockId = useEditorFact("blockId");
   const columnCells = useEditorFact("columnCells");
@@ -135,41 +129,51 @@ export function LayoutGroup(props: { docId: string }): ReactNode {
   const align = useEditorFact("blockAlign");
   const spaceBefore = useEditorFact("blockSpaceBefore");
   if (blockId === null || columnCells === null) return null;
+  const alignmentLabels: Readonly<Record<Alignment, string>> = {
+    left: words.left,
+    center: words.centre,
+    right: words.right,
+  };
+  const alignmentChoices: readonly Choice<Alignment>[] = ALIGNMENTS.map(
+    (value) => ({ value, label: alignmentLabels[value] }),
+  );
+  const inchUnit = inchesUnit(words);
+  const lineUnit = linesUnit(words);
   const run = (action: Parameters<typeof editor.run>[0]): void => {
     if (editable) editor.run(action);
   };
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="pt-2 text-ui font-semibold">{WORDS.group}</h3>
+      <h3 className="pt-2 text-ui font-semibold">{words.group}</h3>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-ui">{WORDS.alignment}</span>
+        <span className="text-ui">{words.alignment}</span>
         <Segmented
-          label={WORDS.alignment}
+          label={words.alignment}
           value={align ?? ""}
-          options={ALIGNMENT_CHOICES}
+          options={alignmentChoices}
           onChange={(chosen) => {
             if (isAlignment(chosen)) run({ kind: "layout", align: chosen });
           }}
         />
       </div>
       <LayoutField
-        label={WORDS.indent}
+        label={words.indent}
         value={indent}
-        unit={INCHES}
+        unit={inchUnit}
         readOnly={!editable}
         onCommit={(cells) => run({ kind: "layout", indent: cells })}
       />
       <LayoutField
-        label={WORDS.width}
+        label={words.width}
         value={width}
-        unit={INCHES}
+        unit={inchUnit}
         readOnly={!editable}
         onCommit={(cells) => run({ kind: "layout", width: cells })}
       />
       <LayoutField
-        label={WORDS.spaceBefore}
+        label={words.spaceBefore}
         value={spaceBefore}
-        unit={LINES}
+        unit={lineUnit}
         readOnly={!editable}
         onCommit={(lines) => run({ kind: "layout", spaceBefore: lines })}
       />

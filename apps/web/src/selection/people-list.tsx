@@ -1,7 +1,6 @@
 // The people list: who is in the document now, under what heads it, each person's row opening the actions on them.
 import {
   Avatar,
-  DOCUMENT_WORDS,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -10,7 +9,7 @@ import {
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
-  SELECTION_WORDS,
+  useWords,
 } from "@manent/ui";
 import type { ReactNode } from "react";
 import type { PersonPresent } from "../state/people.store.ts";
@@ -56,11 +55,13 @@ export function PeopleList(props: {
   viewers: number;
 }): ReactNode {
   const { docId, people, viewers } = props;
+  const docWords = useWords("document");
+  const selectionWords = useWords("selection");
   return (
     <DropdownMenuContent
       align="end"
       data-tour="people_list"
-      aria-label={SELECTION_WORDS.hereNow}
+      aria-label={selectionWords.hereNow}
       className="min-w-52"
     >
       {PEOPLE_LIST_HEAD.length === 0 ? null : (
@@ -74,7 +75,7 @@ export function PeopleList(props: {
         </>
       )}
       <DropdownMenuGroup>
-        <DropdownMenuLabel>{SELECTION_WORDS.hereNow}</DropdownMenuLabel>
+        <DropdownMenuLabel>{selectionWords.hereNow}</DropdownMenuLabel>
         <div className="max-h-[min(18rem,60dvh)] overflow-y-auto overscroll-contain">
           {people.map((person) => (
             <PersonRow key={person.userId} docId={docId} person={person} />
@@ -83,8 +84,8 @@ export function PeopleList(props: {
         {people.length > 0 && viewers === 0 ? null : (
           <p className="px-2 py-1 text-ui text-fg-muted">
             {viewers === 0
-              ? SELECTION_WORDS.noOneElse
-              : DOCUMENT_WORDS.moreViewersName(viewers)}
+              ? selectionWords.noOneElse
+              : docWords.moreViewersName(viewers)}
           </p>
         )}
       </DropdownMenuGroup>

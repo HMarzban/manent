@@ -4,11 +4,10 @@
 import {
   Button,
   ConsequenceDialog,
-  LIBRARY_WORDS,
   Skeleton,
-  WRITING_WORDS,
   messageFor,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -97,6 +96,8 @@ function HandInDialog(props: {
   const { open, docId, scenes } = props;
   const services = useServices();
   const { now, randomId } = useEnvironment();
+  const writingWords = useWords("writing");
+  const libraryWords = useWords("library");
   const online = useOnline();
   const title = useSubscribable(services.library.documentTitle(docId));
   const [busy, setBusy] = useState(false);
@@ -130,26 +131,27 @@ function HandInDialog(props: {
       key: key.current,
       now,
       request: (request) => handInPrivateCopy(services.userId, request),
+      words: writingWords,
     });
     cancel.current = started.cancel;
     const outcome = await started.outcome;
     // closed meanwhile: a hand-in that went through is said in the message slot
     if (outcome === null || !shown.current) return;
     setBusy(false);
-    if (!outcome.ok) setRefusal(WRITING_WORDS.handInRefusals[outcome.code]);
+    if (!outcome.ok) setRefusal(writingWords.handInRefusals[outcome.code]);
   };
   return (
     <ConsequenceDialog
       open={open}
-      title={WRITING_WORDS.handInTitle(scenes)}
-      body={WRITING_WORDS.handInBody(
+      title={writingWords.handInTitle(scenes)}
+      body={writingWords.handInBody(
         scenes,
-        title ?? LIBRARY_WORDS.untitledScript,
+        title ?? libraryWords.untitledScript,
       )}
-      action={WRITING_WORDS.handInAction(scenes)}
-      busyLabel={busy ? WRITING_WORDS.handingIn(scenes) : null}
+      action={writingWords.handInAction(scenes)}
+      busyLabel={busy ? writingWords.handingIn(scenes) : null}
       refusal={refusal}
-      disabledReason={online ? undefined : WRITING_WORDS.needsConnection}
+      disabledReason={online ? undefined : writingWords.needsConnection}
       destructive={false}
       actionTour="hand_in:confirm"
       onAction={() => void handIn()}
@@ -162,6 +164,7 @@ function HandIn(props: { docId: string }): ReactNode {
   const { docId } = props;
   const { editor, messages } = useServices();
   const { dom } = useEnvironment();
+  const writingWords = useWords("writing");
   const [attempt, setAttempt] = useState(0);
   const copyState = useCopyChanges(docId, attempt);
   const changes = copyState.kind === "ready" ? copyState.changes : null;
@@ -186,8 +189,8 @@ function HandIn(props: { docId: string }): ReactNode {
       messages.push(
         messageFor({
           kind: "command_unavailable",
-          label: WRITING_WORDS.handIn,
-          reason: WRITING_WORDS.needsChange,
+          label: writingWords.handIn,
+          reason: writingWords.needsChange,
         }),
       );
   };
@@ -208,12 +211,12 @@ function HandIn(props: { docId: string }): ReactNode {
         tabIndex={-1}
         className="mn-group-label outline-none"
       >
-        {WRITING_WORDS.handInHeading}
+        {writingWords.handInHeading}
       </h2>
       {copyState.kind === "loading" ? (
         <>
           <p role="status" className="sr-only">
-            {WRITING_WORDS.handInLoading}
+            {writingWords.handInLoading}
           </p>
           <div aria-busy="true" className="flex flex-col gap-2">
             <Skeleton aria-hidden="true" className="h-4 w-48" />
@@ -230,8 +233,8 @@ function HandIn(props: { docId: string }): ReactNode {
             className="text-ui text-fg-muted"
           >
             {nothing
-              ? WRITING_WORDS.nothingToHandIn
-              : WRITING_WORDS.handInLine(scenes.length)}
+              ? writingWords.nothingToHandIn
+              : writingWords.handInLine(scenes.length)}
           </p>
           {scenes.length > 0 ? (
             <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-surface border border-line bg-raised">
@@ -248,7 +251,7 @@ function HandIn(props: { docId: string }): ReactNode {
                       })
                     }
                   >
-                    {WRITING_WORDS.handInRow(scene.scene, scene.changes)}
+                    {writingWords.handInRow(scene.scene, scene.changes)}
                   </button>
                 </li>
               ))}
@@ -257,14 +260,14 @@ function HandIn(props: { docId: string }): ReactNode {
         </>
       ) : (
         <div className="flex flex-col items-start gap-2 rounded-control border border-line bg-subtle px-2.5 py-2 text-meta text-fg-muted">
-          <p>{WRITING_WORDS.handInUnavailable}</p>
+          <p>{writingWords.handInUnavailable}</p>
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => setAttempt((n) => n + 1)}
           >
-            {WRITING_WORDS.tryAgain}
+            {writingWords.tryAgain}
           </Button>
         </div>
       )}
@@ -277,7 +280,7 @@ function HandIn(props: { docId: string }): ReactNode {
           disabled={changes === null}
           onClick={press}
         >
-          {WRITING_WORDS.handIn}
+          {writingWords.handIn}
         </Button>
         <Button
           size="sm"
@@ -287,7 +290,7 @@ function HandIn(props: { docId: string }): ReactNode {
             dom.focusPage();
           }}
         >
-          {WRITING_WORDS.keepWriting}
+          {writingWords.keepWriting}
         </Button>
       </div>
       <HandInDialog

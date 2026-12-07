@@ -1,10 +1,10 @@
 // The Board's sticky 2D storyline × episode matrix backed by single-cell SortableLists, 2D keyboard navigation and collapse.
 import type { EpisodeEntry } from "@manent/crdt";
 import {
-  BOARD_WORDS,
   SortableLists,
   createKeyResolver,
   useCommands,
+  useWords,
 } from "@manent/ui";
 import type { SortableListsHandle } from "@manent/ui";
 import { useMemo, useState } from "react";
@@ -85,6 +85,7 @@ export interface BoardGridProps {
 }
 
 export function BoardGrid(props: BoardGridProps): ReactNode {
+  const boardWords = useWords("board");
   const {
     allStorylines,
     storylines,
@@ -353,7 +354,7 @@ export function BoardGrid(props: BoardGridProps): ReactNode {
           lists={lists}
           onMove={handleDrop}
           renderItem={renderCard}
-          instructions={BOARD_WORDS.dragInstructions}
+          instructions={boardWords.dragInstructions}
           areaClassName="mn-board-grid"
           areaStyle={{ gridTemplateColumns: columns }}
           areaDataRing="inset"

@@ -1,13 +1,5 @@
 // Private view: personal projects and scripts kept in the person's private index, visible only until shared.
-import {
-  Button,
-  CommandButton,
-  LIBRARY_FILES_WORDS,
-  LIBRARY_WORDS,
-  NEW_PROJECT_CARDS,
-  SHARING_WORDS,
-  useSubscribable,
-} from "@manent/ui";
+import { Button, CommandButton, useSubscribable, useWords } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { LockIcon, XIcon } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
@@ -21,7 +13,7 @@ import {
   watchPrivateFolder,
 } from "../../services/sync/private-folder.ts";
 import { LibraryViewHeader } from "./library-view-header.tsx";
-import { KindIcon } from "./project-kind.tsx";
+import { KindIcon, useProjectCards } from "./project-kind.tsx";
 import { ProjectList } from "./project-list.tsx";
 import type { LibraryViewProps } from "./views.ts";
 
@@ -30,6 +22,9 @@ function PrivateKindPicker(props: {
 }): ReactNode {
   const { userId, favourites } = useServices();
   const { language, now, randomId } = useEnvironment();
+  const libraryWords = useWords("library");
+  const newProjectCards = useProjectCards();
+  const sharingWords = useWords("sharing");
   const [creating, setCreating] = useState(false);
   const id = useId();
 
@@ -54,18 +49,18 @@ function PrivateKindPicker(props: {
   return (
     <div className="flex flex-col gap-3 rounded-surface border border-line bg-overlay p-4 shadow-overlay">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-title">{LIBRARY_WORDS.newProject}</span>
+        <span className="text-title">{libraryWords.newProject}</span>
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={SHARING_WORDS.close}
+          aria-label={sharingWords.close}
           onClick={() => privateProjectPicker.close()}
         >
           <XIcon aria-hidden="true" className="size-icon" />
         </Button>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {NEW_PROJECT_CARDS.map((card) => (
+        {newProjectCards.map((card) => (
           <button
             key={card.kind}
             type="button"
@@ -101,6 +96,8 @@ export function PrivateView(_props: LibraryViewProps): ReactNode {
   const { userId, favourites } = useServices();
   const { where, now } = useEnvironment();
   const navigate = useNavigate();
+  const filesWords = useWords("libraryFiles");
+  const libraryWords = useWords("library");
 
   const source = useMemo(
     () => watchPrivateFolder(favourites.client, userId),
@@ -118,14 +115,14 @@ export function PrivateView(_props: LibraryViewProps): ReactNode {
   const empty = privateProjects.length === 0;
   return (
     <section
-      aria-label={LIBRARY_FILES_WORDS.privateHeading}
+      aria-label={filesWords.privateHeading}
       className="flex min-h-0 flex-1 flex-col gap-6"
     >
       {empty && !pickerOpen ? null : (
         <LibraryViewHeader
           icon={<LockIcon aria-hidden="true" className="size-icon" />}
-          title={LIBRARY_FILES_WORDS.privateHeading}
-          subtitle={LIBRARY_FILES_WORDS.privateNote}
+          title={filesWords.privateHeading}
+          subtitle={filesWords.privateNote}
           actions={
             empty ? undefined : (
               <>
@@ -140,7 +137,7 @@ export function PrivateView(_props: LibraryViewProps): ReactNode {
                   className="cursor-pointer"
                   onClick={() => privateProjectPicker.open()}
                 >
-                  {LIBRARY_WORDS.newProject}
+                  {libraryWords.newProject}
                 </Button>
               </>
             )
@@ -155,8 +152,8 @@ export function PrivateView(_props: LibraryViewProps): ReactNode {
               <EmptyHeroCard
                 headingAs="h2"
                 icon={<LockIcon aria-hidden="true" className="size-5" />}
-                title={LIBRARY_FILES_WORDS.privateHeading}
-                description={LIBRARY_FILES_WORDS.privateEmpty}
+                title={filesWords.privateHeading}
+                description={filesWords.privateEmpty}
                 actions={
                   <>
                     <CommandButton id="library.newScript" variant="outline" />
@@ -164,7 +161,7 @@ export function PrivateView(_props: LibraryViewProps): ReactNode {
                       variant="outline"
                       onClick={() => privateProjectPicker.open()}
                     >
-                      {LIBRARY_WORDS.newProject}
+                      {libraryWords.newProject}
                     </Button>
                   </>
                 }

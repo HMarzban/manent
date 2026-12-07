@@ -3,6 +3,8 @@ import { enFormatters } from "@manent/i18n";
 import type { I18nFormatters } from "@manent/i18n";
 import { NEWS_COLUMNS, SHOW_COLUMNS } from "@manent/schema";
 import type { RundownColumnId, RundownRowJSON } from "@manent/schema";
+import { RUNDOWN_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import type { ProjectKind } from "../services/ports.ts";
 
 const MIN_SEC = /^(\d+):(\d{2})$/;
@@ -79,4 +81,12 @@ export function titleColumnOf(
   storedColumns: readonly RundownColumnId[],
 ): "story" | "segment" {
   return isNewsRundown(projectKind, storedColumns) ? "story" : "segment";
+}
+
+/** Accessible label for a column in the Columns menu and resize handles (`Row number` for `#`). */
+export function columnMenuLabel(
+  columnId: RundownColumnId,
+  words: Pick<UiWordTables["rundown"], "rowNumber" | "columns"> = RUNDOWN_WORDS,
+): string {
+  return columnId === "number" ? words.rowNumber : words.columns[columnId];
 }

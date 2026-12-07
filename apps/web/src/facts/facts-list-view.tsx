@@ -3,13 +3,7 @@ import { readEpisodes } from "@manent/crdt";
 import type { CrdtDoc, EpisodeEntry, JsonMapView } from "@manent/crdt";
 import type { AnchorResolution } from "@manent/revisions";
 import type { DocHandle } from "@manent/sync-client";
-import {
-  DropdownMenuItem,
-  FACTS_WORDS,
-  Row,
-  Skeleton,
-  formatCount,
-} from "@manent/ui";
+import { DropdownMenuItem, Row, Skeleton, useI18n, useWords } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { PinIcon, Trash2Icon } from "lucide-react";
 import {
@@ -156,16 +150,17 @@ function FactRow(props: {
   onRemove(factId: string): void;
 }): ReactNode {
   const { fact, episodeNumber, resolution, editable, onOpen, onRemove } = props;
+  const factsWords = useWords("facts");
   const removed = resolution !== undefined && !resolution.ok;
   const targetBlockId = resolution?.ok
     ? resolution.blockId
     : fact.anchor.blockId;
-  const place = FACTS_WORDS.place(episodeNumber, fact.sceneLabel);
+  const place = factsWords.place(episodeNumber, fact.sceneLabel);
   const menu = editable ? (
     <RowMenu title={fact.anchor.quote}>
       <DropdownMenuItem variant="destructive" onClick={() => onRemove(fact.id)}>
         <Trash2Icon aria-hidden="true" className="size-icon shrink-0" />
-        <span>{FACTS_WORDS.remove}</span>
+        <span>{factsWords.remove}</span>
       </DropdownMenuItem>
     </RowMenu>
   ) : undefined;
@@ -177,7 +172,7 @@ function FactRow(props: {
             <span className="tabular-nums">{place}</span>
           )
         }
-        unavailable={removed ? FACTS_WORDS.textRemoved : undefined}
+        unavailable={removed ? factsWords.textRemoved : undefined}
         onActivate={
           removed ? undefined : () => onOpen(fact.docId, targetBlockId)
         }
@@ -221,6 +216,8 @@ function OpenFactsList(props: {
 }): ReactNode {
   const { handle, factsMap, episodesMap } = props.open;
   const { access } = props;
+  const { formatters } = useI18n();
+  const factsWords = useWords("facts");
   const { online } = useEnvironment();
   const navigate = useNavigate();
   const { writeBlocked, revoked } = useHandleFlags(handle);
@@ -244,25 +241,25 @@ function OpenFactsList(props: {
 
   const titleWithCount =
     facts.length > 0
-      ? `${FACTS_WORDS.heading} (${formatCount(facts.length)})`
-      : FACTS_WORDS.heading;
+      ? `${factsWords.heading} (${formatters.formatCount(facts.length)})`
+      : factsWords.heading;
 
   return (
     <SettingsCard
       asSection
-      aria-label={FACTS_WORDS.heading}
+      aria-label={factsWords.heading}
       title={titleWithCount}
     >
       {facts.length === 0 ? (
         <EmptyHeroCard
           compact
           icon={<PinIcon aria-hidden="true" className="size-4" />}
-          description={FACTS_WORDS.empty}
+          description={factsWords.empty}
         />
       ) : (
         <div
           role="list"
-          aria-label={FACTS_WORDS.listLabel}
+          aria-label={factsWords.listLabel}
           className="-mx-3 divide-y divide-line"
         >
           {facts.map((fact) => (

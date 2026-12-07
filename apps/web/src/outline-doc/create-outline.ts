@@ -4,10 +4,12 @@ import { randomBlockId } from "@manent/schema";
 import type { FormatId } from "@manent/schema";
 import type { DocHandle } from "@manent/sync-client";
 import { indexDocId } from "@manent/sync-protocol";
-import { OUTLINE_WORDS } from "@manent/ui";
-import type { BesideHere } from "../beside/kinds.ts";
+import { OUTLINE_WORDS, resolveWordDomain } from "@manent/ui";
+import type { BesideChoice, BesideHere } from "../beside/kinds.ts";
 import type { PersonServices } from "../services/ports.ts";
+import { outlineStartActions } from "../state/outline-start.store.ts";
 import {
+  cachedOutlineLink,
   findEpisodeForScript,
   findScriptPlace,
   isHandleWritable,
@@ -112,11 +114,15 @@ async function openOrCreateInner(here: BesideHere): Promise<string | null> {
     const paper = store.get("script.paper") === "a4" ? "a4" : "letter";
     let createdDocId: string;
     try {
+      const outlineWords =
+        here.catalog === undefined
+          ? OUTLINE_WORDS
+          : resolveWordDomain(here.catalog, "outline");
       const created = await services.library.addCopy(
         place.workspaceId,
         place.projectId,
         place.projectKind,
-        OUTLINE_WORDS.besideTitle(place.scriptTitle),
+        outlineWords.besideTitle(place.scriptTitle),
         {
           docKind: "outline",
           airDate: null,
@@ -178,4 +184,28 @@ export function openOrCreateOutline(here: BesideHere): Promise<string | null> {
   });
   creating.set(here.docId, task);
   return task;
+}
+
+/**
+ * Offers `Outline` in Title ▾ → Open beside when the open script belongs to a series, film or stage play: opens an
+ * existing outline for any reader/editor, or creates one on first open only when the person has write access.
+ */
+export function outlineChoices(here: BesideHere): readonly BesideChoice[] {
+  const { docId, services } = here;
+  const docKind = services.library.docKindOf(docId).get();
+  if (docKind !== null && docKind !== "script") return [];
+  const projectKind = services.library.documentKind(docId).get();
+  if (projectKind !== null && !supportsOutline(projectKind)) return [];
+
+  const outlineLabel =
+    here.catalog === undefined
+      ? OUTLINE_WORDS.outline
+      : resolveWordDomain(here.catalog, "outline").outline;
+  const link = cachedOutlineLink(docId);
+  if (link.outlineDocId !== null) {
+    return [{ docId: link.outlineDocId, label: outlineLabel }];
+  }
+  const canEdit = outlineStartActions.entryOf(docId)?.canEdit ?? false;
+  if (!canEdit || !link.canCreate) return [];
+  return [{ label: outlineLabel, open: openOrCreateOutline }];
 }

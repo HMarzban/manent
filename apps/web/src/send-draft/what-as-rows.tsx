@@ -1,9 +1,6 @@
 // Name, What and As rows for the Send draft form.
 import {
-  DRAFTS_WORDS,
   Input,
-  PRODUCTION_WORDS,
-  SEND_WORDS,
   Segmented,
   Select,
   SelectContent,
@@ -11,6 +8,8 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  useI18n,
+  useWords,
 } from "@manent/ui";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
@@ -28,9 +27,10 @@ export function NameRowContent(props: {
   name: string;
   onChange(name: string): void;
 }): ReactNode {
+  const draftsWords = useWords("drafts");
   return (
     <Input
-      aria-label={DRAFTS_WORDS.draftNameLabel}
+      aria-label={draftsWords.draftNameLabel}
       value={props.name}
       onChange={(event) => props.onChange(event.target.value)}
       className="max-w-sm"
@@ -128,17 +128,21 @@ export function WhatRowContent(props: {
     onChange,
   } = props;
 
+  const { uiCatalog } = useI18n();
+  const draftsWords = useWords("drafts");
+  const sendWords = useWords("send");
+
   if (multiCamera) {
     const value: DraftWhatId =
       what.id === "changed_pages" ? "changed_pages" : "full_draft";
     return (
       <div className="flex flex-col gap-2" data-tour="send:what">
         <Segmented
-          label={SEND_WORDS.what}
+          label={sendWords.what}
           value={value}
           options={[
-            { value: "full_draft", label: DRAFTS_WORDS.fullDraft },
-            { value: "changed_pages", label: DRAFTS_WORDS.changedPages },
+            { value: "full_draft", label: draftsWords.fullDraft },
+            { value: "changed_pages", label: draftsWords.changedPages },
           ]}
           onChange={(chosen) =>
             onChange({
@@ -149,14 +153,20 @@ export function WhatRowContent(props: {
         />
         {value === "full_draft" && lastSentDraftName !== null ? (
           <p className="text-meta text-fg-muted">
-            {DRAFTS_WORDS.markedAgainstLastSent(lastSentDraftName)}
+            {draftsWords.markedAgainstLastSent(lastSentDraftName)}
           </p>
         ) : null}
       </div>
     );
   }
 
-  const offered = whatOffered("send_draft", primaryFileTypeId, locked);
+  const offered = whatOffered(
+    "send_draft",
+    primaryFileTypeId,
+    locked,
+    false,
+    uiCatalog,
+  );
   const active =
     offered.find((entry) => entry.id === what.id) ?? offered[0] ?? null;
   if (active === null) return null;
@@ -170,7 +180,7 @@ export function WhatRowContent(props: {
         <span>{active.label}</span>
       ) : (
         <Segmented
-          label={SEND_WORDS.what}
+          label={sendWords.what}
           value={active.id}
           options={offered.map(({ id, label }) => ({ value: id, label }))}
           onChange={(chosen) => {
@@ -190,38 +200,38 @@ export function WhatRowContent(props: {
       {active.id === "pages" ? (
         <div className="flex flex-wrap items-center gap-2">
           <BoundNumberInput
-            ariaLabel={DRAFTS_WORDS.firstPage}
+            ariaLabel={draftsWords.firstPage}
             value={what.firstPage}
             max={maxPages}
             onCommit={(firstPage) => onChange({ ...what, firstPage })}
           />
           <BoundNumberInput
-            ariaLabel={DRAFTS_WORDS.lastPage}
+            ariaLabel={draftsWords.lastPage}
             value={what.lastPage}
             max={maxPages}
             onCommit={(lastPage) => onChange({ ...what, lastPage })}
           />
           <span className="text-meta text-fg-muted tabular-nums">
-            {DRAFTS_WORDS.pagesRange(what.firstPage, what.lastPage)}
+            {draftsWords.pagesRange(what.firstPage, what.lastPage)}
           </span>
         </div>
       ) : null}
       {active.id === "scenes" ? (
         <div className="flex flex-wrap items-center gap-2">
           <BoundNumberInput
-            ariaLabel={DRAFTS_WORDS.firstScene}
+            ariaLabel={draftsWords.firstScene}
             value={what.firstScene}
             max={maxScenes}
             onCommit={(firstScene) => onChange({ ...what, firstScene })}
           />
           <BoundNumberInput
-            ariaLabel={DRAFTS_WORDS.lastScene}
+            ariaLabel={draftsWords.lastScene}
             value={what.lastScene}
             max={maxScenes}
             onCommit={(lastScene) => onChange({ ...what, lastScene })}
           />
           <span className="text-meta text-fg-muted tabular-nums">
-            {DRAFTS_WORDS.scenesRange(what.firstScene, what.lastScene)}
+            {draftsWords.scenesRange(what.firstScene, what.lastScene)}
           </span>
         </div>
       ) : null}
@@ -280,6 +290,8 @@ export function AsRowContent(props: {
     onAgainstChange,
     onWatermarkChange,
   } = props;
+  const draftsWords = useWords("drafts");
+  const productionWords = useWords("production");
   const watermarkId = useId();
   const watermarkDescId = useId();
 
@@ -310,8 +322,8 @@ export function AsRowContent(props: {
               label={
                 selectedFiles.includes("pdf_asterisks") &&
                 activeBaseline !== null
-                  ? DRAFTS_WORDS.pdfWithAsterisksAgainst
-                  : PRODUCTION_WORDS.pdfMarked
+                  ? draftsWords.pdfWithAsterisksAgainst
+                  : productionWords.pdfMarked
               }
               checked={selectedFiles.includes("pdf_asterisks")}
               onChange={(on) => onToggleFile("pdf_asterisks", on)}
@@ -325,7 +337,7 @@ export function AsRowContent(props: {
                   if (value !== null) onAgainstChange(value);
                 }}
               >
-                <SelectTrigger aria-label={DRAFTS_WORDS.asterisksAgainst}>
+                <SelectTrigger aria-label={draftsWords.asterisksAgainst}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -366,13 +378,13 @@ export function AsRowContent(props: {
                 : "cursor-pointer text-ui"
             }
           >
-            {DRAFTS_WORDS.watermark}
+            {draftsWords.watermark}
           </label>
         </div>
         <p id={watermarkDescId} className="text-meta text-fg-muted">
           {watermarkLocked
-            ? DRAFTS_WORDS.watermarkLockedLine
-            : DRAFTS_WORDS.watermarkLine}
+            ? draftsWords.watermarkLockedLine
+            : draftsWords.watermarkLine}
         </p>
       </div>
     </div>

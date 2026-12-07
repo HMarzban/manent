@@ -8,15 +8,14 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  LIBRARY_WORDS,
-  SERIES_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   cn,
-  formatCount,
-  formatWhen,
+  useI18n,
+  useWords,
 } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { EpisodeLastEdited } from "./series-facts.ts";
@@ -31,14 +30,16 @@ export const COL_EDITED = "hidden w-28 shrink-0 @[52rem]:flex";
 export const COL_PLACE = "w-28 shrink-0";
 export const COL_MENU = "w-6 shrink-0";
 
-const DEFAULT_STAGES: readonly string[] = [
-  SERIES_WORDS.stages.outline,
-  SERIES_WORDS.stages.board,
-  SERIES_WORDS.stages.writersFirst,
-  SERIES_WORDS.stages.studio,
-  SERIES_WORDS.stages.network,
-  SERIES_WORDS.stages.white,
-];
+function defaultStages(seriesWords: UiWordTables["series"]): readonly string[] {
+  return [
+    seriesWords.stages.outline,
+    seriesWords.stages.board,
+    seriesWords.stages.writersFirst,
+    seriesWords.stages.studio,
+    seriesWords.stages.network,
+    seriesWords.stages.white,
+  ];
+}
 
 export function revisionColourFor(stage: string): RevisionColour | null {
   const lower = stage.toLowerCase();
@@ -49,15 +50,21 @@ export function revisionColourFor(stage: string): RevisionColour | null {
   );
 }
 
-export function episodeDisplayTitle(episode: EpisodeEntry): string {
-  const title = episode.title ?? SERIES_WORDS.untitledEpisode;
+export function episodeDisplayTitle(
+  episode: EpisodeEntry,
+  untitledEpisode: string,
+): string {
+  const title = episode.title ?? untitledEpisode;
   return `${episode.number} ${title}`;
 }
 
-export function resolvedEpisodeStage(episode: EpisodeEntry): string | null {
+export function resolvedEpisodeStage(
+  episode: EpisodeEntry,
+  outlineStage: string,
+): string | null {
   const fallback =
     episode.docIds.script === null && episode.docIds.outline !== null
-      ? SERIES_WORDS.stages.outline
+      ? outlineStage
       : null;
   return episode.stage ?? fallback;
 }
@@ -69,13 +76,14 @@ export function StageCell(props: {
   onSave?(next: EpisodeEntry): void;
 }): ReactNode {
   const { episode, canEdit = false, ladder = [], onSave } = props;
+  const seriesWords = useWords("series");
   const { openCount } = episode;
-  const baseStage = resolvedEpisodeStage(episode);
+  const baseStage = resolvedEpisodeStage(episode, seriesWords.stages.outline);
   const revColour = baseStage === null ? null : revisionColourFor(baseStage);
   const hasOpen = openCount !== null && openCount.open > 0;
-  let text: string = SERIES_WORDS.blank;
+  let text: string = seriesWords.blank;
   if (hasOpen) {
-    text = SERIES_WORDS.draftOpen(baseStage ?? openCount.round, openCount.open);
+    text = seriesWords.draftOpen(baseStage ?? openCount.round, openCount.open);
   } else if (baseStage !== null) {
     text = baseStage;
   }
@@ -111,15 +119,15 @@ export function StageCell(props: {
 
   const options = [
     ...new Set([
-      SERIES_WORDS.stages.outline,
-      SERIES_WORDS.stages.board,
-      ...(ladder.length > 0 ? ladder : DEFAULT_STAGES),
+      seriesWords.stages.outline,
+      seriesWords.stages.board,
+      ...(ladder.length > 0 ? ladder : defaultStages(seriesWords)),
       ...(baseStage !== null ? [baseStage] : []),
     ]),
   ];
-  const label = SERIES_WORDS.cellLabel(
-    SERIES_WORDS.columns.stage,
-    episodeDisplayTitle(episode),
+  const label = seriesWords.cellLabel(
+    seriesWords.columns.stage,
+    episodeDisplayTitle(episode, seriesWords.untitledEpisode),
   );
 
   return (
@@ -166,7 +174,7 @@ export function StageCell(props: {
                 onClick={() => onSave({ ...episode, stage: null })}
               >
                 <span className="flex-1 truncate">
-                  {SERIES_WORDS.clearStage}
+                  {seriesWords.clearStage}
                 </span>
               </DropdownMenuItem>
             </>
@@ -182,10 +190,12 @@ export function PagesCell(props: {
   targetPages: number | null;
 }): ReactNode {
   const { episode, targetPages } = props;
+  const { formatters } = useI18n();
+  const seriesWords = useWords("series");
   if (episode.pages === null) {
     return (
       <span className={cn(COL_PAGES, "items-center text-meta text-fg-muted")}>
-        {SERIES_WORDS.blank}
+        {seriesWords.blank}
       </span>
     );
   }
@@ -203,10 +213,10 @@ export function PagesCell(props: {
       className={cn(COL_PAGES, "flex-col items-end justify-center gap-0.5")}
     >
       <span className="flex items-center justify-end gap-1 text-meta text-fg">
-        <span>{formatCount(episode.pages)}</span>
+        <span>{formatters.formatCount(episode.pages)}</span>
         {over > 0 ? (
           <span className="text-attention">
-            {SERIES_WORDS.changedCount(over)}
+            {seriesWords.changedCount(over)}
           </span>
         ) : null}
       </span>
@@ -230,7 +240,7 @@ export function PagesCell(props: {
     <Tooltip>
       <TooltipTrigger render={cell} />
       <TooltipContent>
-        {SERIES_WORDS.pagesOfTarget(episode.pages, targetPages)}
+        {seriesWords.pagesOfTarget(episode.pages, targetPages)}
       </TooltipContent>
     </Tooltip>
   );
@@ -241,12 +251,18 @@ export function LastEditedCell(props: {
   now: number;
 }): ReactNode {
   const { edited, now } = props;
-  let text: string = SERIES_WORDS.blank;
+  const { formatters } = useI18n();
+  const libraryWords = useWords("library");
+  const seriesWords = useWords("series");
+  let text: string = seriesWords.blank;
   if (edited !== null) {
     text =
       "changedSinceOpened" in edited
-        ? SERIES_WORDS.changedSinceOpened
-        : LIBRARY_WORDS.edited(edited.byName, formatWhen(edited.at, now));
+        ? seriesWords.changedSinceOpened
+        : libraryWords.edited(
+            edited.byName,
+            formatters.formatWhen(edited.at, now),
+          );
   }
   return (
     <span

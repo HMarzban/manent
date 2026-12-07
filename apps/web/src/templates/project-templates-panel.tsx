@@ -9,14 +9,7 @@ import type {
 import type { DocHandle } from "@manent/sync-client";
 import { indexDocId } from "@manent/sync-protocol";
 import type { WorkspaceRef } from "@manent/sync-protocol";
-import {
-  Button,
-  DIALOG_WORDS,
-  LAYOUT_SETTINGS_WORDS,
-  PROJECT_WORDS,
-  SHARING_WORDS,
-  SHOW_TEMPLATE_WORDS,
-} from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import { QueryClientContext } from "@tanstack/react-query";
 import { useCallback, useContext, useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
@@ -37,17 +30,10 @@ import {
 } from "./template-service.ts";
 import type { StoredProjectTemplate } from "./template-service.ts";
 
-const WORDS = SHOW_TEMPLATE_WORDS;
-
 interface ProjectDefaults {
   readonly rundown: StoredProjectTemplate<RundownTemplateSkeleton> | null;
   readonly script: StoredProjectTemplate<ScriptTemplateSkeleton> | null;
 }
-
-const readDefaults = (doc: CrdtDoc): ProjectDefaults => ({
-  rundown: readProjectRundownDefault(doc, WORDS.defaultRundown),
-  script: readProjectScriptDefault(doc, WORDS.defaultScript),
-});
 
 function DefaultRow(props: {
   readonly label: string;
@@ -56,12 +42,13 @@ function DefaultRow(props: {
   readonly onClear: () => void;
 }): ReactNode {
   const { label, value, canChange, onClear } = props;
+  const words = useWords("showTemplate");
   return (
     <div className="flex min-h-row-2 items-center justify-between gap-3 border-t border-line px-3 py-2 first:border-t-0">
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="text-ui font-medium text-fg">{label}</span>
         <span className="truncate text-meta text-fg-muted">
-          {value ?? WORDS.noneStartsBlank}
+          {value ?? words.noneStartsBlank}
         </span>
       </div>
       {value !== null && canChange ? (
@@ -72,7 +59,7 @@ function DefaultRow(props: {
           onClick={onClear}
           className="shrink-0 cursor-pointer text-fg-muted hover:text-fg"
         >
-          {WORDS.clear}
+          {words.clear}
         </Button>
       ) : null}
     </div>
@@ -87,13 +74,16 @@ function WorkspaceTemplateRow(props: {
   readonly onRemove: () => void;
 }): ReactNode {
   const { entry, canSetDefault, canRemove, onUseAsDefault, onRemove } = props;
+  const words = useWords("showTemplate");
+  const dialogWords = useWords("dialog");
+  const sharingWords = useWords("sharing");
   const [confirming, setConfirming] = useState(false);
 
   if (confirming) {
     return (
       <div className="flex min-h-row-2 flex-wrap items-center justify-between gap-2 border-t border-line bg-subtle px-3 py-2 first:border-t-0">
         <span className="text-ui font-medium text-fg">
-          {WORDS.removeConfirm(entry.name)}
+          {words.removeConfirm(entry.name)}
         </span>
         <div className="flex shrink-0 items-center gap-2">
           <Button
@@ -103,7 +93,7 @@ function WorkspaceTemplateRow(props: {
             onClick={() => setConfirming(false)}
             className="cursor-pointer"
           >
-            {DIALOG_WORDS.cancel}
+            {dialogWords.cancel}
           </Button>
           <Button
             type="button"
@@ -115,7 +105,7 @@ function WorkspaceTemplateRow(props: {
             }}
             className="cursor-pointer text-danger"
           >
-            {SHARING_WORDS.remove}
+            {sharingWords.remove}
           </Button>
         </div>
       </div>
@@ -130,8 +120,8 @@ function WorkspaceTemplateRow(props: {
         </span>
         <span className="text-meta text-fg-muted">
           {entry.kind === "rundown"
-            ? WORDS.defaultRundown
-            : WORDS.defaultScript}
+            ? words.defaultRundown
+            : words.defaultScript}
         </span>
       </div>
       <div className="flex shrink-0 items-center gap-2">
@@ -143,7 +133,7 @@ function WorkspaceTemplateRow(props: {
             onClick={onUseAsDefault}
             className="cursor-pointer"
           >
-            {WORDS.useAsProjectDefault}
+            {words.useAsProjectDefault}
           </Button>
         ) : null}
         {canRemove ? (
@@ -154,7 +144,7 @@ function WorkspaceTemplateRow(props: {
             onClick={() => setConfirming(true)}
             className="cursor-pointer text-fg-muted hover:text-danger"
           >
-            {SHARING_WORDS.remove}
+            {sharingWords.remove}
           </Button>
         ) : null}
       </div>
@@ -183,8 +173,18 @@ export function TemplatesGroup(props: {
   } = props;
   const services = useServices();
   const { now } = useEnvironment();
+  const words = useWords("showTemplate");
+  const layoutSettingsWords = useWords("layoutSettings");
+  const projectWords = useWords("project");
   const queries = useContext(QueryClientContext);
   const headingId = useId();
+  const readDefaults = useCallback(
+    (doc: CrdtDoc): ProjectDefaults => ({
+      rundown: readProjectRundownDefault(doc, words.defaultRundown),
+      script: readProjectScriptDefault(doc, words.defaultScript),
+    }),
+    [words],
+  );
   const defaults = useIndexRead(index, "template", readDefaults);
   const [wsInfo, setWsInfo] = useState<{ id: string; name: string } | null>(
     givenWsId !== undefined && givenWsId !== null
@@ -277,17 +277,17 @@ export function TemplatesGroup(props: {
           id: messageId,
           text:
             kind === "rundown"
-              ? WORDS.clearedDefaultRundown
-              : WORDS.clearedDefaultScript,
+              ? words.clearedDefaultRundown
+              : words.clearedDefaultScript,
           actions: [
-            { label: LAYOUT_SETTINGS_WORDS.undo, commandId: "settings.undo" },
+            { label: layoutSettingsWords.undo, commandId: "settings.undo" },
           ],
           lifetime: "reverse",
           ownWork: false,
         });
       });
     },
-    [defaults, index, now, services],
+    [defaults, index, now, services, words, layoutSettingsWords],
   );
 
   const handleUseAsDefault = useCallback(
@@ -299,14 +299,14 @@ export function TemplatesGroup(props: {
         });
         services.messages.push({
           id: `template.default.${entry.id}.${now()}`,
-          text: WORDS.savedProjectDefault(entry.name),
+          text: words.savedProjectDefault(entry.name),
           lifetime: "brief",
           ownWork: false,
           actions: [],
         });
       });
     },
-    [index, now, services],
+    [index, now, services, words],
   );
 
   const handleRemoveWorkspace = useCallback(
@@ -335,21 +335,21 @@ export function TemplatesGroup(props: {
   return (
     <section aria-labelledby={headingId} className="flex flex-col">
       <h2 id={headingId} className="text-title">
-        {WORDS.heading}
+        {words.heading}
       </h2>
       {canChangeDefaults ? null : (
-        <p className="text-ui text-fg-muted">{PROJECT_WORDS.ownerOnly}</p>
+        <p className="text-ui text-fg-muted">{projectWords.ownerOnly}</p>
       )}
       <div className="flex flex-col gap-4 pt-6">
         <div className="mn-table flex flex-col">
           <DefaultRow
-            label={WORDS.defaultRundown}
+            label={words.defaultRundown}
             value={rundownName}
             canChange={canChangeDefaults}
             onClear={() => handleClear("rundown")}
           />
           <DefaultRow
-            label={WORDS.defaultScript}
+            label={words.defaultScript}
             value={scriptName}
             canChange={canChangeDefaults}
             onClear={() => handleClear("script")}
@@ -358,7 +358,7 @@ export function TemplatesGroup(props: {
         {wsTemplates.length > 0 && wsInfo !== null ? (
           <div className="flex flex-col gap-2">
             <h3 className="text-ui font-medium text-fg-muted">
-              {WORDS.sharedInWorkspace(wsInfo.name)}
+              {words.sharedInWorkspace(wsInfo.name)}
             </h3>
             <div className="mn-table flex flex-col">
               {wsTemplates.map((entry) => (

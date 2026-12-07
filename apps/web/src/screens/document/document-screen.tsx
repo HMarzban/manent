@@ -3,12 +3,10 @@
 import type { DocKind } from "@manent/sync-protocol";
 import {
   Button,
-  DOCUMENT_WORDS,
-  LIBRARY_WORDS,
-  WRITING_WORDS,
   createValue,
   messageFor,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import type { StatusFacts, Subscribable } from "@manent/ui";
 import { getRouteApi, useRouter } from "@tanstack/react-router";
@@ -188,6 +186,9 @@ function NoAccess(props: {
   status: Subscribable<StatusFacts>;
 }): ReactNode {
   const { docId } = props;
+  const docWords = useWords("document");
+  const libraryWords = useWords("library");
+  const writingWords = useWords("writing");
   const facts = useSubscribable(props.status);
   const title = useDocumentTitle(docId);
   const router = useRouter();
@@ -240,8 +241,8 @@ function NoAccess(props: {
         <div className="flex min-h-full w-full flex-col items-center justify-center">
           <EmptyHeroCard
             icon={<LockIcon aria-hidden="true" className="size-5" />}
-            title={LIBRARY_WORDS.notOnDevice}
-            description={WRITING_WORDS.notOnDeviceBody}
+            title={libraryWords.notOnDevice}
+            description={writingWords.notOnDeviceBody}
             actions={
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Button
@@ -250,13 +251,13 @@ function NoAccess(props: {
                     void router.navigate({ href: chooseUrl(`/s/${docId}`) })
                   }
                 >
-                  {WRITING_WORDS.choosePerson}
+                  {writingWords.choosePerson}
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => void router.navigate({ href: "/" })}
                 >
-                  {WRITING_WORDS.backToLibrary}
+                  {writingWords.backToLibrary}
                 </Button>
               </div>
             }
@@ -279,7 +280,7 @@ function NoAccess(props: {
       <div className="flex min-h-full w-full flex-col items-center justify-center">
         <EmptyHeroCard
           icon={<LockIcon aria-hidden="true" className="size-5" />}
-          title={DOCUMENT_WORDS.noAccess}
+          title={docWords.noAccess}
           actions={
             actions.length === 0
               ? null
@@ -339,12 +340,13 @@ function Frame(props: {
   useRemoteSettingMessages(props.doc);
   useTabTitle(docId);
   const { dom } = useEnvironment();
+  const libraryWords = useWords("library");
   const title = useDocumentTitle(docId);
   useEffect(() => {
     // the page takes focus, else its region until the page is shown
     if (!paletteSelectors.isOpen() && !dom.focusPage()) focusHeading(document);
   }, [docId, dom]);
-  useScreenAnnounce(docId, dom, title, title === LIBRARY_WORDS.untitledScript);
+  useScreenAnnounce(docId, dom, title, title === libraryWords.untitledScript);
   return (
     <>
       <TitleBar docId={docId} doc={doc} />

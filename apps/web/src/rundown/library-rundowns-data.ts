@@ -3,6 +3,7 @@ import { observeRundown, readRundown } from "@manent/crdt";
 import type { RundownJSON } from "@manent/schema";
 import type { DocHandle } from "@manent/sync-client";
 import { indexDocId } from "@manent/sync-protocol";
+import { useWords } from "@manent/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useLibraryAddress } from "../screens/library/library-address.ts";
 import {
@@ -122,6 +123,8 @@ function useProjectWorkspace(projectId: string): {
 export function useRundownsData(projectId: string): RundownsData {
   const { openHandle, onDevice, userId } = useServices();
   const { tabStorage, online } = useEnvironment();
+  const libraryWords = useWords("library");
+  const rundownWords = useWords("rundown");
   const { workspaceId, settled: workspaceSettled } =
     useProjectWorkspace(projectId);
   const [loaded, setLoaded] = useState(false);
@@ -354,13 +357,14 @@ export function useRundownsData(projectId: string): RundownsData {
     return rundownEntries
       .map(([docId, entry]): RundownViewItem => {
         const crdt = rundownByDoc.get(docId) ?? null;
-        const stories = storiesForRundown(docId, crdt, documents).map(
-          (story): StoryViewItem => ({
-            ...story,
-            lastEdited: editedOf(story.docId),
-            place: storyPlace(story.docId),
-          }),
-        );
+        const stories = storiesForRundown(docId, crdt, documents, {
+          library: libraryWords,
+          rundown: rundownWords,
+        }).map((story): StoryViewItem => ({
+          ...story,
+          lastEdited: editedOf(story.docId),
+          place: storyPlace(story.docId),
+        }));
         return {
           docId,
           airDate: crdt?.rundown.airDate || entry.airDate || "",
@@ -386,6 +390,8 @@ export function useRundownsData(projectId: string): RundownsData {
     storyOnDevice,
     tabStorage,
     online,
+    libraryWords,
+    rundownWords,
   ]);
 
   return { workspaceId, loaded, rundowns, canEdit: serverAccess ?? true };

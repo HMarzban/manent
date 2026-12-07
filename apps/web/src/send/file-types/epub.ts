@@ -1,5 +1,5 @@
 // Offline EPUB 3 (.epub) export file type offered strictly for Book (manuscript) documents.
-import { IMPORT_WORDS } from "@manent/ui";
+import { IMPORT_WORDS, resolveWordDomain } from "@manent/ui";
 import { archiveSource } from "../../archive/archive-source.ts";
 import { compileBookProject } from "../book-compile.ts";
 import {
@@ -61,6 +61,8 @@ async function writeEpubFile(work: ExportWork): Promise<WrittenFile> {
 export const epubFileType: ExportFileType = {
   id: "epub",
   label: IMPORT_WORDS.asEpub,
+
+  labelFor: (catalog) => resolveWordDomain(catalog, "import").asEpub,
   mime: EPUB_MIME,
   docKinds: ["script"],
   formats: ["manuscript"],

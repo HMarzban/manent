@@ -8,8 +8,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Input,
-  SERIES_WORDS,
-  formatCount,
+  useI18n,
+  useWords,
 } from "@manent/ui";
 import {
   AlertCircleIcon,
@@ -58,11 +58,13 @@ export function SeasonToolbar(props: SeasonToolbarProps): ReactNode {
     onClearFilters,
   } = props;
 
+  const { formatters } = useI18n();
+  const seriesWords = useWords("series");
   const selectedWriterName =
     selectedWriterId === null
-      ? SERIES_WORDS.allWriters
+      ? seriesWords.allWriters
       : (writers.find((w) => w.userId === selectedWriterId)?.name ??
-        SERIES_WORDS.allWriters);
+        seriesWords.allWriters);
 
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-ui">
@@ -74,8 +76,8 @@ export function SeasonToolbar(props: SeasonToolbarProps): ReactNode {
         <Input
           type="search"
           value={query}
-          aria-label={SERIES_WORDS.filterLabel}
-          placeholder={SERIES_WORDS.filterPlaceholder}
+          aria-label={seriesWords.filterLabel}
+          placeholder={seriesWords.filterPlaceholder}
           onChange={(e) => onQueryChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Escape" && query !== "") {
@@ -91,7 +93,7 @@ export function SeasonToolbar(props: SeasonToolbarProps): ReactNode {
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label={SERIES_WORDS.clearFilters}
+            aria-label={seriesWords.clearFilters}
             onClick={() => onQueryChange("")}
             className="absolute top-1/2 end-0.5 -translate-y-1/2 text-fg-muted hover:text-fg"
           >
@@ -138,7 +140,7 @@ export function SeasonToolbar(props: SeasonToolbarProps): ReactNode {
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => onSelectWriter(null)}>
-                  <span>{SERIES_WORDS.allWriters}</span>
+                  <span>{seriesWords.allWriters}</span>
                 </DropdownMenuItem>
               </>
             ) : null}
@@ -160,7 +162,7 @@ export function SeasonToolbar(props: SeasonToolbarProps): ReactNode {
             }
           >
             <span className="truncate">
-              {selectedStage ?? SERIES_WORDS.allStages}
+              {selectedStage ?? seriesWords.allStages}
             </span>
             <ChevronDownIcon
               aria-hidden="true"
@@ -183,7 +185,7 @@ export function SeasonToolbar(props: SeasonToolbarProps): ReactNode {
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => onSelectStage(null)}>
-                  <span>{SERIES_WORDS.allStages}</span>
+                  <span>{seriesWords.allStages}</span>
                 </DropdownMenuItem>
               </>
             ) : null}
@@ -197,7 +199,7 @@ export function SeasonToolbar(props: SeasonToolbarProps): ReactNode {
           variant="ghost"
           size="sm"
           aria-pressed={attentionOnly}
-          aria-label={SERIES_WORDS.needsAttentionLabel}
+          aria-label={seriesWords.needsAttentionLabel}
           onClick={onToggleAttention}
           className="cursor-pointer gap-1.5 text-ui"
         >
@@ -205,10 +207,10 @@ export function SeasonToolbar(props: SeasonToolbarProps): ReactNode {
             aria-hidden="true"
             className="size-icon shrink-0 text-attention"
           />
-          <span>{SERIES_WORDS.needsAttention}</span>
+          <span>{seriesWords.needsAttention}</span>
           {attentionCount > 0 ? (
             <span className="text-micro text-fg-muted tabular-nums">
-              {formatCount(attentionCount)}
+              {formatters.formatCount(attentionCount)}
             </span>
           ) : null}
         </Button>
@@ -220,7 +222,7 @@ export function SeasonToolbar(props: SeasonToolbarProps): ReactNode {
             aria-live="polite"
             className="text-meta text-fg-muted tabular-nums"
           >
-            {SERIES_WORDS.filterCount(shownCount, totalCount)}
+            {seriesWords.filterCount(shownCount, totalCount)}
           </span>
           <Button
             type="button"
@@ -229,7 +231,7 @@ export function SeasonToolbar(props: SeasonToolbarProps): ReactNode {
             onClick={onClearFilters}
             className="cursor-pointer text-meta text-fg-muted hover:text-fg"
           >
-            {SERIES_WORDS.clearFilters}
+            {seriesWords.clearFilters}
           </Button>
         </div>
       ) : null}

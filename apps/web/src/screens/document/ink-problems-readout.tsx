@@ -1,6 +1,6 @@
 // Contextual Ink compile problems readout in the status bar: jumps to the first problem line or opens Details → Script.
 import type { InkProblem } from "@manent/formats";
-import { Button, INK_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import { TriangleAlertIcon } from "lucide-react";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
@@ -57,6 +57,7 @@ export function InkProblemsReadout(props: { docId: string }): ReactNode {
   const { docId } = props;
   const services = useServices();
   const { frame } = useEnvironment();
+  const inkWords = useWords("ink");
   const scriptStore = useMemo(
     () => services.openScriptStore(docId),
     [services, docId],
@@ -101,7 +102,7 @@ export function InkProblemsReadout(props: { docId: string }): ReactNode {
       onClick={handleClick}
     >
       <TriangleAlertIcon aria-hidden="true" className="size-3.5 shrink-0" />
-      {INK_WORDS.problemsCount(problems.length)}
+      {inkWords.problemsCount(problems.length)}
     </Button>
   );
 }

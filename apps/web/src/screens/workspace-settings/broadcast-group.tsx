@@ -1,10 +1,5 @@
 // Workspace settings Broadcast group: external MOS 2.8.5 / Autoscript WinPlus-IP prompter setup (ADR 0073).
-import {
-  BROADCAST_MOS_WORDS as W,
-  Button,
-  Segmented,
-  Skeleton,
-} from "@manent/ui";
+import { Button, Segmented, Skeleton, useWords } from "@manent/ui";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -12,13 +7,11 @@ import { useEnvironment, useServices } from "../../services/context.tsx";
 import { readPerson } from "../../session.ts";
 import { SettingsNotice } from "../../settings-shell/settings-card.tsx";
 import {
-  ADVANCED_FIELDS,
   BroadcastAlert,
   BroadcastField,
   MemberBroadcastReadout,
   RemoveConfirmRow,
-  STATUS_WORD,
-  SYSTEM_OPTIONS,
+  advancedFields,
   bodyFromDraft,
   draftFromConfig,
   isDialect,
@@ -27,6 +20,8 @@ import {
   refusalFor,
   requestMosJson,
   statusTone,
+  statusWord,
+  systemOptions,
 } from "./broadcast-parts.tsx";
 import type { BusyMode, DraftState, MosPayload } from "./broadcast-parts.tsx";
 import type { WorkspaceSettingsGroupProps } from "./groups.ts";
@@ -56,6 +51,7 @@ const sessionCache = new Map<string, MosPayload>();
 
 export function BroadcastGroup(props: WorkspaceSettingsGroupProps): ReactNode {
   const { workspaceId, canChange, online } = props;
+  const w = useWords("broadcastMos");
   const services = useServices();
   const environment = useEnvironment();
   const uid = useId();
@@ -181,7 +177,7 @@ export function BroadcastGroup(props: WorkspaceSettingsGroupProps): ReactNode {
       if (activeWorkspaceRef.current !== targetWorkspaceId) return;
       const parsed = res.ok ? parseWorkspacePayload(res.body) : null;
       if (parsed === null)
-        return patchUi({ refusal: refusalFor(res.body, "error", host) });
+        return patchUi({ refusal: refusalFor(res.body, "error", host, w) });
       applyPayload(parsed);
       patchUi({ confirmRemove: false });
     });
@@ -199,7 +195,7 @@ export function BroadcastGroup(props: WorkspaceSettingsGroupProps): ReactNode {
       if (activeWorkspaceRef.current !== targetWorkspaceId) return;
       if (res.ok && isRecord(res.body) && res.body.ok === true)
         return patchUi({ checkLive: true });
-      patchUi({ refusal: refusalFor(res.body, "reason", host) });
+      patchUi({ refusal: refusalFor(res.body, "reason", host, w) });
     });
   };
 
@@ -207,7 +203,7 @@ export function BroadcastGroup(props: WorkspaceSettingsGroupProps): ReactNode {
     runAction("remove", async (targetWorkspaceId) => {
       const res = await requestMosJson(baseUrl, "DELETE", tokenOf());
       if (activeWorkspaceRef.current !== targetWorkspaceId) return;
-      if (!res.ok) return patchUi({ refusal: W.unreachable });
+      if (!res.ok) return patchUi({ refusal: w.unreachable });
       applyPayload({ config: null, status: "off" });
       patchUi({ confirmRemove: false });
     });
@@ -221,19 +217,19 @@ export function BroadcastGroup(props: WorkspaceSettingsGroupProps): ReactNode {
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id={`${uid}-h`} className="text-title">
-            {W.title}
+            {w.title}
           </h2>
           {payload === null ? null : (
             <span role="status" className={statusTone(payload.status)}>
-              {STATUS_WORD[payload.status]}
+              {statusWord(w, payload.status)}
             </span>
           )}
         </div>
-        <p className="text-ui text-fg-muted">{W.description}</p>
+        <p className="text-ui text-fg-muted">{w.description}</p>
       </div>
 
       {online ? null : (
-        <SettingsNotice tone="offline">{W.needsConnection}</SettingsNotice>
+        <SettingsNotice tone="offline">{w.needsConnection}</SettingsNotice>
       )}
 
       {surface.kind === "loading" ? (
@@ -246,7 +242,7 @@ export function BroadcastGroup(props: WorkspaceSettingsGroupProps): ReactNode {
       {surface.kind === "unavailable" && online ? (
         <BroadcastAlert
           message={
-            surface.cached === null ? W.couldNotLoad : W.couldNotLoadCached
+            surface.cached === null ? w.couldNotLoad : w.couldNotLoadCached
           }
           onRetry={() => void reload()}
         />
@@ -261,12 +257,12 @@ export function BroadcastGroup(props: WorkspaceSettingsGroupProps): ReactNode {
         >
           <div className="flex flex-col gap-1.5">
             <span className="text-meta font-medium text-fg">
-              {W.systemLabel}
+              {w.systemLabel}
             </span>
             <Segmented
-              label={W.systemLabel}
+              label={w.systemLabel}
               value={draft.dialect}
-              options={SYSTEM_OPTIONS}
+              options={systemOptions(w)}
               disabled={!online || busy}
               onChange={(next) => {
                 if (isDialect(next)) updateDraft({ dialect: next });
@@ -276,10 +272,10 @@ export function BroadcastGroup(props: WorkspaceSettingsGroupProps): ReactNode {
 
           <BroadcastField
             id={`${uid}-host`}
-            label={W.addressLabel}
+            label={w.addressLabel}
             value={draft.host}
             disabled={!online || busy}
-            hint={W.addressHint}
+            hint={w.addressHint}
             onChange={(next) => updateDraft({ host: next })}
           />
 
@@ -290,7 +286,7 @@ export function BroadcastGroup(props: WorkspaceSettingsGroupProps): ReactNode {
               disabled={!online || busy || host.length === 0}
               className="cursor-pointer"
             >
-              {ui.busy === "save" ? W.saving : W.save}
+              {ui.busy === "save" ? w.saving : w.save}
             </Button>
             <Button
               type="button"
@@ -299,7 +295,7 @@ export function BroadcastGroup(props: WorkspaceSettingsGroupProps): ReactNode {
               className="cursor-pointer"
               onClick={handleCheck}
             >
-              {ui.busy === "check" ? W.checking : W.check}
+              {ui.busy === "check" ? w.checking : w.check}
             </Button>
             {payload.config !== null && !ui.confirmRemove ? (
               <Button
@@ -311,7 +307,7 @@ export function BroadcastGroup(props: WorkspaceSettingsGroupProps): ReactNode {
                 className="ms-auto cursor-pointer"
                 onClick={() => patchUi({ confirmRemove: true })}
               >
-                {W.remove}
+                {w.remove}
               </Button>
             ) : null}
           </div>
@@ -342,14 +338,14 @@ export function BroadcastGroup(props: WorkspaceSettingsGroupProps): ReactNode {
               ) : (
                 <ChevronRightIcon aria-hidden="true" className="size-icon" />
               )}
-              {W.advancedToggle}
+              {w.advancedToggle}
             </button>
             {ui.advancedOpen ? (
               <div
                 id={`${uid}-adv`}
                 className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"
               >
-                {ADVANCED_FIELDS.map(([fieldKey, label, numeric, wide]) => (
+                {advancedFields(w).map(([fieldKey, label, numeric, wide]) => (
                   <BroadcastField
                     key={fieldKey}
                     id={`${uid}-${fieldKey}`}
@@ -357,7 +353,7 @@ export function BroadcastGroup(props: WorkspaceSettingsGroupProps): ReactNode {
                     value={draft[fieldKey]}
                     disabled={!online || busy}
                     numeric={numeric}
-                    hint={wide ? W.allowedNetworksHint : undefined}
+                    hint={wide ? w.allowedNetworksHint : undefined}
                     span={wide}
                     onChange={(next) => updateDraft({ [fieldKey]: next })}
                   />
@@ -368,7 +364,7 @@ export function BroadcastGroup(props: WorkspaceSettingsGroupProps): ReactNode {
 
           {ui.checkLive ? (
             <p role="status" className="text-ui font-medium text-ok">
-              {W.statusLive}
+              {w.statusLive}
             </p>
           ) : null}
           {ui.refusal === null ? null : <BroadcastAlert message={ui.refusal} />}

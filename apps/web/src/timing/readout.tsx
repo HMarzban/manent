@@ -2,12 +2,12 @@
 import { durationMs } from "@manent/pagination";
 import {
   Button,
-  TIMING_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-  formatDuration,
+  useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { useCallback, useId, useMemo, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
@@ -19,6 +19,8 @@ import { timingFactsOf } from "./timing-facts.ts";
 /** Drawn beside the page count only when the script's format is Variety and timing facts exist. */
 export function TimingReadout(props: { docId: string }): ReactNode {
   const { docId } = props;
+  const { formatters } = useI18n();
+  const timingWords = useWords("timing");
   const services = useServices();
   const store = services.openScriptStore(docId);
   const subscribeFormat = useCallback(
@@ -34,9 +36,9 @@ export function TimingReadout(props: { docId: string }): ReactNode {
   const rate = useSubscribable(rateSource);
   const tooltipId = useId();
   if (format !== "variety" || facts === null) return null;
-  const duration = formatDuration(durationMs([facts.script], rate));
-  const tooltip = TIMING_WORDS.readoutTooltip(rate);
-  const name = TIMING_WORDS.readoutName(duration);
+  const duration = formatters.formatDuration(durationMs([facts.script], rate));
+  const tooltip = timingWords.readoutTooltip(rate);
+  const name = timingWords.readoutName(duration);
   return (
     <>
       <Tooltip>

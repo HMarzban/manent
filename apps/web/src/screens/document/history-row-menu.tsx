@@ -9,17 +9,15 @@ import {
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuTrigger,
-  DOCUMENT_WORDS,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  PRODUCTION_WORDS,
-  READOUT_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   useCommandState,
+  useWords,
 } from "@manent/ui";
 import { EllipsisIcon } from "lucide-react";
 import { useState } from "react";
@@ -53,6 +51,7 @@ function useEntries(
   onName: () => void,
 ): readonly MenuEntry[] {
   const { commands } = useServices();
+  const productionWords = useWords("production");
   const restore = useCommandState("history.restore");
   const restoreScene = useCommandState("history.restoreScene");
   const nameDraft = useCommandState("history.nameDraft");
@@ -60,7 +59,7 @@ function useEntries(
   const content = held.kind === "known" ? held.content : null;
   // offline, only a version whose content this device holds can be restored
   const needsConnection = offline && held.kind === "known" && content === null;
-  const whyNot = needsConnection ? PRODUCTION_WORDS.connectionReason : null;
+  const whyNot = needsConnection ? productionWords.connectionReason : null;
   const sceneHeld =
     caretScene !== null &&
     content !== null &&
@@ -116,6 +115,7 @@ function Entry(props: {
   Item: typeof DropdownMenuItem | typeof ContextMenuItem;
 }): ReactNode {
   const { entry, Item } = props;
+  const readoutWords = useWords("readout");
   const item = (
     <Item data-tour={entry.id} disabled={!entry.enabled} onClick={entry.act}>
       <CommandMenuIcon id={entry.id} />
@@ -127,7 +127,7 @@ function Entry(props: {
     <Tooltip>
       <TooltipTrigger render={item} />
       <TooltipContent>
-        {READOUT_WORDS.unavailable(entry.label, entry.whyNot)}
+        {readoutWords.unavailable(entry.label, entry.whyNot)}
       </TooltipContent>
     </Tooltip>
   );
@@ -146,6 +146,7 @@ export function HistoryRowMenu(props: {
 }): ReactNode {
   const { docId, row } = props;
   const { history } = useServices();
+  const docWords = useWords("document");
   const [held, setHeld] = useState<Held>(UNKNOWN);
   const entries = useEntries(docId, row, held, props.offline, props.onName);
   const opened = (open: boolean): void => {
@@ -164,7 +165,7 @@ export function HistoryRowMenu(props: {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={DOCUMENT_WORDS.rowMenuName(row.title)}
+              aria-label={docWords.rowMenuName(row.title)}
             />
           }
         >

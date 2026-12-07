@@ -1,5 +1,5 @@
 // Compact Install section in Preferences -> This browser, shown only on the web when an install path exists.
-import { Button, PREFERENCES_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import { useCallback, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import type { InstallHint } from "../../platform.ts";
@@ -11,6 +11,7 @@ export function InstallGroup(props: {
   standalone: boolean;
   hint: InstallHint;
 }): ReactNode {
+  const prefsWords = useWords("preferences");
   const store = browserInstallStore();
   const canInstall = useSyncExternalStore(
     useCallback((listener: () => void) => store.subscribe(listener), [store]),
@@ -19,24 +20,24 @@ export function InstallGroup(props: {
   if (props.standalone) return null;
   if (!canInstall && props.hint === "none") return null;
   return (
-    <Group heading={PREFERENCES_WORDS.installGroup}>
+    <Group heading={prefsWords.installGroup}>
       {canInstall ? (
         <>
-          <p className="text-ui">{PREFERENCES_WORDS.installChromium}</p>
+          <p className="text-ui">{prefsWords.installChromium}</p>
           <div>
             <Button
               variant="outline"
               size="sm"
               onClick={() => void store.promptInstall()}
             >
-              {PREFERENCES_WORDS.installManent}
+              {prefsWords.installManent}
             </Button>
           </div>
         </>
       ) : props.hint === "macos_safari" ? (
-        <p className="text-ui">{PREFERENCES_WORDS.installMacSafari}</p>
+        <p className="text-ui">{prefsWords.installMacSafari}</p>
       ) : (
-        <p className="text-ui">{PREFERENCES_WORDS.installIosSafari}</p>
+        <p className="text-ui">{prefsWords.installIosSafari}</p>
       )}
     </Group>
   );

@@ -3,12 +3,7 @@
 import type { Pagination } from "@manent/pagination";
 import { blocksOf } from "@manent/schema";
 import type { DocJSON } from "@manent/schema";
-import {
-  EDITOR_WORDS,
-  LIBRARY_WORDS,
-  Segmented,
-  useSubscribable,
-} from "@manent/ui";
+import { Segmented, useI18n, useSubscribable, useWords } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import {
   useLayoutEffect,
@@ -71,15 +66,6 @@ function pagesFor(
     pages.locks,
   );
 }
-
-const SPREAD_VIEW_OPTIONS = Object.freeze([
-  { value: "single", label: EDITOR_WORDS.send.viewSingle },
-  {
-    value: "spread",
-    label: EDITOR_WORDS.send.viewSpread,
-    demoTarget: "send-view-spread",
-  },
-]);
 
 function SheetFrame(props: {
   p: Pagination;
@@ -147,6 +133,18 @@ export function PageTiles(props: {
   furniture?: PageFurnitureOptions;
 }): ReactNode {
   const { p, indices, furniture } = props;
+  const editorSendWords = useWords("editor").send;
+  const spreadViewOptions = useMemo(
+    () => [
+      { value: "single", label: editorSendWords.viewSingle },
+      {
+        value: "spread",
+        label: editorSendWords.viewSpread,
+        demoTarget: "send-view-spread",
+      },
+    ],
+    [editorSendWords],
+  );
   const canSpread =
     p.profile.format === "manuscript" &&
     p.profile.typography?.kind === "book_serif";
@@ -176,9 +174,9 @@ export function PageTiles(props: {
       {canSpread ? (
         <div className="mb-3 flex justify-end">
           <Segmented
-            label={EDITOR_WORDS.send.pagesView}
+            label={editorSendWords.pagesView}
             value={viewMode}
-            options={SPREAD_VIEW_OPTIONS}
+            options={spreadViewOptions}
             onChange={(next) => {
               if (next === "single" || next === "spread") setMode(next);
             }}
@@ -259,7 +257,7 @@ export function PageTiles(props: {
       )}
       {more > 0 ? (
         <p className="mt-3 text-meta text-fg-muted">
-          {EDITOR_WORDS.send.morePages(more)}
+          {editorSendWords.morePages(more)}
         </p>
       ) : null}
     </>
@@ -288,11 +286,17 @@ export function useSendPages(
 ): SendPages {
   const p = useLivePagination(docId);
   const { library, documents } = useServices();
+  const { formatters } = useI18n();
+  const editorWords = useWords("editor");
+  const libraryWords = useWords("library");
   const navigate = useNavigate();
   const title =
     useSubscribable(library.documentTitle(docId)) ??
-    LIBRARY_WORDS.untitledScript;
-  const checks = useMemo(() => (p === null ? null : outsideFontRow(p)), [p]);
+    libraryWords.untitledScript;
+  const checks = useMemo(
+    () => (p === null ? null : outsideFontRow(p, editorWords, formatters)),
+    [p, editorWords, formatters],
+  );
   const pages = useMemo(
     () =>
       p === null || option === null
@@ -321,7 +325,7 @@ export function useSendPages(
     title,
     rows: [
       ...(checks === null ? [] : [checks]),
-      { id: "what", content: EDITOR_WORDS.send.wholeScript },
+      { id: "what", content: editorWords.send.wholeScript },
     ],
     tiles:
       preview === null ? (

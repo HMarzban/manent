@@ -1,7 +1,7 @@
 // The gallery's Library: a fixed number of new films, listed alike in every workspace.
 import type { DocKind } from "@manent/sync-protocol";
 import { LIBRARY_WORDS, createValue } from "@manent/ui";
-import type { Subscribable } from "@manent/ui";
+import type { Subscribable, UiWordTables } from "@manent/ui";
 import type {
   ContinueItem,
   LibraryIndex,
@@ -20,13 +20,15 @@ export function createFixtureLibrary(options: {
   ids: () => string;
   /** Who made the films, and when, in milliseconds since the epoch. */
   made: { byName: string; at: number };
+  words?: UiWordTables["library"];
 }): LibraryIndex {
+  const words = options.words ?? LIBRARY_WORDS;
   const made = Array.from({ length: options.count }, () => ({
     projectId: options.ids(),
     docId: options.ids(),
   }));
-  const projectTitle = LIBRARY_WORDS.untitledProject("film");
-  const title = LIBRARY_WORDS.untitledScript;
+  const projectTitle = words.untitledProject("film");
+  const title = words.untitledScript;
   const projects = createValue<readonly ProjectItem[]>(
     made.map(({ projectId, docId }) => ({
       projectId,

@@ -1,7 +1,7 @@
 // History row extension for sent drafts: recipient summary, open count, and opener tooltip for owner and editors only.
 import type { DraftSendItem } from "@manent/sync-protocol";
-import { DRAFTS_WORDS, createValue, useSubscribable } from "@manent/ui";
-import type { StatusFacts, Subscribable } from "@manent/ui";
+import { createValue, useSubscribable, useWords } from "@manent/ui";
+import type { StatusFacts, Subscribable, UiWordTables } from "@manent/ui";
 import { useMemo } from "react";
 import type { RowExtension, RowLine } from "../history/row-extensions.ts";
 import { useOpenDocument } from "../screens/document/open-document.ts";
@@ -43,16 +43,19 @@ function useCanSeeDraftSends(docId: string): boolean {
   );
 }
 
-function openerSummaryOf(send: DraftSendItem): string | null {
+function openerSummaryOf(
+  send: DraftSendItem,
+  words: UiWordTables["drafts"],
+): string | null {
   if (send.groups.length === 0 && send.recipientCount === 0 && !send.hasLink)
     return null;
   if (send.openerNames.length > 0)
-    return DRAFTS_WORDS.sentHistoryOpenedBy(send.openerNames);
+    return words.sentHistoryOpenedBy(send.openerNames);
   if (
     send.openedCount === 0 &&
     (send.recipientCount > 0 || send.totalOpens === 0)
   )
-    return DRAFTS_WORDS.sentHistoryNotOpenedYet;
+    return words.sentHistoryNotOpenedYet;
   return null;
 }
 
@@ -62,8 +65,11 @@ function directCountOf(send: DraftSendItem): number | null {
   return typeof raw === "number" ? raw : null;
 }
 
-function formatSentHistoryRow(send: DraftSendItem): RowLine {
-  const text = DRAFTS_WORDS.sentHistoryRow({
+function formatSentHistoryRow(
+  send: DraftSendItem,
+  words: UiWordTables["drafts"],
+): RowLine {
+  const text = words.sentHistoryRow({
     groups: send.groups,
     recipientCount: send.recipientCount,
     directRecipientCount: directCountOf(send),
@@ -71,7 +77,7 @@ function formatSentHistoryRow(send: DraftSendItem): RowLine {
     totalOpens: send.totalOpens,
     hasLink: send.hasLink,
   });
-  const opener = openerSummaryOf(send);
+  const opener = openerSummaryOf(send, words);
   return {
     text,
     tooltip: opener === null ? text : `${text} · ${opener}`,
@@ -85,6 +91,7 @@ export const sendDraftHistoryRow: RowExtension = {
   },
   useLine(docId, item) {
     const services = useServices();
+    const draftsWords = useWords("drafts");
     const store = useMemo(
       () => draftSendsOf(services, docId),
       [services, docId],
@@ -92,7 +99,7 @@ export const sendDraftHistoryRow: RowExtension = {
     const state = useSubscribable(store);
     if (item.kind !== "sent" || state.status !== "ready") return null;
     const send = findSendForVersion(state.sends, item.id);
-    return send === null ? null : formatSentHistoryRow(send);
+    return send === null ? null : formatSentHistoryRow(send, draftsWords);
   },
   line: () => null,
   menu: () => [],

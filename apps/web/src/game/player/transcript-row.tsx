@@ -1,24 +1,26 @@
 // Transcript rows for the Game Script player Beside: scene headings, dialogue beats, action, cues, and taken choices.
 import type { GameTranscriptItem } from "@manent/schema";
-import { INK_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import type { ReactNode } from "react";
 
 function cueLabel(
   cueKind: Extract<GameTranscriptItem, { kind: "cue" }>["cueKind"],
+  inkWords: UiWordTables["ink"],
 ): string {
   switch (cueKind) {
     case "emote":
-      return INK_WORDS.cueEmote;
+      return inkWords.cueEmote;
     case "camera":
-      return INK_WORDS.cueCamera;
+      return inkWords.cueCamera;
     case "engine":
-      return INK_WORDS.cueEngine;
+      return inkWords.cueEngine;
     case "condition":
-      return INK_WORDS.cueCondition;
+      return inkWords.cueCondition;
     case "set":
-      return INK_WORDS.cueSet;
+      return inkWords.cueSet;
     case "tag":
-      return INK_WORDS.cueTag;
+      return inkWords.cueTag;
   }
 }
 
@@ -44,6 +46,7 @@ export function GameTranscriptRow(props: {
   readonly onJumpBlock: (blockId: string) => void;
 }): ReactNode {
   const { item, showCues, onJumpBlock } = props;
+  const inkWords = useWords("ink");
 
   if (item.kind === "cue" && !showCues) return null;
 
@@ -51,11 +54,11 @@ export function GameTranscriptRow(props: {
     return (
       <button
         type="button"
-        title={INK_WORDS.jumpToBlock}
+        title={inkWords.jumpToBlock}
         onClick={() => onJumpBlock(item.blockId)}
         className="mt-2 block w-full cursor-pointer border-b border-line px-2 pb-1 text-start font-mono text-meta font-semibold tracking-wide text-fg-muted uppercase transition-colors first:mt-0 hover:bg-subtle hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
       >
-        {INK_WORDS.sceneOption(item.sceneIndex + 1, item.heading)}
+        {inkWords.sceneOption(item.sceneIndex + 1, item.heading)}
       </button>
     );
   }
@@ -64,11 +67,11 @@ export function GameTranscriptRow(props: {
     return (
       <button
         type="button"
-        title={INK_WORDS.jumpToBlock}
+        title={inkWords.jumpToBlock}
         onClick={() => onJumpBlock(item.blockId)}
         className="block w-full cursor-pointer rounded-control px-2 py-1 text-start text-ui italic text-fg-muted transition-colors hover:bg-subtle hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
       >
-        {INK_WORDS.takenChoice(item.text)}
+        {inkWords.takenChoice(item.text)}
       </button>
     );
   }
@@ -77,7 +80,7 @@ export function GameTranscriptRow(props: {
     return (
       <button
         type="button"
-        title={INK_WORDS.jumpToBlock}
+        title={inkWords.jumpToBlock}
         onClick={() => onJumpBlock(item.blockId)}
         className="flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-control px-2 py-1.5 text-start transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-ring"
       >
@@ -105,7 +108,7 @@ export function GameTranscriptRow(props: {
     return (
       <button
         type="button"
-        title={INK_WORDS.jumpToBlock}
+        title={inkWords.jumpToBlock}
         onClick={() => onJumpBlock(item.blockId)}
         className="flex w-full cursor-pointer items-baseline gap-2 rounded-control border border-line bg-well px-2 py-1 text-start transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-ring"
       >
@@ -116,7 +119,7 @@ export function GameTranscriptRow(props: {
               : "shrink-0 font-mono text-meta font-semibold uppercase text-fg-muted"
           }
         >
-          {cueLabel(item.cueKind)}
+          {cueLabel(item.cueKind, inkWords)}
         </span>
         <span className="min-w-0 flex-1 font-mono text-meta text-fg-muted">
           {item.text}
@@ -128,7 +131,7 @@ export function GameTranscriptRow(props: {
   return (
     <button
       type="button"
-      title={INK_WORDS.jumpToBlock}
+      title={inkWords.jumpToBlock}
       onClick={() => onJumpBlock(item.blockId)}
       className="flex w-full cursor-pointer flex-col items-start rounded-control px-2 py-1 text-start text-ui text-fg transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-ring"
     >

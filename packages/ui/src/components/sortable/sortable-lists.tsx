@@ -3,7 +3,7 @@
 import { useDroppable } from "@dnd-kit/react";
 import { Fragment, useImperativeHandle, useState } from "react";
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from "react";
-import { SORTABLE_WORDS } from "../../words/sortable.ts";
+import { useWords } from "../../i18n-react/context.tsx";
 import { useFollowFocus } from "./follow-focus.ts";
 import { placeOf } from "./landing.ts";
 import type { EntryList } from "./landing.ts";
@@ -136,6 +136,7 @@ export function SortableLists({
   ref,
 }: SortableListsProps): ReactNode {
   const focus = useFollowFocus(lists);
+  const sortableWords = useWords("sortable");
   const [said, setSaid] = useState("");
   useImperativeHandle(
     ref,
@@ -163,20 +164,20 @@ export function SortableLists({
               : target.items.length + 1;
           setSaid(
             from.listId !== toListId && target.label !== undefined
-              ? SORTABLE_WORDS.movedToList(
+              ? sortableWords.movedToList(
                   item.label,
                   clamped + 1,
                   count,
                   target.label,
                 )
-              : SORTABLE_WORDS.moved(item.label, clamped + 1, count),
+              : sortableWords.moved(item.label, clamped + 1, count),
           );
         }
         focus.follow(itemId);
         onMove(itemId, toListId, clamped);
       },
     }),
-    [lists, onMove, focus],
+    [lists, onMove, focus, sortableWords],
   );
   return (
     <>

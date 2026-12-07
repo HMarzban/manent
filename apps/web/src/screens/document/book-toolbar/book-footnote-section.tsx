@@ -1,11 +1,9 @@
 // Inline footnote editor inside the floating Book format bar's More text styles popover.
-import { Button, DOCUMENT_WORDS, Label, Textarea } from "@manent/ui";
+import { Button, Label, Textarea, useWords } from "@manent/ui";
 import { MessageSquareQuoteIcon } from "lucide-react";
 import { useId } from "react";
 import type { ReactNode } from "react";
 import { useEnvironment, useServices } from "../../../services/context.tsx";
-
-const W = DOCUMENT_WORDS.bookToolbar;
 
 export function BookFootnoteSection(props: {
   readonly active: boolean;
@@ -18,6 +16,7 @@ export function BookFootnoteSection(props: {
 }): ReactNode {
   const { editor } = useServices();
   const { dom } = useEnvironment();
+  const W = useWords("document").bookToolbar;
   const inputId = useId();
 
   const apply = (): void => {

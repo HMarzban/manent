@@ -1,13 +1,7 @@
 // The Send screen: the form its route names, inside the frame, over the document it sends.
 import { COMMANDS } from "@manent/commands";
 import { markEnd, markStart } from "@manent/perf";
-import {
-  Button,
-  LIBRARY_WORDS,
-  MessageSlot,
-  SEND_WORDS,
-  useSubscribable,
-} from "@manent/ui";
+import { Button, MessageSlot, useSubscribable, useWords } from "@manent/ui";
 import {
   getRouteApi,
   useNavigate,
@@ -83,6 +77,7 @@ function useHasVisibleSideTab(): boolean {
 function usePlaceOpenedFrom(docId: string): SendPlace {
   const navigate = useNavigate();
   const { library } = useServices();
+  const libraryWords = useWords("library");
   const searchStr = useRouterState({
     select: (state): string => state.location.searchStr,
   });
@@ -90,9 +85,7 @@ function usePlaceOpenedFrom(docId: string): SendPlace {
   const href = from === null ? `/s/${docId}` : safeNext(from);
   const title = useSubscribable(library.documentTitle(docId));
   const name =
-    href === "/"
-      ? LIBRARY_WORDS.title
-      : (title ?? LIBRARY_WORDS.untitledScript);
+    href === "/" ? libraryWords.title : (title ?? libraryWords.untitledScript);
   return useMemo(
     () => ({ name, back: () => void navigate({ href }) }),
     [name, href, navigate],
@@ -148,10 +141,11 @@ function SendOverlayPanel(props: { open: boolean }): ReactNode {
 
 function SendHeaderOnly(props: { place: SendPlace }): ReactNode {
   const { place } = props;
+  const sendWords = useWords("send");
   return (
     <header className="flex min-h-titlebar shrink-0 items-center gap-2 border-b border-line bg-chrome px-2.5 py-1">
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <BackButton label={SEND_WORDS.back(place.name)} onClick={place.back} />
+        <BackButton label={sendWords.back(place.name)} onClick={place.back} />
       </div>
       <TitleBarAccount />
     </header>
@@ -165,6 +159,7 @@ function UnavailableForm(props: {
   sideOpen: boolean;
 }): ReactNode {
   const { place, reason, overlay, sideOpen } = props;
+  const sendWords = useWords("send");
   return (
     <div className="relative flex min-h-0 flex-1 flex-col overflow-x-clip bg-chrome">
       <SendHeaderOnly place={place} />
@@ -173,12 +168,12 @@ function UnavailableForm(props: {
           <div className="flex min-h-full w-full flex-col items-center justify-center">
             <EmptyHeroCard
               icon={<LockIcon aria-hidden="true" className="size-5" />}
-              title={SEND_WORDS.unavailableTitle}
+              title={sendWords.unavailableTitle}
               headingAs="h1"
               headingTabIndex={-1}
               description={reason}
               actions={
-                <Button onClick={place.back}>{SEND_WORDS.backToScript}</Button>
+                <Button onClick={place.back}>{sendWords.backToScript}</Button>
               }
             />
           </div>

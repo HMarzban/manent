@@ -1,5 +1,5 @@
 // The alternates popover under a speech: its alternates, each with its writer and Use this, and a field for another.
-import { Button, Input, MATERIAL_WORDS, formatCount } from "@manent/ui";
+import { Button, Input, useI18n, useWords } from "@manent/ui";
 import { XIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
@@ -69,6 +69,8 @@ function moveFocus(root: HTMLElement, by: 1 | -1): void {
 /** Escape and a press outside it close it; Up and Down move through the alternates and the field. */
 export function AlternatesPopover(props: AlternatesPopoverProps): ReactNode {
   const { rows, place, focus, onUse, onType, onClose } = props;
+  const { formatters } = useI18n();
+  const materialWords = useWords("material");
   const root = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
@@ -156,7 +158,7 @@ export function AlternatesPopover(props: AlternatesPopoverProps): ReactNode {
     <div
       ref={root}
       role="dialog"
-      aria-label={MATERIAL_WORDS.alternates}
+      aria-label={materialWords.alternates}
       data-open=""
       data-tour="alternates"
       className="fixed z-50 w-popover max-w-[calc(100vw-1rem)]"
@@ -175,11 +177,11 @@ export function AlternatesPopover(props: AlternatesPopoverProps): ReactNode {
         <div className="flex items-center justify-between gap-2 border-b border-line bg-chrome px-3.5 py-2">
           <div className="flex items-center gap-1.5">
             <span className="text-meta font-semibold text-fg">
-              {MATERIAL_WORDS.alternates}
+              {materialWords.alternates}
             </span>
             {rows.length > 0 ? (
               <span className="text-meta text-fg-muted tabular-nums">
-                {formatCount(rows.length)}
+                {formatters.formatCount(rows.length)}
               </span>
             ) : null}
           </div>
@@ -187,7 +189,7 @@ export function AlternatesPopover(props: AlternatesPopoverProps): ReactNode {
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label={MATERIAL_WORDS.closeAlternates}
+            aria-label={materialWords.closeAlternates}
             onClick={() => onClose("button")}
           >
             <XIcon aria-hidden="true" className="size-icon" />
@@ -207,7 +209,7 @@ export function AlternatesPopover(props: AlternatesPopoverProps): ReactNode {
                   <p className="flex items-center gap-2 text-meta text-fg-muted">
                     {row.writer}
                     {row.pitched ? (
-                      <span className="mn-tag">{MATERIAL_WORDS.pitched}</span>
+                      <span className="mn-tag">{materialWords.pitched}</span>
                     ) : null}
                   </p>
                 </div>
@@ -222,7 +224,7 @@ export function AlternatesPopover(props: AlternatesPopoverProps): ReactNode {
                   aria-describedby={`alternate-${row.id}`}
                   onClick={() => onUse(row.id)}
                 >
-                  {MATERIAL_WORDS.useThis}
+                  {materialWords.useThis}
                 </Button>
               </li>
             ))}
@@ -233,8 +235,8 @@ export function AlternatesPopover(props: AlternatesPopoverProps): ReactNode {
             ref={field}
             data-alternate-stop=""
             value={draft}
-            placeholder={MATERIAL_WORDS.anotherWay}
-            aria-label={MATERIAL_WORDS.anotherWayName}
+            placeholder={materialWords.anotherWay}
+            aria-label={materialWords.anotherWayName}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={onFieldKeyDown}
             className="min-w-0 flex-1"
@@ -246,7 +248,7 @@ export function AlternatesPopover(props: AlternatesPopoverProps): ReactNode {
             disabled={draft.trim() === ""}
             onClick={submitDraft}
           >
-            {MATERIAL_WORDS.addAlternate}
+            {materialWords.addAlternate}
           </Button>
         </div>
       </div>

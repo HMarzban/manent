@@ -6,12 +6,11 @@ import type {
 import {
   Button,
   Input,
-  NOTIFICATIONS_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-  WORKSPACE_WORDS,
-  formatTime,
+  useI18n,
+  useWords,
 } from "@manent/ui";
 import { TriangleExclamationPointIcon } from "lucide-react";
 import { useId } from "react";
@@ -21,6 +20,7 @@ export function InlineRefusal(props: {
   sentence: string;
   onRetry?: () => void;
 }): ReactNode {
+  const workspaceWords = useWords("workspace");
   return (
     <div
       role="alert"
@@ -41,7 +41,7 @@ export function InlineRefusal(props: {
           className="cursor-pointer"
           onClick={props.onRetry}
         >
-          {WORKSPACE_WORDS.tryAgain}
+          {workspaceWords.tryAgain}
         </Button>
       )}
     </div>
@@ -49,13 +49,14 @@ export function InlineRefusal(props: {
 }
 
 function StatusLabel(props: { on: boolean }): ReactNode {
+  const notificationsWords = useWords("notifications");
   return (
     <span
       className={
         props.on ? "text-meta font-medium text-ok" : "text-meta text-fg-muted"
       }
     >
-      {props.on ? NOTIFICATIONS_WORDS.on : NOTIFICATIONS_WORDS.off}
+      {props.on ? notificationsWords.on : notificationsWords.off}
     </span>
   );
 }
@@ -102,6 +103,8 @@ function GuardedButton(props: {
 function DeliveryStatusLine(props: {
   status: NotificationAdapterStatus;
 }): ReactNode {
+  const { formatters } = useI18n();
+  const notificationsWords = useWords("notifications");
   const { state, nextTryAt } = props.status;
   if (state === "retrying" && nextTryAt !== null) {
     return (
@@ -110,7 +113,7 @@ function DeliveryStatusLine(props: {
           aria-hidden="true"
           className="size-icon shrink-0 text-attention"
         />
-        {NOTIFICATIONS_WORDS.retrying(formatTime(nextTryAt))}
+        {notificationsWords.retrying(formatters.formatTime(nextTryAt))}
       </p>
     );
   }
@@ -121,7 +124,7 @@ function DeliveryStatusLine(props: {
           aria-hidden="true"
           className="size-icon shrink-0 text-attention"
         />
-        {NOTIFICATIONS_WORDS.stopped}
+        {notificationsWords.stopped}
       </p>
     );
   }
@@ -131,7 +134,8 @@ function DeliveryStatusLine(props: {
 export function MemberAdapterRow(props: {
   status: NotificationAdapterStatus;
 }): ReactNode {
-  const label = NOTIFICATIONS_WORDS.adapters[props.status.adapter];
+  const notificationsWords = useWords("notifications");
+  const label = notificationsWords.adapters[props.status.adapter];
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3">
       <span className="text-ui font-medium text-fg">{label}</span>
@@ -151,12 +155,14 @@ export function OwnerAdapterCard(props: {
   onRemove(adapter: NotificationAdapter): void;
 }): ReactNode {
   const { status, draft, busy, online, refusal } = props;
+  const notificationsWords = useWords("notifications");
+  const workspaceWords = useWords("workspace");
   const inputId = useId();
   const adapter = status.adapter;
-  const label = NOTIFICATIONS_WORDS.adapters[adapter];
+  const label = notificationsWords.adapters[adapter];
   const unavailableEmail = adapter === "email" && !status.available;
   const saveDisabled = !online || busy || draft.trim().length === 0;
-  const saveReason = !online ? WORKSPACE_WORDS.needsConnection : undefined;
+  const saveReason = !online ? workspaceWords.needsConnection : undefined;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -173,12 +179,12 @@ export function OwnerAdapterCard(props: {
         </div>
         {!unavailableEmail && status.on ? (
           <GuardedButton
-            label={NOTIFICATIONS_WORDS.remove}
+            label={notificationsWords.remove}
             type="button"
             variant="outline"
             size="sm"
             disabled={!online || busy}
-            reason={!online ? WORKSPACE_WORDS.needsConnection : undefined}
+            reason={!online ? workspaceWords.needsConnection : undefined}
             onClick={() => props.onRemove(adapter)}
           />
         ) : null}
@@ -186,13 +192,13 @@ export function OwnerAdapterCard(props: {
 
       {unavailableEmail ? (
         <p className="text-ui text-fg-muted">
-          {NOTIFICATIONS_WORDS.emailUnavailable}
+          {notificationsWords.emailUnavailable}
         </p>
       ) : (
         <>
           {status.on && status.hint !== null ? (
             <p className="text-meta text-fg-muted">
-              {NOTIFICATIONS_WORDS.goesTo(status.hint)}
+              {notificationsWords.goesTo(status.hint)}
             </p>
           ) : null}
 
@@ -200,15 +206,15 @@ export function OwnerAdapterCard(props: {
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-2">
             <label htmlFor={inputId} className="text-meta font-medium text-fg">
-              {NOTIFICATIONS_WORDS.addressLabel}
+              {notificationsWords.addressLabel}
             </label>
             <div className="flex flex-wrap items-center gap-2">
               <Input
                 id={inputId}
                 type="text"
                 value={draft}
-                aria-label={NOTIFICATIONS_WORDS.addressAriaLabel(label)}
-                placeholder={NOTIFICATIONS_WORDS.placeholders[adapter]}
+                aria-label={notificationsWords.addressAriaLabel(label)}
+                placeholder={notificationsWords.placeholders[adapter]}
                 disabled={!online || busy}
                 autoComplete="off"
                 spellCheck={false}
@@ -219,7 +225,7 @@ export function OwnerAdapterCard(props: {
               />
               <GuardedButton
                 label={
-                  busy ? NOTIFICATIONS_WORDS.saving : NOTIFICATIONS_WORDS.save
+                  busy ? notificationsWords.saving : notificationsWords.save
                 }
                 type="submit"
                 variant="default"
@@ -234,7 +240,7 @@ export function OwnerAdapterCard(props: {
 
       {adapter === "slack" ? (
         <p className="text-meta text-fg-muted">
-          {NOTIFICATIONS_WORDS.slackCaveat}
+          {notificationsWords.slackCaveat}
         </p>
       ) : null}
     </div>

@@ -1,13 +1,7 @@
 // Workspace settings screen: unified left-rail settings shell across People, Notifications, API keys and Broadcast.
 import { DOC_ROLES, indexDocId } from "@manent/sync-protocol";
 import type { DocRole } from "@manent/sync-protocol";
-import {
-  SEND_WORDS,
-  SHARING_WORDS,
-  WORKSPACE_WORDS,
-  useSubscribable,
-  useWords,
-} from "@manent/ui";
+import { useSubscribable, useWords } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { BellIcon, KeyRoundIcon, RadioIcon, UsersIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -117,6 +111,9 @@ export function WorkspaceSettingsScreen(props: {
   from?: string | null;
 }): ReactNode {
   const { workspaceId, group, from = null } = props;
+  const sendWords = useWords("send");
+  const sharingWords = useWords("sharing");
+  const workspaceWords = useWords("workspace");
   const activeGroup: WorkspaceSettingsGroup =
     WORKSPACE_SETTINGS_GROUPS.find((entry) => entry === group) ?? "people";
   const services = useServices();
@@ -209,10 +206,10 @@ export function WorkspaceSettingsScreen(props: {
               payload.byUserId;
             services.messages.push({
               id: "workspace.role_changed_remote",
-              text: WORKSPACE_WORDS.yourRoleChanged(
+              text: workspaceWords.yourRoleChanged(
                 firstName(byName),
                 workspaceName,
-                SHARING_WORDS.roles[payload.role],
+                sharingWords.roles[payload.role],
               ),
               actions: [],
               lifetime: "brief",
@@ -234,10 +231,17 @@ export function WorkspaceSettingsScreen(props: {
       stopped = true;
       stop?.();
     };
-  }, [services, workspaceId, workspaceName, holder, refreshPeople]);
+  }, [
+    services,
+    workspaceId,
+    workspaceName,
+    holder,
+    refreshPeople,
+    sharingWords,
+    workspaceWords,
+  ]);
 
   // Window title and focus heading on arrival
-  const workspaceWords = useWords("workspace");
   usePageTitle(
     workspaceWords.windowTitle(workspaceWords.groups[activeGroup]),
     personTitleName(services.userId, services.personName),
@@ -255,17 +259,17 @@ export function WorkspaceSettingsScreen(props: {
   const fromQuery = from === null ? "" : `?from=${encodeURIComponent(from)}`;
   const backHref = from ?? `/?w=${encodeURIComponent(workspaceId)}`;
   const backLabel =
-    from === null ? WORKSPACE_WORDS.backToLibrary : SEND_WORDS.back(placeName);
+    from === null ? workspaceWords.backToLibrary : sendWords.back(placeName);
 
   const navItems: readonly SettingsNavItem<WorkspaceSettingsGroup>[] = useMemo(
     () =>
       WORKSPACE_SETTINGS_GROUPS.map((id) => ({
         id,
-        label: WORKSPACE_WORDS.groups[id],
+        label: workspaceWords.groups[id],
         icon: groupIcon(id),
         href: `/w/${encodeURIComponent(workspaceId)}/settings/${id}${fromQuery}`,
       })),
-    [workspaceId, fromQuery],
+    [workspaceId, fromQuery, workspaceWords],
   );
 
   return (
@@ -275,10 +279,10 @@ export function WorkspaceSettingsScreen(props: {
       onBack={() => void navigate({ href: backHref })}
       title={
         workspaceRef === null
-          ? WORKSPACE_WORDS.title
-          : `${workspaceRef.name} · ${WORKSPACE_WORDS.title}`
+          ? workspaceWords.title
+          : `${workspaceRef.name} · ${workspaceWords.title}`
       }
-      navLabel={WORKSPACE_WORDS.title}
+      navLabel={workspaceWords.title}
       navMode="links"
       navItems={navItems}
       activeNavId={activeGroup}
@@ -297,10 +301,10 @@ export function WorkspaceSettingsScreen(props: {
       />
       {cached.people !== null && !canChange && online ? (
         <SettingsNotice tone="locked">
-          {WORKSPACE_WORDS.ownersOnly}
+          {workspaceWords.ownersOnly}
         </SettingsNotice>
       ) : null}
-      <p className="text-meta text-fg-muted">{WORKSPACE_WORDS.scope}</p>
+      <p className="text-meta text-fg-muted">{workspaceWords.scope}</p>
     </SettingsShell>
   );
 }

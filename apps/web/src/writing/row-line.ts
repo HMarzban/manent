@@ -1,5 +1,5 @@
 // The Library row's line while the person has a private copy of the script open: how many scenes it changed.
-import { WRITING_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { DocumentRowLine } from "../screens/library/document-row-lines.ts";
 import { useServices } from "../services/context.tsx";
@@ -17,6 +17,7 @@ function openCopyOf(docId: string): string | null {
 /** Until the copy has been compared, or while it cannot be, the line names no count. */
 function useWritingLine(docId: string): string | null {
   const services = useServices();
+  const writingWords = useWords("writing");
   useEffect(() => writingActions.bind(services), [services]);
   const read = () => openCopyOf(docId);
   const copy = useSyncExternalStore(writingActions.subscribe, read, read);
@@ -36,7 +37,7 @@ function useWritingLine(docId: string): string | null {
     };
   }, [services, docId, copy]);
   if (copy === null) return null;
-  return WRITING_WORDS.rowLine(counted?.copy === copy ? counted.scenes : 0);
+  return writingWords.rowLine(counted?.copy === copy ? counted.scenes : 0);
 }
 
 export const writingRowLine: DocumentRowLine = Object.freeze({

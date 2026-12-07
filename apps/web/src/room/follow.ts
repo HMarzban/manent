@@ -1,8 +1,9 @@
 // Following another person's caret: this person's view tracks it on this device only, and nothing is sent or told
 // to anyone. Any of the follower's own ways of moving the page ends it, as does the other person leaving.
 import type { CursorPlace, RemoteCursor } from "@manent/editor";
-import { ROOM_WORDS } from "@manent/ui";
-import type { Message } from "@manent/ui";
+import { ROOM_WORDS, resolveWordDomain } from "@manent/ui";
+import type { Message, UiWordTables } from "@manent/ui";
+import type { WebI18nRuntime } from "../boot/i18n-runtime.ts";
 import {
   liveEditor,
   subscribeLiveEditors,
@@ -36,6 +37,7 @@ interface FollowOptions {
   services: PersonServices;
   /** Runs `fn` at the next frame; returns the cancel. */
   frame: (fn: () => void) => () => void;
+  readonly i18n?: WebI18nRuntime;
 }
 
 const noop = (): void => {};
@@ -55,13 +57,17 @@ function placeOf(
   return latest?.place ?? null;
 }
 
-function endedMessage(end: "stopped" | "gone", name: string): Message {
+function endedMessage(
+  end: "stopped" | "gone",
+  name: string,
+  words: UiWordTables["room"],
+): Message {
   return {
     id: "following_ended",
     text:
       end === "stopped"
-        ? ROOM_WORDS.stoppedFollowing(name)
-        : ROOM_WORDS.followedLeft(name),
+        ? words.stoppedFollowing(name)
+        : words.followedLeft(name),
     actions: [],
     lifetime: "brief",
     ownWork: false,
@@ -146,8 +152,13 @@ export function startFollowing(options: FollowOptions): void {
     detach();
     stopEditors();
     followed.set(null);
-    if (end !== "left")
-      options.services.messages.push(endedMessage(end, who.name));
+    if (end !== "left") {
+      const words =
+        options.i18n !== undefined
+          ? resolveWordDomain(options.i18n.uiCatalog.get(), "room")
+          : ROOM_WORDS;
+      options.services.messages.push(endedMessage(end, who.name, words));
+    }
   };
   ending = finish;
   followed.set(who);

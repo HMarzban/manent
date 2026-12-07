@@ -2,6 +2,7 @@
 // Reads typed `step.cue` and `step.focus` directly without importing editor internals.
 import type { TourStep, TourStepCue, TourStepFocus } from "@manent/demo";
 import { SHOWCASE_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { editorDemoPort } from "../editor-host/demo-port.ts";
 import {
   escapeCss,
@@ -26,13 +27,22 @@ export interface TourResolvedTarget {
 const BLOCK_SEL =
   'p.el:not(.el-hidden), .el:not(.el-hidden), [data-id]:not(.el-hidden), [data-block-id]:not(.el-hidden), [data-rundown-row], [data-type="ink_line"], p, h1, h2, h3, [role="row"]';
 
-const CUE_LABELS: Readonly<Record<TourStepCue, string>> = Object.freeze({
-  caret: SHOWCASE_WORDS.spotlight.putCaret,
-  type: SHOWCASE_WORDS.spotlight.typeHere,
-  click: SHOWCASE_WORDS.spotlight.clickHere,
-  toggle: SHOWCASE_WORDS.spotlight.toggleHere,
-  look: SHOWCASE_WORDS.spotlight.lookHere,
-});
+type SpotlightWords = UiWordTables["showcase"]["spotlight"];
+
+function cueLabelOf(kind: TourStepCue, spotlight: SpotlightWords): string {
+  switch (kind) {
+    case "caret":
+      return spotlight.putCaret;
+    case "type":
+      return spotlight.typeHere;
+    case "click":
+      return spotlight.clickHere;
+    case "toggle":
+      return spotlight.toggleHere;
+    case "look":
+      return spotlight.lookHere;
+  }
+}
 
 type El = HTMLElement;
 const qAll = (r: ParentNode, s: string) => [...r.querySelectorAll<El>(s)];
@@ -57,7 +67,10 @@ const firstFilled = (ls: readonly El[]) =>
   ls.find((b) => norm(b.textContent) !== "") ?? ls[0] ?? null;
 
 /** Resolves the directional spotlight cue from `step.cue` or a target-based default. */
-export function classifyTourStepCue(step: TourStep): TourResolvedCue {
+export function classifyTourStepCue(
+  step: TourStep,
+  spotlight: SpotlightWords = SHOWCASE_WORDS.spotlight,
+): TourResolvedCue {
   const h = step.highlight;
   let kind: TourStepCue = step.cue ?? "click";
   if (step.cue === undefined) {
@@ -65,7 +78,7 @@ export function classifyTourStepCue(step: TourStep): TourResolvedCue {
     else if (h.endsWith("_switch") || h.endsWith("_toggle")) kind = "toggle";
     else if (h === "page") kind = "type";
   }
-  return { kind, label: CUE_LABELS[kind] };
+  return { kind, label: cueLabelOf(kind, spotlight) };
 }
 
 function findByText(blocks: readonly HTMLElement[], needle: string) {
@@ -190,10 +203,13 @@ function resolveFocus(
 /** Resolves a `TourStep` synchronously to its exact target element and spotlight cue. */
 export function resolveTourStepTarget(
   step: TourStep,
-  options?: { readonly docId?: string | null },
+  options?: {
+    readonly docId?: string | null;
+    readonly spotlight?: SpotlightWords;
+  },
 ): TourResolvedTarget | null {
   if (typeof document === "undefined") return null;
-  const cue = classifyTourStepCue(step);
+  const cue = classifyTourStepCue(step, options?.spotlight);
   const nodes = qAll(document, `[data-tour="${escapeCss(step.highlight)}"]`);
   const visibleNodes = nodes.filter((el) => isElementVisible(el) && boxOf(el));
   const inViewNodes =
@@ -245,14 +261,17 @@ export async function bringTourStepTargetIntoView(
   step: TourStep,
   docId: string | null,
   signal?: AbortSignal,
+  spotlight?: SpotlightWords,
 ): Promise<TourResolvedTarget | null> {
-  const init = resolveTourStepTarget(step, { docId });
+  const init = resolveTourStepTarget(step, { docId, spotlight });
   if (signal?.aborted) return null;
   const page = step.focus?.page;
   if (step.highlight !== "page" || !docId || !page || init?.exactMatch)
     return init;
   await editorDemoPort(docId)?.scrollToPage(page);
-  return signal?.aborted ? null : resolveTourStepTarget(step, { docId });
+  return signal?.aborted
+    ? null
+    : resolveTourStepTarget(step, { docId, spotlight });
 }
 
 /** Scrolls `element` smoothly to vertical centre of the viewport. */

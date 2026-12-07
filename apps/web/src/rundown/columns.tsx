@@ -11,15 +11,16 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  RUNDOWN_WORDS,
   useWords,
 } from "@manent/ui";
-import type { UiWordTables } from "@manent/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useEnvironment, useServices } from "../services/context.tsx";
 import { liveMap } from "../services/sync/private-index.ts";
+import { columnMenuLabel } from "./dur-format.ts";
 import { registerColumnsAction } from "./handlers.ts";
+
+export { columnMenuLabel } from "./dur-format.ts";
 
 export const COLUMN_MIN_WIDTH_PX = 48;
 export const COLUMN_MAX_WIDTH_PX = 480;
@@ -82,14 +83,6 @@ export function parseColumnPrefs(raw: unknown): RundownColumnPrefs {
     }
   }
   return { hidden, widthsPx };
-}
-
-/** Accessible label for a column in the Columns menu and resize handles (`Row number` for `#`). */
-export function columnMenuLabel(
-  columnId: RundownColumnId,
-  words: UiWordTables["rundown"] = RUNDOWN_WORDS,
-): string {
-  return columnId === "number" ? words.rowNumber : words.columns[columnId];
 }
 
 export interface RundownColumnsState {

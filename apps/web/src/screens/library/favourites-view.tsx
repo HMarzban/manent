@@ -1,10 +1,5 @@
 // Favourites view: starred projects first under Projects, then starred scripts under Scripts, omitting trashed documents.
-import {
-  LIBRARY_FILES_WORDS,
-  Row,
-  createValue,
-  useSubscribable,
-} from "@manent/ui";
+import { Row, createValue, useSubscribable, useWords } from "@manent/ui";
 import type { Subscribable } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { StarIcon } from "lucide-react";
@@ -39,6 +34,8 @@ export function FavouritesView(props: LibraryViewProps): ReactNode {
   const { userId, favourites, folders } = useServices();
   const { where, now } = useEnvironment();
   const navigate = useNavigate();
+  const filesWords = useWords("libraryFiles");
+  const newProjectCards = useWords("newProjectCards");
 
   const favSource = useMemo(
     () =>
@@ -77,7 +74,7 @@ export function FavouritesView(props: LibraryViewProps): ReactNode {
           if (doc.trashedAt !== null) return [];
           const project = projectsById.get(doc.projectId);
           const kind: ProjectKind = project?.kind ?? "film";
-          const label = kindLabel(kind);
+          const label = kindLabel(kind, newProjectCards);
           const meta =
             project === undefined || project.title === doc.title
               ? label
@@ -86,7 +83,7 @@ export function FavouritesView(props: LibraryViewProps): ReactNode {
         }
         const continued = continueById.get(entry.id);
         if (continued === undefined) return [];
-        const label = kindLabel(continued.kind);
+        const label = kindLabel(continued.kind, newProjectCards);
         const meta =
           continued.projectTitle === continued.title
             ? label
@@ -100,7 +97,7 @@ export function FavouritesView(props: LibraryViewProps): ReactNode {
           },
         ];
       });
-  }, [favEntries, docs, projects, continueList]);
+  }, [favEntries, docs, projects, continueList, newProjectCards]);
 
   const open = (docId: string): void => {
     void navigate({ href: `/s/${docId}` });
@@ -112,7 +109,7 @@ export function FavouritesView(props: LibraryViewProps): ReactNode {
 
   return (
     <section
-      aria-label={LIBRARY_FILES_WORDS.favouritesHeading}
+      aria-label={filesWords.favouritesHeading}
       className="flex min-h-0 flex-1 flex-col gap-6"
     >
       {empty ? (
@@ -121,8 +118,8 @@ export function FavouritesView(props: LibraryViewProps): ReactNode {
             <EmptyHeroCard
               headingAs="h2"
               icon={<StarIcon aria-hidden="true" className="size-5" />}
-              title={LIBRARY_FILES_WORDS.favouritesHeading}
-              description={LIBRARY_FILES_WORDS.favouritesEmpty}
+              title={filesWords.favouritesHeading}
+              description={filesWords.favouritesEmpty}
             />
           </div>
         </div>
@@ -130,15 +127,15 @@ export function FavouritesView(props: LibraryViewProps): ReactNode {
         <>
           <LibraryViewHeader
             icon={<StarIcon aria-hidden="true" className="size-icon" />}
-            title={LIBRARY_FILES_WORDS.favouritesHeading}
-            subtitle={LIBRARY_FILES_WORDS.favouritesNote}
+            title={filesWords.favouritesHeading}
+            subtitle={filesWords.favouritesNote}
           />
           <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pb-4">
             {favProjects.length > 0 ? (
               <div className="flex shrink-0 flex-col gap-2">
                 {hasPlainFavProjects ? null : (
                   <h3 className="mn-group-label">
-                    {LIBRARY_FILES_WORDS.favouritesProjects}
+                    {filesWords.favouritesProjects}
                   </h3>
                 )}
                 <ProjectList
@@ -152,7 +149,7 @@ export function FavouritesView(props: LibraryViewProps): ReactNode {
             {favDocs.length > 0 ? (
               <div className="flex shrink-0 flex-col gap-2">
                 <h3 className="mn-group-label">
-                  {LIBRARY_FILES_WORDS.favouritesScripts}
+                  {filesWords.favouritesScripts}
                 </h3>
                 <div className="mn-table">
                   {favDocs.map((doc) => {

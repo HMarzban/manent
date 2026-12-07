@@ -15,6 +15,7 @@ import {
   PROMPTER_CONTROL_WORDS,
   PROMPTER_WORDS,
   READOUT_WORDS,
+  resolveWordDomain,
 } from "@manent/ui";
 import { readDeviceId } from "../services/device-id.ts";
 import type { PrompterControlInput } from "../state/prompter.store.ts";
@@ -70,11 +71,22 @@ export interface PrompterControlRuntime {
   dispose(): void;
 }
 
-const unavailableText = (): string =>
-  READOUT_WORDS.unavailable(
-    PROMPTER_CONTROL_WORDS.controlPrompter,
-    PROMPTER_WORDS.tryAgain,
-  );
+const unavailableText = (state: PrompterRuntimeState): string => {
+  const catalog = state.env.i18n?.uiCatalog.get();
+  const readout =
+    catalog !== undefined
+      ? resolveWordDomain(catalog, "readout")
+      : READOUT_WORDS;
+  const control =
+    catalog !== undefined
+      ? resolveWordDomain(catalog, "prompterControl")
+      : PROMPTER_CONTROL_WORDS;
+  const prompter =
+    catalog !== undefined
+      ? resolveWordDomain(catalog, "prompter")
+      : PROMPTER_WORDS;
+  return readout.unavailable(control.controlPrompter, prompter.tryAgain);
+};
 
 /** Manages server operator lease, periodic renewal, control frames and HTTP scroll commands for one rundown. */
 export function createPrompterControlRuntime(
@@ -106,7 +118,12 @@ export function createPrompterControlRuntime(
   };
   const revokeForbidden = (): void => {
     applyOperator(null);
-    pushMsg(DOCUMENT_WORDS.noAccess);
+    const catalog = state.env.i18n?.uiCatalog.get();
+    const docWords =
+      catalog !== undefined
+        ? resolveWordDomain(catalog, "document")
+        : DOCUMENT_WORDS;
+    pushMsg(docWords.noAccess);
     void refreshStatusAsync();
   };
 
@@ -208,15 +225,16 @@ export function createPrompterControlRuntime(
         if (outcome.code === "operator_taken") {
           renewFailures = 0;
           applyOperator(outcome.operator);
-          pushMsg(
-            PROMPTER_CONTROL_WORDS.alreadyControlsPrompter(
-              outcome.operator.name,
-            ),
-          );
+          const catalog = state.env.i18n?.uiCatalog.get();
+          const controlWords =
+            catalog !== undefined
+              ? resolveWordDomain(catalog, "prompterControl")
+              : PROMPTER_CONTROL_WORDS;
+          pushMsg(controlWords.alreadyControlsPrompter(outcome.operator.name));
           return;
         }
         if (outcome.code === "forbidden") return revokeForbidden();
-        pushMsg(unavailableText());
+        pushMsg(unavailableText(state));
         hooks.emit();
         void refreshStatusAsync();
       },
@@ -236,7 +254,7 @@ export function createPrompterControlRuntime(
         } else if (outcome.code === "not_operator") void refreshStatusAsync();
         else if (outcome.code === "forbidden") revokeForbidden();
         else if (outcome.code === "other") {
-          pushMsg(unavailableText());
+          pushMsg(unavailableText(state));
           void refreshStatusAsync();
         }
       },

@@ -65,6 +65,7 @@ export function scriptMinimapItems(
 export function rundownMinimapItems(
   rundown: RundownJSON | null,
   comparison: RundownComparison | null,
+  rowFallback: (index: number) => string = RUNDOWN_WORDS.rowFallback,
 ): readonly HistoryMinimapItem[] {
   if (comparison !== null) {
     return comparison.rows.flatMap((rowDiff, index): HistoryMinimapItem[] => {
@@ -72,7 +73,7 @@ export function rundownMinimapItems(
       if (sample === null) return [];
       const rowNum = (rowDiff.afterIndex ?? rowDiff.beforeIndex ?? index) + 1;
       const isHeader = sample.kind === "header";
-      const heading = rowTitleOf(sample) || RUNDOWN_WORDS.rowFallback(rowNum);
+      const heading = rowTitleOf(sample) || rowFallback(rowNum);
       const changeCount =
         rowDiff.kind === "added" || rowDiff.kind === "removed"
           ? 1
@@ -95,7 +96,7 @@ export function rundownMinimapItems(
   return rundown.rows.map((row) => {
     const isHeader = row.kind === "header";
     if (!isHeader) num += 1;
-    const heading = rowTitleOf(row) || RUNDOWN_WORDS.rowFallback(num || 1);
+    const heading = rowTitleOf(row) || rowFallback(num || 1);
     return {
       id: row.id,
       kind: isHeader ? "act" : "scene",
@@ -109,12 +110,12 @@ export function rundownMinimapItems(
 }
 
 /** Display label for one minimap row. */
-export function minimapItemLabel(item: HistoryMinimapItem): string {
+export function minimapItemLabel(
+  item: HistoryMinimapItem,
+  omitted: string = DOCUMENT_WORDS.omitted,
+): string {
   const num = item.number !== null && item.number !== "" ? item.number : null;
-  if (item.omitted)
-    return num === null
-      ? DOCUMENT_WORDS.omitted
-      : `${num} ${DOCUMENT_WORDS.omitted}`;
+  if (item.omitted) return num === null ? omitted : `${num} ${omitted}`;
   return item.kind === "scene" && num !== null
     ? `${num} · ${item.heading}`
     : item.heading;

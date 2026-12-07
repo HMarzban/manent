@@ -1,4 +1,5 @@
 // Custom Script settings rows for Lines per page, Scene numbers state notes, and Layout engine updates.
+import { resolveSettingLabel } from "@manent/i18n";
 import {
   LAYOUT_SETTING_KEYS,
   defaultLinesPerPage,
@@ -15,10 +16,11 @@ import type { SettingKey, SettingsStore } from "@manent/settings";
 import {
   Button,
   Input,
-  LAYOUT_SETTINGS_WORDS,
-  PREFERENCES_WORDS,
+  formatSettingValue,
+  useI18n,
   useSetting,
   useSettingsStore,
+  useWords,
 } from "@manent/ui";
 import { TriangleExclamationPointIcon } from "lucide-react";
 import { useEffect, useId, useState } from "react";
@@ -41,11 +43,6 @@ const LAYOUT_KEYS: readonly SettingKey[] = [
   "script.engineVersion",
 ];
 
-function paperLabelOf(paper: Paper): string {
-  const choices = SETTINGS.get("script.paper").type.choices ?? [];
-  return choices.find((choice) => choice.value === paper)?.label ?? paper;
-}
-
 function parseWholeLines(typed: string): number | null | "invalid" {
   const trimmed = typed.trim();
   if (trimmed === "") return null;
@@ -57,6 +54,11 @@ function parseWholeLines(typed: string): number | null | "invalid" {
 /** Custom row for `script.linesPerPage`: format figure default, paper-capped range validation, and overflow note. */
 export function LinesPerPageRow(_props: ScriptSettingRowProps): ReactNode {
   const store = useSettingsStore();
+  const { overlay, formatters } = useI18n();
+  const layoutWords = useWords("layoutSettings");
+  const preferencesWords = useWords("preferences");
+  const readoutWords = useWords("readout");
+  const timingWords = useWords("timing");
   const value = useSetting("script.linesPerPage");
   const format = useSetting("script.format");
   const engineVersion = useSetting("script.engineVersion");
@@ -106,11 +108,11 @@ export function LinesPerPageRow(_props: ScriptSettingRowProps): ReactNode {
       <div className="flex min-h-row-2 items-center justify-between gap-4">
         <div className="flex min-w-0 flex-col">
           <span id={labelId} className="text-ui font-medium">
-            {def.label}
+            {resolveSettingLabel(overlay, "script.linesPerPage", def.label)}
           </span>
           <div className="flex flex-wrap items-center gap-2">
             <p id={noteId} className="text-meta text-fg-muted">
-              {LAYOUT_SETTINGS_WORDS.formatFigure(defaultLines)}
+              {layoutWords.formatFigure(defaultLines)}
             </p>
             {explained.modified ? (
               <Button
@@ -124,7 +126,7 @@ export function LinesPerPageRow(_props: ScriptSettingRowProps): ReactNode {
                   store.reset("script.linesPerPage");
                 }}
               >
-                {PREFERENCES_WORDS.reset}
+                {preferencesWords.reset}
               </Button>
             ) : null}
           </div>
@@ -160,13 +162,18 @@ export function LinesPerPageRow(_props: ScriptSettingRowProps): ReactNode {
             aria-hidden="true"
             className="mt-0.5 size-3.5 shrink-0 text-attention"
           />
-          <span>{LAYOUT_SETTINGS_WORDS.linesRangeError(maxLines)}</span>
+          <span>{layoutWords.linesRangeError(maxLines)}</span>
         </p>
       ) : null}
       {exceedsPaper ? (
         <p className="text-meta text-fg-muted">
-          {LAYOUT_SETTINGS_WORDS.paperHoldsAtMost(
-            paperLabelOf(paper),
+          {layoutWords.paperHoldsAtMost(
+            formatSettingValue("script.paper", paper, {
+              overlay,
+              formatters,
+              readoutWords,
+              timingWords,
+            }) || paper,
             maxLines,
           )}
         </p>
@@ -179,6 +186,7 @@ export function LinesPerPageRow(_props: ScriptSettingRowProps): ReactNode {
 export function SceneNumbersStateRow(props: ScriptSettingRowProps): ReactNode {
   const { settingKey, docId } = props;
   const store = useSettingsStore();
+  const layoutWords = useWords("layoutSettings");
   const value = useSetting("script.sceneNumbers");
   const format = useSetting("script.format");
   const locked = useProductionContext(docId)?.locked === true;
@@ -186,7 +194,7 @@ export function SceneNumbersStateRow(props: ScriptSettingRowProps): ReactNode {
   if (locked && value === "none") {
     return (
       <p className="text-meta text-fg-muted">
-        {LAYOUT_SETTINGS_WORDS.lockedSceneNumbersNote}
+        {layoutWords.lockedSceneNumbersNote}
       </p>
     );
   }
@@ -194,7 +202,7 @@ export function SceneNumbersStateRow(props: ScriptSettingRowProps): ReactNode {
   if (!locked && format === "multicam" && !explained.modified) {
     return (
       <p className="text-meta text-fg-muted">
-        {LAYOUT_SETTINGS_WORDS.multicamSceneNumbersNote}
+        {layoutWords.multicamSceneNumbersNote}
       </p>
     );
   }
@@ -235,6 +243,7 @@ export function LayoutEngineRow(props: ScriptSettingRowProps): ReactNode {
   const { docId } = props;
   const store = useSettingsStore();
   const services = useServices();
+  const layoutWords = useWords("layoutSettings");
   const format = useSetting("script.format");
   const currentEngine = useSetting("script.engineVersion");
   const targetEngine = latestEngineForFormat(format);
@@ -285,7 +294,7 @@ export function LayoutEngineRow(props: ScriptSettingRowProps): ReactNode {
     if (!result.ok) {
       services.messages.push({
         id: "layout_engine_refused",
-        text: LAYOUT_SETTINGS_WORDS.updateRefused,
+        text: layoutWords.updateRefused,
         actions: [],
         lifetime: "brief",
         ownWork: false,
@@ -299,21 +308,21 @@ export function LayoutEngineRow(props: ScriptSettingRowProps): ReactNode {
       className="flex flex-col gap-1 py-1"
     >
       <span className="text-ui font-medium">
-        {LAYOUT_SETTINGS_WORDS.engineLine(currentEngine)}
+        {layoutWords.engineLine(currentEngine)}
       </span>
       {canUpdate ? (
         <div className="flex flex-col items-start gap-2">
           <p role="status" className="text-meta text-fg-muted">
             {counts === null
-              ? LAYOUT_SETTINGS_WORDS.engineCounting(targetEngine)
-              : LAYOUT_SETTINGS_WORDS.engineAvailable(
+              ? layoutWords.engineCounting(targetEngine)
+              : layoutWords.engineAvailable(
                   targetEngine,
                   counts.before,
                   counts.after,
                 )}
           </p>
           <Button variant="outline" size="sm" onClick={onUpdate}>
-            {LAYOUT_SETTINGS_WORDS.updateEngine}
+            {layoutWords.updateEngine}
           </Button>
         </div>
       ) : null}

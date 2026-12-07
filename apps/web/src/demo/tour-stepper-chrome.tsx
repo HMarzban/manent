@@ -1,6 +1,6 @@
 // Focused Stepper framing pieces: high-signal persona/window scope notice and previous/next footer controls.
 import type { TourScenario } from "@manent/demo";
-import { Avatar, Button, TOUR_WORDS } from "@manent/ui";
+import { Avatar, Button, useWords } from "@manent/ui";
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { initialsOf } from "../initials.ts";
@@ -13,6 +13,7 @@ export function ScopeNotice(props: {
   currentUserId: string;
 }): ReactNode {
   const { scenario, currentUserId } = props;
+  const tourWords = useWords("tour");
   const primaryId = scenario.setup.userId;
   const extraId = scenario.setup.extraWindows[0]?.userId ?? null;
   const switches = primaryId !== currentUserId;
@@ -22,10 +23,10 @@ export function ScopeNotice(props: {
   const extraFirst = extraId === null ? null : nameOf(extraId);
   const text =
     switches && extraFirst !== null
-      ? TOUR_WORDS.tabAndWindow(primaryFirst, extraFirst)
+      ? tourWords.tabAndWindow(primaryFirst, extraFirst)
       : extraFirst !== null
-        ? TOUR_WORDS.opensWindow(extraFirst)
-        : TOUR_WORDS.tabBecomes(primaryFirst);
+        ? tourWords.opensWindow(extraFirst)
+        : tourWords.tabBecomes(primaryFirst);
 
   const primaryFull = fullNameOf(primaryId);
   const extraFull =
@@ -66,6 +67,7 @@ export function StepperFooter(props: {
 }): ReactNode {
   const { scenario, done, hasNextScenario, onTickAndNext, onNextScenario } =
     props;
+  const tourWords = useWords("tour");
   const at = useTourStep(scenario.id);
   const total = scenario.steps.length;
   const index = at ?? 0;
@@ -81,7 +83,7 @@ export function StepperFooter(props: {
         onClick={() => tourActions.open(scenario.id, Math.max(0, index - 1))}
       >
         <ChevronLeftIcon aria-hidden="true" className="size-icon" />
-        {TOUR_WORDS.previous}
+        {tourWords.previous}
       </Button>
       {!isLast ? (
         <Button
@@ -94,25 +96,23 @@ export function StepperFooter(props: {
             )
           }
         >
-          {TOUR_WORDS.next}
+          {tourWords.next}
           <ChevronRightIcon aria-hidden="true" className="size-icon" />
         </Button>
       ) : !done ? (
         <Button variant="default" size="sm" onClick={onTickAndNext}>
           <CheckIcon aria-hidden="true" className="size-icon" />
-          {hasNextScenario
-            ? TOUR_WORDS.markTickedAndNext
-            : TOUR_WORDS.markTicked}
+          {hasNextScenario ? tourWords.markTickedAndNext : tourWords.markTicked}
         </Button>
       ) : hasNextScenario ? (
         <Button variant="outline" size="sm" onClick={onNextScenario}>
-          {TOUR_WORDS.next}
+          {tourWords.next}
           <ChevronRightIcon aria-hidden="true" className="size-icon" />
         </Button>
       ) : (
         <Button variant="outline" size="sm" disabled>
           <CheckIcon aria-hidden="true" className="size-icon" />
-          {TOUR_WORDS.ticked}
+          {tourWords.ticked}
         </Button>
       )}
     </div>

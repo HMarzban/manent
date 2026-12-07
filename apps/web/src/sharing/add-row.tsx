@@ -3,8 +3,6 @@
 import {
   Avatar,
   Button,
-  DIALOG_WORDS,
-  SHARING_WORDS,
   Select,
   SelectContent,
   SelectGroup,
@@ -12,7 +10,9 @@ import {
   SelectLabel,
   SelectTrigger,
   SelectValue,
+  useWords,
 } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import type { SignInChoice } from "@manent/sync-protocol";
 import { UsersIcon } from "lucide-react";
 import { useId, useState } from "react";
@@ -23,8 +23,6 @@ import { RowRefusal } from "./row-refusal.tsx";
 import type { ShareActions } from "./share-actions.ts";
 import { ADDABLE_GROUP_IDS, groupName } from "./share-groups.ts";
 import type { ShareAccess, ShareRole } from "./share-requests.ts";
-
-const WORDS = SHARING_WORDS;
 
 type Target =
   { kind: "person"; choice: SignInChoice } | { kind: "group"; groupId: string };
@@ -39,6 +37,7 @@ interface TargetOption {
 function targetsOf(
   access: ShareAccess,
   choices: readonly SignInChoice[],
+  words: UiWordTables["sharing"],
 ): {
   readonly people: readonly TargetOption[];
   readonly groups: readonly TargetOption[];
@@ -59,7 +58,7 @@ function targetsOf(
     (id) => !access.groups.some((group) => group.groupId === id),
   ).map((groupId) => ({
     value: `group:${groupId}`,
-    label: groupName(groupId),
+    label: groupName(groupId, words),
     target: { kind: "group", groupId } as const,
   }));
   return { people, groups, all: [...people, ...groups] };
@@ -101,13 +100,15 @@ export function AddRow(props: {
   actions: ShareActions;
 }): ReactNode {
   const { actions, colours } = props;
+  const words = useWords("sharing");
+  const dialogWords = useWords("dialog");
   const [chosen, setChosen] = useState<string | null>(null);
   const [role, setRole] = useState<ShareRole | null>(null);
   const [busy, setBusy] = useState(false);
   // a refusal is said while the one refused is still chosen
   const [tried, setTried] = useState<string | null>(null);
   const reasonId = useId();
-  const grouped = targetsOf(props.access, props.choices);
+  const grouped = targetsOf(props.access, props.choices, words);
   const items = grouped.all;
   const target = items.find((item) => item.value === chosen)?.target ?? null;
   const needsRole = target?.kind === "person" && role === null;
@@ -119,7 +120,10 @@ export function AddRow(props: {
     try {
       const added =
         target.kind === "group"
-          ? await actions.addGroup(target.groupId, groupName(target.groupId))
+          ? await actions.addGroup(
+              target.groupId,
+              groupName(target.groupId, words),
+            )
           : role !== null && (await actions.addPerson(target.choice, role));
       if (!added) return;
       setChosen(null);
@@ -139,12 +143,12 @@ export function AddRow(props: {
           onValueChange={(value) => setChosen(value)}
         >
           <SelectTrigger
-            aria-label={WORDS.addPlaceholder}
+            aria-label={words.addPlaceholder}
             className="min-w-0 flex-1 bg-raised!"
           >
             <SelectValue
               placeholder={
-                items.length === 0 ? WORDS.everyoneAdded : WORDS.addPlaceholder
+                items.length === 0 ? words.everyoneAdded : words.addPlaceholder
               }
             />
           </SelectTrigger>
@@ -152,7 +156,7 @@ export function AddRow(props: {
             {grouped.people.length > 0 && grouped.groups.length > 0 ? (
               <>
                 <SelectGroup>
-                  <SelectLabel>{WORDS.peopleGroup}</SelectLabel>
+                  <SelectLabel>{words.peopleGroup}</SelectLabel>
                   {grouped.people.map((item) => (
                     <TargetItem
                       key={item.value}
@@ -162,7 +166,7 @@ export function AddRow(props: {
                   ))}
                 </SelectGroup>
                 <SelectGroup>
-                  <SelectLabel>{WORDS.groupsGroup}</SelectLabel>
+                  <SelectLabel>{words.groupsGroup}</SelectLabel>
                   {grouped.groups.map((item) => (
                     <TargetItem
                       key={item.value}
@@ -191,12 +195,12 @@ export function AddRow(props: {
             if (!needsRole) void add();
           }}
         >
-          {WORDS.add}
+          {words.add}
         </Button>
       </div>
       {needsRole ? (
         <p id={reasonId} className="text-meta text-fg-muted">
-          {DIALOG_WORDS.disabledLine(WORDS.add, WORDS.needsRole)}
+          {dialogWords.disabledLine(words.add, words.needsRole)}
         </p>
       ) : null}
       {props.refusal === null || tried !== chosen ? null : (

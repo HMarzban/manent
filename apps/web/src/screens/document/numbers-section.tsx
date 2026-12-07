@@ -3,12 +3,10 @@ import { numbersOf } from "@manent/revisions";
 import {
   Button,
   CommandButton,
-  SCENES_WORDS,
-  WRITING_TOOLS_WORDS,
-  formatCount,
-  formatDuration,
   useCommandState,
+  useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import {
   useCallback,
@@ -70,6 +68,9 @@ function useOptionalOutlineRows(): readonly OutlineRow[] {
 export function NumbersSection(props: { docId: string }): ReactNode {
   const { docId } = props;
   const services = useServices();
+  const scenesWords = useWords("scenes");
+  const writingToolsWords = useWords("writingTools");
+  const { formatters } = useI18n();
   const [eighthsExpanded, setEighthsExpanded] = useState(false);
   const docKindSource = useMemo(
     () => services.library.docKindOf(docId),
@@ -144,71 +145,77 @@ export function NumbersSection(props: { docId: string }): ReactNode {
       className="flex flex-col gap-3 border-t border-line pt-3"
     >
       <h3 className="text-ui font-semibold text-fg">
-        {WRITING_TOOLS_WORDS.numbers}
+        {writingToolsWords.numbers}
       </h3>
       <div className="@container flex flex-col gap-1.5">
         <dl className="grid grid-cols-2 gap-1.5 tabular-nums @[17rem]:grid-cols-3">
           <div className="flex flex-col rounded-control border border-line bg-subtle px-2 py-1.5">
             <dt
-              title={WRITING_TOOLS_WORDS.numbersPages}
+              title={writingToolsWords.numbersPages}
               className="truncate text-micro text-fg-muted"
             >
-              {WRITING_TOOLS_WORDS.numbersPages}
+              {writingToolsWords.numbersPages}
             </dt>
             <dd className="text-title font-semibold text-fg">
-              {formatCount(numbers.pages)}
+              {formatters.formatCount(numbers.pages)}
             </dd>
           </div>
           <div className="flex flex-col rounded-control border border-line bg-subtle px-2 py-1.5">
             <dt
               title={
                 isBook
-                  ? WRITING_TOOLS_WORDS.numbersChapters
-                  : WRITING_TOOLS_WORDS.numbersScenes
+                  ? writingToolsWords.numbersChapters
+                  : writingToolsWords.numbersScenes
               }
               className="truncate text-micro text-fg-muted"
             >
               {isBook
-                ? WRITING_TOOLS_WORDS.numbersChapters
-                : WRITING_TOOLS_WORDS.numbersScenes}
+                ? writingToolsWords.numbersChapters
+                : writingToolsWords.numbersScenes}
             </dt>
             <dd className="text-title font-semibold text-fg">
-              {formatCount(isBook ? numbers.chapters : numbers.scenes)}
+              {formatters.formatCount(
+                isBook ? numbers.chapters : numbers.scenes,
+              )}
             </dd>
           </div>
           <div className="col-span-2 flex flex-col rounded-control border border-line bg-subtle px-2 py-1.5 @[17rem]:col-span-1">
             <dt
               title={
                 isBook
-                  ? WRITING_TOOLS_WORDS.numbersWords
-                  : WRITING_TOOLS_WORDS.numbersEstimatedRuntime
+                  ? writingToolsWords.numbersWords
+                  : writingToolsWords.numbersEstimatedRuntime
               }
               className="truncate text-micro text-fg-muted"
             >
               {isBook
-                ? WRITING_TOOLS_WORDS.numbersWords
-                : WRITING_TOOLS_WORDS.numbersEstimatedRuntime}
+                ? writingToolsWords.numbersWords
+                : writingToolsWords.numbersEstimatedRuntime}
             </dt>
             <dd className="text-title font-semibold text-fg">
               {isBook
-                ? formatCount(numbers.words)
-                : formatDuration(numbers.estimatedRuntimeMinutes * MINUTE_MS)}
+                ? formatters.formatCount(numbers.words)
+                : formatters.formatDuration(
+                    numbers.estimatedRuntimeMinutes * MINUTE_MS,
+                  )}
             </dd>
           </div>
         </dl>
         <p className="text-meta text-fg-muted">
           {isBook
-            ? WRITING_TOOLS_WORDS.numbersReadingTimeNote(
-                formatDuration(numbers.estimatedReadingMinutes * MINUTE_MS),
+            ? writingToolsWords.numbersReadingTimeNote(
+                formatters.formatDuration(
+                  numbers.estimatedReadingMinutes * MINUTE_MS,
+                ),
               )
-            : WRITING_TOOLS_WORDS.numbersRuntimeNote}
+            : writingToolsWords.numbersRuntimeNote}
         </p>
       </div>
 
       {locked && lockedScenes.length > 0 ? (
         <div className="flex flex-col gap-1.5">
           <h4 className="text-meta font-semibold text-fg">
-            {WRITING_TOOLS_WORDS.numbersEighths}
+            {writingToolsWords.numbersEighths}
           </h4>
           <dl className="flex flex-col gap-1 text-ui">
             {shownEighths.map((row) => (
@@ -219,10 +226,10 @@ export function NumbersSection(props: { docId: string }): ReactNode {
                 <dt className="min-w-0 truncate text-fg-muted">
                   {row.number === null
                     ? row.heading
-                    : WRITING_TOOLS_WORDS.numbersScene(row.number)}
+                    : writingToolsWords.numbersScene(row.number)}
                 </dt>
                 <dd className="shrink-0 text-fg tabular-nums">
-                  {SCENES_WORDS.length(row.eighths)}
+                  {scenesWords.length(row.eighths)}
                 </dd>
               </div>
             ))}
@@ -238,8 +245,8 @@ export function NumbersSection(props: { docId: string }): ReactNode {
                 onClick={() => setEighthsExpanded((v) => !v)}
               >
                 {eighthsExpanded
-                  ? WRITING_TOOLS_WORDS.numbersShowFewer
-                  : WRITING_TOOLS_WORDS.numbersShowAll(lockedScenes.length)}
+                  ? writingToolsWords.numbersShowFewer
+                  : writingToolsWords.numbersShowAll(lockedScenes.length)}
               </Button>
             </div>
           ) : null}
@@ -250,10 +257,10 @@ export function NumbersSection(props: { docId: string }): ReactNode {
         <div className="flex flex-col gap-1.5">
           <div className="flex items-baseline justify-between gap-2">
             <h4 className="text-meta font-semibold text-fg">
-              {WRITING_TOOLS_WORDS.numbersChapterTargets}
+              {writingToolsWords.numbersChapterTargets}
             </h4>
             <span className="text-micro text-fg-muted tabular-nums">
-              {WRITING_TOOLS_WORDS.numbersChaptersOnTarget(
+              {writingToolsWords.numbersChaptersOnTarget(
                 chaptersOnTarget,
                 targetedChapters.length,
               )}
@@ -270,7 +277,7 @@ export function NumbersSection(props: { docId: string }): ReactNode {
                       {row.heading}
                     </span>
                     <span className="shrink-0 text-micro text-fg tabular-nums">
-                      {WRITING_TOOLS_WORDS.numbersChapterProgress(
+                      {writingToolsWords.numbersChapterProgress(
                         words,
                         row.targetWords,
                       )}
@@ -297,8 +304,8 @@ export function NumbersSection(props: { docId: string }): ReactNode {
                 onClick={() => setEighthsExpanded((v) => !v)}
               >
                 {eighthsExpanded
-                  ? WRITING_TOOLS_WORDS.numbersShowFewer
-                  : WRITING_TOOLS_WORDS.numbersShowAll(targetedChapters.length)}
+                  ? writingToolsWords.numbersShowFewer
+                  : writingToolsWords.numbersShowAll(targetedChapters.length)}
               </Button>
             </div>
           ) : null}
@@ -308,7 +315,7 @@ export function NumbersSection(props: { docId: string }): ReactNode {
       {isBook ? null : (
         <div className="flex flex-col gap-1.5">
           <h4 className="text-meta font-semibold text-fg">
-            {WRITING_TOOLS_WORDS.numbersDialogueByCharacter}
+            {writingToolsWords.numbersDialogueByCharacter}
           </h4>
           <NumbersCast characters={numbers.characters} />
         </div>

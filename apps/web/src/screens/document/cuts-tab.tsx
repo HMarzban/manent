@@ -1,5 +1,5 @@
 // The left panel's Cuts tab: present while a cut exists or while it is the open tab, and absent for commenters and viewers.
-import { MATERIAL_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import type { ReactNode } from "react";
 import { CutsList } from "../../material/cuts/cuts-list.tsx";
 import type { PanelTab } from "../../shell/panel-tab.ts";
@@ -19,9 +19,10 @@ export const cutsTab: PanelTab<"cuts"> = {
     const canEdit = useCanEdit(docId ?? "");
     const cuts = useMaterialCutCount(docId);
     const { tab } = usePanel("left");
+    const materialWords = useWords("material");
     return {
       present: docId !== null && canEdit && (cuts > 0 || tab === "cuts"),
-      label: MATERIAL_WORDS.cuts,
+      label: materialWords.cuts,
     };
   },
   Tab: CutsTab,

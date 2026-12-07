@@ -1,5 +1,5 @@
 // Rundown JSON file type: version 1 JSON of chosen rows across all columns.
-import { RUNDOWN_SEND_WORDS } from "@manent/ui";
+import { RUNDOWN_SEND_WORDS, resolveWordDomain } from "@manent/ui";
 import {
   encodeUtf8File,
   rundownFileName,
@@ -25,6 +25,9 @@ export async function writeRundownJsonFile(
 export const rundownJsonFileType: ExportFileType = {
   id: "rundown_json",
   label: RUNDOWN_SEND_WORDS.types.rundown_json,
+
+  labelFor: (catalog) =>
+    resolveWordDomain(catalog, "rundownSend").types.rundown_json,
   mime: "application/json",
   docKinds: ["rundown"],
   formats: null,

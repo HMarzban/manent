@@ -7,9 +7,9 @@ import {
   Button,
   CommandButton,
   Input,
-  PRODUCTION_WORDS,
   useCommandState,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { useId, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
@@ -21,8 +21,6 @@ import { useProductionServices } from "./live-services.ts";
 import { NOTHING_OPEN } from "./services.ts";
 import type { ProductionServices } from "./services.ts";
 
-const WORDS = PRODUCTION_WORDS;
-
 /** A number for the row, which opens Change layout… once Enter or Apply is pressed on a valid changed value. */
 function NumberEntry(props: {
   label: string;
@@ -32,6 +30,7 @@ function NumberEntry(props: {
   onCancel(): void;
 }): ReactNode {
   const { current, parse, onChoose, onCancel } = props;
+  const productionWords = useWords("production");
   const [typed, setTyped] = useState(String(current ?? ""));
   const [invalid, setInvalid] = useState(false);
   const alertId = useId();
@@ -77,15 +76,15 @@ function NumberEntry(props: {
           onKeyDown={onKeyDown}
         />
         <Button type="button" variant="outline" size="sm" onClick={submit}>
-          {WORDS.applyLayoutValue}
+          {productionWords.applyLayoutValue}
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-          {WORDS.cancelLayoutValue}
+          {productionWords.cancelLayoutValue}
         </Button>
       </div>
       {invalid ? (
         <p id={alertId} role="alert" className="text-meta text-attention">
-          {WORDS.invalidLayoutValue}
+          {productionWords.invalidLayoutValue}
         </p>
       ) : null}
     </div>
@@ -158,6 +157,7 @@ function Frozen(props: {
   services: ProductionServices;
 }): ReactNode {
   const { settingKey, services } = props;
+  const productionWords = useWords("production");
   const held = useSubscribable(services.client.current());
   const { canIssue } = useSubscribable(services.access);
   const open = useSubscribable(services.open);
@@ -195,13 +195,13 @@ function Frozen(props: {
       />
     </span>
   ) : (
-    <span>{WORDS.askToChangeLayout}</span>
+    <span>{productionWords.askToChangeLayout}</span>
   );
   return (
     <div className="flex flex-col gap-2">
       <p className="flex flex-wrap items-center gap-2 text-meta text-fg-muted">
         {lockedOn === null ? null : (
-          <span>{WORDS.frozenRow(formatMemoDate(lockedOn))}</span>
+          <span>{productionWords.frozenRow(formatMemoDate(lockedOn))}</span>
         )}
         {isChangedHere(settingKey) ? offer : null}
       </p>

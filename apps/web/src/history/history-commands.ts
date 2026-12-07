@@ -3,7 +3,12 @@ import { sceneOf } from "@manent/crdt";
 import { enFormatters } from "@manent/i18n";
 import { filterComparison } from "@manent/revisions";
 import type { RestoreScope } from "@manent/revisions";
-import { HISTORY_WORDS, historyMessage, versionRef } from "@manent/ui";
+import {
+  EMPTY_UI_CATALOG,
+  historyMessage,
+  resolveWordDomain,
+  versionRef,
+} from "@manent/ui";
 import type { HistoryCommandId } from "../handlers/history.ts";
 import type { HandlerDeps } from "../handlers/index.ts";
 import { nameOf } from "../services/sync/index-entries.ts";
@@ -86,11 +91,30 @@ export function createHistoryCommands(
 ): Readonly<Record<HistoryCommandId, () => void>> {
   const { services, dom, frame } = deps;
   const { history, messages, userId } = services;
+  const getHistoryWords = () =>
+    resolveWordDomain(
+      deps.i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG,
+      "history",
+    );
+  const getWritingWords = () =>
+    resolveWordDomain(
+      deps.i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG,
+      "writing",
+    );
+  const getFormatters = () =>
+    deps.i18n?.store.getSnapshot().formatters ?? enFormatters();
   const flow = createRestoreFlow({
     source: history,
     messages,
     confirm: askRestore,
-    versionRef: (item) => versionRef(item, nameOf),
+    versionRef: (item) =>
+      versionRef(item, nameOf, {
+        words: getHistoryWords(),
+        formatters: getFormatters(),
+        beforeHandIn: getWritingWords().beforeHandIn,
+      }),
+    words: getHistoryWords,
+    seeWhatChanged: () => getWritingWords().seeWhatChanged,
     sceneNumber(docId, headingId) {
       const doc = services.review.docOf(docId);
       return (doc === null ? null : sceneOf(doc, headingId)) ?? "";
@@ -111,7 +135,11 @@ export function createHistoryCommands(
       void history.save(shown, "saved").then((saved) => {
         if (saved.ok)
           messages.push(
-            historyMessage({ kind: "saved_you" }, "history.saved_you"),
+            historyMessage(
+              { kind: "saved_you" },
+              "history.saved_you",
+              getHistoryWords(),
+            ),
           );
       });
     },
@@ -187,12 +215,12 @@ export function createHistoryCommands(
       const current = messages.current();
       const carried = current === null ? null : whatChanged(current.id);
       if (carried === null) return;
-      const fmt = deps.i18n?.store.getSnapshot().formatters ?? enFormatters();
+      const fmt = getFormatters();
       openHistory(deps, carried.docId);
       historyActions.setBaseline({
         versionId: carried.beforeVersionId,
         position: null,
-        title: HISTORY_WORDS.beforeRestore,
+        title: getHistoryWords().beforeRestore,
         date: `${fmt.formatDay(carried.at)} ${fmt.formatDate(carried.at)}`,
       });
       historyActions.setMode("page");

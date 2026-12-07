@@ -1,14 +1,5 @@
 // Floating ambient Version history outline mini-map matching Present mode: weightless tick spine, hover/pinnable card and change indicators.
-import {
-  Button,
-  DOCUMENT_WORDS,
-  HISTORY_WORDS,
-  Input,
-  LIBRARY_WORDS,
-  PRESENT_WORDS,
-  cn,
-  useI18n,
-} from "@manent/ui";
+import { Button, Input, cn, useI18n, useWords } from "@manent/ui";
 import { ListTreeIcon, PinIcon, SearchIcon, XIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FocusEvent, KeyboardEvent, ReactNode } from "react";
@@ -57,6 +48,10 @@ export function HistoryMinimapToc(props: {
     onJump,
   } = props;
   const { formatters } = useI18n();
+  const documentWords = useWords("document");
+  const historyWords = useWords("history");
+  const libraryWords = useWords("library");
+  const presentWords = useWords("present");
   const [mode, setMode] = useState<CardMode>("closed");
   const [filter, setFilter] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
@@ -170,7 +165,7 @@ export function HistoryMinimapToc(props: {
   return (
     <aside
       ref={asideRef}
-      aria-label={HISTORY_WORDS.minimapLabel}
+      aria-label={historyWords.minimapLabel}
       data-history-minimap=""
       onMouseEnter={() => setCardMode(pinned ? "pinned" : "open")}
       onMouseLeave={handleMouseLeave}
@@ -187,11 +182,13 @@ export function HistoryMinimapToc(props: {
                 key={tick.item.id}
                 type="button"
                 tabIndex={-1}
-                aria-label={PRESENT_WORDS.jumpTo(minimapItemLabel(tick.item))}
+                aria-label={presentWords.jumpTo(
+                  minimapItemLabel(tick.item, documentWords.omitted),
+                )}
                 title={
                   tick.changed
-                    ? `${minimapItemLabel(tick.item)} — ${HISTORY_WORDS.sceneChangesLabel(tick.item.changeCount)}`
-                    : minimapItemLabel(tick.item)
+                    ? `${minimapItemLabel(tick.item, documentWords.omitted)} — ${historyWords.sceneChangesLabel(tick.item.changeCount)}`
+                    : minimapItemLabel(tick.item, documentWords.omitted)
                 }
                 aria-current={tick.active ? "location" : undefined}
                 onClick={() => onJump(tick.item.targetBlockId, tick.item.id)}
@@ -223,7 +220,7 @@ export function HistoryMinimapToc(props: {
         <Button
           {...ICON_BUTTON_PROPS}
           ref={toggleRef}
-          aria-label={PRESENT_WORDS.toggleOutline}
+          aria-label={presentWords.toggleOutline}
           aria-expanded={expanded}
           aria-controls={expanded ? cardId : undefined}
           onClick={() => setCardMode(expanded ? "closed" : "open")}
@@ -249,27 +246,27 @@ export function HistoryMinimapToc(props: {
           >
             <div className="flex items-center gap-2 px-1 pb-2">
               <span className="mn-group-label p-0!">
-                {HISTORY_WORDS.minimapHeading}
+                {historyWords.minimapHeading}
               </span>
               {hasChanges ? (
                 <span className="text-micro font-medium tnum text-ok">
-                  {HISTORY_WORDS.changedScenesCount(
+                  {historyWords.changedScenesCount(
                     summary.changedItems,
                     summary.total || items.length,
                   )}
                 </span>
               ) : (
                 <span className="text-micro text-fg-muted">
-                  {PRESENT_WORDS.sceneCount(summary.total || items.length)}
+                  {presentWords.sceneCount(summary.total || items.length)}
                 </span>
               )}
               <span className={`ms-auto text-micro ${META_NUMBER_CLASS}`}>
-                {PRESENT_WORDS.progressPercent(clampedProgress)}
+                {presentWords.progressPercent(clampedProgress)}
               </span>
               <Button
                 {...ICON_BUTTON_PROPS}
                 aria-pressed={pinned}
-                aria-label={PRESENT_WORDS.pinOutline}
+                aria-label={presentWords.pinOutline}
                 onClick={() => setCardMode(pinned ? "open" : "pinned")}
                 className="cursor-pointer"
               >
@@ -280,7 +277,7 @@ export function HistoryMinimapToc(props: {
               </Button>
               <Button
                 {...ICON_BUTTON_PROPS}
-                aria-label={DOCUMENT_WORDS.dismiss}
+                aria-label={documentWords.dismiss}
                 onClick={() => {
                   setCardMode("closed");
                   toggleRef.current?.focus();
@@ -294,7 +291,7 @@ export function HistoryMinimapToc(props: {
             {hasChanges ? (
               <div
                 role="group"
-                aria-label={HISTORY_WORDS.minimapLabel}
+                aria-label={historyWords.minimapLabel}
                 className="mb-1.5 grid grid-cols-2 gap-0.5 rounded-control border border-line bg-well p-0.5 text-meta"
               >
                 <button
@@ -308,7 +305,7 @@ export function HistoryMinimapToc(props: {
                   )}
                   onClick={() => setChangedOnly(false)}
                 >
-                  {HISTORY_WORDS.allItems}
+                  {historyWords.allItems}
                 </button>
                 <button
                   type="button"
@@ -321,7 +318,7 @@ export function HistoryMinimapToc(props: {
                   )}
                   onClick={() => setChangedOnly(true)}
                 >
-                  {HISTORY_WORDS.changedOnly} (
+                  {historyWords.changedOnly} (
                   {formatters.formatCount(summary.changedItems)})
                 </button>
               </div>
@@ -336,8 +333,8 @@ export function HistoryMinimapToc(props: {
                 <Input
                   type="search"
                   dir="auto"
-                  aria-label={PRESENT_WORDS.filterScenes}
-                  placeholder={PRESENT_WORDS.filterPlaceholder}
+                  aria-label={presentWords.filterScenes}
+                  placeholder={presentWords.filterPlaceholder}
                   value={filter}
                   onChange={(event) => setFilter(event.target.value)}
                   className={filterInputClass}
@@ -345,7 +342,7 @@ export function HistoryMinimapToc(props: {
                 {filter !== "" ? (
                   <Button
                     {...ICON_BUTTON_PROPS}
-                    aria-label={LIBRARY_WORDS.clearSearch}
+                    aria-label={libraryWords.clearSearch}
                     className="absolute end-0.5 cursor-pointer"
                     onClick={() => {
                       setFilter("");
@@ -359,7 +356,7 @@ export function HistoryMinimapToc(props: {
             ) : null}
 
             <nav
-              aria-label={HISTORY_WORDS.minimapHeading}
+              aria-label={historyWords.minimapHeading}
               data-ring="inset"
               className="max-h-[58vh] overflow-y-auto pt-1"
             >
@@ -367,9 +364,9 @@ export function HistoryMinimapToc(props: {
                 <p className="px-2 py-3 text-center text-meta text-fg-muted">
                   {changedOnly
                     ? isRundown
-                      ? HISTORY_WORDS.noChangedRows
-                      : HISTORY_WORDS.noChangedScenes
-                    : PRESENT_WORDS.noMatchingScenes}
+                      ? historyWords.noChangedRows
+                      : historyWords.noChangedScenes
+                    : presentWords.noMatchingScenes}
                 </p>
               ) : (
                 filtered.map((item, index) => (

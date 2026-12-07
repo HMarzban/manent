@@ -1,5 +1,6 @@
 // Ink compiler problems Check source for Details -> Script -> Checks and pre-send Checks.
 import { INK_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { archiveSource } from "../archive/archive-source.ts";
 import {
   notifyChecksChanged,
@@ -54,33 +55,40 @@ function openInkLine(docId: string, blockId: string): void {
   archiveSource.get()?.editor.run({ kind: "go_to", blockId, offset: 0 });
 }
 
+export function findInkProblems(
+  docId: string,
+  words: Pick<UiWordTables["ink"], "checkProblem" | "seeLine"> = INK_WORDS,
+): readonly Check[] {
+  ensureCompileWatch(docId);
+  const problems = inkCompileClient(docId)?.snapshot().problems ?? [];
+  if (problems.length === 0) return [];
+  const blockIds = inkLineBlockIds(docId);
+  return problems.map((problem, index) => {
+    const id = `${problem.line}:${index}`;
+    const sentence = words.checkProblem(problem.line, problem.message);
+    recordCheckDetail(docId, `${SOURCE_ID}:${id}`, {
+      anchor: null,
+      subject: sentence,
+    });
+    const blockId = blockIds[problem.line - 1] ?? "";
+    return {
+      id,
+      sentence,
+      action:
+        blockId === ""
+          ? null
+          : {
+              label: words.seeLine,
+              run: () => openInkLine(docId, blockId),
+            },
+    };
+  });
+}
+
 /** Lists every current Ink compile problem for `docId`, with `See line` moving the caret there. */
 export const inkProblemsCheck: CheckSource = {
   id: SOURCE_ID,
   find(docId): readonly Check[] {
-    ensureCompileWatch(docId);
-    const problems = inkCompileClient(docId)?.snapshot().problems ?? [];
-    if (problems.length === 0) return [];
-    const blockIds = inkLineBlockIds(docId);
-    return problems.map((problem, index) => {
-      const id = `${problem.line}:${index}`;
-      const sentence = INK_WORDS.checkProblem(problem.line, problem.message);
-      recordCheckDetail(docId, `${SOURCE_ID}:${id}`, {
-        anchor: null,
-        subject: sentence,
-      });
-      const blockId = blockIds[problem.line - 1] ?? "";
-      return {
-        id,
-        sentence,
-        action:
-          blockId === ""
-            ? null
-            : {
-                label: INK_WORDS.seeLine,
-                run: () => openInkLine(docId, blockId),
-              },
-      };
-    });
+    return findInkProblems(docId);
   },
 };

@@ -1,6 +1,6 @@
 // What the open script says without being asked: the element, the page and the people as they change, and, once,
 // that it is longer than this device handles comfortably.
-import { LIBRARY_WORDS, messageFor, useSetting } from "@manent/ui";
+import { messageFor, useSetting, useWords } from "@manent/ui";
 import { useContext, useEffect } from "react";
 import { pastComfortLimit } from "../../editor-host/comfort.ts";
 import type { LiveEditor } from "../../editor-host/live-editor.ts";
@@ -98,11 +98,14 @@ function pagesLocked(docId: string): boolean | null {
 }
 
 /** Pushes the comfort notice unless this device has shown it for `docId`. */
-function showComfort(docId: string, services: PersonServices): void {
+function showComfort(
+  docId: string,
+  services: PersonServices,
+  untitledScript: string,
+): void {
   if (services.place.noticeShown(docId)) return;
   services.place.markNoticeShown(docId);
-  const title =
-    services.library.documentTitle(docId).get() ?? LIBRARY_WORDS.untitledScript;
+  const title = services.library.documentTitle(docId).get() ?? untitledScript;
   services.messages.push(messageFor({ kind: "past_comfort_limit", title }));
 }
 
@@ -116,6 +119,7 @@ function noticeComfort(
   facts: FactsSelectors,
   docId: string,
   services: PersonServices,
+  untitledScript: string,
 ): () => void {
   const judge = (): void => {
     if (
@@ -126,7 +130,7 @@ function noticeComfort(
       return;
     void import("../../editor-host/live-editor.ts").then((registry) => {
       if (pastComfortLimit(registry.liveContentPageCount(docId)))
-        showComfort(docId, services);
+        showComfort(docId, services, untitledScript);
     });
   };
   let locked = pagesLocked(docId);
@@ -153,6 +157,7 @@ function noticeComfort(
 export function WritingNotices(props: { docId: string }): null {
   const { docId } = props;
   const services = useServices();
+  const libraryWords = useWords("library");
   const facts = useContext(FactsContext);
   const setting = useSetting("writing.announce");
   const announcer = useAnnouncer();
@@ -168,8 +173,11 @@ export function WritingNotices(props: { docId: string }): null {
     };
   }, [facts, setting, announcer, docId]);
   useEffect(
-    () => (facts === null ? undefined : noticeComfort(facts, docId, services)),
-    [facts, docId, services],
+    () =>
+      facts === null
+        ? undefined
+        : noticeComfort(facts, docId, services, libraryWords.untitledScript),
+    [facts, docId, services, libraryWords.untitledScript],
   );
   return null;
 }

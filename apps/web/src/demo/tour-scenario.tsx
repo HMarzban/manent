@@ -1,6 +1,7 @@
 // One Tour scenario: whether it is done, its promise, its set-up control, its steps with the one ringed control, and what to check.
 import type { TourScenario } from "@manent/demo";
-import { Button, Row, TOUR_WORDS } from "@manent/ui";
+import { Button, Row, useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { ExternalLinkIcon } from "lucide-react";
 import {
@@ -38,15 +39,22 @@ export type SetupHold =
   | { kind: "seeding_failed"; workspace: string };
 
 /** `again`: the line is followed by Set it up again; otherwise by no button. */
-const REFUSALS: Readonly<
-  Record<TourRefusal, { line: string; again: boolean }>
-> = Object.freeze({
-  used: { line: TOUR_WORDS.setupUsed, again: false },
-  seeding: { line: TOUR_WORDS.setupFailed, again: true },
-  unknown: { line: TOUR_WORDS.setupFailed, again: true },
-  unreachable: { line: TOUR_WORDS.setupUnreachable, again: true },
-  popup_blocked: { line: TOUR_WORDS.setupPopupBlocked, again: true },
-});
+function refusalOf(
+  refusal: TourRefusal,
+  tourWords: UiWordTables["tour"],
+): { line: string; again: boolean } {
+  switch (refusal) {
+    case "used":
+      return { line: tourWords.setupUsed, again: false };
+    case "seeding":
+    case "unknown":
+      return { line: tourWords.setupFailed, again: true };
+    case "unreachable":
+      return { line: tourWords.setupUnreachable, again: true };
+    case "popup_blocked":
+      return { line: tourWords.setupPopupBlocked, again: true };
+  }
+}
 
 const UNREACHABLE: SetupOutcome = Object.freeze({
   ok: false,
@@ -57,21 +65,22 @@ const UNREACHABLE: SetupOutcome = Object.freeze({
 function setupControl(
   hold: SetupHold | null,
   refusal: TourRefusal | null,
+  tourWords: UiWordTables["tour"],
 ): { line: string | null; button: "set_up" | "again" | "disabled" | null } {
   if (hold?.kind === "desktop_only")
-    return { line: TOUR_WORDS.desktopOnly, button: null };
+    return { line: tourWords.desktopOnly, button: null };
   if (hold?.kind === "seeding")
     return {
-      line: TOUR_WORDS.setupSeeding(hold.workspace, hold.done, hold.total),
+      line: tourWords.setupSeeding(hold.workspace, hold.done, hold.total),
       button: "disabled",
     };
   if (hold?.kind === "seeding_failed")
     return {
-      line: TOUR_WORDS.setupSeedingFailed(hold.workspace),
+      line: tourWords.setupSeedingFailed(hold.workspace),
       button: "disabled",
     };
   if (refusal === null) return { line: null, button: "set_up" };
-  const { line, again } = REFUSALS[refusal];
+  const { line, again } = refusalOf(refusal, tourWords);
   return { line, button: again ? "again" : null };
 }
 
@@ -107,6 +116,7 @@ export function TourScenarioRow(props: {
   docId?: string | null;
 }): ReactNode {
   const { scenario, hold, done, onDone, setUp, currentUserId, docId } = props;
+  const tourWords = useWords("tour");
   const server = useServerState();
   const announcer = useAnnouncer();
   const promiseId = useId();
@@ -141,10 +151,10 @@ export function TourScenarioRow(props: {
     const next = outcome.ok ? null : outcome.reason;
     tourActions.setRefusal(scenario.id, next);
     if (outcome.ok) tourActions.open(scenario.id, 0);
-    if (next !== null) announcer.announce(REFUSALS[next].line);
+    if (next !== null) announcer.announce(refusalOf(next, tourWords).line);
   };
 
-  const { line, button } = setupControl(hold, refusal);
+  const { line, button } = setupControl(hold, refusal, tourWords);
 
   return (
     <div className="flex flex-col gap-3 text-ui">
@@ -178,8 +188,8 @@ export function TourScenarioRow(props: {
             onClick={() => void run()}
           >
             {button === "again" || at !== null
-              ? TOUR_WORDS.setItUpAgain
-              : TOUR_WORDS.setItUp}
+              ? tourWords.setItUpAgain
+              : tourWords.setItUp}
           </Button>
         )}
       </div>
@@ -207,7 +217,7 @@ export function TourScenarioRow(props: {
                         aria-hidden="true"
                         className="size-3 shrink-0"
                       />
-                      {TOUR_WORDS.inWindow(companion)}
+                      {tourWords.inWindow(companion)}
                     </span>
                   ) : null}
                   <span>{step.text}</span>
@@ -220,7 +230,7 @@ export function TourScenarioRow(props: {
 
       <dl className="flex flex-col gap-1 rounded-surface border border-line bg-raised p-3">
         <dt className="text-micro font-semibold tracking-wide text-fg-muted uppercase">
-          {TOUR_WORDS.whatToCheck}
+          {tourWords.whatToCheck}
         </dt>
         <dd className="text-ui text-fg">{scenario.check}</dd>
       </dl>

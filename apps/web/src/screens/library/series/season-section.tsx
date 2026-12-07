@@ -1,12 +1,7 @@
 // One season of a series: collapsible heading, summary strip, filter bar and episode table.
 import type { EpisodeEntry, SeasonEntry } from "@manent/crdt";
-import {
-  Button,
-  LIBRARY_WORDS,
-  SERIES_WORDS,
-  VirtualRows,
-  cn,
-} from "@manent/ui";
+import { Button, VirtualRows, cn, useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { FilmIcon, PlusIcon, SearchIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -37,9 +32,10 @@ const FILTER_BAR_MIN_EPISODES = 6;
 export function seasonHeadingText(
   projectTitle: string,
   season: SeasonEntry,
+  seriesWords: UiWordTables["series"],
 ): string {
   return season.title === null || season.title.trim() === ""
-    ? SERIES_WORDS.seasonHeading(projectTitle, season.number)
+    ? seriesWords.seasonHeading(projectTitle, season.number)
     : `${projectTitle} · ${season.title}`;
 }
 
@@ -91,13 +87,15 @@ export function SeasonSection(props: {
     onNewEpisode,
     onNewSeason,
   } = props;
+  const libraryWords = useWords("library");
+  const seriesWords = useWords("series");
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [query, setQuery] = useState("");
   const [selectedWriterId, setSelectedWriterId] = useState<string | null>(null);
   const [selectedStage, setSelectedStage] = useState<string | null>(null);
   const [attentionOnly, setAttentionOnly] = useState(false);
 
-  const heading = seasonHeadingText(projectTitle, season);
+  const heading = seasonHeadingText(projectTitle, season, seriesWords);
   const stats = useMemo(
     () => computeSeasonStats(episodes, targetPages, boardCardCount, now),
     [episodes, targetPages, boardCardCount, now],
@@ -117,11 +115,11 @@ export function SeasonSection(props: {
   const filterStages = useMemo(() => {
     const stages = new Set<string>();
     for (const ep of episodes) {
-      const stage = resolvedEpisodeStage(ep);
+      const stage = resolvedEpisodeStage(ep, seriesWords.stages.outline);
       if (stage !== null) stages.add(stage);
     }
     return [...stages];
-  }, [episodes]);
+  }, [episodes, seriesWords.stages.outline]);
 
   const attentionCount = useMemo(
     () =>
@@ -142,12 +140,15 @@ export function SeasonSection(props: {
     return episodes.filter((ep) => {
       if (selectedWriterId !== null && ep.writerUserId !== selectedWriterId)
         return false;
-      if (selectedStage !== null && resolvedEpisodeStage(ep) !== selectedStage)
+      if (
+        selectedStage !== null &&
+        resolvedEpisodeStage(ep, seriesWords.stages.outline) !== selectedStage
+      )
         return false;
       if (attentionOnly && !episodeNeedsAttention(ep, targetPages, now))
         return false;
       if (needle === "") return true;
-      const title = (ep.title ?? SERIES_WORDS.untitledEpisode).toLowerCase();
+      const title = (ep.title ?? seriesWords.untitledEpisode).toLowerCase();
       return title.includes(needle) || String(ep.number).includes(needle);
     });
   }, [
@@ -159,6 +160,7 @@ export function SeasonSection(props: {
     attentionOnly,
     targetPages,
     now,
+    seriesWords,
   ]);
 
   const clearFilters = (): void => {
@@ -222,7 +224,7 @@ export function SeasonSection(props: {
         <EmptyHeroCard
           compact
           icon={<FilmIcon aria-hidden="true" className="size-5" />}
-          title={SERIES_WORDS.empty}
+          title={seriesWords.empty}
           actions={
             <Button
               variant="outline"
@@ -231,7 +233,7 @@ export function SeasonSection(props: {
               onClick={() => onNewEpisode(season)}
             >
               <PlusIcon aria-hidden="true" data-icon="inline-start" />
-              {SERIES_WORDS.newEpisode}
+              {seriesWords.newEpisode}
             </Button>
           }
         />
@@ -261,37 +263,37 @@ export function SeasonSection(props: {
             <EmptyHeroCard
               compact
               icon={<SearchIcon aria-hidden="true" className="size-5" />}
-              description={SERIES_WORDS.noFilterMatches}
+              description={seriesWords.noFilterMatches}
               actions={
                 <Button variant="outline" size="sm" onClick={clearFilters}>
-                  {SERIES_WORDS.clearFilters}
+                  {seriesWords.clearFilters}
                 </Button>
               }
             />
           ) : (
             <div data-tour="episode_table" className="mn-table flex flex-col">
               <div className="mn-table-head flex shrink-0 items-center gap-2 px-3">
-                <span className={COL_EP}>{SERIES_WORDS.columns.ep}</span>
+                <span className={COL_EP}>{seriesWords.columns.ep}</span>
                 <span className={cn(COL_TITLE, "truncate")}>
-                  {SERIES_WORDS.columns.title}
+                  {seriesWords.columns.title}
                 </span>
                 <span className={cn(COL_WRITER, "items-center")}>
-                  {SERIES_WORDS.columns.writer}
+                  {seriesWords.columns.writer}
                 </span>
                 <span className={cn(COL_STAGE, "items-center")}>
-                  {SERIES_WORDS.columns.stage}
+                  {seriesWords.columns.stage}
                 </span>
                 <span className={cn(COL_DUE, "items-center")}>
-                  {SERIES_WORDS.columns.due}
+                  {seriesWords.columns.due}
                 </span>
                 <span className={cn(COL_PAGES, "items-center")}>
-                  {SERIES_WORDS.columns.pages}
+                  {seriesWords.columns.pages}
                 </span>
                 <span className={cn(COL_EDITED, "items-center")}>
-                  {SERIES_WORDS.columns.lastEdited}
+                  {seriesWords.columns.lastEdited}
                 </span>
                 <span className={cn(COL_PLACE, "truncate")}>
-                  {LIBRARY_WORDS.statusColumn}
+                  {libraryWords.statusColumn}
                 </span>
                 <span aria-hidden="true" className={COL_MENU} />
               </div>

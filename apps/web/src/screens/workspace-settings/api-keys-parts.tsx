@@ -2,15 +2,13 @@
 import type { I18nFormatters } from "@manent/i18n";
 import type { ApiKeyView } from "@manent/sync-protocol";
 import {
-  API_KEYS_WORDS,
   Button,
   Input,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-  WORKSPACE_WORDS,
-  dayNumber,
   useI18n,
+  useWords,
 } from "@manent/ui";
 import {
   CheckIcon,
@@ -33,7 +31,7 @@ function formatActivityTime(
   now: number,
   formatters: I18nFormatters,
 ): string {
-  const daysAgo = dayNumber(now) - dayNumber(at);
+  const daysAgo = formatters.dayNumber(now) - formatters.dayNumber(at);
   return daysAgo >= 0 && daysAgo < 7
     ? formatters.formatDayTime(at, now)
     : `${formatters.formatDate(at)} ${formatters.formatTime(at)}`;
@@ -43,6 +41,7 @@ export function InlineRefusal(props: {
   sentence: string;
   onRetry?: () => void;
 }): ReactNode {
+  const workspaceWords = useWords("workspace");
   return (
     <div
       role="alert"
@@ -63,7 +62,7 @@ export function InlineRefusal(props: {
           className="cursor-pointer"
           onClick={props.onRetry}
         >
-          {WORKSPACE_WORDS.tryAgain}
+          {workspaceWords.tryAgain}
         </Button>
       )}
     </div>
@@ -116,6 +115,7 @@ export function ShownOncePanel(props: {
   mac: boolean;
   schedule: (fn: () => void, delayMs: number) => () => void;
 }): ReactNode {
+  const apiKeysWords = useWords("apiKeys");
   const inputRef = useRef<HTMLInputElement | null>(null);
   const resetTimerRef = useRef<(() => void) | null>(null);
   const [copied, setCopied] = useState(false);
@@ -155,13 +155,13 @@ export function ShownOncePanel(props: {
       aria-live="polite"
       className="flex flex-col gap-2 rounded-surface border border-line-strong bg-raised p-4"
     >
-      <p className="text-ui font-medium text-fg">{API_KEYS_WORDS.shownOnce}</p>
+      <p className="text-ui font-medium text-fg">{apiKeysWords.shownOnce}</p>
       <div className="flex flex-wrap items-center gap-2">
         <Input
           ref={inputRef}
           readOnly
           value={props.created.key}
-          aria-label={API_KEYS_WORDS.newKeyLabel(props.created.name)}
+          aria-label={apiKeysWords.newKeyLabel(props.created.name)}
           onFocus={(event) => event.currentTarget.select()}
           className="min-w-0 flex-1 border-line-strong bg-well font-mono text-ui text-fg"
         />
@@ -176,12 +176,12 @@ export function ShownOncePanel(props: {
           ) : (
             <CopyIcon aria-hidden="true" className="size-icon" />
           )}
-          {copied ? API_KEYS_WORDS.copied : API_KEYS_WORDS.copy}
+          {copied ? apiKeysWords.copied : apiKeysWords.copy}
         </Button>
       </div>
       {copyFallback ? (
         <p className="text-meta text-fg-muted">
-          {API_KEYS_WORDS.pressToCopy(props.mac)}
+          {apiKeysWords.pressToCopy(props.mac)}
         </p>
       ) : null}
     </div>
@@ -204,6 +204,8 @@ export function ApiKeyRow(props: {
   const { entry, now, canChange, online, confirming, revoking, busy, refusal } =
     props;
   const { formatters } = useI18n();
+  const apiKeysWords = useWords("apiKeys");
+  const workspaceWords = useWords("workspace");
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const revokeRef = useRef<HTMLButtonElement | null>(null);
   const restoreRevokeRef = useRef(false);
@@ -225,12 +227,12 @@ export function ApiKeyRow(props: {
   const revoked = entry.revokedAt !== null;
   const lastUsedText =
     entry.revokedAt !== null
-      ? API_KEYS_WORDS.revokedAt(
+      ? apiKeysWords.revokedAt(
           formatActivityTime(entry.revokedAt, now, formatters),
         )
       : entry.lastUsedAt !== null
         ? formatActivityTime(entry.lastUsedAt, now, formatters)
-        : API_KEYS_WORDS.neverUsed;
+        : apiKeysWords.neverUsed;
 
   return (
     <tbody className="border-b border-line last:border-b-0">
@@ -255,12 +257,12 @@ export function ApiKeyRow(props: {
             {revoked || confirming ? null : (
               <GuardedButton
                 buttonRef={revokeRef}
-                label={API_KEYS_WORDS.revoke}
+                label={apiKeysWords.revoke}
                 type="button"
                 variant="outline"
                 size="sm"
                 disabled={!online || busy}
-                reason={!online ? WORKSPACE_WORDS.needsConnection : undefined}
+                reason={!online ? workspaceWords.needsConnection : undefined}
                 onClick={() => props.onStartRevoke(entry.id)}
               />
             )}
@@ -280,7 +282,7 @@ export function ApiKeyRow(props: {
           <td colSpan={4} className="px-4 py-3">
             <div className="flex flex-col gap-3">
               <p className="text-ui text-fg">
-                {API_KEYS_WORDS.revokeWarning(entry.name)}
+                {apiKeysWords.revokeWarning(entry.name)}
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -292,14 +294,14 @@ export function ApiKeyRow(props: {
                   className={revoking ? "cursor-not-allowed" : "cursor-pointer"}
                   onClick={handleCancel}
                 >
-                  {API_KEYS_WORDS.cancel}
+                  {apiKeysWords.cancel}
                 </Button>
                 <Button
                   type="button"
                   variant="destructive"
                   size="sm"
                   aria-disabled={!online || revoking ? true : undefined}
-                  title={!online ? WORKSPACE_WORDS.needsConnection : undefined}
+                  title={!online ? workspaceWords.needsConnection : undefined}
                   className={
                     !online || revoking
                       ? "cursor-not-allowed opacity-50"
@@ -309,7 +311,7 @@ export function ApiKeyRow(props: {
                     if (online && !revoking) props.onConfirmRevoke(entry);
                   }}
                 >
-                  {API_KEYS_WORDS.revokeNamed(entry.name)}
+                  {apiKeysWords.revokeNamed(entry.name)}
                 </Button>
               </div>
               {refusal === null ? null : <InlineRefusal sentence={refusal} />}

@@ -1,12 +1,10 @@
 // Details → Scene: the caret's scene, its length and omitted badge, synopsis, and Omit/Bring back actions.
 import {
   CommandButton,
-  DOCUMENT_WORDS,
   Input,
   Label,
-  PLACE_WORDS,
-  SCENES_WORDS,
   useCommandState,
+  useWords,
 } from "@manent/ui";
 import {
   memo,
@@ -50,6 +48,7 @@ const SynopsisField = memo(function SynopsisField(props: {
 }): ReactNode {
   const { blockId, synopsis, readOnly } = props;
   const { editor } = useServices();
+  const scenesWords = useWords("scenes");
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const commit = (): void => {
@@ -61,12 +60,12 @@ const SynopsisField = memo(function SynopsisField(props: {
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={id} className="text-ui">
-        {SCENES_WORDS.synopsis}
+        {scenesWords.synopsis}
       </Label>
       <Input
         id={id}
         readOnly={readOnly}
-        placeholder={readOnly ? undefined : SCENES_WORDS.synopsisPlaceholder}
+        placeholder={readOnly ? undefined : scenesWords.synopsisPlaceholder}
         value={draft ?? synopsis}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
@@ -94,6 +93,7 @@ function ChapterTargetField(props: {
 }): ReactNode {
   const { row, readOnly } = props;
   const { editor } = useServices();
+  const docWords = useWords("document");
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const current = row.targetWords ?? null;
@@ -130,11 +130,11 @@ function ChapterTargetField(props: {
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
         <Label htmlFor={id} className="text-ui">
-          {DOCUMENT_WORDS.chapterTarget}
+          {docWords.chapterTarget}
         </Label>
         {reached ? (
           <span className="text-micro font-medium text-ok">
-            {DOCUMENT_WORDS.chapterTargetReached}
+            {docWords.chapterTargetReached}
           </span>
         ) : null}
       </div>
@@ -144,9 +144,7 @@ function ChapterTargetField(props: {
         min={1}
         step={100}
         readOnly={readOnly}
-        placeholder={
-          readOnly ? undefined : DOCUMENT_WORDS.chapterTargetPlaceholder
-        }
+        placeholder={readOnly ? undefined : docWords.chapterTargetPlaceholder}
         value={draft ?? (current === null ? "" : String(current))}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
@@ -167,7 +165,7 @@ function ChapterTargetField(props: {
         <div className="flex flex-col gap-1">
           <div
             role="progressbar"
-            aria-label={DOCUMENT_WORDS.chapterTarget}
+            aria-label={docWords.chapterTarget}
             aria-valuemin={0}
             aria-valuemax={current}
             aria-valuenow={Math.min(words, current)}
@@ -179,7 +177,7 @@ function ChapterTargetField(props: {
             />
           </div>
           <p className="text-micro text-fg-muted tabular-nums">
-            {DOCUMENT_WORDS.chapterWordsOf(words, current)}
+            {docWords.chapterWordsOf(words, current)}
           </p>
         </div>
       ) : null}
@@ -190,6 +188,8 @@ function ChapterTargetField(props: {
 /** Drawn while the caret is in a scene or chapter. */
 export function SceneSection(props: { docId: string }): ReactNode {
   const services = useServices();
+  const placeWords = useWords("place");
+  const scenesWords = useWords("scenes");
   const sceneId = useEditorFact("sceneId");
   const row = useOutlineRowOf(sceneId);
   const editable = useCanEdit(props.docId);
@@ -213,24 +213,24 @@ export function SceneSection(props: { docId: string }): ReactNode {
     row.eighths === null
       ? null
       : isBook
-        ? SCENES_WORDS.chapterPages(row.eighths)
-        : SCENES_WORDS.length(row.eighths);
+        ? scenesWords.chapterPages(row.eighths)
+        : scenesWords.length(row.eighths);
   return (
     <div className="flex flex-col gap-2">
       <div className="flex min-w-0 items-center gap-1.5">
         <p className="min-w-0 flex-1 truncate text-ui font-medium text-fg">
           {row.number === null
             ? row.heading
-            : PLACE_WORDS.scene(row.number, row.heading)}
+            : placeWords.scene(row.number, row.heading)}
         </p>
         {row.omitted ? (
           <span className="mn-tag shrink-0 font-medium text-attention">
-            {SCENES_WORDS.omitted}
+            {scenesWords.omitted}
           </span>
         ) : null}
         {row.eighths !== null && pagesBadge !== null ? (
           <span
-            title={SCENES_WORDS.lengthPages(row.eighths)}
+            title={scenesWords.lengthPages(row.eighths)}
             className="mn-tag shrink-0 tabular-nums"
           >
             {pagesBadge}

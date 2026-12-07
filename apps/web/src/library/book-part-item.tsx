@@ -1,6 +1,6 @@
 // Library project-row menu item: "Add part" for Book projects, adding a new manuscript part to the book.
 import { scriptBody } from "@manent/crdt";
-import { DropdownMenuItem, LIBRARY_WORDS, useSubscribable } from "@manent/ui";
+import { DropdownMenuItem, useSubscribable, useWords } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { FilePlus2Icon } from "lucide-react";
 import { useMemo } from "react";
@@ -15,6 +15,7 @@ export function BookAddPartItem(props: {
 }): ReactNode {
   const { target, id: projectId } = props;
   const services = useServices();
+  const libraryWords = useWords("library");
   const { randomId } = useEnvironment();
   const navigate = useNavigate();
   const addressWorkspace = useLibraryAddress().workspaceId;
@@ -35,7 +36,7 @@ export function BookAddPartItem(props: {
   }
 
   const handleAddPart = async (): Promise<void> => {
-    const partTitle = LIBRARY_WORDS.bookPart(2);
+    const partTitle = libraryWords.bookPart(2);
     const created = await services.library.addCopy(
       workspaceId,
       projectId,
@@ -69,7 +70,7 @@ export function BookAddPartItem(props: {
   return (
     <DropdownMenuItem onClick={() => void handleAddPart()}>
       <FilePlus2Icon aria-hidden="true" className="size-icon shrink-0" />
-      {LIBRARY_WORDS.addPart}
+      {libraryWords.addPart}
     </DropdownMenuItem>
   );
 }

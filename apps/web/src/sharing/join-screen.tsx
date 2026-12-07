@@ -1,6 +1,7 @@
 // What `/join/$token` draws once the server has answered: a link that gave a role opens its document, and one that
 // no longer opens anything says so in the document's place.
-import { Button, LINKS_WORDS, SHARING_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { Link2OffIcon } from "lucide-react";
 import { useEffect } from "react";
@@ -20,14 +21,18 @@ export type JoinOutcome =
 const said = new WeakSet<ShareJoined>();
 
 /** Says the role now held once the document's title is known; the link gave none, or a higher one was held: nothing. */
-function sayJoined(services: PersonServices, joined: ShareJoined): void {
+function sayJoined(
+  services: PersonServices,
+  joined: ShareJoined,
+  sharingWords: UiWordTables["sharing"],
+): void {
   const { role } = joined;
   if (!joined.joined || role === "owner" || said.has(joined)) return;
   said.add(joined);
   const say = (title: string): void =>
     services.messages.push({
       id: "share.joined",
-      text: SHARING_WORDS.joined(role, title),
+      text: sharingWords.joined(role, title),
       actions: [],
       lifetime: "brief",
       ownWork: false,
@@ -50,14 +55,16 @@ export function JoinScreen(props: { outcome: JoinOutcome }): ReactNode {
   const { outcome } = props;
   const services = useServices();
   const navigate = useNavigate();
+  const sharingWords = useWords("sharing");
+  const linksWords = useWords("links");
   useEffect(() => {
     if (!outcome.ok) {
       focusHeading(document);
       return;
     }
-    sayJoined(services, outcome.joined);
+    sayJoined(services, outcome.joined, sharingWords);
     void navigate({ href: `/s/${outcome.joined.docId}`, replace: true });
-  }, [outcome, services, navigate]);
+  }, [outcome, services, navigate, sharingWords]);
   if (outcome.ok) return null;
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-chrome">
@@ -66,18 +73,18 @@ export function JoinScreen(props: { outcome: JoinOutcome }): ReactNode {
           icon={<Link2OffIcon aria-hidden="true" className="size-5" />}
           headingAs="h1"
           headingTabIndex={-1}
-          title={LINKS_WORDS.linkUnavailable}
+          title={linksWords.linkUnavailable}
           description={
             outcome.reason === "link_expired"
-              ? SHARING_WORDS.linkExpired
-              : SHARING_WORDS.linkRevoked
+              ? sharingWords.linkExpired
+              : sharingWords.linkRevoked
           }
           actions={
             <Button
               variant="outline"
               onClick={() => void navigate({ href: "/" })}
             >
-              {LINKS_WORDS.backToLibrary}
+              {linksWords.backToLibrary}
             </Button>
           }
         />

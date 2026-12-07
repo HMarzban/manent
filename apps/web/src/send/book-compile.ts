@@ -5,6 +5,7 @@ import type { BookPart, ScriptForExport } from "@manent/formats";
 import type { BlockJSON, DocJSON } from "@manent/schema";
 import { indexDocId } from "@manent/sync-protocol";
 import { LIBRARY_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { liveEditor } from "../editor-host/live-editor.ts";
 import { storageOfServices } from "../services/api-cache.ts";
 import type { PersonServices } from "../services/ports.ts";
@@ -26,6 +27,7 @@ type CompileServices = Pick<PersonServices, "api" | "userId" | "openHandle">;
 export async function listBookProjectParts(
   services: CompileServices,
   docId: string,
+  libraryWords: UiWordTables["library"] = LIBRARY_WORDS,
 ): Promise<ListedBookProject | null> {
   const me = await services.api.me();
   const storage =
@@ -64,8 +66,7 @@ export async function listBookProjectParts(
         )
         .map(([id, entry]) => ({
           docId: id,
-          title:
-            entry.title === "" ? LIBRARY_WORDS.untitledScript : entry.title,
+          title: entry.title === "" ? libraryWords.untitledScript : entry.title,
         }));
       return {
         projectId: projectId!,
@@ -104,12 +105,13 @@ export async function compileBookProject(
   services: CompileServices,
   docId: string,
   fallbackTitle: string,
+  libraryWords: UiWordTables["library"] = LIBRARY_WORDS,
 ): Promise<{
   readonly title: string;
   readonly script: ScriptForExport;
   readonly partsCount: number;
 } | null> {
-  const project = await listBookProjectParts(services, docId);
+  const project = await listBookProjectParts(services, docId, libraryWords);
   if (project === null || project.parts.length === 0) return null;
   const loaded: BookPart[] = [];
   for (const part of project.parts) {

@@ -1,5 +1,6 @@
 // Handing the person's private copy in: from the press until the page shows the room's script, or the hand-in is
 // refused, the page takes no keys, and once the request has gone, closing the dialog no longer ends that.
+import type { UiWordTables } from "@manent/ui";
 import type { PersonServices } from "../services/ports.ts";
 import { writingActions } from "../state/writing.store.ts";
 import { handInShown, handedInVersions } from "./hand-in.ts";
@@ -64,6 +65,7 @@ export function startHandIn(
     key: string;
     now: () => number;
     request(request: { docId: string; key: string }): Promise<HandInOutcome>;
+    words?: UiWordTables["writing"];
   },
 ): { outcome: Promise<HandInOutcome | null>; cancel(): void } {
   const going = sent.get(docId);
@@ -95,7 +97,7 @@ export function startHandIn(
       });
       handedInVersions.set(docId, versionId);
       handInShown.set(null);
-      services.messages.push(handedInMessage(scenes, overlaps));
+      services.messages.push(handedInMessage(scenes, overlaps, options.words));
       return outcome;
     } finally {
       sent.delete(docId);

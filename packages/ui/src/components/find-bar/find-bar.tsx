@@ -112,7 +112,7 @@ export function FindBar(props: FindBarProps): ReactNode {
         event.stopPropagation();
         onClose();
       }}
-      className="pointer-events-auto flex w-[min(28rem,calc(100vw-2rem))] max-w-full flex-col gap-1.5 rounded-surface border border-line bg-overlay px-2 py-1.5 text-ui shadow-overlay animate-in fade-in-0 duration-(--dur-fast) ease-out"
+      className="pointer-events-auto flex w-[min(26rem,calc(100vw-2rem))] max-w-full flex-col gap-1.5 rounded-surface border border-line bg-overlay px-2 py-1.5 text-ui shadow-overlay animate-in fade-in-0 duration-(--dur-fast) ease-out"
     >
       <div className="flex items-center gap-1">
         <InputGroup className="h-control min-w-0 flex-1">

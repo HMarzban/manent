@@ -5,7 +5,8 @@ import type {
   ShowcaseChapter,
   ShowcaseRunnerPorts,
 } from "@manent/demo";
-import { SHOWCASE_WORDS } from "@manent/ui";
+import { SHOWCASE_WORDS, resolveWordDomain } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { closeBeside } from "../../beside/open-beside.ts";
 import type { Environment, PersonServices } from "../../services/ports.ts";
 import { paletteActions } from "../../state/palette.store.ts";
@@ -55,9 +56,12 @@ interface ShowcasePortsContext {
   readonly closePopovers: () => void;
 }
 
-function conciseCaption(key: string | null): string | null {
+function conciseCaption(
+  key: string | null,
+  words: UiWordTables["showcase"],
+): string | null {
   if (!key || key.endsWith(":intro")) return null;
-  const text = SHOWCASE_WORDS.captions[key];
+  const text = words.captions[key];
   return text && text.length <= 42 ? text : null;
 }
 
@@ -73,25 +77,30 @@ export function createShowcasePorts(
 ): ShowcaseRunnerPorts {
   const { chapter, epoch, environment, runtime, getServices, getPointer } = ctx;
   const { schedule, now } = environment;
+  const words = (): UiWordTables["showcase"] => {
+    const catalog = environment.i18n?.uiCatalog.get();
+    return catalog !== undefined
+      ? resolveWordDomain(catalog, "showcase")
+      : SHOWCASE_WORDS;
+  };
   const isEpochCurrent = (): boolean => isCurrentEpoch(epoch);
   const live = (signal: AbortSignal): boolean =>
     !signal.aborted && isEpochCurrent();
   const sleep = (ms: number, signal: AbortSignal): Promise<void> =>
     sleepAbortable(ms, signal, schedule);
   const cue = (fallback: string): string =>
-    conciseCaption(runtime.activeCaptionKey) ?? fallback;
-  const clickHereLabel = (): string => cue(SHOWCASE_WORDS.spotlight.clickHere);
+    conciseCaption(runtime.activeCaptionKey, words()) ?? fallback;
+  const clickHereLabel = (): string => cue(words().spotlight.clickHere);
 
   const labelForTyping = (text: string): string => {
     const t = text.trim();
-    return t && t.length <= 20
-      ? SHOWCASE_WORDS.spotlight.typing(t)
-      : cue(SHOWCASE_WORDS.spotlight.typing(t.slice(0, 18)));
+    const s = words().spotlight;
+    return t && t.length <= 20 ? s.typing(t) : cue(s.typing(t.slice(0, 18)));
   };
 
   const labelForClick = (el: Element): string => {
     const short = shortAccessibleLabel(el);
-    return short ? SHOWCASE_WORDS.spotlight.clicking(short) : clickHereLabel();
+    return short ? words().spotlight.clicking(short) : clickHereLabel();
   };
 
   const movePointerToDom = async (
@@ -117,7 +126,7 @@ export function createShowcasePorts(
     if (signal.aborted) return null;
     const label = opts?.label
       ? opts.label(el)
-      : cue(SHOWCASE_WORDS.spotlight.lookHere);
+      : cue(words().spotlight.lookHere);
     getPointer()?.highlight(el, { label, pulse: true });
     await getPointer()?.moveTo(pt.x, pt.y, ms, signal);
     if (signal.aborted) return null;
@@ -213,7 +222,7 @@ export function createShowcasePorts(
     },
     async toggle(target, want, signal) {
       if (!live(signal)) return false;
-      const label = () => cue(SHOWCASE_WORDS.spotlight.toggling(want));
+      const label = () => cue(words().spotlight.toggling(want));
       const el = await glideAndPress(target, glideMs(380), signal, label, true);
       return el !== null && toggleDomElement(el, want);
     },
@@ -270,7 +279,8 @@ export function createShowcasePorts(
       if (!live(signal)) return false;
       if (fromTarget) {
         const label = (el: HTMLElement) =>
-          conciseCaption(runtime.activeCaptionKey) ?? labelForClick(el);
+          conciseCaption(runtime.activeCaptionKey, words()) ??
+          labelForClick(el);
         await glideAndPress(fromTarget, glideMs(380), signal, label);
         if (signal.aborted) return false;
       }
@@ -329,9 +339,7 @@ export function createShowcasePorts(
       if (params.toTarget) {
         const toLabel = (el: HTMLElement) => {
           const dest = shortAccessibleLabel(el);
-          return dest
-            ? SHOWCASE_WORDS.spotlight.movingTo(dest)
-            : clickHereLabel();
+          return dest ? words().spotlight.movingTo(dest) : clickHereLabel();
         };
         await glideAndPress(params.toTarget, glideMs(480), signal, toLabel);
         if (signal.aborted) return false;

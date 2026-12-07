@@ -1,5 +1,5 @@
 // The side panel's History tab: present while a section has something, drawing those sections in list order.
-import { DOCUMENT_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import { Suspense, lazy, useEffect } from "react";
 import type { ReactNode } from "react";
 import type { PanelTab } from "../../shell/panel-tab.ts";
@@ -35,12 +35,13 @@ export const historyTab: PanelTab<"history"> = {
   useTab(docId) {
     // off a document the sections' hooks still run, so that the hooks of this tab keep their order
     const visible = useVisibleSections(docId ?? "");
+    const docWords = useWords("document");
     const present = docId !== null && visible.length > 0;
     // fetched once the tab has something to hold, so it is ready before it is opened
     useEffect(() => {
       if (present) void loadPanel();
     }, [present]);
-    return { present, label: DOCUMENT_WORDS.historyTab };
+    return { present, label: docWords.historyTab };
   },
   Tab: HistoryTab,
 };

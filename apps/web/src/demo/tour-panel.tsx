@@ -190,6 +190,7 @@ export function TourPanel(props?: {
     HEAVY_LISTED.length > 0,
   );
 
+  const demoWords = useWords("demo");
   const tourWords = useWords("tour");
   const [filter, setFilter] = useState<TourFilter>("all");
   const [openGroups, setOpenGroups] = useState<ReadonlySet<TourGroup>>(() => {
@@ -212,7 +213,7 @@ export function TourPanel(props?: {
 
   const activeTrackBanner = useMemo(() => {
     if (activeTrackId === null) return null;
-    const copy = tourTrackCopy(activeTrackId);
+    const copy = tourTrackCopy(activeTrackId, demoWords);
     const stats = progress.trackStats(activeTrackId);
     return {
       id: activeTrackId,
@@ -221,7 +222,7 @@ export function TourPanel(props?: {
       total: stats.total,
       nextScenarioId: stats.nextScenarioId,
     };
-  }, [activeTrackId, progress]);
+  }, [activeTrackId, demoWords, progress]);
 
   if (selected !== null) {
     const nextScenario = nextScenarioAfter(

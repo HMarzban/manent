@@ -1,6 +1,6 @@
 // Timed writing sprint controller: palette duration prompt, 1-second countdown, and completion/end messages.
 import { WRITING_TOOLS_WORDS } from "@manent/ui";
-import type { Message, MessageQueue } from "@manent/ui";
+import type { Message, MessageQueue, UiWordTables } from "@manent/ui";
 import {
   liveEditor,
   subscribeLiveEditors,
@@ -18,6 +18,7 @@ type ScheduleFn = (fn: () => void, delayMs: number) => () => void;
 interface RunningController {
   readonly messages: MessageQueue;
   readonly now: () => number;
+  readonly words: UiWordTables["writingTools"];
   lastWords: number;
   cancelTick: (() => void) | null;
   stopEditors: (() => void) | null;
@@ -59,6 +60,7 @@ export function startSprintSession(options: {
   readonly messages: MessageQueue;
   readonly now: () => number;
   readonly schedule?: ScheduleFn;
+  readonly words?: UiWordTables["writingTools"];
 }): void {
   if (sprintActions.get()) return;
   const {
@@ -67,6 +69,7 @@ export function startSprintSession(options: {
     messages,
     now,
     schedule = defaultSchedule,
+    words = WRITING_TOOLS_WORDS,
   } = options;
   const startedAt = now();
   const startWords = currentWordsOf(docId) ?? 0;
@@ -81,6 +84,7 @@ export function startSprintSession(options: {
   const controller: RunningController = {
     messages,
     now,
+    words,
     lastWords: startWords,
     cancelTick: null,
     stopEditors: null,
@@ -113,7 +117,7 @@ export function startSprintSession(options: {
       messages.push(
         briefMessage(
           "sprint_over",
-          WRITING_TOOLS_WORDS.sprintOver(
+          controller.words.sprintOver(
             written,
             formatMmSs(Math.round(active.durationMs / 1000)),
           ),
@@ -149,18 +153,21 @@ export function endSprint(): void {
   controller?.messages.push(
     briefMessage(
       "sprint_ended",
-      WRITING_TOOLS_WORDS.sprintEnded(written, formatMmSs(elapsedSec)),
+      controller.words.sprintEnded(written, formatMmSs(elapsedSec)),
     ),
   );
 }
 
 /** Opens the palette ask step to choose a sprint duration and starts the sprint on submit. */
-export function promptStartSprint(deps: HandlerDeps): void {
+export function promptStartSprint(
+  deps: HandlerDeps,
+  words: UiWordTables["writingTools"] = WRITING_TOOLS_WORDS,
+): void {
   const docId = deps.shellState().docId;
   if (docId === null || sprintActions.get()) return;
   paletteActions.ask({
-    prompt: WRITING_TOOLS_WORDS.sprintPrompt,
-    choices: SPRINT_MINUTES.map(WRITING_TOOLS_WORDS.sprintChoice),
+    prompt: words.sprintPrompt,
+    choices: SPRINT_MINUTES.map(words.sprintChoice),
     initial: "",
     submit(value) {
       const minutes = parseSprintMinutes(value) ?? 25;
@@ -169,6 +176,7 @@ export function promptStartSprint(deps: HandlerDeps): void {
         durationMs: minutes * 60_000,
         messages: deps.services.messages,
         now: deps.now,
+        words,
       });
     },
   });

@@ -4,10 +4,10 @@ import {
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
-  LIBRARY_FILES_WORDS,
   createValue,
   useCommandState,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import {
   CheckIcon,
@@ -69,6 +69,7 @@ function rowIcon(Icon: LucideIcon): ReactNode {
 function FolderRowMenuItems(props: { readonly id: string }): ReactNode {
   const services = useServices();
   const { now, randomId } = useEnvironment();
+  const filesWords = useWords("libraryFiles");
   const workspaceId = useResolvedWorkspaceId();
   const disabled = !useCommandState("library.newFolder").enabled;
   return createElement(
@@ -88,7 +89,7 @@ function FolderRowMenuItems(props: { readonly id: string }): ReactNode {
           }),
       },
       rowIcon(FolderPlusIcon),
-      LIBRARY_FILES_WORDS.newFolder,
+      filesWords.newFolder,
     ),
     createElement(
       DropdownMenuItem,
@@ -97,7 +98,7 @@ function FolderRowMenuItems(props: { readonly id: string }): ReactNode {
         onClick: () => startRenameFolder(props.id),
       },
       rowIcon(PencilIcon),
-      LIBRARY_FILES_WORDS.renameFolder,
+      filesWords.renameFolder,
     ),
   );
 }
@@ -114,6 +115,7 @@ function checkIcon(active: boolean): ReactNode {
 function ProjectMenuItems(props: { readonly id: string }): ReactNode {
   const services = useServices();
   const { now } = useEnvironment();
+  const filesWords = useWords("libraryFiles");
   const inPrivateView = useLibraryAddress().view === "private";
   const workspaceId = useResolvedWorkspaceId();
   const moveState = useCommandState("library.moveToFolder");
@@ -145,9 +147,7 @@ function ProjectMenuItems(props: { readonly id: string }): ReactNode {
       folders
         .map((folder) => ({
           id: folder.id,
-          label: LIBRARY_FILES_WORDS.folderPath(
-            folderPathNames(folders, folder.id),
-          ),
+          label: filesWords.folderPath(folderPathNames(folders, folder.id)),
         }))
         .toSorted(
           (a, b) =>
@@ -155,7 +155,7 @@ function ProjectMenuItems(props: { readonly id: string }): ReactNode {
               sensitivity: "base",
             }) || a.id.localeCompare(b.id),
         ),
-    [folders],
+    [folders, filesWords],
   );
   const moveTo = (targetFolderId: string | null): void => {
     void moveProjectWithUndo({
@@ -179,7 +179,7 @@ function ProjectMenuItems(props: { readonly id: string }): ReactNode {
             DropdownMenuSubTrigger,
             { disabled: !moveState.enabled },
             rowIcon(FolderInputIcon),
-            LIBRARY_FILES_WORDS.moveToFolder,
+            filesWords.moveToFolder,
           ),
           createElement(
             DropdownMenuSubContent,
@@ -188,7 +188,7 @@ function ProjectMenuItems(props: { readonly id: string }): ReactNode {
               DropdownMenuItem,
               { onClick: () => moveTo(null) },
               rowIcon(FolderOpenIcon),
-              LIBRARY_FILES_WORDS.noFolder,
+              filesWords.noFolder,
               checkIcon(currentFolderId === null),
             ),
             ...sortedPaths.map(({ id, label }) =>
@@ -214,9 +214,7 @@ function ProjectMenuItems(props: { readonly id: string }): ReactNode {
           }),
       },
       rowIcon(isFav ? StarOffIcon : StarIcon),
-      isFav
-        ? LIBRARY_FILES_WORDS.removeFromFavourites
-        : LIBRARY_FILES_WORDS.favourite,
+      isFav ? filesWords.removeFromFavourites : filesWords.favourite,
     ),
   );
 }
@@ -234,6 +232,7 @@ export function ProjectLibraryRowItems(props: {
 export function DocumentLibraryRowItems(props: { docId: string }): ReactNode {
   const services = useServices();
   const { now } = useEnvironment();
+  const filesWords = useWords("libraryFiles");
   const workspaceId = useResolvedWorkspaceId();
   const favSource = useMemo(
     () => services.favourites.watch(services.userId, props.docId),
@@ -256,9 +255,7 @@ export function DocumentLibraryRowItems(props: { docId: string }): ReactNode {
           }),
       },
       rowIcon(isFav ? StarOffIcon : StarIcon),
-      isFav
-        ? LIBRARY_FILES_WORDS.removeFromFavourites
-        : LIBRARY_FILES_WORDS.favourite,
+      isFav ? filesWords.removeFromFavourites : filesWords.favourite,
     ),
     createElement(MoveToTrashRowItem, { docId: props.docId, workspaceId }),
   );
@@ -271,6 +268,7 @@ export function InlineFolderName(props: {
 }): ReactNode {
   const { workspaceId, folder } = props;
   const { folders } = useServices();
+  const filesWords = useWords("libraryFiles");
   const [draft, setDraft] = useState(folder.name);
   const [problem, setProblem] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -287,8 +285,8 @@ export function InlineFolderName(props: {
     if (!checked.ok) {
       setProblem(
         checked.reason === "empty"
-          ? LIBRARY_FILES_WORDS.renameEmpty(folder.name)
-          : LIBRARY_FILES_WORDS.renameTooLong(folder.name),
+          ? filesWords.renameEmpty(folder.name)
+          : filesWords.renameTooLong(folder.name),
       );
       return;
     }
@@ -322,7 +320,7 @@ export function InlineFolderName(props: {
       ref: inputRef,
       type: "text",
       value: draft,
-      "aria-label": LIBRARY_FILES_WORDS.renameFolder,
+      "aria-label": filesWords.renameFolder,
       "aria-invalid": problem !== null ? true : undefined,
       onChange: (event: { target: { value: string } }) => {
         setDraft(event.target.value);

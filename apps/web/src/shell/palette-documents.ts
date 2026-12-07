@@ -1,7 +1,7 @@
 // Palette document source: immediate cross-workspace title matches plus asynchronous cross-workspace body matches.
 import type { SearchResult, WorkspaceRef } from "@manent/sync-protocol";
 import { SEARCH_WORDS, matchesQuery } from "@manent/ui";
-import type { PaletteRow, PaletteSource } from "@manent/ui";
+import type { PaletteRow, PaletteSource, UiWordTables } from "@manent/ui";
 import { fetchSearch } from "../search/search-requests.ts";
 import type { LibraryIndex } from "../services/ports.ts";
 
@@ -37,6 +37,7 @@ export interface DocumentSourceOptions {
   readonly schedule?: (fn: () => void, delayMs: number) => () => void;
   /** Triggered when asynchronous body search hits arrive so the palette re-renders. */
   readonly onUpdate: () => void;
+  readonly searchWords?: UiWordTables["search"];
 }
 
 /**
@@ -57,6 +58,7 @@ export function createDocumentSource(
     debounceMs = 0,
     schedule,
     onUpdate,
+    searchWords = SEARCH_WORDS,
   } = options;
 
   const cache = new Map<string, readonly SearchResult[]>();
@@ -116,10 +118,7 @@ export function createDocumentSource(
           const home =
             otherWs === null
               ? script.projectTitle
-              : SEARCH_WORDS.paletteOtherWorkspace(
-                  script.projectTitle,
-                  otherWs,
-                );
+              : searchWords.paletteOtherWorkspace(script.projectTitle, otherWs);
           titleRows.push(
             docRow(`${DOCUMENT}${script.docId}`, script.title, home),
           );
@@ -131,7 +130,7 @@ export function createDocumentSource(
           const home =
             otherWs === null
               ? null
-              : SEARCH_WORDS.paletteOtherWorkspace(project.title, otherWs);
+              : searchWords.paletteOtherWorkspace(project.title, otherWs);
           titleRows.push(
             docRow(`${DOCUMENT}${project.firstDocId}`, project.title, home),
           );
@@ -165,7 +164,7 @@ export function createDocumentSource(
           docRow(
             id,
             hit.title,
-            SEARCH_WORDS.paletteBodyHome(hit.projectTitle, otherWs),
+            searchWords.paletteBodyHome(hit.projectTitle, otherWs),
           ),
         );
       }

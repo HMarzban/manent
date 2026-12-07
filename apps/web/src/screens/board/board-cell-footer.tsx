@@ -1,6 +1,6 @@
 // Single-cell footer on the Board: collapsed summary pill, framed AddCardInput, or hover-revealed + Add card trigger.
 import type { EpisodeEntry } from "@manent/crdt";
-import { BOARD_WORDS, Button, SERIES_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import { PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { BoardStoryline, StorylineTone } from "../../board/model.ts";
@@ -34,6 +34,8 @@ export function BoardCellFooter(props: {
     onCommitAddAndContinue,
     onCancelAdd,
   } = props;
+  const boardWords = useWords("board");
+  const seriesWords = useWords("series");
 
   if (collapsed) {
     if (cellCardCount === 0) {
@@ -42,7 +44,7 @@ export function BoardCellFooter(props: {
           aria-hidden="true"
           className="px-1 text-micro text-fg-muted select-none"
         >
-          {SERIES_WORDS.blank}
+          {seriesWords.blank}
         </span>
       );
     }
@@ -58,7 +60,7 @@ export function BoardCellFooter(props: {
           data-lane={lane}
           className="mn-board-lane-dot"
         />
-        <span>{BOARD_WORDS.cardCount(cellCardCount)}</span>
+        <span>{boardWords.cardCount(cellCardCount)}</span>
       </button>
     );
   }
@@ -66,7 +68,7 @@ export function BoardCellFooter(props: {
   if (isAdding) {
     return (
       <AddCardInput
-        ariaLabel={BOARD_WORDS.addCardInCell(storyline.title, episode.number)}
+        ariaLabel={boardWords.addCardInCell(storyline.title, episode.number)}
         lane={lane}
         onCommit={onCommitAdd}
         onCommitAndContinue={onCommitAddAndContinue}
@@ -81,7 +83,7 @@ export function BoardCellFooter(props: {
       variant="ghost"
       size="sm"
       data-tour="board.addCard"
-      aria-label={BOARD_WORDS.addCardInCell(storyline.title, episode.number)}
+      aria-label={boardWords.addCardInCell(storyline.title, episode.number)}
       onClick={onStartAdd}
       className="mn-board-add-trigger w-full cursor-pointer justify-start text-fg-muted hover:text-fg"
     >
@@ -90,7 +92,7 @@ export function BoardCellFooter(props: {
         data-icon="inline-start"
         className="size-icon"
       />
-      {BOARD_WORDS.addCard}
+      {boardWords.addCard}
     </Button>
   );
 }

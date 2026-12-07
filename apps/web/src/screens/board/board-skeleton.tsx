@@ -1,15 +1,16 @@
 // Accessible layout-matched skeleton loader for the Board screen (live status kept outside aria-busy).
-import { DOCUMENT_WORDS, Skeleton } from "@manent/ui";
+import { Skeleton, useWords } from "@manent/ui";
 import type { ReactNode } from "react";
 
 const SKELETON_COLS = [0, 1, 2, 3] as const;
 const SKELETON_ROWS = [0, 1, 2] as const;
 
 export function BoardGridSkeleton(): ReactNode {
+  const docWords = useWords("document");
   return (
     <>
       <p role="status" className="sr-only">
-        {DOCUMENT_WORDS.opening}
+        {docWords.opening}
       </p>
       <div aria-busy="true" className="mn-board-stage">
         <div aria-hidden="true" className="mn-board-viewport">

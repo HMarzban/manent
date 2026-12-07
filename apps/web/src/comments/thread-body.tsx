@@ -3,11 +3,10 @@ import type { CommentItem, CommentOutcome, CommentThread } from "@manent/crdt";
 import {
   Avatar,
   Button,
-  COMMENTS_WORDS,
-  DIALOG_WORDS,
   Input,
   Segmented,
   useI18n,
+  useWords,
 } from "@manent/ui";
 import type { Choice } from "@manent/settings";
 import { useState } from "react";
@@ -27,20 +26,17 @@ import type { ScriptCommentsState } from "./comments-types.ts";
 import { MentionField } from "./mention-field.tsx";
 import type { CommentPerson } from "./people-request.ts";
 
-const OUTCOME_CHOICES: readonly Choice<CommentOutcome>[] = [
-  { value: "addressed", label: COMMENTS_WORDS.addressed },
-  { value: "declined", label: COMMENTS_WORDS.declined },
-];
-
 export function BodyText(props: {
   body: string;
   mentionedUserIds: readonly string[];
   people: readonly CommentPerson[];
 }): ReactNode {
+  const commentsWords = useWords("comments");
   const segments = splitBodyMentions(
     props.body,
     props.mentionedUserIds,
     props.people,
+    commentsWords,
   );
   return (
     <p className="whitespace-pre-wrap break-words text-ui text-fg">
@@ -97,6 +93,12 @@ export function ThreadBody(props: {
 }): ReactNode {
   const { docId, threadId, thread, state, services, now, onClose } = props;
   const { formatters } = useI18n();
+  const commentsWords = useWords("comments");
+  const dialogWords = useWords("dialog");
+  const outcomeChoices: readonly Choice<CommentOutcome>[] = [
+    { value: "addressed", label: commentsWords.addressed },
+    { value: "declined", label: commentsWords.declined },
+  ];
   const [resolving, setResolving] = useState(false);
   const [outcome, setOutcome] = useState<CommentOutcome>("addressed");
   const [reason, setReason] = useState("");
@@ -112,10 +114,15 @@ export function ThreadBody(props: {
     thread.authorUserId,
     services.userId,
     state.people,
+    commentsWords,
   );
   const removed = thread.anchor !== null && state.removedIds.has(threadId);
   const authorFull = fullNameFor(thread.authorUserId, state.people);
-  const place = anchorPlaceLabel(thread.anchor, state.blockScenes);
+  const place = anchorPlaceLabel(
+    thread.anchor,
+    state.blockScenes,
+    commentsWords,
+  );
   const round =
     thread.roundId !== null ? (state.rounds[thread.roundId] ?? null) : null;
   const inRoundOutcome =
@@ -148,7 +155,7 @@ export function ThreadBody(props: {
         else confirmResolve();
       }}
     >
-      {COMMENTS_WORDS.resolve}
+      {commentsWords.resolve}
     </Button>
   );
 
@@ -167,7 +174,7 @@ export function ThreadBody(props: {
             {authorFull}
           </span>
           <span className="truncate text-meta text-fg-muted tabular-nums">
-            {COMMENTS_WORDS.metaLine(
+            {commentsWords.metaLine(
               dayTimeLabel(thread.createdAt, currentNow, formatters),
               place,
             )}
@@ -183,7 +190,7 @@ export function ThreadBody(props: {
         </div>
       ) : null}
       {removed ? (
-        <p className="text-meta text-fg-muted">{COMMENTS_WORDS.textRemoved}</p>
+        <p className="text-meta text-fg-muted">{commentsWords.textRemoved}</p>
       ) : null}
       {thread.anchor !== null && thread.anchor.quote !== "" ? (
         <blockquote
@@ -234,7 +241,13 @@ export function ThreadBody(props: {
       {thread.state.kind === "resolved" ? (
         <div className="flex flex-col gap-2 border-t border-line pt-2">
           <p className="text-meta text-fg-muted">
-            {resolvedLineLabel(thread, state.people, currentNow, formatters)}
+            {resolvedLineLabel(
+              thread,
+              state.people,
+              currentNow,
+              formatters,
+              commentsWords,
+            )}
           </p>
           {thread.state.reason === null || thread.state.reason === "" ? null : (
             <p className="text-ui text-fg-muted">{thread.state.reason}</p>
@@ -248,7 +261,7 @@ export function ThreadBody(props: {
                   commentsActions.reopen(docId, services, threadId)
                 }
               >
-                {COMMENTS_WORDS.reopen}
+                {commentsWords.reopen}
               </Button>
             </div>
           ) : null}
@@ -267,10 +280,10 @@ export function ThreadBody(props: {
               }}
             >
               <Segmented
-                label={COMMENTS_WORDS.resolve}
+                label={commentsWords.resolve}
                 size="sm"
                 value={outcome}
-                options={OUTCOME_CHOICES}
+                options={outcomeChoices}
                 onChange={(next) => {
                   if (next === "addressed" || next === "declined")
                     setOutcome(next);
@@ -278,12 +291,12 @@ export function ThreadBody(props: {
               />
               <label className="flex flex-col gap-1">
                 <span className="text-meta text-fg-muted">
-                  {COMMENTS_WORDS.reason}
+                  {commentsWords.reason}
                 </span>
                 <Input
                   value={reason}
-                  placeholder={COMMENTS_WORDS.reasonPlaceholder}
-                  aria-label={COMMENTS_WORDS.reason}
+                  placeholder={commentsWords.reasonPlaceholder}
+                  aria-label={commentsWords.reason}
                   onChange={(event) => setReason(event.target.value)}
                   onKeyDown={(event) => {
                     if (
@@ -302,17 +315,17 @@ export function ThreadBody(props: {
                   size="sm"
                   onClick={() => setResolving(false)}
                 >
-                  {DIALOG_WORDS.cancel}
+                  {dialogWords.cancel}
                 </Button>
                 <Button size="sm" onClick={confirmResolve}>
-                  {COMMENTS_WORDS.resolve}
+                  {commentsWords.resolve}
                 </Button>
               </div>
             </div>
           ) : (
             <MentionField
-              placeholder={COMMENTS_WORDS.replyPlaceholder}
-              submitLabel={COMMENTS_WORDS.reply}
+              placeholder={commentsWords.replyPlaceholder}
+              submitLabel={commentsWords.reply}
               inputDemoTarget="comment-reply-input"
               submitDemoTarget="comment-submit"
               mentions

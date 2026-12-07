@@ -1,6 +1,6 @@
 // Game Script player Beside: scene picker, collapsible Flags drawer, script-aware transcript, cue toggle, and choices.
 import type { GameChoiceOption } from "@manent/schema";
-import { Button, INK_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import { ClapperboardIcon } from "lucide-react";
 import {
   useEffect,
@@ -63,6 +63,7 @@ export function GamePlayerBeside(props: {
   at: { blockId: string } | null;
 }): ReactNode {
   const { docId } = props;
+  const inkWords = useWords("ink");
   const { userId, editor, documentBlocks } = useServices();
   const { storage, storageEvents, now } = useEnvironment();
   const [flagsOpen, setFlagsOpen] = useState(false);
@@ -243,8 +244,8 @@ export function GamePlayerBeside(props: {
           <EmptyHeroCard
             compact
             icon={<ClapperboardIcon aria-hidden="true" className="size-4" />}
-            title={INK_WORDS.emptyGameScriptTitle}
-            description={INK_WORDS.emptyGameScriptDetail}
+            title={inkWords.emptyGameScriptTitle}
+            description={inkWords.emptyGameScriptDetail}
           />
         </PlayerHeroShell>
       ) : !snap.started ? (
@@ -254,7 +255,7 @@ export function GamePlayerBeside(props: {
           <div
             ref={transcriptRegionRef}
             role="region"
-            aria-label={INK_WORDS.transcriptLabel}
+            aria-label={inkWords.transcriptLabel}
             className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-3.5 py-4"
           >
             <div
@@ -280,7 +281,7 @@ export function GamePlayerBeside(props: {
                 aria-live="polite"
                 className="mt-2 rounded-control border border-line bg-subtle px-3 py-2 text-meta text-fg-muted"
               >
-                {INK_WORDS.storyChanged}
+                {inkWords.storyChanged}
               </p>
             ) : null}
 
@@ -291,7 +292,7 @@ export function GamePlayerBeside(props: {
                   aria-live="polite"
                   className="text-ui font-medium text-fg-muted"
                 >
-                  {INK_WORDS.theEnd}
+                  {inkWords.theEnd}
                 </span>
                 <Button
                   ref={restartEndRef}
@@ -300,7 +301,7 @@ export function GamePlayerBeside(props: {
                   className="cursor-pointer"
                   onClick={() => runtime.ctrl.restart()}
                 >
-                  {INK_WORDS.restart}
+                  {inkWords.restart}
                 </Button>
               </div>
             ) : null}
@@ -324,7 +325,8 @@ export function GamePlayerBeside(props: {
 }
 
 function useGamePlayerTitle(docId: string): string {
-  return INK_WORDS.besideTitle(useDocumentTitle(docId));
+  const inkWords = useWords("ink");
+  return inkWords.besideTitle(useDocumentTitle(docId));
 }
 
 export const GAME_PLAYER_BESIDE: BesideKind = {

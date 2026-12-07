@@ -9,12 +9,12 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-  NAMES_WORDS,
   Row,
   Skeleton,
-  formatCount,
   matchesQuery,
+  useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import type { Subscribable } from "@manent/ui";
 import {
@@ -114,13 +114,14 @@ function NameRow(props: {
   editable: boolean;
 }): ReactNode {
   const { entry, existingNames, map, editable } = props;
+  const namesWords = useWords("names");
   const [renaming, setRenaming] = useState(false);
   if (renaming)
     return (
       <div className="px-3 py-1.5">
         <NameField
-          label={NAMES_WORDS.rename}
-          placeholder={NAMES_WORDS.kinds[entry.kind].placeholder}
+          label={namesWords.rename}
+          placeholder={namesWords.kinds[entry.kind].placeholder}
           initial={entry.name}
           existingNames={existingNames}
           onDone={(name) => {
@@ -144,7 +145,7 @@ function NameRow(props: {
         <RowMenu title={entry.name}>
           <DropdownMenuItem onClick={() => setRenaming(true)}>
             <PencilIcon aria-hidden="true" className="size-icon shrink-0" />
-            <span>{NAMES_WORDS.rename}</span>
+            <span>{namesWords.rename}</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -152,7 +153,7 @@ function NameRow(props: {
             onClick={() => map.delete(entry.id)}
           >
             <Trash2Icon aria-hidden="true" className="size-icon shrink-0" />
-            <span>{NAMES_WORDS.remove}</span>
+            <span>{namesWords.remove}</span>
           </DropdownMenuItem>
         </RowMenu>
       }
@@ -171,12 +172,14 @@ function NamesList(props: {
   editable: boolean;
 }): ReactNode {
   const { kind, entries, allKindNames, map, editable } = props;
-  const words = NAMES_WORDS.kinds[kind];
+  const { formatters } = useI18n();
+  const namesWords = useWords("names");
+  const words = namesWords.kinds[kind];
   const { randomId } = useEnvironment();
   const [adding, setAdding] = useState(false);
   const titleWithCount =
     allKindNames.length > 0
-      ? `${words.heading} (${formatCount(allKindNames.length)})`
+      ? `${words.heading} (${formatters.formatCount(allKindNames.length)})`
       : words.heading;
   return (
     <SettingsCard asSection aria-label={words.heading} title={titleWithCount}>
@@ -251,6 +254,7 @@ export function NamesLists(props: { projectId: string }): ReactNode {
 
 function OpenLists(props: { open: OpenNames }): ReactNode {
   const { map, readOnly } = props.open;
+  const namesWords = useWords("names");
   const entries = useEntries(map);
   const editable = useSubscribable(readOnly) === null;
   const [filter, setFilter] = useState("");
@@ -269,7 +273,7 @@ function OpenLists(props: { open: OpenNames }): ReactNode {
       <EmptyHeroCard
         compact
         icon={<BookOpenIcon aria-hidden="true" className="size-4" />}
-        description={NAMES_WORDS.empty}
+        description={namesWords.empty}
       />
     );
   }
@@ -278,7 +282,7 @@ function OpenLists(props: { open: OpenNames }): ReactNode {
   return (
     <div className="flex flex-col gap-2">
       {entries.length === 0 ? (
-        <p className="text-ui text-fg-muted">{NAMES_WORDS.empty}</p>
+        <p className="text-ui text-fg-muted">{namesWords.empty}</p>
       ) : null}
       {showFilter ? (
         <InputGroup className="h-control">
@@ -288,8 +292,8 @@ function OpenLists(props: { open: OpenNames }): ReactNode {
           <InputGroupInput
             ref={filterRef}
             type="search"
-            aria-label={NAMES_WORDS.filterPlaceholder}
-            placeholder={NAMES_WORDS.filterPlaceholder}
+            aria-label={namesWords.filterPlaceholder}
+            placeholder={namesWords.filterPlaceholder}
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
             onKeyDown={(event) => {
@@ -304,7 +308,7 @@ function OpenLists(props: { open: OpenNames }): ReactNode {
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label={NAMES_WORDS.clearFilter}
+                aria-label={namesWords.clearFilter}
                 className="size-6 cursor-pointer text-fg-muted hover:text-fg"
                 onClick={() => {
                   setFilter("");
@@ -321,7 +325,7 @@ function OpenLists(props: { open: OpenNames }): ReactNode {
         <EmptyHeroCard
           compact
           icon={<BookOpenIcon aria-hidden="true" className="size-4" />}
-          description={NAMES_WORDS.noMatches}
+          description={namesWords.noMatches}
           actions={
             <Button
               type="button"
@@ -332,7 +336,7 @@ function OpenLists(props: { open: OpenNames }): ReactNode {
                 filterRef.current?.focus();
               }}
             >
-              {NAMES_WORDS.clearFilter}
+              {namesWords.clearFilter}
             </Button>
           }
         />

@@ -20,9 +20,12 @@ type ExportEverythingOutcome =
   | { readonly kind: "refused" };
 
 /** Subfolder name for an export at `at`: "Manent export 17 Nov 2026". */
-function exportSubfolderName(at: number): string {
+function exportSubfolderName(
+  at: number,
+  formatDateFn: (at: number) => string = formatDate,
+): string {
   const year = new Date(at).getFullYear();
-  return `Manent export ${formatDate(at)} ${year}`;
+  return `Manent export ${formatDateFn(at)} ${year}`;
 }
 
 function stripControlChars(value: string): string {
@@ -141,15 +144,24 @@ export async function exportEverythingOnDevice(options: {
   readonly now: () => number;
   readonly signal: AbortSignal;
   readonly onCount: (count: number) => void;
+  readonly formatDate?: (at: number) => string;
 }): Promise<ExportEverythingOutcome> {
-  const { host, services, token, now, signal, onCount } = options;
+  const {
+    host,
+    services,
+    token,
+    now,
+    signal,
+    onCount,
+    formatDate: formatDateFn = formatDate,
+  } = options;
   const folder = await chooseDirectory(host, signal);
   if (folder === null || signal.aborted) return { kind: "cancelled" };
   try {
     const projects = await discoverProjects(services);
     if (projects.length === 0) return { kind: "refused" };
     onCount(projects.length);
-    const subfolder = exportSubfolderName(now());
+    const subfolder = exportSubfolderName(now(), formatDateFn);
     const { writeProjectArchive } =
       await import("../archive/project-archive.ts");
     const usedNames = new Set<string>();

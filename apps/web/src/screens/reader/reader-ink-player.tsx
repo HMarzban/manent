@@ -1,6 +1,6 @@
 // Full-window interactive Ink player for shared Ink drafts on `/r/$token`.
 import type { DraftOpenResponse } from "@manent/sync-protocol";
-import { Button, INK_WORDS, READER_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import {
   useEffect,
@@ -41,6 +41,8 @@ export function ReaderInkPlayer(props: {
   readonly userId: string | null;
 }): ReactNode {
   const { token, draft, userId } = props;
+  const inkWords = useWords("ink");
+  const readerWords = useWords("reader");
   const { storage, storageEvents, now } = useEnvironment();
   const [varsOpen, setVarsOpen] = useState(false);
   const varsDrawerId = useId();
@@ -163,11 +165,11 @@ export function ReaderInkPlayer(props: {
               dir="ltr"
               className="truncate font-mono text-meta font-medium text-fg"
             >
-              {INK_WORDS.place(snap.place.knot, snap.place.stitch)}
+              {inkWords.place(snap.place.knot, snap.place.stitch)}
             </span>
           )}
           {snap.editedVariables.length > 0 ? (
-            <span className="mn-tag">{INK_WORDS.variablesEdited}</span>
+            <span className="mn-tag">{inkWords.variablesEdited}</span>
           ) : null}
           <div className="ms-auto flex items-center gap-1.5">
             {snap.variables.length > 0 ? (
@@ -187,37 +189,37 @@ export function ReaderInkPlayer(props: {
                     className="mn-dir-icon size-icon"
                   />
                 )}
-                <span>{INK_WORDS.variablesToggle(snap.variables.length)}</span>
+                <span>{inkWords.variablesToggle(snap.variables.length)}</span>
               </Button>
             ) : null}
             <span
               className="inline-flex"
-              title={canBack ? undefined : INK_WORDS.backUnavailable}
+              title={canBack ? undefined : inkWords.backUnavailable}
             >
               <Button
                 variant="outline"
                 size="sm"
                 disabled={!canBack}
-                title={canBack ? undefined : INK_WORDS.backUnavailable}
+                title={canBack ? undefined : inkWords.backUnavailable}
                 className={canBack ? "cursor-pointer" : "cursor-not-allowed"}
                 onClick={() => controller.back()}
               >
-                {INK_WORDS.back}
+                {inkWords.back}
               </Button>
             </span>
             <span
               className="inline-flex"
-              title={canRestart ? undefined : INK_WORDS.restartUnavailable}
+              title={canRestart ? undefined : inkWords.restartUnavailable}
             >
               <Button
                 variant="outline"
                 size="sm"
                 disabled={!canRestart}
-                title={canRestart ? undefined : INK_WORDS.restartUnavailable}
+                title={canRestart ? undefined : inkWords.restartUnavailable}
                 className={canRestart ? "cursor-pointer" : "cursor-not-allowed"}
                 onClick={() => controller.restart()}
               >
-                {INK_WORDS.restart}
+                {inkWords.restart}
               </Button>
             </span>
           </div>
@@ -247,7 +249,7 @@ export function ReaderInkPlayer(props: {
             <div
               ref={transcriptRegionRef}
               role="region"
-              aria-label={INK_WORDS.transcriptLabel}
+              aria-label={inkWords.transcriptLabel}
               className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-raised px-6 py-6 sm:px-8"
             >
               <div
@@ -281,7 +283,7 @@ export function ReaderInkPlayer(props: {
                     aria-live="polite"
                     className="text-ui font-medium text-fg-muted"
                   >
-                    {INK_WORDS.theEnd}
+                    {inkWords.theEnd}
                   </span>
                   <Button
                     ref={restartEndRef}
@@ -290,7 +292,7 @@ export function ReaderInkPlayer(props: {
                     className="cursor-pointer"
                     onClick={() => controller.restart()}
                   >
-                    {INK_WORDS.restart}
+                    {inkWords.restart}
                   </Button>
                 </div>
               ) : null}
@@ -312,7 +314,7 @@ export function ReaderInkPlayer(props: {
             data-reader-watermark="true"
             className="shrink-0 border-t border-line bg-chrome px-4 py-2 text-center font-mono text-meta text-fg-muted"
           >
-            {READER_WORDS.inkWatermark(draft.watermark)}
+            {readerWords.inkWatermark(draft.watermark)}
           </footer>
         ) : null}
       </div>

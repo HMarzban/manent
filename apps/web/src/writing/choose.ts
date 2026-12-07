@@ -1,5 +1,6 @@
 // Moving the person's writing in a script from one position to another.
 import { WRITING_WORDS, messageFor } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import type { PersonServices } from "../services/ports.ts";
 import { writingActions } from "../state/writing.store.ts";
 import { compareCopy } from "./compare-copy.ts";
@@ -10,12 +11,20 @@ import { createPrivateCopy } from "./requests.ts";
 type NotStarted = "not_synced" | "refused" | "offline" | "moved";
 
 // a failure the sheet gives no sentence for is not said
-const WHY_NOT: Readonly<Record<NotStarted, string | null>> = Object.freeze({
-  not_synced: WRITING_WORDS.needsSynced,
-  refused: null,
-  offline: WRITING_WORDS.needsConnection,
-  moved: null,
-});
+const whyNotText = (
+  why: NotStarted,
+  words: UiWordTables["writing"],
+): string | null => {
+  switch (why) {
+    case "not_synced":
+      return words.needsSynced;
+    case "offline":
+      return words.needsConnection;
+    case "refused":
+    case "moved":
+      return null;
+  }
+};
 
 export type ChoiceServices = Pick<
   PersonServices,
@@ -30,13 +39,14 @@ export function writePublicly(
   services: ChoiceServices,
   docId: string,
   move: { position: "everyone" | "suggestions"; at: number },
+  words: UiWordTables["writing"] = WRITING_WORDS,
 ): void {
   const left = writingActions.openTarget(docId);
   writingActions.keep(docId, { ...move, privateDocId: null });
   if (left === docId) return;
   void compareCopy(services, docId, left).then((changes) => {
     const scenes = changes?.scenes.length ?? 0;
-    if (scenes > 0) services.messages.push(leftPrivatelyMessage(scenes));
+    if (scenes > 0) services.messages.push(leftPrivatelyMessage(scenes, words));
   });
 }
 
@@ -73,8 +83,9 @@ export async function startPrivately(
 export function sayNotStarted(
   services: Pick<ChoiceServices, "messages" | "commands">,
   why: NotStarted,
+  words: UiWordTables["writing"] = WRITING_WORDS,
 ): void {
-  const reason = WHY_NOT[why];
+  const reason = whyNotText(why, words);
   if (reason === null) return;
   const { label } = services.commands.state("writing.privately");
   services.messages.push(
@@ -87,7 +98,8 @@ export async function writePrivately(
   services: ChoiceServices,
   docId: string,
   now: () => number,
+  words: UiWordTables["writing"] = WRITING_WORDS,
 ): Promise<void> {
   const started = await startPrivately(services, docId, now);
-  if (!started.ok) sayNotStarted(services, started.reason);
+  if (!started.ok) sayNotStarted(services, started.reason, words);
 }

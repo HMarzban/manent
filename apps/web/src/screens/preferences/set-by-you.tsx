@@ -1,6 +1,6 @@
 // Set by you: every preference and shortcut that differs from its default, each with its default and Reset, and the two resets.
 import type { SettingKey } from "@manent/settings";
-import { Button, PREFERENCES_WORDS, SettingRow } from "@manent/ui";
+import { Button, SettingRow, useWords } from "@manent/ui";
 import type { ReactNode } from "react";
 import { SettingsCard } from "../../settings-shell/settings-card.tsx";
 import {
@@ -39,15 +39,16 @@ export function SetByYou(props: {
   onShortcuts(changes: readonly ShortcutChange[]): void;
 }): ReactNode {
   const { modified, deviceName, persisted, onShortcuts } = props;
+  const prefsWords = useWords("preferences");
   const shortcuts = useShortcutViews().filter((view) => view.custom !== null);
   if (modified.length === 0 && shortcuts.length === 0)
-    return <p className="text-ui">{PREFERENCES_WORDS.allDefault}</p>;
+    return <p className="text-ui">{prefsWords.allDefault}</p>;
   return (
     <div className="flex flex-col gap-8">
       {modified.length === 0 ? null : (
         <Group
-          heading={PREFERENCES_WORDS.preferencesGroup}
-          reset={PREFERENCES_WORDS.resetAll}
+          heading={prefsWords.preferencesGroup}
+          reset={prefsWords.resetAll}
           onReset={props.onResetPreferences}
         >
           <SettingsCard divided>
@@ -65,8 +66,8 @@ export function SetByYou(props: {
       )}
       {shortcuts.length === 0 ? null : (
         <Group
-          heading={PREFERENCES_WORDS.shortcutsGroup}
-          reset={PREFERENCES_WORDS.resetShortcuts}
+          heading={prefsWords.shortcutsGroup}
+          reset={prefsWords.resetShortcuts}
           onReset={props.onResetShortcuts}
         >
           <ShortcutTable heading={null}>

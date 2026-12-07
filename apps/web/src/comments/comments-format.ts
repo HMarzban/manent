@@ -9,6 +9,7 @@ import { enFormatters } from "@manent/i18n";
 import type { I18nFormatters } from "@manent/i18n";
 import type { TextAnchor } from "@manent/schema";
 import { COMMENTS_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { fullNameOf } from "../services/sync/index-entries.ts";
 import type { SceneBlockInfo } from "./comments-types.ts";
 import type { CommentPerson } from "./people-request.ts";
@@ -36,8 +37,9 @@ export function firstNameFor(
 export function anchorPlaceLabel(
   anchor: TextAnchor | null,
   blockScenes: ReadonlyMap<string, SceneBlockInfo>,
+  words: UiWordTables["comments"] = COMMENTS_WORDS,
 ): string | null {
-  if (anchor === null) return COMMENTS_WORDS.wholeScript;
+  if (anchor === null) return words.wholeScript;
   const info = blockScenes.get(anchor.blockId);
   if (info === undefined) return null;
   if (
@@ -46,20 +48,20 @@ export function anchorPlaceLabel(
     anchor.blockId === info.sceneBlockId &&
     info.sceneNumber !== null
   ) {
-    return COMMENTS_WORDS.scenePlace(info.sceneNumber);
+    return words.scenePlace(info.sceneNumber);
   }
-  if (info.pageLabel !== null) return COMMENTS_WORDS.pagePlace(info.pageLabel);
-  if (info.sceneNumber !== null)
-    return COMMENTS_WORDS.scenePlace(info.sceneNumber);
+  if (info.pageLabel !== null) return words.pagePlace(info.pageLabel);
+  if (info.sceneNumber !== null) return words.scenePlace(info.sceneNumber);
   return null;
 }
 
 export function roundTitleLabel(
   round: CommentRound,
   fmt: I18nFormatters = enFormatters(),
+  words: UiWordTables["comments"] = COMMENTS_WORDS,
 ): string {
   const dayDate = `${fmt.formatDay(round.createdAt)} ${fmt.formatDate(round.createdAt)}`;
-  return COMMENTS_WORDS.roundTitle(round.name, dayDate);
+  return words.roundTitle(round.name, dayDate);
 }
 
 export function resolvedLineLabel(
@@ -67,9 +69,10 @@ export function resolvedLineLabel(
   people: readonly CommentPerson[],
   now: number,
   fmt: I18nFormatters = enFormatters(),
+  words: UiWordTables["comments"] = COMMENTS_WORDS,
 ): string {
   if (thread.state.kind !== "resolved") return "";
-  return COMMENTS_WORDS.resolvedLine(
+  return words.resolvedLine(
     thread.state.outcome,
     fullNameFor(thread.state.byUserId, people),
     fmt.formatDayTime(thread.state.at, now),
@@ -81,15 +84,16 @@ export function flaggedLabel(
   authorUserId: string,
   currentUserId: string,
   people: readonly CommentPerson[],
+  words: UiWordTables["comments"] = COMMENTS_WORDS,
 ): string | null {
   if (flags.length === 0) return null;
   const own = flags.find((f) => f.flaggedUserId === currentUserId);
   const chosen = own ?? flags[0]!;
   const byFirst = firstNameFor(authorUserId, people);
   if (chosen.flaggedUserId === currentUserId) {
-    return COMMENTS_WORDS.flaggedForYou(byFirst);
+    return words.flaggedForYou(byFirst);
   }
-  return COMMENTS_WORDS.flaggedForOther(
+  return words.flaggedForOther(
     firstNameFor(chosen.flaggedUserId, people),
     byFirst,
   );
@@ -109,12 +113,11 @@ export function splitBodyMentions(
   body: string,
   mentionedUserIds: readonly string[],
   people: readonly CommentPerson[],
+  words: UiWordTables["comments"] = COMMENTS_WORDS,
 ): readonly BodySegment[] {
   const tokens = [
     ...new Set(
-      mentionedUserIds.map((id) =>
-        COMMENTS_WORDS.mention(fullNameFor(id, people)),
-      ),
+      mentionedUserIds.map((id) => words.mention(fullNameFor(id, people))),
     ),
   ].toSorted((a, b) => b.length - a.length);
   if (tokens.length === 0) return [{ text: body, mention: false }];

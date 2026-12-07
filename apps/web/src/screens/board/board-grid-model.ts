@@ -1,6 +1,6 @@
 // Derived lookup maps, storyline coverage stats, and SortableLists cell entries for BoardGrid.
 import type { EpisodeEntry } from "@manent/crdt";
-import { BOARD_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import { useMemo } from "react";
 import { cardsInCell, cellKey } from "../../board/model.ts";
 import type { BoardCard, BoardStoryline } from "../../board/model.ts";
@@ -20,6 +20,7 @@ export function useBoardGridModel(args: {
 }) {
   const { allStorylines, storylines, episodes, cards, collapsedStorylineIds } =
     args;
+  const boardWords = useWords("board");
 
   const storylineById = useMemo(
     () => new Map(storylines.map((s) => [s.id, s])),
@@ -66,12 +67,12 @@ export function useBoardGridModel(args: {
         const collapsed = collapsedStorylineIds.has(storyline.id);
         return episodes.map((episode) => ({
           id: cellKey(storyline.id, episode.id),
-          label: BOARD_WORDS.cellLabel(storyline.title, episode.number),
+          label: boardWords.cellLabel(storyline.title, episode.number),
           items: collapsed
             ? []
             : cardsInCell(cards, storyline.id, episode.id).map((card) => ({
                 id: card.id,
-                label: BOARD_WORDS.cardLabel(
+                label: boardWords.cardLabel(
                   card.text,
                   episode.number,
                   storyline.title,
@@ -79,7 +80,7 @@ export function useBoardGridModel(args: {
               })),
         }));
       }),
-    [storylines, episodes, cards, collapsedStorylineIds],
+    [storylines, episodes, cards, collapsedStorylineIds, boardWords],
   );
 
   return {

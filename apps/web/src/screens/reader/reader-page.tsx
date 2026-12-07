@@ -3,7 +3,7 @@ import { engineFor } from "@manent/pagination";
 import type { Comparison } from "@manent/revisions";
 import type { DocJSON } from "@manent/schema";
 import type { VersionContent } from "@manent/sync-protocol";
-import { EDITOR_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import { mountVersionView } from "../../editor-host/version-view.ts";
@@ -51,6 +51,7 @@ export function ReaderPage(props: {
     tappable,
     onTapLine,
   } = props;
+  const editorWords = useWords("editor");
   const scrollerRef = useRef<HTMLDivElement>(null);
   const placeRef = useRef<HTMLDivElement>(null);
   const [viewportWidth, setViewportWidth] = useState(0);
@@ -86,7 +87,7 @@ export function ReaderPage(props: {
       place: element,
       content,
       ports,
-      offFontNote: EDITOR_WORDS.offFontNote,
+      offFontNote: editorWords.offFontNote,
       comparison: comparison?.comparison ?? null,
       baseline: comparison?.baseline ?? null,
       sceneIds: null,
@@ -109,7 +110,7 @@ export function ReaderPage(props: {
       observer.disconnect();
       view.destroy();
     };
-  }, [content, watermark, comparison, ports]);
+  }, [content, watermark, comparison, ports, editorWords.offFontNote]);
 
   // When scaled below 100%, the unscaled mount matches total content height so every sheet renders cleanly.
   useLayoutEffect(() => {

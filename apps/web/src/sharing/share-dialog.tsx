@@ -7,10 +7,9 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-  SELECTION_WORDS,
-  SHARING_WORDS,
   Skeleton,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -32,16 +31,16 @@ import { PeopleList } from "./people-list.tsx";
 import { useShare } from "./use-share.ts";
 import type { ShareView } from "./use-share.ts";
 
-const WORDS = SHARING_WORDS;
 // the id `share.open` opens it with
 const SHARE = "share";
 const PLACEHOLDER_PEOPLE = 3;
 
 function ShareSkeleton(): ReactNode {
+  const words = useWords("sharing");
   return (
     <div className="flex flex-col gap-4">
       <p role="status" aria-live="polite" className="sr-only">
-        {WORDS.loadingAccess}
+        {words.loadingAccess}
       </p>
       <div aria-busy="true" className="flex flex-col gap-4">
         <div
@@ -114,13 +113,14 @@ function ShareFooter(props: {
   offline: boolean;
 }): ReactNode {
   const { docId, showSendDraft, offline } = props;
+  const words = useWords("sharing");
   const navigate = useNavigate();
   const reasonId = useId();
   if (!showSendDraft) {
     return (
       <div className="flex justify-end border-t border-line pt-4">
         <DialogClose render={<Button variant="outline" />}>
-          {WORDS.close}
+          {words.close}
         </DialogClose>
       </div>
     );
@@ -139,17 +139,17 @@ function ShareFooter(props: {
           }}
         >
           <SendIcon aria-hidden="true" className="size-icon text-fg-muted" />
-          {WORDS.sendDraft}
+          {words.sendDraft}
         </Button>
         <DialogClose render={<Button variant="outline" />}>
-          {WORDS.close}
+          {words.close}
         </DialogClose>
       </div>
       <div className="flex flex-col gap-1">
-        <p className="text-meta text-fg-muted">{WORDS.sendDifference}</p>
+        <p className="text-meta text-fg-muted">{words.sendDifference}</p>
         {offline ? (
           <p id={reasonId} className="text-meta text-fg-muted">
-            {WORDS.sendDraftNeedsConnection}
+            {words.sendDraftNeedsConnection}
           </p>
         ) : null}
       </div>
@@ -164,22 +164,23 @@ function ShareBody(props: {
   colours: ReadonlyMap<string, number>;
 }): ReactNode {
   const { docId, view, colours } = props;
+  const words = useWords("sharing");
   const { access, owner, refusals, actions } = view;
   if (view.state === "sign_in")
     return (
       <NoticeBanner
         icon={<LogInIcon className="size-icon" />}
-        text={WORDS.signIn}
+        text={words.signIn}
       />
     );
   if (view.state === "unavailable")
     return (
       <NoticeBanner
         icon={<CircleAlertIcon className="size-icon text-attention" />}
-        text={WORDS.unavailable}
+        text={words.unavailable}
         action={
           <Button variant="outline" size="sm" onClick={view.retry}>
-            {WORDS.tryAgain}
+            {words.tryAgain}
           </Button>
         }
       />
@@ -190,7 +191,7 @@ function ShareBody(props: {
       {view.state === "offline" ? (
         <NoticeBanner
           icon={<WifiOffIcon className="size-icon" />}
-          text={WORDS.needsConnection}
+          text={words.needsConnection}
         />
       ) : null}
       {editing && access !== null ? (
@@ -224,7 +225,7 @@ function ShareBody(props: {
         />
       ) : null}
       {!owner && access !== null ? (
-        <p className="text-ui text-fg-muted">{WORDS.ownerOnly}</p>
+        <p className="text-ui text-fg-muted">{words.ownerOnly}</p>
       ) : null}
     </>
   );
@@ -236,6 +237,8 @@ export function ShareDialog(props: {
   doc: DocumentServices;
 }): ReactNode {
   const { dom } = useEnvironment();
+  const words = useWords("sharing");
+  const selectionWords = useWords("selection");
   const open = useOpenDialog() === SHARE;
   const view = useShare(props.docId, props.doc, open);
   const people = useSubscribable(props.doc.people);
@@ -258,11 +261,11 @@ export function ShareDialog(props: {
       >
         <div className="flex flex-col gap-1 pe-8">
           <DialogTitle className="text-title font-semibold">
-            {SELECTION_WORDS.share}
+            {selectionWords.share}
           </DialogTitle>
           {view.access !== null ? (
             <DialogDescription className="text-ui text-fg-muted">
-              {WORDS.summary(
+              {words.summary(
                 view.access.people.length,
                 view.access.links.length > 0,
               )}
@@ -281,7 +284,7 @@ export function ShareDialog(props: {
               variant="ghost"
               size="icon-sm"
               className="absolute top-4 end-4"
-              aria-label={WORDS.close}
+              aria-label={words.close}
             />
           }
         >

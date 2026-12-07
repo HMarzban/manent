@@ -5,7 +5,7 @@ import type {
   ShowcaseRunnerPorts,
   ShowcaseSpeed,
 } from "@manent/demo";
-import { SHOWCASE_WORDS } from "@manent/ui";
+import { SHOWCASE_WORDS, resolveWordDomain } from "@manent/ui";
 import {
   editorDemoPort,
   subscribeEditorDemoPorts,
@@ -101,6 +101,14 @@ export function createShowcaseEditorActions(deps: {
     deps;
   const { cue, labelForTyping, getPointer } = deps;
   const { schedule, now } = environment;
+  const spotlight = () => {
+    const catalog = environment.i18n?.uiCatalog.get();
+    return (
+      catalog !== undefined
+        ? resolveWordDomain(catalog, "showcase")
+        : SHOWCASE_WORDS
+    ).spotlight;
+  };
 
   const resolveEditor = async (
     match: Parameters<EditorDemoPort["findBlock"]>[0],
@@ -155,7 +163,7 @@ export function createShowcaseEditorActions(deps: {
     return aimBlock(
       found.blockId,
       found.rect,
-      SHOWCASE_WORDS.spotlight.selecting(target.substring),
+      spotlight().selecting(target.substring),
       x,
       y,
       ms,
@@ -177,7 +185,7 @@ export function createShowcaseEditorActions(deps: {
       return aimBlock(
         blockId,
         rect,
-        cue(SHOWCASE_WORDS.spotlight.lookHere),
+        cue(spotlight().lookHere),
         rect.x + rect.width / 2,
         rect.y + rect.height / 2,
         durationMs,
@@ -210,7 +218,7 @@ export function createShowcaseEditorActions(deps: {
       const ok = await aimBlock(
         found.blockId,
         found.rect,
-        cue(SHOWCASE_WORDS.spotlight.putCaret),
+        cue(spotlight().putCaret),
         x,
         y,
         glideMs(420),
@@ -229,7 +237,7 @@ export function createShowcaseEditorActions(deps: {
       signal: AbortSignal,
     ): Promise<boolean> {
       const el = await glideAndPress(target, glideMs(320), signal, () =>
-        SHOWCASE_WORDS.spotlight.clicking(target.label),
+        spotlight().clicking(target.label),
       );
       if (signal.aborted) return false;
       const typed = runtime.lastTypedBlock;

@@ -1,11 +1,10 @@
 // Searchable Scene Picker popover anchored stably to a Board card without remounting its drag surface.
 import {
-  BOARD_WORDS,
   Input,
-  PRODUCTION_OUTPUTS_WORDS,
   Popover,
   PopoverContent,
   PopoverTrigger,
+  useWords,
 } from "@manent/ui";
 import { CheckIcon, Unlink2Icon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -31,6 +30,8 @@ export function ScenePickerPopover(props: {
     onRestoreFocus,
   } = props;
   const [sceneQuery, setSceneQuery] = useState("");
+  const boardWords = useWords("board");
+  const prodOutputWords = useWords("productionOutputs");
 
   useEffect(() => {
     if (!open) setSceneQuery("");
@@ -105,12 +106,12 @@ export function ScenePickerPopover(props: {
       />
       <PopoverContent
         align="start"
-        aria-label={BOARD_WORDS.linkToScene}
+        aria-label={boardWords.linkToScene}
         className="flex w-72 max-w-[min(22rem,90vw)] flex-col gap-1 p-1.5"
         onKeyDown={onKeyDown}
       >
         <div className="mn-group-label p-0! px-1.5 py-0.5">
-          {BOARD_WORDS.linkToScene}
+          {boardWords.linkToScene}
         </div>
         {scenesState?.status === "ready" &&
         scenes.length >= SCENE_FILTER_THRESHOLD ? (
@@ -119,8 +120,8 @@ export function ScenePickerPopover(props: {
               autoFocus
               type="search"
               value={sceneQuery}
-              aria-label={BOARD_WORDS.filterScenesPlaceholder}
-              placeholder={BOARD_WORDS.filterScenesPlaceholder}
+              aria-label={boardWords.filterScenesPlaceholder}
+              placeholder={boardWords.filterScenesPlaceholder}
               onChange={(e) => setSceneQuery(e.target.value)}
               className="h-control-sm text-ui"
             />
@@ -129,19 +130,19 @@ export function ScenePickerPopover(props: {
         <div className="flex max-h-64 flex-col overflow-y-auto">
           {scenesState === undefined || scenesState.status === "loading" ? (
             <p className="px-2 py-2 text-meta text-fg-muted">
-              {BOARD_WORDS.loadingScenes}
+              {boardWords.loadingScenes}
             </p>
           ) : scenesState.status === "unavailable" ? (
             <p className="px-2 py-2 text-meta text-fg-muted">
-              {BOARD_WORDS.scenesUnavailable}
+              {boardWords.scenesUnavailable}
             </p>
           ) : scenes.length === 0 ? (
             <p className="px-2 py-2 text-meta text-fg-muted">
-              {PRODUCTION_OUTPUTS_WORDS.noScenesForSides}
+              {prodOutputWords.noScenesForSides}
             </p>
           ) : filteredScenes.length === 0 ? (
             <p className="px-2 py-2 text-meta text-fg-muted">
-              {BOARD_WORDS.noFilterMatches}
+              {boardWords.noFilterMatches}
             </p>
           ) : (
             filteredScenes.map((scene) => (
@@ -181,7 +182,7 @@ export function ScenePickerPopover(props: {
               className="flex min-h-row w-full cursor-pointer items-center gap-2 rounded-control px-2 text-start text-ui text-fg-muted transition-colors duration-(--dur-fast) hover:bg-subtle hover:text-fg"
             >
               <Unlink2Icon aria-hidden="true" className="size-icon shrink-0" />
-              <span>{BOARD_WORDS.removeLink}</span>
+              <span>{boardWords.removeLink}</span>
             </button>
           </div>
         ) : null}

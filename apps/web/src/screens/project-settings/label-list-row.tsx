@@ -1,19 +1,22 @@
 // A row holding a list of labels a person adds, renames, removes and reorders: Act structure, and Drafts' ladder.
+import { resolveSettingLabel } from "@manent/i18n";
 import { SETTINGS } from "@manent/settings";
 import {
   Button,
-  PROJECT_WORDS,
   Row,
   SortableList,
+  useI18n,
   useSetting,
   useSettingsStore,
+  useWords,
 } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import { CommitField } from "./commit-field.tsx";
 
 type LabelKey = "project.acts" | "project.ladder";
-type LabelWords = Readonly<Record<keyof typeof PROJECT_WORDS.ladder, string>>;
+type LabelWords = UiWordTables["project"]["ladder"];
 
 /** What the list is changing: one label's name, a new label's, or nothing. */
 type Editing = { kind: "rename"; index: number } | { kind: "add" } | null;
@@ -43,6 +46,7 @@ function LabelListRow(props: {
   words: LabelWords;
 }): ReactNode {
   const { settingKey, words } = props;
+  const { overlay } = useI18n();
   const store = useSettingsStore();
   const labels = useSetting(settingKey);
   const { writable } = store.explain(settingKey);
@@ -107,7 +111,11 @@ function LabelListRow(props: {
       className="flex flex-col gap-2 px-4 py-3"
     >
       <span id={labelId} className="text-ui font-medium">
-        {SETTINGS.get(settingKey).label}
+        {resolveSettingLabel(
+          overlay,
+          settingKey,
+          SETTINGS.get(settingKey).label,
+        )}
       </span>
       {entries.length === 0 ? (
         <p className="text-ui text-fg-muted">{words.empty}</p>
@@ -154,10 +162,14 @@ function LabelListRow(props: {
   );
 }
 
-export const ActsRow = (): ReactNode => (
-  <LabelListRow settingKey="project.acts" words={PROJECT_WORDS.acts} />
-);
+export function ActsRow(): ReactNode {
+  const projectWords = useWords("project");
+  return <LabelListRow settingKey="project.acts" words={projectWords.acts} />;
+}
 
-export const LadderRow = (): ReactNode => (
-  <LabelListRow settingKey="project.ladder" words={PROJECT_WORDS.ladder} />
-);
+export function LadderRow(): ReactNode {
+  const projectWords = useWords("project");
+  return (
+    <LabelListRow settingKey="project.ladder" words={projectWords.ladder} />
+  );
+}

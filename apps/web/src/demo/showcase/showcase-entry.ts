@@ -7,7 +7,7 @@ import type {
 import { STUDIO_PALETTE_IDS } from "@manent/settings";
 import type { StudioPaletteId } from "@manent/settings";
 import type { DocHandle } from "@manent/sync-client";
-import { DEMO_WORDS, SHOWCASE_WORDS } from "@manent/ui";
+import { DEMO_WORDS, SHOWCASE_WORDS, resolveWordDomain } from "@manent/ui";
 import type { Announcer } from "@manent/ui";
 import type { QueryClient } from "@tanstack/react-query";
 import { beginDemoAppearanceSuspend } from "../../boot/demo-appearance.ts";
@@ -188,7 +188,10 @@ async function recoverConnectivity(
     if (signal.aborted) return false;
     await queryClient.invalidateQueries({ queryKey });
   } catch {
-    announcer.announce(DEMO_WORDS.serverRefused);
+    const catalog = host.environment.i18n?.uiCatalog.get();
+    const demoWords =
+      catalog !== undefined ? resolveWordDomain(catalog, "demo") : DEMO_WORDS;
+    announcer.announce(demoWords.serverRefused);
     return false;
   }
   return !signal.aborted;
@@ -280,8 +283,13 @@ export async function prepareChapterEntry(p: {
   if (p.isStale()) return null;
   if (switched) activeServices = switched;
   if (useFallback) {
+    const catalog = environment.i18n?.uiCatalog.get();
+    const showcaseWords =
+      catalog !== undefined
+        ? resolveWordDomain(catalog, "showcase")
+        : SHOWCASE_WORDS;
     showcaseActions.setHeavyFallback(true, false);
-    p.getHost().announcer.announce(SHOWCASE_WORDS.sr.heavyPreparing);
+    p.getHost().announcer.announce(showcaseWords.sr.heavyPreparing);
   }
   const cleanup = registerChapterCleanup(p.chapter.id, {
     services: activeServices,

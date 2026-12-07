@@ -1,18 +1,11 @@
 // Custom Manent desktop window titlebar: keeps macOS traffic lights (left) and Windows caption
 // buttons (right) clear of every screen, Demo Stage bar and title bar, with full drag support.
 import type { UpdateState, WindowAction } from "@manent/sync-protocol";
-import {
-  BRAND_WORDS,
-  ManentMark,
-  useI18n,
-  useSubscribable,
-  useWords,
-} from "@manent/ui";
+import { ManentMark, useI18n, useSubscribable, useWords } from "@manent/ui";
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import { useCleanWorkspace } from "../demo/demo-mode.ts";
 import { useEnvironment } from "../services/context.tsx";
-import { TEXT } from "../text.ts";
 import { useDesktopCloudOnline } from "./desktop-offline.ts";
 import type { DesktopHost } from "./host.ts";
 import { WindowsAppMenu } from "./windows-app-menu.tsx";
@@ -31,22 +24,24 @@ const INITIAL_STATE: WindowChromeState = Object.freeze({
 });
 
 const BRAND_SUFFIX = /\s+[—–·-]\s+Manent(?:\s+demo)?$/;
+const BRAND_ONLY = /^Manent(?:\s+demo)?$/;
 const WINDOW_TITLE_LIMIT = 200;
 
 /** Strips the trailing brand suffix from `document.title` so the title bar never repeats "Manent". */
 export function formatWindowContext(
   rawTitle: string,
-  appName: string = TEXT.appName,
+  appName?: string,
 ): string | null {
   let cleaned = rawTitle.trim().replace(BRAND_SUFFIX, "").trim();
-  const sepSuffix = ` — ${appName}`;
-  if (appName !== "" && cleaned.endsWith(sepSuffix))
-    cleaned = cleaned.slice(0, -sepSuffix.length).trim();
+  if (appName !== undefined && appName !== "") {
+    const sepSuffix = ` — ${appName}`;
+    if (cleaned.endsWith(sepSuffix))
+      cleaned = cleaned.slice(0, -sepSuffix.length).trim();
+  }
   if (
     cleaned === "" ||
-    cleaned === BRAND_WORDS.name ||
-    cleaned === `${BRAND_WORDS.name} demo` ||
-    cleaned === appName
+    BRAND_ONLY.test(cleaned) ||
+    (appName !== undefined && cleaned === appName)
   )
     return null;
   return cleaned;
@@ -180,7 +175,7 @@ export function DesktopTitleBar(props: {
       return;
     }
     const trimmed = rawTitle.trim();
-    const title = (trimmed === "" ? BRAND_WORDS.name : trimmed).slice(
+    const title = (trimmed === "" ? brandWords.name : trimmed).slice(
       0,
       WINDOW_TITLE_LIMIT,
     );
@@ -195,12 +190,12 @@ export function DesktopTitleBar(props: {
         ? { v: 1, t: "window_title", title }
         : { v: 1, t: "window_title", title, windowKey },
     );
-  }, [active, desktop, rawTitle, windowKey]);
+  }, [active, brandWords.name, desktop, rawTitle, windowKey]);
 
   if (!active || desktop === null) return null;
 
   const isAbout = windowKey === "about";
-  const context = formatWindowContext(rawTitle);
+  const context = formatWindowContext(rawTitle, brandWords.name);
   const sendAction = (action: WindowAction): void => {
     desktop.send(
       windowKey === undefined

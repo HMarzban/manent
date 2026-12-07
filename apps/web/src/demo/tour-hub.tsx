@@ -1,6 +1,6 @@
 // Tour Journey Hub: pinned progress header, filter strip, conditional resume strip and collapsible scenario groups.
 import type { TourGroup, TourScenario, TourTrackId } from "@manent/demo";
-import { Button, DEMO_WORDS, TOUR_WORDS } from "@manent/ui";
+import { Button, useI18n, useWords } from "@manent/ui";
 import { CheckCircle2Icon, ChevronRightIcon, XIcon } from "lucide-react";
 import { useId } from "react";
 import type { ReactNode } from "react";
@@ -16,11 +16,12 @@ export function TourProgressBar(props: {
   total: number;
 }): ReactNode {
   const { done, total } = props;
+  const tourWords = useWords("tour");
   const ratio = total === 0 ? 0 : Math.min(1, done / total);
   return (
     <div
       role="progressbar"
-      aria-label={TOUR_WORDS.progressLabel}
+      aria-label={tourWords.progressLabel}
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={done}
@@ -43,6 +44,7 @@ function TourScenarioCard(props: {
   onMark: (scenarioId: string, done: boolean) => void;
 }): ReactNode {
   const { scenario, ticked, active, shell, onSelect, onMark } = props;
+  const tourWords = useWords("tour");
   const isActive = active?.scenarioId === scenario.id;
   const windowCount = scenario.setup.extraWindows.length + 1;
   const isDesktop = scenario.setup.shell === "desktop" && shell !== "desktop";
@@ -70,14 +72,14 @@ function TourScenarioCard(props: {
           <span className="flex flex-wrap items-center gap-1">
             {isActive && active !== null ? (
               <span className="mn-tag tabular-nums">
-                {TOUR_WORDS.ofSteps(active.step + 1, scenario.steps.length)}
+                {tourWords.ofSteps(active.step + 1, scenario.steps.length)}
               </span>
             ) : null}
             {windowCount > 1 ? (
-              <span className="mn-tag">{TOUR_WORDS.windows(windowCount)}</span>
+              <span className="mn-tag">{tourWords.windows(windowCount)}</span>
             ) : null}
             {isDesktop ? (
-              <span className="mn-tag">{TOUR_WORDS.desktopApp}</span>
+              <span className="mn-tag">{tourWords.desktopApp}</span>
             ) : null}
           </span>
         ) : null}
@@ -114,6 +116,7 @@ function TourGroupSection(props: {
     onSelect,
     onMark,
   } = props;
+  const { formatters } = useI18n();
   const listId = useId();
 
   return (
@@ -139,7 +142,8 @@ function TourGroupSection(props: {
           )}
         </h2>
         <span className="shrink-0 text-micro tabular-nums text-fg-muted">
-          {doneInGroup}/{totalInGroup}
+          {formatters.formatCount(doneInGroup)}/
+          {formatters.formatCount(totalInGroup)}
         </span>
       </div>
       {expanded ? (
@@ -206,22 +210,25 @@ export function TourHub(props: {
     onMark,
   } = props;
 
+  const demoWords = useWords("demo");
+  const tourWords = useWords("tour");
+
   const filters: readonly { id: TourFilter; label: string }[] = [
-    { id: "all", label: TOUR_WORDS.filterAll },
-    { id: "highlights", label: TOUR_WORDS.filterHighlights },
-    { id: "remaining", label: TOUR_WORDS.filterRemaining },
+    { id: "all", label: tourWords.filterAll },
+    { id: "highlights", label: tourWords.filterHighlights },
+    { id: "remaining", label: tourWords.filterRemaining },
   ];
 
   return (
     <div className="flex flex-col gap-3 p-3">
       <div className="flex flex-col gap-2">
         <p className="text-meta font-medium tabular-nums text-fg">
-          {TOUR_WORDS.progress(doneSet.size, listed.length)}
+          {tourWords.progress(doneSet.size, listed.length)}
         </p>
         <TourProgressBar done={doneSet.size} total={listed.length} />
         <div
           role="group"
-          aria-label={TOUR_WORDS.filterLabel}
+          aria-label={tourWords.filterLabel}
           className="flex flex-wrap items-center gap-1 pt-0.5"
         >
           {filters.map(({ id, label }) => (
@@ -248,7 +255,7 @@ export function TourHub(props: {
               {activeTrack.title}
             </p>
             <p className="text-micro tabular-nums text-fg-muted">
-              {DEMO_WORDS.trackProgress(activeTrack.done, activeTrack.total)}
+              {demoWords.trackProgress(activeTrack.done, activeTrack.total)}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -259,14 +266,14 @@ export function TourHub(props: {
                 size="sm"
                 onClick={() => onStartNextInTrack(activeTrack.nextScenarioId!)}
               >
-                {DEMO_WORDS.continueTrack(activeTrack.title)}
+                {demoWords.continueTrack(activeTrack.title)}
               </Button>
             ) : null}
             {onClearTrack !== undefined ? (
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={TOUR_WORDS.closeFloating}
+                aria-label={tourWords.closeFloating}
                 onClick={onClearTrack}
               >
                 <XIcon aria-hidden="true" className="size-icon" />
@@ -280,7 +287,7 @@ export function TourHub(props: {
         <div className="flex items-center justify-between gap-2 rounded-surface border border-line bg-raised px-2.5 py-2">
           <div className="min-w-0 flex-1">
             <p className="text-micro font-semibold tracking-wide text-fg-muted uppercase">
-              {TOUR_WORDS.inProgress}
+              {tourWords.inProgress}
             </p>
             <p className="truncate text-meta text-fg">
               {activeScenario.promise}
@@ -291,7 +298,7 @@ export function TourHub(props: {
             size="sm"
             onClick={() => onSelect(activeScenario.id)}
           >
-            {TOUR_WORDS.continueAction}
+            {tourWords.continueAction}
             <ChevronRightIcon aria-hidden="true" className="size-icon" />
           </Button>
         </div>
@@ -301,11 +308,11 @@ export function TourHub(props: {
         <EmptyHeroCard
           compact
           icon={<CheckCircle2Icon aria-hidden="true" className="size-5" />}
-          title={TOUR_WORDS.allTickedTitle}
-          description={TOUR_WORDS.allTickedBody}
+          title={tourWords.allTickedTitle}
+          description={tourWords.allTickedBody}
           actions={
             <Button variant="outline" size="sm" onClick={() => onFilter("all")}>
-              {TOUR_WORDS.showAll}
+              {tourWords.showAll}
             </Button>
           }
         />

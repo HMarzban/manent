@@ -244,7 +244,7 @@ function createPersonHistory(
         open,
         userId: options.person.userId,
         now: options.now,
-        // a request's key is 32 lower-case hex digits
+        i18n: options.i18n,
         ids: () => options.randomId().replaceAll("-", ""),
       }),
   });

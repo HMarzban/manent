@@ -1,5 +1,5 @@
 // The Send draft form: Checks, Name (from ladder), What, As, To, remembering last choices per group.
-import { Button, DIALOG_WORDS, DRAFTS_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import { WifiOffIcon } from "lucide-react";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
@@ -12,7 +12,6 @@ import {
   SendNoticeFrame,
 } from "../screens/send/send-frame.tsx";
 import type { SendRow } from "../screens/send/send-frame.tsx";
-import { TEXT } from "../text.ts";
 import { useDraftSendAccess } from "./access.ts";
 import type { DraftSendAccess } from "./access.ts";
 import { DraftPreviewTiles } from "./preview-tiles.tsx";
@@ -139,17 +138,20 @@ function SendDraftForm(props: {
 
 function SendDraftBody(props: SendFormProps): ReactNode {
   const access = useDraftSendAccess(props.docId);
+  const draftsWords = useWords("drafts");
+  const dialogWords = useWords("dialog");
+  const chooseWords = useWords("choose");
   if (access.pending) return <SendFormSkeleton rows={5} />;
   if (access.unverified) {
     return (
-      <SendNoticeFrame title={DRAFTS_WORDS.sendAction(0)}>
+      <SendNoticeFrame title={draftsWords.sendAction(0)}>
         <EmptyHeroCard
           icon={<WifiOffIcon aria-hidden="true" className="size-5" />}
-          description={TEXT.chooseUnreachable}
+          description={chooseWords.chooseUnreachable}
           descriptionRole="alert"
           actions={
             <Button variant="outline" onClick={access.retry}>
-              {DIALOG_WORDS.tryAgain}
+              {dialogWords.tryAgain}
             </Button>
           }
         />

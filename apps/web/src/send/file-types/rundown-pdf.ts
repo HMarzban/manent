@@ -1,5 +1,9 @@
 // Rundown PDF file type: landscape table of chosen rows and columns in the script font.
-import { RUNDOWN_SEND_WORDS, formatPosition } from "@manent/ui";
+import {
+  RUNDOWN_SEND_WORDS,
+  formatPosition,
+  resolveWordDomain,
+} from "@manent/ui";
 import {
   fetchFontBytes,
   rundownFileName,
@@ -33,6 +37,9 @@ export async function writeRundownPdfFile(
 export const rundownPdfFileType: ExportFileType = {
   id: "rundown_pdf",
   label: RUNDOWN_SEND_WORDS.types.rundown_pdf,
+
+  labelFor: (catalog) =>
+    resolveWordDomain(catalog, "rundownSend").types.rundown_pdf,
   mime: "application/pdf",
   docKinds: ["rundown"],
   formats: null,

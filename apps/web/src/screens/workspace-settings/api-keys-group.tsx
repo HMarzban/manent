@@ -1,12 +1,11 @@
 // Workspace settings API keys group: lists keys, lets owners create (shown once) and revoke in place.
 import type { ApiKeyView } from "@manent/sync-protocol";
 import {
-  API_KEYS_WORDS,
   Input,
   Skeleton,
   TooltipProvider,
-  WORKSPACE_WORDS,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { CloudOffIcon, KeyRoundIcon } from "lucide-react";
 import {
@@ -37,6 +36,8 @@ import type { WorkspaceSettingsGroupProps } from "./groups.ts";
 
 export function ApiKeysGroup(props: WorkspaceSettingsGroupProps): ReactNode {
   const { workspaceId, canChange, online } = props;
+  const apiKeysWords = useWords("apiKeys");
+  const workspaceWords = useWords("workspace");
   const headingId = useId();
   const nameInputId = useId();
   const services = useServices();
@@ -116,9 +117,9 @@ export function ApiKeysGroup(props: WorkspaceSettingsGroupProps): ReactNode {
   const trimmedName = nameInput.trim();
   const createDisabled = !online || creating || trimmedName.length === 0;
   const createReason = !online
-    ? WORKSPACE_WORDS.needsConnection
+    ? workspaceWords.needsConnection
     : trimmedName.length === 0
-      ? API_KEYS_WORDS.createNeedsName
+      ? apiKeysWords.createNeedsName
       : undefined;
 
   const handleCreate = (event: FormEvent<HTMLFormElement>): void => {
@@ -131,7 +132,7 @@ export function ApiKeysGroup(props: WorkspaceSettingsGroupProps): ReactNode {
       if (activeWorkspaceRef.current !== targetWorkspaceId) return;
       setCreating(false);
       if (!answer.ok) {
-        setCreateRefusal(API_KEYS_WORDS.couldNotCreate);
+        setCreateRefusal(apiKeysWords.couldNotCreate);
         return;
       }
       setNameInput("");
@@ -158,7 +159,7 @@ export function ApiKeysGroup(props: WorkspaceSettingsGroupProps): ReactNode {
         if (activeWorkspaceRef.current !== targetWorkspaceId) return;
         setRevokingId(null);
         if (!answer.ok) {
-          setRevokeRefusal(entry.id, API_KEYS_WORDS.couldNotRevoke(entry.name));
+          setRevokeRefusal(entry.id, apiKeysWords.couldNotRevoke(entry.name));
           return;
         }
         setConfirmingId(null);
@@ -175,7 +176,7 @@ export function ApiKeysGroup(props: WorkspaceSettingsGroupProps): ReactNode {
         }
         services.messages.push({
           id: "workspace.api_key_revoked",
-          text: API_KEYS_WORDS.revokedMessage(entry.name),
+          text: apiKeysWords.revokedMessage(entry.name),
           actions: [],
           lifetime: "brief",
           ownWork: false,
@@ -185,6 +186,7 @@ export function ApiKeysGroup(props: WorkspaceSettingsGroupProps): ReactNode {
     },
     [
       api,
+      apiKeysWords,
       canChange,
       environment,
       holder,
@@ -203,12 +205,12 @@ export function ApiKeysGroup(props: WorkspaceSettingsGroupProps): ReactNode {
     return (
       <section aria-labelledby={headingId} className="flex flex-col gap-4">
         <h2 id={headingId} className="text-title">
-          {WORKSPACE_WORDS.groups.api_keys}
+          {workspaceWords.groups.api_keys}
         </h2>
         <EmptyHeroCard
           compact
           icon={<CloudOffIcon aria-hidden="true" className="size-5" />}
-          description={WORKSPACE_WORDS.needsConnection}
+          description={workspaceWords.needsConnection}
         />
       </section>
     );
@@ -219,22 +221,22 @@ export function ApiKeysGroup(props: WorkspaceSettingsGroupProps): ReactNode {
       <section aria-labelledby={headingId} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <h2 id={headingId} className="text-title">
-            {WORKSPACE_WORDS.groups.api_keys}
+            {workspaceWords.groups.api_keys}
           </h2>
-          <p className="text-ui text-fg-muted">{API_KEYS_WORDS.intro}</p>
+          <p className="text-ui text-fg-muted">{apiKeysWords.intro}</p>
         </div>
         {!online ? (
           <SettingsNotice tone="offline">
-            {WORKSPACE_WORDS.needsConnection}
+            {workspaceWords.needsConnection}
           </SettingsNotice>
         ) : null}
         {online && loadError ? (
           <InlineRefusal
             sentence={
               keys === null
-                ? WORKSPACE_WORDS.couldNotLoad(WORKSPACE_WORDS.groups.api_keys)
-                : WORKSPACE_WORDS.couldNotLoadCached(
-                    WORKSPACE_WORDS.groups.api_keys,
+                ? workspaceWords.couldNotLoad(workspaceWords.groups.api_keys)
+                : workspaceWords.couldNotLoadCached(
+                    workspaceWords.groups.api_keys,
                   )
             }
             onRetry={online ? () => void reload() : undefined}
@@ -250,7 +252,7 @@ export function ApiKeysGroup(props: WorkspaceSettingsGroupProps): ReactNode {
                 htmlFor={nameInputId}
                 className="text-meta font-medium text-fg"
               >
-                {API_KEYS_WORDS.nameLabel}
+                {apiKeysWords.nameLabel}
               </label>
               <div className="flex flex-wrap items-center gap-2">
                 <Input
@@ -260,13 +262,13 @@ export function ApiKeysGroup(props: WorkspaceSettingsGroupProps): ReactNode {
                     setNameInput(event.currentTarget.value);
                     if (createRefusal !== null) setCreateRefusal(null);
                   }}
-                  placeholder={API_KEYS_WORDS.namePlaceholder}
+                  placeholder={apiKeysWords.namePlaceholder}
                   disabled={!online || creating}
                   maxLength={120}
                   className="min-w-0 flex-1 border-line-strong bg-well text-ui text-fg"
                 />
                 <GuardedButton
-                  label={API_KEYS_WORDS.createKey}
+                  label={apiKeysWords.createKey}
                   type="submit"
                   variant="default"
                   disabled={createDisabled}
@@ -300,9 +302,9 @@ export function ApiKeysGroup(props: WorkspaceSettingsGroupProps): ReactNode {
           <EmptyHeroCard
             compact
             icon={<KeyRoundIcon aria-hidden="true" className="size-5" />}
-            title={WORKSPACE_WORDS.nothingSetUp}
+            title={workspaceWords.nothingSetUp}
             description={
-              canChange ? API_KEYS_WORDS.emptyOwner : API_KEYS_WORDS.emptyMember
+              canChange ? apiKeysWords.emptyOwner : apiKeysWords.emptyMember
             }
           />
         ) : (
@@ -314,19 +316,19 @@ export function ApiKeysGroup(props: WorkspaceSettingsGroupProps): ReactNode {
                     scope="col"
                     className="px-4 py-2 text-meta font-medium text-fg-muted"
                   >
-                    {API_KEYS_WORDS.columns.name}
+                    {apiKeysWords.columns.name}
                   </th>
                   <th
                     scope="col"
                     className="whitespace-nowrap px-4 py-2 text-meta font-medium text-fg-muted"
                   >
-                    {API_KEYS_WORDS.columns.created}
+                    {apiKeysWords.columns.created}
                   </th>
                   <th
                     scope="col"
                     className="whitespace-nowrap px-4 py-2 text-meta font-medium text-fg-muted"
                   >
-                    {API_KEYS_WORDS.columns.lastUsed}
+                    {apiKeysWords.columns.lastUsed}
                   </th>
                   {canChange ? <th scope="col" className="px-4 py-2" /> : null}
                 </tr>

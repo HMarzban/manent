@@ -1,5 +1,5 @@
 // Quiet manuscript word-count readout in the status bar; clicks open Details → Book → Numbers.
-import { Button, READOUT_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import { useCallback, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { useEnvironment, useServices } from "../../services/context.tsx";
@@ -8,6 +8,7 @@ import { openDetailsAt } from "./details-tab.tsx";
 
 function WordCountButton(): ReactNode {
   const { frame } = useEnvironment();
+  const readoutWords = useWords("readout");
   const wordCount = useEditorFact("wordCount");
   if (wordCount === null) return null;
   return (
@@ -18,7 +19,7 @@ function WordCountButton(): ReactNode {
       className="shrink-0 text-meta font-normal text-fg-muted tabular-nums max-sm:hidden"
       onClick={() => openDetailsAt("script", frame)}
     >
-      {READOUT_WORDS.words(wordCount)}
+      {readoutWords.words(wordCount)}
     </Button>
   );
 }

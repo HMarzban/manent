@@ -11,12 +11,16 @@ const EMPTY: ReadonlyMap<string, string> = new Map();
 function buildDurations(
   facts: TimingFacts | null,
   rate: number,
+  formatDurationFn: (ms: number) => string,
 ): ReadonlyMap<string, string> {
   if (facts === null || facts.slugs.length === 0) return EMPTY;
   const durations = new Map<string, string>();
   for (const slug of facts.slugs) {
     if (slug.slugId === null) continue;
-    durations.set(slug.slugId, formatDuration(durationMs([slug.total], rate)));
+    durations.set(
+      slug.slugId,
+      formatDurationFn(durationMs([slug.total], rate)),
+    );
   }
   return durations.size === 0 ? EMPTY : durations;
 }
@@ -34,6 +38,7 @@ function sameDurations(
 /** Slug block id → formatted duration (`2:10`), empty when `docId` is not timed. */
 export function sceneDurations(
   docId: string,
+  formatDurationFn: (ms: number) => string = formatDuration,
 ): Subscribable<ReadonlyMap<string, string>> {
   const facts = timingFactsOf(docId);
   const rate = readRateOf(docId);
@@ -46,7 +51,7 @@ export function sceneDurations(
     if (nextFacts !== lastFacts || nextRate !== lastRate) {
       lastFacts = nextFacts;
       lastRate = nextRate;
-      const next = buildDurations(nextFacts, nextRate);
+      const next = buildDurations(nextFacts, nextRate, formatDurationFn);
       if (!sameDurations(current, next)) current = next;
     }
     return current;

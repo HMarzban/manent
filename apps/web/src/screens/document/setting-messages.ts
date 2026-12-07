@@ -6,8 +6,10 @@ import {
   LAYOUT_SETTINGS_WORDS,
   formatSettingValue,
   messageFor,
+  useI18n,
+  useWords,
 } from "@manent/ui";
-import type { Message } from "@manent/ui";
+import type { Message, UiWordTables } from "@manent/ui";
 import { useContext, useEffect } from "react";
 import { useEnvironment, useServices } from "../../services/context.tsx";
 import type { DocumentServices, PersonServices } from "../../services/ports.ts";
@@ -51,17 +53,26 @@ export function recordEnginePageDelta(
   pendingPageDeltas.set(store, { pagesBefore, pagesAfter });
 }
 
+export interface SettingMessageWords {
+  readonly document?: UiWordTables["document"];
+  readonly layoutSettings?: UiWordTables["layoutSettings"];
+  readonly settingContext?: Parameters<typeof formatSettingValue>[2];
+}
+
 /** How a value is named: as its row names it, but a switch "on" or "off" in a message. */
 export function valueLabel(
   key: SettingKey,
   value: unknown,
   inMessage: "row" | "message",
+  words?: SettingMessageWords,
 ): string {
+  const docWords = words?.document ?? DOCUMENT_WORDS;
+  const layoutWords = words?.layoutSettings ?? LAYOUT_SETTINGS_WORDS;
   if (inMessage === "message" && SETTINGS.get(key).type.kind === "boolean")
-    return value === true ? DOCUMENT_WORDS.switchOn : DOCUMENT_WORDS.switchOff;
+    return value === true ? docWords.switchOn : docWords.switchOff;
   if (key === "script.linesPerPage" && value === null)
-    return LAYOUT_SETTINGS_WORDS.theFormatsFigure;
-  return formatSettingValue(key, value);
+    return layoutWords.theFormatsFigure;
+  return formatSettingValue(key, value, words?.settingContext);
 }
 
 /** The name of `userId` among the people present; null for anyone else. */
@@ -75,15 +86,15 @@ function localSettingMessage(
   key: SettingKey,
   after: unknown,
   delta: EnginePageDelta | undefined,
+  words?: SettingMessageWords,
 ): Message {
-  const label = valueLabel(key, after, "message");
+  const layoutWords = words?.layoutSettings ?? LAYOUT_SETTINGS_WORDS;
+  const label = valueLabel(key, after, "message", words);
   if (key === "script.sceneNumbers") {
     return {
       id: "setting_changed",
-      text: LAYOUT_SETTINGS_WORDS.sceneNumbersNow(label),
-      actions: [
-        { label: LAYOUT_SETTINGS_WORDS.undo, commandId: "settings.undo" },
-      ],
+      text: layoutWords.sceneNumbersNow(label),
+      actions: [{ label: layoutWords.undo, commandId: "settings.undo" }],
       lifetime: "reverse",
       ownWork: false,
     };
@@ -102,6 +113,7 @@ function localSettingMessage(
 export function announcing(
   store: SettingsStore,
   services: Pick<PersonServices, "messages" | "reverses">,
+  words?: SettingMessageWords,
 ): SettingsStore {
   const announce = (
     key: SettingKey,
@@ -110,7 +122,7 @@ export function announcing(
   ): void => {
     const after = store.get(key);
     if (Object.is(after, before) || !isSaidHere(key)) return;
-    const message = localSettingMessage(key, after, delta);
+    const message = localSettingMessage(key, after, delta, words);
     // put back through the store itself, so the undo says nothing of its own
     services.reverses.set(message.id, () => store.set(key, before));
     services.messages.push(message);
@@ -154,8 +166,18 @@ const firstNameOf = (name: string): string => name.split(" ")[0] ?? name;
 export function useRemoteSettingMessages(doc: DocumentServices): void {
   const { messages, userId } = useServices();
   const { schedule } = useEnvironment();
+  const { overlay, formatters } = useI18n();
+  const docWords = useWords("document");
+  const layoutWords = useWords("layoutSettings");
+  const readoutWords = useWords("readout");
+  const timingWords = useWords("timing");
   const facts = useContext(FactsContext);
   useEffect(() => {
+    const words: SettingMessageWords = {
+      document: docWords,
+      layoutSettings: layoutWords,
+      settingContext: { overlay, formatters, readoutWords, timingWords },
+    };
     const cleanups = new Set<() => void>();
     const stop = doc.scriptBag.subscribe((keys, origin) => {
       if (origin !== "remote") return;
@@ -167,7 +189,7 @@ export function useRemoteSettingMessages(doc: DocumentServices): void {
         if (fullName === null || !parsed.ok) continue;
         const byName = firstNameOf(fullName);
         const noun = nounOf(key);
-        const label = valueLabel(key, parsed.value, "message");
+        const label = valueLabel(key, parsed.value, "message", words);
         const pagesBefore = facts?.get("pageCount") ?? null;
         const push = (before: number | null, after: number | null): void => {
           messages.push(
@@ -208,5 +230,17 @@ export function useRemoteSettingMessages(doc: DocumentServices): void {
       for (const cancel of cleanups) cancel();
       cleanups.clear();
     };
-  }, [doc, facts, messages, schedule, userId]);
+  }, [
+    doc,
+    facts,
+    messages,
+    schedule,
+    userId,
+    overlay,
+    formatters,
+    docWords,
+    layoutWords,
+    readoutWords,
+    timingWords,
+  ]);
 }

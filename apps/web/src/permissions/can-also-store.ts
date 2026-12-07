@@ -5,6 +5,7 @@ import type { CrdtDoc } from "@manent/crdt";
 import type { DocHandle } from "@manent/sync-client";
 import { DOC_ROLES, indexDocId } from "@manent/sync-protocol";
 import { WORKSPACE_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import type { ProjectIndex } from "../project/project-index.ts";
 import type { PersonServices } from "../services/ports.ts";
 import { readPerson } from "../session.ts";
@@ -14,6 +15,7 @@ import type { CanAlsoTickDef } from "./can-also-model.ts";
 
 export {
   CAN_ALSO_TICKS,
+  canAlsoTicks,
   isTickChecked,
   shortNameOf,
 } from "./can-also-model.ts";
@@ -88,6 +90,7 @@ export interface CanAlsoController {
     tick: CanAlsoTickDef,
     grant: boolean,
     fallbackProjectTitle: string | null,
+    words?: UiWordTables["workspace"],
   ): Promise<void>;
   release(): void;
 }
@@ -238,7 +241,13 @@ export function acquireCanAlso(
         entry.listeners.delete(listener);
       };
     },
-    async toggle(userId, tick, grant, fallbackProjectTitle) {
+    async toggle(
+      userId,
+      tick,
+      grant,
+      fallbackProjectTitle,
+      words = WORKSPACE_WORDS,
+    ) {
       if (!entry.snapshot.canEdit) return;
       const refused = new Set(entry.snapshot.refusedUsers);
       refused.delete(userId);
@@ -259,8 +268,8 @@ export function acquireCanAlso(
         const project =
           entry.snapshot.projectTitle ?? fallbackProjectTitle ?? projectId;
         const text = grant
-          ? WORKSPACE_WORDS.canAlsoGranted(person, tick.grantPhrase, project)
-          : WORKSPACE_WORDS.canAlsoRevoked(person, tick.revokePhrase, project);
+          ? words.canAlsoGranted(person, tick.grantPhrase, project)
+          : words.canAlsoRevoked(person, tick.revokePhrase, project);
         services.reverses.set("can_also_changed", () => {
           try {
             restoreTick(handle.doc(), previous);
@@ -271,9 +280,7 @@ export function acquireCanAlso(
         services.messages.push({
           id: "can_also_changed",
           text,
-          actions: [
-            { label: WORKSPACE_WORDS.undo, commandId: "settings.undo" },
-          ],
+          actions: [{ label: words.undo, commandId: "settings.undo" }],
           lifetime: "reverse",
           ownWork: false,
         });

@@ -1,5 +1,5 @@
 // All scripts as one PDF file type: chosen rows' stories in run order, each paginated with its own engine.
-import { RUNDOWN_SEND_WORDS } from "@manent/ui";
+import { RUNDOWN_SEND_WORDS, resolveWordDomain } from "@manent/ui";
 import {
   fetchFontBytes,
   rundownFileName,
@@ -29,6 +29,9 @@ export async function writeRundownScriptsFile(
 export const rundownScriptsFileType: ExportFileType = {
   id: "rundown_scripts",
   label: RUNDOWN_SEND_WORDS.types.rundown_scripts,
+
+  labelFor: (catalog) =>
+    resolveWordDomain(catalog, "rundownSend").types.rundown_scripts,
   mime: "application/pdf",
   docKinds: ["rundown"],
   formats: null,

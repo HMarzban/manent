@@ -1,6 +1,6 @@
 // State controller hook for SendDraftForm: defaults, per-group recall, comparison, watermark lock and submit.
 import type { Pagination } from "@manent/pagination";
-import { DRAFTS_WORDS, LIBRARY_WORDS, useSubscribable } from "@manent/ui";
+import { useI18n, useSubscribable, useWords } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import {
   useCallback,
@@ -71,13 +71,17 @@ export function useSendDraft(docId: string, access: DraftSendAccess) {
   const services = useServices();
   const env = useEnvironment();
   const navigate = useNavigate();
+  const { uiCatalog } = useI18n();
+  const draftsWords = useWords("drafts");
+  const libraryWords = useWords("library");
+  const productionOutputsWords = useWords("productionOutputs");
 
   const p = useLivePages(docId);
   const pageCount = p?.pages.length ?? 1;
   const sceneCount = p === null ? 1 : Math.max(1, countScenes(p));
   const title =
     useSubscribable(services.library.documentTitle(docId)) ??
-    LIBRARY_WORDS.untitledScript;
+    libraryWords.untitledScript;
   const historySource = useMemo(
     () => services.history.rows(docId),
     [services.history, docId],
@@ -88,7 +92,7 @@ export function useSendDraft(docId: string, access: DraftSendAccess) {
   const ladder = useDraftLadder(docId);
   const groups = useProjectGroups(docId);
   const people = useWorkspacePeople(services.userId);
-  const offeredTypes = typesOffered("send_draft", access.offered);
+  const offeredTypes = typesOffered("send_draft", access.offered, uiCatalog);
 
   const baselines = useMemo(
     () => baselinesOf(sendsState.sends, historyView.rows),
@@ -264,12 +268,12 @@ export function useSendDraft(docId: string, access: DraftSendAccess) {
     : null;
 
   const trimmedName = name.trim();
-  const actionLabel = DRAFTS_WORDS.sendAction(distinctCount);
-  const busyLabel = DRAFTS_WORDS.sendingAction(distinctCount);
+  const actionLabel = draftsWords.sendAction(distinctCount);
+  const busyLabel = draftsWords.sendingAction(distinctCount);
   const disabledReason = !access.online
-    ? DRAFTS_WORDS.needsConnection
+    ? draftsWords.needsConnection
     : trimmedName === ""
-      ? DRAFTS_WORDS.needsName
+      ? draftsWords.needsName
       : null;
 
   const runSend = async (): Promise<void> => {
@@ -302,11 +306,13 @@ export function useSendDraft(docId: string, access: DraftSendAccess) {
       pagination: p,
       pageIndexes,
       changedLines,
+      draftsWords,
+      productionOutputsWords,
     });
     if (!mountedRef.current) return;
     if (!outcome.ok) {
       setBusy(false);
-      setProblem(DRAFTS_WORDS.sendFailed(trimmedName));
+      setProblem(draftsWords.sendFailed(trimmedName));
       return;
     }
     submitKeyRef.current = null;

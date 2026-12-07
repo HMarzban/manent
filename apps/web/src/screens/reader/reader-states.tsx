@@ -1,25 +1,14 @@
 // Scrollable refusal and accessible loading states for the external reader frame (`/r/$token`).
 import type { I18nFormatters } from "@manent/i18n";
 import type { DraftOpenResponse } from "@manent/sync-protocol";
-import {
-  Button,
-  DIALOG_WORDS,
-  DOCUMENT_WORDS,
-  LINKS_WORDS,
-  READER_WORDS,
-  Skeleton,
-  stateBarLines,
-} from "@manent/ui";
-import type { StateFact, StateLine } from "@manent/ui";
+import { Button, Skeleton, stateBarLines, useWords } from "@manent/ui";
+import type { StateFact, StateLine, UiWordTables } from "@manent/ui";
 import { Link2OffIcon, LockIcon, WifiOffIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { ScriptPageSkeleton } from "../../editor-host/script-page-skeleton.tsx";
 import { EmptyHeroCard } from "../../empty-hero-card.tsx";
 import type { ReaderCommentsState } from "../../reader/reader-comments.ts";
-import {
-  formatReaderDayDate,
-  readerRefusalText,
-} from "../../reader/use-reader-draft.ts";
+import { formatReaderDayDate } from "../../reader/use-reader-draft.ts";
 import type {
   ActiveReaderComparison,
   ReaderRefusal,
@@ -63,6 +52,9 @@ export function readerBarLines(options: {
   readonly comparison: ActiveReaderComparison | null;
   readonly readAloudFacts: readonly StateFact[];
   readonly formatters?: I18nFormatters;
+  readonly readerWords: UiWordTables["reader"];
+  readonly historyWords?: UiWordTables["history"];
+  readonly labelOf?: (commandId: string) => string | undefined;
 }): { readonly left: StateLine | null; readonly right: StateLine | null } {
   const {
     draft,
@@ -72,37 +64,62 @@ export function readerBarLines(options: {
     comparison,
     readAloudFacts,
     formatters,
+    readerWords,
+    historyWords,
+    labelOf,
   } = options;
   const date = formatReaderDayDate(draft.sentAt, formatters);
   const bar = isInk
     ? {
-        left: readerInfoLine(READER_WORDS.inkDraft(draft.name, date)),
+        left: readerInfoLine(readerWords.inkDraft(draft.name, date)),
         right: null,
       }
-    : stateBarLines([
-        { kind: "reader_draft", name: draft.name, date },
-        ...(comparison !== null && comparison.baselineName !== ""
-          ? [
-              {
-                kind: "showing_changes" as const,
-                name: comparison.baselineName,
-                date: null,
-              },
-            ]
-          : []),
-        ...readAloudFacts,
-      ]);
+    : stateBarLines(
+        [
+          { kind: "reader_draft", name: draft.name, date },
+          ...(comparison !== null && comparison.baselineName !== ""
+            ? [
+                {
+                  kind: "showing_changes" as const,
+                  name: comparison.baselineName,
+                  date: null,
+                },
+              ]
+            : []),
+          ...readAloudFacts,
+        ],
+        {
+          reader: readerWords,
+          ...(historyWords === undefined ? {} : { history: historyWords }),
+          ...(labelOf === undefined ? {} : { labelOf }),
+        },
+      );
   let right: StateLine | null = bar.right;
   if (right === null && offlineOpenedAt !== null) {
     right = readerInfoLine(
-      READER_WORDS.offlineCopy(
-        formatReaderDayDate(offlineOpenedAt, formatters),
-      ),
+      readerWords.offlineCopy(formatReaderDayDate(offlineOpenedAt, formatters)),
     );
   } else if (right === null && !isInk && signedIn && draft.canComment) {
-    right = readerInfoLine(READER_WORDS.canComment);
+    right = readerInfoLine(readerWords.canComment);
   }
   return { left: bar.left, right };
+}
+
+function refusalDescription(
+  reason: ReaderRefusal,
+  readerWords: UiWordTables["reader"],
+  chooseWords: UiWordTables["choose"],
+): string {
+  switch (reason) {
+    case "link_expired":
+      return readerWords.linkExpired;
+    case "link_revoked":
+      return readerWords.linkRevoked;
+    case "not_sent":
+      return readerWords.notSent;
+    case "unreachable":
+      return chooseWords.chooseUnreachable;
+  }
 }
 
 export function ReaderRefusalView(props: {
@@ -110,6 +127,10 @@ export function ReaderRefusalView(props: {
   onRetry?(): void;
 }): ReactNode {
   const { reason, onRetry } = props;
+  const chooseWords = useWords("choose");
+  const dialogWords = useWords("dialog");
+  const linksWords = useWords("links");
+  const readerWords = useWords("reader");
   const Icon =
     reason === "not_sent"
       ? LockIcon
@@ -123,8 +144,8 @@ export function ReaderRefusalView(props: {
           icon={<Icon aria-hidden="true" className="size-5" />}
           headingAs="h1"
           headingTabIndex={-1}
-          title={LINKS_WORDS.linkUnavailable}
-          description={readerRefusalText(reason)}
+          title={linksWords.linkUnavailable}
+          description={refusalDescription(reason, readerWords, chooseWords)}
           descriptionRole={reason === "unreachable" ? "alert" : undefined}
           actions={
             <>
@@ -135,7 +156,7 @@ export function ReaderRefusalView(props: {
                     onRetry !== undefined ? onRetry() : window.location.reload()
                   }
                 >
-                  {DIALOG_WORDS.tryAgain}
+                  {dialogWords.tryAgain}
                 </Button>
               ) : null}
               <Button
@@ -143,7 +164,7 @@ export function ReaderRefusalView(props: {
                 nativeButton={false}
                 render={<a href="/" />}
               >
-                {LINKS_WORDS.backToLibrary}
+                {linksWords.backToLibrary}
               </Button>
             </>
           }
@@ -156,10 +177,11 @@ export function ReaderRefusalView(props: {
 export function ReaderLoadingView(props: {
   readonly frameClass: string;
 }): ReactNode {
+  const documentWords = useWords("document");
   return (
     <div className={props.frameClass}>
       <p role="status" className="sr-only">
-        {DOCUMENT_WORDS.opening}
+        {documentWords.opening}
       </p>
       <div aria-busy="true" className="flex min-h-0 flex-1 flex-col">
         <div

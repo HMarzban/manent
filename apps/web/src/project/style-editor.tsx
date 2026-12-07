@@ -1,12 +1,13 @@
 // Project settings' Element style card: compact collapsible rows with real format defaults, changed count and Undo.
+import { resolveSettingLabel } from "@manent/i18n";
 import { SETTINGS } from "@manent/settings";
 import type { ElementStyle } from "@manent/settings";
 import {
   Button,
-  PROJECT_WORDS,
-  SHARING_WORDS,
+  useI18n,
   useSetting,
   useSettingsStore,
+  useWords,
 } from "@manent/ui";
 import type { Message } from "@manent/ui";
 import type { ReactNode } from "react";
@@ -26,13 +27,21 @@ import { StyleElementRow } from "./style-element-row.tsx";
 /** Per-element progressive-disclosure style card for `project.style` under Project settings → Format and style. */
 export function ElementStyleRow(props: ProjectSettingRowProps): ReactNode {
   const { settingKey, projectId } = props;
+  const { overlay, uiCatalog } = useI18n();
+  const projectWords = useWords("project");
+  const sharingWords = useWords("sharing");
   const services = useServices();
   const store = useSettingsStore();
   const style = useSetting("project.style");
   const template = useSetting("project.template");
   const { writable } = store.explain(settingKey);
   const project = useProjectItem(projectId);
-  const elements = elementsFor(template, project?.kind ?? null);
+  const elements = elementsFor(template, project?.kind ?? null, uiCatalog);
+  const settingLabel = resolveSettingLabel(
+    overlay,
+    settingKey,
+    SETTINGS.get(settingKey).label,
+  );
 
   const changedCount = elements.filter((element) =>
     entryHasVisibleChanges(style[element.key] ?? EMPTY_ENTRY),
@@ -50,8 +59,8 @@ export function ElementStyleRow(props: ProjectSettingRowProps): ReactNode {
     if (!result.ok) return;
     const message: Message = {
       id: `project_style_${element.key}`,
-      text: PROJECT_WORDS.ownStyleChanged(element.label, null),
-      actions: [{ label: SHARING_WORDS.undo, commandId: "settings.undo" }],
+      text: projectWords.ownStyleChanged(element.label, null),
+      actions: [{ label: sharingWords.undo, commandId: "settings.undo" }],
       lifetime: "reverse",
       ownWork: false,
     };
@@ -67,8 +76,8 @@ export function ElementStyleRow(props: ProjectSettingRowProps): ReactNode {
     if (!result.ok) return;
     const message: Message = {
       id: "project_style_all",
-      text: PROJECT_WORDS.ownStyleChanged(SETTINGS.get(settingKey).label, null),
-      actions: [{ label: SHARING_WORDS.undo, commandId: "settings.undo" }],
+      text: projectWords.ownStyleChanged(settingLabel, null),
+      actions: [{ label: sharingWords.undo, commandId: "settings.undo" }],
       lifetime: "reverse",
       ownWork: false,
     };
@@ -82,11 +91,11 @@ export function ElementStyleRow(props: ProjectSettingRowProps): ReactNode {
     <SettingsCard
       divided
       data-tour={`setting:${settingKey}`}
-      title={SETTINGS.get(settingKey).label}
+      title={settingLabel}
       badge={
         changedCount === 0 ? null : (
           <span className="mn-tag tabular-nums">
-            {PROJECT_WORDS.styleChangedCount(changedCount)}
+            {projectWords.styleChangedCount(changedCount)}
           </span>
         )
       }
@@ -98,7 +107,7 @@ export function ElementStyleRow(props: ProjectSettingRowProps): ReactNode {
             className="h-auto cursor-pointer p-0 text-meta"
             onClick={resetAll}
           >
-            {PROJECT_WORDS.styleResetAll}
+            {projectWords.styleResetAll}
           </Button>
         ) : undefined
       }

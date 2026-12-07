@@ -1,6 +1,6 @@
 // The Send screen's Export form, loaded with the screen; the body of the document's kind loads apart from it. Also
 // what both forms read of a document: the file types and What options it is offered.
-import { SEND_WORDS, Segmented } from "@manent/ui";
+import { Segmented, useI18n, useWords } from "@manent/ui";
 import { useRouterState } from "@tanstack/react-router";
 import {
   Suspense,
@@ -61,11 +61,19 @@ export function useWhatRow(
   docId?: string,
   multiPartBook = false,
 ): { option: SendWhatOption; row: SendRow; revision: number } | null {
+  const { uiCatalog } = useI18n();
+  const sendWords = useWords("send");
   const asked = useSearchChoice("what");
   const [chosenId, choose] = useState(asked);
   const [revision, setRevision] = useState(0);
   const notify = useCallback(() => setRevision((count) => count + 1), []);
-  const offered = whatOffered(form, fileTypeId, locked, multiPartBook);
+  const offered = whatOffered(
+    form,
+    fileTypeId,
+    locked,
+    multiPartBook,
+    uiCatalog,
+  );
   const option =
     offered.find((entry) => entry.id === chosenId) ?? offered[0] ?? null;
   if (option === null) return null;
@@ -75,7 +83,7 @@ export function useWhatRow(
     ) : (
       <div data-tour="send:what">
         <Segmented
-          label={SEND_WORDS.what}
+          label={sendWords.what}
           value={option.id}
           options={offered.map(({ id, label }) => ({ value: id, label }))}
           onChange={choose}

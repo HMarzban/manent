@@ -1,5 +1,5 @@
 // Guarded CRDT mutations for the Board: live snapshot reads before every write, with Undo on removals and link-clearing moves.
-import { BOARD_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import type { Message } from "@manent/ui";
 import { useCallback } from "react";
 import { useEnvironment, useServices } from "../services/context.tsx";
@@ -24,10 +24,6 @@ import {
 import type { BoardCard, BoardStoryline, StorylineTone } from "./model.ts";
 import type { BoardData } from "./use-board-data.ts";
 
-const UNDO_ACTION = Object.freeze({
-  label: "Undo",
-  commandId: "settings.undo",
-});
 const STORYLINE_REMOVED_ID = "board.storyline_removed";
 const CARD_REMOVED_ID = "board.card_removed";
 const CARD_MOVED_LINK_CLEARED_ID = "board.card_link_cleared";
@@ -68,8 +64,16 @@ export function useBoardMutations(
     ): boolean;
   },
 ): BoardMutations {
-  const { messages, reverses } = useServices();
+  const { commands, messages, reverses } = useServices();
   const { dom, randomId } = useEnvironment();
+  const boardWords = useWords("board");
+  const undoAction = useCallback(
+    () => ({
+      label: commands.state("settings.undo").label,
+      commandId: "settings.undo" as const,
+    }),
+    [commands],
+  );
   const { onCardCreated, onCardRemoved, onStorylineCreated, moveViaSortable } =
     callbacks;
 
@@ -123,7 +127,7 @@ export function useBoardMutations(
         const current = live.storylines[index]!;
         moveStoryline(map, current, live.storylines, target);
         dom.announce(
-          BOARD_WORDS.movedStoryline(
+          boardWords.movedStoryline(
             current.title,
             target + 1,
             live.storylines.length,
@@ -131,7 +135,7 @@ export function useBoardMutations(
         );
       });
     },
-    [data, dom],
+    [data, dom, boardWords],
   );
 
   const handleRemoveStoryline = useCallback(
@@ -144,8 +148,8 @@ export function useBoardMutations(
         const removed = removeStoryline(map, current, live.cards);
         const message: Message = {
           id: STORYLINE_REMOVED_ID,
-          text: BOARD_WORDS.removedStoryline(current.title, removed.length),
-          actions: [UNDO_ACTION],
+          text: boardWords.removedStoryline(current.title, removed.length),
+          actions: [undoAction()],
           lifetime: "reverse",
           ownWork: false,
         };
@@ -158,7 +162,7 @@ export function useBoardMutations(
         dom.announce(message.text);
       });
     },
-    [data, messages, reverses, dom],
+    [data, messages, reverses, dom, boardWords, undoAction],
   );
 
   const commitAddCard = useCallback(
@@ -214,10 +218,10 @@ export function useBoardMutations(
         );
         const created = duplicateCard(map, cell, source, randomId());
         onCardCreated(created.id);
-        dom.announce(BOARD_WORDS.duplicatedCard(source.text));
+        dom.announce(boardWords.duplicatedCard(source.text));
       });
     },
-    [data, randomId, onCardCreated, dom],
+    [data, randomId, onCardCreated, dom, boardWords],
   );
 
   const handleToggleCardFlag = useCallback(
@@ -258,8 +262,8 @@ export function useBoardMutations(
           if (targetEp !== undefined) {
             const message: Message = {
               id: CARD_MOVED_LINK_CLEARED_ID,
-              text: BOARD_WORDS.movedCardClearedLink(targetEp.number),
-              actions: [UNDO_ACTION],
+              text: boardWords.movedCardClearedLink(targetEp.number),
+              actions: [undoAction()],
               lifetime: "reverse",
               ownWork: false,
             };
@@ -273,7 +277,7 @@ export function useBoardMutations(
         }
       });
     },
-    [data, messages, reverses],
+    [data, messages, reverses, boardWords, undoAction],
   );
 
   const announceCrossMove = useCallback(
@@ -284,15 +288,15 @@ export function useBoardMutations(
       const count =
         cardsInCell(data.cards, targetStorylineId, targetEpisodeId).length + 1;
       dom.announce(
-        BOARD_WORDS.movedToList(
+        boardWords.movedToList(
           card.text,
           count,
           count,
-          BOARD_WORDS.cellLabel(storyline.title, episode.number),
+          boardWords.cellLabel(storyline.title, episode.number),
         ),
       );
     },
-    [data.cards, data.episodes, data.storylines, dom],
+    [data.cards, data.episodes, data.storylines, dom, boardWords],
   );
 
   const moveCardToEpisode = useCallback(
@@ -332,8 +336,8 @@ export function useBoardMutations(
         if (liveCard !== undefined) {
           const message: Message = {
             id: CARD_REMOVED_ID,
-            text: BOARD_WORDS.removedCard(liveCard.text),
-            actions: [UNDO_ACTION],
+            text: boardWords.removedCard(liveCard.text),
+            actions: [undoAction()],
             lifetime: "reverse",
             ownWork: false,
           };
@@ -347,7 +351,7 @@ export function useBoardMutations(
         }
       });
     },
-    [data, onCardRemoved, messages, reverses, dom],
+    [data, onCardRemoved, messages, reverses, dom, boardWords, undoAction],
   );
 
   return {

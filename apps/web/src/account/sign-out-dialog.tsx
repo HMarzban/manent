@@ -1,10 +1,10 @@
 // The sign-out guard dialog: asks before signing out when changes are waiting, and offers sequential Export a copy.
 import {
-  ACCOUNT_WORDS,
   Button,
   ConsequenceDialog,
   TimingProvider,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import {
   CheckIcon,
@@ -37,6 +37,7 @@ const WAITING_PREVIEW_LIMIT = 4;
 
 function SignOutGuardDialog(props: { active: SignOutPrompt }): ReactNode {
   const { active } = props;
+  const accountWords = useWords("account");
   const [status, setStatus] = useState<ExportStatus>(IDLE);
   const { scripts } = active;
   const mountedRef = useRef(true);
@@ -67,12 +68,12 @@ function SignOutGuardDialog(props: { active: SignOutPrompt }): ReactNode {
     if (outcome.ok) {
       setStatus({
         kind: "done",
-        text: ACCOUNT_WORDS.exportedScripts(outcome.titles),
+        text: accountWords.exportedScripts(outcome.titles),
       });
     } else {
       setStatus({
         kind: "refused",
-        text: ACCOUNT_WORDS.exportFailed(outcome.failedTitle),
+        text: accountWords.exportFailed(outcome.failedTitle),
       });
     }
   };
@@ -83,9 +84,9 @@ function SignOutGuardDialog(props: { active: SignOutPrompt }): ReactNode {
   return (
     <ConsequenceDialog
       open
-      title={ACCOUNT_WORDS.signOutWaitingTitle(active.totalWaiting)}
-      body={ACCOUNT_WORDS.signOutWaitingBody(active.totalWaiting)}
-      action={ACCOUNT_WORDS.signOut}
+      title={accountWords.signOutWaitingTitle(active.totalWaiting)}
+      body={accountWords.signOutWaitingBody(active.totalWaiting)}
+      action={accountWords.signOut}
       busyLabel={null}
       refusal={null}
       destructive={false}
@@ -105,7 +106,7 @@ function SignOutGuardDialog(props: { active: SignOutPrompt }): ReactNode {
             ))}
             {remainingCount > 0 ? (
               <li className="tabular-nums">
-                {ACCOUNT_WORDS.waitingMore(remainingCount)}
+                {accountWords.waitingMore(remainingCount)}
               </li>
             ) : null}
           </ul>
@@ -124,11 +125,11 @@ function SignOutGuardDialog(props: { active: SignOutPrompt }): ReactNode {
             ) : (
               <DownloadIcon aria-hidden="true" className="size-icon" />
             )}
-            <span>{ACCOUNT_WORDS.exportCopy}</span>
+            <span>{accountWords.exportCopy}</span>
           </Button>
           {status.kind === "exporting" ? (
             <p role="status" className="text-ui text-fg-muted">
-              {ACCOUNT_WORDS.exportingFiles(status.count)}
+              {accountWords.exportingFiles(status.count)}
             </p>
           ) : null}
           {status.kind === "done" ? (

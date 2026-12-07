@@ -1,5 +1,5 @@
 // Thread and writer-note rows rendered inside the Comments tab list.
-import { Avatar, COMMENTS_WORDS, cn, useI18n } from "@manent/ui";
+import { Avatar, cn, useI18n, useWords } from "@manent/ui";
 import { StickyNoteIcon } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -27,6 +27,7 @@ export function ThreadRow(props: {
 }): ReactNode {
   const { entry, state, currentUserId, active, now, onOpen } = props;
   const { formatters } = useI18n();
+  const commentsWords = useWords("comments");
   const { id, thread, items, flags } = entry;
   const [expanded, setExpanded] = useState(false);
   const removed = thread.anchor !== null && state.removedIds.has(id);
@@ -57,13 +58,19 @@ export function ThreadRow(props: {
           {thread.state.outcome !== null ? (
             <span className={cn("mn-tag font-medium", outcomeTone)}>
               {thread.state.outcome === "addressed"
-                ? COMMENTS_WORDS.addressed
-                : COMMENTS_WORDS.declined}
+                ? commentsWords.addressed
+                : commentsWords.declined}
             </span>
           ) : null}
           {round !== null ? <span className="mn-tag">{round.name}</span> : null}
           <span className="text-meta text-fg-muted">
-            {resolvedLineLabel(thread, state.people, now, formatters)}
+            {resolvedLineLabel(
+              thread,
+              state.people,
+              now,
+              formatters,
+              commentsWords,
+            )}
           </span>
         </div>
         {thread.state.reason === null || thread.state.reason === "" ? null : (
@@ -88,12 +95,17 @@ export function ThreadRow(props: {
   }
 
   const keyByItem = replies.length === 0 ? null : itemKeysByRef(state.items);
-  const place = anchorPlaceLabel(thread.anchor, state.blockScenes);
+  const place = anchorPlaceLabel(
+    thread.anchor,
+    state.blockScenes,
+    commentsWords,
+  );
   const flagText = flaggedLabel(
     flags,
     thread.authorUserId,
     currentUserId,
     state.people,
+    commentsWords,
   );
   const foldedCount =
     !expanded && replies.length > FOLD_REPLY_THRESHOLD ? replies.length - 1 : 0;
@@ -120,7 +132,7 @@ export function ThreadRow(props: {
               {authorFull}
             </span>
             <span className="truncate text-meta text-fg-muted tabular-nums">
-              {COMMENTS_WORDS.metaLine(
+              {commentsWords.metaLine(
                 dayTimeLabel(thread.createdAt, now, formatters),
                 place,
               )}
@@ -139,7 +151,7 @@ export function ThreadRow(props: {
         ) : null}
         {removed ? (
           <p className="mt-2 text-meta text-fg-muted">
-            {COMMENTS_WORDS.textRemoved}
+            {commentsWords.textRemoved}
           </p>
         ) : null}
         {thread.anchor !== null && thread.anchor.quote !== "" ? (
@@ -201,7 +213,7 @@ export function ThreadRow(props: {
             className="cursor-pointer text-meta font-medium text-fg-accent hover:underline"
             onClick={() => setExpanded(true)}
           >
-            {COMMENTS_WORDS.earlierReplies(foldedCount)}
+            {commentsWords.earlierReplies(foldedCount)}
           </button>
         </div>
       ) : null}
@@ -219,11 +231,12 @@ export function NoteRow(props: {
 }): ReactNode {
   const { entry, removed, active, now, place = null, onOpen } = props;
   const { formatters } = useI18n();
+  const commentsWords = useWords("comments");
   const { note } = entry;
   const noteTime =
     note.at !== null ? dayTimeLabel(note.at, now, formatters) : null;
   const noteMeta =
-    noteTime !== null ? COMMENTS_WORDS.metaLine(noteTime, place) : place;
+    noteTime !== null ? commentsWords.metaLine(noteTime, place) : place;
   return (
     <button
       type="button"
@@ -239,7 +252,7 @@ export function NoteRow(props: {
           aria-hidden="true"
           className="size-icon shrink-0 text-fg-muted"
         />
-        <span className="mn-tag">{COMMENTS_WORDS.writersOnly}</span>
+        <span className="mn-tag">{commentsWords.writersOnly}</span>
       </div>
       {note.writerName !== null ? (
         <div className="mt-2 flex min-w-0 items-center gap-2">
@@ -266,7 +279,7 @@ export function NoteRow(props: {
       ) : null}
       {removed ? (
         <p className="mt-2 text-meta text-fg-muted">
-          {COMMENTS_WORDS.textRemoved}
+          {commentsWords.textRemoved}
         </p>
       ) : null}
       {note.anchor !== null && note.anchor.quote !== "" ? (

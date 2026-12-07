@@ -7,7 +7,12 @@ import {
   setRowUnnumbered,
 } from "@manent/crdt";
 import { randomBlockId } from "@manent/schema";
-import { LIBRARY_WORDS, RUNDOWN_WORDS } from "@manent/ui";
+import {
+  LIBRARY_WORDS,
+  OUTLINE_WORDS,
+  RUNDOWN_WORDS,
+  resolveWordDomain,
+} from "@manent/ui";
 import {
   PASTE_NEEDS_ROWS_TEXT,
   pasteRundownRows,
@@ -25,10 +30,17 @@ import {
   restoreQuietlyToIndex,
 } from "./rundown-stories.ts";
 
-const UNDO_ACTION = Object.freeze([{ label: "Undo", commandId: "edit.undo" }]);
-const OPEN_BESIDE_ACTION = Object.freeze([
-  { label: "Open beside", commandId: "rundown.openBeside" },
-]);
+function commandLabel(
+  ctx: RowActionContext,
+  commandId: string,
+  fallback: string,
+): string {
+  try {
+    return ctx.services.commands.state(commandId).label;
+  } catch {
+    return fallback;
+  }
+}
 
 /** Pastes rundown rows from `explicit` or the in-memory clipboard, copying any scripts and registering single-step Undo. */
 export async function pasteIntoRundown(
@@ -53,6 +65,19 @@ export async function pasteIntoRundown(
     });
     return;
   }
+  const catalog = environment.i18n?.uiCatalog.get();
+  const rundownWords =
+    catalog !== undefined
+      ? resolveWordDomain(catalog, "rundown")
+      : RUNDOWN_WORDS;
+  const libraryWords =
+    catalog !== undefined
+      ? resolveWordDomain(catalog, "library")
+      : LIBRARY_WORDS;
+  const outlineWords =
+    catalog !== undefined
+      ? resolveWordDomain(catalog, "outline")
+      : OUTLINE_WORDS;
   const afterRowId = insertAfterRowId(
     rundown,
     session.view.selectedRowIds,
@@ -67,10 +92,11 @@ export async function pasteIntoRundown(
     services,
     now: environment.now,
     schedule: environment.schedule,
+    untitledScript: libraryWords.untitledScript,
   });
   let removedEntries: ReadonlyMap<string, unknown> = new Map();
   session.recordUndo({
-    message: RUNDOWN_WORDS.undidPaste,
+    message: rundownWords.undidPaste,
     steps: result.steps,
     onUndo:
       result.copiedScriptIds.length > 0 && result.workspaceId !== null
@@ -103,13 +129,18 @@ export async function pasteIntoRundown(
   services.messages.withdraw("rundown.undo");
   services.messages.push({
     id: "rundown.action",
-    text: RUNDOWN_WORDS.pastedRows(
+    text: rundownWords.pastedRows(
       result.insertedIds.length,
       result.copiedScriptIds.length,
     ),
     lifetime: "reverse",
     ownWork: false,
-    actions: [...UNDO_ACTION],
+    actions: [
+      {
+        label: commandLabel(ctx, "edit.undo", outlineWords.undo),
+        commandId: "edit.undo",
+      },
+    ],
   });
 }
 
@@ -136,7 +167,16 @@ export async function startScriptForRow(ctx: RowActionContext): Promise<void> {
     environment.schedule,
   );
   if (place === null) return;
-  const title = rowTitleOf(row) || LIBRARY_WORDS.untitledScript;
+  const catalog = environment.i18n?.uiCatalog.get();
+  const libraryWords =
+    catalog !== undefined
+      ? resolveWordDomain(catalog, "library")
+      : LIBRARY_WORDS;
+  const rundownWords =
+    catalog !== undefined
+      ? resolveWordDomain(catalog, "rundown")
+      : RUNDOWN_WORDS;
+  const title = rowTitleOf(row) || libraryWords.untitledScript;
   const storyDocId = await createStoryForRow({
     services,
     place,
@@ -191,9 +231,14 @@ export async function startScriptForRow(ctx: RowActionContext): Promise<void> {
   services.messages.withdraw("rundown.undo");
   services.messages.push({
     id: "rundown.action",
-    text: RUNDOWN_WORDS.startedScript(title),
+    text: rundownWords.startedScript(title),
     lifetime: "brief",
     ownWork: false,
-    actions: [...OPEN_BESIDE_ACTION],
+    actions: [
+      {
+        label: commandLabel(ctx, "rundown.openBeside", "Open beside"),
+        commandId: "rundown.openBeside",
+      },
+    ],
   });
 }

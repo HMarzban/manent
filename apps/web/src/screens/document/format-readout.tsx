@@ -1,5 +1,5 @@
 // Contextual script format cue in the status bar: hidden on standard screenplays, quiet tag for specialised formats.
-import { Button, formatSettingValue } from "@manent/ui";
+import { Button, formatSettingValue, useI18n, useWords } from "@manent/ui";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { useEnvironment, useServices } from "../../services/context.tsx";
@@ -10,6 +10,9 @@ export function FormatReadout(props: { docId: string }): ReactNode {
   const { docId } = props;
   const services = useServices();
   const { frame } = useEnvironment();
+  const { overlay, formatters } = useI18n();
+  const readoutWords = useWords("readout");
+  const timingWords = useWords("timing");
   const scriptStore = useMemo(
     () => services.openScriptStore(docId),
     [services, docId],
@@ -24,7 +27,12 @@ export function FormatReadout(props: { docId: string }): ReactNode {
     () => scriptStore.get("script.format"),
   );
   if (format === "screenplay") return null;
-  const formatLabel = formatSettingValue("script.format", format);
+  const formatLabel = formatSettingValue("script.format", format, {
+    overlay,
+    formatters,
+    readoutWords,
+    timingWords,
+  });
   return (
     <Button
       variant="ghost"

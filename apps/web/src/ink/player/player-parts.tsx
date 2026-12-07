@@ -1,6 +1,6 @@
 // Presentational sub-components for the Ink player Beside: compile badge, empty/recovery cards, fault alert, transcript rows, and choices.
 import type { InkChoice, InkFault } from "@manent/formats";
-import { Button, INK_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import { CircleAlertIcon, PlayIcon, TriangleAlertIcon } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { EmptyHeroCard } from "../../empty-hero-card.tsx";
@@ -12,14 +12,15 @@ export function CompileBadge(props: {
   readonly onOpenProblem: () => void;
 }): ReactNode {
   const { state, problemCount, onOpenProblem } = props;
+  const inkWords = useWords("ink");
   return (
     <span role="status" aria-live="polite" className="inline-flex items-center">
       {state === "stopped" ? (
         <span className="text-meta font-medium text-attention">
-          {INK_WORDS.playerStoppedTitle}
+          {inkWords.playerStoppedTitle}
         </span>
       ) : state === "compiling" ? (
-        <span className="text-meta text-fg-muted">{INK_WORDS.compiling}</span>
+        <span className="text-meta text-fg-muted">{inkWords.compiling}</span>
       ) : problemCount > 0 ? (
         <button
           type="button"
@@ -31,10 +32,10 @@ export function CompileBadge(props: {
             aria-hidden="true"
             className="size-icon shrink-0"
           />
-          <span>{INK_WORDS.problemsCount(problemCount)}</span>
+          <span>{inkWords.problemsCount(problemCount)}</span>
         </button>
       ) : (
-        <span className="text-meta text-fg-muted">{INK_WORDS.upToDate}</span>
+        <span className="text-meta text-fg-muted">{inkWords.upToDate}</span>
       )}
     </span>
   );
@@ -56,6 +57,7 @@ export function WorkerStoppedCard(props: {
   readonly busy: boolean;
   readonly onRestartWorker: () => void;
 }): ReactNode {
+  const inkWords = useWords("ink");
   return (
     <PlayerHeroShell>
       <EmptyHeroCard
@@ -66,8 +68,8 @@ export function WorkerStoppedCard(props: {
             className="size-4 text-attention"
           />
         }
-        title={INK_WORDS.playerStoppedTitle}
-        description={INK_WORDS.playerStoppedDetail}
+        title={inkWords.playerStoppedTitle}
+        description={inkWords.playerStoppedDetail}
         descriptionRole="alert"
         actions={
           <Button
@@ -77,7 +79,7 @@ export function WorkerStoppedCard(props: {
             className={props.busy ? "cursor-not-allowed" : "cursor-pointer"}
             onClick={props.onRestartWorker}
           >
-            {INK_WORDS.restartPlayer}
+            {inkWords.restartPlayer}
           </Button>
         }
       />
@@ -89,6 +91,7 @@ export function NothingCompiledCard(props: {
   readonly problemCount: number;
   readonly onOpenProblem: () => void;
 }): ReactNode {
+  const inkWords = useWords("ink");
   return (
     <PlayerHeroShell>
       <EmptyHeroCard
@@ -99,8 +102,8 @@ export function NothingCompiledCard(props: {
             className="size-4 text-attention"
           />
         }
-        title={INK_WORDS.problemsCount(props.problemCount)}
-        description={INK_WORDS.nothingCompiled}
+        title={inkWords.problemsCount(props.problemCount)}
+        description={inkWords.nothingCompiled}
         actions={
           <Button
             variant="outline"
@@ -109,7 +112,7 @@ export function NothingCompiledCard(props: {
             className="cursor-pointer"
             onClick={props.onOpenProblem}
           >
-            {INK_WORDS.seeLine}
+            {inkWords.seeLine}
           </Button>
         }
       />
@@ -120,13 +123,14 @@ export function NothingCompiledCard(props: {
 export function PlayerReadyCard(props: {
   readonly onPlay: () => void;
 }): ReactNode {
+  const inkWords = useWords("ink");
   return (
     <PlayerHeroShell>
       <EmptyHeroCard
         compact
         icon={<PlayIcon aria-hidden="true" className="size-4" />}
-        title={INK_WORDS.playerReadyTitle}
-        description={INK_WORDS.pressPlay}
+        title={inkWords.playerReadyTitle}
+        description={inkWords.pressPlay}
         actions={
           <Button
             variant="default"
@@ -135,7 +139,7 @@ export function PlayerReadyCard(props: {
             className="cursor-pointer"
             onClick={props.onPlay}
           >
-            {INK_WORDS.play}
+            {inkWords.play}
           </Button>
         }
       />
@@ -149,6 +153,7 @@ export function StoryFaultAlert(props: {
   readonly onJumpLine?: ((line: number) => void) | null;
 }): ReactNode {
   const { fault, alertRef, onJumpLine } = props;
+  const inkWords = useWords("ink");
   return (
     <div
       ref={alertRef}
@@ -162,20 +167,20 @@ export function StoryFaultAlert(props: {
           className="size-icon shrink-0 text-attention"
         />
         {fault.line === null ? (
-          <span>{INK_WORDS.stoppedWithoutLine}</span>
+          <span>{inkWords.stoppedWithoutLine}</span>
         ) : onJumpLine == null ? (
           <span>
-            {INK_WORDS.stoppedAtPrefix} {INK_WORDS.lineLink(fault.line)}.
+            {inkWords.stoppedAtPrefix} {inkWords.lineLink(fault.line)}.
           </span>
         ) : (
           <span>
-            {INK_WORDS.stoppedAtPrefix}{" "}
+            {inkWords.stoppedAtPrefix}{" "}
             <button
               type="button"
               onClick={() => onJumpLine(fault.line!)}
               className="cursor-pointer underline hover:text-fg-accent"
             >
-              {INK_WORDS.lineLink(fault.line)}
+              {inkWords.lineLink(fault.line)}
             </button>
             {"."}
           </span>
@@ -193,10 +198,11 @@ export function TranscriptEntry(props: {
   readonly onJumpLine?: ((line: number) => void) | null;
 }): ReactNode {
   const { item, onJumpLine } = props;
+  const inkWords = useWords("ink");
   if (item.kind === "choice") {
     return (
       <p dir="auto" className="px-1.5 py-1 text-ui italic text-fg-muted">
-        {INK_WORDS.takenChoice(item.text)}
+        {inkWords.takenChoice(item.text)}
       </p>
     );
   }
@@ -208,7 +214,7 @@ export function TranscriptEntry(props: {
     );
   }
   const line = item.line;
-  const description = INK_WORDS.lineDescription(line);
+  const description = inkWords.lineDescription(line);
   return (
     <button
       type="button"
@@ -231,12 +237,13 @@ export function ChoicesList(props: {
   readonly onChoose: (choice: InkChoice) => void;
 }): ReactNode {
   const { choices, busy, containerRef, buttonRefs, onChoose } = props;
+  const inkWords = useWords("ink");
   if (choices.length === 0) return null;
   return (
     <div
       ref={containerRef}
       role="group"
-      aria-label={INK_WORDS.choicesLabel}
+      aria-label={inkWords.choicesLabel}
       data-tour="ink:choices"
       className="flex shrink-0 flex-col gap-1.5 border-t border-line bg-chrome p-3"
     >
@@ -248,7 +255,7 @@ export function ChoicesList(props: {
           }}
           type="button"
           disabled={busy}
-          aria-label={INK_WORDS.choiceLabel(index + 1, choice.text)}
+          aria-label={inkWords.choiceLabel(index + 1, choice.text)}
           onClick={() => onChoose(choice)}
           className="flex w-full cursor-pointer items-baseline gap-2.5 rounded-control border border-line bg-raised px-3 py-2 text-start text-ui text-fg transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
         >

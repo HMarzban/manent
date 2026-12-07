@@ -1,12 +1,14 @@
 // Script settings' inherited project-setting line and read-only Element style row.
+import { resolveSettingLabel } from "@manent/i18n";
 import { SETTINGS, projectTwinOf } from "@manent/settings";
 import type { ElementStyle, SettingKey } from "@manent/settings";
 import {
   Button,
-  PROJECT_WORDS,
+  useI18n,
   useSetting,
   useSettingsStore,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
@@ -67,6 +69,8 @@ function useInheritedProjectTitle(
 /** Shown when `script.style` is inherited from its project or when page numbers are locked. */
 export function ScriptStyleRow(props: ScriptSettingRowProps): ReactNode {
   const { settingKey, docId } = props;
+  const { overlay, uiCatalog } = useI18n();
+  const projectWords = useWords("project");
   const services = useServices();
   const store = useSettingsStore();
   const locked = useProductionContext(docId)?.locked === true;
@@ -91,7 +95,7 @@ export function ScriptStyleRow(props: ScriptSettingRowProps): ReactNode {
     hasAnyField(entry),
   );
   if (!locked && !hasProjectStyle && styledEntries.length === 0) return null;
-  const words = editorWords(kind);
+  const words = editorWords(kind, () => uiCatalog);
   const labels = styledEntries.map(([key]) => {
     const [type, breakKind] = key.startsWith("act_break.")
       ? ["act_break", key.slice("act_break.".length)]
@@ -99,14 +103,18 @@ export function ScriptStyleRow(props: ScriptSettingRowProps): ReactNode {
     return words.element(format, type, breakKind);
   });
   const summary =
-    labels.length > 0 ? labels.join(", ") : PROJECT_WORDS.styleAsFormat;
+    labels.length > 0 ? labels.join(", ") : projectWords.styleAsFormat;
   return (
     <div
       data-tour={`setting:${settingKey}`}
       className="flex min-h-row items-center justify-between gap-x-4 py-1"
     >
       <span className="text-ui font-medium">
-        {SETTINGS.get(settingKey).label}
+        {resolveSettingLabel(
+          overlay,
+          settingKey,
+          SETTINGS.get(settingKey).label,
+        )}
       </span>
       <span className="truncate text-meta text-fg-muted">{summary}</span>
     </div>
@@ -116,19 +124,20 @@ export function ScriptStyleRow(props: ScriptSettingRowProps): ReactNode {
 /** Under each Script setting followed from the project while unlocked, names the project and opens Project settings. */
 export function InheritedRow(props: ScriptSettingRowProps): ReactNode {
   const { settingKey, docId } = props;
+  const projectWords = useWords("project");
   const services = useServices();
   const title = useInheritedProjectTitle(settingKey, docId);
   if (title === null) return null;
   return (
     <p className="flex flex-wrap items-center gap-2 text-meta text-fg-muted">
-      <span>{PROJECT_WORDS.fromProjectSettings(title)}</span>
+      <span>{projectWords.fromProjectSettings(title)}</span>
       <Button
         variant="link"
         size="sm"
         className="h-auto p-0 text-meta"
         onClick={() => services.commands.run("project.openSettings", "control")}
       >
-        {PROJECT_WORDS.openProjectSettings}
+        {projectWords.openProjectSettings}
       </Button>
     </p>
   );

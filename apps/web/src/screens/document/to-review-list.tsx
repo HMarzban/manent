@@ -1,13 +1,8 @@
 // To review's rows: each entry's words, its wordings and its choices, read with the open script.
 import type { CrdtDoc } from "@manent/crdt";
 import type { BlockJSON } from "@manent/schema";
-import {
-  Button,
-  REVIEW_WORDS,
-  Row,
-  formatCount,
-  useSubscribable,
-} from "@manent/ui";
+import { Button, Row, useI18n, useSubscribable, useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { TriangleExclamationPointIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
@@ -23,14 +18,18 @@ const textOf = (block: BlockJSON): string =>
   (block.content ?? []).map((run) => run.text).join("");
 
 /** What the row says the passage is. */
-function labelOf(entry: Entry, scene: string | null): string {
-  if (entry.kind === "recovered") return REVIEW_WORDS.recoveredRow(scene);
+function labelOf(
+  entry: Entry,
+  scene: string | null,
+  reviewWords: UiWordTables["review"],
+): string {
+  if (entry.kind === "recovered") return reviewWords.recoveredRow(scene);
   const names = entry.otherUserIds.map(nameOf);
   const [only] = names;
   if (only !== undefined && names.length === 1)
-    return REVIEW_WORDS.bothChanged(scene, only);
-  if (names.length > 1) return REVIEW_WORDS.severalChanged(scene, names);
-  return REVIEW_WORDS.unknownChanged(scene);
+    return reviewWords.bothChanged(scene, only);
+  if (names.length > 1) return reviewWords.severalChanged(scene, names);
+  return reviewWords.unknownChanged(scene);
 }
 
 /** The choices, in order: Keep as merged, Use mine, then the other side's wording for an overlap. */
@@ -38,13 +37,14 @@ function choicesOf(
   entry: Entry,
   doc: CrdtDoc,
   review: PersonReview,
+  reviewWords: UiWordTables["review"],
 ): readonly { label: string; act(): void }[] {
   const keep = {
-    label: REVIEW_WORDS.keepAsMerged,
+    label: reviewWords.keepAsMerged,
     act: () => review.keepAsMerged(entry.id),
   };
   const mine = {
-    label: REVIEW_WORDS.useMine,
+    label: reviewWords.useMine,
     act: () => review.useMine(entry.id, doc),
   };
   if (entry.kind === "recovered") return [keep, mine];
@@ -52,8 +52,8 @@ function choicesOf(
   const theirs = {
     label:
       names.length > 0 && names.length < 3
-        ? REVIEW_WORDS.useNamed(names)
-        : REVIEW_WORDS.useOther,
+        ? reviewWords.useNamed(names)
+        : reviewWords.useOther,
     act: () => review.useTheirs(entry.id, doc),
   };
   return [keep, mine, theirs];
@@ -66,6 +66,7 @@ function EntryRow(props: {
 }): ReactNode {
   const { entry, doc } = props;
   const { review } = useServices();
+  const reviewWords = useWords("review");
   const names =
     entry.kind === "recovered" ? [] : entry.otherUserIds.map(nameOf);
   const wordings: readonly {
@@ -76,19 +77,19 @@ function EntryRow(props: {
     entry.kind === "recovered"
       ? [
           {
-            label: REVIEW_WORDS.recoveredLabel,
+            label: reviewWords.recoveredLabel,
             tone: "recovered",
             text: entry.text,
           },
         ]
       : [
           {
-            label: REVIEW_WORDS.mineLabel,
+            label: reviewWords.mineLabel,
             tone: "mine",
             text: textOf(entry.mine),
           },
           {
-            label: REVIEW_WORDS.theirsLabel(names),
+            label: reviewWords.theirsLabel(names),
             tone: "theirs",
             text: textOf(entry.theirs),
           },
@@ -107,7 +108,7 @@ function EntryRow(props: {
           />
         }
       >
-        {labelOf(entry, sceneWords(doc, blockId))}
+        {labelOf(entry, sceneWords(doc, blockId), reviewWords)}
       </Row>
       {wordings.map((wording, index) => (
         // attribution label stays outside <p> so To review's quoted <p> cadence and textContent stay exact
@@ -124,7 +125,7 @@ function EntryRow(props: {
         </div>
       ))}
       <div className="flex flex-wrap gap-1 px-3">
-        {choicesOf(entry, doc, review).map((choice) => (
+        {choicesOf(entry, doc, review, reviewWords).map((choice) => (
           <Button
             key={choice.label}
             variant="outline"
@@ -151,6 +152,8 @@ export function ToReviewList(props: {
   const { docId } = props;
   const { review } = useServices();
   const { dom } = useEnvironment();
+  const reviewWords = useWords("review");
+  const { formatters } = useI18n();
   const entries = useSubscribable(review.entries(docId));
   const doc = review.docOf(docId);
   const list = useRef<HTMLDivElement | null>(null);
@@ -169,9 +172,11 @@ export function ToReviewList(props: {
   }, [entries, dom, focusPending]);
   if (doc === null || entries.length === 0) return null;
   return (
-    <section aria-label={REVIEW_WORDS.heading} data-tour="to_review">
+    <section aria-label={reviewWords.heading} data-tour="to_review">
       <h3 className="mn-group-label">
-        {[REVIEW_WORDS.heading, formatCount(entries.length)].join(" · ")}
+        {[reviewWords.heading, formatters.formatCount(entries.length)].join(
+          " · ",
+        )}
       </h3>
       <div ref={list}>
         {entries.map((entry, index) => (

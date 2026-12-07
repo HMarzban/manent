@@ -11,6 +11,7 @@ import {
 import type { CommentOutcome, CrdtDoc } from "@manent/crdt";
 import type { ScriptNote, TextAnchor } from "@manent/schema";
 import { COMMENTS_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { liveEditor } from "../editor-host/live-editor.ts";
 import type { PersonServices } from "../services/ports.ts";
 import { firstNameFor } from "./comments-format.ts";
@@ -90,6 +91,7 @@ export function writeResolve(
     reason: string | null;
   },
   now: () => number,
+  words: UiWordTables["comments"] = COMMENTS_WORDS,
 ): boolean {
   if (!target.state.canComment || target.doc === null) return false;
   const thread = target.state.threads[input.threadId];
@@ -124,8 +126,8 @@ export function writeResolve(
       : firstNameFor(thread.authorUserId, target.state.people);
   services.messages.push({
     id: "comment_resolved",
-    text: COMMENTS_WORDS.resolvedMessage(authorFirst, outcome),
-    actions: [{ label: COMMENTS_WORDS.undo, commandId: "settings.undo" }],
+    text: words.resolvedMessage(authorFirst, outcome),
+    actions: [{ label: words.undo, commandId: "settings.undo" }],
     lifetime: "reverse",
     ownWork: false,
   });
@@ -136,6 +138,7 @@ export function writeReopen(
   target: CommentsWriteTarget,
   services: PersonServices,
   threadId: string,
+  words: UiWordTables["comments"] = COMMENTS_WORDS,
 ): boolean {
   if (!target.state.canComment || target.doc === null) return false;
   const thread = target.state.threads[threadId];
@@ -147,7 +150,7 @@ export function writeReopen(
       : firstNameFor(thread.authorUserId, target.state.people);
   services.messages.push({
     id: "comment_reopened",
-    text: COMMENTS_WORDS.reopenedMessage(authorFirst),
+    text: words.reopenedMessage(authorFirst),
     actions: [],
     lifetime: "brief",
     ownWork: false,
@@ -160,6 +163,7 @@ export function writeRenameRound(
   services: PersonServices,
   roundId: string,
   name: string,
+  words: UiWordTables["comments"] = COMMENTS_WORDS,
 ): boolean {
   if (!target.state.canEdit || target.doc === null) return false;
   const trimmed = name.trim();
@@ -168,7 +172,7 @@ export function writeRenameRound(
   renameCrdtRound(target.doc, roundId, trimmed);
   services.messages.push({
     id: "round_renamed",
-    text: COMMENTS_WORDS.roundRenamedMessage(trimmed),
+    text: words.roundRenamedMessage(trimmed),
     actions: [],
     lifetime: "brief",
     ownWork: false,

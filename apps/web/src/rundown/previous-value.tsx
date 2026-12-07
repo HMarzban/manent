@@ -5,8 +5,8 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-  RUNDOWN_WORDS,
   useI18n,
+  useWords,
 } from "@manent/ui";
 import type { GridCellCoord, RestoredRowPlace } from "@manent/ui";
 import {
@@ -27,6 +27,7 @@ import { rowTitleOf } from "./dur-format.ts";
 import {
   CORNER_MARK_WINDOW_MS,
   STORED_COLUMNS,
+  anchorStyleFor,
   formatCellDisplayValue,
   formatPreviousWhen,
   isRecentOtherChange,
@@ -44,7 +45,16 @@ export {
   tourCellOf,
 } from "./previous-value-model.ts";
 
-const UNDO_ACTION = Object.freeze([{ label: "Undo", commandId: "edit.undo" }]);
+function undoLabelOf(
+  commands: { state(id: string): { readonly label: string } },
+  fallback: string,
+): string {
+  try {
+    return commands.state("edit.undo").label;
+  } catch {
+    return fallback;
+  }
+}
 
 /**
  * Returns a predicate `(rowId, columnId) => boolean` true while another person changed that cell in the last minute,
@@ -116,10 +126,27 @@ export function usePreviousValue(options: {
   const { docId, session, titleColumn } = options;
   const services = useServices();
   const { dom, now } = useEnvironment();
+  const { formatters } = useI18n();
+  const rundownWords = useWords("rundown");
+  const outlineWords = useWords("outline");
   const [openCell, setOpenCell] = useState<GridCellCoord | null>(null);
 
-  const stateRef = useRef({ session, titleColumn, openCell });
-  stateRef.current = { session, titleColumn, openCell };
+  const stateRef = useRef({
+    session,
+    titleColumn,
+    openCell,
+    formatters,
+    rundownWords,
+    outlineWords,
+  });
+  stateRef.current = {
+    session,
+    titleColumn,
+    openCell,
+    formatters,
+    rundownWords,
+    outlineWords,
+  };
 
   useEffect(() => {
     setOpenCell(null);
@@ -153,6 +180,9 @@ export function usePreviousValue(options: {
       session: cur,
       titleColumn: titleCol,
       openCell: currentOpen,
+      formatters: curFormatters,
+      rundownWords: curRundownWords,
+      outlineWords: curOutlineWords,
     } = stateRef.current;
     const handle = cur.getHandle();
     const rundown = cur.view.rundown;
@@ -175,14 +205,14 @@ export function usePreviousValue(options: {
       userId: services.userId,
       now,
     });
-    cur.recordUndo({ message: RUNDOWN_WORDS.undidRestore });
+    cur.recordUndo({ message: curRundownWords.undidRestore });
     setOpenCell(null);
     dom.restoreFocus();
 
     const timing = cur.view.clock?.rows.find((entry) => entry.id === row.id);
     const title = rowTitleOf(row);
     const fallbackTitle =
-      title !== "" ? title : RUNDOWN_WORDS.rowFallback(rowIndex + 1);
+      title !== "" ? title : curRundownWords.rowFallback(rowIndex + 1);
     const place: RestoredRowPlace =
       row.kind === "header" ||
       timing?.number === null ||
@@ -190,20 +220,28 @@ export function usePreviousValue(options: {
         ? { kind: "header", title: fallbackTitle }
         : { kind: "row", number: timing.number };
     const restoredText =
-      formatCellDisplayValue(found.columnId, found.cell.previous.value) ??
-      RUNDOWN_WORDS.dash;
+      formatCellDisplayValue(
+        found.columnId,
+        found.cell.previous.value,
+        curFormatters,
+      ) ?? curRundownWords.dash;
     services.messages.withdraw("rundown.action");
     services.messages.withdraw("rundown.undo");
     services.messages.push({
       id: "rundown.action",
-      text: RUNDOWN_WORDS.restoredCell(
-        columnMenuLabel(found.columnId),
+      text: curRundownWords.restoredCell(
+        columnMenuLabel(found.columnId, curRundownWords),
         place,
         restoredText,
       ),
       lifetime: "reverse",
       ownWork: false,
-      actions: UNDO_ACTION,
+      actions: [
+        {
+          label: undoLabelOf(services.commands, curOutlineWords.undo),
+          commandId: "edit.undo",
+        },
+      ],
     });
   }, [services, now, dom]);
 
@@ -236,35 +274,6 @@ export function usePreviousValue(options: {
   return { openCell, tourCell, openFor, close, restore };
 }
 
-function anchorStyleFor(
-  coord: GridCellCoord | null,
-  container: HTMLElement | null,
-): CSSProperties {
-  if (coord === null) return { top: 0, left: 0, width: 0, height: 0 };
-  const root: ParentNode = container ?? document;
-  const cells = root.querySelectorAll<HTMLElement>('[role="gridcell"]');
-  let fallback: HTMLElement | null = null;
-  let exact: HTMLElement | null = null;
-  for (const node of cells) {
-    if (node.dataset.rowId !== coord.rowId) continue;
-    fallback ??= node;
-    if (node.dataset.colId === coord.columnId) {
-      exact = node;
-      break;
-    }
-  }
-  const rect = (exact ?? fallback)?.getBoundingClientRect();
-  if (rect === undefined || (rect.width === 0 && rect.height === 0)) {
-    return { top: 120, left: 240, width: 1, height: 1 };
-  }
-  return {
-    top: rect.top,
-    left: rect.left,
-    width: rect.width,
-    height: rect.height,
-  };
-}
-
 /** Transient `cell_popover` showing who wrote a cell's current value, when, its previous value and a Restore action. */
 export function PreviousValuePopover(props: {
   readonly docId: string;
@@ -275,6 +284,7 @@ export function PreviousValuePopover(props: {
   const { docId, state, canEdit, gridContainerRef } = props;
   const { now } = useEnvironment();
   const { formatters } = useI18n();
+  const rundownWords = useWords("rundown");
   const view = useRundownView(docId);
   const restoreButtonRef = useRef<HTMLButtonElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -312,9 +322,13 @@ export function PreviousValuePopover(props: {
 
   const who = nameOf(target.cell.userId);
   const when = formatPreviousWhen(target.cell.setAt, now(), formatters);
-  const heading = RUNDOWN_WORDS.previousValue(who, when);
-  const was = RUNDOWN_WORDS.wasValue(
-    formatCellDisplayValue(target.columnId, target.cell.previous!.value),
+  const heading = rundownWords.previousValue(who, when);
+  const was = rundownWords.wasValue(
+    formatCellDisplayValue(
+      target.columnId,
+      target.cell.previous!.value,
+      formatters,
+    ),
   );
 
   return (
@@ -353,7 +367,7 @@ export function PreviousValuePopover(props: {
               className="shrink-0 cursor-pointer hover:bg-subtle"
               onClick={state.restore}
             >
-              {RUNDOWN_WORDS.restore}
+              {rundownWords.restore}
             </Button>
           ) : null}
         </div>

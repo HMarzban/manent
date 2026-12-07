@@ -1,13 +1,8 @@
 // Sub-sections of the Book Page Layout popover: paper trims, running headers, and navigation links.
 import type { Paper } from "@manent/pagination";
 import type { HeaderSlots } from "@manent/settings";
-import {
-  Button,
-  DOCUMENT_WORDS,
-  HEADER_FOOTER_WORDS,
-  Segmented,
-  Switch,
-} from "@manent/ui";
+import { Button, Segmented, Switch, useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import {
   BookOpenIcon,
   FileTextIcon,
@@ -17,20 +12,17 @@ import type { ReactNode } from "react";
 import { HEADER_PRESET_SLOTS, detectPreset } from "../header-footer-presets.ts";
 import { keepEditorFocus } from "./keep-editor-focus.ts";
 
-const W = DOCUMENT_WORDS.bookToolbar;
-
-export const PAPER_LABELS: Readonly<Record<Paper, string>> = Object.freeze({
-  letter: W.paperLetter,
-  a4: W.paperA4,
-  trade_5x8: W.paperTrade5x8,
-  trade_5_5x8_5: W.paperTrade55x85,
-  trade_6x9: W.paperTrade6x9,
-});
-
-const STANDARD_PAPERS = Object.freeze([
-  { value: "letter", label: W.paperLetter },
-  { value: "a4", label: W.paperA4 },
-]);
+export function paperLabels(
+  W: UiWordTables["document"]["bookToolbar"],
+): Readonly<Record<Paper, string>> {
+  return {
+    letter: W.paperLetter,
+    a4: W.paperA4,
+    trade_5x8: W.paperTrade5x8,
+    trade_5_5x8_5: W.paperTrade55x85,
+    trade_6x9: W.paperTrade6x9,
+  };
+}
 
 const PUBLISHING_PAPERS: readonly Paper[] = Object.freeze([
   "letter",
@@ -40,15 +32,8 @@ const PUBLISHING_PAPERS: readonly Paper[] = Object.freeze([
   "trade_6x9",
 ]);
 
-const HEADER_OPTIONS = Object.freeze([
-  ["none", HEADER_FOOTER_WORDS.headerPresets.none],
-  ["page_number", HEADER_FOOTER_WORDS.headerPresets.page_number],
-  [
-    "title_and_page_number",
-    HEADER_FOOTER_WORDS.headerPresets.title_and_page_number,
-  ],
-  ["book_and_chapter", W.headerBookAndChapter],
-] as const);
+type BookHeaderOptionId =
+  "none" | "page_number" | "title_and_page_number" | "book_and_chapter";
 
 /** Paper size selector (Letter/A4 on v1/v2; 5 trims + left/right margins + recto chapters on Engine 3). */
 export function BookPaperSection(props: {
@@ -69,6 +54,12 @@ export function BookPaperSection(props: {
     onMirror,
     onRectoChapters,
   } = props;
+  const W = useWords("document").bookToolbar;
+  const labels = paperLabels(W);
+  const standardPapers = [
+    { value: "letter", label: W.paperLetter },
+    { value: "a4", label: W.paperA4 },
+  ];
   if (!isBookPublishing) {
     return (
       <div className="flex items-center justify-between gap-2 border-t border-line pt-2.5">
@@ -76,7 +67,7 @@ export function BookPaperSection(props: {
         <Segmented
           label={W.paperSize}
           value={paperValue}
-          options={STANDARD_PAPERS}
+          options={standardPapers}
           onChange={(next) => {
             if (next === "letter" || next === "a4") onPaper(next);
           }}
@@ -105,7 +96,7 @@ export function BookPaperSection(props: {
             aria-pressed={paperValue === trim}
             onClick={() => onPaper(trim)}
           >
-            {PAPER_LABELS[trim]}
+            {labels[trim]}
           </Button>
         ))}
       </div>
@@ -137,8 +128,19 @@ export function BookHeaderPresetSection(props: {
   readonly onHeader: (next: HeaderSlots) => void;
 }): ReactNode {
   const { header, onHeader } = props;
+  const W = useWords("document").bookToolbar;
+  const headerFooterWords = useWords("headerFooter");
+  const headerOptions: readonly (readonly [BookHeaderOptionId, string])[] = [
+    ["none", headerFooterWords.headerPresets.none],
+    ["page_number", headerFooterWords.headerPresets.page_number],
+    [
+      "title_and_page_number",
+      headerFooterWords.headerPresets.title_and_page_number,
+    ],
+    ["book_and_chapter", W.headerBookAndChapter],
+  ];
   const activePreset = detectPreset(header, true);
-  const apply = (id: (typeof HEADER_OPTIONS)[number][0]): void => {
+  const apply = (id: BookHeaderOptionId): void => {
     const triple = HEADER_PRESET_SLOTS[id];
     onHeader({
       ...triple,
@@ -153,7 +155,7 @@ export function BookHeaderPresetSection(props: {
     <div className="flex flex-col gap-1.5 border-t border-line pt-2.5">
       <span className="font-medium text-fg">{W.runningHeader}</span>
       <div className="grid grid-cols-2 gap-1">
-        {HEADER_OPTIONS.map(([id, label]) => (
+        {headerOptions.map(([id, label]) => (
           <Button
             key={id}
             type="button"
@@ -176,6 +178,7 @@ export function BookLayoutLinksSection(props: {
   readonly onOpenTitlePage: () => void;
   readonly onOpenBookStyle: () => void;
 }): ReactNode {
+  const W = useWords("document").bookToolbar;
   return (
     <div className="flex flex-col gap-0.5 border-t border-line pt-2">
       <Button

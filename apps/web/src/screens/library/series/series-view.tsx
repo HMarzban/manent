@@ -1,7 +1,7 @@
 // The Library's view of a series: cohesive SeriesHeader, collapsible seasons with summary strips and Board/episode links.
 import { writeEpisode, writeSeason } from "@manent/crdt";
 import type { EpisodeEntry, SeasonEntry } from "@manent/crdt";
-import { Button, SERIES_WORDS, Skeleton } from "@manent/ui";
+import { Button, Skeleton, useWords } from "@manent/ui";
 import { FilmIcon, PlusIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -20,6 +20,7 @@ export function SeriesView(props: ProjectViewProps): ReactNode {
   const { project, shell, now, open } = props;
   const services = useServices();
   const { language, online, randomId, schedule } = useEnvironment();
+  const seriesWords = useWords("series");
   const data = useSeriesData(project.projectId, project.firstDocId);
   const [creating, setCreating] = useState(false);
   const [indexOpened, setIndexOpened] = useState(false);
@@ -49,7 +50,7 @@ export function SeriesView(props: ProjectViewProps): ReactNode {
       if (renamedTitle !== undefined && next.docIds.script !== null) {
         const docTitle =
           renamedTitle === null
-            ? `${next.number} ${SERIES_WORDS.untitledEpisode}`
+            ? `${next.number} ${seriesWords.untitledEpisode}`
             : `${next.number} ${renamedTitle}`;
         services.library.renameDocument(next.docIds.script, docTitle);
       }
@@ -146,7 +147,7 @@ export function SeriesView(props: ProjectViewProps): ReactNode {
         <div className="flex justify-center py-4">
           <EmptyHeroCard
             icon={<FilmIcon aria-hidden="true" className="size-5" />}
-            title={SERIES_WORDS.empty}
+            title={seriesWords.empty}
             actions={
               <Button
                 variant="outline"
@@ -155,7 +156,7 @@ export function SeriesView(props: ProjectViewProps): ReactNode {
                 onClick={onNewSeason}
               >
                 <PlusIcon aria-hidden="true" data-icon="inline-start" />
-                {SERIES_WORDS.newSeason}
+                {seriesWords.newSeason}
               </Button>
             }
           />

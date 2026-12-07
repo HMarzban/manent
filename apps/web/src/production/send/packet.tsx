@@ -4,7 +4,7 @@ import { CELL_PT, UNIT_PT } from "@manent/pagination";
 import type { Pagination } from "@manent/pagination";
 import { MARK_OFFSET_CELLS, pageRevision } from "@manent/revisions";
 import type { RevisionSource } from "@manent/revisions";
-import { PRODUCTION_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import { useLayoutEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { drawSheet, engineOf } from "../../send/print-pages.ts";
@@ -80,12 +80,13 @@ export function Packet(props: {
   sources: readonly RevisionSource[];
 }): ReactNode {
   const { p, labels, sources } = props;
+  const productionWords = useWords("production");
   const chosen = new Set(labels);
   const pages = p.pages.filter((page) => chosen.has(page.label));
   return (
     <div className="flex flex-col gap-3">
       <p className="text-meta text-fg-muted">
-        {PRODUCTION_WORDS.packet(labels.length, props.name)}
+        {productionWords.packet(labels.length, props.name)}
       </p>
       <ol className="flex flex-wrap gap-4">
         {pages.map((page) => (

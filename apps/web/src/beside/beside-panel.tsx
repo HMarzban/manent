@@ -1,10 +1,10 @@
 // What is open beside the page, drawn by its kind in the frame, with its own state bar and its own status.
 import {
-  BESIDE_WORDS,
   Button,
   StateBar,
   stateBarLines,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { CloudOffIcon, LockIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -28,6 +28,7 @@ function BesideStateCard(props: {
   description: string;
   onClose(): void;
 }): ReactNode {
+  const besideWords = useWords("beside");
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="flex min-h-full flex-col items-center justify-center p-6">
@@ -37,7 +38,7 @@ function BesideStateCard(props: {
           description={props.description}
           actions={
             <Button variant="outline" size="sm" onClick={props.onClose}>
-              {BESIDE_WORDS.close}
+              {besideWords.close}
             </Button>
           }
         />
@@ -54,9 +55,27 @@ function BesideContent(props: {
   onClose(): void;
 }): ReactNode {
   const { kind, open, doc, onClose } = props;
+  const besideWords = useWords("beside");
+  const rundownWords = useWords("rundown");
+  const prompterControlWords = useWords("prompterControl");
+  const prompterWords = useWords("prompter");
+  const writingWords = useWords("writing");
+  const outlineWords = useWords("outline");
+  const readerWords = useWords("reader");
+  const historyWords = useWords("history");
+  const roomWords = useWords("room");
   const { onDevice, ready } = useServices();
   const status = useSubscribable(doc.status);
-  const { left, right } = stateBarLines(useSubscribable(doc.stateFacts));
+  const { left, right } = stateBarLines(useSubscribable(doc.stateFacts), {
+    rundown: rundownWords,
+    prompterControl: prompterControlWords,
+    prompter: prompterWords,
+    writing: writingWords,
+    outline: outlineWords,
+    reader: readerWords,
+    history: historyWords,
+    room: roomWords,
+  });
   const [localState, setLocalState] = useState<"pending" | "held" | "absent">(
     "pending",
   );
@@ -86,7 +105,7 @@ function BesideContent(props: {
     return (
       <BesideStateCard
         icon={<Trash2Icon aria-hidden="true" className="size-5" />}
-        description={BESIDE_WORDS.deleted}
+        description={besideWords.deleted}
         onClose={onClose}
       />
     );
@@ -95,7 +114,7 @@ function BesideContent(props: {
     return (
       <BesideStateCard
         icon={<LockIcon aria-hidden="true" className="size-5" />}
-        description={BESIDE_WORDS.noAccess}
+        description={besideWords.noAccess}
         onClose={onClose}
       />
     );
@@ -104,7 +123,7 @@ function BesideContent(props: {
     return (
       <BesideStateCard
         icon={<CloudOffIcon aria-hidden="true" className="size-5" />}
-        description={BESIDE_WORDS.needsConnection}
+        description={besideWords.needsConnection}
         onClose={onClose}
       />
     );
@@ -153,6 +172,7 @@ function OutputBesideOf(props: {
 function BesideOf(props: { kind: BesideKind; open: BesideOpen }): ReactNode {
   const { kind, open } = props;
   const { dom } = useEnvironment();
+  const besideWords = useWords("beside");
   const title = kind.title(open.docId);
   const doc = useOpenDocument(open.docId);
   const handleClose = (): void => closeBeside(() => dom.focusPage());
@@ -170,7 +190,7 @@ function BesideOf(props: { kind: BesideKind; open: BesideOpen }): ReactNode {
           aria-live="polite"
           className="flex min-h-0 flex-1 items-center justify-center p-6 text-ui text-fg-muted"
         >
-          {BESIDE_WORDS.opening}
+          {besideWords.opening}
         </div>
       ) : (
         <BesideContent

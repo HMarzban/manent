@@ -1,13 +1,13 @@
 // Dedicated Colour & Highlight popover for the floating Book format bar with live-tinted trigger and theme-token swatches.
 import {
   Button,
-  DOCUMENT_WORDS,
   Popover,
   PopoverContent,
   PopoverTrigger,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  useWords,
 } from "@manent/ui";
 import { BanIcon, ChevronDownIcon, EraserIcon } from "lucide-react";
 import { useState } from "react";
@@ -15,7 +15,6 @@ import type { ReactNode } from "react";
 import { useEnvironment, useServices } from "../../../services/context.tsx";
 import { keepEditorFocus } from "./keep-editor-focus.ts";
 
-const W = DOCUMENT_WORDS.bookToolbar;
 const TEXT_COLOURS = ["red", "orange", "green", "blue", "violet"] as const;
 const HIGHLIGHT_COLOURS = [
   "yellow",
@@ -33,6 +32,7 @@ export function ColourHighlightPopover(props: {
   const { activeColor, activeHighlight } = props;
   const { editor } = useServices();
   const { dom } = useEnvironment();
+  const W = useWords("document").bookToolbar;
   const [open, setOpen] = useState(false);
   const hasAny = activeColor !== null || activeHighlight !== null;
 

@@ -1,8 +1,6 @@
 // The link group: anyone with the link can open the script with the role it gives, until it expires or is turned off.
 import {
   Button,
-  DIALOG_WORDS,
-  SHARING_WORDS,
   Select,
   SelectContent,
   SelectItem,
@@ -10,22 +8,16 @@ import {
   SelectValue,
   Switch,
   useI18n,
+  useWords,
 } from "@manent/ui";
 import { CheckIcon, CopyIcon, Link2Icon } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { RoleSelect } from "./role-select.tsx";
 import { RowRefusal } from "./row-refusal.tsx";
 import type { ShareActions } from "./share-actions.ts";
 import { LINK_EXPIRIES_MS } from "./share-requests.ts";
 import type { ShareLink, ShareRole } from "./share-requests.ts";
-
-const WORDS = SHARING_WORDS;
-
-const EXPIRY_ITEMS = WORDS.expiryChoices.map((label, i) => ({
-  value: String(i),
-  label,
-}));
 
 /** The place in the Expires list nearest to how long `link` was made to hold. */
 function expiryOf(link: ShareLink | null): number {
@@ -47,6 +39,12 @@ export function LinkGroup(props: {
 }): ReactNode {
   const { actions } = props;
   const { formatters } = useI18n();
+  const words = useWords("sharing");
+  const dialogWords = useWords("dialog");
+  const expiryItems = useMemo(
+    () => words.expiryChoices.map((label, i) => ({ value: String(i), label })),
+    [words],
+  );
   const newest = props.links.at(-1) ?? null;
   const headingId = useId();
   const switchId = useId();
@@ -85,7 +83,7 @@ export function LinkGroup(props: {
       className="flex flex-col gap-3 rounded-surface border border-line bg-raised p-4"
     >
       <h2 id={headingId} className="mn-group-label p-0!">
-        {WORDS.link}
+        {words.link}
       </h2>
       <div className="flex items-center justify-between gap-3 text-ui">
         <div className="flex min-w-0 items-center gap-2">
@@ -100,15 +98,15 @@ export function LinkGroup(props: {
               htmlFor={switchId}
               className="cursor-pointer font-medium text-fg"
             >
-              {WORDS.anyoneWithTheLink}
+              {words.anyoneWithTheLink}
             </label>
             {newest === null ? null : (
               <p className="text-meta text-fg-muted">
-                {WORDS.linkActiveSummary(
-                  WORDS.roles[newest.role],
+                {words.linkActiveSummary(
+                  words.roles[newest.role],
                   newest.expiresAt === null
-                    ? WORDS.neverExpires
-                    : WORDS.expiresOn(formatters.formatDate(newest.expiresAt)),
+                    ? words.neverExpires
+                    : words.expiresOn(formatters.formatDate(newest.expiresAt)),
                 )}
               </p>
             )}
@@ -120,17 +118,17 @@ export function LinkGroup(props: {
         <div className="flex flex-col gap-3 border-t border-line pt-3 animate-in fade-in-0 duration-(--dur-fast) ease-out">
           <div className="flex flex-wrap items-center gap-2 text-ui">
             <RoleSelect value={role} onChange={setRole} />
-            <span className="text-meta text-fg-muted">{WORDS.expires}</span>
+            <span className="text-meta text-fg-muted">{words.expires}</span>
             <Select
-              items={EXPIRY_ITEMS}
+              items={expiryItems}
               value={String(expiry)}
               onValueChange={(value) => setExpiry(Number(value))}
             >
-              <SelectTrigger aria-label={WORDS.expires}>
+              <SelectTrigger aria-label={words.expires}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {EXPIRY_ITEMS.map((item) => (
+                {expiryItems.map((item) => (
                   <SelectItem key={item.value} value={item.value}>
                     {item.label}
                   </SelectItem>
@@ -161,7 +159,7 @@ export function LinkGroup(props: {
                 <CopyIcon aria-hidden="true" className="size-icon" />
               )}
               <span>
-                {copiedFeedback ? WORDS.copiedButton : WORDS.copyLink}
+                {copiedFeedback ? words.copiedButton : words.copyLink}
               </span>
             </Button>
             {newest === null ? null : (
@@ -176,13 +174,13 @@ export function LinkGroup(props: {
                   void actions.turnOffLink().finally(() => setBusy(false));
                 }}
               >
-                {WORDS.turnOffLink}
+                {words.turnOffLink}
               </Button>
             )}
           </div>
           {role === null ? (
             <p id={reasonId} className="text-meta text-fg-muted">
-              {DIALOG_WORDS.disabledLine(WORDS.copyLink, WORDS.needsRole)}
+              {dialogWords.disabledLine(words.copyLink, words.needsRole)}
             </p>
           ) : null}
           {props.refusal === null ? null : (

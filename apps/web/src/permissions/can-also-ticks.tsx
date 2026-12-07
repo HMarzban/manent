@@ -5,10 +5,10 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-  WORKSPACE_WORDS,
   cn,
   createValue,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import type { Subscribable } from "@manent/ui";
 import { ChevronDownIcon } from "lucide-react";
@@ -17,8 +17,8 @@ import type { ReactNode } from "react";
 import { useEnvironment, useServices } from "../services/context.tsx";
 import type { PersonRowSlotProps } from "../sharing/person-row-slots.ts";
 import {
-  CAN_ALSO_TICKS,
   acquireCanAlso,
+  canAlsoTicks,
   isTickChecked,
   shortNameOf,
 } from "./can-also-store.ts";
@@ -53,6 +53,8 @@ function CanAlsoForProject(props: {
   fallbackTitle: string | null;
 }): ReactNode {
   const { userId, projectId, fallbackTitle } = props;
+  const workspaceWords = useWords("workspace");
+  const ticks = useMemo(() => canAlsoTicks(workspaceWords), [workspaceWords]);
   const services = useServices();
   const { tabStorage } = useEnvironment();
   const [controller, setController] = useState<CanAlsoController | null>(null);
@@ -75,7 +77,7 @@ function CanAlsoForProject(props: {
   const shortName = shortNameOf(fullName);
   const canEdit = snapshot.canEdit;
   const refused = snapshot.refusedUsers.has(userId);
-  const activeCount = CAN_ALSO_TICKS.filter((tick) =>
+  const activeCount = ticks.filter((tick) =>
     isTickChecked(snapshot.entries, userId, tick),
   ).length;
 
@@ -86,13 +88,13 @@ function CanAlsoForProject(props: {
           <Button
             variant="ghost"
             size="sm"
-            aria-label={WORKSPACE_WORDS.canAlsoGroupLabel(fullName)}
+            aria-label={workspaceWords.canAlsoGroupLabel(fullName)}
             data-tour="workspace:can_also"
             className="h-7 cursor-pointer gap-1 px-2 text-meta font-normal text-fg-muted hover:text-fg"
           />
         }
       >
-        <span>{WORKSPACE_WORDS.canAlso}</span>
+        <span>{workspaceWords.canAlso}</span>
         {activeCount > 0 ? (
           <span className="rounded-micro bg-subtle px-1 text-micro font-medium text-fg tabular-nums">
             {activeCount}
@@ -102,19 +104,19 @@ function CanAlsoForProject(props: {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 gap-2 p-3 text-ui">
         <div className="text-ui font-medium text-fg">
-          {WORKSPACE_WORDS.canAlso}
+          {workspaceWords.canAlso}
         </div>
         <div
           role="group"
-          aria-label={WORKSPACE_WORDS.canAlsoGroupLabel(fullName)}
+          aria-label={workspaceWords.canAlsoGroupLabel(fullName)}
           className="flex flex-col gap-1"
         >
-          {CAN_ALSO_TICKS.map((tick) => {
+          {ticks.map((tick) => {
             const checked = isTickChecked(snapshot.entries, userId, tick);
             return (
               <label
                 key={tick.id}
-                title={canEdit ? undefined : WORKSPACE_WORDS.canAlsoReadOnly}
+                title={canEdit ? undefined : workspaceWords.canAlsoReadOnly}
                 className={cn(
                   "flex items-start gap-2 rounded-control px-2 py-1 text-ui select-none",
                   canEdit
@@ -127,7 +129,13 @@ function CanAlsoForProject(props: {
                   disabled={!canEdit}
                   className="mt-0.5"
                   onCheckedChange={(next) => {
-                    void controller.toggle(userId, tick, next, fallbackTitle);
+                    void controller.toggle(
+                      userId,
+                      tick,
+                      next,
+                      fallbackTitle,
+                      workspaceWords,
+                    );
                   }}
                 />
                 <span className="leading-snug">{tick.label}</span>
@@ -137,12 +145,12 @@ function CanAlsoForProject(props: {
         </div>
         {canEdit ? null : (
           <p className="text-meta text-fg-muted">
-            {WORKSPACE_WORDS.canAlsoReadOnly}
+            {workspaceWords.canAlsoReadOnly}
           </p>
         )}
         {refused ? (
           <p role="alert" className="text-meta text-attention">
-            {WORKSPACE_WORDS.canAlsoRefused(shortName)}
+            {workspaceWords.canAlsoRefused(shortName)}
           </p>
         ) : null}
       </PopoverContent>

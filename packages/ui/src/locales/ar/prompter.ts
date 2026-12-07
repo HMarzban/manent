@@ -141,7 +141,7 @@ export const AR_PROMPTER_WINDOW: UiWordTables["prompterWindow"] = Object.freeze(
       "يتطلب رابط الملقّن هذا صلاحية الوصول إلى جدول البث. اطلب من مالكه مشاركته معك.",
     opening: "جارٍ الفتح…",
     textSize: "حجم النص",
-    textSizeValue: (px: number): string => `${arCount(px)} px`,
+    textSizeValue: (px: number): string => `\u2066${arCount(px)} px\u2069`,
     smallerText: "تصغير النص",
     largerText: "تكبير النص",
     dark: "داكن",

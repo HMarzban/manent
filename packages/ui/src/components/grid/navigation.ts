@@ -217,6 +217,11 @@ export function moveAnnouncement(
   fromIndex: number,
   toIndex: number,
   announcements?: GridAnnouncements,
+  fallbackMoved: (
+    label: string,
+    position: number,
+    count: number,
+  ) => string = SORTABLE_WORDS.moved,
 ): string {
   const moved = rows[fromIndex];
   if (moved === undefined) return "";
@@ -228,7 +233,7 @@ export function moveAnnouncement(
   if (after !== undefined && announcements?.movedAfter !== undefined) {
     return announcements.movedAfter(moved.label, after.label);
   }
-  return SORTABLE_WORDS.moved(moved.label, toIndex + 1, rows.length);
+  return fallbackMoved(moved.label, toIndex + 1, rows.length);
 }
 
 /** Computes a single-step up/down move for the selected rows (or active row), or null when already at the edge. */
@@ -238,8 +243,16 @@ export function computeBlockMove(options: {
   activeRowId: string | null;
   direction: -1 | 1;
   announcements?: GridAnnouncements;
+  fallbackMoved?: (label: string, position: number, count: number) => string;
 }): BlockMove | null {
-  const { rows, selected, activeRowId, direction, announcements } = options;
+  const {
+    rows,
+    selected,
+    activeRowId,
+    direction,
+    announcements,
+    fallbackMoved = SORTABLE_WORDS.moved,
+  } = options;
   const indices =
     selected.size > 0
       ? rows.flatMap((row, index) => (selected.has(row.id) ? [index] : []))
@@ -267,7 +280,7 @@ export function computeBlockMove(options: {
       ? announcements.movedToTop(primary.label)
       : after !== undefined && announcements?.movedAfter !== undefined
         ? announcements.movedAfter(primary.label, after.label)
-        : SORTABLE_WORDS.moved(primary.label, clampedTarget + 1, rows.length);
+        : fallbackMoved(primary.label, clampedTarget + 1, rows.length);
   return {
     rowIds,
     fromIndex: first,

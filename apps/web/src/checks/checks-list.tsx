@@ -1,6 +1,7 @@
 // The one list of checks that Details and every Send form draw: each sentence after its mark, with the check's action
 // when it offers one and Flag (or "Flagged for …") for editors/owners, or the sentence saying nothing needs a look.
-import { Button, CHECKS_WORDS } from "@manent/ui";
+import { Button, EMPTY_UI_CATALOG, useI18n, useWords } from "@manent/ui";
+import type { UiLocaleCatalog } from "@manent/ui";
 import { useContext, useMemo, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import {
@@ -42,11 +43,14 @@ function useOptionalPeople(): readonly PersonPresent[] {
 }
 
 /** What every source finds in `docId` now, in the order of CHECK_SOURCES. It walks the script: never on a keystroke. */
-export function findChecks(docId: string): readonly FoundCheck[] {
+export function findChecks(
+  docId: string,
+  catalog?: UiLocaleCatalog,
+): readonly FoundCheck[] {
   warmChecksContext(docId);
   const found: FoundCheck[] = CHECK_SOURCES.flatMap((source) =>
     source
-      .find(docId)
+      .find(docId, catalog)
       .map((check) => ({ ...check, key: `${source.id}:${check.id}` })),
   );
   recordChecksDoc(found, docId);
@@ -59,6 +63,7 @@ function CollapsibleChecks(props: {
   children: ReactNode;
 }): ReactNode {
   const { count, collapsible, children } = props;
+  const checksWords = useWords("checks");
   const [expanded, setExpanded] = useState(false);
   if (!collapsible || count <= COLLAPSE_THRESHOLD) return children;
   return (
@@ -66,7 +71,7 @@ function CollapsibleChecks(props: {
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2">
           <CheckMark ok={false} />
-          <span className="min-w-0 flex-1">{CHECKS_WORDS.summary(count)}</span>
+          <span className="min-w-0 flex-1">{checksWords.summary(count)}</span>
         </span>
         <Button
           variant="outline"
@@ -75,7 +80,7 @@ function CollapsibleChecks(props: {
           className="shrink-0"
           onClick={() => setExpanded((open) => !open)}
         >
-          {expanded ? CHECKS_WORDS.hide : CHECKS_WORDS.showAll}
+          {expanded ? checksWords.hide : checksWords.showAll}
         </Button>
       </div>
       {expanded ? children : null}
@@ -89,6 +94,8 @@ function LiveChecksList(props: {
   collapsible: boolean;
 }): ReactNode {
   const { docId, initial, collapsible } = props;
+  const { uiCatalog } = useI18n();
+  const checksWords = useWords("checks");
   const services = useServices();
   useRetainComments(docId, services);
   const commentsState = useComments(docId);
@@ -99,14 +106,17 @@ function LiveChecksList(props: {
   );
   // Recomputes when async inputs (names, targetPages, lastSent) arrive or when `initial` refreshes, never on keystrokes.
   const checks = useMemo(
-    () => (contextVersion === 0 ? initial : findChecks(docId)),
-    [docId, initial, contextVersion],
+    () =>
+      contextVersion === 0 && uiCatalog === EMPTY_UI_CATALOG
+        ? initial
+        : findChecks(docId, uiCatalog),
+    [docId, initial, contextVersion, uiCatalog],
   );
   if (checks.length === 0)
     return (
       <p className="flex items-center gap-2 text-ui text-fg-muted">
         <CheckMark ok={true} />
-        <span>{CHECKS_WORDS.nothing}</span>
+        <span>{checksWords.nothing}</span>
       </p>
     );
   const canFlag =
@@ -139,7 +149,7 @@ function LiveChecksList(props: {
               {jump !== null ? (
                 <button
                   type="button"
-                  title={CHECKS_WORDS.jumpToLine}
+                  title={checksWords.jumpToLine}
                   onClick={jump}
                   className="min-w-0 flex-1 cursor-pointer text-start text-ui text-fg underline-offset-2 hover:underline"
                 >
@@ -181,6 +191,7 @@ export function ChecksList(props: {
   collapsible?: boolean;
 }): ReactNode {
   const { checks, collapsible = false } = props;
+  const checksWords = useWords("checks");
   const docId = docIdOfChecks(checks);
   if (docId !== null)
     return (
@@ -194,7 +205,7 @@ export function ChecksList(props: {
     return (
       <p className="flex items-center gap-2 text-ui text-fg-muted">
         <CheckMark ok={true} />
-        <span>{CHECKS_WORDS.nothing}</span>
+        <span>{checksWords.nothing}</span>
       </p>
     );
   return (

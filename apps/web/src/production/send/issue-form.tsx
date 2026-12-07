@@ -1,26 +1,9 @@
 // The Send screen's Issue form: what changed, how and to whom it goes, its colour and memo, and the pages as they
 // will go; one request, which the authority applies once.
-import {
-  formatMemoDate,
-  memoText,
-  productionChecks,
-  revisionName,
-} from "@manent/revisions";
-import type {
-  DocPeopleResponse,
-  IssueFile,
-  ProductionState,
-} from "@manent/sync-protocol";
-import {
-  PRODUCTION_WORDS,
-  SEND_WORDS,
-  Skeleton,
-  formatDay,
-  formatTime,
-  useSubscribable,
-} from "@manent/ui";
-import type { Message } from "@manent/ui";
-import { useEffect, useMemo, useState } from "react";
+import { memoText, productionChecks, revisionName } from "@manent/revisions";
+import type { DocPeopleResponse, IssueFile } from "@manent/sync-protocol";
+import { Skeleton, useI18n, useSubscribable, useWords } from "@manent/ui";
+import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { showPage, showScene } from "../../editor-host/production.ts";
 import { useProductionFormAvailability } from "../../screens/send/forms.ts";
@@ -40,72 +23,18 @@ import { Checks } from "./checks.tsx";
 import { MemoRow, memoOf } from "./memo-row.tsx";
 import { Packet } from "./packet.tsx";
 import {
+  issuedMessage,
+  lastIssuedLine,
   useBackToPage,
   useLiveProduction,
   useProductionSend,
+  useScriptPeople,
 } from "./send-state.ts";
 import { IssueWhatRow, Tick } from "./what-row.tsx";
 import type { IssueWhat } from "./what-row.tsx";
 
-const WORDS = PRODUCTION_WORDS;
 // the Colour row names the first five colours of the order
 const ORDER_COLOURS = 5;
-
-const FILE_CHOICES: readonly { value: IssueFile; label: string }[] =
-  Object.freeze([
-    { value: "pdf_marked", label: WORDS.pdfMarked },
-    { value: "pdf_clean", label: WORDS.pdfClean },
-  ]);
-
-/** "last issued: BLUE, Mon 16 Nov"; null before the first issue. */
-function lastIssuedLine(state: ProductionState): string | null {
-  const [issue] = state.issues;
-  const set = state.sets.find((held) => held.setId === issue?.setId);
-  if (issue === undefined || set === undefined) return null;
-  const when = `${formatDay(issue.issuedAt)} ${formatMemoDate(issue.issuedOn)}`;
-  return WORDS.lastIssued(set.name.toUpperCase(), when);
-}
-
-function issuedMessage(name: string, people: number): Message {
-  return {
-    id: "production.issued",
-    text: WORDS.issued(name, people),
-    actions: [{ label: `Recall ${name}…`, commandId: "production.recall" }],
-    lifetime: "reverse",
-    ownWork: false,
-  };
-}
-
-/**
- * The people with a role on the script, as the server lists them; null while loading. The person's last choice is kept
- * for those who still have one.
- */
-function useScriptPeople(
-  services: ProductionServices,
-  keep: (people: DocPeopleResponse["people"]) => void,
-): DocPeopleResponse["people"] | null {
-  const [people, setPeople] = useState<DocPeopleResponse["people"] | null>(
-    null,
-  );
-  useEffect(() => {
-    let shown = true;
-    setPeople(null);
-    void services.people().then(
-      (known) => {
-        if (!shown) return;
-        setPeople(known ?? []);
-        if (known !== null) keep(known);
-      },
-      () => {
-        if (shown) setPeople([]);
-      },
-    );
-    return () => {
-      shown = false;
-    };
-  }, [services]);
-  return people;
-}
 
 /** The people with a role on the script, each a switch, none on the first time; a skeleton while loading. */
 function Recipients(props: {
@@ -114,6 +43,7 @@ function Recipients(props: {
   onChange(chosen: ReadonlySet<string>): void;
 }): ReactNode {
   const { people, chosen, onChange } = props;
+  const productionWords = useWords("production");
   if (people === null)
     return (
       <div aria-busy="true" className="flex flex-col gap-2">
@@ -144,7 +74,9 @@ function Recipients(props: {
           </li>
         ))}
       </ul>
-      <p className="text-meta text-fg-muted">{WORDS.people(chosen.size)}</p>
+      <p className="text-meta text-fg-muted">
+        {productionWords.people(chosen.size)}
+      </p>
     </div>
   );
 }
@@ -156,6 +88,9 @@ function Issue(props: {
   const { docId, services } = props;
   const { messages } = useServices();
   const { now, frame } = useEnvironment();
+  const { formatters } = useI18n();
+  const productionWords = useWords("production");
+  const sendWords = useWords("send");
   const back = useBackToPage(docId);
   const state = useSubscribable(services.client.current())?.state ?? null;
   const waiting = useSubscribable(services.client.waiting());
@@ -258,12 +193,19 @@ function Issue(props: {
       content: (
         <div className="flex flex-col gap-2">
           <Choices<IssueFile>
-            label={SEND_WORDS.as}
+            label={sendWords.as}
             value={file}
-            choices={FILE_CHOICES}
+            choices={[
+              { value: "pdf_marked", label: productionWords.pdfMarked },
+              { value: "pdf_clean", label: productionWords.pdfClean },
+            ]}
             onChoose={setFile}
           />
-          <Tick label={WORDS.tintInFile} on={tint} onChange={setTint} />
+          <Tick
+            label={productionWords.tintInFile}
+            on={tint}
+            onChange={setTint}
+          />
         </div>
       ),
     },
@@ -288,14 +230,17 @@ function Issue(props: {
               className="mn-rev-chip shrink-0"
             />
             <span className="whitespace-pre">
-              {WORDS.colourLine(
+              {productionWords.colourLine(
                 name.toUpperCase(),
                 colourOrderStart(order, ORDER_COLOURS),
               )}
             </span>
           </p>
           <p className="text-meta text-fg-muted">
-            {WORDS.startsNext(name, revisionName(order, active.ordinal + 1))}
+            {productionWords.startsNext(
+              name,
+              revisionName(order, active.ordinal + 1),
+            )}
           </p>
         </div>
       ),
@@ -330,7 +275,11 @@ function Issue(props: {
             recipientUserIds: [...recipients],
           });
           messages.push(
-            issuedMessage(name, response.issue.recipientUserIds.length),
+            issuedMessage(
+              name,
+              response.issue.recipientUserIds.length,
+              productionWords,
+            ),
           );
           back();
         },
@@ -342,20 +291,20 @@ function Issue(props: {
           }
           const first = body?.issued ?? null;
           return code === "already_issued" && first !== null
-            ? WORDS.alreadyIssued(
+            ? productionWords.alreadyIssued(
                 first.byName,
                 first.name,
-                formatTime(first.issuedAt),
+                formatters.formatTime(first.issuedAt),
                 first.nextName,
               )
-            : WORDS.issueRefused(name);
+            : productionWords.issueRefused(name);
         },
       },
     );
   return (
     <SendFrame
-      title={WORDS.issueTitle(name)}
-      aside={lastIssuedLine(state)}
+      title={productionWords.issueTitle(name)}
+      aside={lastIssuedLine(state, productionWords, formatters)}
       rows={rows}
       pages={
         p === null || live === null ? (
@@ -366,8 +315,8 @@ function Issue(props: {
       }
       action={request.action(
         {
-          label: WORDS.issueButton(name),
-          busyLabel: WORDS.issuingButton(name),
+          label: productionWords.issueButton(name),
+          busyLabel: productionWords.issuingButton(name),
         },
         waiting,
         live === null || since !== null || shownMemo === null

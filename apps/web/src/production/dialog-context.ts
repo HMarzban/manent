@@ -2,7 +2,7 @@
 import type { CommandId } from "@manent/commands";
 import type { RequestOutcome } from "@manent/sync-client";
 import type { ProductionRefusal } from "@manent/sync-protocol";
-import { PRODUCTION_WORDS, useCommandState } from "@manent/ui";
+import { useCommandState, useWords } from "@manent/ui";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { ProductionServices } from "./services.ts";
 
@@ -41,6 +41,7 @@ export function useDialogRequest(
   open: boolean,
 ): DialogRequest {
   const { whyNot } = useCommandState(command);
+  const productionWords = useWords("production");
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -67,7 +68,7 @@ export function useDialogRequest(
   return {
     busy,
     disabledReason:
-      whyNot ?? (offline ? PRODUCTION_WORDS.connectionReason : undefined),
+      whyNot ?? (offline ? productionWords.connectionReason : undefined),
     refusal,
     send(ask, answers) {
       const runId = ++runIdRef.current;

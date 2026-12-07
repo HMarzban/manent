@@ -1,5 +1,5 @@
 // Inline name input with explicit Save/Cancel actions, Escape revert and case-insensitive duplicate guard.
-import { Button, Input, NAMES_WORDS } from "@manent/ui";
+import { Button, Input, useWords } from "@manent/ui";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 
@@ -19,6 +19,7 @@ export function NameField(props: {
     keepOpenAfterSave = false,
     onDone,
   } = props;
+  const namesWords = useWords("names");
   const [value, setValue] = useState(initial);
   const [duplicate, setDuplicate] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -42,7 +43,7 @@ export function NameField(props: {
       return;
     }
     if (isDuplicate(trimmed)) {
-      setDuplicate(NAMES_WORDS.alreadyListed(trimmed));
+      setDuplicate(namesWords.alreadyListed(trimmed));
       inputRef.current?.focus({ preventScroll: true });
       return;
     }
@@ -90,7 +91,7 @@ export function NameField(props: {
           onMouseDown={(event) => event.preventDefault()}
           onClick={commit}
         >
-          {NAMES_WORDS.save}
+          {namesWords.save}
         </Button>
         <Button
           type="button"
@@ -99,7 +100,7 @@ export function NameField(props: {
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onDone(null)}
         >
-          {NAMES_WORDS.cancel}
+          {namesWords.cancel}
         </Button>
       </div>
       {duplicate !== null ? (

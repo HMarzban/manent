@@ -4,19 +4,17 @@ import type { I18nFormatters } from "@manent/i18n";
 import {
   Avatar,
   Button,
-  DOCUMENT_WORDS,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  HISTORY_WORDS,
   Row,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   VirtualRows,
-  joinNames,
   useI18n,
+  useWords,
   versionRef,
 } from "@manent/ui";
 import { BookmarkIcon, EllipsisIcon } from "lucide-react";
@@ -102,11 +100,12 @@ export function VersionAvatars(props: {
   readonly userIds: readonly string[];
 }): ReactNode {
   const { userIds } = props;
+  const { formatters } = useI18n();
   if (userIds.length === 0) return null;
   return (
     <span
       role="img"
-      aria-label={joinNames(userIds.map(nameOf))}
+      aria-label={formatters.joinNames(userIds.map(nameOf))}
       className="flex gap-1"
     >
       {userIds.map((userId) => {
@@ -144,6 +143,9 @@ export function RundownVersionRows(props: {
   const { commands } = useServices();
   const { now } = useEnvironment();
   const { formatters } = useI18n();
+  const docWords = useWords("document");
+  const historyWords = useWords("history");
+  const writingWords = useWords("writing");
   const view = useRundownView(docId);
   const canEdit = view?.access === "edit";
   const selected = useHistory("selected");
@@ -171,10 +173,10 @@ export function RundownVersionRows(props: {
     const named = row.item.kind === "named" || row.item.kind === "sent";
     const title = row.item.name ?? (isTitledByTime(row) ? row.time : row.title);
     const metaText = named
-      ? HISTORY_WORDS.namedBy(nameOf(row.item.createdByUserId), row.time)
+      ? historyWords.namedBy(nameOf(row.item.createdByUserId), row.time)
       : row.item.summary === null || row.item.summary.changes === 0
         ? null
-        : HISTORY_WORDS.summary(row.item.summary.changes, 0);
+        : historyWords.summary(row.item.summary.changes, 0);
     const onKeyDownCapture = (event: KeyboardEvent): void => {
       if (
         event.key !== "Enter" ||
@@ -196,7 +198,7 @@ export function RundownVersionRows(props: {
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={DOCUMENT_WORDS.rowMenuName(row.title)}
+                aria-label={docWords.rowMenuName(row.title)}
               />
             }
           >
@@ -209,7 +211,11 @@ export function RundownVersionRows(props: {
                   kind: "all",
                   docId,
                   versionId: row.item.id,
-                  ref: versionRef(row.item, nameOf),
+                  ref: versionRef(row.item, nameOf, {
+                    words: historyWords,
+                    formatters,
+                    beforeHandIn: writingWords.beforeHandIn,
+                  }),
                 })
               }
             >
@@ -237,7 +243,7 @@ export function RundownVersionRows(props: {
             ...(authors.length === 0
               ? []
               : [<VersionAvatars key="avatars" userIds={authors} />]),
-            ...(row.local === null ? [] : [HISTORY_WORDS.onDevice]),
+            ...(row.local === null ? [] : [historyWords.onDevice]),
           ]}
           menu={menu}
           onActivate={() => props.onShow(row)}
@@ -262,7 +268,7 @@ export function RundownVersionRows(props: {
       <VirtualRows
         count={items.length}
         rowHeight="two"
-        label={DOCUMENT_WORDS.historyTab}
+        label={docWords.historyTab}
         renderRow={renderRow}
       />
       <RundownRestoreDialog docId={docId} />

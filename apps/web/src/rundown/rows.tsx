@@ -9,8 +9,8 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  PROMPTER_CONTROL_WORDS,
   isDestructiveCommand,
+  useWords,
 } from "@manent/ui";
 import type { EditableGridHandle, GridCellCoord } from "@manent/ui";
 import { EllipsisIcon } from "lucide-react";
@@ -104,6 +104,7 @@ export function RowMenu(props: RowMenuProps): ReactNode {
     onOpenPrevious,
   } = props;
   const { commands } = useServices();
+  const prompterControlWords = useWords("prompterControl");
 
   const preferredCol =
     activeCell?.rowId === row.id ? activeCell.columnId : null;
@@ -140,7 +141,7 @@ export function RowMenu(props: RowMenuProps): ReactNode {
     let unavailableTitle: string | undefined;
     if (id === "prompter.jumpHere" && !canJumpRowToPrompter(row)) {
       enabled = false;
-      unavailableTitle = PROMPTER_CONTROL_WORDS.jumpHereUnavailable;
+      unavailableTitle = prompterControlWords.jumpHereUnavailable;
     }
     if (id === "rundown.openBeside" && row.kind !== "script") enabled = false;
     if (id === "rundown.moveUp") enabled = !isFirst;

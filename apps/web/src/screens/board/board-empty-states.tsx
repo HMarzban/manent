@@ -1,11 +1,5 @@
 // Loading, empty, no-episodes, filter-empty and no-access hero views for the Board screen.
-import {
-  BOARD_WORDS,
-  Button,
-  DOCUMENT_WORDS,
-  Skeleton,
-  WRITING_WORDS,
-} from "@manent/ui";
+import { Button, Skeleton, useWords } from "@manent/ui";
 import {
   ClapperboardIcon,
   Columns3Icon,
@@ -37,9 +31,10 @@ function BoardCentredNotice(props: {
 }
 
 export function BoardLoadingScreen(): ReactNode {
+  const boardWords = useWords("board");
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-chrome text-fg">
-      <h1 className="sr-only">{BOARD_WORDS.board}</h1>
+      <h1 className="sr-only">{boardWords.board}</h1>
       <div
         aria-hidden="true"
         className="@container flex min-h-titlebar shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-chrome px-2.5 py-1 text-ui"
@@ -50,7 +45,7 @@ export function BoardLoadingScreen(): ReactNode {
         <Skeleton className="ms-auto h-control-sm w-28" />
       </div>
       <main
-        aria-label={BOARD_WORDS.board}
+        aria-label={boardWords.board}
         className="flex min-h-0 flex-1 flex-col bg-desk"
       >
         <BoardGridSkeleton />
@@ -117,15 +112,18 @@ export function BoardEmptyView(props: {
 }): ReactNode {
   const { kind, label, canEdit, onBack, onAddStoryline, onClearFilters } =
     props;
+  const boardWords = useWords("board");
+  const docWords = useWords("document");
+  const writingWords = useWords("writing");
   if (kind === "access_removed") {
     return (
       <BoardCentredNotice label={label}>
         <EmptyHeroCard
           icon={<LockIcon aria-hidden="true" className="size-5" />}
-          description={DOCUMENT_WORDS.noAccess}
+          description={docWords.noAccess}
           actions={
             <Button variant="outline" onClick={onBack}>
-              {WRITING_WORDS.backToLibrary}
+              {writingWords.backToLibrary}
             </Button>
           }
         />
@@ -137,8 +135,8 @@ export function BoardEmptyView(props: {
       <BoardCentredNotice label={label} tour="board">
         <EmptyHeroCard
           icon={<Columns3Icon aria-hidden="true" className="size-5" />}
-          title={BOARD_WORDS.board}
-          description={BOARD_WORDS.empty}
+          title={boardWords.board}
+          description={boardWords.empty}
           actions={
             canEdit ? (
               <Button variant="default" onClick={onAddStoryline}>
@@ -147,7 +145,7 @@ export function BoardEmptyView(props: {
                   data-icon="inline-start"
                   className="size-icon"
                 />
-                {BOARD_WORDS.addStoryline}
+                {boardWords.addStoryline}
               </Button>
             ) : null
           }
@@ -160,11 +158,11 @@ export function BoardEmptyView(props: {
       <BoardCentredNotice label={label} tour="board">
         <EmptyHeroCard
           icon={<ClapperboardIcon aria-hidden="true" className="size-5" />}
-          title={BOARD_WORDS.noEpisodesTitle}
-          description={BOARD_WORDS.noEpisodesDescription}
+          title={boardWords.noEpisodesTitle}
+          description={boardWords.noEpisodesDescription}
           actions={
             <Button variant="outline" onClick={onBack}>
-              {WRITING_WORDS.backToLibrary}
+              {writingWords.backToLibrary}
             </Button>
           }
         />
@@ -175,10 +173,10 @@ export function BoardEmptyView(props: {
     <BoardCentredNotice label={label} tour="board">
       <EmptyHeroCard
         icon={<SearchIcon aria-hidden="true" className="size-5" />}
-        description={BOARD_WORDS.noFilterMatches}
+        description={boardWords.noFilterMatches}
         actions={
           <Button variant="outline" onClick={onClearFilters}>
-            {BOARD_WORDS.clearFilters}
+            {boardWords.clearFilters}
           </Button>
         }
       />

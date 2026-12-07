@@ -6,14 +6,13 @@ import {
 import type { SearchResult } from "@manent/sync-protocol";
 import {
   Button,
-  LIBRARY_WORDS,
   Row,
-  SEARCH_WORDS,
   createValue,
-  formatWhen,
+  useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
-import type { Subscribable } from "@manent/ui";
+import type { Subscribable, UiWordTables } from "@manent/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { SearchXIcon } from "lucide-react";
@@ -42,9 +41,12 @@ const NO_DOCS: Subscribable<ReadonlyMap<string, DocumentEntry>> = createValue(
   new Map(),
 );
 
-function kindWord(kind: SearchResult["kind"]): string {
-  const known = SEARCH_WORDS.docKinds as Readonly<Record<string, string>>;
-  return known[kind] ?? SEARCH_WORDS.docKinds.script;
+function kindWord(
+  kind: SearchResult["kind"],
+  docKinds: UiWordTables["search"]["docKinds"],
+): string {
+  const known = docKinds as Readonly<Record<string, string>>;
+  return known[kind] ?? docKinds.script;
 }
 
 /** Keeps the order of already-shown results stable for the same `(workspaceId, query)`. */
@@ -114,6 +116,9 @@ export function SearchResults(props: LibraryViewProps): ReactNode {
   const services = useServices();
   const environment = useEnvironment();
   const navigate = useNavigate();
+  const { formatters } = useI18n();
+  const libraryWords = useWords("library");
+  const searchWords = useWords("search");
   const address = useLibraryAddress();
   const rawQuery = address.q ?? "";
   const query = rawQuery.trim();
@@ -139,7 +144,7 @@ export function SearchResults(props: LibraryViewProps): ReactNode {
   ).data;
   const workspaceName =
     workspaces?.find((ref) => ref.id === workspaceId)?.name ??
-    LIBRARY_WORDS.yourDesk;
+    libraryWords.yourDesk;
 
   const folders = useSubscribable(
     workspaceId === null ? NO_FOLDERS : services.folders.list(workspaceId),
@@ -264,8 +269,8 @@ export function SearchResults(props: LibraryViewProps): ReactNode {
   const nowMs = environment.now();
   const atLimit = !serverTooLong && stableResults.length >= SEARCH_RESULT_LIMIT;
   const emptySentence = parsed.hasFilterOperator
-    ? SEARCH_WORDS.emptyFiltered(workspaceName, query)
-    : SEARCH_WORDS.empty(workspaceName, query);
+    ? searchWords.emptyFiltered(workspaceName, query)
+    : searchWords.empty(workspaceName, query);
 
   const renderEmptyCard = (
     description: string,
@@ -276,12 +281,12 @@ export function SearchResults(props: LibraryViewProps): ReactNode {
         <EmptyHeroCard
           icon={<SearchXIcon aria-hidden="true" className="size-5" />}
           headingAs="h2"
-          title={SEARCH_WORDS.noMatchesTitle}
+          title={searchWords.noMatchesTitle}
           description={description}
           descriptionRole={descriptionRole}
           actions={
             <Button variant="outline" size="sm" onClick={() => updateQuery("")}>
-              {SEARCH_WORDS.clearSearch}
+              {searchWords.clearSearch}
             </Button>
           }
         />
@@ -291,7 +296,7 @@ export function SearchResults(props: LibraryViewProps): ReactNode {
 
   return (
     <section
-      aria-label={SEARCH_WORDS.fieldLabel}
+      aria-label={searchWords.fieldLabel}
       className="flex min-h-0 flex-1 flex-col gap-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -302,12 +307,12 @@ export function SearchResults(props: LibraryViewProps): ReactNode {
               aria-live="polite"
               className="text-ui font-semibold text-fg tabular-nums"
             >
-              {waiting ? "" : SEARCH_WORDS.count(stableResults.length)}
+              {waiting ? "" : searchWords.count(stableResults.length)}
             </p>
           )}
           {atLimit ? (
             <p className="text-meta text-fg-muted">
-              {SEARCH_WORDS.limitNotice(SEARCH_RESULT_LIMIT)}
+              {searchWords.limitNotice(SEARCH_RESULT_LIMIT)}
             </p>
           ) : null}
         </div>
@@ -320,16 +325,16 @@ export function SearchResults(props: LibraryViewProps): ReactNode {
       </div>
 
       {serverTooLong ? (
-        renderEmptyCard(SEARCH_WORDS.tooLong, "alert")
+        renderEmptyCard(searchWords.tooLong, "alert")
       ) : (
         <>
           {offlineMode ? (
             <p role="status" className="text-meta text-fg-muted">
-              {SEARCH_WORDS.offlineNotice}
+              {searchWords.offlineNotice}
             </p>
           ) : serverRefused ? (
             <p role="status" className="text-meta text-fg-muted">
-              {SEARCH_WORDS.requestRefused}
+              {searchWords.requestRefused}
             </p>
           ) : null}
 
@@ -360,10 +365,10 @@ export function SearchResults(props: LibraryViewProps): ReactNode {
                         {hit.title}
                       </span>
                       <span className="truncate text-meta text-fg-muted tabular-nums">
-                        {SEARCH_WORDS.resultMeta(
+                        {searchWords.resultMeta(
                           hit.projectTitle,
-                          kindWord(hit.kind),
-                          formatWhen(hit.changedAt, nowMs),
+                          kindWord(hit.kind, searchWords.docKinds),
+                          formatters.formatWhen(hit.changedAt, nowMs),
                         )}
                       </span>
                       {hit.excerpt === null ? null : (

@@ -2,10 +2,10 @@
 import {
   Button,
   CANCEL_AFTER_MS,
-  DIALOG_WORDS,
   PROGRESS_AFTER_MS,
   STILL_WORKING_MS,
   useTiming,
+  useWords,
 } from "@manent/ui";
 import { TriangleExclamationPointIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -75,6 +75,7 @@ export function BusyAside(props: {
   step: number;
 }): ReactNode {
   const { action, step } = props;
+  const dialogWords = useWords("dialog");
   const { progress, cancel } = action;
   const showProgress = action.busy && progress !== null && step >= 1;
   const showStillWorking = action.busy && step >= 2;
@@ -91,13 +92,13 @@ export function BusyAside(props: {
         ) : null}
         {showStillWorking ? (
           <span className="text-ui text-fg-muted">
-            {DIALOG_WORDS.stillWorking}
+            {dialogWords.stillWorking}
           </span>
         ) : null}
       </span>
       {action.busy && cancel !== null && step >= 3 ? (
         <Button variant="outline" size="lg" onClick={cancel}>
-          {DIALOG_WORDS.cancel}
+          {dialogWords.cancel}
         </Button>
       ) : null}
     </>

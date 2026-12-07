@@ -2,10 +2,10 @@
 import {
   Button,
   PopoverTrigger,
-  READOUT_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  useWords,
 } from "@manent/ui";
 import type { LucideIcon } from "lucide-react";
 import { LoaderCircleIcon } from "lucide-react";
@@ -50,13 +50,14 @@ export function BarButton(props: {
   onClick?: () => void;
 }): ReactNode {
   const { label, unavailable, busy, opens = false } = props;
+  const readoutWords = useWords("readout");
   const describedId = useId();
   const labelRef = useRef<HTMLSpanElement>(null);
   const iconOnly = useIconOnly(labelRef);
   const reason =
     unavailable === undefined
       ? null
-      : READOUT_WORDS.unavailable(label, unavailable);
+      : readoutWords.unavailable(label, unavailable);
   const description = reason ?? props.hint ?? null;
   const acts = reason === null && busy === undefined;
   const shown = busy ?? label;

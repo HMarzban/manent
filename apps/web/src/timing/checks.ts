@@ -6,7 +6,8 @@ import type { BracketTime } from "@manent/pagination";
 import { textAnchorAt } from "@manent/schema";
 import type { BlockJSON } from "@manent/schema";
 import type { DocHandle } from "@manent/sync-client";
-import { TIMING_WORDS } from "@manent/ui";
+import { TIMING_WORDS, resolveWordDomain } from "@manent/ui";
+import type { UiLocaleCatalog, UiWordTables } from "@manent/ui";
 import { archiveSource } from "../archive/archive-source.ts";
 import {
   notifyChecksChanged,
@@ -27,15 +28,12 @@ type UnreadTime = Extract<BracketTime, { ok: false }>;
 interface BracketCheck {
   readonly id: string;
   readonly sentence: string;
-  readonly action: {
-    readonly label: string;
-    run(): void;
-  };
+  readonly action: { readonly label: string; run(): void };
 }
 
 interface BracketCheckSource {
   readonly id: string;
-  find(docId: string): readonly BracketCheck[];
+  find(docId: string, catalog?: UiLocaleCatalog): readonly BracketCheck[];
 }
 
 interface ScriptBlock {
@@ -44,10 +42,18 @@ interface ScriptBlock {
   readonly text: string;
 }
 
+interface FindCtx {
+  readonly docId: string;
+  readonly podcast: boolean;
+  readonly words: UiWordTables["timing"];
+  readonly catalog: UiLocaleCatalog | undefined;
+}
+
 interface CachedFallback {
   readonly source: unknown;
   readonly fromEditor: boolean;
   readonly podcast: boolean;
+  readonly catalog: UiLocaleCatalog | undefined;
   readonly checks: readonly BracketCheck[];
 }
 
@@ -69,19 +75,14 @@ function setBounded<K, V>(map: Map<K, V>, key: K, value: V): void {
 function ensureLiveWatch(): void {
   if (stopLiveWatch !== null) return;
   stopLiveWatch = subscribeLiveEditors(() => {
-    for (const [docId, entry] of fallbackCache) {
-      if (entry.fromEditor && liveEditor(docId) === null) {
+    for (const [docId, entry] of fallbackCache)
+      if (entry.fromEditor && liveEditor(docId) === null)
         fallbackCache.delete(docId);
-      }
-    }
     for (const docId of storedBlocksCache.keys()) {
-      if (liveEditor(docId) !== null) {
-        storedBlocksCache.delete(docId);
-        const cached = fallbackCache.get(docId);
-        if (cached !== undefined && !cached.fromEditor) {
-          fallbackCache.delete(docId);
-        }
-      }
+      if (liveEditor(docId) === null) continue;
+      storedBlocksCache.delete(docId);
+      if (fallbackCache.get(docId)?.fromEditor === false)
+        fallbackCache.delete(docId);
     }
     if (fallbackCache.size === 0 && storedBlocksCache.size === 0) {
       stopLiveWatch?.();
@@ -155,35 +156,33 @@ function buildCheck(options: {
   slugText: string | null;
   time: UnreadTime;
   podcast: boolean;
+  words: UiWordTables["timing"];
   open: (blockId: string, offset: number) => void;
 }): BracketCheck {
-  const { docId, blockId, blockText, slugText, time, podcast, open } = options;
+  const { docId, blockId, blockText, slugText, time, podcast, words, open } =
+    options;
   const form = blockText.slice(time.from, time.to);
   const id = `${blockId}:${time.from}:${time.to}`;
   const anchor =
     time.from >= 0 && time.to <= blockText.length && time.from <= time.to
       ? textAnchorAt({ id: blockId, text: blockText }, time.from, time.to)
       : null;
-  recordCheckDetail(docId, `${SOURCE_ID}:${id}`, {
-    anchor,
-    subject: form,
-  });
+  recordCheckDetail(docId, `${SOURCE_ID}:${id}`, { anchor, subject: form });
   const slug =
     slugText !== null && slugText.trim() !== "" ? slugText.trim() : null;
   return {
     id,
-    sentence: TIMING_WORDS.unreadTimeCheck(slug, form, time.code, podcast),
+    sentence: words.unreadTimeCheck(slug, form, time.code, podcast),
     action: {
-      label: TIMING_WORDS.seeBracket(podcast),
+      label: words.seeBracket(podcast),
       run: () => open(blockId, time.from),
     },
   };
 }
 
 function checksFromFacts(
-  docId: string,
+  ctx: FindCtx,
   facts: TimingFacts,
-  podcast: boolean,
 ): readonly BracketCheck[] {
   if (facts.unread.length === 0) return [];
   const neededIds = new Set<string>();
@@ -191,32 +190,31 @@ function checksFromFacts(
     neededIds.add(entry.blockId);
     if (entry.slugId !== null) neededIds.add(entry.slugId);
   }
-  const texts = readBlockTexts(docId, neededIds);
+  const texts = readBlockTexts(ctx.docId, neededIds);
+  const open = (blockId: string, offset: number) =>
+    openBracket(ctx.docId, blockId, offset);
   return facts.unread.map((entry) =>
     buildCheck({
-      docId,
+      docId: ctx.docId,
       blockId: entry.blockId,
       blockText: texts.get(entry.blockId) ?? "",
       slugText:
         entry.slugId === null ? null : (texts.get(entry.slugId) ?? null),
       time: entry.time,
-      podcast,
-      open: (blockId, offset) => openBracket(docId, blockId, offset),
+      podcast: ctx.podcast,
+      words: ctx.words,
+      open,
     }),
   );
 }
 
 /** Scans `blocks` once with `findBracketTimes` for unread `T=` forms when no live `TimingFacts` exist. */
-function findBracketTimeChecksInBlocks(options: {
-  docId: string;
-  blocks: readonly ScriptBlock[];
-  podcast: boolean;
-  open?: (blockId: string, offset: number) => void;
-}): readonly BracketCheck[] {
-  const { docId, blocks, podcast } = options;
-  const open =
-    options.open ??
-    ((blockId: string, offset: number) => openBracket(docId, blockId, offset));
+function findBracketTimeChecksInBlocks(
+  ctx: FindCtx,
+  blocks: readonly ScriptBlock[],
+): readonly BracketCheck[] {
+  const open = (blockId: string, offset: number) =>
+    openBracket(ctx.docId, blockId, offset);
   const checks: BracketCheck[] = [];
   let currentSlug: string | null = null;
   for (const block of blocks) {
@@ -229,12 +227,13 @@ function findBracketTimeChecksInBlocks(options: {
       if (time.ok) continue;
       checks.push(
         buildCheck({
-          docId,
+          docId: ctx.docId,
           blockId: block.id,
           blockText: block.text,
           slugText: currentSlug,
           time,
-          podcast,
+          podcast: ctx.podcast,
+          words: ctx.words,
           open,
         }),
       );
@@ -281,11 +280,7 @@ async function readStoredDocBlocks(
     // document unavailable on this device or sync not started
     return null;
   } finally {
-    if (handle !== null) {
-      await handle.close().catch(() => {
-        // closing a temporary fallback handle after read is best-effort
-      });
-    }
+    await handle?.close().catch(() => {});
   }
 }
 
@@ -306,91 +301,86 @@ function warmStoredBlocks(docId: string): void {
     });
 }
 
+function cachedBlocksChecks(
+  ctx: FindCtx,
+  source: unknown,
+  fromEditor: boolean,
+  readBlocksFn: () => readonly ScriptBlock[],
+): readonly BracketCheck[] {
+  const cached = fallbackCache.get(ctx.docId);
+  if (
+    cached !== undefined &&
+    cached.source === source &&
+    cached.podcast === ctx.podcast &&
+    cached.catalog === ctx.catalog
+  )
+    return cached.checks;
+  const checks = findBracketTimeChecksInBlocks(ctx, readBlocksFn());
+  setBounded(fallbackCache, ctx.docId, {
+    source,
+    fromEditor,
+    podcast: ctx.podcast,
+    catalog: ctx.catalog,
+    checks,
+  });
+  ensureLiveWatch();
+  return checks;
+}
+
 function checksFromLiveEditor(
-  docId: string,
+  ctx: FindCtx,
   editor: NonNullable<ReturnType<typeof liveEditor>>,
-  podcast: boolean,
 ): readonly BracketCheck[] {
   const pmDoc = editor.view?.state?.doc;
   if (pmDoc === undefined || pmDoc === null) {
     const rawBlocks = (
       scriptBody(editor.doc).materialize().content ?? []
     ).flatMap((section) => section.content ?? []);
-    return findBracketTimeChecksInBlocks({
-      docId,
-      blocks: extractScriptBlocks(rawBlocks),
-      podcast,
-    });
+    return findBracketTimeChecksInBlocks(ctx, extractScriptBlocks(rawBlocks));
   }
-  const cached = fallbackCache.get(docId);
-  if (
-    cached !== undefined &&
-    cached.source === pmDoc &&
-    cached.podcast === podcast
-  )
-    return cached.checks;
-  const blocks: ScriptBlock[] = [];
-  pmDoc.descendants((node) => {
-    if (node.type.name !== "block") return true;
-    const id = typeof node.attrs["id"] === "string" ? node.attrs["id"] : "";
-    const type =
-      typeof node.attrs["type"] === "string" ? node.attrs["type"] : "general";
-    if (type === "slug" || type === "bracket")
-      blocks.push({ id, type, text: node.textContent });
-    return false;
+  return cachedBlocksChecks(ctx, pmDoc, true, () => {
+    const blocks: ScriptBlock[] = [];
+    pmDoc.descendants((node) => {
+      if (node.type.name !== "block") return true;
+      const id = typeof node.attrs["id"] === "string" ? node.attrs["id"] : "";
+      const type =
+        typeof node.attrs["type"] === "string" ? node.attrs["type"] : "general";
+      if (type === "slug" || type === "bracket")
+        blocks.push({ id, type, text: node.textContent });
+      return false;
+    });
+    return blocks;
   });
-  const checks = findBracketTimeChecksInBlocks({ docId, blocks, podcast });
-  setBounded(fallbackCache, docId, {
-    source: pmDoc,
-    fromEditor: true,
-    podcast,
-    checks,
-  });
-  ensureLiveWatch();
-  return checks;
 }
 
-function checksFromFallback(
-  docId: string,
-  podcast: boolean,
-): readonly BracketCheck[] {
-  const editor = liveEditor(docId);
-  if (editor !== null) return checksFromLiveEditor(docId, editor, podcast);
-  const stored = storedBlocksCache.get(docId);
+function checksFromFallback(ctx: FindCtx): readonly BracketCheck[] {
+  const editor = liveEditor(ctx.docId);
+  if (editor !== null) return checksFromLiveEditor(ctx, editor);
+  const stored = storedBlocksCache.get(ctx.docId);
   if (stored === undefined) {
-    warmStoredBlocks(docId);
+    warmStoredBlocks(ctx.docId);
     return [];
   }
-  const cached = fallbackCache.get(docId);
-  if (
-    cached !== undefined &&
-    cached.source === stored &&
-    cached.podcast === podcast
-  )
-    return cached.checks;
-  const checks = findBracketTimeChecksInBlocks({
-    docId,
-    blocks: stored,
-    podcast,
-  });
-  setBounded(fallbackCache, docId, {
-    source: stored,
-    fromEditor: false,
-    podcast,
-    checks,
-  });
-  ensureLiveWatch();
-  return checks;
+  return cachedBlocksChecks(ctx, stored, false, () => stored);
 }
 
 /** Unread `T=` bracket times: reads `timingFactsOf(docId).unread` while mounted, else scans bracket blocks once. */
 export const bracketTimeCheck: BracketCheckSource = {
   id: SOURCE_ID,
-  find(docId) {
+  find(docId, catalog) {
     if (!isVariety(docId)) return [];
-    const podcast = isPodcast(docId);
+    const ctx: FindCtx = {
+      docId,
+      podcast: isPodcast(docId),
+      words:
+        catalog === undefined
+          ? TIMING_WORDS
+          : resolveWordDomain(catalog, "timing"),
+      catalog,
+    };
     const facts = timingFactsOf(docId).get();
-    if (facts !== null) return checksFromFacts(docId, facts, podcast);
-    return checksFromFallback(docId, podcast);
+    return facts !== null
+      ? checksFromFacts(ctx, facts)
+      : checksFromFallback(ctx);
   },
 };

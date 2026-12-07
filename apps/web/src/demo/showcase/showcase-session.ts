@@ -1,7 +1,8 @@
 // Plain TypeScript ShowcaseSession controller (zero React hooks) owning runEpoch, AbortController, LIFO teardowns, fences and writer tracking.
 import { DEMO_SHOWCASE_CHAPTERS, runShowcaseChapter } from "@manent/demo";
 import type { ShowcaseRunHandle, ShowcaseSpeed } from "@manent/demo";
-import { SHOWCASE_WORDS } from "@manent/ui";
+import { SHOWCASE_WORDS, resolveWordDomain } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { closeBeside } from "../../beside/open-beside.ts";
 import {
   readDemoAppearance,
@@ -34,11 +35,15 @@ export { flushDocBeforeSwitch, isHandleFlushed } from "./showcase-entry.ts";
 const FEEDBACK_MS = 4_200;
 const AUTO_ADVANCE_DWELL_MS = 2_400;
 const HEAVY_POLL_MS = 2_500;
-const SPEED_LABELS: Readonly<Record<ShowcaseSpeed, string>> = Object.freeze({
-  0.75: SHOWCASE_WORDS.controls.speedSlow,
-  1: SHOWCASE_WORDS.controls.speedNormal,
-  1.5: SHOWCASE_WORDS.controls.speedFast,
-});
+
+function speedLabelOf(
+  speed: ShowcaseSpeed,
+  words: UiWordTables["showcase"],
+): string {
+  if (speed === 0.75) return words.controls.speedSlow;
+  if (speed === 1.5) return words.controls.speedFast;
+  return words.controls.speedNormal;
+}
 
 export class ShowcaseSession implements ShowcasePortRuntime {
   activeCaptionKey: string | null = null;
@@ -104,11 +109,12 @@ export class ShowcaseSession implements ShowcasePortRuntime {
     },
     setSpeed: (speed: ShowcaseSpeed): void => {
       showcaseActions.setSpeed(speed);
-      this.pushFeedback(SHOWCASE_WORDS.feedback.speed(SPEED_LABELS[speed]));
+      const w = this.showcaseWords();
+      this.pushFeedback(w.feedback.speed(speedLabelOf(speed, w)));
     },
     setAutoAdvance: (autoAdvance: boolean): void => {
       showcaseActions.setAutoAdvance(autoAdvance);
-      this.pushFeedback(SHOWCASE_WORDS.feedback.autoAdvance(autoAdvance));
+      this.pushFeedback(this.showcaseWords().feedback.autoAdvance(autoAdvance));
     },
     noteUserOverride: (kind: ShowcaseOverrideKind): void =>
       void this.userOverrides.add(kind),
@@ -120,6 +126,13 @@ export class ShowcaseSession implements ShowcasePortRuntime {
   constructor(private host: ShowcaseSessionHost) {}
   update(host: ShowcaseSessionHost): void {
     this.host = host;
+  }
+
+  private showcaseWords(): UiWordTables["showcase"] {
+    const catalog = this.host.environment.i18n?.uiCatalog.get();
+    return catalog !== undefined
+      ? resolveWordDomain(catalog, "showcase")
+      : SHOWCASE_WORDS;
   }
 
   liveServices = (): PersonServices =>
@@ -290,9 +303,8 @@ export class ShowcaseSession implements ShowcasePortRuntime {
     this.host.getPointer()?.hide();
     showcaseActions.setPhase("ambient", epoch);
     const isLast = clamped >= lastIdx;
-    this.host.announcer.announce(
-      isLast ? SHOWCASE_WORDS.sr.curtainCall : SHOWCASE_WORDS.sr.settled,
-    );
+    const sr = this.showcaseWords().sr;
+    this.host.announcer.announce(isLast ? sr.curtainCall : sr.settled);
     if (showcaseSelectors.get().autoAdvance && !isLast) {
       this.clearAutoAdvance();
       this.autoAdvanceCancel = this.host.environment.schedule(() => {
@@ -321,7 +333,7 @@ export class ShowcaseSession implements ShowcasePortRuntime {
     this.abortOnly("user_takeover");
     this.host.getPointer()?.hide();
     showcaseActions.setPhase("paused_user_takeover");
-    this.host.announcer.announce(SHOWCASE_WORDS.sr.yourTurn);
+    this.host.announcer.announce(this.showcaseWords().sr.yourTurn);
   }
   handlePageHide(): void {
     this.abort?.abort("pagehide");
@@ -345,7 +357,7 @@ export class ShowcaseSession implements ShowcasePortRuntime {
           return;
         }
         showcaseActions.setHeavyFallback(true, true);
-        this.host.announcer.announce(SHOWCASE_WORDS.sr.heavyReady);
+        this.host.announcer.announce(this.showcaseWords().sr.heavyReady);
       });
     };
     cancel = schedule(poll, HEAVY_POLL_MS);

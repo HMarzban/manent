@@ -6,8 +6,11 @@ import type {
   RecommendationSignals,
   SideTab,
 } from "@manent/commands";
+import { resolveSettingChoiceLabel } from "@manent/i18n";
+import type { CoreLocaleOverlay } from "@manent/i18n";
 import { SETTINGS } from "@manent/settings";
 import { PALETTE_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { currentBeside } from "../beside/open-beside.ts";
 import { driverCommandContext } from "../room/driver-context.ts";
 import type { Environment, PersonServices } from "../services/ports.ts";
@@ -169,19 +172,27 @@ export function snapshotPaletteSignals(options: {
   };
 }
 
-function formatLabelOf(format: CommandContext["format"]): string | null {
+function formatLabelOf(
+  format: CommandContext["format"],
+  overlay?: CoreLocaleOverlay,
+): string | null {
   if (format === null) return null;
   const choices = SETTINGS.get("script.format").type.choices ?? [];
-  return choices.find((choice) => choice.value === format)?.label ?? null;
+  const choice = choices.find((entry) => entry.value === format);
+  if (choice === undefined) return null;
+  return overlay === undefined
+    ? choice.label
+    : resolveSettingChoiceLabel(overlay, "script.format", format, choice.label);
 }
 
 /** Builds a short, calm caption naming where the palette opened (e.g. "Screenplay · Scene 4"). */
 export function formatPaletteContext(
   signals: RecommendationSignals,
   facts: FactsSelectors | null,
+  words: UiWordTables["palette"]["context"] = PALETTE_WORDS.context,
+  overlay?: CoreLocaleOverlay,
 ): string | null {
   const { command: ctx } = signals;
-  const words = PALETTE_WORDS.context;
 
   if (ctx.inTrash) return words.inTrash;
   if (signals.historyScreen === true) return words.history;
@@ -203,7 +214,7 @@ export function formatPaletteContext(
       : words.joined(words.rundown, words.offline);
   }
 
-  const base = formatLabelOf(ctx.format);
+  const base = formatLabelOf(ctx.format, overlay);
   if (ctx.production?.locked) {
     return words.locked(ctx.production.activeName);
   }

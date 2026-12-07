@@ -1,5 +1,5 @@
 // Comment/reply/note composer field with @mention autocomplete, full listbox ARIA, offline fallback and keyboard submit.
-import { Avatar, Button, COMMENTS_WORDS, Skeleton, Textarea } from "@manent/ui";
+import { Avatar, Button, Skeleton, Textarea, useWords } from "@manent/ui";
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { initialsOf } from "../initials.ts";
@@ -54,6 +54,7 @@ export function MentionField(props: {
     onSubmit,
   } = props;
   const listboxId = useId();
+  const commentsWords = useWords("comments");
   const [value, setValue] = useState("");
   const [caret, setCaret] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -99,7 +100,7 @@ export function MentionField(props: {
 
   const pickPerson = (person: CommentPerson): void => {
     if (mention === null) return;
-    const token = COMMENTS_WORDS.mention(person.name);
+    const token = commentsWords.mention(person.name);
     const next = `${value.slice(0, mention.start)}${token} ${value.slice(mention.end)}`;
     const nextCaret = mention.start + token.length + 1;
     setValue(next);
@@ -122,7 +123,7 @@ export function MentionField(props: {
     const trimmed = value.trim();
     if (trimmed === "") return;
     const mentionedUserIds = chosen
-      .filter((p) => trimmed.includes(COMMENTS_WORDS.mention(p.name)))
+      .filter((p) => trimmed.includes(commentsWords.mention(p.name)))
       .map((p) => p.userId);
     if (onSubmit({ body: trimmed, mentionedUserIds }) === false) return;
     setValue("");
@@ -173,7 +174,7 @@ export function MentionField(props: {
     <div className="relative flex flex-col gap-2">
       {loadingPeople ? (
         <p role="status" aria-live="polite" className="sr-only">
-          {COMMENTS_WORDS.loadingPeople}
+          {commentsWords.loadingPeople}
         </p>
       ) : null}
       {mention === null ? null : (
@@ -186,7 +187,7 @@ export function MentionField(props: {
         >
           {peopleState === "offline" && people.length === 0 ? (
             <p className="px-2 py-1 text-meta text-fg-muted">
-              {COMMENTS_WORDS.peopleOffline}
+              {commentsWords.peopleOffline}
             </p>
           ) : loadingPeople ? (
             <div className="flex flex-col gap-1 p-1">
@@ -203,7 +204,7 @@ export function MentionField(props: {
             </div>
           ) : filtered.length === 0 ? (
             <p className="px-2 py-1 text-meta text-fg-muted">
-              {COMMENTS_WORDS.noMatches}
+              {commentsWords.noMatches}
             </p>
           ) : (
             filtered.map((person, index) => {

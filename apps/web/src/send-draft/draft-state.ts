@@ -4,7 +4,7 @@ import type { Pagination } from "@manent/pagination";
 import { SHARE_LINK_EXPIRIES_MS } from "@manent/sync-protocol";
 import type { DraftSendItem } from "@manent/sync-protocol";
 import { DRAFTS_WORDS } from "@manent/ui";
-import type { Message } from "@manent/ui";
+import type { Message, UiWordTables } from "@manent/ui";
 import type { HistoryRow } from "../history/history-rows.ts";
 import { proposeDraftName } from "../project/ladder.ts";
 import type { ExportFileType } from "../send/script-file.ts";
@@ -130,18 +130,19 @@ export function finishedMessage(options: {
   people: number;
   hasLink: boolean;
   canCopyLink: boolean;
+  words?: UiWordTables["drafts"];
 }): Message {
-  const { name, people, hasLink, canCopyLink } = options;
+  const { name, people, hasLink, canCopyLink, words = DRAFTS_WORDS } = options;
   let text: string;
-  if (people > 0 && hasLink) text = DRAFTS_WORDS.sentToBoth(name, people);
-  else if (people > 0) text = DRAFTS_WORDS.sentToPeople(name, people);
-  else if (hasLink) text = DRAFTS_WORDS.sentByLink(name);
-  else text = DRAFTS_WORDS.sentAsFile(name);
+  if (people > 0 && hasLink) text = words.sentToBoth(name, people);
+  else if (people > 0) text = words.sentToPeople(name, people);
+  else if (hasLink) text = words.sentByLink(name);
+  else text = words.sentAsFile(name);
   return {
     id: "draft.sent",
     text,
     actions: canCopyLink
-      ? [{ label: DRAFTS_WORDS.copyDraftLink, commandId: "draft.copyLink" }]
+      ? [{ label: words.copyDraftLink, commandId: "draft.copyLink" }]
       : [],
     lifetime: "brief",
     ownWork: false,
@@ -171,6 +172,8 @@ export async function submitSendDraft(options: {
   pagination: Pagination;
   pageIndexes: readonly number[];
   changedLines: ReadonlyMap<string, readonly number[]> | null;
+  draftsWords?: UiWordTables["drafts"];
+  productionOutputsWords?: UiWordTables["productionOutputs"];
 }): Promise<{ ok: true; message: Message } | { ok: false }> {
   const {
     services,
@@ -195,6 +198,8 @@ export async function submitSendDraft(options: {
     pagination,
     pageIndexes,
     changedLines,
+    draftsWords,
+    productionOutputsWords,
   } = options;
   const requestWhat: WhatSelection = multiCamera
     ? {
@@ -238,6 +243,7 @@ export async function submitSendDraft(options: {
       watermarkRequired,
       watermarkName,
       now,
+      productionOutputsWords,
     });
   } catch {
     // server send already committed; do not fail or withhold the finished message
@@ -250,6 +256,7 @@ export async function submitSendDraft(options: {
       people: answer.value.send.recipientCount,
       hasLink: linkEnabled,
       canCopyLink: sentLink !== null,
+      words: draftsWords,
     }),
   };
 }

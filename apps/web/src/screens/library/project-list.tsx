@@ -1,6 +1,6 @@
 // The region named Projects: the workspace's projects as a table of kind, last edit and place, each drawn by its kind's
 // view, or what to do when it holds none.
-import { CommandButton, LIBRARY_WORDS, VirtualRows, cn } from "@manent/ui";
+import { CommandButton, VirtualRows, cn, useWords } from "@manent/ui";
 import { FileTextIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { EmptyHeroCard } from "../../empty-hero-card.tsx";
@@ -44,6 +44,7 @@ function PlainTable(props: {
   sole: boolean;
 }): ReactNode {
   const { projects, shell, now, open, sole } = props;
+  const libraryWords = useWords("library");
   const renderRow = (index: number): ReactNode => {
     const project = projects[index];
     if (project === undefined) return null;
@@ -58,11 +59,11 @@ function PlainTable(props: {
     >
       <div className="mn-table-head flex shrink-0 items-center gap-2 px-3">
         <h2 className="min-w-0 flex-1 truncate">
-          {LIBRARY_WORDS.projectsHeading}
+          {libraryWords.projectsHeading}
         </h2>
-        <span className={KIND_COLUMN}>{LIBRARY_WORDS.kindColumn}</span>
-        <span className={EDITED_COLUMN}>{LIBRARY_WORDS.lastEditedColumn}</span>
-        <span className={PLACE_HEAD}>{LIBRARY_WORDS.statusColumn}</span>
+        <span className={KIND_COLUMN}>{libraryWords.kindColumn}</span>
+        <span className={EDITED_COLUMN}>{libraryWords.lastEditedColumn}</span>
+        <span className={PLACE_HEAD}>{libraryWords.statusColumn}</span>
         <span aria-hidden="true" className="w-6 shrink-0" />
       </div>
       <div
@@ -75,7 +76,7 @@ function PlainTable(props: {
         <VirtualRows
           count={projects.length}
           rowHeight="one"
-          label={LIBRARY_WORDS.projectsHeading}
+          label={libraryWords.projectsHeading}
           renderRow={renderRow}
         />
       </div>
@@ -90,16 +91,17 @@ function PlainTable(props: {
  */
 export function NoProjects(props: { problem: ReactNode }): ReactNode {
   const { problem } = props;
+  const libraryWords = useWords("library");
   return (
     <section
-      aria-label={LIBRARY_WORDS.projectsRegion}
+      aria-label={libraryWords.projectsRegion}
       className="min-h-0 flex-1 overflow-y-auto"
     >
       <div className="flex min-h-full flex-col items-center justify-center gap-4 p-6">
         {problem}
         <EmptyHeroCard
           icon={<FileTextIcon aria-hidden="true" className="size-5" />}
-          title={LIBRARY_WORDS.empty}
+          title={libraryWords.empty}
           actions={
             <>
               <CommandButton id="file.import" variant="outline" />
@@ -123,6 +125,7 @@ export function ProjectList(props: {
   plainOnly?: boolean;
 }): ReactNode {
   const { projects, shell, now, open, plainOnly = false } = props;
+  const libraryWords = useWords("library");
   const segments: Segment[] = plainOnly
     ? projects.length > 0
       ? [{ kind: "plain", projects: [...projects] }]
@@ -137,7 +140,7 @@ export function ProjectList(props: {
   });
   return (
     <section
-      aria-label={LIBRARY_WORDS.projectsRegion}
+      aria-label={libraryWords.projectsRegion}
       className="@container flex min-h-0 flex-1 flex-col"
     >
       <div

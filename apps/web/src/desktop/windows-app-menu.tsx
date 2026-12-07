@@ -1,10 +1,13 @@
 // Windows custom-titlebar application menu: surfaces the full command menu tree when Win32 native chrome is hidden.
 import { COMMANDS, menuModel } from "@manent/commands";
-import type { CommandService, MenuItemModel } from "@manent/commands";
+import type {
+  CommandService,
+  MenuItemModel,
+  SubmenuId,
+} from "@manent/commands";
 import type { MenuId } from "@manent/settings";
 import {
   CommandMenuIcon,
-  DESKTOP_WORDS,
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
@@ -16,10 +19,11 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   Kbd,
-  MENU_WORDS,
   isDestructiveCommand,
   keyLabel,
   submenuIconFor,
+  useI18n,
+  useWords,
 } from "@manent/ui";
 import { MenuIcon } from "lucide-react";
 import { Fragment, useEffect, useReducer, useState } from "react";
@@ -41,6 +45,7 @@ const PALETTE_COMMAND_ID = "app.palette";
 
 interface ItemRun {
   readonly submenu: string | null;
+  readonly submenuId: SubmenuId | null;
   readonly items: readonly MenuItemModel[];
 }
 
@@ -48,19 +53,30 @@ function runsOf(group: readonly MenuItemModel[]): readonly ItemRun[] {
   const runs: ItemRun[] = [];
   for (const item of group) {
     const last = runs.at(-1);
-    if (item.submenu !== null && last?.submenu === item.submenu) {
+    const id = item.submenuId ?? null;
+    const sameSubmenu =
+      item.submenu !== null &&
+      last !== undefined &&
+      last.submenu !== null &&
+      (id !== null && last.submenuId !== null
+        ? last.submenuId === id
+        : last.submenu === item.submenu);
+    if (sameSubmenu) {
       runs[runs.length - 1] = { ...last, items: [...last.items, item] };
     } else {
-      runs.push({ submenu: item.submenu, items: [item] });
+      runs.push({ submenu: item.submenu, submenuId: id, items: [item] });
     }
   }
   return runs;
 }
 
-function paletteShortcut(service: CommandService): string | null {
+function paletteShortcut(
+  service: CommandService,
+  keyLabels: Readonly<Record<string, string>>,
+): string | null {
   try {
     const [chord] = service.state(PALETTE_COMMAND_ID).keys;
-    return chord === undefined ? null : keyLabel(chord, "windows");
+    return chord === undefined ? null : keyLabel(chord, "windows", keyLabels);
   } catch {
     return null;
   }
@@ -69,8 +85,9 @@ function paletteShortcut(service: CommandService): string | null {
 function WindowsMenuEntry(props: {
   readonly item: MenuItemModel;
   readonly service: CommandService;
+  readonly keyLabels: Readonly<Record<string, string>>;
 }): ReactNode {
-  const { item, service } = props;
+  const { item, service, keyLabels } = props;
   const run = (): void => {
     service.run(item.id, "native_menu");
   };
@@ -80,7 +97,9 @@ function WindowsMenuEntry(props: {
       <CommandMenuIcon id={item.id} />
       <span className="truncate">{item.label}</span>
       {chord === undefined ? null : (
-        <Kbd className="ms-auto">{keyLabel(chord, "windows")}</Kbd>
+        <Kbd dir="ltr" className="ms-auto">
+          {keyLabel(chord, "windows", keyLabels)}
+        </Kbd>
       )}
     </>
   );
@@ -112,15 +131,18 @@ function WindowsAppMenuItems(props: {
   readonly service: CommandService;
 }): ReactNode {
   const { service } = props;
+  const { overlay } = useI18n();
+  const desktopWords = useWords("desktop");
+  const menuWords = useWords("menu");
   const [, refresh] = useReducer((n: number) => n + 1, 0);
 
   useEffect(() => service.subscribe(refresh), [service]);
 
-  const paletteKey = paletteShortcut(service);
+  const paletteKey = paletteShortcut(service, overlay.keyLabels);
   const sections = WINDOWS_MENUS.map((id) => ({
     id,
-    label: MENU_WORDS[id],
-    model: menuModel(id, COMMANDS, service),
+    label: menuWords[id],
+    model: menuModel(id, COMMANDS, service, overlay),
   })).filter(({ model }) => model.groups.some((group) => group.length > 0));
 
   return (
@@ -130,9 +152,11 @@ function WindowsAppMenuItems(props: {
           onClick={() => service.run(PALETTE_COMMAND_ID, "native_menu")}
         >
           <CommandMenuIcon id={PALETTE_COMMAND_ID} />
-          <span className="truncate">{DESKTOP_WORDS.commandPalette}</span>
+          <span className="truncate">{desktopWords.commandPalette}</span>
           {paletteKey === null ? null : (
-            <Kbd className="ms-auto">{paletteKey}</Kbd>
+            <Kbd dir="ltr" className="ms-auto">
+              {paletteKey}
+            </Kbd>
           )}
         </DropdownMenuItem>
       </DropdownMenuGroup>
@@ -157,13 +181,17 @@ function WindowsAppMenuItems(props: {
                                 key={item.id}
                                 item={item}
                                 service={service}
+                                keyLabels={overlay.keyLabels}
                               />
                             ))
                           ) : (
-                            <DropdownMenuSub key={run.submenu}>
+                            <DropdownMenuSub key={run.submenuId ?? run.submenu}>
                               <DropdownMenuSubTrigger>
                                 {(() => {
-                                  const SubIcon = submenuIconFor(run.submenu);
+                                  const SubIcon =
+                                    (run.submenuId !== null
+                                      ? submenuIconFor(run.submenuId)
+                                      : null) ?? submenuIconFor(run.submenu);
                                   return SubIcon === null ? null : (
                                     <SubIcon
                                       aria-hidden="true"
@@ -179,6 +207,7 @@ function WindowsAppMenuItems(props: {
                                     key={item.id}
                                     item={item}
                                     service={service}
+                                    keyLabels={overlay.keyLabels}
                                   />
                                 ))}
                               </DropdownMenuSubContent>
@@ -203,6 +232,7 @@ function WindowsAppMenuItems(props: {
  * Returns null outside a signed-in/chosen person's ServicesProvider (e.g. on Choose).
  */
 export function WindowsAppMenu(): ReactNode {
+  const desktopWords = useWords("desktop");
   const services = useOptionalServices();
   const [open, setOpen] = useState(false);
 
@@ -213,13 +243,13 @@ export function WindowsAppMenu(): ReactNode {
       <DropdownMenuTrigger
         data-slot="windows-app-menu"
         className="mn-windowbar-menu-btn mn-windowbar-no-drag"
-        aria-label={DESKTOP_WORDS.appMenu}
-        title={DESKTOP_WORDS.appMenu}
+        aria-label={desktopWords.appMenu}
+        title={desktopWords.appMenu}
       >
         <MenuIcon aria-hidden="true" className="size-3.5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        aria-label={DESKTOP_WORDS.appMenu}
+        aria-label={desktopWords.appMenu}
         align="start"
         className="w-auto min-w-48"
       >

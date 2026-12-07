@@ -1,7 +1,7 @@
 // The state bar's "⟨name⟩ is driving · Pitch · Take keys" while someone else drives this script for an editor.
 import type { StateFact } from "@manent/ui";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { useServices } from "../services/context.tsx";
+import { useEnvironment, useServices } from "../services/context.tsx";
 import {
   canEditDriverDoc,
   currentDriver,
@@ -16,9 +16,10 @@ const NO_SUBSCRIBE = (): (() => void) => () => {};
 /** Watches `docId`'s driver and returns the `driving` state-bar fact while someone else drives and this person can edit. */
 export function useDriverFacts(docId: string): readonly StateFact[] {
   const services = useServices();
+  const { i18n } = useEnvironment();
   useEffect(
-    () => watchDriver(docId, services, { emitMessages: true }),
-    [docId, services],
+    () => watchDriver(docId, services, { emitMessages: true, i18n }),
+    [docId, services, i18n],
   );
   const subscribe = useMemo(
     () =>

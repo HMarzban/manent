@@ -1,5 +1,5 @@
 // State bar for a rundown row's story open Beside its rundown: air-window notice and Send to prompter action.
-import { StateBar, stateBarLines } from "@manent/ui";
+import { StateBar, stateBarLines, useWords } from "@manent/ui";
 import type { ReactNode } from "react";
 import { useRundownFacts } from "../rundown/state-facts.ts";
 import { useCommandActions } from "../screens/document/status-bar.tsx";
@@ -14,6 +14,8 @@ export function StoryPrompterStateBar(props: {
   readonly storyDocId: string;
 }): ReactNode {
   const { rundownId, storyDocId } = props;
+  const rundownWords = useWords("rundown");
+  const prompterWords = useWords("prompter");
   const rundownFacts = useRundownFacts(rundownId ?? "");
   const sendFacts = usePrompterSendFacts(storyDocId);
   const { run, registered } = useCommandActions();
@@ -23,10 +25,11 @@ export function StoryPrompterStateBar(props: {
   if (!inAirWindow && !hasSend) return null;
 
   const airLine = inAirWindow
-    ? stateBarLines([{ kind: "air_window" }]).left
+    ? stateBarLines([{ kind: "air_window" }], { rundown: rundownWords }).left
     : null;
   const sendLine = hasSend
-    ? stateBarLines([{ kind: "prompter_send" }]).left
+    ? stateBarLines([{ kind: "prompter_send" }], { prompter: prompterWords })
+        .left
     : null;
 
   const left = airLine ?? sendLine;

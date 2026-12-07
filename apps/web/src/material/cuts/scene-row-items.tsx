@@ -1,5 +1,5 @@
 // A scene's row menu entry for Move to cuts: hidden for non-editors and on numbered scenes in a locked script.
-import { DropdownMenuItem, MATERIAL_WORDS } from "@manent/ui";
+import { DropdownMenuItem, useWords } from "@manent/ui";
 import { ScissorsIcon } from "lucide-react";
 import { useCallback, useContext, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
@@ -74,6 +74,7 @@ export function CutSceneItem(props: {
   headingId: string;
 }): ReactNode {
   const { docId, headingId } = props;
+  const materialWords = useWords("material");
   const canEdit = useCanEdit(docId);
   const locked = useProductionContext(docId)?.locked === true;
   const { number, numbered } = useSceneInfo(docId, headingId);
@@ -89,7 +90,7 @@ export function CutSceneItem(props: {
       }
     >
       <ScissorsIcon aria-hidden="true" className="size-icon text-fg-muted" />
-      {MATERIAL_WORDS.moveToCuts}
+      {materialWords.moveToCuts}
     </DropdownMenuItem>
   );
 }

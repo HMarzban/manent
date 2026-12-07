@@ -2,7 +2,7 @@
 // the printer a batch at a time.
 import type { FrontPage, Pagination } from "@manent/pagination";
 import type { Frames } from "@manent/sync-client";
-import { EDITOR_WORDS } from "@manent/ui";
+import { useI18n, useWords } from "@manent/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { checksRow } from "../checks/send-row.tsx";
@@ -16,8 +16,6 @@ import { useOfferedTo, useWhatRow } from "./export-form.tsx";
 import { typesPrinted } from "./file-types.ts";
 import { useSendPages } from "./page-tiles.tsx";
 import { PRINT_ID, printCss, printPages } from "./print-pages.ts";
-
-const WORDS = EDITOR_WORDS.send;
 
 function isoDay(at: number): string {
   const date = new Date(at);
@@ -94,6 +92,7 @@ function usePrintAction(
 ): PrintAction {
   const { frame, now } = useEnvironment();
   const { history } = useServices();
+  const editorSendWords = useWords("editor").send;
   const [busy, setBusy] = useState(false);
   const [built, setBuilt] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
@@ -126,7 +125,8 @@ function usePrintAction(
       // a build that was cancelled ends quietly; any other is said, and the person may try again
       building.current = null;
       setBusy(false);
-      if (!controller.signal.aborted) setProblem(WORDS.printFailed(title));
+      if (!controller.signal.aborted)
+        setProblem(editorSendWords.printFailed(title));
       return;
     }
     building.current = null;
@@ -142,8 +142,10 @@ function usePrintAction(
  */
 export function LivePrint(props: SendFormProps): ReactNode {
   const { docId } = props;
+  const { uiCatalog } = useI18n();
+  const editorSendWords = useWords("editor").send;
   const to = useOfferedTo(docId);
-  const [printed] = typesPrinted(to);
+  const [printed] = typesPrinted(to, uiCatalog);
   const what = useWhatRow("print", printed?.id ?? null, to.locked);
   const { p, pages, title, tiles, back } = useSendPages(
     docId,
@@ -159,7 +161,8 @@ export function LivePrint(props: SendFormProps): ReactNode {
     back,
   );
   const count = pages === null ? null : pages.pages.length;
-  const heading = count === null ? WORDS.print : WORDS.printTitle(count);
+  const heading =
+    count === null ? editorSendWords.print : editorSendWords.printTitle(count);
   return (
     <SendFrame
       title={heading}
@@ -173,9 +176,12 @@ export function LivePrint(props: SendFormProps): ReactNode {
       action={{
         label: heading,
         // never shown before the count is known: the button is disabled until then
-        busyLabel: count === null ? heading : WORDS.preparing(count),
+        busyLabel: count === null ? heading : editorSendWords.preparing(count),
         busy,
-        progress: busy && count !== null ? WORDS.progress(built, count) : null,
+        progress:
+          busy && count !== null
+            ? editorSendWords.progress(built, count)
+            : null,
         cancel: busy ? cancel : null,
         disabledReason: null,
         problem,

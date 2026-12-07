@@ -4,7 +4,8 @@ import type {
   PrompterOperator,
   PrompterScrollState,
 } from "@manent/sync-protocol";
-import { PROMPTER_WORDS } from "@manent/ui";
+import { PROMPTER_WORDS, RUNDOWN_WORDS, resolveWordDomain } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import type { BesideOpen } from "../beside/open-beside.ts";
 import type { RundownViewState } from "../rundown/rundown-view-store.ts";
 import type { Environment, PersonServices } from "../services/ports.ts";
@@ -16,7 +17,7 @@ import {
   prompterSendMessage,
   prompterSendPreviousMessage,
 } from "./prompter-http.ts";
-import type { PrompterSendKind } from "./prompter-http.ts";
+import type { PrompterMessageI18n, PrompterSendKind } from "./prompter-http.ts";
 import {
   recordTrailEntry,
   resolvePreviousFirstSentAt,
@@ -194,16 +195,45 @@ async function readStoryWaiting(
   }
 }
 
+function prompterWordsOf(
+  state: PrompterRuntimeState,
+): UiWordTables["prompter"] {
+  return state.env.i18n !== undefined
+    ? resolveWordDomain(state.env.i18n.uiCatalog.get(), "prompter")
+    : PROMPTER_WORDS;
+}
+
+function rundownWordsOf(state: PrompterRuntimeState): UiWordTables["rundown"] {
+  return state.env.i18n !== undefined
+    ? resolveWordDomain(state.env.i18n.uiCatalog.get(), "rundown")
+    : RUNDOWN_WORDS;
+}
+
+function messageI18nOf(state: PrompterRuntimeState): PrompterMessageI18n {
+  return {
+    words: prompterWordsOf(state),
+    formatClockTime:
+      state.env.i18n?.store.getSnapshot().formatters.formatClockTime,
+  };
+}
+
 async function checkBeforeSend(
   state: PrompterRuntimeState,
   kind: PrompterSendKind,
   rowId: string,
   title: string,
 ): Promise<boolean> {
+  const words = prompterWordsOf(state);
   if (!state.online || !state.env.online()) {
     pushPrompterMessage(
       state,
-      prompterRefusalMessage(PROMPTER_MESSAGE_ID, kind, "offline", title),
+      prompterRefusalMessage(
+        PROMPTER_MESSAGE_ID,
+        kind,
+        "offline",
+        title,
+        words,
+      ),
     );
     return false;
   }
@@ -215,7 +245,13 @@ async function checkBeforeSend(
   if (row === null || row.kind !== "script" || row.docId === null) {
     pushPrompterMessage(
       state,
-      prompterRefusalMessage(PROMPTER_MESSAGE_ID, "send", "cannot_send", title),
+      prompterRefusalMessage(
+        PROMPTER_MESSAGE_ID,
+        "send",
+        "cannot_send",
+        title,
+        words,
+      ),
     );
     return false;
   }
@@ -224,7 +260,7 @@ async function checkBeforeSend(
   if (waiting > 0) {
     pushPrompterMessage(state, {
       id: PROMPTER_MESSAGE_ID,
-      text: PROMPTER_WORDS.waitingChanges(waiting),
+      text: words.waitingChanges(waiting),
       actions: [],
       lifetime: "brief",
       ownWork: false,
@@ -242,7 +278,7 @@ export async function executePrompterSend(
   hooks: { emit(): void; publish(): void },
 ): Promise<void> {
   if (state.disposed || state.inFlight.has(rowId)) return;
-  const title = titleForRow(state.latestView, rowId);
+  const title = titleForRow(state.latestView, rowId, rundownWordsOf(state));
   if (!(await checkBeforeSend(state, kind, rowId, title))) return;
 
   const keySlot = `${kind}:${rowId}`;
@@ -272,7 +308,13 @@ export async function executePrompterSend(
     }
     pushPrompterMessage(
       state,
-      prompterRefusalMessage(PROMPTER_MESSAGE_ID, kind, outcome.code, title),
+      prompterRefusalMessage(
+        PROMPTER_MESSAGE_ID,
+        kind,
+        outcome.code,
+        title,
+        prompterWordsOf(state),
+      ),
     );
     return;
   }
@@ -288,7 +330,12 @@ export async function executePrompterSend(
     hooks.publish();
     pushPrompterMessage(
       state,
-      prompterSendMessage(PROMPTER_MESSAGE_ID, title, response.sentAt),
+      prompterSendMessage(
+        PROMPTER_MESSAGE_ID,
+        title,
+        response.sentAt,
+        messageI18nOf(state),
+      ),
     );
     return;
   }
@@ -314,6 +361,7 @@ export async function executePrompterSend(
       title,
       response.sentAt,
       firstSentAt,
+      messageI18nOf(state),
     ),
   );
 }

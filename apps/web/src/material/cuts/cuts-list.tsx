@@ -5,12 +5,13 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-  MATERIAL_WORDS,
   Row,
   SurfaceState,
   VirtualRows,
   matchesQuery,
+  useWords,
 } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { ScissorsIcon, SearchIcon, XIcon } from "lucide-react";
 import {
   useCallback,
@@ -115,15 +116,20 @@ function useOutlineRows(): readonly SceneHeadingRow[] {
   return useSyncExternalStore(subscribe, read, read);
 }
 
-function metaOf(sceneHeading: string | null, count: number): string {
-  if (sceneHeading === null) return MATERIAL_WORDS.cutMetaBeforeFirst(count);
-  if (sceneHeading === "") return MATERIAL_WORDS.elementCount(count);
-  return MATERIAL_WORDS.cutMeta(sceneHeading, count);
+function metaOf(
+  sceneHeading: string | null,
+  count: number,
+  words: UiWordTables["material"],
+): string {
+  if (sceneHeading === null) return words.cutMetaBeforeFirst(count);
+  if (sceneHeading === "") return words.elementCount(count);
+  return words.cutMeta(sceneHeading, count);
 }
 
 /** A script's cuts list with filter and per-row Restore. */
 export function CutsList(props: { docId: string }): ReactNode {
   const { docId } = props;
+  const materialWords = useWords("material");
   const cuts = useMaterialCuts(docId);
   const outlineRows = useOutlineRows();
   const [filter, setFilter] = useState("");
@@ -149,7 +155,7 @@ export function CutsList(props: { docId: string }): ReactNode {
         const searchTexts = [
           ...cut.blocks.map(blockText),
           ...(sceneHeading === null
-            ? [MATERIAL_WORDS.beforeFirstScene]
+            ? [materialWords.beforeFirstScene]
             : sceneHeading === ""
               ? []
               : [sceneHeading]),
@@ -157,12 +163,12 @@ export function CutsList(props: { docId: string }): ReactNode {
         return {
           id: cut.id,
           firstLine,
-          meta: metaOf(sceneHeading, cut.blocks.length),
+          meta: metaOf(sceneHeading, cut.blocks.length, materialWords),
           count: cut.blocks.length,
           searchTexts,
         };
       }),
-    [cuts, headings],
+    [cuts, headings, materialWords],
   );
 
   const filtered = useMemo(
@@ -196,8 +202,8 @@ export function CutsList(props: { docId: string }): ReactNode {
                 <InputGroupInput
                   ref={filterRef}
                   type="search"
-                  aria-label={MATERIAL_WORDS.filter}
-                  placeholder={MATERIAL_WORDS.filter}
+                  aria-label={materialWords.filter}
+                  placeholder={materialWords.filter}
                   value={filter}
                   onChange={(event) => setFilter(event.target.value)}
                   onKeyDown={(event) => {
@@ -212,7 +218,7 @@ export function CutsList(props: { docId: string }): ReactNode {
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={MATERIAL_WORDS.clearFilter}
+                      aria-label={materialWords.clearFilter}
                       className="size-6 cursor-pointer text-fg-muted hover:text-fg"
                       onClick={() => {
                         setFilter("");
@@ -230,7 +236,7 @@ export function CutsList(props: { docId: string }): ReactNode {
                   aria-live="polite"
                   className="px-1 text-micro text-fg-muted tabular-nums"
                 >
-                  {MATERIAL_WORDS.cutsMatchCount(filtered.length, rows.length)}
+                  {materialWords.cutsMatchCount(filtered.length, rows.length)}
                 </p>
               ) : null}
             </div>
@@ -242,7 +248,7 @@ export function CutsList(props: { docId: string }): ReactNode {
                     icon={
                       <ScissorsIcon aria-hidden="true" className="size-4" />
                     }
-                    description={MATERIAL_WORDS.cutsNoMatches}
+                    description={materialWords.cutsNoMatches}
                     actions={
                       <Button
                         type="button"
@@ -253,7 +259,7 @@ export function CutsList(props: { docId: string }): ReactNode {
                           filterRef.current?.focus();
                         }}
                       >
-                        {MATERIAL_WORDS.clearFilter}
+                        {materialWords.clearFilter}
                       </Button>
                     }
                   />
@@ -262,7 +268,7 @@ export function CutsList(props: { docId: string }): ReactNode {
                 <VirtualRows
                   count={filtered.length}
                   rowHeight="two"
-                  label={MATERIAL_WORDS.cuts}
+                  label={materialWords.cuts}
                   renderRow={(index) => {
                     const row = filtered[index];
                     if (row === undefined) return null;
@@ -274,12 +280,12 @@ export function CutsList(props: { docId: string }): ReactNode {
                             key="restore"
                             variant="outline"
                             size="sm"
-                            aria-label={MATERIAL_WORDS.restoreName(
+                            aria-label={materialWords.restoreName(
                               row.firstLine,
                             )}
                             onClick={() => onRestore(row.id)}
                           >
-                            {MATERIAL_WORDS.restore}
+                            {materialWords.restore}
                           </Button>,
                         ]}
                       >
@@ -297,7 +303,7 @@ export function CutsList(props: { docId: string }): ReactNode {
             <EmptyHeroCard
               compact
               icon={<ScissorsIcon aria-hidden="true" className="size-4" />}
-              description={MATERIAL_WORDS.cutsEmpty}
+              description={materialWords.cutsEmpty}
             />
           </div>
         ),

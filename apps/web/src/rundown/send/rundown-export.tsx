@@ -1,12 +1,5 @@
 // The Send screen's Export body for a rundown: What (Rows and Columns), As (six file types), Checks, preview tiles and counted export.
-import {
-  RUNDOWN_SEND_WORDS,
-  formatDuration,
-  formatPosition,
-  formatTime,
-  useI18n,
-} from "@manent/ui";
-import type { Message } from "@manent/ui";
+import { useI18n, useWords } from "@manent/ui";
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -31,6 +24,7 @@ import {
 import {
   STORY_HOLDING_FILE_TYPES,
   isRundownFileTypeId,
+  waitNextFrame,
 } from "./rundown-file-work.ts";
 import type {
   RundownFileTypeId,
@@ -69,38 +63,16 @@ function useInitialTypes(
   return ["rundown_pdf"];
 }
 
-function exportedMessage(title: string): Message {
-  return {
-    id: "exported",
-    text: RUNDOWN_SEND_WORDS.exported(title),
-    actions: [],
-    lifetime: "brief",
-    ownWork: false,
-  };
-}
-
-function waitNextFrame(
-  frame: (fn: () => void) => () => void,
-  signal: AbortSignal,
-): Promise<void> {
-  return new Promise<void>((resolve, reject) => {
-    const cancel = frame(resolve);
-    signal.addEventListener(
-      "abort",
-      () => {
-        cancel();
-        reject(signal.reason);
-      },
-      { once: true },
-    );
-  });
-}
-
 /** Export form body for a rundown document on the Send screen. */
 export function RundownExport(props: SendFormProps): ReactNode {
   const { docId } = props;
   const { messages, history } = useServices();
   const { frame, now } = useEnvironment();
+  const { formatters } = useI18n();
+  const editorWords = useWords("editor");
+  const prompterWords = useWords("prompter");
+  const rundownWords = useWords("rundown");
+  const rundownSendWords = useWords("rundownSend");
   const state = useRundownSend(docId);
 
   const offeredTypes = useMemo(
@@ -149,6 +121,9 @@ export function RundownExport(props: SendFormProps): ReactNode {
       titleColumn: state.titleColumn,
       stories: state.stories,
       missingDocIds: state.missingDocIds,
+      rundownWords,
+      prompterWords,
+      formatters,
     });
   }, [
     state.projectTitle,
@@ -160,9 +135,11 @@ export function RundownExport(props: SendFormProps): ReactNode {
     state.titleColumn,
     state.stories,
     state.missingDocIds,
+    rundownWords,
+    prompterWords,
+    formatters,
   ]);
 
-  const { formatters } = useI18n();
   const dateLabelFull =
     state.rundown === null
       ? ""
@@ -174,14 +151,25 @@ export function RundownExport(props: SendFormProps): ReactNode {
   const summaryLine =
     state.rundown === null || state.clock === null
       ? null
-      : summaryLineOf(state.rundown, state.clock);
+      : summaryLineOf(state.rundown, state.clock, rundownWords, formatters);
 
   const missingRows = useMemo(
     () =>
       state.clock === null || rangeInvalid
         ? []
-        : collectMissingRows(filteredRows, state.clock, state.missingDocIds),
-    [filteredRows, state.clock, rangeInvalid, state.missingDocIds],
+        : collectMissingRows(
+            filteredRows,
+            state.clock,
+            state.missingDocIds,
+            rundownWords.dash,
+          ),
+    [
+      filteredRows,
+      state.clock,
+      rangeInvalid,
+      state.missingDocIds,
+      rundownWords,
+    ],
   );
 
   const outsideFont = useMemo(
@@ -192,8 +180,17 @@ export function RundownExport(props: SendFormProps): ReactNode {
             rundownForExport,
             dateLabelFull,
             summaryLine,
+            editorWords,
+            formatters,
           ),
-    [rundownForExport, state.loadingStories, dateLabelFull, summaryLine],
+    [
+      rundownForExport,
+      state.loadingStories,
+      dateLabelFull,
+      summaryLine,
+      editorWords,
+      formatters,
+    ],
   );
 
   const tickedSet = useMemo(() => new Set(ticked), [ticked]);
@@ -218,7 +215,7 @@ export function RundownExport(props: SendFormProps): ReactNode {
       dateLabel: dateLabelFull,
       summaryLine,
       columnIds: what.selectedColumns,
-      formatPageNumber: formatPosition,
+      formatPageNumber: formatters.formatPosition,
     });
   }, [
     tickedSet,
@@ -228,6 +225,7 @@ export function RundownExport(props: SendFormProps): ReactNode {
     dateLabelFull,
     summaryLine,
     what.selectedColumns,
+    formatters,
   ]);
 
   const storyPages = useMemo<readonly StoryPageRef[] | null>(() => {
@@ -263,7 +261,7 @@ export function RundownExport(props: SendFormProps): ReactNode {
   };
 
   const count = orderedTicked.length;
-  const heading = RUNDOWN_SEND_WORDS.exportTitle(count);
+  const heading = rundownSendWords.exportTitle(count);
 
   const runExport = async (): Promise<void> => {
     if (rundownForExport === null || state.rundown === null || count === 0)
@@ -272,20 +270,15 @@ export function RundownExport(props: SendFormProps): ReactNode {
     setBusy(true);
     setProblem(null);
 
+    const { airAt, targetMs } = state.rundown.rundown;
     const work: RundownFileWork = {
       rundown: rundownForExport,
       paper: state.paper,
       dateLabel: dateLabelFull,
       summaryLine,
       columnIds: what.selectedColumns,
-      airAt:
-        state.rundown.rundown.airAt === null
-          ? null
-          : formatTime(state.rundown.rundown.airAt),
-      target:
-        state.rundown.rundown.targetMs === null
-          ? null
-          : formatDuration(state.rundown.rundown.targetMs),
+      airAt: airAt === null ? null : formatters.formatTime(airAt),
+      target: targetMs === null ? null : formatters.formatDuration(targetMs),
       projectTitle: state.projectTitle,
       airDateFileLabel,
       now,
@@ -301,7 +294,7 @@ export function RundownExport(props: SendFormProps): ReactNode {
       }
     } catch {
       if (signal.aborted) return;
-      setProblem(RUNDOWN_SEND_WORDS.exportFailed(state.displayTitle));
+      setProblem(rundownSendWords.exportFailed(state.displayTitle));
       setBusy(false);
       return;
     }
@@ -323,13 +316,19 @@ export function RundownExport(props: SendFormProps): ReactNode {
       }
     }
 
-    messages.push(exportedMessage(state.displayTitle));
+    messages.push({
+      id: "exported",
+      text: rundownSendWords.exported(state.displayTitle),
+      actions: [],
+      lifetime: "brief",
+      ownWork: false,
+    });
     state.back();
   };
 
   const checksRow = state.loadingStories
     ? null
-    : buildRundownChecksRow(missingRows, outsideFont);
+    : buildRundownChecksRow(missingRows, outsideFont, rundownSendWords);
 
   const rows: SendRow[] = [
     ...(checksRow === null ? [] : [checksRow]),
@@ -353,7 +352,7 @@ export function RundownExport(props: SendFormProps): ReactNode {
             return (
               <CheckOption
                 key={id}
-                label={type.label}
+                label={rundownSendWords.types[id]}
                 checked={tickedSet.has(id)}
                 onChange={(on) => toggleType(id, on)}
               />
@@ -384,11 +383,11 @@ export function RundownExport(props: SendFormProps): ReactNode {
       }
       action={{
         label: heading,
-        busyLabel: count > 0 ? RUNDOWN_SEND_WORDS.exporting(count) : heading,
+        busyLabel: count > 0 ? rundownSendWords.exporting(count) : heading,
         busy,
         progress: null,
         cancel: null,
-        disabledReason: count === 0 ? RUNDOWN_SEND_WORDS.needsFileType : null,
+        disabledReason: count === 0 ? rundownSendWords.needsFileType : null,
         problem,
         run: canRun ? () => void runExport() : null,
       }}

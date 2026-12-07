@@ -3,9 +3,9 @@
 import type { CommandId } from "@manent/commands";
 import {
   CommandButton,
-  SELECTION_WORDS,
   horizontalStep,
   useCommands,
+  useWords,
 } from "@manent/ui";
 import {
   useContext,
@@ -114,6 +114,7 @@ function syncTabStops(
 function Bar(props: { docId: string; place: Place }): ReactNode {
   const { docId, place } = props;
   const { service } = useCommands();
+  const selectionWords = useWords("selection");
   const services = useServices();
   const environment = useEnvironment();
   const facts = useContext(FactsContext);
@@ -232,7 +233,7 @@ function Bar(props: { docId: string; place: Place }): ReactNode {
     <div
       ref={rootRef}
       role="toolbar"
-      aria-label={SELECTION_WORDS.toolbar}
+      aria-label={selectionWords.toolbar}
       data-selection-toolbar=""
       style={{ left: place.x, top: place.y, transform: SHIFT[place.side] }}
       className="fixed z-50"

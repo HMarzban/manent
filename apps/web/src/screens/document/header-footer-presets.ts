@@ -6,6 +6,7 @@ import type {
   SettingsStore,
 } from "@manent/settings";
 import { HEADER_FOOTER_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 
 export type HeaderFooterKey =
   "script.header" | "script.footer" | "project.header" | "project.footer";
@@ -58,24 +59,30 @@ export const FOOTER_PRESET_SLOTS: Readonly<
   },
 });
 
-export const HEADER_PRESET_ITEMS = Object.freeze(
-  (Object.keys(HEADER_FOOTER_WORDS.headerPresets) as HeaderPresetId[]).map(
-    (value) => ({ value, label: HEADER_FOOTER_WORDS.headerPresets[value] }),
-  ),
-);
+export function headerPresetItems(
+  words: UiWordTables["headerFooter"] = HEADER_FOOTER_WORDS,
+): readonly { value: HeaderPresetId; label: string }[] {
+  return (Object.keys(words.headerPresets) as HeaderPresetId[]).map(
+    (value) => ({ value, label: words.headerPresets[value] }),
+  );
+}
 
-export const FOOTER_PRESET_ITEMS = Object.freeze(
-  (Object.keys(HEADER_FOOTER_WORDS.footerPresets) as FooterPresetId[]).map(
-    (value) => ({ value, label: HEADER_FOOTER_WORDS.footerPresets[value] }),
-  ),
-);
+export function footerPresetItems(
+  words: UiWordTables["headerFooter"] = HEADER_FOOTER_WORDS,
+): readonly { value: FooterPresetId; label: string }[] {
+  return (Object.keys(words.footerPresets) as FooterPresetId[]).map(
+    (value) => ({ value, label: words.footerPresets[value] }),
+  );
+}
 
-export const SLOT_KIND_ITEMS = Object.freeze(
-  (Object.keys(HEADER_FOOTER_WORDS.slotKinds) as SlotKind[]).map((value) => ({
+export function slotKindItems(
+  words: UiWordTables["headerFooter"] = HEADER_FOOTER_WORDS,
+): readonly { value: SlotKind; label: string }[] {
+  return (Object.keys(words.slotKinds) as SlotKind[]).map((value) => ({
     value,
-    label: HEADER_FOOTER_WORDS.slotKinds[value],
-  })),
-);
+    label: words.slotKinds[value],
+  }));
+}
 
 export function isHeaderFooterKey(key: SettingKey): key is HeaderFooterKey {
   return (
@@ -146,9 +153,13 @@ export function slotForKind(kind: SlotKind, previous: HeaderSlot): HeaderSlot {
   return { kind };
 }
 
-export function presetLabel(preset: PresetId, isHeader: boolean): string {
+export function presetLabel(
+  preset: PresetId,
+  isHeader: boolean,
+  words: UiWordTables["headerFooter"] = HEADER_FOOTER_WORDS,
+): string {
   if (isHeader) {
-    return HEADER_FOOTER_WORDS.headerPresets[preset as HeaderPresetId];
+    return words.headerPresets[preset as HeaderPresetId];
   }
-  return HEADER_FOOTER_WORDS.footerPresets[preset as FooterPresetId];
+  return words.footerPresets[preset as FooterPresetId];
 }

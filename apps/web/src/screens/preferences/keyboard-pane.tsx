@@ -7,14 +7,14 @@ import {
   Button,
   Input,
   Kbd,
-  MENU_WORDS,
-  PREFERENCES_WORDS,
   Row,
   keyLabel,
   useCommands,
   useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { SearchIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -38,25 +38,28 @@ export { readCustomShortcuts, useCustomShortcuts, useShortcutViews };
 export type { ShortcutChange };
 
 // the title and person menus are named by the document's title and the person's initials: their commands have no heading
-const MENU_LABELS: Readonly<Record<MenuId, string | null>> = Object.freeze({
-  app: MENU_WORDS.app,
-  file: MENU_WORDS.file,
-  edit: MENU_WORDS.edit,
-  view: MENU_WORDS.view,
-  format: MENU_WORDS.format,
-  script: MENU_WORDS.script,
-  production: MENU_WORDS.production,
-  window: MENU_WORDS.window,
-  help: MENU_WORDS.help,
-  title: null,
-  person: null,
-});
-const FIXED_WORDS: Readonly<Record<FixedKey["reason"], string>> = Object.freeze(
-  { flow: PREFERENCES_WORDS.fixedFlow, picker: PREFERENCES_WORDS.fixedPicker },
-);
+function menuLabelsFor(
+  menuWords: UiWordTables["menu"],
+): Readonly<Record<MenuId, string | null>> {
+  return {
+    app: menuWords.app,
+    file: menuWords.file,
+    edit: menuWords.edit,
+    view: menuWords.view,
+    format: menuWords.format,
+    script: menuWords.script,
+    production: menuWords.production,
+    window: menuWords.window,
+    help: menuWords.help,
+    title: null,
+    person: null,
+  };
+}
 
 function KeysText(props: { keys: Keys; editable?: boolean }): ReactNode {
   const { platform } = useCommands();
+  const { overlay } = useI18n();
+  const prefsWords = useWords("preferences");
   if (props.keys.length === 0)
     return (
       <span
@@ -66,13 +69,15 @@ function KeysText(props: { keys: Keys; editable?: boolean }): ReactNode {
             : undefined
         }
       >
-        {PREFERENCES_WORDS.noShortcut}
+        {prefsWords.noShortcut}
       </span>
     );
   return (
     <span className="inline-flex gap-1">
       {props.keys.map((chord) => (
-        <Kbd key={chord}>{keyLabel(chord, platform)}</Kbd>
+        <Kbd key={chord} dir="ltr">
+          {keyLabel(chord, platform, overlay.keyLabels)}
+        </Kbd>
       ))}
     </span>
   );
@@ -85,13 +90,17 @@ function setByYouLine(
   where: Where,
   deviceName: string | null,
   formatters: I18nFormatters,
+  prefsWords: UiWordTables["preferences"],
+  keyLabels: Readonly<Record<string, string>>,
 ): string {
   const defaultLabel =
     defaults.length === 0
-      ? PREFERENCES_WORDS.noShortcut
-      : defaults.map((chord) => keyLabel(chord, where.platform)).join(" · ");
+      ? prefsWords.noShortcut
+      : defaults
+          .map((chord) => keyLabel(chord, where.platform, keyLabels))
+          .join(" · ");
   const from = custom.on === "" || custom.on === deviceName ? null : custom.on;
-  return PREFERENCES_WORDS.setByYou(
+  return prefsWords.setByYou(
     formatters.formatDate(custom.at),
     defaultLabel,
     from,
@@ -120,7 +129,8 @@ export function ShortcutRow({
   onShortcuts(changes: readonly ShortcutChange[]): void;
 }): ReactNode {
   const { where } = useEnvironment();
-  const { formatters } = useI18n();
+  const { formatters, overlay } = useI18n();
+  const prefsWords = useWords("preferences");
   const row = useRef<HTMLElement>(null);
   const editable = view.fixed === null && onCapture !== null;
   const close = (): void => {
@@ -153,6 +163,8 @@ export function ShortcutRow({
                 where,
                 deviceName,
                 formatters,
+                prefsWords,
+                overlay.keyLabels,
               )}
               <Button
                 variant="link"
@@ -161,7 +173,7 @@ export function ShortcutRow({
                   onShortcuts([{ commandId: view.id, keys: null }])
                 }
               >
-                {PREFERENCES_WORDS.reset}
+                {prefsWords.reset}
               </Button>
             </p>
           )}
@@ -212,10 +224,14 @@ function FixedRow({
   setsize: number;
 }): ReactNode {
   const { where } = useEnvironment();
+  const { overlay } = useI18n();
+  const prefsWords = useWords("preferences");
+  const meta =
+    fixed.reason === "flow" ? prefsWords.fixedFlow : prefsWords.fixedPicker;
   return (
     <li aria-posinset={posinset} aria-setsize={setsize}>
-      <Row meta={FIXED_WORDS[fixed.reason]}>
-        {keyLabel(fixed.chord, where.platform)}
+      <Row meta={meta}>
+        {keyLabel(fixed.chord, where.platform, overlay.keyLabels)}
       </Row>
     </li>
   );
@@ -235,6 +251,10 @@ export function KeyboardPane(props: {
 }): ReactNode {
   const { deviceName, onShortcuts, onResetShortcuts } = props;
   const { where } = useEnvironment();
+  const { overlay } = useI18n();
+  const menuWords = useWords("menu");
+  const prefsWords = useWords("preferences");
+  const menuLabels = menuLabelsFor(menuWords);
   const views = useShortcutViews();
   const fixedKeys = useSubscribable(useServices().fixedKeys);
   const [capturing, setCapturing] = useState<string | null>(null);
@@ -253,11 +273,13 @@ export function KeyboardPane(props: {
     if (menuLabel !== null && menuLabel.toLowerCase().includes(query))
       return true;
     return view.keys.some((chord) =>
-      keyLabel(chord, where.platform).toLowerCase().includes(query),
+      keyLabel(chord, where.platform, overlay.keyLabels)
+        .toLowerCase()
+        .includes(query),
     );
   };
   const groups = MENU_IDS.map((menu) => {
-    const label = MENU_LABELS[menu];
+    const label = menuLabels[menu];
     return {
       menu,
       label,
@@ -279,8 +301,8 @@ export function KeyboardPane(props: {
           />
           <Input
             type="text"
-            aria-label={PREFERENCES_WORDS.filterShortcutsLabel}
-            placeholder={PREFERENCES_WORDS.filterShortcuts}
+            aria-label={prefsWords.filterShortcutsLabel}
+            placeholder={prefsWords.filterShortcuts}
             className="h-control ps-8"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
@@ -300,25 +322,25 @@ export function KeyboardPane(props: {
             aria-pressed={activeCustomOnly}
             onClick={() => setCustomOnly((on) => !on)}
           >
-            {PREFERENCES_WORDS.customOnlyCount(customCount)}
+            {prefsWords.customOnlyCount(customCount)}
           </Button>
         )}
         {customCount > 0 && onResetShortcuts !== undefined ? (
           <Button variant="outline" size="sm" onClick={onResetShortcuts}>
-            {PREFERENCES_WORDS.resetShortcuts}
+            {prefsWords.resetShortcuts}
           </Button>
         ) : null}
       </div>
       <div
         role="group"
-        aria-label={PREFERENCES_WORDS.shortcutsGroup}
+        aria-label={prefsWords.shortcutsGroup}
         className="flex flex-col gap-4"
       >
         {groups.length === 0 && isFiltered ? (
           <SettingsCard>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-ui text-fg-muted">
-                {PREFERENCES_WORDS.noMatchingShortcuts(filter.trim())}
+                {prefsWords.noMatchingShortcuts(filter.trim())}
               </p>
               <Button
                 variant="outline"
@@ -328,7 +350,7 @@ export function KeyboardPane(props: {
                   setCustomOnly(false);
                 }}
               >
-                {PREFERENCES_WORDS.clearFilter}
+                {prefsWords.clearFilter}
               </Button>
             </div>
           </SettingsCard>
@@ -350,7 +372,7 @@ export function KeyboardPane(props: {
           </ShortcutTable>
         ))}
         {fixedKeys.length === 0 || isFiltered ? null : (
-          <ShortcutTable heading={PREFERENCES_WORDS.writing}>
+          <ShortcutTable heading={prefsWords.writing}>
             {fixedKeys.map((fixed, index) => (
               <FixedRow
                 key={fixed.chord}

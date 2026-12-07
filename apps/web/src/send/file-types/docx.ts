@@ -1,7 +1,7 @@
 // Word (.docx) export file type for books and scripts.
 import { buildBookToc, engineFor, parsePaper } from "@manent/pagination";
 import { blocksOf, sectionize } from "@manent/schema";
-import { IMPORT_WORDS } from "@manent/ui";
+import { IMPORT_WORDS, resolveWordDomain } from "@manent/ui";
 import { archiveSource } from "../../archive/archive-source.ts";
 import { compileBookProject } from "../book-compile.ts";
 import {
@@ -99,6 +99,8 @@ async function writeDocxFile(work: ExportWork): Promise<WrittenFile> {
 export const docxFileType: ExportFileType = {
   id: "docx",
   label: IMPORT_WORDS.asDocx,
+
+  labelFor: (catalog) => resolveWordDomain(catalog, "import").asDocx,
   mime: DOCX_MIME,
   docKinds: ["script"],
   formats: PAGED_FORMATS,

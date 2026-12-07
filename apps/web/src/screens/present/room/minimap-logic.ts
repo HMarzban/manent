@@ -1,5 +1,6 @@
 // Pure calculations for the Present mode outline mini-map: tick compression, pacing widths, eighths, filtering and labels.
 import { DOCUMENT_WORDS, matchesQuery } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import type { OutlineRow } from "../../../state/outline.store.ts";
 
 export interface MiniMapTick {
@@ -100,12 +101,13 @@ export function sceneIndexInfo(
 }
 
 /** Accessible and tooltip label for one outline row. */
-export function rowLabel(row: OutlineRow): string {
+export function rowLabel(
+  row: OutlineRow,
+  docWords: Pick<UiWordTables["document"], "omitted"> = DOCUMENT_WORDS,
+): string {
   const num = row.number !== null && row.number !== "" ? row.number : null;
   if (row.omitted)
-    return num === null
-      ? DOCUMENT_WORDS.omitted
-      : `${num} ${DOCUMENT_WORDS.omitted}`;
+    return num === null ? docWords.omitted : `${num} ${docWords.omitted}`;
   return row.kind === "scene" && num !== null
     ? `${num} · ${row.heading}`
     : row.heading;

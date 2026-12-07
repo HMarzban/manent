@@ -127,7 +127,7 @@ export const FA_PROMPTER_WINDOW: UiWordTables["prompterWindow"] = Object.freeze(
       "این پیوند پرامپتر نیازمند دسترسی به جدول پخش است. از مالک آن بخواهید با شما به اشتراک بگذارد.",
     opening: "در حال باز کردن…",
     textSize: "اندازهٔ متن",
-    textSizeValue: (px: number): string => `${px} px`,
+    textSizeValue: (px: number): string => `\u2066${faCount(px)} px\u2069`,
     smallerText: "کوچک‌تر کردن متن",
     largerText: "بزرگ‌تر کردن متن",
     dark: "تاریک",

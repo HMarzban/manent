@@ -9,6 +9,7 @@ import type { TextAnchor } from "@manent/schema";
 import { projectHome } from "@manent/sync-protocol";
 import type { DocRole } from "@manent/sync-protocol";
 import { CHECKS_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { liveEditor } from "../editor-host/live-editor.ts";
 import type { PersonServices } from "../services/ports.ts";
 import { readPerson, tabStorage } from "../session.ts";
@@ -67,6 +68,7 @@ export async function writeCheckFlag(options: {
   target: { readonly userId: string; readonly name: string };
   now: () => number;
   randomId: () => string;
+  words?: UiWordTables["checks"];
 }): Promise<boolean> {
   const {
     docId,
@@ -78,6 +80,7 @@ export async function writeCheckFlag(options: {
     target,
     now,
     randomId,
+    words = CHECKS_WORDS,
   } = options;
   const state = commentsActions.get(docId);
   const editor = liveEditor(docId);
@@ -127,7 +130,7 @@ export async function writeCheckFlag(options: {
     });
     services.messages.push({
       id: `check_flagged_${checkKey}`,
-      text: CHECKS_WORDS.flaggedMessage(subject, firstNameOf(target.name)),
+      text: words.flaggedMessage(subject, firstNameOf(target.name)),
       actions: [],
       lifetime: "brief",
       ownWork: false,

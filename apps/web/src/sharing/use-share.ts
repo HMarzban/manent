@@ -1,5 +1,5 @@
 // Share's state while it is open: who has access as the server says, what the person may do, and each row's refusal.
-import { useI18n, useSubscribable } from "@manent/ui";
+import { useI18n, useSubscribable, useWords } from "@manent/ui";
 import type { SignInChoice } from "@manent/sync-protocol";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDocumentTitle } from "../screens/document/title-bar.tsx";
@@ -113,6 +113,7 @@ export function useShare(
 ): ShareView {
   const services = useServices();
   const { formatters } = useI18n();
+  const sharingWords = useWords("sharing");
   const { userId } = services;
   const facts = useSubscribable(doc.status);
   const held = shareHeld(userId, docId);
@@ -163,8 +164,9 @@ export function useShare(
         copy: copyText,
         origin: location.origin,
         formatters,
+        words: sharingWords,
       }),
-    [docId, requests, held, services, formatters],
+    [docId, requests, held, services, formatters, sharingWords],
   );
   const state =
     facts.neverSynced || asked.unauthenticated

@@ -1,42 +1,23 @@
 // A source script or book open read-only beside its adaptation, turning to the current scene's chapter.
-import {
-  BESIDE_WORDS,
-  COPIES_WORDS,
-  DOCUMENT_WORDS,
-  LIBRARY_WORDS,
-  StateBar,
-  useSubscribable,
-} from "@manent/ui";
+import { StateBar, useSubscribable, useWords } from "@manent/ui";
 import type { StateLine } from "@manent/ui";
 import { LockIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { EmptyHeroCard } from "../../empty-hero-card.tsx";
 import { registerBesideFacts } from "../../beside/beside-facts.ts";
-import type {
-  BesideChoice,
-  BesideHere,
-  BesideKind,
-} from "../../beside/kinds.ts";
+import type { BesideKind } from "../../beside/kinds.ts";
 import { mountBesideEditor } from "../../editor-host/beside-editor.ts";
 import { ScriptPageSkeleton } from "../../editor-host/script-page-skeleton.tsx";
 import { useDocumentTitle } from "../../screens/document/title-bar.tsx";
 import { useEnvironment, useServices } from "../../services/context.tsx";
 import { createFactsStore, useEditorFact } from "../../state/facts.store.ts";
 import { createOutlineStore } from "../../state/outline.store.ts";
-import { loadSourceFor, peekSource, useSourceEntry } from "./source-cache.ts";
+import { sourceChoices, useSourceEntry } from "./source-cache.ts";
 
 const NO_ACTION = (): boolean => false;
 const NO_RUN = (): void => {};
 const SCROLL_MARGIN_PX = 24;
-
-const READ_ONLY_LINE: StateLine = Object.freeze({
-  sentence: COPIES_WORDS.sourceReadOnly,
-  chip: null,
-  actions: [],
-  dismiss: null,
-  attention: false,
-});
 
 /** Scrolls `scroller` so `blockId` sits near its top without moving focus away from the main editor. */
 function scrollToBlock(
@@ -156,6 +137,19 @@ function SourceBeside(props: {
 }): ReactNode {
   const { docId, at } = props;
   const services = useServices();
+  const besideWords = useWords("beside");
+  const copiesWords = useWords("copies");
+  const documentWords = useWords("document");
+  const readOnlyLine = useMemo<StateLine>(
+    () => ({
+      sentence: copiesWords.sourceReadOnly,
+      chip: null,
+      actions: [],
+      dismiss: null,
+      attention: false,
+    }),
+    [copiesWords],
+  );
   const { guard, frame, schedule, shellState } = useEnvironment();
   const access = useSourceAccess(docId);
   const mainDocId = useSubscribable(shellState).docId;
@@ -207,7 +201,7 @@ function SourceBeside(props: {
           <EmptyHeroCard
             compact
             icon={<LockIcon aria-hidden="true" className="size-4" />}
-            title={BESIDE_WORDS.noAccess}
+            title={besideWords.noAccess}
             headingAs="p"
           />
         </div>
@@ -217,7 +211,7 @@ function SourceBeside(props: {
     <>
       <div className="shrink-0 border-t border-line">
         <StateBar
-          left={READ_ONLY_LINE}
+          left={readOnlyLine}
           right={null}
           run={NO_RUN}
           registered={NO_ACTION}
@@ -226,7 +220,7 @@ function SourceBeside(props: {
       {access === "checking" ? (
         <>
           <p role="status" className="sr-only">
-            {DOCUMENT_WORDS.opening}
+            {documentWords.opening}
           </p>
           <ScriptPageSkeleton />
         </>
@@ -240,20 +234,6 @@ function SourceBeside(props: {
       )}
     </>
   );
-}
-
-/** Offers the open document's recorded source in Open beside; warms the cache on first ask if not yet read. */
-function sourceChoices(here: BesideHere): readonly BesideChoice[] {
-  const cached = peekSource(here.docId);
-  if (cached === undefined) {
-    void loadSourceFor(here.services, here.docId);
-    return [];
-  }
-  if (cached === null) return [];
-  const label =
-    here.services.library.documentTitle(cached.docId).get() ??
-    LIBRARY_WORDS.untitledScript;
-  return [{ docId: cached.docId, label }];
 }
 
 export const SOURCE_BESIDE: BesideKind = {

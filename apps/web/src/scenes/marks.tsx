@@ -1,6 +1,6 @@
 // What a scene's row or card draws of other features: its marks in their fixed order, the people in it, and the text
 // in place of its length; and the heading the marks are drawn after.
-import { AvatarStack, COMMENTS_WORDS, useWords } from "@manent/ui";
+import { AvatarStack, useWords } from "@manent/ui";
 import type { Subscribable } from "@manent/ui";
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
@@ -116,7 +116,7 @@ function Mark(props: { mark: MetaMark }): ReactNode {
     case "count":
       return (
         <span className="mn-tag shrink-0 tabular-nums">
-          {mark.label === COMMENTS_WORDS.sceneOpenLabel
+          {mark.label === "open" || mark.label === commentsWords.sceneOpenLabel
             ? commentsWords.sceneOpen(mark.count)
             : `${mark.count} ${mark.label}`}
         </span>
@@ -221,15 +221,11 @@ export function SceneTitle(props: {
   const { heading, marks } = props;
   const docWords = useWords("document");
   if (!marks.some((mark) => mark.kind === "revised")) {
-    return (
-      <bdi dir="auto" className="block truncate">
-        {heading}
-      </bdi>
-    );
+    return <bdi dir="auto">{heading}</bdi>;
   }
   return (
     <>
-      <bdi dir="auto" aria-hidden="true" className="block truncate">
+      <bdi dir="auto" aria-hidden="true">
         {heading}
       </bdi>
       <span className="sr-only">{docWords.revisedName(heading)}</span>

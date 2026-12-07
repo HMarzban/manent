@@ -202,7 +202,7 @@ export function CommentPopover(props: CommentPopoverProps): ReactNode {
       : [];
   const blockItems =
     mode.kind === "thread" && activeBlockIds.length > 1
-      ? blockItemsOf(activeBlockIds, state)
+      ? blockItemsOf(activeBlockIds, state, words)
       : [];
   const selectBlockItem = (id: string): void => {
     if (mode.kind !== "thread" || id === mode.id) return;

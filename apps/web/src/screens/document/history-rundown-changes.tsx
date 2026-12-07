@@ -3,13 +3,12 @@ import { compareRundowns } from "@manent/revisions";
 import type { VersionContent } from "@manent/sync-protocol";
 import {
   Button,
-  HISTORY_WORDS,
-  RUNDOWN_HISTORY_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-  formatPosition,
+  useI18n,
   useSubscribable,
+  useWords,
   versionRef,
 } from "@manent/ui";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
@@ -66,6 +65,11 @@ export function HistoryRundownChanges(props: {
   const { docId, rows, content, standalonePage = false } = props;
   const { commands, library } = useServices();
   const { dom } = useEnvironment();
+  const historyWords = useWords("history");
+  const rundownHistoryWords = useWords("rundownHistory");
+  const rundownWords = useWords("rundown");
+  const writingWords = useWords("writing");
+  const { formatters } = useI18n();
   const offered = useOfferedBaseline(docId, rows);
   const rawMode = useHistory("mode");
   const baseline = useHistory("baseline");
@@ -91,8 +95,15 @@ export function HistoryRundownChanges(props: {
     [baselineRundown, currentRundown],
   );
   const navChanges = useMemo(
-    () => (comparison === null ? [] : buildRundownNavChanges(comparison)),
-    [comparison],
+    () =>
+      comparison === null
+        ? []
+        : buildRundownNavChanges(comparison, {
+            rundownHistory: rundownHistoryWords,
+            rundown: rundownWords,
+            formatters,
+          }),
+    [comparison, rundownHistoryWords, rundownWords, formatters],
   );
 
   useLayoutEffect(() => {
@@ -128,7 +139,11 @@ export function HistoryRundownChanges(props: {
       : (rows.find((row) => row.item.id === baseline.versionId) ?? null);
   const refText =
     matchedRow !== null
-      ? versionRef(matchedRow.item, nameOf)
+      ? versionRef(matchedRow.item, nameOf, {
+          words: historyWords,
+          formatters,
+          beforeHandIn: writingWords.beforeHandIn,
+        })
       : (baseline?.title ?? "");
   const currentChange = step > 0 ? (navChanges[step - 1] ?? null) : null;
   const restoreLabel = commands.state("history.restore").label;
@@ -158,11 +173,11 @@ export function HistoryRundownChanges(props: {
 
   const modeOptions = RUNDOWN_MODES.map((choice, index) => ({
     value: choice,
-    label: RUNDOWN_HISTORY_WORDS.modes[index]!,
+    label: rundownHistoryWords.modes[index]!,
     disabled: choice === "side" && !canSplit,
     note:
       choice === "side" && !canSplit
-        ? RUNDOWN_HISTORY_WORDS.sideBySideTooNarrow
+        ? rundownHistoryWords.sideBySideTooNarrow
         : null,
   }));
 
@@ -189,7 +204,7 @@ export function HistoryRundownChanges(props: {
         {comparison === null ? null : navChanges.length === 0 &&
           offered !== null ? (
           <p className="text-meta text-fg-muted">
-            {HISTORY_WORDS.noChangesSince(offered.title)}
+            {historyWords.noChangesSince(offered.title)}
           </p>
         ) : (
           <div className="inline-flex h-control-sm self-start items-center rounded-control border border-line bg-raised p-0.5 text-meta">
@@ -207,15 +222,15 @@ export function HistoryRundownChanges(props: {
                 }
               >
                 <ChevronLeftIcon aria-hidden="true" className="size-3.5" />
-                <span className="sr-only">{HISTORY_WORDS.previousChange}</span>
+                <span className="sr-only">{historyWords.previousChange}</span>
               </TooltipTrigger>
-              <TooltipContent>{HISTORY_WORDS.previousChange}</TooltipContent>
+              <TooltipContent>{historyWords.previousChange}</TooltipContent>
             </Tooltip>
             <span
-              aria-label={HISTORY_WORDS.stepName(step, navChanges.length)}
+              aria-label={historyWords.stepName(step, navChanges.length)}
               className="px-1.5 tnum text-fg-muted"
             >
-              {formatPosition(step, navChanges.length)}
+              {formatters.formatPosition(step, navChanges.length)}
             </span>
             <Tooltip>
               <TooltipTrigger
@@ -231,9 +246,9 @@ export function HistoryRundownChanges(props: {
                 }
               >
                 <ChevronRightIcon aria-hidden="true" className="size-3.5" />
-                <span className="sr-only">{HISTORY_WORDS.nextChange}</span>
+                <span className="sr-only">{historyWords.nextChange}</span>
               </TooltipTrigger>
-              <TooltipContent>{HISTORY_WORDS.nextChange}</TooltipContent>
+              <TooltipContent>{historyWords.nextChange}</TooltipContent>
             </Tooltip>
           </div>
         )}

@@ -6,8 +6,9 @@ import type {
   DriverTakenResponse,
   Identity,
 } from "@manent/sync-protocol";
-import { ROOM_WORDS } from "@manent/ui";
-import type { Message } from "@manent/ui";
+import { ROOM_WORDS, resolveWordDomain } from "@manent/ui";
+import type { Message, UiWordTables } from "@manent/ui";
+import type { WebI18nRuntime } from "../boot/i18n-runtime.ts";
 import type { PersonServices } from "../services/ports.ts";
 import { readPerson, tabStorage } from "../session.ts";
 
@@ -150,31 +151,40 @@ async function readJsonSafe(response: Response): Promise<unknown> {
   }
 }
 
-function tookKeysMessage(name: string): Message {
+function roomWordsOf(i18n?: WebI18nRuntime): UiWordTables["room"] {
+  return i18n !== undefined
+    ? resolveWordDomain(i18n.uiCatalog.get(), "room")
+    : ROOM_WORDS;
+}
+
+function tookKeysMessage(name: string, words: UiWordTables["room"]): Message {
   return {
     id: "driver_took_keys",
-    text: ROOM_WORDS.driverTookKeys(firstNameOf(name)),
+    text: words.driverTookKeys(firstNameOf(name)),
     actions: [],
     lifetime: "brief",
     ownWork: false,
   };
 }
 
-function stoppedPresentingMessage(name: string): Message {
+function stoppedPresentingMessage(
+  name: string,
+  words: UiWordTables["room"],
+): Message {
   return {
     id: "driver_stopped_presenting",
-    text: ROOM_WORDS.driverStoppedPresenting(firstNameOf(name)),
+    text: words.driverStoppedPresenting(firstNameOf(name)),
     actions: [],
     lifetime: "brief",
     ownWork: false,
   };
 }
 
-function takeLostMessage(winner: string): Message {
+function takeLostMessage(winner: string, words: UiWordTables["room"]): Message {
   return {
     id: "take_keys_lost",
-    text: ROOM_WORDS.takeKeysLost(firstNameOf(winner)),
-    actions: [{ label: ROOM_WORDS.takeKeysAction, commandId: "room.takeKeys" }],
+    text: words.takeKeysLost(firstNameOf(winner)),
+    actions: [{ label: words.takeKeysAction, commandId: "room.takeKeys" }],
     lifetime: "brief",
     ownWork: false,
   };
@@ -216,7 +226,7 @@ export async function takeDriver(
   docId: string,
   expectedDriverUserId: string | null,
   services: PersonServices,
-  options?: { announceLoss?: boolean },
+  options?: { announceLoss?: boolean; i18n?: WebI18nRuntime },
 ): Promise<Identity | null> {
   const token = tokenOf();
   if (token === null) return null;
@@ -240,7 +250,9 @@ export async function takeDriver(
       setEntry(services.userId, docId, { known: true, driver: taken.driver });
       if (options?.announceLoss === true) {
         services.messages.withdraw("driver_took_keys");
-        services.messages.push(takeLostMessage(taken.driver.name));
+        services.messages.push(
+          takeLostMessage(taken.driver.name, roomWordsOf(options.i18n)),
+        );
       }
       return taken.driver;
     }
@@ -273,6 +285,7 @@ function handleDriverControl(
   services: PersonServices,
   emitMessages: boolean,
   data: Uint8Array,
+  i18n?: WebI18nRuntime,
 ): void {
   const changed = parseDriverChanged(data, docId);
   if (changed === null) return;
@@ -280,14 +293,15 @@ function handleDriverControl(
   const next = changed.driver;
   setEntry(services.userId, docId, { known: true, driver: next });
   if (!emitMessages) return;
+  const words = roomWordsOf(i18n);
   if (
     next !== null &&
     next.userId !== services.userId &&
     prev?.userId !== next.userId
   )
-    services.messages.push(tookKeysMessage(next.name));
+    services.messages.push(tookKeysMessage(next.name, words));
   else if (next === null && prev !== null && prev.userId !== services.userId)
-    services.messages.push(stoppedPresentingMessage(prev.name));
+    services.messages.push(stoppedPresentingMessage(prev.name, words));
 }
 
 function isEditableStatus(handle: DocHandle): boolean {
@@ -309,6 +323,7 @@ export function watchDriver(
   services: PersonServices,
   options: {
     emitMessages: boolean;
+    i18n?: WebI18nRuntime;
     onResolved?: (driver: Identity | null, canEdit: boolean) => void;
   },
 ): () => void {
@@ -351,6 +366,7 @@ export function watchDriver(
             services,
             options.emitMessages,
             event.data,
+            options.i18n,
           );
       });
       stopStatus = opened.status.subscribe(updateFromStatus);

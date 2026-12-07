@@ -1,5 +1,5 @@
 // Ink player Beside: header bar, collapsible Variables drawer, passage transcript, choices, and keyboard controls.
-import { Button, INK_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import {
   useEffect,
@@ -59,6 +59,7 @@ export function InkPlayerBeside(props: {
   at: { blockId: string } | null;
 }): ReactNode {
   const { docId } = props;
+  const inkWords = useWords("ink");
   const { userId, editor } = useServices();
   const { storage, storageEvents, now } = useEnvironment();
   const [varsOpen, setVarsOpen] = useState(false);
@@ -206,7 +207,7 @@ export function InkPlayerBeside(props: {
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-line bg-chrome px-3 py-2 text-ui">
         {snap.place === null ? null : (
           <span className="truncate font-mono text-meta font-medium text-fg">
-            {INK_WORDS.place(snap.place.knot, snap.place.stitch)}
+            {inkWords.place(snap.place.knot, snap.place.stitch)}
           </span>
         )}
         <CompileBadge
@@ -215,7 +216,7 @@ export function InkPlayerBeside(props: {
           onOpenProblem={openFirstProblem}
         />
         {snap.editedVariables.length > 0 ? (
-          <span className="mn-tag">{INK_WORDS.variablesEdited}</span>
+          <span className="mn-tag">{inkWords.variablesEdited}</span>
         ) : null}
         <div className="ms-auto flex items-center gap-1.5">
           {snap.variables.length > 0 ? (
@@ -232,37 +233,37 @@ export function InkPlayerBeside(props: {
               ) : (
                 <ChevronRightIcon aria-hidden="true" className="size-icon" />
               )}
-              <span>{INK_WORDS.variablesToggle(snap.variables.length)}</span>
+              <span>{inkWords.variablesToggle(snap.variables.length)}</span>
             </Button>
           ) : null}
           <span
             className="inline-flex"
-            title={canBack ? undefined : INK_WORDS.backUnavailable}
+            title={canBack ? undefined : inkWords.backUnavailable}
           >
             <Button
               variant="outline"
               size="sm"
               disabled={!canBack}
-              title={canBack ? undefined : INK_WORDS.backUnavailable}
+              title={canBack ? undefined : inkWords.backUnavailable}
               className={canBack ? "cursor-pointer" : "cursor-not-allowed"}
               onClick={() => controller.ctrl.back()}
             >
-              {INK_WORDS.back}
+              {inkWords.back}
             </Button>
           </span>
           <span
             className="inline-flex"
-            title={canRestart ? undefined : INK_WORDS.restartUnavailable}
+            title={canRestart ? undefined : inkWords.restartUnavailable}
           >
             <Button
               variant="outline"
               size="sm"
               disabled={!canRestart}
-              title={canRestart ? undefined : INK_WORDS.restartUnavailable}
+              title={canRestart ? undefined : inkWords.restartUnavailable}
               className={canRestart ? "cursor-pointer" : "cursor-not-allowed"}
               onClick={() => controller.ctrl.restart()}
             >
-              {INK_WORDS.restart}
+              {inkWords.restart}
             </Button>
           </span>
         </div>
@@ -274,7 +275,7 @@ export function InkPlayerBeside(props: {
           aria-live="polite"
           className="border-b border-line bg-subtle px-3 py-1.5 text-meta text-fg-muted"
         >
-          {INK_WORDS.playingLastGood}
+          {inkWords.playingLastGood}
         </div>
       ) : null}
 
@@ -303,7 +304,7 @@ export function InkPlayerBeside(props: {
           <div
             ref={transcriptRegionRef}
             role="region"
-            aria-label={INK_WORDS.transcriptLabel}
+            aria-label={inkWords.transcriptLabel}
             className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-4 py-4"
           >
             <div
@@ -328,7 +329,7 @@ export function InkPlayerBeside(props: {
                 aria-live="polite"
                 className="mt-2 rounded-control border border-line bg-subtle px-3 py-2 text-meta text-fg-muted"
               >
-                {INK_WORDS.storyChanged}
+                {inkWords.storyChanged}
               </p>
             ) : null}
 
@@ -347,7 +348,7 @@ export function InkPlayerBeside(props: {
                   aria-live="polite"
                   className="text-ui font-medium text-fg-muted"
                 >
-                  {INK_WORDS.theEnd}
+                  {inkWords.theEnd}
                 </span>
                 <Button
                   ref={restartEndRef}
@@ -356,7 +357,7 @@ export function InkPlayerBeside(props: {
                   className="cursor-pointer"
                   onClick={() => controller.ctrl.restart()}
                 >
-                  {INK_WORDS.restart}
+                  {inkWords.restart}
                 </Button>
               </div>
             ) : null}
@@ -377,7 +378,8 @@ export function InkPlayerBeside(props: {
 }
 
 function useInkPlayerTitle(docId: string): string {
-  return INK_WORDS.besideTitle(useDocumentTitle(docId));
+  const inkWords = useWords("ink");
+  return inkWords.besideTitle(useDocumentTitle(docId));
 }
 
 export const INK_PLAYER_BESIDE: BesideKind = {

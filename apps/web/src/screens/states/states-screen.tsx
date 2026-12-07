@@ -4,13 +4,7 @@ import { COMMANDS } from "@manent/commands";
 import type { SurfaceId } from "@manent/commands";
 import { DEMO_PEOPLE, DEMO_WORKSPACES } from "@manent/demo";
 import type { SignInChoice } from "@manent/sync-protocol";
-import {
-  ConsequenceDialog,
-  LIBRARY_WORDS,
-  Popover,
-  SYNC_CENTRE_WORDS,
-  createValue,
-} from "@manent/ui";
+import { ConsequenceDialog, Popover, createValue, useWords } from "@manent/ui";
 import type { StatusFacts, SurfaceStateValue } from "@manent/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
@@ -124,6 +118,7 @@ const row = (
 /** One section over the tab's services, with its own query cache and one document, whose local status `facts` overlay. */
 function FixtureSection(props: { row: Row }): ReactNode {
   const { surface, state, draw, facts, waiting, projects } = props.row;
+  const libraryWords = useWords("library");
   const services = useServices();
   const { now, where, randomId } = useEnvironment();
   const [fixture] = useState(() => {
@@ -140,6 +135,7 @@ function FixtureSection(props: { row: Row }): ReactNode {
       count: projects,
       ids: randomId,
       made: { byName: NAME, at: now() },
+      words: libraryWords,
     });
     const queries = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -196,11 +192,15 @@ const pane = (persisted: boolean) => (): ReactNode => (
     onShortcuts={noop}
   />
 );
-const send = (): ReactNode => (
-  <SendLayout place={{ name: LIBRARY_WORDS.title, back: noop }} side={null}>
-    <testSendForm.Body docId={DOC_ID} />
-  </SendLayout>
-);
+function SendFixture(): ReactNode {
+  const libraryWords = useWords("library");
+  return (
+    <SendLayout place={{ name: libraryWords.title, back: noop }} side={null}>
+      <testSendForm.Body docId={DOC_ID} />
+    </SendLayout>
+  );
+}
+const send = (): ReactNode => <SendFixture />;
 const sidePanel = (): ReactNode => <SidePanel docId={DOC_ID} overlay={false} />;
 const outlined = (outline: OutlineSelectors) => (): ReactNode => (
   <OutlineContext value={outline}>
@@ -279,6 +279,8 @@ const useSearchParam = (name: string): string | null =>
  * disabled for a reason. One at a time, since each one open makes the rest of the page inert, other dialogs included.
  */
 function ConsequenceDialogPage(): ReactNode {
+  const libraryWords = useWords("library");
+  const syncCentreWords = useWords("syncCentre");
   const variant = useSearchParam("variant");
   const signIn = COMMANDS.find((command) => command.id === "app.signInToSync");
   if (signIn === undefined || typeof signIn.label !== "string") return null;
@@ -287,14 +289,14 @@ function ConsequenceDialogPage(): ReactNode {
       open
       title={signIn.label}
       titledBy="command"
-      body={SYNC_CENTRE_WORDS.neverSynced(false)}
+      body={syncCentreWords.neverSynced(false)}
       action={signIn.label}
       busyLabel={null}
-      refusal={variant === "refusal" ? LIBRARY_WORDS.problem : null}
+      refusal={variant === "refusal" ? libraryWords.problem : null}
       disabledReason={variant === "disabled" ? signIn.whyNot?.() : undefined}
       alternative={
         variant === "alternative"
-          ? { label: SYNC_CENTRE_WORDS.exportCopy, onAction: noop }
+          ? { label: syncCentreWords.exportCopy, onAction: noop }
           : undefined
       }
       destructive={false}
@@ -310,7 +312,6 @@ const openPanel = (panel: "left" | "side", tab: string) => (): (() => void) => {
   return () => panelsActions.close(panel);
 };
 
-// a page's rows, what it opens while drawn, and what it draws outside any section
 const PAGES: Readonly<
   Record<
     string,
@@ -324,7 +325,7 @@ const PAGES: Readonly<
         "ready",
         outlined(
           outlineOf(
-            (index) => SCENES[index] ?? null,
+            (i) => SCENES[i] ?? null,
             SCENES.length,
             SCENES[0]?.blockId ?? null,
           ),
@@ -361,13 +362,9 @@ const PAGES: Readonly<
     open: openPanel("side", "tour"),
     Alone: () => null,
   },
-  // the shell draws its one palette over the window
   palette: {
     rows: [],
-    open() {
-      paletteActions.open("all");
-      return paletteActions.close;
-    },
+    open: () => (paletteActions.open("all"), paletteActions.close),
     Alone: () => null,
   },
   consequence_dialog: {

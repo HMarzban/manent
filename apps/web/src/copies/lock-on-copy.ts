@@ -1,7 +1,7 @@
 // Try it on a copy first: the script as it is now copied into its project, opened beside the page, and locked there
 // with the Lock dialog's choices, leaving the original as it was.
 import type { LockRequest } from "@manent/sync-protocol";
-import { COPIES_WORDS } from "@manent/ui";
+import { useWords } from "@manent/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { openBeside } from "../beside/open-beside.ts";
 import type { DialogRequest } from "../production/dialog-context.ts";
@@ -42,6 +42,7 @@ export function useLockOnCopy(options: {
 }): LockOnCopy {
   const { docId, open, request, onLocked } = options;
   const services = useServices();
+  const copiesWords = useWords("copies");
   const [copying, setCopying] = useState(false);
   const [copy, setCopy] = useState<Copy | null>(null);
   const [waiting, setWaiting] = useState<LockChoice | null>(null);
@@ -55,12 +56,12 @@ export function useLockOnCopy(options: {
     (target: ProductionServices, made: Copy, choice: LockChoice): void =>
       requestRef.current.send(() => target.client.lock(choice), {
         ok: () => {
-          services.messages.push(copyLockedMessage(made.title));
+          services.messages.push(copyLockedMessage(made.title, copiesWords));
           onLockedRef.current();
         },
-        refused: () => COPIES_WORDS.copyLockRefused(made.title),
+        refused: () => copiesWords.copyLockRefused(made.title),
       }),
-    [services.messages],
+    [services.messages, copiesWords],
   );
 
   // a copy refused before the dialog closed is not the one Try again locks once it opens again
@@ -83,10 +84,10 @@ export function useLockOnCopy(options: {
     const timer = globalThis.setTimeout(() => {
       setWaiting(null);
       setCopying(false);
-      services.messages.push(copyRefusedMessage(copy.title));
+      services.messages.push(copyRefusedMessage(copy.title, copiesWords));
     }, COPY_SERVICES_TIMEOUT_MS);
     return () => globalThis.clearTimeout(timer);
-  }, [waiting, copy, copyServices, lock, services.messages]);
+  }, [waiting, copy, copyServices, lock, services.messages, copiesWords]);
 
   return {
     copying,
@@ -96,14 +97,16 @@ export function useLockOnCopy(options: {
       // the copy loads apart from the first load, with ProseMirror's model
       void import("./duplicate.ts")
         .then(({ duplicate }) =>
-          duplicate(services, { docId, versionId: null }),
+          duplicate(services, { docId, versionId: null }, copiesWords),
         )
         .then(
           (made) => {
             if (!made.ok) {
               setCopying(false);
               if (made.reason === "not_saved")
-                services.messages.push(copyRefusedMessage(made.title));
+                services.messages.push(
+                  copyRefusedMessage(made.title, copiesWords),
+                );
               return;
             }
             openBeside(made.docId, "script", null);

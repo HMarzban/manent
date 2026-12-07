@@ -1,6 +1,8 @@
 // Who has access, one row each: the people with their role and when they were last active, then the groups given
 // access. The owner changes a role or removes it on the row; anyone else sees the list only.
-import { Avatar, Button, Row, SHARING_WORDS, formatWhen } from "@manent/ui";
+import type { I18nFormatters } from "@manent/i18n";
+import { Avatar, Button, Row, useI18n, useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { UsersIcon } from "lucide-react";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
@@ -13,14 +15,17 @@ import type { RowKey, ShareActions } from "./share-actions.ts";
 import { groupName } from "./share-groups.ts";
 import type { ShareAccess, ShareGroup, SharePerson } from "./share-requests.ts";
 
-const WORDS = SHARING_WORDS;
-
 /** A person's second line: the group the role came from, else when they were last active; null when neither applies. */
-function secondLine(person: SharePerson, now: number): string | null {
+function secondLine(
+  person: SharePerson,
+  now: number,
+  words: UiWordTables["sharing"],
+  formatters: I18nFormatters,
+): string | null {
   if (person.groupId !== null)
-    return WORDS.fromGroup(groupName(person.groupId));
+    return words.fromGroup(groupName(person.groupId, words));
   if (person.lastActiveAt === null) return null;
-  return WORDS.lastActive(formatWhen(person.lastActiveAt, now));
+  return words.lastActive(formatters.formatWhen(person.lastActiveAt, now));
 }
 
 interface ListProps {
@@ -36,10 +41,12 @@ interface ListProps {
 function PersonRow(props: ListProps & { person: SharePerson }): ReactNode {
   const { person, editing, colours, actions } = props;
   const { now } = useEnvironment();
+  const { formatters } = useI18n();
+  const words = useWords("sharing");
   const nameId = useId();
   const [busy, setBusy] = useState(false);
   const refusal = props.refusals.get(`person:${person.userId}`) ?? null;
-  const line = secondLine(person, now());
+  const line = secondLine(person, now(), words, formatters);
   // a refusal takes the second line's place until the row's next change goes through
   const meta =
     refusal !== null ? (
@@ -75,11 +82,11 @@ function PersonRow(props: ListProps & { person: SharePerson }): ReactNode {
       >
         {person.role === "owner" ? (
           <span className="inline-flex items-center rounded-micro border border-line bg-subtle px-2 py-0.5 text-micro font-medium text-fg-muted">
-            {WORDS.roles[person.role]}
+            {words.roles[person.role]}
           </span>
         ) : (
           <span className="text-meta text-fg-muted">
-            {WORDS.roles[person.role]}
+            {words.roles[person.role]}
           </span>
         )}
       </span>
@@ -113,14 +120,14 @@ function PersonRow(props: ListProps & { person: SharePerson }): ReactNode {
             size="sm"
             disabled={busy}
             className="min-w-16 text-fg-muted hover:text-danger"
-            aria-label={WORDS.removeName(person.name)}
+            aria-label={words.removeName(person.name)}
             onClick={() => {
               if (busy) return;
               setBusy(true);
               void actions.removePerson(person).finally(() => setBusy(false));
             }}
           >
-            {WORDS.remove}
+            {words.remove}
           </Button>,
         ];
   return (
@@ -146,8 +153,9 @@ function PersonRow(props: ListProps & { person: SharePerson }): ReactNode {
 
 function GroupRow(props: ListProps & { group: ShareGroup }): ReactNode {
   const { group, access, editing, actions } = props;
+  const words = useWords("sharing");
   const [busy, setBusy] = useState(false);
-  const name = groupName(group.groupId);
+  const name = groupName(group.groupId, words);
   const members = access.people.filter(
     (person) => person.groupId === group.groupId,
   ).length;
@@ -172,7 +180,7 @@ function GroupRow(props: ListProps & { group: ShareGroup }): ReactNode {
                 size="sm"
                 disabled={busy}
                 className="min-w-16 text-fg-muted hover:text-danger"
-                aria-label={WORDS.removeName(name)}
+                aria-label={words.removeName(name)}
                 onClick={() => {
                   if (busy) return;
                   setBusy(true);
@@ -181,32 +189,33 @@ function GroupRow(props: ListProps & { group: ShareGroup }): ReactNode {
                     .finally(() => setBusy(false));
                 }}
               >
-                {WORDS.remove}
+                {words.remove}
               </Button>,
             ]
           : []
       }
     >
       <span className="truncate font-medium text-fg">
-        {WORDS.groupRow(name, WORDS.roles[group.role], members)}
+        {words.groupRow(name, words.roles[group.role], members)}
       </span>
     </Row>
   );
 }
 
-/** The owner first, then everyone else by name. */
-const byOwnerThenName = (a: SharePerson, b: SharePerson): number =>
-  Number(b.role === "owner") - Number(a.role === "owner") ||
-  a.name.localeCompare(b.name);
-
 export function PeopleList(props: ListProps): ReactNode {
   const { access } = props;
-  const people = access.people.toSorted(byOwnerThenName);
+  const { formatters } = useI18n();
+  const words = useWords("sharing");
+  const people = access.people.toSorted(
+    (a, b) =>
+      Number(b.role === "owner") - Number(a.role === "owner") ||
+      formatters.compareText(a.name, b.name),
+  );
   const total = people.length + access.groups.length;
   return (
     <div
       role="list"
-      aria-label={WORDS.peopleListLabel}
+      aria-label={words.peopleListLabel}
       className="mn-table flex flex-col [&_.mn-row]:flex-wrap [&_.mn-row]:gap-2 [&_.mn-row]:py-2 sm:[&_.mn-row]:flex-nowrap"
     >
       {people.map((person, index) => (

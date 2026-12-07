@@ -12,15 +12,17 @@ import type {
   Keys,
   ReservedKey,
 } from "@manent/commands";
+import { resolveCommandLabel } from "@manent/i18n";
 import type { Platform } from "@manent/settings";
 import {
   Button,
   Input,
-  PREFERENCES_WORDS,
   createKeyResolver,
   keyLabel,
   useCommands,
+  useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
@@ -158,20 +160,24 @@ function Verdict(props: {
 }): ReactNode {
   const { pending, label, use, again } = props;
   const { service, platform } = useCommands();
-  const keys = keyLabel(pending.chord, platform);
+  const { overlay } = useI18n();
+  const prefsWords = useWords("preferences");
+  const keys = keyLabel(pending.chord, platform, overlay.keyLabels);
   const { verdict } = pending;
   if (verdict.ok === "ask") {
-    const holder = labelOf(service, verdict.holderId);
+    const holder = resolveCommandLabel(
+      overlay,
+      verdict.holderId,
+      labelOf(service, verdict.holderId),
+    );
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-meta">
-          {PREFERENCES_WORDS.clash(keys, holder, label)}
-        </p>
+        <p className="text-meta">{prefsWords.clash(keys, holder, label)}</p>
         <Button variant="outline" size="sm" onClick={use}>
-          {PREFERENCES_WORDS.useItFor(label)}
+          {prefsWords.useItFor(label)}
         </Button>
         <Button variant="ghost" size="sm" onClick={again}>
-          {PREFERENCES_WORDS.keep(holder)}
+          {prefsWords.keep(holder)}
         </Button>
       </div>
     );
@@ -179,14 +185,12 @@ function Verdict(props: {
   if (verdict.ok === "warn")
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-meta">
-          {PREFERENCES_WORDS.warn(keys, verdict.effect)}
-        </p>
+        <p className="text-meta">{prefsWords.warn(keys, verdict.effect)}</p>
         <Button variant="outline" size="sm" onClick={use}>
-          {PREFERENCES_WORDS.useAnyway}
+          {prefsWords.useAnyway}
         </Button>
         <Button variant="ghost" size="sm" onClick={again}>
-          {PREFERENCES_WORDS.chooseAnother}
+          {prefsWords.chooseAnother}
         </Button>
       </div>
     );
@@ -196,7 +200,7 @@ function Verdict(props: {
     case "types_character":
       return (
         <p className="text-meta">
-          {PREFERENCES_WORDS.typesCharacter(
+          {prefsWords.typesCharacter(
             keys,
             pending.typed ?? pending.chord.split("+").at(-1) ?? "",
           )}
@@ -211,9 +215,7 @@ function Verdict(props: {
           isSamePress(key.chord, pending.chord, platform),
       );
       return held === undefined ? null : (
-        <p className="text-meta">
-          {PREFERENCES_WORDS.leaves(keys, held.effect)}
-        </p>
+        <p className="text-meta">{prefsWords.leaves(keys, held.effect)}</p>
       );
     }
   }
@@ -231,6 +233,8 @@ export function ShortcutCapture(props: {
 }): ReactNode {
   const { commandId, label, onKeys, onClose } = props;
   const { resolved, platform } = useCommands();
+  const { overlay } = useI18n();
+  const prefsWords = useWords("preferences");
   const bindings = useSubscribable(resolved);
   const { where } = useEnvironment();
   const [pending, setPending] = useState<Pending | null>(null);
@@ -271,12 +275,16 @@ export function ShortcutCapture(props: {
         readOnly
         aria-label={label}
         aria-describedby={hintId}
-        value={pending === null ? "" : keyLabel(pending.chord, platform)}
+        value={
+          pending === null
+            ? ""
+            : keyLabel(pending.chord, platform, overlay.keyLabels)
+        }
         onKeyDown={onKeyDown}
         className="h-control text-ui"
       />
       <p id={hintId} className="text-meta text-fg-muted">
-        {PREFERENCES_WORDS.capture}
+        {prefsWords.capture}
       </p>
       {pending === null ? null : (
         <Verdict
@@ -293,6 +301,8 @@ export function ShortcutCapture(props: {
 /** A field that shows which command a press runs here, without running it; Escape clears what it shows. */
 export function FindByKeys(): ReactNode {
   const { service, resolved, platform } = useCommands();
+  const { overlay } = useI18n();
+  const prefsWords = useWords("preferences");
   const bindings = useSubscribable(resolved);
   const resolve = useMemo(
     () =>
@@ -321,14 +331,24 @@ export function FindByKeys(): ReactNode {
     <div className="flex items-center gap-2 py-2">
       <Input
         readOnly
-        aria-label={PREFERENCES_WORDS.findByKeys}
-        placeholder={PREFERENCES_WORDS.findByKeys}
-        value={found === null ? "" : keyLabel(found.chord, platform)}
+        aria-label={prefsWords.findByKeys}
+        placeholder={prefsWords.findByKeys}
+        value={
+          found === null
+            ? ""
+            : keyLabel(found.chord, platform, overlay.keyLabels)
+        }
         onKeyDown={onKeyDown}
         className="h-control max-w-64 text-ui"
       />
       {found === null || found.runs === null ? null : (
-        <span className="text-ui">{labelOf(service, found.runs)}</span>
+        <span className="text-ui">
+          {resolveCommandLabel(
+            overlay,
+            found.runs,
+            labelOf(service, found.runs),
+          )}
+        </span>
       )}
     </div>
   );

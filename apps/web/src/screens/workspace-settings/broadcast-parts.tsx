@@ -1,6 +1,7 @@
 // Sub-components, DTO parsing, and HTTP helpers for Workspace settings → Broadcast (MOS, ADR 0073).
 import type { MosDialect } from "@manent/formats";
-import { BROADCAST_MOS_WORDS as W, Button, Input, Label } from "@manent/ui";
+import { Button, Input, Label, useWords } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import { TriangleExclamationPointIcon } from "lucide-react";
 import type { RefObject, ReactNode } from "react";
 
@@ -33,25 +34,46 @@ export interface DraftState {
   readonly allowedCidrs: string;
 }
 
-export const SYSTEM_OPTIONS = Object.freeze([
-  { value: "autoscript_winplus_ip", label: W.autoscript },
-  { value: "mos_2_8_5", label: W.mosStandard },
-]);
+type BroadcastWords = UiWordTables["broadcastMos"];
 
-export const STATUS_WORD: Readonly<Record<MosStatus, string>> = Object.freeze({
-  live: W.statusLive,
-  waiting: W.statusWaiting,
-  lost: W.statusLost,
-  off: W.statusOff,
-});
+export function systemOptions(
+  w: BroadcastWords,
+): readonly { readonly value: MosDialect; readonly label: string }[] {
+  return [
+    { value: "autoscript_winplus_ip", label: w.autoscript },
+    { value: "mos_2_8_5", label: w.mosStandard },
+  ];
+}
 
-export const ADVANCED_FIELDS = [
-  ["lowerPort", W.lowerPortLabel, true, false],
-  ["upperPort", W.upperPortLabel, true, false],
-  ["ncsId", W.ncsIdLabel, false, false],
-  ["mosId", W.mosIdLabel, false, false],
-  ["allowedCidrs", W.allowedNetworksLabel, false, true],
-] as const;
+export function statusWord(w: BroadcastWords, status: MosStatus): string {
+  switch (status) {
+    case "live":
+      return w.statusLive;
+    case "waiting":
+      return w.statusWaiting;
+    case "lost":
+      return w.statusLost;
+    case "off":
+      return w.statusOff;
+  }
+}
+
+export function advancedFields(
+  w: BroadcastWords,
+): readonly (readonly [
+  "lowerPort" | "upperPort" | "ncsId" | "mosId" | "allowedCidrs",
+  string,
+  boolean,
+  boolean,
+])[] {
+  return [
+    ["lowerPort", w.lowerPortLabel, true, false],
+    ["upperPort", w.upperPortLabel, true, false],
+    ["ncsId", w.ncsIdLabel, false, false],
+    ["mosId", w.mosIdLabel, false, false],
+    ["allowedCidrs", w.allowedNetworksLabel, false, true],
+  ];
+}
 
 export const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -155,10 +177,11 @@ export function refusalFor(
   body: unknown,
   key: "error" | "reason",
   host: string,
+  w: BroadcastWords,
 ): string {
   return isRecord(body) && body[key] === "host_not_allowed"
-    ? W.outsideStudioNetwork(host)
-    : W.unreachable;
+    ? w.outsideStudioNetwork(host)
+    : w.unreachable;
 }
 
 export function BroadcastField(props: {
@@ -209,6 +232,7 @@ export function BroadcastAlert(props: {
   message: string;
   onRetry?: () => void;
 }): ReactNode {
+  const w = useWords("broadcastMos");
   return (
     <div
       role="alert"
@@ -229,7 +253,7 @@ export function BroadcastAlert(props: {
           className="cursor-pointer"
           onClick={props.onRetry}
         >
-          {W.tryAgain}
+          {w.tryAgain}
         </Button>
       )}
     </div>
@@ -243,6 +267,7 @@ export function RemoveConfirmRow(props: {
   onCancel(): void;
   onConfirm(): void;
 }): ReactNode {
+  const w = useWords("broadcastMos");
   return (
     <div
       className="flex flex-col gap-2 rounded-control border border-line bg-subtle p-3"
@@ -253,7 +278,7 @@ export function RemoveConfirmRow(props: {
         }
       }}
     >
-      <p className="text-ui font-medium text-fg">{W.removeConfirmTitle}</p>
+      <p className="text-ui font-medium text-fg">{w.removeConfirmTitle}</p>
       <div className="flex items-center gap-2">
         <Button
           ref={props.cancelRef}
@@ -264,7 +289,7 @@ export function RemoveConfirmRow(props: {
           className="cursor-pointer"
           onClick={props.onCancel}
         >
-          {W.cancel}
+          {w.cancel}
         </Button>
         <Button
           type="button"
@@ -274,7 +299,7 @@ export function RemoveConfirmRow(props: {
           className="cursor-pointer"
           onClick={props.onConfirm}
         >
-          {W.remove}
+          {w.remove}
         </Button>
       </div>
     </div>
@@ -284,16 +309,17 @@ export function RemoveConfirmRow(props: {
 export function MemberBroadcastReadout(props: {
   payload: MosPayload;
 }): ReactNode {
+  const w = useWords("broadcastMos");
   if (props.payload.config === null || !props.payload.config.enabled) {
-    return <p className="text-ui text-fg-muted">{W.nothingSetUp}</p>;
+    return <p className="text-ui text-fg-muted">{w.nothingSetUp}</p>;
   }
   return (
     <div className="flex items-center justify-between gap-4 rounded-surface border border-line bg-raised px-4 py-3">
-      <span className="text-ui font-medium text-fg">{W.title}</span>
+      <span className="text-ui font-medium text-fg">{w.title}</span>
       <div className="flex items-center gap-3">
-        <span className="text-meta font-medium text-ok">{W.statusOn}</span>
+        <span className="text-meta font-medium text-ok">{w.statusOn}</span>
         <span role="status" className={statusTone(props.payload.status)}>
-          {STATUS_WORD[props.payload.status]}
+          {statusWord(w, props.payload.status)}
         </span>
       </div>
     </div>

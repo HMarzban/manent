@@ -1,13 +1,11 @@
 // Linked scene pill and on-demand Scene Preview Peek popover for a Board card.
 import type { EpisodeEntry } from "@manent/crdt";
 import {
-  ASSIGNMENT_WORDS,
-  BOARD_WORDS,
   Button,
-  PLACE_WORDS,
   Popover,
   PopoverContent,
   PopoverTrigger,
+  useWords,
 } from "@manent/ui";
 import { ArrowUpRightIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -36,6 +34,9 @@ export function BoardScenePeek(props: {
     onRestoreFocus,
   } = props;
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const assignmentWords = useWords("assignment");
+  const boardWords = useWords("board");
+  const placeWords = useWords("place");
 
   const clearHoverTimer = (): void => {
     if (hoverTimerRef.current !== null) {
@@ -57,7 +58,7 @@ export function BoardScenePeek(props: {
 
   const progressLabel =
     scene.progress !== undefined
-      ? ASSIGNMENT_WORDS.progressNames[scene.progress]
+      ? assignmentWords.progressNames[scene.progress]
       : null;
 
   return (
@@ -72,7 +73,7 @@ export function BoardScenePeek(props: {
         render={
           <button
             type="button"
-            title={PLACE_WORDS.scene(scene.number, scene.heading)}
+            title={placeWords.scene(scene.number, scene.heading)}
             onPointerDown={(event) => {
               clearHoverTimer();
               event.stopPropagation();
@@ -91,7 +92,7 @@ export function BoardScenePeek(props: {
         }
       >
         <span className="mn-scene-num shrink-0">
-          {BOARD_WORDS.linkedPlace(episode.number, scene.number)}
+          {boardWords.linkedPlace(episode.number, scene.number)}
         </span>
         {!compact ? (
           <span className="mn-board-scene-heading min-w-0 truncate text-micro text-fg-muted">
@@ -102,7 +103,7 @@ export function BoardScenePeek(props: {
       {open ? (
         <PopoverContent
           align="start"
-          aria-label={PLACE_WORDS.scene(scene.number, scene.heading)}
+          aria-label={placeWords.scene(scene.number, scene.heading)}
           onClick={stopEvent}
           onPointerDown={stopEvent}
           onKeyDown={(event) => {
@@ -118,7 +119,7 @@ export function BoardScenePeek(props: {
           <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 items-baseline gap-1.5">
               <span className="mn-scene-num shrink-0">
-                {BOARD_WORDS.linkedPlace(episode.number, scene.number)}
+                {boardWords.linkedPlace(episode.number, scene.number)}
               </span>
               <span className="min-w-0 font-semibold text-fg leading-snug">
                 {scene.heading}
@@ -126,7 +127,7 @@ export function BoardScenePeek(props: {
             </div>
             {scene.omitted ? (
               <span className="mn-tag shrink-0 text-attention">
-                {BOARD_WORDS.sceneOmitted}
+                {boardWords.sceneOmitted}
               </span>
             ) : progressLabel !== null ? (
               <span className="mn-tag shrink-0">{progressLabel}</span>
@@ -149,13 +150,13 @@ export function BoardScenePeek(props: {
             </div>
           ) : (
             <p className="text-meta text-fg-muted italic">
-              {BOARD_WORDS.sceneNoExcerpt}
+              {boardWords.sceneNoExcerpt}
             </p>
           )}
 
           {scene.characters !== undefined && scene.characters.length > 0 ? (
             <div
-              aria-label={BOARD_WORDS.sceneCharactersLabel}
+              aria-label={boardWords.sceneCharactersLabel}
               className="flex flex-wrap gap-1"
             >
               {scene.characters.map((name) => (
@@ -177,7 +178,7 @@ export function BoardScenePeek(props: {
               }}
               className="cursor-pointer gap-1.5"
             >
-              <span>{BOARD_WORDS.openScene}</span>
+              <span>{boardWords.openScene}</span>
               <ArrowUpRightIcon aria-hidden="true" className="size-icon" />
             </Button>
           </div>

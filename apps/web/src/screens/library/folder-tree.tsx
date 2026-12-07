@@ -2,10 +2,10 @@
 import {
   Button,
   CommandButton,
-  LIBRARY_FILES_WORDS,
   Row,
-  formatCount,
+  useI18n,
   useSubscribable,
+  useWords,
 } from "@manent/ui";
 import {
   ChevronRightIcon,
@@ -119,6 +119,7 @@ function FolderBranch(props: {
   readonly ctx: BranchContext;
 }): ReactNode {
   const { folder, depth, ctx } = props;
+  const { formatters } = useI18n();
   const children = childFoldersOf(ctx.folders, folder.id);
   const direct = ctx.projectsByFolder.get(folder.id) ?? [];
   const itemCount = children.length + direct.length;
@@ -202,7 +203,7 @@ function FolderBranch(props: {
                 !isRenaming && itemCount > 0
                   ? [
                       <span className="tabular-nums">
-                        {formatCount(itemCount)}
+                        {formatters.formatCount(itemCount)}
                       </span>,
                     ]
                   : []
@@ -262,6 +263,7 @@ export interface FolderTreeProps {
 /** The Library left column's folder tree, draggable loose projects, root drop strip, and New folder button. */
 export function FolderTree(props: FolderTreeProps): ReactNode {
   const { workspaceId, activeFolderId, projects, open, openFolder } = props;
+  const filesWords = useWords("libraryFiles");
   const { folders, projectsByFolder, renaming } = useWorkspaceFolders(
     workspaceId,
     projects,
@@ -348,14 +350,12 @@ export function FolderTree(props: FolderTreeProps): ReactNode {
         <div
           data-drop-root=""
           data-drop-target={rootOver ? "active" : undefined}
-          aria-label={LIBRARY_FILES_WORDS.moveOutOfFolderLabel}
+          aria-label={filesWords.moveOutOfFolderLabel}
           className="mn-drop-root mx-1.5 mt-2 flex items-center gap-2 px-2.5 py-1.5 text-meta"
           {...rootDropHandlers}
         >
           <FolderOpenIcon aria-hidden="true" className="size-icon shrink-0" />
-          <span className="truncate">
-            {LIBRARY_FILES_WORDS.dropToRemoveFromFolder}
-          </span>
+          <span className="truncate">{filesWords.dropToRemoveFromFolder}</span>
         </div>
       ) : null}
       <div className="mt-1.5">

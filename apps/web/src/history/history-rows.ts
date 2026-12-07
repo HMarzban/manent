@@ -6,7 +6,7 @@ import { uploadRequestOf } from "@manent/sync-client";
 import type { DeviceVersion } from "@manent/sync-client";
 import type { VersionItem } from "@manent/sync-protocol";
 import { formatDay, formatTime, versionTitle } from "@manent/ui";
-import type { SurfaceStateValue } from "@manent/ui";
+import type { SurfaceStateValue, UiWordTables } from "@manent/ui";
 
 /** One version as History shows it; `local` is the device's copy of a version not uploaded yet. */
 export interface HistoryRow {
@@ -17,8 +17,11 @@ export interface HistoryRow {
   local: DeviceVersion | null;
 }
 
+const TITLED_BY_TIME = new WeakSet<HistoryRow>();
+
 /** The row's title is its day and time ("Mon 14:10"): the version has no name or label of its own. */
 export const isTitledByTime = (row: HistoryRow): boolean =>
+  TITLED_BY_TIME.has(row) ||
   row.title === `${formatDay(row.item.createdAt)} ${row.time}`;
 
 /** `othersCanOpen` is null until the server has said. */
@@ -93,6 +96,8 @@ export function historyRows(
     now: number;
     opened(versionId: string): boolean;
     formatters?: I18nFormatters;
+    words?: UiWordTables["history"];
+    beforeHandIn?: string;
   },
 ): HistoryRows {
   const { phase } = read;
@@ -107,16 +112,29 @@ export function historyRows(
       !onDevice.has(item.id) &&
       (listed || context.opened(item.id)),
   );
+  const titleOpts = {
+    words: context.words,
+    formatters: fmt,
+    beforeHandIn: context.beforeHandIn,
+  };
   const rowOf = (
     item: VersionItem,
     local: DeviceVersion | null,
-  ): HistoryRow => ({
-    item,
-    title: versionTitle(item, userId, nameless),
-    day: fmt.formatDayGroup(item.createdAt, now),
-    time: formatTime(item.createdAt),
-    local,
-  });
+  ): HistoryRow => {
+    const time = formatTime(item.createdAt);
+    const title = versionTitle(item, userId, nameless, titleOpts);
+    const row: HistoryRow = {
+      item,
+      title,
+      day: fmt.formatDayGroup(item.createdAt, now),
+      time,
+      local,
+    };
+    if (title === `${fmt.formatDay(item.createdAt)} ${time}`) {
+      TITLED_BY_TIME.add(row);
+    }
+    return row;
+  };
   const rows = [
     ...device.map((v) => rowOf(deviceItem(v, userId), v.uploaded ? null : v)),
     ...server.map((item) => rowOf(item, null)),

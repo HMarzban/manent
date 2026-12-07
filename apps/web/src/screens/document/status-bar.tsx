@@ -4,7 +4,6 @@ import {
   Button,
   CommandMenu,
   MessageSlot,
-  READOUT_WORDS,
   useSubscribable,
   useWords,
 } from "@manent/ui";
@@ -72,10 +71,7 @@ export function pageReadoutOf(
     EditorFacts,
     "page" | "pageCount" | "pageRevision" | "pageOrdinal"
   >,
-  readoutWords: Pick<
-    UiWordTables["readout"],
-    "page" | "pageWithRevision"
-  > = READOUT_WORDS,
+  readoutWords: Pick<UiWordTables["readout"], "page" | "pageWithRevision">,
 ): string | null {
   const { page, pageCount, pageRevision, pageOrdinal } = facts;
   if (page === null || pageCount === null) return null;

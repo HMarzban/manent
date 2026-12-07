@@ -1,6 +1,7 @@
 // Pure helpers for resolving the target rundown row, row titles and per-row send trails.
 import type { RundownJSON, RundownRowJSON } from "@manent/schema";
 import { RUNDOWN_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 import type { BesideOpen } from "../beside/open-beside.ts";
 import { rowTitleOf } from "../rundown/dur-format.ts";
 import type { RundownViewState } from "../rundown/rundown-view-store.ts";
@@ -77,6 +78,7 @@ export function resolveTargetRow(
 export function titleForRow(
   view: RundownViewState | null,
   rowId: string,
+  words: Pick<UiWordTables["rundown"], "rowFallback"> = RUNDOWN_WORDS,
 ): string {
   const rows = view?.rundown?.rows ?? [];
   const index = rows.findIndex((candidate) => candidate.id === rowId);
@@ -86,9 +88,7 @@ export function titleForRow(
     if (text !== "") return text;
   }
   const timing = view?.clock?.rows.find((entry) => entry.id === rowId);
-  return RUNDOWN_WORDS.rowFallback(
-    timing?.number ?? (index >= 0 ? index + 1 : 1),
-  );
+  return words.rowFallback(timing?.number ?? (index >= 0 ? index + 1 : 1));
 }
 
 /** Stable selection signature so changing cell/selection/beside clears an inline-Send row override. */

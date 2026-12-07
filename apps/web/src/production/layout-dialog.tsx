@@ -1,7 +1,7 @@
 // Change layout…: the consequence dialog that first says which locked pages a guarded setting's change affects.
 import { SETTINGS } from "@manent/settings";
 import type { SettingsStore } from "@manent/settings";
-import { ConsequenceDialog, PRODUCTION_WORDS } from "@manent/ui";
+import { ConsequenceDialog, useWords } from "@manent/ui";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { layoutChangeImpact } from "../editor-host/production.ts";
@@ -10,7 +10,6 @@ import { useProductionContext } from "../state/production-context.store.ts";
 import { useDialogRequest, useDialogServices } from "./dialog-context.ts";
 import type { LayoutChange } from "./services.ts";
 
-const WORDS = PRODUCTION_WORDS;
 const NO_IMPACT = Object.freeze({ gainAPages: [], fallShort: [] });
 const PAGE_PREVIEW_CAP = 12;
 
@@ -32,6 +31,7 @@ export function ChangeLayoutDialog(props: {
   onClose(): void;
 }): ReactNode {
   const { change, onClose } = props;
+  const productionWords = useWords("production");
   const services = useDialogServices();
   const { docId } = services;
   const store = useServices().openScriptStore(docId);
@@ -75,7 +75,8 @@ export function ChangeLayoutDialog(props: {
         ok: onClose,
         // a changed answer restates the counts in the body, and the person decides again
         refused: (code) => {
-          if (code !== "changed") return WORDS.changeLayoutRefused(what);
+          if (code !== "changed")
+            return productionWords.changeLayoutRefused(what);
           setCountsRefreshed(true);
           countAgain();
           return null;
@@ -88,14 +89,16 @@ export function ChangeLayoutDialog(props: {
   return (
     <ConsequenceDialog
       open={change !== null}
-      title={WORDS.changeLayoutTitle(what)}
-      body={WORDS.changeLayoutBody(
+      title={productionWords.changeLayoutTitle(what)}
+      body={productionWords.changeLayoutBody(
         affected.gainAPages.length,
         affected.fallShort.length,
         active,
       )}
-      action={WORDS.changeLayoutButton(what)}
-      busyLabel={request.busy ? WORDS.changingLayoutButton(what) : null}
+      action={productionWords.changeLayoutButton(what)}
+      busyLabel={
+        request.busy ? productionWords.changingLayoutButton(what) : null
+      }
       refusal={request.refusal}
       disabledReason={request.disabledReason}
       destructive={false}
@@ -108,14 +111,14 @@ export function ChangeLayoutDialog(props: {
             <div className="flex flex-col gap-1 rounded-surface border border-line bg-subtle px-3 py-2 text-fg-muted tabular-nums">
               {affected.gainAPages.length > 0 ? (
                 <p>
-                  {WORDS.pagesGainingAPages(
+                  {productionWords.pagesGainingAPages(
                     formatPagePreview(affected.gainAPages),
                   )}
                 </p>
               ) : null}
               {affected.fallShort.length > 0 ? (
                 <p>
-                  {WORDS.pagesEndingEarly(
+                  {productionWords.pagesEndingEarly(
                     formatPagePreview(affected.fallShort),
                   )}
                 </p>
@@ -124,7 +127,7 @@ export function ChangeLayoutDialog(props: {
           ) : null}
           {countsRefreshed ? (
             <p role="status" className="text-attention">
-              {WORDS.layoutCountsUpdated}
+              {productionWords.layoutCountsUpdated}
             </p>
           ) : null}
         </div>

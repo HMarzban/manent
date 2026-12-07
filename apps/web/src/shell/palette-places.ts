@@ -2,7 +2,7 @@
 // character's next line), the person's scripts and projects, and the people present; and what choosing one does.
 import type { LayoutBlock, Pagination } from "@manent/pagination";
 import { PLACE_WORDS, READOUT_WORDS, matchesQuery } from "@manent/ui";
-import type { PaletteRow, PaletteSource } from "@manent/ui";
+import type { PaletteRow, PaletteSource, UiWordTables } from "@manent/ui";
 import type { EditorControl } from "../editor-host/control.ts";
 import type { OutlineSelectors } from "../state/outline.store.ts";
 import type { PersonPresent } from "../state/people.store.ts";
@@ -76,7 +76,11 @@ function nextCue(
 export function createPlaceSource(options: {
   outline: OutlineSelectors;
   pagination: () => Pagination | null;
+  placeWords?: UiWordTables["place"];
+  readoutWords?: UiWordTables["readout"];
 }): PaletteSource {
+  const placeWords = options.placeWords ?? PLACE_WORDS;
+  const readoutWords = options.readoutWords ?? READOUT_WORDS;
   return {
     kind: "place",
     rows(query) {
@@ -88,7 +92,7 @@ export function createPlaceSource(options: {
         const label =
           scene.number === null
             ? scene.heading
-            : PLACE_WORDS.scene(scene.number, scene.heading);
+            : placeWords.scene(scene.number, scene.heading);
         const texts =
           scene.number === null
             ? [label]
@@ -107,7 +111,7 @@ export function createPlaceSource(options: {
               row(
                 `${PAGE}${page.index}`,
                 "place",
-                READOUT_WORDS.page(page.label, p.pages.length),
+                readoutWords.page(page.label, p.pages.length),
                 null,
               ),
             );
@@ -120,12 +124,7 @@ export function createPlaceSource(options: {
           : matching(
               query,
               charactersOf(p).map((name) =>
-                row(
-                  `${LINE}${name}`,
-                  "place",
-                  PLACE_WORDS.nextLine(name),
-                  null,
-                ),
+                row(`${LINE}${name}`, "place", placeWords.nextLine(name), null),
               ),
             );
       return [...scenes, ...pages, ...lines];

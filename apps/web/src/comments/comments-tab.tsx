@@ -1,14 +1,6 @@
 // The right panel's Comments tab: exclusive filters with counts, round triage header, thread rows and empty states.
 import type { Choice, SettingValue } from "@manent/settings";
-import {
-  Button,
-  COMMENTS_WORDS,
-  HISTORY_WORDS,
-  Segmented,
-  Skeleton,
-  WRITING_WORDS,
-  useWords,
-} from "@manent/ui";
+import { Button, Segmented, Skeleton, useWords } from "@manent/ui";
 import { MessageSquareIcon, MessageSquarePlusIcon } from "lucide-react";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
@@ -32,12 +24,6 @@ import { anchorPlaceLabel } from "./comments-format.ts";
 import { RoundRow } from "./round-row.tsx";
 import { NoteRow, ThreadRow } from "./thread-rows.tsx";
 
-const ROUND_FILTER_CHOICES: readonly Choice<RoundThreadFilter>[] = [
-  { value: "all", label: COMMENTS_WORDS.filterAll },
-  { value: "open", label: COMMENTS_WORDS.filterOpen },
-  { value: "resolved", label: COMMENTS_WORDS.filterResolved },
-];
-
 function useScriptFormat(docId: string | null): SettingValue<"script.format"> {
   const { settings, openScriptStore } = useServices();
   const store = docId === null ? settings : openScriptStore(docId);
@@ -55,10 +41,11 @@ const SKELETON_CARDS = [
 ] as const;
 
 function CommentsSkeleton(): ReactNode {
+  const commentsWords = useWords("comments");
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <p role="status" aria-live="polite" className="sr-only">
-        {COMMENTS_WORDS.loadingComments}
+        {commentsWords.loadingComments}
       </p>
       <div aria-busy="true" className="divide-y divide-line">
         {SKELETON_CARDS.map((card, index) => (
@@ -84,6 +71,9 @@ function CommentsTab(props: { docId: string | null }): ReactNode {
   const { docId } = props;
   const services = useServices();
   const { where, now } = useEnvironment();
+  const commentsWords = useWords("comments");
+  const historyWords = useWords("history");
+  const writingWords = useWords("writing");
   const state = useComments(docId);
   const ui = useCommentsUi(docId);
   const format = useScriptFormat(docId);
@@ -95,19 +85,24 @@ function CommentsTab(props: { docId: string | null }): ReactNode {
 
   if (docId === null) return null;
 
+  const roundFilterChoices: readonly Choice<RoundThreadFilter>[] = [
+    { value: "all", label: commentsWords.filterAll },
+    { value: "open", label: commentsWords.filterOpen },
+    { value: "resolved", label: commentsWords.filterResolved },
+  ];
   const counts = commentCounts(state, services.userId);
   const filterChoices: Choice<string>[] = [
     {
       value: "open",
-      label: COMMENTS_WORDS.filterWithCount(
-        COMMENTS_WORDS.filterOpen,
+      label: commentsWords.filterWithCount(
+        commentsWords.filterOpen,
         counts.open,
       ),
     },
     {
       value: "mine",
-      label: COMMENTS_WORDS.filterWithCount(
-        COMMENTS_WORDS.filterMine,
+      label: commentsWords.filterWithCount(
+        commentsWords.filterMine,
         counts.mine,
       ),
     },
@@ -115,8 +110,8 @@ function CommentsTab(props: { docId: string | null }): ReactNode {
       ? [
           {
             value: "writers",
-            label: COMMENTS_WORDS.filterWithCount(
-              COMMENTS_WORDS.writersOnly,
+            label: commentsWords.filterWithCount(
+              commentsWords.writersOnly,
               counts.writers,
             ),
           },
@@ -142,21 +137,21 @@ function CommentsTab(props: { docId: string | null }): ReactNode {
   const defaultEmptyText =
     format === "variety"
       ? where.platform === "mac"
-        ? COMMENTS_WORDS.emptyVarietyMac
-        : COMMENTS_WORDS.emptyVarietyOther
+        ? commentsWords.emptyVarietyMac
+        : commentsWords.emptyVarietyOther
       : where.platform === "mac"
-        ? COMMENTS_WORDS.emptyMac
-        : COMMENTS_WORDS.emptyOther;
+        ? commentsWords.emptyMac
+        : commentsWords.emptyOther;
 
   const emptyText =
     activeRoundId !== null
       ? roundFilter === "open"
-        ? COMMENTS_WORDS.emptyRoundOpen
+        ? commentsWords.emptyRoundOpen
         : roundFilter === "resolved"
-          ? COMMENTS_WORDS.emptyRoundResolved
-          : COMMENTS_WORDS.emptyRoundAll
+          ? commentsWords.emptyRoundResolved
+          : commentsWords.emptyRoundAll
       : ui.filter === "mine"
-        ? COMMENTS_WORDS.emptyMine
+        ? commentsWords.emptyMine
         : defaultEmptyText;
 
   const showOpenFallback =
@@ -171,7 +166,7 @@ function CommentsTab(props: { docId: string | null }): ReactNode {
         <div className="flex items-center gap-1.5">
           <div className="min-w-0 flex-1">
             <Segmented
-              label={HISTORY_WORDS.filter}
+              label={historyWords.filter}
               size="sm"
               value={activeRoundId !== null ? "" : ui.filter}
               options={filterChoices}
@@ -183,8 +178,8 @@ function CommentsTab(props: { docId: string | null }): ReactNode {
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label={COMMENTS_WORDS.commentOnScriptCommand}
-              title={COMMENTS_WORDS.commentOnScriptCommand}
+              aria-label={commentsWords.commentOnScriptCommand}
+              title={commentsWords.commentOnScriptCommand}
               className="shrink-0 cursor-pointer text-fg-muted hover:text-fg"
               onClick={() =>
                 commentsActions.openPopover(docId, { kind: "script_comment" })
@@ -197,7 +192,7 @@ function CommentsTab(props: { docId: string | null }): ReactNode {
         {rounds.length === 0 ? null : (
           <div className="flex flex-col gap-0.5">
             <h3 className="mn-group-label px-0 pt-1">
-              {WRITING_WORDS.reviewRounds}
+              {writingWords.reviewRounds}
             </h3>
             {rounds.map(({ id, round }) => (
               <RoundRow
@@ -218,7 +213,7 @@ function CommentsTab(props: { docId: string | null }): ReactNode {
           <div className="flex flex-col gap-2 border-t border-line pt-2">
             <div className="flex items-center justify-between gap-2 text-meta text-fg-muted tabular-nums">
               <span>
-                {COMMENTS_WORDS.roundProgress(
+                {commentsWords.roundProgress(
                   activeRoundStats.resolved,
                   activeRoundStats.total,
                 )}
@@ -237,10 +232,10 @@ function CommentsTab(props: { docId: string | null }): ReactNode {
               />
             </div>
             <Segmented
-              label={WRITING_WORDS.reviewRounds}
+              label={writingWords.reviewRounds}
               size="sm"
               value={roundFilter}
-              options={ROUND_FILTER_CHOICES}
+              options={roundFilterChoices}
               onChange={(next) => {
                 if (next === "all" || next === "open" || next === "resolved")
                   setRoundFilter(next);
@@ -270,8 +265,8 @@ function CommentsTab(props: { docId: string | null }): ReactNode {
                     }}
                   >
                     {activeRoundId !== null
-                      ? COMMENTS_WORDS.filterAll
-                      : COMMENTS_WORDS.showOpen}
+                      ? commentsWords.filterAll
+                      : commentsWords.showOpen}
                   </Button>
                 ) : null
               }
@@ -281,7 +276,7 @@ function CommentsTab(props: { docId: string | null }): ReactNode {
       ) : (
         <div
           role="list"
-          aria-label={COMMENTS_WORDS.tab}
+          aria-label={commentsWords.tab}
           className="min-h-0 flex-1 divide-y divide-line overflow-y-auto"
         >
           {ui.filter === "writers"
@@ -298,6 +293,7 @@ function CommentsTab(props: { docId: string | null }): ReactNode {
                     place={anchorPlaceLabel(
                       entry.note.anchor,
                       state.blockScenes,
+                      commentsWords,
                     )}
                     onOpen={() =>
                       commentsActions.openPopover(docId, {

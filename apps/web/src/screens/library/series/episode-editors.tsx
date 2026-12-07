@@ -3,11 +3,11 @@ import type { EpisodeEntry } from "@manent/crdt";
 import {
   Button,
   Input,
-  SERIES_WORDS,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   cn,
+  useWords,
 } from "@manent/ui";
 import {
   ArrowUpRightIcon,
@@ -34,14 +34,15 @@ export function EpCell(props: {
   onSave(next: EpisodeEntry): void;
 }): ReactNode {
   const { episode, canEdit, editing, onEditingChange, onSave } = props;
+  const seriesWords = useWords("series");
   const [draft, setDraft] = useState(String(episode.number));
   useEffect(() => {
     if (editing) setDraft(String(episode.number));
   }, [editing, episode.number]);
 
-  const label = SERIES_WORDS.cellLabel(
-    SERIES_WORDS.columns.ep,
-    episodeDisplayTitle(episode),
+  const label = seriesWords.cellLabel(
+    seriesWords.columns.ep,
+    episodeDisplayTitle(episode, seriesWords.untitledEpisode),
   );
   const commit = (): void => {
     onEditingChange(false);
@@ -118,15 +119,16 @@ export function TitleCell(props: {
     onOpenDoc,
     onSave,
   } = props;
+  const seriesWords = useWords("series");
   const [draft, setDraft] = useState(episode.title ?? "");
   useEffect(() => {
     if (editing) setDraft(episode.title ?? "");
   }, [editing, episode.title]);
 
-  const shown = episode.title ?? SERIES_WORDS.untitledEpisode;
-  const label = SERIES_WORDS.cellLabel(
-    SERIES_WORDS.columns.title,
-    episodeDisplayTitle(episode),
+  const shown = episode.title ?? seriesWords.untitledEpisode;
+  const label = seriesWords.cellLabel(
+    seriesWords.columns.title,
+    episodeDisplayTitle(episode, seriesWords.untitledEpisode),
   );
   const commit = (): void => {
     onEditingChange(false);
@@ -205,14 +207,14 @@ export function TitleCell(props: {
             render={
               <span
                 role="img"
-                aria-label={SERIES_WORDS.pagesLocked}
+                aria-label={seriesWords.pagesLocked}
                 className="inline-flex shrink-0 items-center text-fg-muted"
               />
             }
           >
             <LockIcon aria-hidden="true" className="size-3" />
           </TooltipTrigger>
-          <TooltipContent>{SERIES_WORDS.pagesLocked}</TooltipContent>
+          <TooltipContent>{seriesWords.pagesLocked}</TooltipContent>
         </Tooltip>
       ) : null}
       {hasSecondaryOutline ? (
@@ -223,7 +225,7 @@ export function TitleCell(props: {
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label={SERIES_WORDS.openOutline}
+                aria-label={seriesWords.openOutline}
                 onClick={() => onOpenDoc(episode.docIds.outline!)}
                 className="shrink-0 text-fg-muted hover:text-fg"
               />
@@ -231,7 +233,7 @@ export function TitleCell(props: {
           >
             <ListTreeIcon aria-hidden="true" className="size-3.5" />
           </TooltipTrigger>
-          <TooltipContent>{SERIES_WORDS.openOutline}</TooltipContent>
+          <TooltipContent>{seriesWords.openOutline}</TooltipContent>
         </Tooltip>
       ) : null}
       {hasRoomLog ? (
@@ -242,7 +244,7 @@ export function TitleCell(props: {
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label={SERIES_WORDS.openRoomLog}
+                aria-label={seriesWords.openRoomLog}
                 onClick={() => onOpenDoc(episode.docIds.roomLog!)}
                 className="shrink-0 text-fg-muted hover:text-fg"
               />
@@ -250,7 +252,7 @@ export function TitleCell(props: {
           >
             <NotebookPenIcon aria-hidden="true" className="size-3.5" />
           </TooltipTrigger>
-          <TooltipContent>{SERIES_WORDS.openRoomLog}</TooltipContent>
+          <TooltipContent>{seriesWords.openRoomLog}</TooltipContent>
         </Tooltip>
       ) : null}
     </span>

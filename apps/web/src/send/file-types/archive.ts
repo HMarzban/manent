@@ -1,6 +1,6 @@
 // The project as one zip, written from the device: offered in Export for a script of any format with pages, never by
 // Print.
-import { ARCHIVE_WORDS } from "@manent/ui";
+import { ARCHIVE_WORDS, resolveWordDomain } from "@manent/ui";
 import { archiveSource } from "../../archive/archive-source.ts";
 import { PAGED_FORMATS } from "../script-file.ts";
 import type { ExportFileType } from "../script-file.ts";
@@ -8,6 +8,8 @@ import type { ExportFileType } from "../script-file.ts";
 export const archiveFileType: ExportFileType = {
   id: "archive",
   label: ARCHIVE_WORDS.projectArchive,
+
+  labelFor: (catalog) => resolveWordDomain(catalog, "archive").projectArchive,
   mime: "application/zip",
   docKinds: ["script"],
   formats: PAGED_FORMATS,

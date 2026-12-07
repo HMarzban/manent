@@ -3,7 +3,7 @@
 import { enFormatters } from "@manent/i18n";
 import type { I18nFormatters } from "@manent/i18n";
 import { SHARING_WORDS } from "@manent/ui";
-import type { Message, MessageQueue } from "@manent/ui";
+import type { Message, MessageQueue, UiWordTables } from "@manent/ui";
 import type { SignInChoice } from "@manent/sync-protocol";
 import type { Reverses } from "../services/ports.ts";
 import type {
@@ -16,8 +16,6 @@ import type {
   ShareRole,
 } from "./share-requests.ts";
 import type { ShareHeld } from "./share-store.ts";
-
-const WORDS = SHARING_WORDS;
 
 /** The row a refusal is said on: a person's, a group's, the add row or the link group. */
 export type RowKey = `person:${string}` | `group:${string}` | "add" | "link";
@@ -35,16 +33,13 @@ export interface ShareActions {
   turnOffLink(): Promise<void>;
 }
 
-// the reverse a removal's message offers runs through the command every reverse in the message slot runs through
-const UNDO = Object.freeze({ label: WORDS.undo, commandId: "settings.undo" });
-
 const firstName = (name: string): string => name.split(" ")[0] ?? name;
 
-function reverseMessage(text: string): Message {
+function reverseMessage(text: string, undoLabel: string): Message {
   return {
     id: "share.removed",
     text,
-    actions: [UNDO],
+    actions: [{ label: undoLabel, commandId: "settings.undo" }],
     lifetime: "reverse",
     ownWork: false,
   };
@@ -72,9 +67,11 @@ export function createShareActions(options: {
   /** This app's origin, which a link's address starts with. */
   origin: string;
   formatters?: I18nFormatters;
+  words?: UiWordTables["sharing"];
 }): ShareActions {
   const { docId, requests, held, messages, reverses, refuse } = options;
   const fmt = options.formatters ?? enFormatters();
+  const words = options.words ?? SHARING_WORDS;
 
   /** Keeps who has access from a change the server accepted; the row says `refused` otherwise. */
   const settle = (
@@ -96,7 +93,7 @@ export function createShareActions(options: {
     text: string,
     restore: () => Promise<ShareAnswer<ShareAccess>>,
   ): void => {
-    const message = reverseMessage(text);
+    const message = reverseMessage(text, words.undo);
     reverses.set(message.id, () => {
       void restore().then((answer) => {
         if (answer.ok) held.access.set(answer.value);
@@ -145,7 +142,7 @@ export function createShareActions(options: {
       settle(
         `person:${person.userId}`,
         await requests.grant(docId, person.userId, role),
-        () => WORDS.roleRefused(firstName(person.name)),
+        () => words.roleRefused(firstName(person.name)),
       );
     },
 
@@ -154,11 +151,11 @@ export function createShareActions(options: {
       const removed = settle(
         `person:${person.userId}`,
         await requests.remove(docId, person.userId),
-        () => WORDS.removeRefused(firstName(person.name)),
+        () => words.removeRefused(firstName(person.name)),
       );
       // the owner's role is never removed, so it is never given back
       if (!removed || role === "owner") return;
-      sayRemoved(WORDS.removed(firstName(person.name), options.title()), () =>
+      sayRemoved(words.removed(firstName(person.name), options.title()), () =>
         requests.grant(docId, person.userId, role),
       );
     },
@@ -167,10 +164,10 @@ export function createShareActions(options: {
       const removed = settle(
         `group:${group.groupId}`,
         await requests.removeGroup(docId, group.groupId),
-        () => WORDS.removeRefused(name),
+        () => words.removeRefused(name),
       );
       if (!removed) return;
-      sayRemoved(WORDS.removedGroup(name, options.title()), () =>
+      sayRemoved(words.removedGroup(name, options.title()), () =>
         requests.grantGroup(docId, group.groupId),
       );
     },
@@ -179,14 +176,14 @@ export function createShareActions(options: {
       const answer = await requests.grant(docId, choice.userId, role);
       return settle("add", answer, () =>
         !answer.ok && answer.code === "not_member"
-          ? WORDS.notMember(choice.name)
-          : WORDS.addRefused(choice.name),
+          ? words.notMember(choice.name)
+          : words.addRefused(choice.name),
       );
     },
 
     async addGroup(groupId, name) {
       return settle("add", await requests.grantGroup(docId, groupId), () =>
-        WORDS.addRefused(name),
+        words.addRefused(name),
       );
     },
 
@@ -194,11 +191,11 @@ export function createShareActions(options: {
       const made =
         madeLink(role, expiresInMs) ?? (await newLink(role, expiresInMs));
       if (made === null) {
-        refuse("link", WORDS.linkRefused);
+        refuse("link", words.linkRefused);
         return false;
       }
       if (!(await options.copy(linkAddress(made.token)))) {
-        refuse("link", WORDS.clipboardRefused);
+        refuse("link", words.clipboardRefused);
         return false;
       }
       refuse("link", null);
@@ -206,7 +203,7 @@ export function createShareActions(options: {
       messages.push(
         briefMessage(
           "share.copied",
-          WORDS.copied(
+          words.copied(
             role,
             options.title(),
             expiresAt === null ? null : fmt.formatDate(expiresAt),
@@ -228,7 +225,7 @@ export function createShareActions(options: {
       }
       if (turnedOff)
         messages.push(
-          briefMessage("share.turned_off", WORDS.turnedOff(options.title())),
+          briefMessage("share.turned_off", words.turnedOff(options.title())),
         );
     },
   };

@@ -1,7 +1,6 @@
 // Inline text controls for the floating Book format bar: Bold, Italic, Underline, Colour & Highlight, and More styles.
 import {
   Button,
-  DOCUMENT_WORDS,
   Input,
   Label,
   Popover,
@@ -12,6 +11,7 @@ import {
   TooltipTrigger,
   keyLabel,
   useCommands,
+  useWords,
 } from "@manent/ui";
 import {
   BoldIcon,
@@ -34,7 +34,6 @@ import { ColourHighlightPopover } from "./book-colour-popover.tsx";
 import { BookFootnoteSection } from "./book-footnote-section.tsx";
 import { keepEditorFocus } from "./keep-editor-focus.ts";
 
-const W = DOCUMENT_WORDS.bookToolbar;
 const MARK_BIT = Object.freeze({
   bold: 1,
   italic: 2,
@@ -100,6 +99,7 @@ function MarkToggle(props: {
 export function BookInlineControls(): ReactNode {
   const { editor } = useServices();
   const { dom } = useEnvironment();
+  const W = useWords("document").bookToolbar;
   const mask = useEditorFact("marksMask");
   const activeColor = useEditorFact("markColor");
   const activeHighlight = useEditorFact("markHighlight");

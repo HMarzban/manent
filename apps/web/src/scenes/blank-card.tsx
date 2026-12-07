@@ -1,7 +1,7 @@
 // The blank card at the end of Scenes Cards: Enter or Add writes a new format-appropriate heading with its synopsis.
 import { ORIGIN_MATERIAL, applyBlockOpsAsOne } from "@manent/crdt";
 import { randomBlockId } from "@manent/schema";
-import { Button, SCENE_MOVE_WORDS, useSubscribable } from "@manent/ui";
+import { Button, useSubscribable, useWords } from "@manent/ui";
 import { PlusIcon } from "lucide-react";
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
@@ -88,7 +88,8 @@ export function BlankCard(props: { docId: string }): ReactNode {
     [services.library, docId],
   );
   const kind = useSubscribable(kindSource);
-  const prompt = SCENE_MOVE_WORDS.describeFor(format, kind);
+  const moveWords = useWords("sceneMove");
+  const prompt = moveWords.describeFor(format, kind);
   const [text, setText] = useState("");
   const submit = (): void => {
     const synopsis = text.trim();
@@ -98,7 +99,7 @@ export function BlankCard(props: { docId: string }): ReactNode {
     <div data-new="" className="mn-card flex w-full flex-col gap-2 p-3 text-ui">
       <span className="flex items-center gap-1.5 text-meta font-medium text-fg-muted">
         <PlusIcon aria-hidden="true" className="size-3.5" />
-        {SCENE_MOVE_WORDS.newCardTitle(format, kind)}
+        {moveWords.newCardTitle(format, kind)}
       </span>
       <textarea
         data-new=""
@@ -122,7 +123,7 @@ export function BlankCard(props: { docId: string }): ReactNode {
       {text.trim() === "" ? null : (
         <div className="flex justify-end">
           <Button type="button" variant="secondary" size="sm" onClick={submit}>
-            {SCENE_MOVE_WORDS.addCard}
+            {moveWords.addCard}
           </Button>
         </div>
       )}

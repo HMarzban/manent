@@ -1,5 +1,5 @@
 // A draft's name: the one Name this draft… offers, and the field it is typed in.
-import { HISTORY_WORDS, Input } from "@manent/ui";
+import { Input, useWords } from "@manent/ui";
 import {
   useCallback,
   useLayoutEffect,
@@ -55,6 +55,7 @@ export function NameField(props: {
   onName(name: string): void;
   onCancel(): void;
 }): ReactNode {
+  const historyWords = useWords("history");
   const field = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(props.initial);
   useLayoutEffect(() => {
@@ -72,7 +73,7 @@ export function NameField(props: {
   return (
     <Input
       ref={field}
-      aria-label={HISTORY_WORDS.nameField}
+      aria-label={historyWords.nameField}
       value={value}
       onChange={(event) => setValue(event.target.value)}
       onKeyDown={onKeyDown}

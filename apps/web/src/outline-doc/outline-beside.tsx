@@ -1,9 +1,9 @@
 // The outline document beside the page: the script editor unchanged, with its empty-state line and Open beside entry.
 import type { CrdtDoc } from "@manent/crdt";
-import { OUTLINE_WORDS, useSubscribable } from "@manent/ui";
+import { useSubscribable, useWords } from "@manent/ui";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import type { BesideChoice, BesideHere, BesideKind } from "../beside/kinds.ts";
+import type { BesideKind } from "../beside/kinds.ts";
 import { ScriptBeside } from "../beside/script-beside.tsx";
 import {
   liveEditor,
@@ -11,15 +11,11 @@ import {
 } from "../editor-host/live-editor.ts";
 import { useDocumentTitle } from "../screens/document/title-bar.tsx";
 import { useEnvironment, useServices } from "../services/context.tsx";
-import { outlineStartActions } from "../state/outline-start.store.ts";
 import { isDocEmpty } from "./beats.ts";
-import { openOrCreateOutline } from "./create-outline.ts";
-import {
-  cachedOutlineLink,
-  scriptDocIdOfOutline,
-  subscribeOutlineLinks,
-  supportsOutline,
-} from "./outline-link.ts";
+import { outlineChoices } from "./create-outline.ts";
+import { scriptDocIdOfOutline, subscribeOutlineLinks } from "./outline-link.ts";
+
+export { outlineChoices } from "./create-outline.ts";
 
 /** True once `docId` has been read and holds no text or synopsis. */
 function useOutlineEmpty(docId: string): boolean {
@@ -80,6 +76,7 @@ function useOutlineEmpty(docId: string): boolean {
 export function useOutlineBesideTitle(outlineDocId: string): string {
   const { library } = useServices();
   const { shellState } = useEnvironment();
+  const outlineWords = useWords("outline");
   const shown = useSubscribable(shellState);
   const linkedScriptId = useSyncExternalStore(
     subscribeOutlineLinks,
@@ -94,13 +91,13 @@ export function useOutlineBesideTitle(outlineDocId: string): string {
     [library, outlineDocId],
   );
   const ownTitle = useSubscribable(ownTitleSource);
-  if (scriptId !== null) return OUTLINE_WORDS.besideTitle(scriptTitle);
-  const suffix = ` · ${OUTLINE_WORDS.outline}`;
+  if (scriptId !== null) return outlineWords.besideTitle(scriptTitle);
+  const suffix = ` · ${outlineWords.outline}`;
   if (ownTitle !== null)
     return ownTitle.endsWith(suffix)
       ? ownTitle
-      : OUTLINE_WORDS.besideTitle(ownTitle);
-  return OUTLINE_WORDS.outline;
+      : outlineWords.besideTitle(ownTitle);
+  return outlineWords.outline;
 }
 
 /** The outline beside the page: empty-state guidance until text is written, over the unchanged script editor. */
@@ -109,36 +106,17 @@ export function OutlineBeside(props: {
   at: { blockId: string } | null;
 }): ReactNode {
   const empty = useOutlineEmpty(props.docId);
+  const outlineWords = useWords("outline");
   return (
     <>
       {empty ? (
         <p className="shrink-0 border-b border-line bg-subtle px-3 py-2 text-meta text-fg-muted">
-          {OUTLINE_WORDS.empty}
+          {outlineWords.empty}
         </p>
       ) : null}
       <ScriptBeside docId={props.docId} at={props.at} />
     </>
   );
-}
-
-/**
- * Offers `Outline` in Title ▾ → Open beside when the open script belongs to a series, film or stage play: opens an
- * existing outline for any reader/editor, or creates one on first open only when the person has write access.
- */
-export function outlineChoices(here: BesideHere): readonly BesideChoice[] {
-  const { docId, services } = here;
-  const docKind = services.library.docKindOf(docId).get();
-  if (docKind !== null && docKind !== "script") return [];
-  const projectKind = services.library.documentKind(docId).get();
-  if (projectKind !== null && !supportsOutline(projectKind)) return [];
-
-  const link = cachedOutlineLink(docId);
-  if (link.outlineDocId !== null) {
-    return [{ docId: link.outlineDocId, label: OUTLINE_WORDS.outline }];
-  }
-  const canEdit = outlineStartActions.entryOf(docId)?.canEdit ?? false;
-  if (!canEdit || !link.canCreate) return [];
-  return [{ label: OUTLINE_WORDS.outline, open: openOrCreateOutline }];
 }
 
 export const outlineBesideKind: BesideKind = {

@@ -2,33 +2,45 @@
 import { ladderLabelOf } from "@manent/crdt";
 import type { SettingValue, SettingsStore } from "@manent/settings";
 import { HISTORY_WORDS } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 
 const NO_LADDER: readonly string[] = Object.freeze([]);
 
 /** Each template's own ladder, in use until the project sets one. */
+export function templateLadders(
+  words: UiWordTables["history"] = HISTORY_WORDS,
+): Readonly<Record<SettingValue<"project.template">, readonly string[]>> {
+  return Object.freeze({
+    screenplay: NO_LADDER,
+    drama: words.seriesLadder,
+    single_camera: words.seriesLadder,
+    multi_camera: words.seriesLadder,
+    animation: words.animationLadder,
+    variety: NO_LADDER,
+    news: NO_LADDER,
+    podcast: NO_LADDER,
+    manuscript: NO_LADDER,
+    game: NO_LADDER,
+    stage_play: NO_LADDER,
+    custom: words.seriesLadder,
+  });
+}
+
 export const TEMPLATE_LADDERS: Readonly<
   Record<SettingValue<"project.template">, readonly string[]>
-> = Object.freeze({
-  screenplay: NO_LADDER,
-  drama: HISTORY_WORDS.seriesLadder,
-  single_camera: HISTORY_WORDS.seriesLadder,
-  multi_camera: HISTORY_WORDS.seriesLadder,
-  animation: HISTORY_WORDS.animationLadder,
-  variety: NO_LADDER,
-  news: NO_LADDER,
-  podcast: NO_LADDER,
-  manuscript: NO_LADDER,
-  game: NO_LADDER,
-  stage_play: NO_LADDER,
-  custom: HISTORY_WORDS.seriesLadder,
-});
+> = templateLadders();
 
 /** The ladder of the script whose settings `store` holds: the project's own once it has set one, even an empty one; else its template's. */
-export function ladderInUse(store: SettingsStore): readonly string[] {
+export function ladderInUse(
+  store: SettingsStore,
+  words?: UiWordTables["history"],
+): readonly string[] {
   const own = store.explain("project.ladder");
+  const ladders =
+    words === undefined ? TEMPLATE_LADDERS : templateLadders(words);
   return own.source === "own"
     ? own.value
-    : TEMPLATE_LADDERS[store.get("project.template")];
+    : ladders[store.get("project.template")];
 }
 
 /**
@@ -39,6 +51,7 @@ export function ladderInUse(store: SettingsStore): readonly string[] {
 export function proposeDraftName(
   names: readonly string[],
   ladder: readonly string[],
+  words: UiWordTables["history"] = HISTORY_WORDS,
 ): string {
   const furthest = names.reduce((at, name) => {
     const label = ladderLabelOf(name, ladder);
@@ -47,5 +60,5 @@ export function proposeDraftName(
   const label = ladder[furthest + 1];
   if (label !== undefined) return label;
   const n = names.length + 1;
-  return HISTORY_WORDS.ordinals[n - 1] ?? HISTORY_WORDS.draftNumber(n);
+  return words.ordinals[n - 1] ?? words.draftNumber(n);
 }

@@ -1,6 +1,6 @@
 // Series project masthead above multi-season sections: season quick-jump pills, single New season button and Project settings link.
 import type { SeasonEntry } from "@manent/crdt";
-import { Button, SERIES_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { PlusIcon, SettingsIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -29,6 +29,7 @@ export function SeriesHeader(props: SeriesHeaderProps): ReactNode {
     onJumpSeason,
   } = props;
   const navigate = useNavigate();
+  const seriesWords = useWords("series");
 
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-line pb-2">
@@ -40,12 +41,16 @@ export function SeriesHeader(props: SeriesHeaderProps): ReactNode {
           <div className="flex flex-wrap items-center gap-1">
             {seasons.map((season) => {
               const count = episodeCountBySeason.get(season.id) ?? 0;
-              const heading = seasonHeadingText(projectTitle, season);
+              const heading = seasonHeadingText(
+                projectTitle,
+                season,
+                seriesWords,
+              );
               return (
                 <button
                   key={season.id}
                   type="button"
-                  aria-label={SERIES_WORDS.jumpToSeason(heading)}
+                  aria-label={seriesWords.jumpToSeason(heading)}
                   title={heading}
                   onClick={() => onJumpSeason(season.id)}
                   className={
@@ -54,7 +59,7 @@ export function SeriesHeader(props: SeriesHeaderProps): ReactNode {
                       : "inline-flex min-h-6 cursor-pointer items-center gap-1 rounded-control border border-transparent px-2 text-micro text-fg-muted tabular-nums transition-colors duration-(--dur-fast) hover:bg-subtle hover:text-fg"
                   }
                 >
-                  <span>{SERIES_WORDS.seasonShort(season.number)}</span>
+                  <span>{seriesWords.seasonShort(season.number)}</span>
                 </button>
               );
             })}
@@ -74,7 +79,7 @@ export function SeriesHeader(props: SeriesHeaderProps): ReactNode {
           className="cursor-pointer gap-1.5 text-fg-muted hover:text-fg"
         >
           <SettingsIcon aria-hidden="true" className="size-icon shrink-0" />
-          <span>{SERIES_WORDS.projectSettings}</span>
+          <span>{seriesWords.projectSettings}</span>
         </Button>
         <Button
           type="button"
@@ -85,7 +90,7 @@ export function SeriesHeader(props: SeriesHeaderProps): ReactNode {
           className="cursor-pointer"
         >
           <PlusIcon aria-hidden="true" data-icon="inline-start" />
-          {SERIES_WORDS.newSeason}
+          {seriesWords.newSeason}
         </Button>
       </div>
     </div>

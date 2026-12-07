@@ -6,16 +6,20 @@ import type {
   ShellMessage,
 } from "@manent/sync-protocol";
 import { IMPORT_WORDS } from "@manent/ui";
-import type { MessageQueue } from "@manent/ui";
+import type { MessageQueue, UiWordTables } from "@manent/ui";
 import { readyFileOpener } from "../import/open-files.ts";
 import type { ImportFile } from "../import/open-files.ts";
 import { IMPORTABLE_EXTENSIONS } from "../import/readers.ts";
 
-const REFUSAL_WORDS: Readonly<Record<FileRefusal, (name: string) => string>> =
-  Object.freeze({
-    type: (name) => IMPORT_WORDS.notImportable(name, IMPORTABLE_EXTENSIONS),
-    size: IMPORT_WORDS.tooLarge,
-  });
+function refusalText(
+  reason: FileRefusal,
+  name: string,
+  words: UiWordTables["import"],
+): string {
+  return reason === "type"
+    ? words.notImportable(name, IMPORTABLE_EXTENSIONS)
+    : words.tooLarge(name);
+}
 
 const toImportFile = ({ name, bytes }: OpenedFile): ImportFile => ({
   name,
@@ -26,11 +30,12 @@ const toImportFile = ({ name, bytes }: OpenedFile): ImportFile => ({
 export function answerFilesOpened(
   queue: MessageQueue,
   message: Extract<ShellMessage, { t: "files_opened" }>,
+  words: UiWordTables["import"] = IMPORT_WORDS,
 ): void {
   for (const { name, reason } of message.refused)
     queue.push({
       id: "file_refused",
-      text: REFUSAL_WORDS[reason](name),
+      text: refusalText(reason, name, words),
       actions: [],
       lifetime: "brief",
       ownWork: false,

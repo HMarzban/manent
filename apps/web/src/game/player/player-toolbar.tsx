@@ -1,6 +1,6 @@
 // Top control bar for the Game Script player Beside: scene picker, cue toggle, Flags toggle, Back, and Restart.
 import type { GameSceneSummary } from "@manent/schema";
-import { Button, INK_WORDS } from "@manent/ui";
+import { Button, useWords } from "@manent/ui";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -42,12 +42,13 @@ export function GamePlayerToolbar(props: {
     onBack,
     onRestart,
   } = props;
+  const inkWords = useWords("ink");
 
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line bg-chrome px-3 py-2 text-ui">
       {scenes.length > 0 ? (
         <select
-          aria-label={INK_WORDS.sceneSelectLabel}
+          aria-label={inkWords.sceneSelectLabel}
           data-tour="game:scene-select"
           value={currentScene?.id ?? scenes[0]!.id}
           onChange={(event) => {
@@ -59,14 +60,14 @@ export function GamePlayerToolbar(props: {
         >
           {scenes.map((scene) => (
             <option key={scene.id} value={scene.id}>
-              {INK_WORDS.sceneOption(scene.index + 1, scene.heading)}
+              {inkWords.sceneOption(scene.index + 1, scene.heading)}
             </option>
           ))}
         </select>
       ) : null}
 
       {editedFlagCount > 0 ? (
-        <span className="mn-tag">{INK_WORDS.flagsEdited}</span>
+        <span className="mn-tag">{inkWords.flagsEdited}</span>
       ) : null}
 
       <div className="ms-auto flex items-center gap-1.5">
@@ -76,9 +77,9 @@ export function GamePlayerToolbar(props: {
             size="sm"
             aria-pressed={showCues}
             aria-label={
-              showCues ? INK_WORDS.cuesHideLabel : INK_WORDS.cuesShowLabel
+              showCues ? inkWords.cuesHideLabel : inkWords.cuesShowLabel
             }
-            title={showCues ? INK_WORDS.cuesHideLabel : INK_WORDS.cuesShowLabel}
+            title={showCues ? inkWords.cuesHideLabel : inkWords.cuesShowLabel}
             className={
               showCues
                 ? "cursor-pointer gap-1 bg-selected text-meta text-fg-accent hover:bg-selected hover:text-fg-accent"
@@ -90,7 +91,7 @@ export function GamePlayerToolbar(props: {
               aria-hidden="true"
               className="size-icon shrink-0"
             />
-            <span>{INK_WORDS.cuesToggle}</span>
+            <span>{inkWords.cuesToggle}</span>
           </Button>
         ) : null}
 
@@ -108,38 +109,38 @@ export function GamePlayerToolbar(props: {
             ) : (
               <ChevronRightIcon aria-hidden="true" className="size-icon" />
             )}
-            <span>{INK_WORDS.flagsToggle(flagCount)}</span>
+            <span>{inkWords.flagsToggle(flagCount)}</span>
           </Button>
         ) : null}
 
         <span
           className="inline-flex"
-          title={canBack ? undefined : INK_WORDS.backUnavailable}
+          title={canBack ? undefined : inkWords.backUnavailable}
         >
           <Button
             variant="outline"
             size="sm"
             disabled={!canBack}
-            title={canBack ? undefined : INK_WORDS.backUnavailable}
+            title={canBack ? undefined : inkWords.backUnavailable}
             className={canBack ? "cursor-pointer" : "cursor-not-allowed"}
             onClick={onBack}
           >
-            {INK_WORDS.back}
+            {inkWords.back}
           </Button>
         </span>
         <span
           className="inline-flex"
-          title={canRestart ? undefined : INK_WORDS.restartUnavailable}
+          title={canRestart ? undefined : inkWords.restartUnavailable}
         >
           <Button
             variant="outline"
             size="sm"
             disabled={!canRestart}
-            title={canRestart ? undefined : INK_WORDS.restartUnavailable}
+            title={canRestart ? undefined : inkWords.restartUnavailable}
             className={canRestart ? "cursor-pointer" : "cursor-not-allowed"}
             onClick={onRestart}
           >
-            {INK_WORDS.restart}
+            {inkWords.restart}
           </Button>
         </span>
       </div>

@@ -1,5 +1,5 @@
 // Loading skeleton, scrollable EmptyHeroCard states, and stories column for the prompter reading surface.
-import { Button, PROMPTER_WINDOW_WORDS, Skeleton } from "@manent/ui";
+import { Button, Skeleton, useWords } from "@manent/ui";
 import { useMemo } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { EmptyHeroCard } from "../../../empty-hero-card.tsx";
@@ -142,13 +142,14 @@ export function PrompterStoriesBody(props: {
 }
 
 export function PrompterLoadingBody(): ReactNode {
+  const windowWords = useWords("prompterWindow");
   return (
     <div
       className="mx-auto flex w-full flex-col gap-6 px-4 py-12 sm:px-12"
       style={{ maxWidth: PROMPTER_COLUMN_MAX_WIDTH }}
     >
       <p role="status" className="text-ui text-fg-muted">
-        {PROMPTER_WINDOW_WORDS.opening}
+        {windowWords.opening}
       </p>
       <div aria-busy="true" aria-hidden="true" className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">

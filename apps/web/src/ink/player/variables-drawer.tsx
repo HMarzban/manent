@@ -1,6 +1,6 @@
 // Collapsible Ink variables drawer: in-place editors for number, boolean, and string story variables.
 import type { InkVariable, InkVariableValue } from "@manent/formats";
-import { INK_WORDS, Input, Switch } from "@manent/ui";
+import { Input, Switch, useWords } from "@manent/ui";
 import { useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -118,12 +118,13 @@ export function VariablesDrawer(props: {
   readonly onChange: (name: string, value: InkVariableValue) => void;
 }): ReactNode {
   const { id, variables, onChange } = props;
+  const inkWords = useWords("ink");
   if (variables.length === 0) return null;
   return (
     <div
       id={id}
       role="region"
-      aria-label={INK_WORDS.variablesToggle(variables.length)}
+      aria-label={inkWords.variablesToggle(variables.length)}
       data-ink-variables="true"
       className="border-b border-line bg-well px-3 py-2"
     >

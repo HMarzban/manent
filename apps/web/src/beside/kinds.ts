@@ -1,4 +1,5 @@
 // What can open beside the page, one line per kind; a feature appends its own line at the end.
+import type { UiLocaleCatalog } from "@manent/ui";
 import type { ComponentType } from "react";
 import { SOURCE_BESIDE } from "../copies/start-from/source-beside.tsx";
 import { peekSource } from "../copies/start-from/source-cache.ts";
@@ -25,6 +26,7 @@ export interface BesideHere {
   docId: string;
   services: PersonServices;
   workspaceIds: readonly string[];
+  catalog?: UiLocaleCatalog;
 }
 
 /** One item offered by a beside kind in Open beside's list; either an existing document or one created on first open. */

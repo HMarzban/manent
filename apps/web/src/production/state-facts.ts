@@ -1,5 +1,7 @@
 // What the state bar says of production: the active revision, or for a day after an issue the issue with its
 // Recall, and a mark mode other than Collated with its way back.
+import { enFormatters } from "@manent/i18n";
+import type { I18nFormatters } from "@manent/i18n";
 import {
   COLOUR_NAMES,
   RECALL_WINDOW_MS,
@@ -20,10 +22,10 @@ import type {
 import {
   PRODUCTION_WORDS,
   createValue,
-  formatDayTime,
+  useI18n,
   useSubscribable,
 } from "@manent/ui";
-import type { StateFact, StatusFacts } from "@manent/ui";
+import type { StateFact, StatusFacts, UiWordTables } from "@manent/ui";
 import { useOpenDocument } from "../screens/document/open-document.ts";
 import { useEnvironment } from "../services/context.tsx";
 import { useProductionServices } from "./live-services.ts";
@@ -56,9 +58,10 @@ const DEFAULTS_COLOURS = 3;
 export function defaultsLine(
   numbering: NumberingScheme,
   order: readonly RevisionColour[],
+  words: UiWordTables["production"] = PRODUCTION_WORDS,
 ): string {
-  return PRODUCTION_WORDS.lockDefaults(
-    PRODUCTION_WORDS.numberingChoices[numbering],
+  return words.lockDefaults(
+    words.numberingChoices[numbering],
     colourOrderStart(order, DEFAULTS_COLOURS),
   );
 }
@@ -74,7 +77,11 @@ export function latestIssue(
 }
 
 /** The issue the state bar offers to recall: the latest issue, while it was made within the window. */
-function recallFact(state: ProductionState, now: number): StateFact | null {
+function recallFact(
+  state: ProductionState,
+  now: number,
+  formatters: I18nFormatters,
+): StateFact | null {
   const latest = latestIssue(state);
   if (latest === null || now - latest.issue.issuedAt > RECALL_WINDOW_MS)
     return null;
@@ -85,7 +92,7 @@ function recallFact(state: ProductionState, now: number): StateFact | null {
     kind: "recall",
     colour,
     name: set.name,
-    at: formatDayTime(issue.issuedAt, now),
+    at: formatters.formatDayTime(issue.issuedAt, now),
     people: issue.recipientUserIds.length,
   };
 }
@@ -119,6 +126,7 @@ export function productionFacts(
   mode: MarkMode,
   dayOf: (at: number) => string,
   canEdit = true,
+  formatters: I18nFormatters = enFormatters(),
 ): StateFact[] {
   if (state === null || !state.state.locked) return [];
   const { sets } = state.state;
@@ -126,7 +134,7 @@ export function productionFacts(
   const colour = active === undefined ? null : colourOf(active.colour);
   const facts: StateFact[] = [];
   if (canEdit) {
-    const recall = recallFact(state.state, now);
+    const recall = recallFact(state.state, now, formatters);
     if (recall !== null) facts.push(recall);
     if (
       active !== undefined &&
@@ -156,6 +164,7 @@ export function useProductionFacts(docId: string): readonly StateFact[] {
   const services = useProductionServices(docId);
   const doc = useOpenDocument(docId);
   const { now } = useEnvironment();
+  const { formatters } = useI18n();
   const state = useSubscribable(services?.client.current() ?? NOTHING);
   const revised = useSubscribable(services?.revisedPages ?? NO_PAGES);
   const mode = useSubscribable(services?.mode ?? COLLATED);
@@ -168,5 +177,6 @@ export function useProductionFacts(docId: string): readonly StateFact[] {
     mode,
     deviceDay,
     canEdit,
+    formatters,
   );
 }

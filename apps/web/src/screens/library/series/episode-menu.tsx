@@ -1,10 +1,6 @@
 // Row menu and context menu entries for an episode row: Script, Outline, Room log, Board, Rename, Number and Library file actions.
 import type { EpisodeEntry } from "@manent/crdt";
-import {
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  SERIES_WORDS,
-} from "@manent/ui";
+import { DropdownMenuItem, DropdownMenuSeparator, useWords } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import {
   Columns3Icon,
@@ -40,6 +36,7 @@ export function EpisodeMenuItems(props: EpisodeMenuItemsProps): ReactNode {
     onStartEditNumber,
   } = props;
   const navigate = useNavigate();
+  const seriesWords = useWords("series");
   const boardHref =
     primaryDocId !== null
       ? `/p/${projectId}/board?season=${encodeURIComponent(episode.seasonId)}&ep=${encodeURIComponent(primaryDocId)}`
@@ -50,35 +47,35 @@ export function EpisodeMenuItems(props: EpisodeMenuItemsProps): ReactNode {
       {episode.docIds.script !== null ? (
         <DropdownMenuItem onClick={() => onOpenDoc(episode.docIds.script!)}>
           <FileTextIcon aria-hidden="true" className="size-icon shrink-0" />
-          <span>{SERIES_WORDS.openScript}</span>
+          <span>{seriesWords.openScript}</span>
         </DropdownMenuItem>
       ) : null}
       {episode.docIds.outline !== null ? (
         <DropdownMenuItem onClick={() => onOpenDoc(episode.docIds.outline!)}>
           <ListTreeIcon aria-hidden="true" className="size-icon shrink-0" />
-          <span>{SERIES_WORDS.openOutline}</span>
+          <span>{seriesWords.openOutline}</span>
         </DropdownMenuItem>
       ) : null}
       {episode.docIds.roomLog !== null ? (
         <DropdownMenuItem onClick={() => onOpenDoc(episode.docIds.roomLog!)}>
           <NotebookPenIcon aria-hidden="true" className="size-icon shrink-0" />
-          <span>{SERIES_WORDS.openRoomLog}</span>
+          <span>{seriesWords.openRoomLog}</span>
         </DropdownMenuItem>
       ) : null}
       <DropdownMenuItem onClick={() => void navigate({ href: boardHref })}>
         <Columns3Icon aria-hidden="true" className="size-icon shrink-0" />
-        <span>{SERIES_WORDS.openOnBoard}</span>
+        <span>{seriesWords.openOnBoard}</span>
       </DropdownMenuItem>
       {canEdit ? (
         <>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={onStartRename}>
             <PencilIcon aria-hidden="true" className="size-icon shrink-0" />
-            <span>{SERIES_WORDS.renameEpisode}</span>
+            <span>{seriesWords.renameEpisode}</span>
           </DropdownMenuItem>
           <DropdownMenuItem onClick={onStartEditNumber}>
             <HashIcon aria-hidden="true" className="size-icon shrink-0" />
-            <span>{SERIES_WORDS.changeNumber}</span>
+            <span>{seriesWords.changeNumber}</span>
           </DropdownMenuItem>
         </>
       ) : null}

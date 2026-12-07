@@ -1,9 +1,8 @@
 // The Header and Footer setting row: a preset select, optional three-slot custom editor, and first-page and rule switches.
+import { resolveSettingLabel } from "@manent/i18n";
 import { SETTINGS } from "@manent/settings";
 import type { HeaderSlots, SettingKey, SettingsStore } from "@manent/settings";
 import {
-  DOCUMENT_WORDS,
-  HEADER_FOOTER_WORDS,
   Input,
   Select,
   SelectContent,
@@ -12,23 +11,25 @@ import {
   SelectValue,
   Switch,
   messageFor,
+  useI18n,
   useSetting,
   useSettingsStore,
+  useWords,
 } from "@manent/ui";
 import { useId, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { useServices } from "../../services/context.tsx";
 import {
-  FOOTER_PRESET_ITEMS,
   FOOTER_PRESET_SLOTS,
-  HEADER_PRESET_ITEMS,
   HEADER_PRESET_SLOTS,
-  SLOT_KIND_ITEMS,
   SLOT_POSITIONS,
   detectPreset,
+  footerPresetItems,
+  headerPresetItems,
   isHeaderFooterKey,
   presetLabel,
   slotForKind,
+  slotKindItems,
   writeHeaderSlots,
 } from "./header-footer-presets.ts";
 import type {
@@ -125,8 +126,12 @@ function HeaderFooterRowBody(props: {
     id,
   } = props;
   const slots = useSetting(settingKey);
+  const { overlay } = useI18n();
+  const docWords = useWords("document");
+  const headerFooterWords = useWords("headerFooter");
   const { writable } = store.explain(settingKey);
   const def = SETTINGS.get(settingKey);
+  const settingLabel = resolveSettingLabel(overlay, settingKey, def.label);
   const isHeader =
     settingKey === "script.header" || settingKey === "project.header";
   const isManuscriptHeader =
@@ -136,7 +141,10 @@ function HeaderFooterRowBody(props: {
   const detectedPreset = detectPreset(slots, isHeader);
   const activePreset: PresetId =
     customOpen || detectedPreset === "custom" ? "custom" : detectedPreset;
-  const presetItems = isHeader ? HEADER_PRESET_ITEMS : FOOTER_PRESET_ITEMS;
+  const presetItems = isHeader
+    ? headerPresetItems(headerFooterWords)
+    : footerPresetItems(headerFooterWords);
+  const slotKinds = slotKindItems(headerFooterWords);
 
   const announce = (valueLabel: string, onUndo: () => void): void => {
     const message = messageFor({
@@ -154,7 +162,7 @@ function HeaderFooterRowBody(props: {
   const handlePresetChange = (next: PresetId | null): void => {
     if (next === null || next === activePreset) return;
     const before = slots;
-    const label = presetLabel(next, isHeader);
+    const label = presetLabel(next, isHeader, headerFooterWords);
     if (next === "custom") {
       setCustomOpen(true);
       announce(label, () => {
@@ -188,7 +196,7 @@ function HeaderFooterRowBody(props: {
       [pos]: slotForKind(kind, slots[pos]),
     };
     if (writeHeaderSlots(store, settingKey, updated)) {
-      announce(HEADER_FOOTER_WORDS.slotKinds[kind], () =>
+      announce(headerFooterWords.slotKinds[kind], () =>
         writeHeaderSlots(store, settingKey, before),
       );
     }
@@ -201,7 +209,7 @@ function HeaderFooterRowBody(props: {
       [pos]: { kind: "custom", text },
     };
     if (writeHeaderSlots(store, settingKey, updated)) {
-      announce(HEADER_FOOTER_WORDS.slotKinds.custom, () =>
+      announce(headerFooterWords.slotKinds.custom, () =>
         writeHeaderSlots(store, settingKey, before),
       );
     }
@@ -211,9 +219,8 @@ function HeaderFooterRowBody(props: {
     const before = slots;
     const updated: HeaderSlots = { ...slots, firstPage: checked };
     if (writeHeaderSlots(store, settingKey, updated)) {
-      announce(
-        checked ? DOCUMENT_WORDS.switchOn : DOCUMENT_WORDS.switchOff,
-        () => writeHeaderSlots(store, settingKey, before),
+      announce(checked ? docWords.switchOn : docWords.switchOff, () =>
+        writeHeaderSlots(store, settingKey, before),
       );
     }
   };
@@ -222,9 +229,8 @@ function HeaderFooterRowBody(props: {
     const before = slots;
     const updated: HeaderSlots = { ...slots, rule: checked };
     if (writeHeaderSlots(store, settingKey, updated)) {
-      announce(
-        checked ? DOCUMENT_WORDS.switchOn : DOCUMENT_WORDS.switchOff,
-        () => writeHeaderSlots(store, settingKey, before),
+      announce(checked ? docWords.switchOn : docWords.switchOff, () =>
+        writeHeaderSlots(store, settingKey, before),
       );
     }
   };
@@ -236,9 +242,8 @@ function HeaderFooterRowBody(props: {
       suppressChapterOpenings: !checked,
     };
     if (writeHeaderSlots(store, settingKey, updated)) {
-      announce(
-        checked ? DOCUMENT_WORDS.switchOn : DOCUMENT_WORDS.switchOff,
-        () => writeHeaderSlots(store, settingKey, before),
+      announce(checked ? docWords.switchOn : docWords.switchOff, () =>
+        writeHeaderSlots(store, settingKey, before),
       );
     }
   };
@@ -258,7 +263,7 @@ function HeaderFooterRowBody(props: {
     >
       <div className="flex min-h-row items-center justify-between gap-4">
         <span id={labelId} className="text-ui font-medium">
-          {def.label}
+          {settingLabel}
         </span>
         <Select
           items={presetItems}
@@ -283,7 +288,7 @@ function HeaderFooterRowBody(props: {
           {SLOT_POSITIONS.map((pos) => {
             const slot = slots[pos];
             const slotLabelId = `${id}-slot-${pos}`;
-            const slotLabel = HEADER_FOOTER_WORDS.slots[pos];
+            const slotLabel = headerFooterWords.slots[pos];
             return (
               <div key={pos} className="flex flex-col gap-1">
                 <div className="flex min-h-row items-center justify-between gap-4">
@@ -291,7 +296,7 @@ function HeaderFooterRowBody(props: {
                     {slotLabel}
                   </span>
                   <Select
-                    items={SLOT_KIND_ITEMS}
+                    items={slotKinds}
                     value={slot.kind}
                     onValueChange={(kind) =>
                       handleSlotKind(pos, kind as SlotKind)
@@ -302,7 +307,7 @@ function HeaderFooterRowBody(props: {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {SLOT_KIND_ITEMS.map((item) => (
+                      {slotKinds.map((item) => (
                         <SelectItem key={item.value} value={item.value}>
                           {item.label}
                         </SelectItem>
@@ -313,8 +318,8 @@ function HeaderFooterRowBody(props: {
                 {slot.kind === "custom" ? (
                   <SlotTextField
                     value={slot.text}
-                    label={HEADER_FOOTER_WORDS.slotTextField}
-                    placeholder={HEADER_FOOTER_WORDS.slotTextField}
+                    label={headerFooterWords.slotTextField}
+                    placeholder={headerFooterWords.slotTextField}
                     disabled={!writable}
                     onCommit={(text) => handleSlotText(pos, text)}
                   />
@@ -326,7 +331,7 @@ function HeaderFooterRowBody(props: {
       ) : null}
       <div className="flex min-h-row items-center justify-between gap-4 pl-3">
         <span id={firstPageId} className="text-ui text-fg-muted">
-          {HEADER_FOOTER_WORDS.firstPage}
+          {headerFooterWords.firstPage}
         </span>
         <Switch
           checked={slots.firstPage}
@@ -338,7 +343,7 @@ function HeaderFooterRowBody(props: {
       {isManuscriptHeader ? (
         <div className="flex min-h-row items-center justify-between gap-4 pl-3">
           <span id={chapterOpenId} className="text-ui text-fg-muted">
-            {HEADER_FOOTER_WORDS.chapterOpeningPages}
+            {headerFooterWords.chapterOpeningPages}
           </span>
           <Switch
             checked={slots.suppressChapterOpenings === false}
@@ -351,12 +356,12 @@ function HeaderFooterRowBody(props: {
       <div className="flex min-h-row-2 items-center justify-between gap-4 pl-3">
         <div className="flex min-w-0 flex-col">
           <span id={ruleId} className="text-ui text-fg-muted">
-            {HEADER_FOOTER_WORDS.rule}
+            {headerFooterWords.rule}
           </span>
           <p id={ruleHelpId} className="text-meta text-fg-muted">
             {isHeader
-              ? HEADER_FOOTER_WORDS.headerRuleLine
-              : HEADER_FOOTER_WORDS.footerRuleLine}
+              ? headerFooterWords.headerRuleLine
+              : headerFooterWords.footerRuleLine}
           </p>
         </div>
         <Switch

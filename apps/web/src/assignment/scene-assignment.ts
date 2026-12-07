@@ -230,9 +230,10 @@ export function sceneWriterOf(
 /** The Writer picker's choices: No writer, then each person who may write the script. */
 export function writerChoices(
   people: readonly ScriptPerson[],
+  noWriter: string = ASSIGNMENT_WORDS.noWriter,
 ): readonly { value: string | null; label: string }[] {
   return [
-    { value: null, label: ASSIGNMENT_WORDS.noWriter },
+    { value: null, label: noWriter },
     ...people.map((person) => ({ value: person.userId, label: person.name })),
   ];
 }

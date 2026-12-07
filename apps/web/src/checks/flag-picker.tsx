@@ -5,15 +5,14 @@ import type { TextAnchor } from "@manent/schema";
 import {
   Avatar,
   Button,
-  CHECKS_WORDS,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-  SHARING_WORDS,
   Skeleton,
+  useWords,
 } from "@manent/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -140,6 +139,8 @@ export function FlagControl(props: {
     quiet = false,
   } = props;
   const services = useServices();
+  const checksWords = useWords("checks");
+  const sharingWords = useWords("sharing");
   const { now, randomId } = useEnvironment();
   const [people, setPeople] = useState<readonly FlaggablePerson[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -177,9 +178,7 @@ export function FlagControl(props: {
       people === null ? knownPeople : [...people, ...knownPeople];
     return (
       <span className="shrink-0 py-0.5 text-meta text-fg-muted">
-        {CHECKS_WORDS.flaggedFor(
-          firstNameFor(existing.flaggedUserId, combined),
-        )}
+        {checksWords.flaggedFor(firstNameFor(existing.flaggedUserId, combined))}
       </span>
     );
   }
@@ -204,6 +203,7 @@ export function FlagControl(props: {
         target,
         now,
         randomId,
+        words: checksWords,
       });
     } finally {
       if (mounted.current) setWriting(false);
@@ -230,15 +230,15 @@ export function FlagControl(props: {
           />
         }
       >
-        {CHECKS_WORDS.flag}
+        {checksWords.flag}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
         data-surface="flag_picker"
-        aria-label={CHECKS_WORDS.flagHeading}
+        aria-label={checksWords.flagHeading}
       >
         <DropdownMenuGroup>
-          <DropdownMenuLabel>{CHECKS_WORDS.flagHeading}</DropdownMenuLabel>
+          <DropdownMenuLabel>{checksWords.flagHeading}</DropdownMenuLabel>
           {people !== null && people.length > 0 ? (
             people.map((person) => (
               <DropdownMenuItem
@@ -256,7 +256,7 @@ export function FlagControl(props: {
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate font-medium">{person.name}</span>
                   <span className="truncate text-meta text-fg-muted">
-                    {SHARING_WORDS.roles[person.role]}
+                    {sharingWords.roles[person.role]}
                   </span>
                 </span>
               </DropdownMenuItem>
@@ -265,7 +265,7 @@ export function FlagControl(props: {
             <FlagPickerSkeleton />
           ) : (
             <DropdownMenuItem disabled className="text-ui text-fg-muted">
-              <span>{CHECKS_WORDS.flagEmpty}</span>
+              <span>{checksWords.flagEmpty}</span>
             </DropdownMenuItem>
           )}
         </DropdownMenuGroup>

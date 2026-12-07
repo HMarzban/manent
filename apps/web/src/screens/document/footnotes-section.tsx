@@ -7,10 +7,10 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-  DOCUMENT_WORDS,
   Textarea,
   cn,
-  formatCount,
+  useI18n,
+  useWords,
 } from "@manent/ui";
 import { ChevronRightIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
@@ -88,6 +88,8 @@ export function FootnotesSection(props: { docId: string }): ReactNode {
   const { docId } = props;
   const services = useServices();
   const { dom } = useEnvironment();
+  const docWords = useWords("document");
+  const { formatters } = useI18n();
   const scriptStore = useMemo(
     () => services.openScriptStore(docId),
     [services, docId],
@@ -138,21 +140,19 @@ export function FootnotesSection(props: { docId: string }): ReactNode {
           aria-hidden="true"
           className="size-icon shrink-0 text-fg-muted duration-(--dur-fast) ease-out group-hover/disclosure:text-fg group-data-panel-open/disclosure:rotate-90 motion-safe:transition-transform"
         />
-        <span className="truncate">{DOCUMENT_WORDS.footnotesHeading}</span>
+        <span className="truncate">{docWords.footnotesHeading}</span>
         {notes.length > 0 ? (
           <span
             aria-hidden="true"
             className="mn-tag ms-auto shrink-0 font-medium text-fg-muted tabular-nums"
           >
-            {formatCount(notes.length)}
+            {formatters.formatCount(notes.length)}
           </span>
         ) : null}
       </CollapsibleTrigger>
       <CollapsibleContent className="animate-in duration-(--dur-fast) ease-out fade-in-0">
         {notes.length === 0 ? (
-          <p className="text-meta text-fg-muted">
-            {DOCUMENT_WORDS.footnotesEmpty}
-          </p>
+          <p className="text-meta text-fg-muted">{docWords.footnotesEmpty}</p>
         ) : (
           <div className="flex flex-col gap-1.5">
             <ol className="flex flex-col gap-1">
@@ -172,7 +172,7 @@ export function FootnotesSection(props: { docId: string }): ReactNode {
                         <Textarea
                           rows={2}
                           value={draft}
-                          aria-label={DOCUMENT_WORDS.bookToolbar.footnoteText}
+                          aria-label={docWords.bookToolbar.footnoteText}
                           onChange={(e) => setDraft(e.target.value)}
                           onKeyDown={(e) => {
                             if (e.key === "Escape") {
@@ -198,7 +198,7 @@ export function FootnotesSection(props: { docId: string }): ReactNode {
                             className="h-control-sm text-meta"
                             onClick={() => setEditingId(null)}
                           >
-                            {DOCUMENT_WORDS.footnoteCancel}
+                            {docWords.footnoteCancel}
                           </Button>
                           <Button
                             type="button"
@@ -210,7 +210,7 @@ export function FootnotesSection(props: { docId: string }): ReactNode {
                               setRevision((n) => n + 1);
                             }}
                           >
-                            {DOCUMENT_WORDS.footnoteSave}
+                            {docWords.footnoteSave}
                           </Button>
                         </div>
                       </div>
@@ -218,7 +218,7 @@ export function FootnotesSection(props: { docId: string }): ReactNode {
                       <div className="flex items-start gap-1.5">
                         <button
                           type="button"
-                          aria-label={DOCUMENT_WORDS.footnoteJump(note.ordinal)}
+                          aria-label={docWords.footnoteJump(note.ordinal)}
                           className="flex min-w-0 flex-1 cursor-pointer items-start gap-1.5 text-start text-ui"
                           onClick={() => {
                             if (note.blockId !== null) {
@@ -244,8 +244,8 @@ export function FootnotesSection(props: { docId: string }): ReactNode {
                               type="button"
                               variant="ghost"
                               size="icon-sm"
-                              aria-label={DOCUMENT_WORDS.footnoteEdit}
-                              title={DOCUMENT_WORDS.footnoteEdit}
+                              aria-label={docWords.footnoteEdit}
+                              title={docWords.footnoteEdit}
                               onClick={() => {
                                 setEditingId(note.id);
                                 setDraft(note.text);
@@ -260,8 +260,8 @@ export function FootnotesSection(props: { docId: string }): ReactNode {
                               type="button"
                               variant="ghost"
                               size="icon-sm"
-                              aria-label={DOCUMENT_WORDS.footnoteRemove}
-                              title={DOCUMENT_WORDS.footnoteRemove}
+                              aria-label={docWords.footnoteRemove}
+                              title={docWords.footnoteRemove}
                               className="text-fg-muted hover:text-danger"
                               onClick={() => {
                                 mutateFootnoteById(docId, note.id, null);
@@ -289,7 +289,7 @@ export function FootnotesSection(props: { docId: string }): ReactNode {
                 className="h-control-sm self-start text-meta text-fg-muted hover:text-fg"
                 onClick={() => setShowAll(true)}
               >
-                {DOCUMENT_WORDS.footnotesShowAll(notes.length)}
+                {docWords.footnotesShowAll(notes.length)}
               </Button>
             ) : null}
           </div>
