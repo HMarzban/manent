@@ -1,0 +1,162 @@
+// Series metadata, episodes, 2D Series Board and continuity facts for Estudio Guion: Estación Sur.
+import type { LocaleSeriesSpec } from "../types.ts";
+
+export const ES_SERIES_META: LocaleSeriesSpec = Object.freeze({
+  seasons: Object.freeze([
+    Object.freeze({ id: "s1", number: 1, title: "Temporada 1" }),
+  ]),
+  episodes: Object.freeze([
+    Object.freeze({
+      id: "ep-101",
+      seasonId: "s1",
+      number: 101,
+      title: "101 Último Andén",
+      writerUserId: "sam",
+      stage: "Borrador blanco",
+      dueAt: null,
+      pages: 52,
+      locked: true,
+      docSuffixes: Object.freeze({
+        script: "101",
+        outline: null,
+        roomLog: null,
+      }),
+    }),
+    Object.freeze({
+      id: "ep-102",
+      seasonId: "s1",
+      number: 102,
+      title: "102 Cambio de Vía",
+      writerUserId: "dana",
+      stage: "Esquema",
+      dueAt: "D+5 18:00",
+      pages: null,
+      docSuffixes: Object.freeze({
+        script: null,
+        outline: "102-outline",
+        roomLog: null,
+      }),
+    }),
+    Object.freeze({
+      id: "ep-103",
+      seasonId: "s1",
+      number: 103,
+      title: "103 Niebla de Octubre",
+      writerUserId: "sam",
+      stage: "Premisa",
+      dueAt: "D+12 18:00",
+      pages: null,
+      docSuffixes: Object.freeze({
+        script: null,
+        outline: null,
+        roomLog: null,
+      }),
+    }),
+  ]),
+  board: Object.freeze({
+    storylines: Object.freeze([
+      Object.freeze({ id: "a", title: "A — El cierre del ramal nocturno" }),
+      Object.freeze({ id: "b", title: "B — El regreso de Lucía al taller" }),
+      Object.freeze({ id: "c", title: "C — La transmisión desde la cabina" }),
+    ]),
+    cards: Object.freeze([
+      Object.freeze({
+        id: "c01",
+        storylineId: "a",
+        episodeId: "ep-101",
+        text: "Clara pregunta a Diego por el informe que propone cerrar el ramal.",
+        scene: 2,
+      }),
+      Object.freeze({
+        id: "c02",
+        storylineId: "a",
+        episodeId: "ep-102",
+        text: "El auditor inspecciona el taller antes de la audiencia.",
+        scene: null,
+      }),
+      Object.freeze({
+        id: "c03",
+        storylineId: "a",
+        episodeId: "ep-103",
+        text: "Votación municipal sobre la continuidad del servicio nocturno.",
+        scene: null,
+      }),
+      Object.freeze({
+        id: "c04",
+        storylineId: "b",
+        episodeId: "ep-101",
+        text: "Lucía dirige el turno nocturno con precisión milimétrica.",
+        scene: 1,
+      }),
+      Object.freeze({
+        id: "c05",
+        storylineId: "b",
+        episodeId: "ep-101",
+        text: "Lucía conversa con Tomás sobre el futuro de la estación.",
+        scene: 3,
+      }),
+      Object.freeze({
+        id: "c06",
+        storylineId: "b",
+        episodeId: "ep-102",
+        text: "Lucía guía el desvío manual durante la tormenta.",
+        scene: null,
+      }),
+      Object.freeze({
+        id: "c07",
+        storylineId: "c",
+        episodeId: "ep-101",
+        text: "Clara propone emitir su programa en vivo desde el andén cuatro.",
+        scene: 4,
+      }),
+      Object.freeze({
+        id: "c08",
+        storylineId: "c",
+        episodeId: "ep-102",
+        text: "Testimonios de pasajeros nocturnos cambian el debate en la ciudad.",
+        scene: null,
+      }),
+      Object.freeze({
+        id: "c09",
+        storylineId: "c",
+        episodeId: "ep-103",
+        text: "Especial nocturno siguiendo la última corrida de octubre.",
+        scene: null,
+      }),
+    ]),
+  }),
+  facts: Object.freeze([
+    Object.freeze({
+      docSuffix: "101",
+      episodeId: "ep-101",
+      sceneLabel: "2",
+      quote: "llegar al hospital o al puerto",
+      byUserId: "sam",
+      at: "D−6 16:20",
+    }),
+    Object.freeze({
+      docSuffix: "101",
+      episodeId: "ep-101",
+      sceneLabel: "3",
+      quote: "tres semanas antes de la audiencia pública",
+      byUserId: "dana",
+      at: "D−4 14:15",
+    }),
+  ]),
+  settings: Object.freeze({
+    "project.template": "drama",
+    "project.acts": Object.freeze([
+      "Acto Uno",
+      "Acto Dos",
+      "Acto Tres",
+      "Acto Cuatro",
+    ]),
+    "project.targetPages": 52,
+    "project.ladder": Object.freeze([
+      "Premisa",
+      "Esquema",
+      "Borrador blanco",
+      "Revisión azul",
+    ]),
+  }),
+});
