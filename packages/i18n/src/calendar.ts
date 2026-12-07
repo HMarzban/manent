@@ -12,6 +12,12 @@ import type {
 const DAY_MS = 86_400_000;
 const NOON_MS = 12 * 3_600_000;
 const GRID_CELLS = 42;
+const MIN_YEAR = 1;
+const MAX_YEAR = 9999;
+const MIN_ISO_UTC = Date.parse("0001-01-01T12:00:00Z");
+const MAX_ISO_UTC = Date.parse("9999-12-31T12:00:00Z");
+const MIN_DAY_INDEX = Math.floor(MIN_ISO_UTC / DAY_MS);
+const MAX_DAY_INDEX = Math.floor(MAX_ISO_UTC / DAY_MS);
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const CALENDAR_SET: ReadonlySet<string> = new Set(CALENDAR_IDS);
 const PARTS_FORMATTERS = new Map<CalendarId, Intl.DateTimeFormat>();
@@ -19,12 +25,36 @@ const PARTS_FORMATTERS = new Map<CalendarId, Intl.DateTimeFormat>();
 const pad2 = (n: number): string => String(n).padStart(2, "0");
 const pad4 = (n: number): string => String(n).padStart(4, "0");
 const toNoon = (dayIndex: number): number => dayIndex * DAY_MS + NOON_MS;
+const clampDayIndex = (dayIndex: number): number =>
+  Math.min(MAX_DAY_INDEX, Math.max(MIN_DAY_INDEX, dayIndex));
+
+function gregorianUtcNoon(
+  year: number,
+  month: number,
+  day: number,
+): number | null {
+  if (year < MIN_YEAR || year > MAX_YEAR) return null;
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  date.setUTCHours(12, 0, 0, 0);
+  const utc = date.getTime();
+  if (
+    !Number.isFinite(utc) ||
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return utc;
+}
 
 function partsFormatter(calendar: CalendarId): Intl.DateTimeFormat {
   let formatter = PARTS_FORMATTERS.get(calendar);
   if (formatter === undefined) {
     formatter = new Intl.DateTimeFormat(`en-u-ca-${calendar}-nu-latn`, {
       timeZone: "UTC",
+      era: "short",
       year: "numeric",
       month: "numeric",
       day: "numeric",
@@ -63,19 +93,7 @@ export function resolveCalendar(
 export function isoToUtcNoon(iso: string): number | null {
   const match = ISO_DATE.exec(iso.trim());
   if (match === null) return null;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const utc = Date.UTC(year, month - 1, day, 12, 0, 0);
-  const check = new Date(utc);
-  if (
-    check.getUTCFullYear() !== year ||
-    check.getUTCMonth() !== month - 1 ||
-    check.getUTCDate() !== day
-  ) {
-    return null;
-  }
-  return utc;
+  return gregorianUtcNoon(Number(match[1]), Number(match[2]), Number(match[3]));
 }
 
 /** Formats a UTC-noon epoch instant as canonical Gregorian `YYYY-MM-DD`. */
@@ -106,17 +124,25 @@ export function utcNoonToCalendar(
   let year = 0;
   let month = 0;
   let day = 0;
+  let beforeEra = false;
   for (const part of partsFormatter(calendar).formatToParts(utcNoonMs)) {
     if (part.type === "year") year = Number(part.value);
     else if (part.type === "month") month = Number(part.value);
     else if (part.type === "day") day = Number(part.value);
+    else if (part.type === "era") {
+      beforeEra =
+        part.value === "Before Hijra" ||
+        part.value === "BH" ||
+        part.value === "BC" ||
+        part.value === "BCE";
+    }
   }
-  return { year, month, day };
+  return { year: beforeEra && year > 0 ? 1 - year : year, month, day };
 }
 
 /**
  * Inverts a 1-based `{ year, month, day }` in `calendar` to its UTC-noon epoch instant (`12:00:00Z`),
- * returning `null` when that day does not exist in the calendar (for example non-leap Esfand 30 or day 30 of a 29-day lunar month).
+ * returning `null` when that day does not exist in the calendar or falls outside canonical ISO `0001-01-01..9999-12-31`.
  */
 export function calendarToUtcNoon(
   calendar: CalendarId,
@@ -128,6 +154,8 @@ export function calendarToUtcNoon(
     !Number.isInteger(year) ||
     !Number.isInteger(month) ||
     !Number.isInteger(day) ||
+    year < MIN_YEAR ||
+    year > MAX_YEAR ||
     month < 1 ||
     month > 12 ||
     day < 1 ||
@@ -136,29 +164,23 @@ export function calendarToUtcNoon(
     return null;
   }
   if (calendar === "gregory") {
-    const utc = Date.UTC(year, month - 1, day, 12, 0, 0);
-    const check = new Date(utc);
-    return check.getUTCFullYear() === year &&
-      check.getUTCMonth() === month - 1 &&
-      check.getUTCDate() === day
-      ? utc
-      : null;
+    return gregorianUtcNoon(year, month, day);
   }
 
   let estDays: number;
   if (calendar === "persian") {
     const monthOffset = month <= 7 ? (month - 1) * 31 : 186 + (month - 7) * 30;
-    estDays =
-      Math.floor(Date.UTC(year + 621, 2, 21, 12, 0, 0) / DAY_MS) +
-      monthOffset +
-      day -
-      1;
+    const baseYear = Math.min(MAX_YEAR, year + 621);
+    const baseUtc = gregorianUtcNoon(baseYear, 3, 21) ?? MAX_ISO_UTC;
+    estDays = clampDayIndex(
+      Math.floor(baseUtc / DAY_MS) + monthOffset + day - 1,
+    );
   } else {
     const daysFromEpoch = Math.round(
       (year - 1) * 354.36706 + (month - 1) * 29.530588 + (day - 1),
     );
-    estDays =
-      Math.floor(Date.UTC(622, 6, 16, 12, 0, 0) / DAY_MS) + daysFromEpoch;
+    const epochUtc = gregorianUtcNoon(622, 7, 19)!;
+    estDays = clampDayIndex(Math.floor(epochUtc / DAY_MS) + daysFromEpoch);
   }
 
   const target: CalendarDateParts = { year, month, day };
@@ -173,14 +195,16 @@ export function calendarToUtcNoon(
   let span = 4;
   if (initialCmp > 0) {
     while (compareParts(target, utcNoonToCalendar(calendar, toNoon(hi))) > 0) {
+      if (hi >= MAX_DAY_INDEX) return null;
       lo = hi;
-      hi += span;
+      hi = Math.min(MAX_DAY_INDEX, hi + span);
       span *= 2;
     }
   } else {
     while (compareParts(target, utcNoonToCalendar(calendar, toNoon(lo))) < 0) {
+      if (lo <= MIN_DAY_INDEX) return null;
       hi = lo;
-      lo -= span;
+      lo = Math.max(MIN_DAY_INDEX, lo - span);
       span *= 2;
     }
   }
@@ -212,7 +236,8 @@ export function calendarDateToIso(
   day: number,
 ): string | null {
   const utc = calendarToUtcNoon(calendar, year, month, day);
-  return utc === null ? null : utcNoonToIso(utc);
+  if (utc === null || utc < MIN_ISO_UTC || utc > MAX_ISO_UTC) return null;
+  return utcNoonToIso(utc);
 }
 
 /** Shifts a 1-based `{ year, month }` pair by `deltaMonths` across any 12-month calendar. */
@@ -234,7 +259,19 @@ export function daysInCalendarMonth(
   month: number,
 ): number {
   if (calendar === "gregory") {
-    return new Date(Date.UTC(year, month, 0)).getUTCDate();
+    if (
+      !Number.isInteger(year) ||
+      !Number.isInteger(month) ||
+      year < MIN_YEAR ||
+      year > MAX_YEAR ||
+      month < 1 ||
+      month > 12
+    ) {
+      return 30;
+    }
+    const date = new Date(0);
+    date.setUTCFullYear(year, month, 0);
+    return date.getUTCDate();
   }
   const start = calendarToUtcNoon(calendar, year, month, 1);
   const next = shiftCalendarMonth(year, month, 1);

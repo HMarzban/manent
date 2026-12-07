@@ -4,6 +4,7 @@ import {
   CALENDAR_IDS,
   EMPTY_CORE_OVERLAY,
   calendarDateToIso,
+  calendarToUtcNoon,
   calendarYearStartIso,
   createFormatters,
   createI18nStore,
@@ -139,6 +140,44 @@ test("Solar Hijri leap years (Esfand 29/30) and Lunar Hijri Umm al-Qura 1448 AH 
   expect(isoToCalendarDate("gregory", "2026-02-30")).toBeNull();
   expect(calendarDateToIso("gregory", 2026, 2, 29)).toBeNull();
   expect(calendarDateToIso("gregory", 2024, 2, 29)).toBe("2024-02-29");
+});
+
+test("calendarToUtcNoon and calendarDateToIso reject out-of-range and non-positive years without throwing", () => {
+  const invalidYears = [
+    -500,
+    -1,
+    0,
+    10_000,
+    300_000,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+    2026.5,
+  ];
+  for (const calendar of CALENDAR_IDS) {
+    for (const year of invalidYears) {
+      expect(calendarToUtcNoon(calendar, year, 1, 1)).toBeNull();
+      expect(calendarDateToIso(calendar, year, 1, 1)).toBeNull();
+    }
+  }
+
+  // Non-Gregorian years that exceed canonical 4-digit ISO 9999-12-31 return null cleanly
+  expect(calendarDateToIso("persian", 9378, 10, 10)).toBe("9999-12-31");
+  expect(calendarDateToIso("persian", 9378, 10, 11)).toBeNull();
+  expect(calendarDateToIso("persian", 9500, 1, 1)).toBeNull();
+  expect(calendarDateToIso("islamic-umalqura", 9666, 4, 2)).toBe("9999-12-31");
+  expect(calendarDateToIso("islamic-umalqura", 9666, 4, 3)).toBeNull();
+  expect(calendarDateToIso("islamic-umalqura", 9999, 1, 1)).toBeNull();
+
+  // Year 1 boundaries across all 3 calendars map to valid 4-digit ISO strings (never JS 1901)
+  expect(calendarDateToIso("gregory", 1, 1, 1)).toBe("0001-01-01");
+  expect(isoToCalendarDate("gregory", "0001-01-01")).toEqual({
+    year: 1,
+    month: 1,
+    day: 1,
+  });
+  expect(calendarDateToIso("persian", 1, 1, 1)).toBe("0622-03-21");
+  expect(calendarDateToIso("islamic-umalqura", 1, 1, 1)).toBe("0622-07-19");
 });
 
 test("shiftCalendarMonth wraps years cleanly and monthCalendarCells builds valid 42-cell grids", () => {
