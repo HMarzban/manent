@@ -3,6 +3,7 @@ import type {
   RundownTemplateSkeleton,
   WorkspaceTemplateEntry,
 } from "@manent/crdt";
+import type { I18nFormatters } from "@manent/i18n";
 import type { RundownFieldsJSON } from "@manent/schema";
 import type { DocHandle } from "@manent/sync-client";
 import { indexDocId } from "@manent/sync-protocol";
@@ -133,9 +134,18 @@ export async function createProjectRundownWithTemplate(options: {
   readonly existing: readonly ExistingRundownSummary[];
   readonly nowMs: number;
   readonly skeleton: RundownTemplateSkeleton | null;
+  readonly formatters?: I18nFormatters;
 }): Promise<CreateResult & { readonly fields: RundownFieldsJSON }> {
-  const { services, workspaceId, projectId, kind, existing, nowMs, skeleton } =
-    options;
+  const {
+    services,
+    workspaceId,
+    projectId,
+    kind,
+    existing,
+    nowMs,
+    skeleton,
+    formatters,
+  } = options;
   if (skeleton === null)
     return createProjectRundown({
       services,
@@ -144,6 +154,7 @@ export async function createProjectRundownWithTemplate(options: {
       kind,
       existing,
       nowMs,
+      formatters,
     });
   const planned = planNewRundown({ existing, nowMs });
   const fields: RundownFieldsJSON = {
@@ -152,7 +163,8 @@ export async function createProjectRundownWithTemplate(options: {
     windowLeadMs: skeleton.rundown.windowLeadMs,
     targetMs: skeleton.rundown.targetMs ?? planned.targetMs,
   };
-  const dateLabel = formatAirDate(fields.airDate, nowMs) || fields.airDate;
+  const dateLabel =
+    formatAirDate(fields.airDate, nowMs, formatters) || fields.airDate;
   const created = await services.library.addCopy(
     workspaceId,
     projectId,

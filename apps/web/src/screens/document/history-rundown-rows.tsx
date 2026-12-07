@@ -1,4 +1,6 @@
 // Rundown version rows and shared History list items / author avatars.
+import { enFormatters } from "@manent/i18n";
+import type { I18nFormatters } from "@manent/i18n";
 import {
   Avatar,
   Button,
@@ -14,6 +16,7 @@ import {
   TooltipTrigger,
   VirtualRows,
   joinNames,
+  useI18n,
   versionRef,
 } from "@manent/ui";
 import { BookmarkIcon, EllipsisIcon } from "lucide-react";
@@ -61,21 +64,26 @@ export function itemsOfHistoryRows(
   changes: readonly SettingChange[],
   draftsOnly: boolean,
   now: number,
+  formatters?: I18nFormatters,
 ): HistoryListItem[] {
   if (draftsOnly)
     return rows
       .filter((row) => row.item.kind === "named" || row.item.kind === "sent")
       .toReversed()
       .map((row): HistoryListItem => ({ kind: "version", row }));
+  const fmt = formatters ?? enFormatters();
   const dated = [
     ...rows.map((row) => ({
       at: row.item.createdAt,
-      day: row.day,
+      day:
+        formatters === undefined
+          ? row.day
+          : formatters.formatDayGroup(row.item.createdAt, now),
       item: { kind: "version", row } satisfies HistoryListItem,
     })),
     ...changes.map((change) => ({
       at: change.at,
-      day: HISTORY_WORDS.dayGroup(change.at, now),
+      day: fmt.formatDayGroup(change.at, now),
       item: { kind: "setting", change } satisfies HistoryListItem,
     })),
   ].toSorted((a, b) => b.at - a.at);
@@ -135,6 +143,7 @@ export function RundownVersionRows(props: {
   const { docId, rows } = props;
   const { commands } = useServices();
   const { now } = useEnvironment();
+  const { formatters } = useI18n();
   const view = useRundownView(docId);
   const canEdit = view?.access === "edit";
   const selected = useHistory("selected");
@@ -142,7 +151,7 @@ export function RundownVersionRows(props: {
   const naming = useHistory("naming");
   const ladder = useDraftLadder(docId);
   const drawnTo = useRef(0);
-  const items = itemsOfHistoryRows(rows, [], draftsOnly, now());
+  const items = itemsOfHistoryRows(rows, [], draftsOnly, now(), formatters);
 
   useEffect(() => {
     if (drawnTo.current >= items.length - MORE_WITHIN_ROWS) props.onNearEnd();
@@ -176,7 +185,7 @@ export function RundownVersionRows(props: {
       event.preventDefault();
       event.stopPropagation();
       selectRow(row);
-      historyActions.setBaseline(baselineOfRow(row));
+      historyActions.setBaseline(baselineOfRow(row, formatters));
       historyActions.setMode("as_it_was");
     };
     const menu = canEdit ? (

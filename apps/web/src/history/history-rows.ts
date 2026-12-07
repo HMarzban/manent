@@ -1,9 +1,11 @@
 // What History shows of a script from what has been read of it: its rows, newest first, and the state of the list.
+import { enFormatters } from "@manent/i18n";
+import type { I18nFormatters } from "@manent/i18n";
 import { SCHEMA_VERSION } from "@manent/schema";
 import { uploadRequestOf } from "@manent/sync-client";
 import type { DeviceVersion } from "@manent/sync-client";
 import type { VersionItem } from "@manent/sync-protocol";
-import { HISTORY_WORDS, formatDay, formatTime, versionTitle } from "@manent/ui";
+import { formatDay, formatTime, versionTitle } from "@manent/ui";
 import type { SurfaceStateValue } from "@manent/ui";
 
 /** One version as History shows it; `local` is the device's copy of a version not uploaded yet. */
@@ -86,10 +88,16 @@ export function historyRows(
     othersCanOpen: boolean | null;
     sinceMs: number;
   },
-  context: { userId: string; now: number; opened(versionId: string): boolean },
+  context: {
+    userId: string;
+    now: number;
+    opened(versionId: string): boolean;
+    formatters?: I18nFormatters;
+  },
 ): HistoryRows {
   const { phase } = read;
   const { userId, now } = context;
+  const fmt = context.formatters ?? enFormatters();
   const listed = phase.kind === "loaded" || phase.kind === "local";
   const device = read.device.filter((v) => !(listed && v.uploaded));
   const onDevice = new Set(device.map((v) => v.id));
@@ -105,7 +113,7 @@ export function historyRows(
   ): HistoryRow => ({
     item,
     title: versionTitle(item, userId, nameless),
-    day: HISTORY_WORDS.dayGroup(item.createdAt, now),
+    day: fmt.formatDayGroup(item.createdAt, now),
     time: formatTime(item.createdAt),
     local,
   });

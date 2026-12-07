@@ -6,6 +6,7 @@ import {
   LIBRARY_WORDS,
   RUNDOWN_WORDS,
   SurfaceState,
+  useI18n,
   useSubscribable,
 } from "@manent/ui";
 import type {
@@ -131,9 +132,11 @@ export function RundownScreen(props: RundownScreenProps): ReactNode {
   const titleColumn = titleColumnOf(projectKind, storedColumns);
   const columnsState = useRundownColumns(docId, allColumns);
 
+  const { formatters } = useI18n();
   const fallbackTitle = useDocumentTitle(docId);
   const rawDate = view.rundown?.rundown.airDate || fallbackTitle;
-  const formattedDate = rawDate === "" ? "" : formatAirDate(rawDate, now());
+  const formattedDate =
+    rawDate === "" ? "" : formatAirDate(rawDate, now(), formatters);
   const dateLabel = formattedDate !== "" ? formattedDate : fallbackTitle;
   const displayTitle =
     view.projectTitle !== null && dateLabel !== ""

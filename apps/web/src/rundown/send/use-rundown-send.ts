@@ -11,7 +11,12 @@ import type { Paper, RundownClock } from "@manent/pagination";
 import type { RundownColumnId, RundownJSON } from "@manent/schema";
 import { paperForRegion } from "@manent/settings";
 import type { DocHandle } from "@manent/sync-client";
-import { LIBRARY_WORDS, RUNDOWN_WORDS, useSubscribable } from "@manent/ui";
+import {
+  LIBRARY_WORDS,
+  RUNDOWN_WORDS,
+  useI18n,
+  useSubscribable,
+} from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEnvironment, useServices } from "../../services/context.tsx";
@@ -316,8 +321,10 @@ export function useRundownSend(docId: string): RundownSendState {
     [rundown],
   );
 
+  const { formatters } = useI18n();
   const rawDate = rundown?.rundown.airDate || fallbackTitle;
-  const formattedDate = rawDate === "" ? "" : formatAirDate(rawDate, now());
+  const formattedDate =
+    rawDate === "" ? "" : formatAirDate(rawDate, now(), formatters);
   const dateLabel = formattedDate !== "" ? formattedDate : fallbackTitle;
   const resolvedProject = projectTitle ?? fallbackTitle;
   const displayTitle =

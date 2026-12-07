@@ -289,4 +289,36 @@ test("multilingual Fountain cues: French/Spanish ALL-CAPS cues work and caseless
   expect(reread.blocks.map((b) => b.attrs?.type)).toEqual(
     parsedAr.blocks.map((b) => b.attrs?.type),
   );
+
+  // Persian caseless action with ZWNJ, forced scene heading with Persian digits, and @سارا character cue round-trip cleanly
+  const fa = [
+    ".داخلی - استودیو - روز #۱۲#",
+    "سارا به آرامی به سمت پنجره می‌رود.\nباران به شیشه می‌خورد.",
+    "@سارا\nهمه‌چیز آماده است.",
+  ].join("\n\n");
+  const parsedFa = readFountain(fa, { ids: counter(), titlePage: false });
+  expect(parsedFa.blocks.map((b) => b.attrs?.type)).toEqual([
+    "scene_heading",
+    "action",
+    "action",
+    "character",
+    "dialogue",
+  ]);
+  expect(
+    parsedFa.kept.find((item) => item.kind === "scene_number")?.value,
+  ).toBe("۱۲");
+  const writtenFa = writeFountain({
+    title: "پنجره",
+    format: "screenplay",
+    blocks: parsedFa.blocks,
+    notes: [],
+    record: null,
+    production: null,
+  }).text;
+  expect(writtenFa).toContain("@سارا");
+  expect(writtenFa).toContain("می‌رود");
+  const rereadFa = readFountain(writtenFa, { ids: counter(), titlePage: true });
+  expect(rereadFa.blocks.map((b) => b.attrs?.type)).toEqual(
+    parsedFa.blocks.map((b) => b.attrs?.type),
+  );
 });

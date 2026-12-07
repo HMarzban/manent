@@ -17,11 +17,14 @@ import { createValue, useI18n } from "@manent/ui";
 import type { BootWrite, LoadedLocaleBundle } from "@manent/ui";
 import {
   BOOT_KEY,
+  CALENDAR_KEY,
   LOCALE_KEY,
   readBootWrites,
+  readDeviceCalendar,
   readDeviceLocale,
   readPendingTabLocale,
   writeBootCache,
+  writeDeviceCalendar,
   writeDeviceLocale,
   writePendingTabLocale,
 } from "../src/boot/boot-cache.ts";
@@ -562,4 +565,53 @@ test("LaterMap sign-in adopts manent.locale.pending when synced preference is st
     "ar",
   );
   expect(document.documentElement.getAttribute("dir")).toBe("rtl");
+});
+
+test("Calendar preference persists via CALENDAR_KEY, syncs across anonymous storage events, and DemoAppearancePin carries calendar", async () => {
+  const tab = new MemoryStorage();
+  const device = new MemoryStorage();
+
+  writeDeviceCalendar("persian", device);
+  expect(readDeviceCalendar(device)).toBe("persian");
+
+  const runtime = createWebI18nRuntime({
+    languages: () => ["en-GB"],
+    root: document.documentElement,
+    tabStorage: tab,
+    deviceStorage: device,
+    loadLocale: async (locale) => ({
+      ok: true,
+      locale,
+      core: EMPTY_CORE_OVERLAY,
+      ui: {},
+    }),
+  });
+  runtime.preloadInitial();
+  expect(runtime.store.getSnapshot().calendarPreference).toBe("persian");
+  expect(runtime.store.getSnapshot().calendar).toBe("persian");
+
+  const stop = runtime.attachLifecycle({ hasServices: () => false });
+  writeDeviceCalendar("islamic-umalqura", device);
+  window.dispatchEvent(new StorageEvent("storage", { key: CALENDAR_KEY }));
+  await flushMicrotasks();
+  expect(runtime.store.getSnapshot().calendarPreference).toBe(
+    "islamic-umalqura",
+  );
+  expect(runtime.store.getSnapshot().calendar).toBe("islamic-umalqura");
+
+  runtime.setCalendarPreference("auto");
+  expect(readDeviceCalendar(device)).toBe("auto");
+  expect(runtime.store.getSnapshot().calendar).toBe("gregory");
+  stop();
+
+  writeDemoAppearance(tab, {
+    theme: "dark",
+    language: "fa",
+    calendar: "persian",
+  });
+  expect(readDemoAppearance(tab)).toEqual({
+    theme: "dark",
+    language: "fa",
+    calendar: "persian",
+  });
 });

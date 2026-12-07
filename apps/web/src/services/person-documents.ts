@@ -173,6 +173,7 @@ function openDocuments(
     removedInfo: async (docId) =>
       (await sync).throughConnection(() => options.api.removedDoc(docId)),
     opened: openedHook({ ...parts, handles, now: options.now }),
+    formatters: () => options.i18n?.store.getSnapshot().formatters,
   });
   return { documents: continuedSource(source, library), handles, stopRefusals };
 }

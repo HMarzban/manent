@@ -91,7 +91,8 @@
   transition: opacity var(--dur-fast) var(--curve-out);
 }
 
-:lang(ar) [data-tour-callout] {
+:lang(ar) [data-tour-callout],
+:lang(fa) [data-tour-callout] {
   letter-spacing: 0;
   line-height: 1.45;
 }

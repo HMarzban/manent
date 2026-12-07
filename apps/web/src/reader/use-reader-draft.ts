@@ -1,14 +1,10 @@
 // Loads a sent draft over REST, falls back to a reader-scoped offline cache, and runs Changes since you last read.
+import { enFormatters } from "@manent/i18n";
+import type { I18nFormatters } from "@manent/i18n";
 import type { Comparison } from "@manent/revisions";
 import type { DocJSON } from "@manent/schema";
 import type { DraftOpenResponse } from "@manent/sync-protocol";
-import {
-  DIALOG_WORDS,
-  DRAFTS_WORDS,
-  READER_WORDS,
-  formatDate,
-  formatDay,
-} from "@manent/ui";
+import { DIALOG_WORDS, DRAFTS_WORDS, READER_WORDS } from "@manent/ui";
 import type { MessageQueue } from "@manent/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { compareDrafts } from "./reader-compare.ts";
@@ -39,8 +35,10 @@ export type ReaderLoadState =
       readonly offlineOpenedAt: number | null;
     };
 
-export const formatReaderDayDate = (at: number): string =>
-  `${formatDay(at)} ${formatDate(at)}`;
+export const formatReaderDayDate = (
+  at: number,
+  fmt: I18nFormatters = enFormatters(),
+): string => `${fmt.formatDay(at)} ${fmt.formatDate(at)}`;
 
 export function readerRefusalText(reason: ReaderRefusal): string {
   switch (reason) {

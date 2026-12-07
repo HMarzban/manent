@@ -1,4 +1,5 @@
 // Sub-components for Workspace settings -> API keys: shown-once secret panel, key rows with in-place revoke, and inline refusals.
+import type { I18nFormatters } from "@manent/i18n";
 import type { ApiKeyView } from "@manent/sync-protocol";
 import {
   API_KEYS_WORDS,
@@ -9,9 +10,7 @@ import {
   TooltipTrigger,
   WORKSPACE_WORDS,
   dayNumber,
-  formatDate,
-  formatDayTime,
-  formatTime,
+  useI18n,
 } from "@manent/ui";
 import {
   CheckIcon,
@@ -29,11 +28,15 @@ export interface ShownOnceKey {
 
 const COPIED_RESET_MS = 2500;
 
-function formatActivityTime(at: number, now: number): string {
+function formatActivityTime(
+  at: number,
+  now: number,
+  formatters: I18nFormatters,
+): string {
   const daysAgo = dayNumber(now) - dayNumber(at);
   return daysAgo >= 0 && daysAgo < 7
-    ? formatDayTime(at, now)
-    : `${formatDate(at)} ${formatTime(at)}`;
+    ? formatters.formatDayTime(at, now)
+    : `${formatters.formatDate(at)} ${formatters.formatTime(at)}`;
 }
 
 export function InlineRefusal(props: {
@@ -200,6 +203,7 @@ export function ApiKeyRow(props: {
 }): ReactNode {
   const { entry, now, canChange, online, confirming, revoking, busy, refusal } =
     props;
+  const { formatters } = useI18n();
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const revokeRef = useRef<HTMLButtonElement | null>(null);
   const restoreRevokeRef = useRef(false);
@@ -221,9 +225,11 @@ export function ApiKeyRow(props: {
   const revoked = entry.revokedAt !== null;
   const lastUsedText =
     entry.revokedAt !== null
-      ? API_KEYS_WORDS.revokedAt(formatActivityTime(entry.revokedAt, now))
+      ? API_KEYS_WORDS.revokedAt(
+          formatActivityTime(entry.revokedAt, now, formatters),
+        )
       : entry.lastUsedAt !== null
-        ? formatActivityTime(entry.lastUsedAt, now)
+        ? formatActivityTime(entry.lastUsedAt, now, formatters)
         : API_KEYS_WORDS.neverUsed;
 
   return (
@@ -239,7 +245,7 @@ export function ApiKeyRow(props: {
           {entry.name}
         </td>
         <td className="whitespace-nowrap px-4 py-3 text-meta text-fg-muted tabular-nums">
-          {formatDate(entry.createdAt)}
+          {formatters.formatDate(entry.createdAt)}
         </td>
         <td className="whitespace-nowrap px-4 py-3 text-meta text-fg-muted tabular-nums">
           {lastUsedText}

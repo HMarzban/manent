@@ -3,7 +3,7 @@ import { Button, PROMPTER_WINDOW_WORDS, Skeleton } from "@manent/ui";
 import { useMemo } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { EmptyHeroCard } from "../../../empty-hero-card.tsx";
-import { hasArabicScript } from "./prompter-blocks.ts";
+import { hasArabicScript, storiesHavePersian } from "./prompter-blocks.ts";
 import type {
   PrompterBlockKind,
   PrompterReadingStory,
@@ -88,6 +88,10 @@ export function PrompterStoriesBody(props: {
   readonly rtl: boolean;
 }): ReactNode {
   const { stories, textSize, mirror, rtl } = props;
+  const rtlLang = useMemo(
+    () => (rtl ? (storiesHavePersian(stories) ? "fa" : "ar") : undefined),
+    [rtl, stories],
+  );
   const wrapperStyle = useMemo<CSSProperties>(
     () => ({
       fontSize: `${textSize}px`,
@@ -102,7 +106,7 @@ export function PrompterStoriesBody(props: {
   return (
     <div
       dir={rtl ? "rtl" : "ltr"}
-      lang={rtl ? "ar" : undefined}
+      lang={rtlLang}
       data-prompter-mirror={mirror ? "on" : "off"}
       data-prompter-dir={rtl ? "rtl" : "ltr"}
       className="mx-auto flex w-full shrink-0 flex-col px-4 sm:px-12"

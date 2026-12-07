@@ -1,13 +1,16 @@
-// Preferences → Language: interface language selector with native autonyms, live regional format preview and scope note.
+// Preferences → Language: interface language and calendar selectors, live regional format preview and scope note.
 import {
   LOCALE_IDS,
   LOCALE_META,
+  isCalendarPreference,
   isLocalePreference,
+  resolveCalendar,
   resolveLocale,
+  resolveSettingChoiceLabel,
   resolveSettingDescription,
   resolveSettingLabel,
 } from "@manent/i18n";
-import type { LocalePreference } from "@manent/i18n";
+import type { CalendarPreference, LocalePreference } from "@manent/i18n";
 import { SETTINGS } from "@manent/settings";
 import {
   Button,
@@ -43,11 +46,22 @@ function browserLanguages(): readonly string[] {
 export function LanguagePane(): ReactNode {
   const store = useSettingsStore();
   const value = useSetting("appearance.language");
-  const { overlay, formatters, pendingLocale, switchLocale } = useI18n();
+  const calendarValue = useSetting("appearance.calendar");
+  const {
+    locale,
+    calendar,
+    overlay,
+    formatters,
+    pendingLocale,
+    switchLocale,
+    setCalendarPreference,
+  } = useI18n();
   const words = useWords("preferences");
   const [announcement, setAnnouncement] = useState("");
   const labelId = useId();
   const helpId = useId();
+  const calendarLabelId = useId();
+  const calendarHelpId = useId();
   const previewHeadingId = useId();
 
   const def = SETTINGS.get("appearance.language");
@@ -69,6 +83,44 @@ export function LanguagePane(): ReactNode {
     void switchLocale(next);
     setAnnouncement(words.languageSwitched(labelFor(next)));
   };
+
+  const calDef = SETTINGS.get("appearance.calendar");
+  const calLabel = resolveSettingLabel(overlay, calDef.key, calDef.label);
+  const calDescription = resolveSettingDescription(
+    overlay,
+    calDef.key,
+    calDef.description,
+  );
+  const calExplanation = store.explain("appearance.calendar");
+  const calChoices = calDef.type.choices ?? [];
+  const defaultCalId = resolveCalendar("auto", locale);
+  const defaultCalChoice = calChoices.find((c) => c.value === defaultCalId);
+  const defaultCalName = resolveSettingChoiceLabel(
+    overlay,
+    calDef.key,
+    defaultCalId,
+    defaultCalChoice?.label ?? defaultCalId,
+  );
+  const autoCalLabel = words.calendarAutoNow(defaultCalName);
+
+  const calChoiceLabel = (pref: string): string => {
+    if (pref === "auto") return autoCalLabel;
+    const found = calChoices.find((c) => c.value === pref);
+    return resolveSettingChoiceLabel(
+      overlay,
+      calDef.key,
+      pref,
+      found?.label ?? pref,
+    );
+  };
+
+  const chooseCalendar = (next: CalendarPreference): void => {
+    store.set("appearance.calendar", next);
+    setCalendarPreference(next);
+    setAnnouncement(words.calendarSwitched(calChoiceLabel(next)));
+  };
+
+  const latinDigitsDir = locale === "fa" ? undefined : "ltr";
 
   return (
     <div className="flex flex-col gap-5">
@@ -135,6 +187,72 @@ export function LanguagePane(): ReactNode {
             </Select>
           </div>
         </div>
+
+        <div
+          role="group"
+          aria-labelledby={calendarLabelId}
+          aria-describedby={
+            calDescription === null ? undefined : calendarHelpId
+          }
+          className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
+        >
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <span id={calendarLabelId} className="text-ui font-medium text-fg">
+              {calLabel}
+            </span>
+            {calDescription === null ? null : (
+              <p id={calendarHelpId} className="text-meta text-fg-muted">
+                {calDescription}
+              </p>
+            )}
+            {calendar === "islamic-umalqura" ? (
+              <p
+                data-calendar-lunar-note=""
+                className="text-meta text-fg-muted"
+              >
+                {words.calendarLunarNote}
+              </p>
+            ) : null}
+            {calExplanation.modified ? (
+              <div className="flex flex-wrap items-center gap-2 pt-0.5 text-meta text-fg-muted">
+                <span>{words.defaultIs(autoCalLabel)}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => chooseCalendar("auto")}
+                >
+                  {words.reset}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+          <div className="shrink-0 sm:pt-0.5">
+            <Select
+              value={calendarValue}
+              onValueChange={(next) => {
+                if (isCalendarPreference(next)) chooseCalendar(next);
+              }}
+            >
+              <SelectTrigger
+                aria-labelledby={calendarLabelId}
+                aria-describedby={
+                  calDescription === null ? undefined : calendarHelpId
+                }
+                className="w-full min-w-44 sm:w-52"
+              >
+                <SelectValue>{calChoiceLabel(calendarValue)}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {calChoices.map((choice) => (
+                  <SelectItem key={choice.value} value={choice.value}>
+                    {calChoiceLabel(choice.value)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
       </SettingsCard>
 
       <section
@@ -152,9 +270,13 @@ export function LanguagePane(): ReactNode {
           <span aria-hidden="true">{PREVIEW_DOT}</span>
           <span dir="ltr">{formatters.formatTime(PREVIEW_SAMPLE_AT)}</span>
           <span aria-hidden="true">{PREVIEW_DOT}</span>
-          <span dir="ltr">{formatters.formatCount(PREVIEW_COUNT)}</span>
+          <span dir={latinDigitsDir}>
+            {formatters.formatCount(PREVIEW_COUNT)}
+          </span>
           <span aria-hidden="true">{PREVIEW_DOT}</span>
-          <span dir="ltr">{formatters.formatPercent(PREVIEW_PERCENT)}</span>
+          <span dir={latinDigitsDir}>
+            {formatters.formatPercent(PREVIEW_PERCENT)}
+          </span>
         </p>
       </section>
 

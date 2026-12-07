@@ -1,5 +1,6 @@
 // Creating rundowns and starting Show and News projects on their first rundown.
 import { initRundown, readRundown } from "@manent/crdt";
+import type { I18nFormatters } from "@manent/i18n";
 import { NEWS_COLUMNS, SHOW_COLUMNS } from "@manent/schema";
 import type {
   RundownColumnId,
@@ -208,6 +209,7 @@ export interface CreateProjectRundownOptions {
   readonly kind: RundownProjectKind;
   readonly existing: readonly ExistingRundownSummary[];
   readonly nowMs: number;
+  readonly formatters?: I18nFormatters;
 }
 
 /**
@@ -217,9 +219,18 @@ export interface CreateProjectRundownOptions {
 export async function createProjectRundown(
   options: CreateProjectRundownOptions,
 ): Promise<CreateResult & { readonly fields: RundownFieldsJSON }> {
-  const { services, workspaceId, projectId, kind, existing, nowMs } = options;
+  const {
+    services,
+    workspaceId,
+    projectId,
+    kind,
+    existing,
+    nowMs,
+    formatters,
+  } = options;
   const fields = planNewRundown({ existing, nowMs });
-  const dateLabel = formatAirDate(fields.airDate, nowMs) || fields.airDate;
+  const dateLabel =
+    formatAirDate(fields.airDate, nowMs, formatters) || fields.airDate;
   const created = await services.library.addCopy(
     workspaceId,
     projectId,

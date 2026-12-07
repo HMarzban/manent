@@ -1,6 +1,8 @@
 // What the owner does in Share: change or remove a role, add a person or a group, copy a link and turn it off. Each
 // change is said in the message slot; a refusal is said on the row it came from.
-import { SHARING_WORDS, formatDate } from "@manent/ui";
+import { enFormatters } from "@manent/i18n";
+import type { I18nFormatters } from "@manent/i18n";
+import { SHARING_WORDS } from "@manent/ui";
 import type { Message, MessageQueue } from "@manent/ui";
 import type { SignInChoice } from "@manent/sync-protocol";
 import type { Reverses } from "../services/ports.ts";
@@ -69,8 +71,10 @@ export function createShareActions(options: {
   copy(text: string): Promise<boolean>;
   /** This app's origin, which a link's address starts with. */
   origin: string;
+  formatters?: I18nFormatters;
 }): ShareActions {
   const { docId, requests, held, messages, reverses, refuse } = options;
+  const fmt = options.formatters ?? enFormatters();
 
   /** Keeps who has access from a change the server accepted; the row says `refused` otherwise. */
   const settle = (
@@ -205,7 +209,7 @@ export function createShareActions(options: {
           WORDS.copied(
             role,
             options.title(),
-            expiresAt === null ? null : formatDate(expiresAt),
+            expiresAt === null ? null : fmt.formatDate(expiresAt),
           ),
         ),
       );

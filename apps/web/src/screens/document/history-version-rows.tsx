@@ -8,6 +8,7 @@ import {
   Row,
   VirtualRows,
   formatTime,
+  useI18n,
   useSubscribable,
 } from "@manent/ui";
 import { BookmarkIcon } from "lucide-react";
@@ -73,6 +74,7 @@ function VersionRow(props: {
   onShow(): void;
 }): ReactNode {
   const { docId, row } = props;
+  const { formatters } = useI18n();
   const meta = useRowMeta(docId, row);
   const authors = row.item.summary?.authorUserIds ?? [];
   const selected = useHistory("selected") === row.item.id;
@@ -88,7 +90,7 @@ function VersionRow(props: {
     event.preventDefault();
     event.stopPropagation();
     selectRow(row);
-    historyActions.setBaseline(baselineOfRow(row));
+    historyActions.setBaseline(baselineOfRow(row, formatters));
     historyActions.setMode("as_it_was");
   };
   return (
@@ -246,11 +248,18 @@ export function VersionRows(props: {
   useRowExtensionList(docId);
   const ladder = useDraftLadder(docId);
   const { now } = useEnvironment();
+  const { formatters } = useI18n();
   const draftsOnly = useHistory("draftsOnly");
   const naming = useHistory("naming");
   const changes = useSettingChanges(docId);
   const drawnTo = useRef(0);
-  const items = itemsOfHistoryRows(rows, changes, draftsOnly, now());
+  const items = itemsOfHistoryRows(
+    rows,
+    changes,
+    draftsOnly,
+    now(),
+    formatters,
+  );
   useEffect(() => {
     if (
       docKind !== "rundown" &&

@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
-  formatDate,
+  useI18n,
 } from "@manent/ui";
 import { CheckIcon, CopyIcon, Link2Icon } from "lucide-react";
 import { useEffect, useId, useState } from "react";
@@ -46,6 +46,7 @@ export function LinkGroup(props: {
   actions: ShareActions;
 }): ReactNode {
   const { actions } = props;
+  const { formatters } = useI18n();
   const newest = props.links.at(-1) ?? null;
   const headingId = useId();
   const switchId = useId();
@@ -107,7 +108,7 @@ export function LinkGroup(props: {
                   WORDS.roles[newest.role],
                   newest.expiresAt === null
                     ? WORDS.neverExpires
-                    : WORDS.expiresOn(formatDate(newest.expiresAt)),
+                    : WORDS.expiresOn(formatters.formatDate(newest.expiresAt)),
                 )}
               </p>
             )}

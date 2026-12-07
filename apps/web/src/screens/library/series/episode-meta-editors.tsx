@@ -1,25 +1,24 @@
 // In-place dropdown/popover editors for the episode table's Writer (with Avatar) and Due (popover date picker + urgency) cells.
 import type { EpisodeEntry } from "@manent/crdt";
 import {
-  ASSIGNMENT_WORDS,
   Avatar,
   Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  Input,
   Popover,
   PopoverContent,
   PopoverTrigger,
-  SERIES_WORDS,
   cn,
-  formatDate,
+  useI18n,
+  useWords,
 } from "@manent/ui";
 import { CheckIcon } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { initialsOf } from "../../../initials.ts";
+import { CalendarGrid } from "../../../rundown/calendar-grid.tsx";
 import { fullNameOf } from "../../../services/sync/index-entries.ts";
 import { COL_DUE, COL_WRITER, episodeDisplayTitle } from "./episode-cells.tsx";
 import { dueUrgency } from "./series-facts.ts";
@@ -54,15 +53,17 @@ export function WriterCell(props: {
   onSave(next: EpisodeEntry): void;
 }): ReactNode {
   const { episode, canEdit, people, onSave } = props;
+  const seriesWords = useWords("series");
+  const assignmentWords = useWords("assignment");
   const writerId = episode.writerUserId;
   const writerName =
     writerId === null
       ? null
       : (people.find((p) => p.userId === writerId)?.name ??
         fullNameOf(writerId));
-  const shown = writerName ?? SERIES_WORDS.blank;
-  const label = SERIES_WORDS.cellLabel(
-    SERIES_WORDS.columns.writer,
+  const shown = writerName ?? seriesWords.blank;
+  const label = seriesWords.cellLabel(
+    seriesWords.columns.writer,
     episodeDisplayTitle(episode),
   );
   const inner = (
@@ -132,7 +133,7 @@ export function WriterCell(props: {
           <DropdownMenuItem
             onClick={() => onSave({ ...episode, writerUserId: null })}
           >
-            <span className="flex-1 truncate">{ASSIGNMENT_WORDS.noWriter}</span>
+            <span className="flex-1 truncate">{assignmentWords.noWriter}</span>
             {writerId === null ? (
               <CheckIcon aria-hidden="true" className="text-fg-accent" />
             ) : null}
@@ -150,9 +151,13 @@ export function DueCell(props: {
   onSave(next: EpisodeEntry): void;
 }): ReactNode {
   const { episode, canEdit, now, onSave } = props;
+  const { formatters } = useI18n();
+  const seriesWords = useWords("series");
   const [open, setOpen] = useState(false);
   const shown =
-    episode.dueAt === null ? SERIES_WORDS.blank : formatDate(episode.dueAt);
+    episode.dueAt === null
+      ? seriesWords.blank
+      : formatters.formatDate(episode.dueAt);
   const urgency = dueUrgency(episode.dueAt, now);
   const toneClass =
     urgency === "overdue"
@@ -162,12 +167,12 @@ export function DueCell(props: {
         : "text-fg-muted";
   const urgencyTitle =
     urgency === "overdue"
-      ? SERIES_WORDS.dueOverdue
+      ? seriesWords.dueOverdue
       : urgency === "soon"
-        ? SERIES_WORDS.dueSoon
+        ? seriesWords.dueSoon
         : undefined;
-  const label = SERIES_WORDS.cellLabel(
-    SERIES_WORDS.columns.due,
+  const label = seriesWords.cellLabel(
+    seriesWords.columns.due,
     episodeDisplayTitle(episode),
   );
 
@@ -200,40 +205,36 @@ export function DueCell(props: {
         >
           {shown}
         </PopoverTrigger>
-        <PopoverContent
-          align="start"
-          className="flex w-52 flex-col gap-2 p-2.5"
-        >
-          <Input
-            type="date"
-            aria-label={label}
+        <PopoverContent align="start" className="w-auto p-3">
+          <CalendarGrid
             value={episode.dueAt === null ? "" : toDateInput(episode.dueAt)}
-            onChange={(e) => {
-              const nextDue =
-                e.target.value.trim() === ""
-                  ? null
-                  : fromDateInput(e.target.value);
+            label={label}
+            nowMs={now}
+            open={open}
+            onSelect={(iso) => {
+              const nextDue = fromDateInput(iso);
               if (nextDue !== episode.dueAt) {
                 onSave({ ...episode, dueAt: nextDue });
               }
               setOpen(false);
             }}
-            className="h-control-sm text-meta tabular-nums"
+            footerExtra={
+              episode.dueAt !== null ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    onSave({ ...episode, dueAt: null });
+                    setOpen(false);
+                  }}
+                  className="w-full cursor-pointer justify-start text-meta text-fg-muted hover:text-fg"
+                >
+                  {seriesWords.clearDue}
+                </Button>
+              ) : null
+            }
           />
-          {episode.dueAt !== null ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                onSave({ ...episode, dueAt: null });
-                setOpen(false);
-              }}
-              className="w-full cursor-pointer justify-start text-meta text-fg-muted hover:text-fg"
-            >
-              {SERIES_WORDS.clearDue}
-            </Button>
-          ) : null}
         </PopoverContent>
       </Popover>
     </span>

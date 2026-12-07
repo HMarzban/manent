@@ -5,6 +5,7 @@ import {
   SEND_WORDS,
   Segmented,
   formatPosition,
+  useI18n,
 } from "@manent/ui";
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -111,10 +112,11 @@ export function RundownPrint(props: SendFormProps): ReactNode {
     state.missingDocIds,
   ]);
 
+  const { formatters } = useI18n();
   const dateLabelFull =
     state.rundown === null
       ? ""
-      : formatAirDateFull(state.rundown.rundown.airDate);
+      : formatAirDateFull(state.rundown.rundown.airDate, formatters);
   const summaryLine =
     state.rundown === null || state.clock === null
       ? null

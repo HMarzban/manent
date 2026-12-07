@@ -1,5 +1,5 @@
 // Compose forms and writer-note view rendered inside the comment popover.
-import { Avatar, COMMENTS_WORDS } from "@manent/ui";
+import { Avatar, COMMENTS_WORDS, useI18n } from "@manent/ui";
 import type { ReactNode } from "react";
 import { initialsOf } from "../initials.ts";
 import type { PersonServices } from "../services/ports.ts";
@@ -118,10 +118,13 @@ export function NoteBody(props: {
   now(): number;
 }): ReactNode {
   const { note, state, now } = props;
+  const { formatters } = useI18n();
   const removed = note.note.anchor !== null && state.removedIds.has(note.id);
   const notePlace = anchorPlaceLabel(note.note.anchor, state.blockScenes);
   const noteTime =
-    note.note.at !== null ? dayTimeLabel(note.note.at, now()) : null;
+    note.note.at !== null
+      ? dayTimeLabel(note.note.at, now(), formatters)
+      : null;
   const noteMeta =
     noteTime !== null
       ? COMMENTS_WORDS.metaLine(noteTime, notePlace)

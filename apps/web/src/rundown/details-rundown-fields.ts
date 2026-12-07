@@ -1,6 +1,11 @@
 // Pure parsing, date-calendar math and live workspace-index airDate lookup/sync for Details → Rundown.
 import type { JsonMapView } from "@manent/crdt";
-import type { WeekStartDay } from "@manent/i18n";
+import {
+  calendarToUtcNoon,
+  monthCalendarCells,
+  shiftCalendarMonth,
+} from "@manent/i18n";
+import type { CalendarId, WeekStartDay } from "@manent/i18n";
 import type { DocHandle } from "@manent/sync-client";
 import { indexDocId } from "@manent/sync-protocol";
 import { formatDay } from "@manent/ui";
@@ -16,7 +21,6 @@ export const MAX_WINDOW_MINUTES = 240;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const CLOCK_HM = /^(\d{1,2}):(\d{2})$/;
 const WHOLE_INT = /^\d+$/;
-const CALENDAR_CELLS = 42;
 
 export interface IsoDateParts {
   readonly year: number;
@@ -117,64 +121,56 @@ export function shiftMonth(
   month: number,
   deltaMonths: number,
 ): { readonly year: number; readonly month: number } {
-  const shifted = new Date(year, month - 1 + deltaMonths, 1, 12, 0, 0);
-  return { year: shifted.getFullYear(), month: shifted.getMonth() + 1 };
+  return shiftCalendarMonth(year, month, deltaMonths);
 }
 
-/** Formats a 1-based `{ year, month }` using `Intl.DateTimeFormat` with Gregorian calendar and Western numerals. */
+function calendarFromTag(intlTag: string): CalendarId {
+  if (intlTag.includes("-ca-persian")) return "persian";
+  if (intlTag.includes("-ca-islamic-umalqura")) return "islamic-umalqura";
+  return "gregory";
+}
+
+/** Formats a 1-based `{ year, month }` in the calendar and numeral system specified by `intlTag`. */
 export function formatMonthYear(
   year: number,
   month: number,
   intlTag = "en-GB-u-ca-gregory-nu-latn",
 ): string {
+  const calendar = calendarFromTag(intlTag);
+  const utc =
+    calendarToUtcNoon(calendar, year, month, 1) ??
+    Date.UTC(year, month - 1, 1, 12, 0, 0);
   return new Intl.DateTimeFormat(intlTag, {
     month: "short",
     year: "numeric",
-    calendar: "gregory",
-    numberingSystem: "latn",
-  }).format(new Date(year, month - 1, 1, 12, 0, 0));
+    timeZone: "UTC",
+  }).format(utc);
 }
 
-/** Seven weekday headers starting on `weekStart` (0 = Sunday for GCC Arabic, 1 = Monday default). */
+/** Seven weekday headers starting on `weekStart` (0 = Sun, 1 = Mon, 6 = Sat). */
 export function weekdayHeaders(
   weekStart: WeekStartDay = 1,
   formatDayFn: (at: number) => string = formatDay,
 ): readonly string[] {
-  // 2026-11-15 is a Sunday; 2026-11-16 is a Monday.
-  const startDay = weekStart === 0 ? 15 : 16;
+  // 2026-11-15 is Sunday (0), 2026-11-16 is Monday (1), 2026-11-21 is Saturday (6).
+  const startDay = 15 + weekStart;
   return Array.from({ length: 7 }, (_, offset) =>
     formatDayFn(new Date(2026, 10, startDay + offset, 12, 0, 0).getTime()),
   );
 }
 
-/** Six calendar rows (42 days) starting on `weekStart` covering the 1-based `{ year, month }`. */
+/** Six calendar rows (42 days) starting on `weekStart` covering the 1-based `{ year, month }` in `calendar`. */
 export function monthCalendarDays(
   year: number,
   month: number,
   weekStart: WeekStartDay = 1,
+  calendar: CalendarId = "gregory",
 ): readonly CalendarCell[] {
-  const first = new Date(year, month - 1, 1, 12, 0, 0);
-  const leadingOffset = (first.getDay() - weekStart + 7) % 7;
-  const cells: CalendarCell[] = [];
-  for (let index = 0; index < CALENDAR_CELLS; index += 1) {
-    const cellDate = new Date(
-      year,
-      month - 1,
-      1 - leadingOffset + index,
-      12,
-      0,
-      0,
-    );
-    const cellYear = cellDate.getFullYear();
-    const cellMonth = cellDate.getMonth() + 1;
-    const cellDay = cellDate.getDate();
-    cells.push({
-      iso: toIsoDate(cellYear, cellMonth, cellDay),
-      day: cellDay,
-      inMonth: cellYear === year && cellMonth === month,
-    });
-  }
-  return cells;
+  return monthCalendarCells(calendar, year, month, weekStart).map((cell) => ({
+    iso: cell.iso,
+    day: cell.day,
+    inMonth: cell.inMonth,
+  }));
 }
 
 interface WorkspaceBinding {

@@ -1,6 +1,6 @@
 // Per-tab demo appearance pin, companion-tab cleanup and Chapter 11 audition suspend guard, over injected TabStorage.
-import { isLocalePreference } from "@manent/i18n";
-import type { LocalePreference } from "@manent/i18n";
+import { isCalendarPreference, isLocalePreference } from "@manent/i18n";
+import type { CalendarPreference, LocalePreference } from "@manent/i18n";
 import { STUDIO_PALETTE_IDS } from "@manent/settings";
 import type {
   SettingOrigin,
@@ -28,6 +28,7 @@ interface DemoAppearancePin {
   readonly theme?: "light" | "dark" | "system";
   readonly palette?: StudioPaletteId;
   readonly language?: LocalePreference;
+  readonly calendar?: CalendarPreference;
 }
 
 function isThemeChoice(value: unknown): value is "light" | "dark" | "system" {
@@ -60,15 +61,23 @@ export function readDemoAppearance(
   const rawTheme: unknown = Reflect.get(parsed, "theme");
   const rawPalette: unknown = Reflect.get(parsed, "palette");
   const rawLanguage: unknown = Reflect.get(parsed, "language");
+  const rawCalendar: unknown = Reflect.get(parsed, "calendar");
   const theme = isThemeChoice(rawTheme) ? rawTheme : undefined;
   const palette = isPaletteId(rawPalette) ? rawPalette : undefined;
   const language = isLocalePreference(rawLanguage) ? rawLanguage : undefined;
-  if (theme === undefined && palette === undefined && language === undefined)
+  const calendar = isCalendarPreference(rawCalendar) ? rawCalendar : undefined;
+  if (
+    theme === undefined &&
+    palette === undefined &&
+    language === undefined &&
+    calendar === undefined
+  )
     return null;
   return {
     ...(theme === undefined ? {} : { theme }),
     ...(palette === undefined ? {} : { palette }),
     ...(language === undefined ? {} : { language }),
+    ...(calendar === undefined ? {} : { calendar }),
   };
 }
 
@@ -79,6 +88,7 @@ export function writeDemoAppearance(
     readonly theme?: "light" | "dark" | "system";
     readonly palette?: string;
     readonly language?: LocalePreference;
+    readonly calendar?: CalendarPreference;
   },
 ): void {
   if (storage === null) return;
@@ -88,12 +98,21 @@ export function writeDemoAppearance(
   const language = isLocalePreference(patch.language)
     ? patch.language
     : current.language;
-  if (theme === undefined && palette === undefined && language === undefined)
+  const calendar = isCalendarPreference(patch.calendar)
+    ? patch.calendar
+    : current.calendar;
+  if (
+    theme === undefined &&
+    palette === undefined &&
+    language === undefined &&
+    calendar === undefined
+  )
     return;
   const next: DemoAppearancePin = {
     ...(theme === undefined ? {} : { theme }),
     ...(palette === undefined ? {} : { palette }),
     ...(language === undefined ? {} : { language }),
+    ...(calendar === undefined ? {} : { calendar }),
   };
   try {
     storage.setItem(DEMO_APPEARANCE_KEY, JSON.stringify(next));
@@ -200,11 +219,18 @@ export function bindDemoAppearancePin(
       ) {
         settings.set("appearance.language", pin.language);
       }
+      if (
+        pin.calendar !== undefined &&
+        (!onlyIfDifferent ||
+          settings.get("appearance.calendar") !== pin.calendar)
+      ) {
+        settings.set("appearance.calendar", pin.calendar);
+      }
     });
   };
 
   const handleChange = (
-    kind: "theme" | "palette" | "language",
+    kind: "theme" | "palette" | "language" | "calendar",
     origin: SettingOrigin,
   ): void => {
     if (!active || reasserting || isDemoAppearanceSuspended()) return;
@@ -213,7 +239,9 @@ export function bindDemoAppearancePin(
         ? "appearance.theme"
         : kind === "palette"
           ? "appearance.palette"
-          : "appearance.language";
+          : kind === "language"
+            ? "appearance.language"
+            : "appearance.calendar";
     if (origin === "local") {
       // Only update the tab pin when this tab is pinned or running the live tour, and this device
       // holds the winning entry (never let a clock-skewed remote entry corrupt the pin or leak across
@@ -228,9 +256,13 @@ export function bindDemoAppearancePin(
         writeDemoAppearance(storage, {
           palette: settings.get("appearance.palette"),
         });
-      } else {
+      } else if (kind === "language") {
         writeDemoAppearance(storage, {
           language: settings.get("appearance.language"),
+        });
+      } else {
+        writeDemoAppearance(storage, {
+          calendar: settings.get("appearance.calendar"),
         });
       }
       return;
@@ -254,7 +286,7 @@ export function bindDemoAppearancePin(
           settings.set("appearance.palette", pinned);
         });
       }
-    } else {
+    } else if (kind === "language") {
       const pinned = pin.language;
       if (
         pinned !== undefined &&
@@ -262,6 +294,16 @@ export function bindDemoAppearancePin(
       ) {
         withReassert(() => {
           settings.set("appearance.language", pinned);
+        });
+      }
+    } else {
+      const pinned = pin.calendar;
+      if (
+        pinned !== undefined &&
+        settings.get("appearance.calendar") !== pinned
+      ) {
+        withReassert(() => {
+          settings.set("appearance.calendar", pinned);
         });
       }
     }
@@ -280,6 +322,9 @@ export function bindDemoAppearancePin(
   const stopLanguage = settings.subscribe("appearance.language", (origin) =>
     handleChange("language", origin),
   );
+  const stopCalendar = settings.subscribe("appearance.calendar", (origin) =>
+    handleChange("calendar", origin),
+  );
 
   void ready.then(() => {
     applyPin(true);
@@ -290,5 +335,6 @@ export function bindDemoAppearancePin(
     stopTheme();
     stopPalette();
     stopLanguage();
+    stopCalendar();
   };
 }

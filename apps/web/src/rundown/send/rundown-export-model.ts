@@ -4,6 +4,8 @@ import type {
   RundownExportStory,
   RundownForExport,
 } from "@manent/formats";
+import { enFormatters } from "@manent/i18n";
+import type { I18nFormatters } from "@manent/i18n";
 import { ENGINE_VERSION, engineFor } from "@manent/pagination";
 import type { Engine, RowTiming, RundownClock } from "@manent/pagination";
 import type {
@@ -18,7 +20,6 @@ import {
   RUNDOWN_WORDS,
   formatClockTime,
   formatDate,
-  formatDay,
   formatDuration,
   formatTime,
   joinNames,
@@ -98,19 +99,12 @@ export function filterRundownRows(
   return rows.slice(startIdx, endIdx + 1);
 }
 
-/** Local broadcast date `YYYY-MM-DD` formatted as `"Tue 17 Nov 2026"` for page 1 of the rundown PDF. */
-export function formatAirDateFull(airDate: string): string {
-  const parsed = parseIsoDate(airDate);
-  if (parsed === null) return airDate.trim();
-  const at = new Date(
-    parsed.year,
-    parsed.month - 1,
-    parsed.day,
-    12,
-    0,
-    0,
-  ).getTime();
-  return `${formatDay(at)} ${formatDate(at)} ${parsed.year}`;
+/** Local broadcast date `YYYY-MM-DD` formatted in the active calendar/locale for page 1 of the rundown PDF. */
+export function formatAirDateFull(
+  airDate: string,
+  fmt: I18nFormatters = enFormatters(),
+): string {
+  return fmt.formatAirDateFull(airDate);
 }
 
 /** Local broadcast date `YYYY-MM-DD` formatted as `"17 Nov 2026"` for exported file names. */

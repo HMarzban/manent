@@ -8,7 +8,12 @@ import {
   negotiateLocale,
   resolveLocale,
 } from "@manent/i18n";
-import type { I18nStore, LocaleId, LocalePreference } from "@manent/i18n";
+import type {
+  CalendarPreference,
+  I18nStore,
+  LocaleId,
+  LocalePreference,
+} from "@manent/i18n";
 import { EMPTY_UI_CATALOG, createValue, loadLocaleSafe } from "@manent/ui";
 import type {
   BootWrite,
@@ -20,12 +25,15 @@ import type {
 import type { TabStorage } from "../session.ts";
 import {
   BOOT_KEY,
+  CALENDAR_KEY,
   LOCALE_KEY,
   clearPendingTabLocale,
   collectRootBootWrites,
   readBootWrites,
+  readDeviceCalendar,
   readDeviceLocale,
   writeBootCache,
+  writeDeviceCalendar,
   writeDeviceLocale,
   writePendingTabLocale,
 } from "./boot-cache.ts";
@@ -57,6 +65,10 @@ export interface WebI18nRuntime {
     preference: LocalePreference,
     options?: SwitchLocaleOptions,
   ) => Promise<boolean>;
+  readonly setCalendarPreference: (
+    preference: CalendarPreference,
+    options?: { readonly persistDevice?: boolean },
+  ) => void;
   readonly attachLifecycle: (options: AttachLifecycleOptions) => () => void;
   readonly syncFromStorage: () => Promise<boolean>;
   readonly shouldPreserveBootLocale: () => boolean;
@@ -112,7 +124,9 @@ export function createWebI18nRuntime(
     win = typeof window === "undefined" ? null : window,
   } = options;
 
-  const store = createI18nStore();
+  const store = createI18nStore({
+    calendarPreference: readDeviceCalendar(deviceStorage) ?? "auto",
+  });
   const uiCatalog = createValue<UiLocaleCatalog>(EMPTY_UI_CATALOG);
   let switchSeq = 0;
   let mountedOnce = false;
@@ -227,7 +241,19 @@ export function createWebI18nRuntime(
     }).then(() => undefined);
   };
 
+  const setCalendarPreference = (
+    preference: CalendarPreference,
+    calendarOptions: { readonly persistDevice?: boolean } = {},
+  ): void => {
+    store.setCalendarPreference(preference);
+    if (calendarOptions.persistDevice !== false) {
+      writeDeviceCalendar(preference, deviceStorage);
+    }
+  };
+
   const syncFromStorage = (): Promise<boolean> => {
+    const deviceCalendar = readDeviceCalendar(deviceStorage) ?? "auto";
+    store.setCalendarPreference(deviceCalendar);
     const preference = initialPreference();
     const current = store.getSnapshot();
     const target = resolveLocale(preference, languages());
@@ -285,6 +311,7 @@ export function createWebI18nRuntime(
       if (
         event.key !== null &&
         event.key !== LOCALE_KEY &&
+        event.key !== CALENDAR_KEY &&
         event.key !== BOOT_KEY
       ) {
         return;
@@ -314,6 +341,7 @@ export function createWebI18nRuntime(
     initialPreference,
     preloadInitial,
     switchLocale,
+    setCalendarPreference,
     attachLifecycle,
     syncFromStorage,
     shouldPreserveBootLocale: () => store.getSnapshot().pendingLocale !== null,

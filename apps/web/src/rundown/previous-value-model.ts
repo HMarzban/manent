@@ -1,17 +1,13 @@
 // Pure helpers for rundown cell history: corner-mark window, Previous value timestamps, display formatting and tour target.
+import { enFormatters } from "@manent/i18n";
+import type { I18nFormatters } from "@manent/i18n";
 import type {
   RundownCellJSON,
   RundownColumnId,
   RundownJSON,
   RundownRowJSON,
 } from "@manent/schema";
-import {
-  dayNumber,
-  formatDate,
-  formatDayTime,
-  formatDuration,
-  formatTime,
-} from "@manent/ui";
+import { dayNumber, formatDuration } from "@manent/ui";
 import type { GridCellCoord } from "@manent/ui";
 
 /** Corner mark visibility window for another person's cell overwrite (1 minute). */
@@ -84,11 +80,15 @@ export function isRecentOtherChange(
 }
 
 /** Formats the cell change timestamp per S3-RG-47: `18:52`, `Yesterday 18:52`, `Mon 18:52`, or `12 Nov 18:52`. */
-export function formatPreviousWhen(setAt: number, nowMs: number): string {
+export function formatPreviousWhen(
+  setAt: number,
+  nowMs: number,
+  fmt: I18nFormatters = enFormatters(),
+): string {
   const daysAgo = dayNumber(nowMs) - dayNumber(setAt);
-  if (daysAgo === 0) return formatTime(setAt);
-  if (daysAgo >= 1 && daysAgo < 7) return formatDayTime(setAt, nowMs);
-  return `${formatDate(setAt)} ${formatTime(setAt)}`;
+  if (daysAgo === 0) return fmt.formatTime(setAt);
+  if (daysAgo >= 1 && daysAgo < 7) return fmt.formatDayTime(setAt, nowMs);
+  return `${fmt.formatDate(setAt)} ${fmt.formatTime(setAt)}`;
 }
 
 /** Formats a stored cell value for display in the Previous value popover and Restore message. */

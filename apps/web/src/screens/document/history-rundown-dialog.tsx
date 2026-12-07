@@ -17,6 +17,7 @@ import {
   createValue,
   formatPosition,
   historyMessage,
+  useI18n,
   useSubscribable,
 } from "@manent/ui";
 import {
@@ -96,6 +97,7 @@ export function useOfferedBaseline(
   rows: readonly HistoryRow[],
 ): HistoryState["baseline"] {
   const { history, userId } = useServices();
+  const { formatters } = useI18n();
   const baseline = useHistory("baseline");
   const [since, setSince] = useState<SinceResponse | null>(null);
   useEffect(() => {
@@ -109,7 +111,8 @@ export function useOfferedBaseline(
     };
   }, [history, docId]);
   return (
-    baseline ?? defaultBaseline(rows, since, readLastOpened(userId, docId))
+    baseline ??
+    defaultBaseline(rows, since, readLastOpened(userId, docId), formatters)
   );
 }
 
@@ -124,6 +127,7 @@ export function BaselineMenu(props: {
   readonly hideCopyLink?: boolean;
 }): ReactNode {
   const { userId } = useServices();
+  const { formatters } = useI18n();
   const lastOpened = readLastOpened(userId, props.docId);
   const sinceOpened =
     lastOpened === null ? null : sinceOpenedBaseline(lastOpened);
@@ -165,7 +169,7 @@ export function BaselineMenu(props: {
           {props.rows.map((row) => (
             <DropdownMenuItem
               key={row.item.id}
-              onClick={chooseBaseline(baselineOfRow(row))}
+              onClick={chooseBaseline(baselineOfRow(row, formatters))}
             >
               {row.title}
             </DropdownMenuItem>

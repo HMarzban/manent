@@ -6,6 +6,7 @@ import {
   MessageSlot,
   StateBar,
   createMessageQueue,
+  useI18n,
   useSubscribable,
 } from "@manent/ui";
 import type { MessageQueue } from "@manent/ui";
@@ -93,6 +94,7 @@ export function ReaderScreen(props: {
 }): ReactNode {
   const { token, api, fetch: fetchFn, usePerson } = props;
   const environment = useEnvironment();
+  const { formatters } = useI18n();
   const person = usePerson((state) => state.person);
   const setPerson = usePerson((state) => state.setPerson);
   const services = useSubscribable(environment.personServices);
@@ -308,6 +310,7 @@ export function ReaderScreen(props: {
     signedIn,
     comparison,
     readAloudFacts,
+    formatters,
   });
 
   const tappable =

@@ -1,7 +1,15 @@
 // The appearance and locale writes the boot script replays before the first paint, kept in this tab's storage
 // and mirrored to localStorage so a cold PWA launch with empty sessionStorage still hydrates without flash.
-import { isLocaleId, isLocalePreference } from "@manent/i18n";
-import type { LocaleId, LocalePreference } from "@manent/i18n";
+import {
+  isCalendarPreference,
+  isLocaleId,
+  isLocalePreference,
+} from "@manent/i18n";
+import type {
+  CalendarPreference,
+  LocaleId,
+  LocalePreference,
+} from "@manent/i18n";
 import { STUDIO_PALETTE_IDS } from "@manent/settings";
 import type { StudioPaletteId } from "@manent/settings";
 import type { BootWrite } from "@manent/ui";
@@ -10,6 +18,8 @@ import type { TabStorage } from "../session.ts";
 export const BOOT_KEY = "manent.boot";
 /** Cold-launch and anonymous device fallback locale (never adopted blindly by an already-hydrated tab of another person). */
 export const LOCALE_KEY = "manent.locale.v1";
+/** Device fallback calendar preference (`"auto"` | `"gregory"` | `"persian"` | `"islamic-umalqura"`). */
+export const CALENDAR_KEY = "manent.calendar.v1";
 /** Per-tab one-shot pre-sign-in language choice, consumed once on sign-in when the person's preference is still `"default"`. */
 export const LOCALE_PENDING_KEY = "manent.locale.pending";
 const KEPT_GEMS_KEY = "manent.gems.kept.v1";
@@ -112,6 +122,34 @@ export function writeDeviceLocale(
   if (target === null) return;
   try {
     target.setItem(LOCALE_KEY, locale);
+  } catch {
+    // storage refused: keep working for this visit
+  }
+}
+
+/** Reads the device's fallback calendar preference (`localStorage["manent.calendar.v1"]`). */
+export function readDeviceCalendar(
+  storage?: TabStorage | null,
+): CalendarPreference | null {
+  const target = storage !== undefined ? storage : safeLocalStorage();
+  if (target === null) return null;
+  try {
+    const raw = target.getItem(CALENDAR_KEY);
+    return isCalendarPreference(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Persists the device's fallback calendar preference (`localStorage["manent.calendar.v1"]`). */
+export function writeDeviceCalendar(
+  calendar: CalendarPreference,
+  storage?: TabStorage | null,
+): void {
+  const target = storage !== undefined ? storage : safeLocalStorage();
+  if (target === null) return;
+  try {
+    target.setItem(CALENDAR_KEY, calendar);
   } catch {
     // storage refused: keep working for this visit
   }

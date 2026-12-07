@@ -5,13 +5,10 @@ import type {
   CommentRound,
   CommentThread,
 } from "@manent/crdt";
+import { enFormatters } from "@manent/i18n";
+import type { I18nFormatters } from "@manent/i18n";
 import type { TextAnchor } from "@manent/schema";
-import {
-  COMMENTS_WORDS,
-  formatDate,
-  formatDay,
-  formatDayTime,
-} from "@manent/ui";
+import { COMMENTS_WORDS } from "@manent/ui";
 import { fullNameOf } from "../services/sync/index-entries.ts";
 import type { SceneBlockInfo } from "./comments-types.ts";
 import type { CommentPerson } from "./people-request.ts";
@@ -57,8 +54,11 @@ export function anchorPlaceLabel(
   return null;
 }
 
-export function roundTitleLabel(round: CommentRound): string {
-  const dayDate = `${formatDay(round.createdAt)} ${formatDate(round.createdAt)}`;
+export function roundTitleLabel(
+  round: CommentRound,
+  fmt: I18nFormatters = enFormatters(),
+): string {
+  const dayDate = `${fmt.formatDay(round.createdAt)} ${fmt.formatDate(round.createdAt)}`;
   return COMMENTS_WORDS.roundTitle(round.name, dayDate);
 }
 
@@ -66,12 +66,13 @@ export function resolvedLineLabel(
   thread: CommentThread,
   people: readonly CommentPerson[],
   now: number,
+  fmt: I18nFormatters = enFormatters(),
 ): string {
   if (thread.state.kind !== "resolved") return "";
   return COMMENTS_WORDS.resolvedLine(
     thread.state.outcome,
     fullNameFor(thread.state.byUserId, people),
-    formatDayTime(thread.state.at, now),
+    fmt.formatDayTime(thread.state.at, now),
   );
 }
 
@@ -142,6 +143,10 @@ export function splitBodyMentions(
   return segments;
 }
 
-export function dayTimeLabel(at: number, now: number): string {
-  return formatDayTime(at, now);
+export function dayTimeLabel(
+  at: number,
+  now: number,
+  fmt: I18nFormatters = enFormatters(),
+): string {
+  return fmt.formatDayTime(at, now);
 }

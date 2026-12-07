@@ -8,6 +8,8 @@ import { liveEditor } from "../editor-host/live-editor.ts";
 
 const STRONG_RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
 const STRONG_LTR = /[A-Za-z\u00C0-\u024F]/;
+const PERSIAN_DISTINCTIVE =
+  /[\u067E\u0686\u0698\u06AF\u06A9\u06CC\u06C0\u06F0-\u06F9]/;
 
 export interface BookExportMeta {
   readonly frontMatter: BookFrontMatter;
@@ -36,6 +38,21 @@ export function resolveExportDirection(
     }
   }
   return "ltr";
+}
+
+/** Detects whether RTL export text contains Persian-distinctive letters or digits (`پ چ ژ گ ک ی ۀ ۰–۹`). */
+export function resolveRtlExportLanguage(
+  blocks: readonly BlockJSON[],
+  title?: string,
+): "fa" | "ar" {
+  if (title !== undefined && PERSIAN_DISTINCTIVE.test(title)) return "fa";
+  for (const block of blocks) {
+    for (const node of block.content ?? []) {
+      if (node.type === "text" && PERSIAN_DISTINCTIVE.test(node.text))
+        return "fa";
+    }
+  }
+  return "ar";
 }
 
 /** Collects front/back matter, cover id and book layout toggles for `docId` (empty defaults when unavailable). */

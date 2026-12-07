@@ -1,7 +1,8 @@
 // The Import group's body: the record's lines, kept current, drawn as sentences, a title and rows.
 import { IMPORT_MAP, IMPORT_RECORD_KEY, jsonMap } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
-import { IMPORT_WORDS, Row } from "@manent/ui";
+import type { I18nFormatters } from "@manent/i18n";
+import { IMPORT_WORDS, Row, useI18n } from "@manent/ui";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import {
@@ -21,7 +22,10 @@ function useLiveDoc(docId: string): CrdtDoc | null {
 }
 
 /** The group's lines for the document's record, kept current as the record changes; none without a record. */
-function useImportRows(doc: CrdtDoc | null): readonly string[] {
+function useImportRows(
+  doc: CrdtDoc | null,
+  formatters: I18nFormatters,
+): readonly string[] {
   const [rows, setRows] = useState(NO_ROWS);
   useEffect(() => {
     if (doc === null) return undefined;
@@ -36,7 +40,7 @@ function useImportRows(doc: CrdtDoc | null): readonly string[] {
       void import("@manent/formats").then(({ parseImportRecord }) => {
         if (!shown) return;
         const record = parseImportRecord(imported.get(IMPORT_RECORD_KEY));
-        setRows(record === null ? NO_ROWS : importRows(record));
+        setRows(record === null ? NO_ROWS : importRows(record, formatters));
       });
     };
     read();
@@ -46,13 +50,14 @@ function useImportRows(doc: CrdtDoc | null): readonly string[] {
       stop();
       setRows(NO_ROWS);
     };
-  }, [doc]);
+  }, [doc, formatters]);
   return rows;
 }
 
 /** The sentences, then, under "Imported, not shown", its line and one row per kept kind; nothing for a script never imported. */
 export function ImportGroup(props: { docId: string }): ReactNode {
-  const rows = useImportRows(useLiveDoc(props.docId));
+  const { formatters } = useI18n();
+  const rows = useImportRows(useLiveDoc(props.docId), formatters);
   if (rows.length === 0) return null;
   const notShown = rows.indexOf(IMPORT_WORDS.notShownTitle);
   const notBroughtIn = rows.indexOf(IMPORT_WORDS.notBroughtInTitle);

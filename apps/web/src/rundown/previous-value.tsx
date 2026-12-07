@@ -6,6 +6,7 @@ import {
   PopoverContent,
   PopoverTrigger,
   RUNDOWN_WORDS,
+  useI18n,
 } from "@manent/ui";
 import type { GridCellCoord, RestoredRowPlace } from "@manent/ui";
 import {
@@ -273,6 +274,7 @@ export function PreviousValuePopover(props: {
 }): ReactNode {
   const { docId, state, canEdit, gridContainerRef } = props;
   const { now } = useEnvironment();
+  const { formatters } = useI18n();
   const view = useRundownView(docId);
   const restoreButtonRef = useRef<HTMLButtonElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -309,7 +311,7 @@ export function PreviousValuePopover(props: {
   if (target === null) return null;
 
   const who = nameOf(target.cell.userId);
-  const when = formatPreviousWhen(target.cell.setAt, now());
+  const when = formatPreviousWhen(target.cell.setAt, now(), formatters);
   const heading = RUNDOWN_WORDS.previousValue(who, when);
   const was = RUNDOWN_WORDS.wasValue(
     formatCellDisplayValue(target.columnId, target.cell.previous!.value),

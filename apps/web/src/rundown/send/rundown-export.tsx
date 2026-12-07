@@ -4,6 +4,7 @@ import {
   formatDuration,
   formatPosition,
   formatTime,
+  useI18n,
 } from "@manent/ui";
 import type { Message } from "@manent/ui";
 import { useRouterState } from "@tanstack/react-router";
@@ -161,10 +162,11 @@ export function RundownExport(props: SendFormProps): ReactNode {
     state.missingDocIds,
   ]);
 
+  const { formatters } = useI18n();
   const dateLabelFull =
     state.rundown === null
       ? ""
-      : formatAirDateFull(state.rundown.rundown.airDate);
+      : formatAirDateFull(state.rundown.rundown.airDate, formatters);
   const airDateFileLabel =
     state.rundown === null
       ? ""

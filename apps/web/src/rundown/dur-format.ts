@@ -1,12 +1,12 @@
 // Pure formatting and parsing helpers for rundown durations, air dates, row titles and column lists.
+import { enFormatters } from "@manent/i18n";
+import type { I18nFormatters } from "@manent/i18n";
 import { NEWS_COLUMNS, SHOW_COLUMNS } from "@manent/schema";
 import type { RundownColumnId, RundownRowJSON } from "@manent/schema";
-import { formatDate, formatDay } from "@manent/ui";
 import type { ProjectKind } from "../services/ports.ts";
 
 const MIN_SEC = /^(\d+):(\d{2})$/;
 const HOUR_MIN_SEC = /^(\d+):(\d{2}):(\d{2})$/;
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /**
  * Parses a typed duration (`m:ss` or `h:mm:ss` with two-digit seconds and minutes under 60) into integer
@@ -33,25 +33,15 @@ export function parseDurationMs(raw: string): number | null {
 }
 
 /**
- * Formats a local broadcast date `YYYY-MM-DD` as `Tue 17 Nov` in the current year, or `Tue 17 Nov 2027` outside it;
- * returns an empty string when `airDate` is not a valid calendar date.
+ * Formats a local broadcast date `YYYY-MM-DD` in the active calendar/locale (omitting the year inside the current
+ * calendar year and including it outside); returns an empty string when `airDate` is not a valid calendar date.
  */
-export function formatAirDate(airDate: string, now: number): string {
-  const match = ISO_DATE.exec(airDate.trim());
-  if (match === null) return "";
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const local = new Date(year, month - 1, day, 12, 0, 0);
-  if (
-    local.getFullYear() !== year ||
-    local.getMonth() !== month - 1 ||
-    local.getDate() !== day
-  )
-    return "";
-  const at = local.getTime();
-  const base = `${formatDay(at)} ${formatDate(at)}`;
-  return year === new Date(now).getFullYear() ? base : `${base} ${year}`;
+export function formatAirDate(
+  airDate: string,
+  now: number,
+  fmt: I18nFormatters = enFormatters(),
+): string {
+  return fmt.formatAirDate(airDate, now);
 }
 
 /** The text of a row's Segment or Story cell, or an empty string when unset. */

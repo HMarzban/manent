@@ -29,6 +29,10 @@ const ROOT_MANIFEST = join(REPO_ROOT, "package.json");
 const UNVERSIONED = "0.0.0";
 const DATA_WOFF2 = new RegExp("data:font/woff2;base64,([A-Za-z0-9+/=]+)", "g");
 const FONT_FACE_BLOCK = new RegExp("@font-face\\{[^}]+\\}", "g");
+const PERSIAN_FONT_FACE = new RegExp(
+  "font-family\\s*:\\s*[\"']?Vazirmatn(?:\\s+Variable)?[\"']?",
+  "i",
+);
 const ARABIC_FONT_FACE = new RegExp(
   "font-family\\s*:\\s*[\"']?IBM Plex Sans Arabic[\"']?|unicode-range\\s*:[^;]*U\\+0?600-",
   "i",
@@ -47,29 +51,34 @@ export const ON_DEMAND_INPUTS = [
 const sha256Short = (bytes: Uint8Array): string =>
   new Bun.CryptoHasher("sha256").update(bytes).digest("hex").slice(0, 8);
 
-/** Rewrites universal `group-has` selectors and extracts base64 `.woff2` fonts (tagging Arabic fonts for Tier-2 warming). */
+/** Rewrites universal `group-has` selectors and extracts base64 `.woff2` fonts (tagging Persian/Arabic fonts for Tier-2 warming). */
 async function postProcessCss(
   outDir: string,
   cssPaths: readonly string[],
 ): Promise<{ outputs: BuiltOutput[]; warmUrls: string[] }> {
   const emitted = new Map<string, BuiltOutput>();
   const warmUrls = new Set<string>();
-  const extract = (encoded: string, arabic: boolean): string => {
+  const extract = (encoded: string, tier2Tag: "fa" | "ar" | null): string => {
     const bytes = Uint8Array.from(Buffer.from(encoded, "base64"));
-    const name = `${arabic ? "font-ar-" : "font-"}${sha256Short(bytes)}.woff2`;
+    const prefix = tier2Tag === null ? "font-" : `font-${tier2Tag}-`;
+    const name = `${prefix}${sha256Short(bytes)}.woff2`;
     if (!emitted.has(name))
       emitted.set(name, { path: join(outDir, name), bytes });
-    if (arabic) warmUrls.add(`/${name}`);
+    if (tier2Tag !== null) warmUrls.add(`/${name}`);
     return `/${name}`;
   };
   for (const cssPath of cssPaths) {
     const css = await readFile(cssPath, "utf8");
     const rewritten = rewriteGroupHasSelectors(css)
       .replace(FONT_FACE_BLOCK, (block) => {
-        const arabic = ARABIC_FONT_FACE.test(block);
-        return block.replace(DATA_WOFF2, (_m, e: string) => extract(e, arabic));
+        const tag = PERSIAN_FONT_FACE.test(block)
+          ? "fa"
+          : ARABIC_FONT_FACE.test(block)
+            ? "ar"
+            : null;
+        return block.replace(DATA_WOFF2, (_m, e: string) => extract(e, tag));
       })
-      .replace(DATA_WOFF2, (_m, e: string) => extract(e, false));
+      .replace(DATA_WOFF2, (_m, e: string) => extract(e, null));
     if (rewritten !== css) await writeFile(cssPath, rewritten);
   }
   await Promise.all(

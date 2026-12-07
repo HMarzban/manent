@@ -39,6 +39,7 @@ async function createOpener(
     randomKey: opening.randomKey,
     sha256: opening.sha256,
     language: deps.language,
+    formatters: () => deps.i18n?.store.getSnapshot().formatters,
   });
   if (epoch === handlerEpoch) opening.registerFileOpener(opener);
   return opener;

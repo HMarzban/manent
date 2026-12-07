@@ -383,3 +383,91 @@ test("writeDocx -> readDocx round-trips RTL Arabic books and reads Word bCs/iCs/
     imported.blocks[1]?.content?.[0]?.marks?.map((m) => m.type).toSorted(),
   ).toEqual(["bold", "italic"]);
 });
+
+test("writeDocx emits w:lang w:bidi=fa-IR for Persian RTL books and readDocx maps Persian Word styles", () => {
+  const faBook: ScriptForExport = {
+    title: "شب‌های تهران",
+    format: "manuscript",
+    blocks: [
+      {
+        type: "block",
+        attrs: { id: "c1", type: "chapter" },
+        content: [{ type: "text", text: "فصل اول" }],
+      },
+      {
+        type: "block",
+        attrs: { id: "b1", type: "body", firstLine: "drop_cap" },
+        content: [
+          { type: "text", text: "پاییز در خیابان‌های تهران می‌پیچید." },
+        ],
+      },
+    ],
+    notes: [],
+    record: null,
+    production: null,
+  };
+
+  const faBytes = writeDocx(faBook, {
+    paper: "a4",
+    direction: "rtl",
+    language: "fa-IR",
+  });
+  const faStyles = strFromU8(unzipSync(faBytes)["word/styles.xml"]!);
+  expect(faStyles).toContain('<w:lang w:bidi="fa-IR"/>');
+  expect(faStyles).toContain("<w:bidi/>");
+
+  const defaultRtlStyles = strFromU8(
+    unzipSync(writeDocx(faBook, { paper: "a4", direction: "rtl" }))[
+      "word/styles.xml"
+    ]!,
+  );
+  expect(defaultRtlStyles).toContain('<w:lang w:bidi="ar-SA"/>');
+
+  const ltrStyles = strFromU8(
+    unzipSync(writeDocx(faBook, { paper: "a4", direction: "ltr" }))[
+      "word/styles.xml"
+    ]!,
+  );
+  expect(ltrStyles).not.toContain("<w:lang w:bidi=");
+
+  const externalFa = new Uint8Array(
+    zipSync({
+      "word/document.xml": strToU8(
+        '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+          '<w:p><w:pPr><w:pStyle w:val="P1"/><w:bidi/></w:pPr><w:r><w:t>فصل اول</w:t></w:r></w:p>' +
+          '<w:p><w:pPr><w:pStyle w:val="P2"/><w:bidi/></w:pPr><w:r><w:t>بخش اول</w:t></w:r></w:p>' +
+          '<w:p><w:pPr><w:pStyle w:val="P3"/><w:bidi/></w:pPr><w:r><w:t>آغاز سخن</w:t></w:r></w:p>' +
+          '<w:p><w:pPr><w:pStyle w:val="P4"/><w:bidi/></w:pPr><w:r><w:t>گفته‌ای کوتاه</w:t></w:r></w:p>' +
+          '<w:p><w:pPr><w:pStyle w:val="P5"/><w:bidi/></w:pPr><w:r><w:t>متن اول</w:t></w:r></w:p>' +
+          '<w:p><w:pPr><w:pStyle w:val="P6"/><w:bidi/></w:pPr><w:r><w:t>متن دوم</w:t></w:r></w:p>' +
+          "<w:sectPr><w:bidi/></w:sectPr></w:body></w:document>",
+      ),
+      "word/styles.xml": strToU8(
+        '<?xml version="1.0" encoding="UTF-8"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+          '<w:style w:type="paragraph" w:styleId="P1"><w:name w:val="تیتر ۱"/></w:style>' +
+          '<w:style w:type="paragraph" w:styleId="P2"><w:name w:val="زیرعنوان"/></w:style>' +
+          '<w:style w:type="paragraph" w:styleId="P3"><w:name w:val="سخن آغازین"/></w:style>' +
+          '<w:style w:type="paragraph" w:styleId="P4"><w:name w:val="نقل‌قول"/></w:style>' +
+          '<w:style w:type="paragraph" w:styleId="P5"><w:name w:val="عادی"/></w:style>' +
+          '<w:style w:type="paragraph" w:styleId="P6"><w:name w:val="متن اصلی"/></w:style>' +
+          "</w:styles>",
+      ),
+    }),
+  );
+  let seq = 1;
+  const importedFa = readDocx(externalFa, {
+    parseXml: bunXml,
+    ids: () => `fa_${seq++}`,
+  });
+  expect(importedFa.direction).toBe("rtl");
+  expect(importedFa.format).toBe("manuscript");
+  expect(importedFa.unread).toEqual([]);
+  expect(importedFa.blocks.map((b) => b.attrs?.type)).toEqual([
+    "chapter",
+    "subheading",
+    "epigraph",
+    "quote",
+    "body",
+    "body",
+  ]);
+});

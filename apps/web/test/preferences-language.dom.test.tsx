@@ -1,8 +1,12 @@
 import { withDom } from "@manent/testkit/dom";
 import { afterEach, expect, test } from "bun:test";
 import { COMMANDS } from "@manent/commands";
-import { EMPTY_CORE_OVERLAY, resolveLocale } from "@manent/i18n";
-import type { LocalePreference } from "@manent/i18n";
+import {
+  EMPTY_CORE_OVERLAY,
+  resolveCalendar,
+  resolveLocale,
+} from "@manent/i18n";
+import type { CalendarPreference, LocalePreference } from "@manent/i18n";
 import { SECTION_IDS, SETTINGS } from "@manent/settings";
 import { PREFERENCES_WORDS } from "@manent/ui";
 import {
@@ -45,7 +49,8 @@ afterEach(() => {
 
 async function renderLanguagePreferences(options?: {
   initialLocale?: LocalePreference;
-  pendingLocale?: "ar" | "fr" | "es" | null;
+  initialCalendar?: CalendarPreference;
+  pendingLocale?: "ar" | "fr" | "es" | "fa" | null;
 }) {
   const pref = options?.initialLocale ?? "en";
   const switched: LocalePreference[] = [];
@@ -64,6 +69,11 @@ async function renderLanguagePreferences(options?: {
     resolveLocale(pref, ["en-GB"]),
     EMPTY_CORE_OVERLAY,
   );
+  if (options?.initialCalendar !== undefined) {
+    i18n.setCalendarPreference(options.initialCalendar, {
+      persistDevice: false,
+    });
+  }
   if (options?.pendingLocale !== undefined) {
     i18n.store.setPendingLocale(options.pendingLocale);
   }
@@ -126,6 +136,7 @@ async function renderLanguagePreferences(options?: {
   return {
     container,
     services,
+    i18n,
     i18nStore: i18n.store,
     switched,
     cleanup: () => {
@@ -253,5 +264,54 @@ test("app.preferencesLanguage command handler navigates to /preferences/language
     expect(visited).toEqual(["/preferences/language?from=%2F"]);
   } finally {
     services.dispose();
+  }
+});
+
+test("Language pane Calendar selector switches Gregorian/Solar Hijri/Lunar Hijri, gates lunar note, and respects Persian digit bidi", async () => {
+  const { container, i18n, i18nStore, cleanup } =
+    await renderLanguagePreferences({
+      initialLocale: "fa",
+    });
+  try {
+    // Under Persian auto -> Solar Hijri: live preview renders Aban 1405, lunar note is ABSENT, percent omits dir="ltr", time keeps dir="ltr"
+    expect(resolveCalendar("auto", "fa")).toBe("persian");
+    const initialPreview = container.querySelector<HTMLElement>(
+      "[data-language-preview]",
+    )!;
+    expect(initialPreview.textContent).toContain("۱۴۰۵");
+    expect(initialPreview.textContent).toContain("۸۵٪");
+    expect(container.querySelector("[data-calendar-lunar-note]")).toBeNull();
+    const previewSpans = [...initialPreview.querySelectorAll("span")];
+    const percentSpan = previewSpans.find((s) =>
+      (s.textContent ?? "").includes("۸۵"),
+    );
+    const timeSpan = previewSpans.find((s) =>
+      (s.textContent ?? "").includes(":"),
+    );
+    expect(percentSpan?.getAttribute("dir")).toBeNull();
+    expect(timeSpan?.getAttribute("dir")).toBe("ltr");
+
+    // Switching calendar to Lunar Hijri updates preview and shows conditional lunar note
+    await act(async () => {
+      i18n.setCalendarPreference("islamic-umalqura", { persistDevice: false });
+    });
+    const lunarNote = container.querySelector("[data-calendar-lunar-note]");
+    expect(lunarNote).not.toBeNull();
+    expect(lunarNote?.textContent).toBe(PREFERENCES_WORDS.calendarLunarNote);
+    expect(
+      container.querySelector("[data-language-preview]")?.textContent,
+    ).toContain("۱۴۴۸");
+
+    // Switching calendar to Gregorian hides lunar note and renders Gregorian year 2026 in Persian digits
+    await act(async () => {
+      i18n.setCalendarPreference("gregory", { persistDevice: false });
+    });
+    expect(container.querySelector("[data-calendar-lunar-note]")).toBeNull();
+    expect(
+      container.querySelector("[data-language-preview]")?.textContent,
+    ).toContain("۲۰۲۶");
+    expect(i18nStore.getSnapshot().calendar).toBe("gregory");
+  } finally {
+    cleanup();
   }
 });

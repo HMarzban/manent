@@ -73,6 +73,19 @@
     U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
 }
 
+/* Vazirmatn Variable: Persian/Arabic subset (100–900 variable weight, 45.2 KB).
+   Tightened to Arabic/Persian + ZWNJ (U+200C) so non-Persian pages fetch 0 KB. */
+@font-face {
+  font-family: "Vazirmatn Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../node_modules/@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C, U+FB50-FDFF, U+FE70-FEFC;
+}
+
 /* A theme is a set of token values, never a second set of classes. The dark:
    variant is therefore made inert: every component has one class list, and
    the stock dark: utilities (written for shadcn's own dark tokens) do nothing. */
@@ -2334,9 +2347,10 @@ html:where([data-palette="nightwire"])[data-white-page] .mn-pages {
   transform: translateX(2px);
 }
 
-/* 15. Arabic chrome typography: rem-typed line-heights clear IBM Plex Arabic's
-       1.500em glyph box (--lh-ui stays 1.25rem = 1.538x); zero tracking, no
-       uppercase transforms, and no faux oblique strictly outside .mn-page-view. */
+/* 15. Arabic and Persian chrome typography: rem-typed line-heights clear IBM Plex
+       Arabic's 1.500em and Vazirmatn's 1.5625em glyph boxes (--lh-ui stays 1.25rem);
+       zero tracking, no uppercase transforms, and no faux oblique strictly outside
+       .mn-page-view. */
 :root:lang(ar) {
   --lh-micro: 1.0625rem; /* 17 on 11 = 1.545x */
   --lh-meta: 1.125rem; /* 18 on 12 = 1.500x */
@@ -2344,13 +2358,23 @@ html:where([data-palette="nightwire"])[data-white-page] .mn-pages {
   --lh-heading: 1.75rem; /* 28 on 18 = 1.556x */
   --lh-display: 2.25rem; /* 36 on 24 = 1.500x */
 }
-:lang(ar) [data-slot$="menu-label"],
-:lang(ar) [data-slot="select-label"],
-:lang(ar) [data-slot="menubar-label"] {
+:root:lang(fa) {
+  --face-ui:
+    "Inter Variable", "Vazirmatn Variable", "IBM Plex Sans Arabic", "Inter",
+    system-ui, -apple-system, "Segoe UI", sans-serif;
+  --lh-micro: 1.125rem; /* 18 on 11 = 1.636x */
+  --lh-meta: 1.1875rem; /* 19 on 12 = 1.583x */
+  --lh-title: 1.5rem; /* 24 on 15 = 1.600x */
+  --lh-heading: 1.8125rem; /* 29 on 18 = 1.611x */
+  --lh-display: 2.375rem; /* 38 on 24 = 1.583x */
+}
+:is(:lang(ar), :lang(fa)) [data-slot$="menu-label"],
+:is(:lang(ar), :lang(fa)) [data-slot="select-label"],
+:is(:lang(ar), :lang(fa)) [data-slot="menubar-label"] {
   letter-spacing: 0;
   text-transform: none;
 }
-:lang(ar)
+:is(:lang(ar), :lang(fa))
   :is(
     .text-micro,
     .text-heading,
@@ -2368,17 +2392,18 @@ html:where([data-palette="nightwire"])[data-white-page] .mn-pages {
   ):not(.mn-page-view *) {
   letter-spacing: 0;
 }
-:lang(ar)
+:is(:lang(ar), :lang(fa))
   :is(.mn-group-label, .mn-table-head, .uppercase):not(.mn-page-view *) {
   text-transform: none;
 }
-:lang(ar) :is(.mn-gem-whisper, .italic):not(.mn-page-view *) {
+:is(:lang(ar), :lang(fa)) :is(.mn-gem-whisper, .italic):not(.mn-page-view *) {
   font-style: normal;
 }
-:lang(ar) :is(.leading-tight, .leading-snug):not(.mn-page-view *) {
+:is(:lang(ar), :lang(fa))
+  :is(.leading-tight, .leading-snug):not(.mn-page-view *) {
   line-height: var(--lh-ui);
 }
-:lang(ar) .mn-windowbar-pill {
+:is(:lang(ar), :lang(fa)) .mn-windowbar-pill {
   line-height: var(--lh-micro);
 }
 
@@ -5681,7 +5706,8 @@ html[data-gems="off"] .mn-gem-only {
     border-color var(--dur-fast) var(--curve-enter),
     background-color var(--dur-fast) var(--curve-enter);
 }
-:lang(ar) .mn-choose-sheet {
+:lang(ar) .mn-choose-sheet,
+:lang(fa) .mn-choose-sheet {
   direction: rtl;
   font-family: var(--face-ui);
   letter-spacing: 0;

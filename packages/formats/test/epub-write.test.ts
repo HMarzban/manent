@@ -224,3 +224,45 @@ test("writeEpub emits valid RTL EPUB 3 with hashed URN, rtl spine/XHTML and curs
   expect(css).toContain('html[dir="rtl"] body');
   expect(css).toContain("line-height: 1.75");
 });
+
+test("writeEpub emits valid Persian RTL EPUB 3 with dc:language=fa, xml:lang=fa and cursive drop-cap guard", () => {
+  const faBook: ScriptForExport = {
+    title: "پنجره‌ای رو به کوچه",
+    format: "manuscript",
+    blocks: [
+      {
+        type: "block",
+        attrs: { id: "c1", type: "chapter" },
+        content: [{ type: "text", text: "فصل اول" }],
+      },
+      {
+        type: "block",
+        attrs: { id: "b1", type: "body", firstLine: "drop_cap" },
+        content: [{ type: "text", text: "پاییز آرام از راه می‌رسید." }],
+      },
+    ],
+    notes: [],
+    record: null,
+    production: null,
+  };
+
+  const bytes = writeEpub(faBook, {
+    language: "fa",
+    direction: "rtl",
+    author: "سارا گودرزی",
+  });
+  const files = unzipSync(bytes);
+  const opf = strFromU8(files["OEBPS/content.opf"]!);
+  const nav = strFromU8(files["OEBPS/nav.xhtml"]!);
+  const ch1 = strFromU8(files["OEBPS/xhtml/chapter-001.xhtml"]!);
+
+  for (const xml of [opf, nav, ch1]) {
+    expect(() => bunXml(xml)).not.toThrow();
+  }
+  expect(opf).toContain("<dc:language>fa</dc:language>");
+  expect(opf).toContain('<spine page-progression-direction="rtl">');
+  expect(ch1).toContain('dir="rtl"');
+  expect(ch1).toContain('xml:lang="fa"');
+  expect(ch1).not.toContain('<span class="initial">');
+  expect(ch1).toContain("پاییز آرام از راه می‌رسید.");
+});

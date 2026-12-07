@@ -280,6 +280,7 @@ function paragraphXml(
 export interface DocxWriteOptions {
   readonly paper?: DocxPaper;
   readonly direction?: "ltr" | "rtl";
+  readonly language?: string;
   readonly lineSpacing?: 1 | 2;
   readonly mirrorMargins?: boolean;
   readonly marginsPt?: {
@@ -364,15 +365,21 @@ export function writeDocx(
     "</w:body></w:document>";
 
   const isScreenplay = script.format !== "manuscript";
+  const styles = stylesXml(
+    lineTwips,
+    fontName,
+    fontHalfPt,
+    rtl,
+    isScreenplay,
+    options?.language,
+  );
   const files: Record<string, Uint8Array> = {
     "[Content_Types].xml": strToU8(
       contentTypesXml({ hasFootnotes, hasSettings }),
     ),
     "_rels/.rels": strToU8(rootRelsXml()),
     "word/document.xml": strToU8(documentXml),
-    "word/styles.xml": strToU8(
-      stylesXml(lineTwips, fontName, fontHalfPt, rtl, isScreenplay),
-    ),
+    "word/styles.xml": strToU8(styles),
     "word/_rels/document.xml.rels": strToU8(
       documentRelsXml(links, { hasFootnotes, hasSettings }),
     ),

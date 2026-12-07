@@ -1,6 +1,12 @@
 // A round filter row in the Comments tab, built on shared Row with open/total tally and inline Rename.
 import type { CommentRound } from "@manent/crdt";
-import { COMMENTS_WORDS, DropdownMenuItem, Input, Row } from "@manent/ui";
+import {
+  COMMENTS_WORDS,
+  DropdownMenuItem,
+  Input,
+  Row,
+  useI18n,
+} from "@manent/ui";
 import { PencilIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
@@ -30,10 +36,11 @@ export function RoundRow(props: {
     services,
     onSelect,
   } = props;
+  const { formatters } = useI18n();
   const [renaming, setRenaming] = useState(false);
   const [value, setValue] = useState(round.name);
   const inputRef = useRef<HTMLInputElement>(null);
-  const title = roundTitleLabel(round);
+  const title = roundTitleLabel(round, formatters);
 
   useLayoutEffect(() => {
     if (!renaming) return;

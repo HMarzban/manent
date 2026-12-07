@@ -1,14 +1,9 @@
 // What the version history commands do, loaded apart from the entry the first time one runs.
 import { sceneOf } from "@manent/crdt";
+import { enFormatters } from "@manent/i18n";
 import { filterComparison } from "@manent/revisions";
 import type { RestoreScope } from "@manent/revisions";
-import {
-  HISTORY_WORDS,
-  formatDate,
-  formatDay,
-  historyMessage,
-  versionRef,
-} from "@manent/ui";
+import { HISTORY_WORDS, historyMessage, versionRef } from "@manent/ui";
 import type { HistoryCommandId } from "../handlers/history.ts";
 import type { HandlerDeps } from "../handlers/index.ts";
 import { nameOf } from "../services/sync/index-entries.ts";
@@ -192,12 +187,13 @@ export function createHistoryCommands(
       const current = messages.current();
       const carried = current === null ? null : whatChanged(current.id);
       if (carried === null) return;
+      const fmt = deps.i18n?.store.getSnapshot().formatters ?? enFormatters();
       openHistory(deps, carried.docId);
       historyActions.setBaseline({
         versionId: carried.beforeVersionId,
         position: null,
         title: HISTORY_WORDS.beforeRestore,
-        date: `${formatDay(carried.at)} ${formatDate(carried.at)}`,
+        date: `${fmt.formatDay(carried.at)} ${fmt.formatDate(carried.at)}`,
       });
       historyActions.setMode("page");
     },
@@ -207,8 +203,9 @@ export function createHistoryCommands(
       openHistory(deps, shown);
       void newestRecovered(history, shown).then((row) => {
         if (row === null) return;
+        const fmt = deps.i18n?.store.getSnapshot().formatters ?? enFormatters();
         selectRow(row);
-        historyActions.setBaseline(baselineOfRow(row));
+        historyActions.setBaseline(baselineOfRow(row, fmt));
         historyActions.setMode("side");
       });
     },

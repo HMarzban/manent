@@ -1,6 +1,6 @@
 // Static OOXML package parts for Word (.docx) export: styles, footnotes, settings, content types and relationships.
 import type { ExtractedFootnote } from "../script/footnotes.ts";
-import { csFontFor, hasRtlChars } from "./rtl.ts";
+import { bidiLangFor, csFontFor, hasRtlChars } from "./rtl.ts";
 
 export const W_NS =
   "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -39,9 +39,13 @@ export function stylesXml(
   fontHalfPt: number,
   rtl = false,
   isScreenplay = false,
+  language?: string,
 ): string {
   const fontEsc = escapeXml(fontName);
   const csEsc = escapeXml(csFontFor(fontName, rtl, isScreenplay));
+  const bidiLang = bidiLangFor(language, rtl);
+  const langTag =
+    bidiLang === null ? "" : `<w:lang w:bidi="${escapeXml(bidiLang)}"/>`;
   const bidiTag = rtl ? "<w:bidi/>" : "";
   const bCs = rtl ? "<w:bCs/>" : "";
   const iCs = rtl ? "<w:iCs/>" : "";
@@ -53,7 +57,7 @@ export function stylesXml(
     `<w:styles xmlns:w="${W_NS}">` +
     "<w:docDefaults><w:rPrDefault><w:rPr>" +
     `<w:rFonts w:ascii="${fontEsc}" w:hAnsi="${fontEsc}" w:cs="${csEsc}"/>` +
-    `<w:sz w:val="${fontHalfPt}"/><w:szCs w:val="${fontHalfPt}"/>` +
+    `<w:sz w:val="${fontHalfPt}"/><w:szCs w:val="${fontHalfPt}"/>${langTag}` +
     "</w:rPr></w:rPrDefault></w:docDefaults>" +
     '<w:style w:type="paragraph" w:default="1" w:styleId="Normal">' +
     '<w:name w:val="Normal"/>' +

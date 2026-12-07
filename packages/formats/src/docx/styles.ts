@@ -20,7 +20,14 @@ const BOOK_STYLES: Readonly<Record<string, BlockType>> = Object.freeze({
   titre1: "chapter",
   título1: "chapter",
   عنوان1: "chapter",
+  عنوان۱: "chapter",
   العنوان1: "chapter",
+  تیتر1: "chapter",
+  تیتر۱: "chapter",
+  سرعنوان1: "chapter",
+  سرعنوان۱: "chapter",
+  سرتیتر1: "chapter",
+  سرتیتر۱: "chapter",
   chapitre: "chapter",
   capítulo: "chapter",
   فصل: "chapter",
@@ -33,18 +40,31 @@ const BOOK_STYLES: Readonly<Record<string, BlockType>> = Object.freeze({
   titre2: "subheading",
   título2: "subheading",
   عنوان2: "subheading",
+  عنوان۲: "subheading",
   العنوان2: "subheading",
+  تیتر2: "subheading",
+  تیتر۲: "subheading",
+  سرعنوان2: "subheading",
+  سرعنوان۲: "subheading",
+  سرتیتر2: "subheading",
+  سرتیتر۲: "subheading",
+  زیرعنوان: "subheading",
+  زیرتیتر: "subheading",
   soustitre: "subheading",
   subtítulo: "subheading",
   heading3: "subheading",
   subheading: "subheading",
   subtitle: "subheading",
   epigraph: "epigraph",
+  سخنآغازین: "epigraph",
+  سرلوحه: "epigraph",
   quote: "quote",
   citation: "quote",
   cita: "quote",
   اقتباس: "quote",
   الاقتباس: "quote",
+  نقل‌قول: "quote",
+  نقلقول: "quote",
   blockquote: "quote",
   intensequote: "quote",
   scenebreak: "break",
@@ -52,7 +72,11 @@ const BOOK_STYLES: Readonly<Record<string, BlockType>> = Object.freeze({
   sectionbreak: "break",
   normal: "body",
   عادي: "body",
+  عادی: "body",
   نص: "body",
+  متن: "body",
+  متناصلی: "body",
+  بدنه: "body",
   body: "body",
   bodytext: "body",
   bodytextfirstindent: "body",
@@ -157,7 +181,11 @@ function isBookSpecific(key: string): boolean {
     Object.hasOwn(BOOK_STYLES, key) &&
     key !== "normal" &&
     key !== "عادي" &&
+    key !== "عادی" &&
     key !== "نص" &&
+    key !== "متن" &&
+    key !== "متناصلی" &&
+    key !== "بدنه" &&
     key !== "body" &&
     key !== "paragraph" &&
     key !== "caption"

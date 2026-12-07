@@ -36,6 +36,20 @@ export function csFontFor(
   return isScreenplay ? "Arial" : "Times New Roman";
 }
 
+/** Complex-script (`w:lang w:bidi`) tag for RTL OOXML documents; null for LTR documents. */
+export function bidiLangFor(
+  language: string | undefined,
+  rtl: boolean,
+): string | null {
+  if (!rtl) return null;
+  const trimmed = language?.trim();
+  if (trimmed === undefined || trimmed === "") return "ar-SA";
+  const lower = trimmed.toLowerCase();
+  if (lower === "fa" || lower === "fa-ir") return "fa-IR";
+  if (lower === "ar" || lower === "ar-sa") return "ar-SA";
+  return trimmed;
+}
+
 /** Reads `<w:bidi/>` toggle state inside `container` (`true` enabled, `false` explicitly off, `null` absent). */
 export function readBidiToggle(container: XmlNode | null): boolean | null {
   if (container === null) return null;

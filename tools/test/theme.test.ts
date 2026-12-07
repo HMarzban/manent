@@ -668,4 +668,52 @@ test("Arabic typography, document LTR isolation, PWA physical insets and RTL sto
     dirIconMirrors: true,
     outlineToggleScoped: true,
   });
+
+  // Persian Vazirmatn Variable font face and :root:lang(fa) rem scale invariants
+  const persianFaces = theme.rules.filter(
+    (r) =>
+      r.atRules.includes("@font-face") &&
+      r.declarations.some(
+        (d) =>
+          d.property === "font-family" &&
+          d.value.includes("Vazirmatn Variable"),
+      ),
+  );
+  const persianRange =
+    persianFaces[0]?.declarations.find((d) => d.property === "unicode-range")
+      ?.value ?? "";
+  const faRoot = theme.rules.find(
+    (r) => r.atRules.length === 0 && r.selector === ":root:lang(fa)",
+  );
+  const faRootProps = new Map(
+    (faRoot?.declarations ?? []).map((d) => [d.property, d.value]),
+  );
+  const faLineHeightValues = [...faRootProps.entries()]
+    .filter(([k]) => k.startsWith("--lh-"))
+    .map(([, val]) => val);
+  expect({
+    persianFaceCount: persianFaces.length,
+    persianWeight: persianFaces[0]?.declarations.find(
+      (d) => d.property === "font-weight",
+    )?.value,
+    persianHasZwnj: persianRange.includes("U+200C"),
+    latinLeakInPersianRange:
+      persianRange.includes("U+2010") || persianRange.includes("U+200E"),
+    faUsesVazirmatn:
+      faRootProps.get("--face-ui")?.includes("Vazirmatn Variable") ?? false,
+    faLineHeightsInRem:
+      faLineHeightValues.length === 5 &&
+      faLineHeightValues.every((val) => val.endsWith("rem")),
+    faKeepsUiLineHeight: faRootProps.has("--lh-ui"),
+    pageLayoutViolations: layoutRulesOnPage(theme),
+  }).toEqual({
+    persianFaceCount: 1,
+    persianWeight: "100 900",
+    persianHasZwnj: true,
+    latinLeakInPersianRange: false,
+    faUsesVazirmatn: true,
+    faLineHeightsInRem: true,
+    faKeepsUiLineHeight: false,
+    pageLayoutViolations: [],
+  });
 });

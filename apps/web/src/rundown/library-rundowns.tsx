@@ -1,5 +1,6 @@
 // A Show or News project in the Library: its rundowns listed by date with nested stories and New rundown.
 import type { RundownTemplateSkeleton } from "@manent/crdt";
+import type { I18nFormatters } from "@manent/i18n";
 import {
   DEMO_WORDS,
   LIBRARY_WORDS,
@@ -9,8 +10,8 @@ import {
   VirtualRows,
   cn,
   formatTime,
-  formatWhen,
   useCommandState,
+  useI18n,
 } from "@manent/ui";
 import { ChevronRightIcon, ListOrderedIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -54,10 +55,17 @@ type FlatRow =
   | { readonly kind: "rundown"; readonly item: RundownViewItem }
   | { readonly kind: "story"; readonly story: StoryViewItem };
 
-function formatLastEdited(edited: EpisodeLastEdited, now: number): string {
+function formatLastEdited(
+  edited: EpisodeLastEdited,
+  now: number,
+  formatters: I18nFormatters,
+): string {
   if (edited === null) return RUNDOWN_WORDS.dash;
   if ("changedSinceOpened" in edited) return LIBRARY_WORDS.changedSinceOpened;
-  return LIBRARY_WORDS.edited(edited.byName, formatWhen(edited.at, now));
+  return LIBRARY_WORDS.edited(
+    edited.byName,
+    formatters.formatWhen(edited.at, now),
+  );
 }
 
 function RundownListRow(props: {
@@ -69,13 +77,15 @@ function RundownListRow(props: {
   readonly onOpen: () => void;
 }): ReactNode {
   const { item, expanded, shell, now, onToggle, onOpen } = props;
+  const { formatters } = useI18n();
   const fallback =
     item.fallbackTitle !== "" &&
     item.fallbackTitle !== LIBRARY_WORDS.untitledScript
       ? item.fallbackTitle
       : RUNDOWN_WORDS.dash;
   const dateLabel =
-    (item.airDate === "" ? "" : formatAirDate(item.airDate, now)) || fallback;
+    (item.airDate === "" ? "" : formatAirDate(item.airDate, now, formatters)) ||
+    fallback;
   const { trailing, ...place } = placeProps(item.place, shell);
   const leadingControl =
     item.stories.length > 0 ? (
@@ -119,7 +129,7 @@ function RundownListRow(props: {
             : RUNDOWN_WORDS.rowCount(item.rowCount)}
         </span>
         <span className={cn(COL_EDITED, "text-meta text-fg-muted")}>
-          {formatLastEdited(item.lastEdited, now)}
+          {formatLastEdited(item.lastEdited, now, formatters)}
         </span>
       </span>
     </Row>
@@ -133,6 +143,7 @@ function StoryListRow(props: {
   readonly onOpen: () => void;
 }): ReactNode {
   const { story, shell, now, onOpen } = props;
+  const { formatters } = useI18n();
   const { trailing, ...place } = placeProps(story.place, shell);
   return (
     <Row onActivate={onOpen} trailing={trailing} {...place}>
@@ -147,7 +158,7 @@ function StoryListRow(props: {
             : RUNDOWN_WORDS.storyRowLabel(story.rowNumber)}
         </span>
         <span className={cn(COL_EDITED, "text-meta text-fg-muted")}>
-          {formatLastEdited(story.lastEdited, now)}
+          {formatLastEdited(story.lastEdited, now, formatters)}
         </span>
       </span>
     </Row>
@@ -187,6 +198,7 @@ export function RundownsView(props: ProjectViewProps): ReactNode {
   const { project, shell, now, open } = props;
   const services = useServices();
   const { now: clockNow } = useEnvironment();
+  const { formatters } = useI18n();
   const data = useRundownsData(project.projectId);
   const templates = useProjectRundownTemplates(
     data.workspaceId,
@@ -214,6 +226,7 @@ export function RundownsView(props: ProjectViewProps): ReactNode {
       existing: data.rundowns,
       nowMs: clockNow(),
       skeleton,
+      formatters,
     })
       .then((created) => open(created.docId))
       .finally(() => setCreating(false));

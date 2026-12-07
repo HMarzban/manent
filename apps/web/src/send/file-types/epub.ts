@@ -5,6 +5,7 @@ import { compileBookProject } from "../book-compile.ts";
 import {
   readBookExportMeta,
   resolveExportDirection,
+  resolveRtlExportLanguage,
 } from "../book-export-meta.ts";
 import { loadEpubCoverAsset, loadPdfAssetsForDoc } from "../pdf-assets.ts";
 import { fileName } from "../script-file.ts";
@@ -37,10 +38,14 @@ async function writeEpubFile(work: ExportWork): Promise<WrittenFile> {
   const script = compiled?.script ?? (await scriptForExport(work.docId, title));
   if (script === null) throw new Error(`no open editor holds ${work.docId}`);
   const direction = resolveExportDirection(bookMeta.direction, script.blocks);
+  const language =
+    direction === "rtl"
+      ? resolveRtlExportLanguage(script.blocks, title)
+      : undefined;
   return {
     bytes: writeEpub(script, {
       direction,
-      language: direction === "rtl" ? "ar" : undefined,
+      language,
       modifiedAt: work.now(),
       assets,
       cover,

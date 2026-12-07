@@ -1,5 +1,5 @@
 // Thread and writer-note rows rendered inside the Comments tab list.
-import { Avatar, COMMENTS_WORDS, cn } from "@manent/ui";
+import { Avatar, COMMENTS_WORDS, cn, useI18n } from "@manent/ui";
 import { StickyNoteIcon } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -26,6 +26,7 @@ export function ThreadRow(props: {
   onOpen(): void;
 }): ReactNode {
   const { entry, state, currentUserId, active, now, onOpen } = props;
+  const { formatters } = useI18n();
   const { id, thread, items, flags } = entry;
   const [expanded, setExpanded] = useState(false);
   const removed = thread.anchor !== null && state.removedIds.has(id);
@@ -62,7 +63,7 @@ export function ThreadRow(props: {
           ) : null}
           {round !== null ? <span className="mn-tag">{round.name}</span> : null}
           <span className="text-meta text-fg-muted">
-            {resolvedLineLabel(thread, state.people, now)}
+            {resolvedLineLabel(thread, state.people, now, formatters)}
           </span>
         </div>
         {thread.state.reason === null || thread.state.reason === "" ? null : (
@@ -120,7 +121,7 @@ export function ThreadRow(props: {
             </span>
             <span className="truncate text-meta text-fg-muted tabular-nums">
               {COMMENTS_WORDS.metaLine(
-                dayTimeLabel(thread.createdAt, now),
+                dayTimeLabel(thread.createdAt, now, formatters),
                 place,
               )}
             </span>
@@ -179,7 +180,7 @@ export function ThreadRow(props: {
                       {replyAuthor}
                     </span>
                     <span className="shrink-0 text-meta text-fg-muted tabular-nums">
-                      {dayTimeLabel(reply.createdAt, now)}
+                      {dayTimeLabel(reply.createdAt, now, formatters)}
                     </span>
                   </div>
                   <BodyText
@@ -217,8 +218,10 @@ export function NoteRow(props: {
   onOpen(): void;
 }): ReactNode {
   const { entry, removed, active, now, place = null, onOpen } = props;
+  const { formatters } = useI18n();
   const { note } = entry;
-  const noteTime = note.at !== null ? dayTimeLabel(note.at, now) : null;
+  const noteTime =
+    note.at !== null ? dayTimeLabel(note.at, now, formatters) : null;
   const noteMeta =
     noteTime !== null ? COMMENTS_WORDS.metaLine(noteTime, place) : place;
   return (

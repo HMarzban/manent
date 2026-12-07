@@ -1,4 +1,5 @@
 // Scrollable refusal and accessible loading states for the external reader frame (`/r/$token`).
+import type { I18nFormatters } from "@manent/i18n";
 import type { DraftOpenResponse } from "@manent/sync-protocol";
 import {
   Button,
@@ -61,6 +62,7 @@ export function readerBarLines(options: {
   readonly signedIn: boolean;
   readonly comparison: ActiveReaderComparison | null;
   readonly readAloudFacts: readonly StateFact[];
+  readonly formatters?: I18nFormatters;
 }): { readonly left: StateLine | null; readonly right: StateLine | null } {
   const {
     draft,
@@ -69,8 +71,9 @@ export function readerBarLines(options: {
     signedIn,
     comparison,
     readAloudFacts,
+    formatters,
   } = options;
-  const date = formatReaderDayDate(draft.sentAt);
+  const date = formatReaderDayDate(draft.sentAt, formatters);
   const bar = isInk
     ? {
         left: readerInfoLine(READER_WORDS.inkDraft(draft.name, date)),
@@ -92,7 +95,9 @@ export function readerBarLines(options: {
   let right: StateLine | null = bar.right;
   if (right === null && offlineOpenedAt !== null) {
     right = readerInfoLine(
-      READER_WORDS.offlineCopy(formatReaderDayDate(offlineOpenedAt)),
+      READER_WORDS.offlineCopy(
+        formatReaderDayDate(offlineOpenedAt, formatters),
+      ),
     );
   } else if (right === null && !isInk && signedIn && draft.canComment) {
     right = readerInfoLine(READER_WORDS.canComment);

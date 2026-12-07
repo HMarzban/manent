@@ -1,7 +1,12 @@
 // The Library Continue row's second line for a rundown: formatted broadcast date and air time.
 import { observeRundown, readRundown } from "@manent/crdt";
 import type { DocHandle } from "@manent/sync-client";
-import { RUNDOWN_WORDS, formatTime, useSubscribable } from "@manent/ui";
+import {
+  RUNDOWN_WORDS,
+  formatTime,
+  useI18n,
+  useSubscribable,
+} from "@manent/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { DocumentRowLine } from "../screens/library/document-row-lines.ts";
 import { useEnvironment, useServices } from "../services/context.tsx";
@@ -10,6 +15,7 @@ import { formatAirDate } from "./dur-format.ts";
 function useRundownLine(docId: string): string | null {
   const services = useServices();
   const { now } = useEnvironment();
+  const { formatters } = useI18n();
   const kindSource = useMemo(
     () => services.library.docKindOf(docId),
     [services.library, docId],
@@ -56,7 +62,9 @@ function useRundownLine(docId: string): string | null {
 
   if (!isRundown || fields === null) return null;
   const date =
-    fields.airDate === "" ? "" : formatAirDate(fields.airDate, now());
+    fields.airDate === ""
+      ? ""
+      : formatAirDate(fields.airDate, now(), formatters);
   const air = fields.airAt === null ? "" : formatTime(fields.airAt);
   return date !== "" && air !== ""
     ? RUNDOWN_WORDS.continueMeta(date, air)

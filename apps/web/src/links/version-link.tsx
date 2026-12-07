@@ -1,10 +1,12 @@
 // What a link into a script's history opens: the History tab on the script, with the version as it was or the changes
 // since one; a version the script's history does not hold is said in place of the page.
+import type { I18nFormatters } from "@manent/i18n";
 import {
   Button,
   HISTORY_WORDS,
   LINKS_WORDS,
   Skeleton,
+  useI18n,
   useSubscribable,
 } from "@manent/ui";
 import { useNavigate, useParams } from "@tanstack/react-router";
@@ -47,11 +49,12 @@ function openInHistory(
   docId: string,
   row: HistoryRow,
   mode: "as_it_was" | "page",
+  formatters: I18nFormatters,
 ): void {
   panelsActions.open("side", "history");
   historyActions.reset(docId);
   if (mode === "as_it_was") selectRow(row);
-  historyActions.setBaseline(baselineOfRow(row));
+  historyActions.setBaseline(baselineOfRow(row, formatters));
   historyActions.setMode(mode);
 }
 
@@ -65,6 +68,7 @@ function useOpenLink(
   target: (rows: readonly HistoryRow[]) => Target,
 ): Shown {
   const { history, messages } = useServices();
+  const { formatters } = useI18n();
   const { schedule } = useEnvironment();
   const navigate = useNavigate();
   const listed = useSubscribable(
@@ -101,7 +105,7 @@ function useOpenLink(
         void navigate({ href: `/s/${docId}`, replace: true });
     };
     if (found.kind === "open") {
-      openInHistory(docId, found.row, found.mode);
+      openInHistory(docId, found.row, found.mode, formatters);
       if (found.said !== null)
         messages.push({
           id: "link_compared_earlier",
@@ -125,7 +129,16 @@ function useOpenLink(
           if (content === null) setShown({ kind: "not_in_history" });
           else openScript();
         }, openScript);
-  }, [docId, history, listed, messages, navigate, target, waitedOut]);
+  }, [
+    docId,
+    formatters,
+    history,
+    listed,
+    messages,
+    navigate,
+    target,
+    waitedOut,
+  ]);
   return shown;
 }
 

@@ -29,6 +29,8 @@ const blockText = (block: BlockJSON): string =>
 
 const ARABIC_SCRIPT =
   /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const PERSIAN_SCRIPT =
+  /[\u067E\u0686\u0698\u06AF\u06A9\u06CC\u06C0\u06F0-\u06F9]/;
 const STRONG_DIR = new RegExp(
   "([\\u05D0-\\u05EA\\u05F0-\\u05F4\\u0620-\\u064A\\u066E-\\u066F\\u0671-\\u06D5\\u06EE-\\u06EF\\u06FA-\\u06FC\\u0750-\\u077F\\u08A0-\\u08C9\\uFB1D\\uFB1F-\\uFB28\\uFB2A-\\uFD3D\\uFD50-\\uFDFC\\uFE70-\\uFEFC])|(\\p{L})",
   "u",
@@ -46,6 +48,18 @@ export function storiesHaveArabic(
   for (const story of stories) {
     for (const block of story.blocks) {
       if (hasArabicScript(block.text)) return true;
+    }
+  }
+  return false;
+}
+
+/** Whether any block across `stories` contains Persian-distinctive letters or digits (`پ چ ژ گ ک ی ۀ ۰–۹`). */
+export function storiesHavePersian(
+  stories: readonly PrompterReadingStory[],
+): boolean {
+  for (const story of stories) {
+    for (const block of story.blocks) {
+      if (PERSIAN_SCRIPT.test(block.text)) return true;
     }
   }
   return false;

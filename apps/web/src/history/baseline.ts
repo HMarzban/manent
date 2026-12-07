@@ -1,6 +1,7 @@
 // The baseline Changes since offers first, and how a version becomes one.
+import { enFormatters } from "@manent/i18n";
+import type { I18nFormatters } from "@manent/i18n";
 import type { SinceResponse, VersionPosition } from "@manent/sync-protocol";
-import { formatDate, formatDay } from "@manent/ui";
 import type { HistoryState } from "../state/history.store.ts";
 import { isTitledByTime } from "./history-rows.ts";
 import type { HistoryRow } from "./history-rows.ts";
@@ -11,13 +12,18 @@ type Baseline = NonNullable<HistoryState["baseline"]>;
 const SINCE_OPENED = "you last opened";
 
 /** A row as a baseline: a version titled by its day and time ("Mon 14:10") carries no date, since its title holds one. */
-export function baselineOfRow(row: HistoryRow): Baseline {
+export function baselineOfRow(
+  row: HistoryRow,
+  fmt: I18nFormatters = enFormatters(),
+): Baseline {
   const at = row.item.createdAt;
   return {
     versionId: row.item.id,
     position: null,
     title: row.title,
-    date: isTitledByTime(row) ? null : `${formatDay(at)} ${formatDate(at)}`,
+    date: isTitledByTime(row)
+      ? null
+      : `${fmt.formatDay(at)} ${fmt.formatDate(at)}`,
   };
 }
 
@@ -48,9 +54,10 @@ export function defaultBaseline(
   rows: readonly HistoryRow[],
   sinceOpened: SinceResponse | null,
   lastOpened: VersionPosition | null,
+  fmt: I18nFormatters = enFormatters(),
 ): HistoryState["baseline"] {
   if (sinceOpened !== null && sinceOpened.changes > 0 && lastOpened !== null)
     return sinceOpenedBaseline(lastOpened);
   const draft = rows.find((row) => row.item.kind === "named");
-  return draft === undefined ? null : baselineOfRow(draft);
+  return draft === undefined ? null : baselineOfRow(draft, fmt);
 }

@@ -1,4 +1,6 @@
 // Client-side search query parsing, operator insertion/replacement, date presets, and excerpt highlighting.
+import { calendarYearStartIso } from "@manent/i18n";
+import type { CalendarId } from "@manent/i18n";
 import { normalizeArabicSearch } from "@manent/sync-protocol";
 
 export const SEARCHABLE_DOC_KINDS = [
@@ -244,14 +246,15 @@ function formatYmd(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-/** Computes the local `YYYY-MM-DD` date for a Changed filter preset. */
+/** Computes the canonical Gregorian ISO `YYYY-MM-DD` date for a Changed filter preset (honouring `calendar` for `thisYear`). */
 export function changedPresetDate(
   nowMs: number,
   preset: ChangedPreset,
+  calendar: CalendarId = "gregory",
 ): string {
   const now = new Date(nowMs);
   if (preset === "today") return formatYmd(now);
-  if (preset === "thisYear") return `${now.getFullYear()}-01-01`;
+  if (preset === "thisYear") return calendarYearStartIso(calendar, nowMs);
   const days = preset === "last7" ? 7 : 30;
   return formatYmd(
     new Date(now.getFullYear(), now.getMonth(), now.getDate() - days),

@@ -48,6 +48,9 @@ export const RTL_REFLOW_CSS = `
   font-family: "Courier Prime", "Geeza Pro", "Noto Sans Arabic", "Arial", sans-serif;
   line-height: 1.75;
 }
+:lang(fa) .mn-reflow .mn-pages[data-script-dir="rtl"] .mn-page-view {
+  font-family: "Courier Prime", "Vazirmatn Variable", "Geeza Pro", "Noto Sans Arabic", "Arial", sans-serif;
+}
 .mn-reflow .mn-pages[data-script-dir="rtl"][data-typography="book_serif"] .mn-page-view {
   font-family: "Source Serif 4", "Amiri", "Geeza Pro", "Traditional Arabic", serif;
   line-height: 1.75;

@@ -10,6 +10,7 @@ import {
   READER_WORDS,
   SHARING_WORDS,
   Segmented,
+  useI18n,
 } from "@manent/ui";
 import { MessageSquareIcon, XIcon } from "lucide-react";
 import { useState } from "react";
@@ -52,6 +53,7 @@ export function ReaderThreadView(props: {
     onStartAnother,
     onClose,
   } = props;
+  const { formatters } = useI18n();
   const [resolving, setResolving] = useState(false);
   const [outcome, setOutcome] = useState<CommentOutcome>("addressed");
   const [reason, setReason] = useState("");
@@ -109,7 +111,7 @@ export function ReaderThreadView(props: {
               <span className="truncate">{authorFull}</span>
             </span>
             <span className="truncate text-meta text-fg-muted">
-              {dayTimeLabel(thread.createdAt, currentNow)}
+              {dayTimeLabel(thread.createdAt, currentNow, formatters)}
             </span>
           </div>
         </div>
@@ -154,7 +156,7 @@ export function ReaderThreadView(props: {
                   <span className="truncate text-meta text-fg-muted">
                     {COMMENTS_WORDS.authorMeta(
                       replyAuthor,
-                      dayTimeLabel(reply.createdAt, currentNow),
+                      dayTimeLabel(reply.createdAt, currentNow, formatters),
                     )}
                   </span>
                 </div>
@@ -172,7 +174,7 @@ export function ReaderThreadView(props: {
       {thread.state.kind === "resolved" ? (
         <div className="flex flex-col gap-2 border-t border-line pt-2.5">
           <p className="text-meta text-fg-muted">
-            {resolvedLineLabel(thread, state.people, currentNow)}
+            {resolvedLineLabel(thread, state.people, currentNow, formatters)}
           </p>
           {thread.state.reason === null || thread.state.reason === "" ? null : (
             <p className="text-ui text-fg-muted">{thread.state.reason}</p>

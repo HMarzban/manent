@@ -45,7 +45,7 @@ export interface SearchFilterMenuProps {
 export function SearchFilterMenu(props: SearchFilterMenuProps): ReactNode {
   const { query, folders, now, onChangeQuery } = props;
   const searchWords = useWords("search");
-  const { formatters } = useI18n();
+  const { calendar, formatters } = useI18n();
   const [open, setOpen] = useState(false);
   const parsed = useMemo(() => parseClientQuery(query), [query]);
   const nowMs = now();
@@ -60,9 +60,9 @@ export function SearchFilterMenu(props: SearchFilterMenuProps): ReactNode {
         ] as readonly { readonly id: ChangedPreset; readonly label: string }[]
       ).map((preset) => ({
         ...preset,
-        date: changedPresetDate(nowMs, preset.id),
+        date: changedPresetDate(nowMs, preset.id, calendar),
       })),
-    [nowMs, searchWords],
+    [nowMs, searchWords, calendar],
   );
   const folderOptions = useMemo(
     () =>

@@ -11,6 +11,7 @@ import {
   PopoverTrigger,
   horizontalStep,
   useCommandState,
+  useI18n,
   useSetting,
   useStudioPalettes,
   useWords,
@@ -100,6 +101,7 @@ export function NewProjectPopover(props: {
   const { workspaceId } = props;
   const { library, commands, messages } = useServices();
   const { dom, now } = useEnvironment();
+  const { formatters } = useI18n();
   const libraryWords = useWords("library");
   const rundownWords = useWords("rundown");
   const studioWords = useWords("appearanceStudio");
@@ -127,7 +129,7 @@ export function NewProjectPopover(props: {
       const { docId } = await library.createProject(workspace, kind);
       if (kind === "show" || kind === "news") {
         const nowMs = now();
-        const dateLabel = formatAirDate(localIsoDate(nowMs), nowMs);
+        const dateLabel = formatAirDate(localIsoDate(nowMs), nowMs, formatters);
         if (dateLabel !== "") {
           messages.push({
             id: `rundown.new.${nowMs}.${docId}`,

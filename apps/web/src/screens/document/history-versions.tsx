@@ -10,6 +10,7 @@ import {
   keyLabel,
   useCommandState,
   useCommands,
+  useI18n,
   useSubscribable,
 } from "@manent/ui";
 import type { SurfaceStateValue } from "@manent/ui";
@@ -150,6 +151,7 @@ function useShownToCommands(
  */
 function useShowRow(comparison: Comparison | null): (row: HistoryRow) => void {
   const { commands } = useServices();
+  const { formatters } = useI18n();
   const baseline = useHistory("baseline");
   const step = useHistory("step");
   const [shown, setShown] = useState<string | null>(null);
@@ -162,7 +164,7 @@ function useShowRow(comparison: Comparison | null): (row: HistoryRow) => void {
   }, [commands, shown, comparison, baseline, step]);
   return (row) => {
     selectRow(row);
-    historyActions.setBaseline(baselineOfRow(row));
+    historyActions.setBaseline(baselineOfRow(row, formatters));
     setShown(row.item.id);
   };
 }

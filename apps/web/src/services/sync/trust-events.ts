@@ -1,8 +1,9 @@
 // What happens to one open document's words told as messages: a receipt, a rebuild, work kept aside, a refusal.
+import { enFormatters } from "@manent/i18n";
+import type { I18nFormatters } from "@manent/i18n";
 import { SETTINGS } from "@manent/settings";
 import type { DocEvent, DocHandle, DocStatus } from "@manent/sync-client";
 import type { RemovedDocResponse } from "@manent/sync-protocol";
-import { formatDate } from "@manent/ui";
 import type { TrustEvent } from "@manent/ui";
 
 /** What an event of the handle is told as; nothing for one told later, or never. */
@@ -61,8 +62,10 @@ export function trustEventsOf(options: {
   removedInfo: (docId: string) => Promise<RemovedDocResponse | null>;
   lastSyncedAt: () => Promise<number | null>;
   push: (event: TrustEvent) => void;
+  formatters?: () => I18nFormatters | undefined;
 }): () => void {
   const { handle, push } = options;
+  const fmt = (): I18nFormatters => options.formatters?.() ?? enFormatters();
   let stopped = false;
   let told = new Set<DocStatus["side"][number]>();
   let link = handle.status.get().link;
@@ -77,7 +80,7 @@ export function trustEventsOf(options: {
           kind: "deleted_while_offline",
           title: options.title(),
           byName: info.deletedByName,
-          on: formatDate(info.deletedAt),
+          on: fmt().formatDate(info.deletedAt),
           notSent,
         });
       },
@@ -109,7 +112,7 @@ export function trustEventsOf(options: {
         if (!stopped)
           push({
             kind: "old_offline_work",
-            before: at === null ? null : formatDate(at),
+            before: at === null ? null : fmt().formatDate(at),
           });
       });
     for (const message of eventOf(event)) push(message);

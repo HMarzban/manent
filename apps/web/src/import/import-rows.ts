@@ -1,7 +1,9 @@
 // The Import group's lines: what a file brought in, then what is kept with the script but not shown.
 import type { ImportRecord, KeptItem, KeptKind } from "@manent/formats";
+import { enFormatters } from "@manent/i18n";
+import type { I18nFormatters } from "@manent/i18n";
 import { COLOUR_NAMES } from "@manent/revisions";
-import { IMPORT_WORDS, formatCount, formatDate, joinNames } from "@manent/ui";
+import { IMPORT_WORDS, joinNames } from "@manent/ui";
 import { summaryOf } from "./import-record.ts";
 
 const KEPT = IMPORT_WORDS.kept;
@@ -59,7 +61,7 @@ const LABELS: Readonly<
 });
 
 /** One row per label, in the order each first appears, with a count when it holds more than one item. */
-function keptRows(kept: readonly KeptItem[]): string[] {
+function keptRows(kept: readonly KeptItem[], fmt: I18nFormatters): string[] {
   const elements = joinNames([
     ...new Set(
       kept.filter((item) => item.kind === "element_type").map((i) => i.name),
@@ -71,7 +73,7 @@ function keptRows(kept: readonly KeptItem[]): string[] {
     if (label !== null) counts.set(label, (counts.get(label) ?? 0) + 1);
   }
   return Array.from(counts, ([label, n]) =>
-    n > 1 ? `${label} (${formatCount(n)})` : label,
+    n > 1 ? `${label} (${fmt.formatCount(n)})` : label,
   );
 }
 
@@ -89,11 +91,17 @@ const unplacedLabels = (kept: readonly KeptItem[]): string[] =>
  * locked, marked or changed, and, when anything is kept but not shown, the "Imported, not shown" title, its line and
  * one row per kind of kept item.
  */
-export function importRows(record: ImportRecord): readonly string[] {
+export function importRows(
+  record: ImportRecord,
+  fmt: I18nFormatters = enFormatters(),
+): readonly string[] {
   const { production, kept } = record;
   const unplaced = unplacedLabels(kept);
   const rows = [
-    IMPORT_WORDS.importedFrom(record.fileName, formatDate(record.importedAt)),
+    IMPORT_WORDS.importedFrom(
+      record.fileName,
+      fmt.formatDate(record.importedAt),
+    ),
     summaryOf(record),
   ];
   if (production !== null && production.anchors.length > 0)
@@ -116,7 +124,7 @@ export function importRows(record: ImportRecord): readonly string[] {
       rows.push(IMPORT_WORDS.notBroughtInTitle, ...unreadList);
     return rows;
   }
-  const keptList = keptRows(kept);
+  const keptList = keptRows(kept, fmt);
   if (keptList.length === 0) return rows;
   const format =
     record.from === "fdx"

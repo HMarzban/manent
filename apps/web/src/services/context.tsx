@@ -1,6 +1,6 @@
 // The tab's environment and the person's services, handed down the tree; the services are rebuilt when the person changes.
-import { isLocalePreference } from "@manent/i18n";
-import type { LocalePreference } from "@manent/i18n";
+import { isCalendarPreference, isLocalePreference } from "@manent/i18n";
+import type { CalendarPreference, LocalePreference } from "@manent/i18n";
 import { markEnd, markStart } from "@manent/perf";
 import {
   I18nProvider,
@@ -90,12 +90,24 @@ export function EnvironmentProvider(props: {
     [fallbackI18n, resolvedEnvironment],
   );
 
+  const setCalendarPreference = useCallback(
+    (preference: CalendarPreference): void => {
+      const active = resolvedEnvironment.personServices.get();
+      if (active !== null) {
+        active.settings.set("appearance.calendar", preference);
+      }
+      fallbackI18n.setCalendarPreference(preference);
+    },
+    [fallbackI18n, resolvedEnvironment],
+  );
+
   return (
     <EnvironmentContext.Provider value={resolvedEnvironment}>
       <I18nProvider
         store={fallbackI18n.store}
         uiCatalog={uiCatalog}
         switchLocale={switchLocale}
+        setCalendarPreference={setCalendarPreference}
       >
         {children}
       </I18nProvider>
@@ -245,14 +257,38 @@ export function usePersonServices(options: {
               void i18n.switchLocale(raw);
             }
           });
+    const stopCalendar =
+      i18n === undefined
+        ? null
+        : services.settings.subscribe("appearance.calendar", (origin) => {
+            if (disposed || (!settled && origin !== "local")) return;
+            const raw = services.settings.get("appearance.calendar");
+            if (isCalendarPreference(raw)) {
+              i18n.setCalendarPreference(raw);
+            }
+          });
 
     if (i18n !== undefined) {
       void services.ready.then(() => {
         if (disposed) return;
         settled = true;
-        const demoPin = demoValue.get()
-          ? readDemoAppearance(tabStorage)?.language
-          : undefined;
+        const demoAppearance = demoValue.get()
+          ? readDemoAppearance(tabStorage)
+          : null;
+        if (demoAppearance?.calendar !== undefined) {
+          i18n.setCalendarPreference(demoAppearance.calendar);
+        } else {
+          const calExplained = services.settings.explain("appearance.calendar");
+          if (calExplained.source === "own") {
+            const ownCal = services.settings.get("appearance.calendar");
+            i18n.setCalendarPreference(
+              isCalendarPreference(ownCal) ? ownCal : "auto",
+            );
+          } else {
+            i18n.setCalendarPreference("auto", { persistDevice: false });
+          }
+        }
+        const demoPin = demoAppearance?.language;
         if (demoPin !== undefined) {
           clearPendingTabLocale(tabStorage);
           void i18n.switchLocale(demoPin);
@@ -280,6 +316,7 @@ export function usePersonServices(options: {
     environment.personServices.set(services);
     return () => {
       disposed = true;
+      stopCalendar?.();
       stopLanguage?.();
       stopShellState();
       stop();

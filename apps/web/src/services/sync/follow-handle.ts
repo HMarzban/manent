@@ -1,6 +1,7 @@
 // What keeps an open document's status, facts, waiting changes and messages to its handle, loaded once a handle has opened.
 import { scenesOf } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
+import type { I18nFormatters } from "@manent/i18n";
 import type { DocHandle, StoredEntry, ViewHandle } from "@manent/sync-client";
 import type { RemovedDocResponse } from "@manent/sync-protocol";
 import { messageFor } from "@manent/ui";
@@ -35,6 +36,7 @@ export interface Following {
   removedInfo: (docId: string) => Promise<RemovedDocResponse | null>;
   /** Told each document once its handle has opened here; the returned function stops what it started. */
   opened: (docId: string, handle: DocHandle) => () => void;
+  formatters?: () => I18nFormatters | undefined;
 }
 
 type Value<T> = Subscribable<T> & { set(value: T): void };
@@ -196,6 +198,7 @@ export function followHandle(options: Following, open: Opened): () => void {
       lastSyncedAt: async () =>
         (await sync.store.load(docId))?.meta.lastSyncedAt ?? null,
       push: (event) => options.messages.push(messageFor(event)),
+      formatters: options.formatters,
     }),
     historyEvents({
       handle,

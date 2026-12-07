@@ -3,8 +3,8 @@ import { SETTINGS } from "@manent/settings";
 import type { SettingKey } from "@manent/settings";
 import {
   DOCUMENT_WORDS,
-  formatDate,
   formatSettingValue,
+  useI18n,
   useSetting,
   useSettingsStore,
 } from "@manent/ui";
@@ -58,6 +58,7 @@ export function ProjectSetBy(props: {
   const { settingKey, people, inset = true } = props;
   const { userId } = useServices();
   const { now } = useEnvironment();
+  const { formatters } = useI18n();
   const store = useSettingsStore();
   useSetting(settingKey);
   const { provenance } = store.explain(settingKey);
@@ -76,7 +77,11 @@ export function ProjectSetBy(props: {
           : "px-1 text-meta text-fg-muted"
       }
     >
-      {DOCUMENT_WORDS.setBy(name, formatDate(provenance.at ?? now()), wasLabel)}
+      {DOCUMENT_WORDS.setBy(
+        name,
+        formatters.formatDate(provenance.at ?? now()),
+        wasLabel,
+      )}
     </p>
   );
 }

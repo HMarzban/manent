@@ -52,7 +52,12 @@ export function writingHandlers(
     "writing.seeHandedIn"() {
       const docId = shown();
       if (docId !== null)
-        void loadActions().then((actions) => actions.showHandedIn(docId));
+        void loadActions().then((actions) =>
+          actions.showHandedIn(
+            docId,
+            deps.i18n?.store.getSnapshot().formatters,
+          ),
+        );
     },
   };
 }

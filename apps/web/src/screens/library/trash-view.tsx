@@ -1,4 +1,5 @@
 // Library Trash view and the shared Move to Trash consequence dialog.
+import type { I18nFormatters } from "@manent/i18n";
 import type { TrashListItem } from "@manent/sync-protocol";
 import {
   Button,
@@ -6,10 +7,9 @@ import {
   LIBRARY_FILES_WORDS,
   Skeleton,
   dayNumber,
-  formatDate,
-  formatDayTime,
   joinNames,
   useCommandState,
+  useI18n,
 } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -51,11 +51,15 @@ const firstNameOf = (name: string): string => {
   return parts[0] ?? name;
 };
 
-function formatMovedWhen(at: number, now: number): string {
+function formatMovedWhen(
+  at: number,
+  now: number,
+  formatters: I18nFormatters,
+): string {
   const daysAgo = dayNumber(now) - dayNumber(at);
   return daysAgo >= 0 && daysAgo < WEEK_DAYS
-    ? formatDayTime(at, now)
-    : formatDate(at);
+    ? formatters.formatDayTime(at, now)
+    : formatters.formatDate(at);
 }
 
 function formatDaysLeft(purgeAfterAt: number, now: number): string {
@@ -95,9 +99,10 @@ function TrashRow(props: {
   readonly onRestore: (item: TrashListItem) => void;
 }): ReactNode {
   const { item, now, restoring, refusal, onRestore } = props;
+  const { formatters } = useI18n();
   const movedBy = LIBRARY_FILES_WORDS.movedBy(
     firstNameOf(item.deletedByName),
-    formatMovedWhen(item.deletedAt, now),
+    formatMovedWhen(item.deletedAt, now, formatters),
   );
   const remaining = formatDaysLeft(item.purgeAfterAt, now);
 

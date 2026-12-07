@@ -7,6 +7,7 @@ import { compileBookProject } from "../book-compile.ts";
 import {
   readBookExportMeta,
   resolveExportDirection,
+  resolveRtlExportLanguage,
 } from "../book-export-meta.ts";
 import { PAGED_FORMATS, fileName } from "../script-file.ts";
 import type {
@@ -41,6 +42,12 @@ async function writeDocxFile(work: ExportWork): Promise<WrittenFile> {
     bookMeta?.direction ??
     services?.openScriptStore(work.docId).get("script.direction");
   const direction = resolveExportDirection(dirSetting, script.blocks);
+  const language =
+    direction === "rtl"
+      ? resolveRtlExportLanguage(script.blocks, title) === "fa"
+        ? "fa-IR"
+        : "ar-SA"
+      : undefined;
   const tocPages =
     compiled !== null && work.pages !== null
       ? (() => {
@@ -65,6 +72,7 @@ async function writeDocxFile(work: ExportWork): Promise<WrittenFile> {
     bytes: writeDocx(script, {
       paper,
       direction,
+      language,
       lineSpacing,
       mirrorMargins: geometry?.mirrored === true,
       marginsPt:

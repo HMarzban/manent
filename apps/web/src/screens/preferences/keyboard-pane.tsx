@@ -1,5 +1,6 @@
 // Preferences → Keyboard: every command with its keys, grouped by menu, the keys that are fixed and why, and the shortcut editor.
 import type { Keys } from "@manent/commands";
+import type { I18nFormatters } from "@manent/i18n";
 import { MENU_IDS } from "@manent/settings";
 import type { MenuId } from "@manent/settings";
 import {
@@ -9,9 +10,9 @@ import {
   MENU_WORDS,
   PREFERENCES_WORDS,
   Row,
-  formatDate,
   keyLabel,
   useCommands,
+  useI18n,
   useSubscribable,
 } from "@manent/ui";
 import { SearchIcon } from "lucide-react";
@@ -83,13 +84,18 @@ function setByYouLine(
   defaults: Keys,
   where: Where,
   deviceName: string | null,
+  formatters: I18nFormatters,
 ): string {
   const defaultLabel =
     defaults.length === 0
       ? PREFERENCES_WORDS.noShortcut
       : defaults.map((chord) => keyLabel(chord, where.platform)).join(" · ");
   const from = custom.on === "" || custom.on === deviceName ? null : custom.on;
-  return PREFERENCES_WORDS.setByYou(formatDate(custom.at), defaultLabel, from);
+  return PREFERENCES_WORDS.setByYou(
+    formatters.formatDate(custom.at),
+    defaultLabel,
+    from,
+  );
 }
 
 /**
@@ -114,6 +120,7 @@ export function ShortcutRow({
   onShortcuts(changes: readonly ShortcutChange[]): void;
 }): ReactNode {
   const { where } = useEnvironment();
+  const { formatters } = useI18n();
   const row = useRef<HTMLElement>(null);
   const editable = view.fixed === null && onCapture !== null;
   const close = (): void => {
@@ -140,7 +147,13 @@ export function ShortcutRow({
         <div className="flex flex-col gap-1 px-3 pb-2 text-meta text-fg-muted">
           {view.custom === null ? null : (
             <p className="flex flex-wrap items-center gap-2">
-              {setByYouLine(view.custom, view.defaults, where, deviceName)}
+              {setByYouLine(
+                view.custom,
+                view.defaults,
+                where,
+                deviceName,
+                formatters,
+              )}
               <Button
                 variant="link"
                 className="h-auto p-0"

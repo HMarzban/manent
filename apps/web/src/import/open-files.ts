@@ -4,6 +4,8 @@ import type {
   ImportedScript,
   SourceFormat,
 } from "@manent/formats";
+import { enFormatters } from "@manent/i18n";
+import type { I18nFormatters } from "@manent/i18n";
 import {
   DEFAULT_LAYOUT_SETTINGS,
   ENGINE_VERSION,
@@ -14,7 +16,7 @@ import { importAnchors, lockedPagination } from "@manent/revisions";
 import { blockText, blocksOf, classifyLine, sectionize } from "@manent/schema";
 import type { BlockJSON, IdSource } from "@manent/schema";
 import { paperForRegion } from "@manent/settings";
-import { GAME_EXPORTS_WORDS, IMPORT_WORDS, formatDate } from "@manent/ui";
+import { GAME_EXPORTS_WORDS, IMPORT_WORDS } from "@manent/ui";
 import type { Message, MessageQueue } from "@manent/ui";
 import type { LibraryIndex } from "../services/ports.ts";
 import { createInkProject } from "../services/sync/ink-project.ts";
@@ -60,6 +62,7 @@ interface OpenerOptions {
   randomKey: () => string;
   sha256: (bytes: Uint8Array) => Promise<string>;
   language: string;
+  formatters?: () => I18nFormatters | undefined;
 }
 
 /** Lower-case hexadecimal SHA-256 of the bytes. */
@@ -252,7 +255,8 @@ export function createFileOpener(options: OpenerOptions): FileOpener {
     if (listed === null) return false;
     reopened = opening;
     place.navigate(`/s/${found.docId}`);
-    const day = formatDate(found.importedAt);
+    const fmt = options.formatters?.() ?? enFormatters();
+    const day = fmt.formatDate(found.importedAt);
     const action = {
       label: IMPORT_WORDS.importAgain,
       commandId: "file.importAgain",

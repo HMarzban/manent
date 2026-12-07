@@ -10,7 +10,7 @@ import {
   LIBRARY_WORDS,
   SettingRow,
   SettingsProvider,
-  formatDate,
+  useI18n,
   useSetting,
   useSettingsStore,
   useSubscribable,
@@ -74,6 +74,7 @@ function SetBy(props: {
   const { settingKey, doc } = props;
   const { userId } = useServices();
   const { now } = useEnvironment();
+  const { formatters } = useI18n();
   const store = useSettingsStore();
   useSetting(settingKey);
   const people = useSubscribable(doc.people);
@@ -87,7 +88,7 @@ function SetBy(props: {
         {DOCUMENT_WORDS.setBy(
           name,
           // a bag that does not record when a value arrived dates it to now, while it is shown
-          formatDate(provenance.at ?? now()),
+          formatters.formatDate(provenance.at ?? now()),
           valueLabel(settingKey, was, "row"),
         )}
       </p>

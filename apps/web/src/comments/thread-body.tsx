@@ -7,6 +7,7 @@ import {
   DIALOG_WORDS,
   Input,
   Segmented,
+  useI18n,
 } from "@manent/ui";
 import type { Choice } from "@manent/settings";
 import { useState } from "react";
@@ -95,6 +96,7 @@ export function ThreadBody(props: {
   onClose(): void;
 }): ReactNode {
   const { docId, threadId, thread, state, services, now, onClose } = props;
+  const { formatters } = useI18n();
   const [resolving, setResolving] = useState(false);
   const [outcome, setOutcome] = useState<CommentOutcome>("addressed");
   const [reason, setReason] = useState("");
@@ -166,7 +168,7 @@ export function ThreadBody(props: {
           </span>
           <span className="truncate text-meta text-fg-muted tabular-nums">
             {COMMENTS_WORDS.metaLine(
-              dayTimeLabel(thread.createdAt, currentNow),
+              dayTimeLabel(thread.createdAt, currentNow, formatters),
               place,
             )}
           </span>
@@ -216,7 +218,7 @@ export function ThreadBody(props: {
                     {replyAuthor}
                   </span>
                   <span className="shrink-0 text-meta text-fg-muted tabular-nums">
-                    {dayTimeLabel(reply.createdAt, currentNow)}
+                    {dayTimeLabel(reply.createdAt, currentNow, formatters)}
                   </span>
                 </div>
                 <BodyText
@@ -232,7 +234,7 @@ export function ThreadBody(props: {
       {thread.state.kind === "resolved" ? (
         <div className="flex flex-col gap-2 border-t border-line pt-2">
           <p className="text-meta text-fg-muted">
-            {resolvedLineLabel(thread, state.people, currentNow)}
+            {resolvedLineLabel(thread, state.people, currentNow, formatters)}
           </p>
           {thread.state.reason === null || thread.state.reason === "" ? null : (
             <p className="text-ui text-fg-muted">{thread.state.reason}</p>

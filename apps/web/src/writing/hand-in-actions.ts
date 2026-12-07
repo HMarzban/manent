@@ -1,5 +1,7 @@
 // What the actions of the messages after a hand-in do: restore the script as it was, or show what changed.
-import { WRITING_WORDS, formatDate, formatDay, versionRef } from "@manent/ui";
+import { enFormatters } from "@manent/i18n";
+import type { I18nFormatters } from "@manent/i18n";
+import { WRITING_WORDS, versionRef } from "@manent/ui";
 import type { HistoryRow } from "../history/history-rows.ts";
 import { historyView } from "../history/history-view.ts";
 import { createRestoreFlow } from "../history/restore-flow.ts";
@@ -68,7 +70,10 @@ export async function restoreBeforeHandIn(
 }
 
 /** Shows in History what someone else's last hand-in to `docId` changed. */
-export function showHandedIn(docId: string): void {
+export function showHandedIn(
+  docId: string,
+  fmt: I18nFormatters = enFormatters(),
+): void {
   const handIn = othersHandIns.get(docId);
   if (handIn === undefined) return;
   openHistory(docId);
@@ -76,6 +81,6 @@ export function showHandedIn(docId: string): void {
     versionId: handIn.versionId,
     position: null,
     title: WRITING_WORDS.beforeHandIn,
-    date: `${formatDay(handIn.at)} ${formatDate(handIn.at)}`,
+    date: `${fmt.formatDay(handIn.at)} ${fmt.formatDate(handIn.at)}`,
   });
 }

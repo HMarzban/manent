@@ -10,6 +10,7 @@ import {
   RUNDOWN_WORDS as RW,
   formatDuration,
   formatTime,
+  useI18n,
 } from "@manent/ui";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -66,6 +67,7 @@ function RundownDetailsForm(props: {
   const { docId, fields, clock, rows, readOnly, showNeedsEditRundowns } = props;
   const services = useServices();
   const { now } = useEnvironment();
+  const { formatters } = useI18n();
   const handleRef = useRef<DocHandle | null>(null);
   const lastDateRef = useRef<string | null>(null);
   const { isDateTaken, writeIndexAirDate } = useProjectRundownIndex(docId);
@@ -114,7 +116,7 @@ function RundownDetailsForm(props: {
   const formattedDate =
     fields.airDate === ""
       ? ""
-      : formatAirDate(fields.airDate, nowMs) || fields.airDate;
+      : formatAirDate(fields.airDate, nowMs, formatters) || fields.airDate;
   const airDisplay = fields.airAt === null ? "" : formatTime(fields.airAt);
   const targetDisplay =
     fields.targetMs === null ? "" : formatDuration(fields.targetMs);
@@ -134,7 +136,7 @@ function RundownDetailsForm(props: {
     if (isDateTaken(nextIso))
       return set({
         dateError: RW.dateAlreadyHasRundown(
-          formatAirDate(nextIso, now()) || nextIso,
+          formatAirDate(nextIso, now(), formatters) || nextIso,
         ),
       });
     set({ dateError: null });

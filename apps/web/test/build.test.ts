@@ -171,7 +171,11 @@ test("the build writes a service worker holding the whole shell, fonts included"
   const arabicFonts = built.files.filter((f) =>
     new RegExp("^font-ar-[0-9a-f]{8}\\.woff2$").test(basename(f)),
   );
-  for (const font of arabicFonts) heavyOnDemand.add(basename(font));
+  const persianFonts = built.files.filter((f) =>
+    new RegExp("^font-fa-[0-9a-f]{8}\\.woff2$").test(basename(f)),
+  );
+  for (const font of [...arabicFonts, ...persianFonts])
+    heavyOnDemand.add(basename(font));
   for (const file of built.files.filter(
     (f) =>
       (new RegExp("\\.(html|js|css|woff2|webmanifest)$").test(f) ||
@@ -205,13 +209,17 @@ test("the build writes a service worker holding the whole shell, fonts included"
   const extractedFonts = built.files.filter((f) =>
     new RegExp("^font-[0-9a-f]{8}\\.woff2$").test(basename(f)),
   );
-  expect([extractedFonts.length, arabicFonts.length]).toEqual([2, 3]);
-  for (const font of [...extractedFonts, ...arabicFonts]) {
+  expect([
+    extractedFonts.length,
+    arabicFonts.length,
+    persianFonts.length,
+  ]).toEqual([2, 3, 1]);
+  for (const font of [...extractedFonts, ...arabicFonts, ...persianFonts]) {
     expect(cssText).toContain(`/${basename(font)}`);
     expect(sw).toContain(JSON.stringify(`/${basename(font)}`));
   }
-  // Arabic fonts sit ahead of heavier Ink/PDF assets in the Tier-2 warm manifest
-  for (const font of arabicFonts)
+  // Arabic and Persian fonts sit ahead of heavier Ink/PDF assets in the Tier-2 warm manifest
+  for (const font of [...arabicFonts, ...persianFonts])
     expect(sw.indexOf(JSON.stringify(`/${basename(font)}`))).toBeLessThan(
       sw.indexOf(JSON.stringify(`/${inkWorkerName}`)),
     );

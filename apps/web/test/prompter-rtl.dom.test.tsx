@@ -2,6 +2,7 @@ import { withDom } from "@manent/testkit/dom";
 import { afterEach, expect, test } from "bun:test";
 import {
   EMPTY_CORE_OVERLAY,
+  createFormatters,
   createI18nStore,
   resolveLocale,
 } from "@manent/i18n";
@@ -27,6 +28,7 @@ import {
 import { useBoardViewport } from "../src/screens/board/use-board-viewport.ts";
 import { PrompterReading } from "../src/screens/present/prompter/prompter-reading.tsx";
 import type { PrompterReadingStory } from "../src/screens/present/prompter/prompter-blocks.ts";
+import { resolveRtlExportLanguage } from "../src/send/book-export-meta.ts";
 import { EnvironmentProvider } from "../src/services/context.tsx";
 import { createClock, testEnvironment } from "./services.fixtures.ts";
 
@@ -348,6 +350,94 @@ test("Rundown calendar fixes Spanish month formatting and supports GCC Sunday we
   expect(monthCalendarDays(2026, 11, 1)[0]?.iso).toBe("2026-10-26");
   expect(weekdayHeaders(0)[0]).toBe("Sun");
   expect(weekdayHeaders(1)[0]).toBe("Mon");
+  expect(weekdayHeaders(6)[0]).toBe("Sat");
+
+  // Persian Saturday-first week start and Solar Hijri month header with native digits
+  const faFmt = createFormatters(resolveLocale("fa", ["fa-IR"]), "persian");
+  const faDays = weekdayHeaders(6, faFmt.formatDay);
+  expect(faDays).toEqual([
+    "شنبه",
+    "یکشنبه",
+    "دوشنبه",
+    "سه‌شنبه",
+    "چهارشنبه",
+    "پنجشنبه",
+    "جمعه",
+  ]);
+  expect(formatMonthYear(1405, 8, "fa-u-ca-persian-nu-arabext")).toBe(
+    "آبان ۱۴۰۵",
+  );
+});
+
+test("Prompter and export language detection distinguish Persian from Arabic RTL scripts", () => {
+  const clock = createClock();
+  const persianStories: readonly PrompterReadingStory[] = [
+    {
+      rowId: "r-fa",
+      blocks: [
+        {
+          key: "r-fa:0",
+          rowId: "r-fa",
+          kind: "dialogue",
+          text: "شب بخیر از تهران، گزارش ویژهٔ امشب آغاز می‌شود.",
+        },
+      ],
+    },
+  ];
+  const container = document.createElement("div");
+  document.body.append(container);
+  mounted = createRoot(container);
+
+  act(() =>
+    mounted?.render(
+      <TimingProvider timing={{ now: clock.now, schedule: clock.schedule }}>
+        <PrompterReading
+          surfaceState={{ kind: "ready" }}
+          stories={persianStories}
+          textSize={48}
+          mirror={false}
+        />
+      </TimingProvider>,
+    ),
+  );
+  const faRoot = container.querySelector<HTMLElement>("[data-prompter-dir]");
+  expect(faRoot?.getAttribute("dir")).toBe("rtl");
+  expect(faRoot?.getAttribute("lang")).toBe("fa");
+
+  act(() =>
+    mounted?.render(
+      <TimingProvider timing={{ now: clock.now, schedule: clock.schedule }}>
+        <PrompterReading
+          surfaceState={{ kind: "ready" }}
+          stories={ARABIC_STORIES}
+          textSize={48}
+          mirror={false}
+        />
+      </TimingProvider>,
+    ),
+  );
+  const arRoot = container.querySelector<HTMLElement>("[data-prompter-dir]");
+  expect(arRoot?.getAttribute("dir")).toBe("rtl");
+  expect(arRoot?.getAttribute("lang")).toBe("ar");
+
+  expect(
+    resolveRtlExportLanguage([
+      {
+        type: "block",
+        attrs: { id: "b1", type: "body" },
+        content: [{ type: "text", text: "پاییز در گیلان" }],
+      },
+    ]),
+  ).toBe("fa");
+  expect(
+    resolveRtlExportLanguage([
+      {
+        type: "block",
+        attrs: { id: "b1", type: "body" },
+        content: [{ type: "text", text: "كان البحر هادئاً في الصباح." }],
+      },
+    ]),
+  ).toBe("ar");
 });
 
 test("PaletteGemPopover steps themes on ArrowLeft/ArrowRight obeying RTL and ConsequenceDialog allows Arabic/Spanish question titles", async () => {
