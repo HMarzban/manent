@@ -1,4 +1,5 @@
 // French UI words for version History and Rundown version history.
+import type { I18nFormatters } from "@manent/i18n";
 import type { UiWordTables } from "../../i18n-react/catalog.ts";
 import {
   frCount,
@@ -28,15 +29,8 @@ export const FR_HISTORY: UiWordTables["history"] = Object.freeze({
   working: (name: string, when: string): string =>
     `Version de travail — ${name}, ${when}`,
   workingLabel: "Version de travail",
-  dayGroup: (at: number, now: number): string => {
-    const fmt = frFmt();
-    const daysAgo = fmt.dayNumber(now) - fmt.dayNumber(at);
-    if (daysAgo === 0) return "Aujourd’hui";
-    if (daysAgo === 1) return "Hier";
-    if (new Date(at).getFullYear() === new Date(now).getFullYear())
-      return `${fmt.formatDay(at)} ${fmt.formatDate(at)}`;
-    return `${fmt.formatDate(at)} ${new Date(at).getFullYear()}`;
-  },
+  dayGroup: (at: number, now: number, fmt?: I18nFormatters): string =>
+    (fmt ?? frFmt()).formatDayGroup(at, now),
   summary: (changes: number, scenes: number): string =>
     scenes === 0
       ? frPlural(changes, "modification", "modifications")

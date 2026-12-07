@@ -93,6 +93,20 @@ export const RUNDOWN_WORDS = Object.freeze({
   inAirWindow: "In air window",
   /** Date picker marker for a date that already has a rundown. */
   dateHasRundown: "Already has a rundown",
+  /** Footer button inside the date picker to jump directly to today. */
+  datePickerToday: "Today",
+  /** Accessible label for stepping back one month in the date picker. */
+  datePickerPreviousMonth: "Previous month",
+  /** Accessible label for stepping forward one month in the date picker. */
+  datePickerNextMonth: "Next month",
+  /** Accessible label for stepping back one year in the date picker. */
+  datePickerPreviousYear: "Previous year",
+  /** Accessible label for stepping forward one year in the date picker. */
+  datePickerNextYear: "Next year",
+  /** Accessible label for the date picker Today button. */
+  datePickerJumpToday: "Jump to today",
+  /** Quiet footer badge showing the active calendar name inside the date picker. */
+  datePickerCalendarHint: (calendar: string): string => `${calendar} calendar`,
   /** Accessible name of the rundown grid. */
   gridLabel: (date: string): string => `Rundown for ${date}`,
   /** Accessible name of a column edge resize handle. */

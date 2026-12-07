@@ -1,8 +1,10 @@
 // Pure subscribable i18n store factory (ADR 0008: zero side effects on import, zero DOM globals).
 import { createFormatters } from "./format.ts";
 import { EMPTY_CORE_OVERLAY } from "./loader.ts";
-import { EN_RESOLVED } from "./registry.ts";
+import { withCalendar } from "./negotiate.ts";
+import { EN_RESOLVED, LOCALE_META, isLocaleId } from "./registry.ts";
 import type {
+  CalendarPreference,
   CoreLocaleOverlay,
   CorePaletteId,
   I18nState,
@@ -14,6 +16,7 @@ import type {
 
 export interface CreateI18nStoreOptions {
   readonly preference?: LocalePreference;
+  readonly calendarPreference?: CalendarPreference;
   readonly resolved?: ResolvedLocale;
   readonly overlay?: CoreLocaleOverlay;
 }
@@ -22,9 +25,16 @@ export interface CreateI18nStoreOptions {
 export function createI18nStore(
   options: CreateI18nStoreOptions = {},
 ): I18nStore {
-  const initialResolved = options.resolved ?? EN_RESOLVED;
+  const initialCalPref: CalendarPreference =
+    options.calendarPreference ?? "auto";
+  const initialResolved = withCalendar(
+    options.resolved ?? EN_RESOLVED,
+    initialCalPref,
+  );
   let state: I18nState = Object.freeze({
     preference: options.preference ?? "system",
+    calendarPreference: initialCalPref,
+    calendar: initialResolved.calendar,
     resolved: initialResolved,
     formatters: createFormatters(initialResolved),
     overlay: options.overlay ?? EMPTY_CORE_OVERLAY,
@@ -50,12 +60,17 @@ export function createI18nStore(
         listeners.delete(listener);
       };
     },
-    applyLocale: (preference, resolved, overlay) => {
+    applyLocale: (preference, resolved, overlay, calendarPreference) => {
+      const nextCalPref = calendarPreference ?? state.calendarPreference;
+      const effectiveResolved = withCalendar(resolved, nextCalPref);
       if (
         state.preference === preference &&
-        state.resolved.id === resolved.id &&
-        state.resolved.regionalTag === resolved.regionalTag &&
-        state.resolved.weekStart === resolved.weekStart &&
+        state.calendarPreference === nextCalPref &&
+        state.resolved.id === effectiveResolved.id &&
+        state.resolved.calendar === effectiveResolved.calendar &&
+        state.resolved.intlTag === effectiveResolved.intlTag &&
+        state.resolved.regionalTag === effectiveResolved.regionalTag &&
+        state.resolved.weekStart === effectiveResolved.weekStart &&
         state.overlay === overlay &&
         state.pendingLocale === null &&
         !state.loading
@@ -64,11 +79,33 @@ export function createI18nStore(
       }
       commit({
         preference,
-        resolved,
-        formatters: createFormatters(resolved),
+        calendarPreference: nextCalPref,
+        calendar: effectiveResolved.calendar,
+        resolved: effectiveResolved,
+        formatters: createFormatters(effectiveResolved),
         overlay,
         pendingLocale: null,
         loading: false,
+      });
+    },
+    setCalendarPreference: (calendarPreference) => {
+      const effectiveResolved = withCalendar(
+        state.resolved,
+        calendarPreference,
+      );
+      if (
+        state.calendarPreference === calendarPreference &&
+        state.resolved.calendar === effectiveResolved.calendar &&
+        state.resolved.intlTag === effectiveResolved.intlTag
+      ) {
+        return;
+      }
+      commit({
+        ...state,
+        calendarPreference,
+        calendar: effectiveResolved.calendar,
+        resolved: effectiveResolved,
+        formatters: createFormatters(effectiveResolved),
       });
     },
     setPendingLocale: (pendingLocale) => {
@@ -109,13 +146,16 @@ export function resolveSettingDescription(
   return overlay.settings[key]?.description ?? english;
 }
 
-/** Resolves a localized setting choice label (deriving `appearance.palette` choices from the single `palettes` table). */
+/** Resolves a localized setting choice label (deriving `appearance.palette` and `appearance.language` choices from canonical tables). */
 export function resolveSettingChoiceLabel(
   overlay: CoreLocaleOverlay,
   key: string,
   value: string,
   english: string,
 ): string {
+  if (key === "appearance.language" && isLocaleId(value)) {
+    return LOCALE_META[value].autonym;
+  }
   if (key === "appearance.palette") {
     const palette = overlay.palettes[value as CorePaletteId];
     if (palette !== undefined) return palette.name;

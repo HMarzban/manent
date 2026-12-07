@@ -30,7 +30,7 @@ export const SETTINGS = createRegistry(
 );
 
 /**
- * The fifteen preferences, in the order of the Preferences panes; the list is closed, so another fails the tests
+ * The sixteen preferences, in the order of the Preferences panes; the list is closed, so another fails the tests
  * until it is added here. `keyboard.shortcuts` is the map of keys, not a registry entry.
  */
 export const PREFERENCE_LIST: readonly (SettingKey | "keyboard.shortcuts")[] =
@@ -48,6 +48,7 @@ export const PREFERENCE_LIST: readonly (SettingKey | "keyboard.shortcuts")[] =
     "appearance.formatPalettes",
     "appearance.projectPalettes",
     "appearance.language",
+    "appearance.calendar",
     "keyboard.shortcuts",
     "device.interfaceSize",
   ]);

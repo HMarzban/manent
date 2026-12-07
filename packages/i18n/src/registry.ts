@@ -19,6 +19,8 @@ export const LOCALE_META: Readonly<Record<LocaleId, LocaleMeta>> =
       weekStart: 1,
       weekdayStyle: "short",
       defaultDateFormat: "dmy",
+      defaultCalendar: "gregory",
+      numberingSystem: "latn",
     }),
     ar: Object.freeze({
       id: "ar",
@@ -30,6 +32,8 @@ export const LOCALE_META: Readonly<Record<LocaleId, LocaleMeta>> =
       weekStart: 0,
       weekdayStyle: "long",
       defaultDateFormat: "dmy",
+      defaultCalendar: "gregory",
+      numberingSystem: "latn",
     }),
     fr: Object.freeze({
       id: "fr",
@@ -41,6 +45,8 @@ export const LOCALE_META: Readonly<Record<LocaleId, LocaleMeta>> =
       weekStart: 1,
       weekdayStyle: "short",
       defaultDateFormat: "dmy",
+      defaultCalendar: "gregory",
+      numberingSystem: "latn",
     }),
     es: Object.freeze({
       id: "es",
@@ -52,6 +58,21 @@ export const LOCALE_META: Readonly<Record<LocaleId, LocaleMeta>> =
       weekStart: 1,
       weekdayStyle: "short",
       defaultDateFormat: "dmy",
+      defaultCalendar: "gregory",
+      numberingSystem: "latn",
+    }),
+    fa: Object.freeze({
+      id: "fa",
+      bcp47: "fa-IR",
+      intlTag: "fa-u-ca-persian-nu-arabext",
+      dir: "rtl",
+      autonym: "فارسی",
+      englishName: "Persian",
+      weekStart: 6,
+      weekdayStyle: "short",
+      defaultDateFormat: "dmy",
+      defaultCalendar: "persian",
+      numberingSystem: "arabext",
     }),
   });
 
@@ -65,6 +86,8 @@ export const EN_RESOLVED: ResolvedLocale = Object.freeze({
   weekStart: LOCALE_META.en.weekStart,
   weekdayStyle: LOCALE_META.en.weekdayStyle,
   regionalTag: LOCALE_META.en.bcp47,
+  calendar: LOCALE_META.en.defaultCalendar,
+  numberingSystem: LOCALE_META.en.numberingSystem,
 });
 
 export function isLocaleId(value: unknown): value is LocaleId {

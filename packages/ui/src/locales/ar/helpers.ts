@@ -5,10 +5,12 @@ import type { ArabicPluralForms, I18nFormatters } from "@manent/i18n";
 const AR_FMT: I18nFormatters = createFormatters(resolveLocale("ar"));
 
 export const arCount = (n: number): string => AR_FMT.formatCount(n);
-export const arDay = (at: number): string => AR_FMT.formatDay(at);
-export const arDate = (at: number): string => AR_FMT.formatDate(at);
+export const arDayGroup = (
+  at: number,
+  now: number,
+  fmt?: I18nFormatters,
+): string => (fmt ?? AR_FMT).formatDayGroup(at, now);
 export const arTime = (at: number): string => AR_FMT.formatTime(at);
-export const arDayNumber = (at: number): number => AR_FMT.dayNumber(at);
 export const arPosition = (i: number, n: number): string =>
   AR_FMT.formatPosition(i, n);
 export const arJoin = (names: readonly string[]): string =>

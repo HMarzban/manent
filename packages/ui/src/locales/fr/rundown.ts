@@ -77,6 +77,14 @@ export const FR_RUNDOWN: UiWordTables["rundown"] = Object.freeze({
   airWindowRange: (start: string, end: string): string => `${start}–${end}`,
   inAirWindow: "Fenêtre d’antenne",
   dateHasRundown: "Possède déjà un conducteur",
+  datePickerToday: "Aujourd’hui",
+  datePickerPreviousMonth: "Mois précédent",
+  datePickerNextMonth: "Mois suivant",
+  datePickerPreviousYear: "Année précédente",
+  datePickerNextYear: "Année suivante",
+  datePickerJumpToday: "Aller à aujourd’hui",
+  datePickerCalendarHint: (calendar: string): string =>
+    `Calendrier\u00a0: ${calendar}`,
   gridLabel: (date: string): string => `Conducteur du ${date}`,
   resizeColumn: (column: string): string =>
     `Redimensionner la colonne ${column}`,

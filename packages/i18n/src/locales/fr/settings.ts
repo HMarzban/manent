@@ -1,4 +1,4 @@
-// French labels, descriptions, nouns, choices and search keywords for all 46 Manent settings.
+// French labels, descriptions, nouns, choices and search keywords for all 47 Manent settings.
 import type { SettingOverlay } from "../../types.ts";
 
 const COLOUR_ORDER_CHOICES = Object.freeze({
@@ -106,6 +106,7 @@ export const FR_SETTINGS: Readonly<Record<string, SettingOverlay>> =
         ar: "العربية",
         fr: "Français",
         es: "Español",
+        fa: "فارسی",
       }),
       keywords: [
         "langue",
@@ -113,8 +114,35 @@ export const FR_SETTINGS: Readonly<Record<string, SettingOverlay>> =
         "anglais",
         "arabe",
         "espagnol",
+        "persan",
+        "farsi",
+        "persian",
         "locale",
         "language",
+      ],
+    }),
+    "appearance.calendar": Object.freeze({
+      label: "Calendrier",
+      description:
+        "Le calendrier utilisé pour les dates dans Manent. Ne modifie pas ce que vous écrivez.",
+      noun: "calendrier",
+      choices: Object.freeze({
+        auto: "Automatique",
+        gregory: "Grégorien",
+        persian: "Hégirien solaire",
+        "islamic-umalqura": "Hégirien lunaire",
+      }),
+      keywords: [
+        "calendrier",
+        "date",
+        "grégorien",
+        "hégirien",
+        "solaire",
+        "lunaire",
+        "persan",
+        "jalali",
+        "hijri",
+        "calendar",
       ],
     }),
     "device.interfaceSize": Object.freeze({

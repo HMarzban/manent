@@ -8,6 +8,7 @@ const SKIP_LABELS: Readonly<Record<LocaleId, string>> = Object.freeze({
   ar: "تخطّي إلى المحتوى",
   fr: "Aller au contenu",
   es: "Ir al contenido",
+  fa: "رفتن به محتوا",
 });
 
 /** Keyboard-revealed skip link that jumps directly to the active page or main heading. */

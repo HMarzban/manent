@@ -27,6 +27,7 @@
     "@tanstack/react-virtual": "catalog:",
     "@fontsource-variable/inter": "catalog:",
     "@fontsource/ibm-plex-sans-arabic": "catalog:",
+    "@fontsource-variable/vazirmatn": "catalog:",
     "@dnd-kit/react": "catalog:",
     "@dnd-kit/dom": "catalog:"
   },

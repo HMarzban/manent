@@ -1,10 +1,5 @@
 // Utilidades perezosas de formato y pluralización en español para los catálogos de interfaz.
-import {
-  createFormatters,
-  dayNumber,
-  resolveLocale,
-  selectPlural,
-} from "@manent/i18n";
+import { createFormatters, resolveLocale, selectPlural } from "@manent/i18n";
 import type { I18nFormatters, PluralForms } from "@manent/i18n";
 
 let cached: I18nFormatters | null = null;
@@ -19,11 +14,13 @@ function esFormatters(): I18nFormatters {
 export const fmtCount = (n: number): string => esFormatters().formatCount(n);
 export const fmtJoin = (names: readonly string[]): string =>
   esFormatters().joinNames(names);
-export const fmtDay = (at: number): string => esFormatters().formatDay(at);
-export const fmtDate = (at: number): string => esFormatters().formatDate(at);
+export const fmtDayGroup = (
+  at: number,
+  now: number,
+  fmt?: I18nFormatters,
+): string => (fmt ?? esFormatters()).formatDayGroup(at, now);
 export const fmtPosition = (i: number, n: number): string =>
   esFormatters().formatPosition(i, n);
-export { dayNumber };
 
 export const pluralEs = (n: number, one: string, other: string): string =>
   selectPlural(

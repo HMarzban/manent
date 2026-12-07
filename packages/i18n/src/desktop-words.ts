@@ -1,4 +1,4 @@
-// Pre-page and native-menu strings for the desktop shell across all four locales (zero UI package dependency).
+// Pre-page and native-menu strings for the desktop shell across all five locales (zero UI package dependency).
 import type { DesktopWords, LocaleId } from "./types.ts";
 
 export const DESKTOP_WORDS_EN: DesktopWords = Object.freeze({
@@ -54,6 +54,18 @@ export const DESKTOP_WORDS_BY_LOCALE: Readonly<Record<LocaleId, DesktopWords>> =
       editMenu: "Edición",
       windowMenu: "Ventana",
       aboutWindowTitle: "Acerca de Manent",
+    }),
+    fa: Object.freeze({
+      newerStoreTitle: "برای باز کردن متن‌هایتان، Manent را به‌روز کنید",
+      newerStoreBody:
+        "متن‌های این رایانه آخرین بار با نسخهٔ جدیدتری از Manent باز شده‌اند. این نسخه نمی‌تواند آن‌ها را بخواند و هیچ تغییری نداده است.",
+      getLatest: "دریافت آخرین نسخهٔ Manent",
+      quit: "خروج",
+      newerStoreLine: "Manent نمی‌تواند داده‌های نسخهٔ جدیدتر را باز کند.",
+      aboutMenu: "دربارهٔ Manent",
+      editMenu: "ویرایش",
+      windowMenu: "پنجره",
+      aboutWindowTitle: "دربارهٔ Manent",
     }),
   });
 

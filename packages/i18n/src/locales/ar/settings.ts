@@ -1,4 +1,4 @@
-// GCC Arabic overlay for all 46 Manent settings.
+// GCC Arabic overlay for all 47 Manent settings.
 import type { SettingOverlay } from "../../types.ts";
 
 const COLOUR_ORDER_CHOICES: Readonly<Record<string, string>> = Object.freeze({
@@ -99,6 +99,7 @@ export const AR_SETTINGS: Readonly<Record<string, SettingOverlay>> =
         ar: "العربية",
         fr: "Français",
         es: "Español",
+        fa: "الفارسية",
       },
       keywords: [
         "اللغة",
@@ -108,12 +109,42 @@ export const AR_SETTINGS: Readonly<Record<string, SettingOverlay>> =
         "إنجليزية",
         "فرنسية",
         "إسبانية",
+        "الفارسية",
+        "فارسي",
         "language",
         "locale",
         "arabic",
         "english",
         "french",
         "spanish",
+        "persian",
+        "farsi",
+      ],
+    },
+    "appearance.calendar": {
+      label: "التقويم",
+      description:
+        "التقويم المستخدم لعرض التواريخ في أنحاء Manent. لا يغيّر ما تكتبه.",
+      noun: "التقويم",
+      choices: {
+        auto: "تلقائي",
+        gregory: "ميلادي",
+        persian: "هجري شمسي",
+        "islamic-umalqura": "هجري قمري",
+      },
+      keywords: [
+        "التقويم",
+        "تقويم",
+        "تاريخ",
+        "ميلادي",
+        "هجري",
+        "قمري",
+        "شمسي",
+        "أم القرى",
+        "calendar",
+        "hijri",
+        "gregorian",
+        "jalali",
       ],
     },
     "device.interfaceSize": {

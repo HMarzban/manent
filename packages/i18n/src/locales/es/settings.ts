@@ -1,4 +1,4 @@
-// Traducciones al español de las 46 preferencias y ajustes de guion y proyecto.
+// Traducciones al español de las 47 preferencias y ajustes de guion y proyecto.
 import type { SettingOverlay } from "../../types.ts";
 
 const COLOUR_ORDER_CHOICES: Readonly<Record<string, string>> = Object.freeze({
@@ -106,6 +106,7 @@ export const ES_SETTINGS: Readonly<Record<string, SettingOverlay>> =
         ar: "العربية",
         fr: "Français",
         es: "Español",
+        fa: "فارسی",
       }),
       keywords: [
         "idioma",
@@ -116,12 +117,39 @@ export const ES_SETTINGS: Readonly<Record<string, SettingOverlay>> =
         "inglés",
         "árabe",
         "francés",
+        "persa",
+        "farsi",
+        "persian",
         "language",
         "locale",
         "english",
         "arabic",
         "french",
         "spanish",
+      ],
+    }),
+    "appearance.calendar": Object.freeze({
+      label: "Calendario",
+      noun: "calendario",
+      description:
+        "El calendario que se usa para las fechas en todo Manent. No cambia lo que escribes.",
+      choices: Object.freeze({
+        auto: "Automático",
+        gregory: "Gregoriano",
+        persian: "Hijri solar",
+        "islamic-umalqura": "Hijri lunar",
+      }),
+      keywords: [
+        "calendario",
+        "fecha",
+        "gregoriano",
+        "hijri",
+        "héjira",
+        "solar",
+        "lunar",
+        "persa",
+        "jalali",
+        "calendar",
       ],
     }),
     "device.interfaceSize": Object.freeze({

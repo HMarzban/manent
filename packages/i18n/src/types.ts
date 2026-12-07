@@ -1,28 +1,53 @@
-// Core multilingual types: supported locales, resolved metadata, plural forms, formatters, overlays and store contracts.
+// Core multilingual types: supported locales, multi-calendar engine, plural forms, formatters, overlays and store contracts.
 
-export const LOCALE_IDS = ["en", "ar", "fr", "es"] as const;
+export const LOCALE_IDS = ["en", "ar", "fr", "es", "fa"] as const;
 export type LocaleId = (typeof LOCALE_IDS)[number];
 export type LocalePreference = "system" | LocaleId;
+export const CALENDAR_IDS = ["gregory", "persian", "islamic-umalqura"] as const;
+export type CalendarId = (typeof CALENDAR_IDS)[number];
+export type CalendarPreference = "auto" | CalendarId;
 export type TextDirection = "ltr" | "rtl";
-export type WeekStartDay = 0 | 1;
+export type WeekStartDay = 0 | 1 | 6;
+export type NumberingSystem = "latn" | "arabext";
+
+export interface CalendarDateParts {
+  readonly year: number;
+  /** 1-based calendar month (1..12). */
+  readonly month: number;
+  /** 1-based day of month (1..31). */
+  readonly day: number;
+}
+
+export interface CalendarGridCell {
+  /** Canonical Gregorian ISO-8601 date (`YYYY-MM-DD`) persisted on selection. */
+  readonly iso: string;
+  readonly year: number;
+  readonly month: number;
+  readonly day: number;
+  readonly inMonth: boolean;
+}
 
 export interface LocaleMeta {
   readonly id: LocaleId;
   /** BCP-47 tag written to `<html lang="...">`. */
   readonly bcp47: string;
-  /** Canonical BCP-47 tag with Unicode extensions passed to `Intl.*` formatters. */
+  /** Canonical BCP-47 tag with Unicode extensions passed to `Intl.*` formatters for the locale's default calendar. */
   readonly intlTag: string;
   readonly dir: TextDirection;
   /** Native autonym shown in language selectors regardless of the active language. */
   readonly autonym: string;
   /** Canonical English name matching the settings registry and glossary checks. */
   readonly englishName: string;
-  /** Default first day of the week (0 = Sunday, 1 = Monday). */
+  /** Default first day of the week (0 = Sunday, 1 = Monday, 6 = Saturday). */
   readonly weekStart: WeekStartDay;
   /** Weekday width used for compact day labels (`"long"` for Arabic so `"الـ"` is never dropped). */
   readonly weekdayStyle: "short" | "long";
   /** Default date format order for this locale. */
   readonly defaultDateFormat: "dmy" | "mdy";
+  /** Default UI calendar resolved when `appearance.calendar` is `"auto"`. */
+  readonly defaultCalendar: CalendarId;
+  /** Numbering system used for UI counts, percentages and dates (`"arabext"` for Persian, `"latn"` elsewhere). */
+  readonly numberingSystem: NumberingSystem;
 }
 
 export interface ResolvedLocale {
@@ -32,8 +57,11 @@ export interface ResolvedLocale {
   readonly intlTag: string;
   readonly weekStart: WeekStartDay;
   readonly weekdayStyle: "short" | "long";
-  /** Matched regional tag (for example `"ar-AE"`), or `bcp47` when generic. */
+  /** Matched regional tag (for example `"ar-AE"` or `"fa-IR"`), or `bcp47` when generic. */
   readonly regionalTag: string;
+  /** Active UI calendar (`"gregory"`, `"persian"` or `"islamic-umalqura"`). */
+  readonly calendar: CalendarId;
+  readonly numberingSystem: NumberingSystem;
 }
 
 export type PluralForm = string | ((count: string) => string);
@@ -129,11 +157,17 @@ export interface CoreLocaleOverlay {
 }
 
 export interface I18nFormatters {
+  readonly calendar: CalendarId;
   readonly formatCount: (n: number) => string;
+  readonly formatNumber: (n: number) => string;
   readonly formatPercent: (n: number) => string;
   readonly formatDay: (at: number) => string;
   readonly formatDate: (at: number) => string;
   readonly formatFullDate: (at: number) => string;
+  readonly formatMonthYear: (year: number, month: number) => string;
+  readonly formatDayGroup: (at: number, now: number) => string;
+  readonly formatAirDate: (isoDate: string, now: number) => string;
+  readonly formatAirDateFull: (isoDate: string) => string;
   readonly formatTime: (at: number) => string;
   readonly formatClockTime: (at: number) => string;
   readonly formatDuration: (ms: number) => string;
@@ -147,6 +181,8 @@ export interface I18nFormatters {
 
 export interface I18nState {
   readonly preference: LocalePreference;
+  readonly calendarPreference: CalendarPreference;
+  readonly calendar: CalendarId;
   readonly resolved: ResolvedLocale;
   readonly formatters: I18nFormatters;
   readonly overlay: CoreLocaleOverlay;
@@ -161,7 +197,9 @@ export interface I18nStore {
     preference: LocalePreference,
     resolved: ResolvedLocale,
     overlay: CoreLocaleOverlay,
+    calendarPreference?: CalendarPreference,
   ) => void;
+  readonly setCalendarPreference: (preference: CalendarPreference) => void;
   readonly setPendingLocale: (locale: LocaleId | null) => void;
   readonly setLoading: (loading: boolean) => void;
 }

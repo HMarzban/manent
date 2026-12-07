@@ -1,6 +1,9 @@
-// BCP-47 locale negotiation and resolution (GCC Arabic, French, Spanish and English fallback).
+// BCP-47 locale negotiation and resolution (GCC Arabic, Persian, French, Spanish and English fallback).
+import { resolveCalendar } from "./calendar.ts";
 import { EN_RESOLVED, LOCALE_META, isLocaleId } from "./registry.ts";
 import type {
+  CalendarId,
+  CalendarPreference,
   LocaleId,
   LocalePreference,
   ResolvedLocale,
@@ -37,8 +40,49 @@ function parseTag(raw: string): ParsedTag | null {
   return { language: primary, region, canonical };
 }
 
-function resolvedFor(id: LocaleId, parsed: ParsedTag | null): ResolvedLocale {
-  if (id === "en" && (parsed === null || parsed.canonical === "en-GB")) {
+/** Composes the canonical `Intl` BCP-47 tag for `id` and `calendar`, keeping each locale's numbering system. */
+export function intlTagFor(id: LocaleId, calendar: CalendarId): string {
+  const meta = LOCALE_META[id];
+  if (calendar === meta.defaultCalendar) return meta.intlTag;
+  const base = meta.intlTag.split("-u-")[0] ?? meta.bcp47;
+  return `${base}-u-ca-${calendar}-nu-${meta.numberingSystem}`;
+}
+
+/** Returns a `ResolvedLocale` carrying `calendarPreference` applied cleanly onto `resolved`. */
+export function withCalendar(
+  resolved: ResolvedLocale,
+  calendarPreference: CalendarPreference,
+): ResolvedLocale {
+  const calendar = resolveCalendar(calendarPreference, resolved.id);
+  const intlTag = intlTagFor(resolved.id, calendar);
+  if (resolved.calendar === calendar && resolved.intlTag === intlTag) {
+    return resolved;
+  }
+  if (
+    resolved.id === "en" &&
+    resolved.regionalTag === EN_RESOLVED.regionalTag &&
+    calendar === EN_RESOLVED.calendar
+  ) {
+    return EN_RESOLVED;
+  }
+  return Object.freeze({
+    ...resolved,
+    calendar,
+    intlTag,
+  });
+}
+
+function resolvedFor(
+  id: LocaleId,
+  parsed: ParsedTag | null,
+  calendarPreference: CalendarPreference,
+): ResolvedLocale {
+  const calendar = resolveCalendar(calendarPreference, id);
+  if (
+    id === "en" &&
+    calendar === EN_RESOLVED.calendar &&
+    (parsed === null || parsed.canonical === "en-GB")
+  ) {
     return EN_RESOLVED;
   }
   const meta = LOCALE_META[id];
@@ -53,10 +97,12 @@ function resolvedFor(id: LocaleId, parsed: ParsedTag | null): ResolvedLocale {
     id,
     dir: meta.dir,
     bcp47: meta.bcp47,
-    intlTag: meta.intlTag,
+    intlTag: intlTagFor(id, calendar),
     weekStart,
     weekdayStyle: meta.weekdayStyle,
     regionalTag: parsed?.canonical ?? meta.bcp47,
+    calendar,
+    numberingSystem: meta.numberingSystem,
   });
 }
 
@@ -69,22 +115,23 @@ export function negotiateLocale(candidates: readonly string[]): LocaleId {
   return "en";
 }
 
-/** Resolves a personal `LocalePreference` against optional system BCP-47 tags into concrete `dir`, `bcp47`, `intlTag` and `weekStart`. */
+/** Resolves a personal `LocalePreference` and optional `CalendarPreference` against system BCP-47 tags. */
 export function resolveLocale(
   preference: LocalePreference,
   systemLanguages: readonly string[] = [],
+  calendarPreference: CalendarPreference = "auto",
 ): ResolvedLocale {
   if (preference !== "system") {
     const matchingSystem = systemLanguages
       .map(parseTag)
       .find((parsed) => parsed !== null && parsed.language === preference);
-    return resolvedFor(preference, matchingSystem ?? null);
+    return resolvedFor(preference, matchingSystem ?? null, calendarPreference);
   }
   for (const candidate of systemLanguages) {
     const parsed = parseTag(candidate);
     if (parsed !== null && isLocaleId(parsed.language)) {
-      return resolvedFor(parsed.language, parsed);
+      return resolvedFor(parsed.language, parsed, calendarPreference);
     }
   }
-  return EN_RESOLVED;
+  return withCalendar(EN_RESOLVED, calendarPreference);
 }

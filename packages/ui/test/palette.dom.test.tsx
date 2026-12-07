@@ -554,11 +554,11 @@ test("more than 100 results are drawn as a window of rows", async () => {
   await type("int");
   const spacer = document.querySelector('[role="listbox"] .relative');
   // happy-dom lays nothing out, so the window holds no row; the spacer is as tall as every row together:
-  // the 3,000 scenes, the five Interface language rows, the four Interface size rows and the labels of their two sections, 28 px each
+  // the 3,000 scenes, the six Interface language rows, the four Interface size rows and the labels of their two sections, 28 px each
   expect({
     drawn: options().length,
     height: spacer instanceof HTMLElement ? spacer.style.height : null,
-  }).toEqual({ drawn: 0, height: "84308px" });
+  }).toEqual({ drawn: 0, height: "84336px" });
 });
 
 test("the window follows the list's own scrolling, and taller rows never overlap", async () => {
@@ -611,7 +611,7 @@ test("the window follows the list's own scrolling, and taller rows never overlap
         label:
           "Interface language: System · yours, chosenPreferences → Language",
       },
-      scrolled: "1973. INT. LIGHTHOUSE - NIGHT",
+      scrolled: "1972. INT. LIGHTHOUSE - NIGHT",
     });
   } finally {
     Element.prototype.getBoundingClientRect = rect;

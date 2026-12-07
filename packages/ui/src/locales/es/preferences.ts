@@ -16,7 +16,12 @@ export const ES_PREFERENCES: UiWordTables["preferences"] = Object.freeze({
   setByYouCount: (n: number): string => `Cambiado por ti · ${fmtCount(n)}`,
   yoursLine:
     "Tuyas. Te acompañan en todos tus dispositivos y no afectan a nadie más.",
-  languageLine: "Tuya. Elige el idioma de los menús, controles y fechas.",
+  languageLine:
+    "Tuyas. Elige el idioma y el calendario de los menús, controles y fechas.",
+  calendarAutoNow: (label: string): string => `Automático (${label})`,
+  calendarSwitched: (name: string): string => `El calendario ahora es ${name}.`,
+  calendarLunarNote:
+    "El calendario hijri lunar sigue la tabla de Umm al-Qura y puede variar un día según tu región.",
   languagePreviewHeading: "Formato regional",
   languageScriptNote:
     "El idioma de la interfaz no cambia lo que escribes ni cómo se imprimen las páginas.",

@@ -1,8 +1,16 @@
-// Cached Intl formatters for counts, percentages, days, dates, times, durations, lists and collation.
+// Cached Intl formatters for counts, percentages, days, multi-calendar dates, times, durations, lists and collation.
+import {
+  calendarToUtcNoon,
+  isoToCalendarDate,
+  localInstantToIso,
+  sameCalendarYear,
+} from "./calendar.ts";
+import { withCalendar } from "./negotiate.ts";
 import { selectPlural } from "./plural.ts";
 import { EN_RESOLVED } from "./registry.ts";
 import type {
   ArabicPluralForms,
+  CalendarId,
   I18nFormatters,
   LocaleId,
   ResolvedLocale,
@@ -12,6 +20,23 @@ const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 const WEEK_MS = 7 * DAY_MS;
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Canonical Arabic Solar Hijri month names, correcting 6 CLDR/ICU misspellings in `ar` + `persian`. */
+export const AR_PERSIAN_MONTHS: readonly string[] = Object.freeze([
+  "فروردين",
+  "أرديبهشت",
+  "خرداد",
+  "تير",
+  "مرداد",
+  "شهريور",
+  "مهر",
+  "آبان",
+  "آذر",
+  "دي",
+  "بهمن",
+  "إسفند",
+]);
 
 const twoDigits = (n: number): string => String(n).padStart(2, "0");
 
@@ -44,6 +69,23 @@ export function formatDuration(ms: number): string {
 export function dayNumber(at: number): number {
   const date = new Date(at);
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS;
+}
+
+function localNoonFromIso(isoDate: string): number | null {
+  const match = ISO_DATE.exec(isoDate.trim());
+  if (match === null) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const local = new Date(year, month - 1, day, 12, 0, 0);
+  if (
+    local.getFullYear() !== year ||
+    local.getMonth() !== month - 1 ||
+    local.getDate() !== day
+  ) {
+    return null;
+  }
+  return local.getTime();
 }
 
 const AR_MIN_AGO: ArabicPluralForms = Object.freeze({
@@ -111,48 +153,136 @@ const RELATIVE_WORDS: Readonly<Record<LocaleId, RelativeWords>> = Object.freeze(
       hoursAgo: (n, fmt) => `hace ${fmt(n)} h`,
       position: (i, n, fmt) => `${fmt(i)} de ${fmt(n)}`,
     }),
+    fa: Object.freeze<RelativeWords>({
+      today: "امروز",
+      yesterday: "دیروز",
+      justNow: "هم‌اکنون",
+      minutesAgo: (n, fmt) => `${fmt(n)} دقیقه پیش`,
+      hoursAgo: (n, fmt) => `${fmt(n)} ساعت پیش`,
+      position: (i, n, fmt) => `${fmt(i)} از ${fmt(n)}`,
+    }),
   },
 );
 
 const FORMATTER_CACHE = new Map<string, I18nFormatters>();
 
-/** Returns cached `Intl`-backed formatters for `resolved` (lazy, zero side effects on import). */
-export function createFormatters(resolved: ResolvedLocale): I18nFormatters {
-  const cacheKey = `${resolved.id}|${resolved.intlTag}|${resolved.weekdayStyle}`;
+const cleanCldrQuote = (text: string): string =>
+  text.includes("`") ? text.replaceAll("`", "’") : text;
+
+/** Returns cached `Intl`-backed formatters for `resolved` (and optional `calendar` override, lazy and side-effect-free). */
+export function createFormatters(
+  resolved: ResolvedLocale,
+  calendarOverride?: CalendarId,
+): I18nFormatters {
+  const effective =
+    calendarOverride === undefined
+      ? resolved
+      : withCalendar(resolved, calendarOverride);
+  const { id, calendar, intlTag, weekdayStyle } = effective;
+  const cacheKey = `${id}|${calendar}|${intlTag}|${weekdayStyle}`;
   const cached = FORMATTER_CACHE.get(cacheKey);
   if (cached !== undefined) return cached;
 
-  const numberFmt = new Intl.NumberFormat(resolved.intlTag);
-  const percentFmt = new Intl.NumberFormat(resolved.intlTag, {
+  const isLatin = id === "en" || id === "fr" || id === "es";
+  // Latin locales use full month names on non-Gregorian calendars (avoiding cryptic Jmd. II / joum. tha. / kho.).
+  // Persian uses `month: "short"` so `formatMonthYear` keeps natural "آبان ۱۴۰۵" order (not reversed "۱۴۰۵ آبان").
+  const monthWidth: "short" | "long" =
+    isLatin && calendar !== "gregory" ? "long" : "short";
+  const arPersianOverride = id === "ar" && calendar === "persian";
+
+  const numberFmt = new Intl.NumberFormat(intlTag);
+  const percentFmt = new Intl.NumberFormat(intlTag, {
     style: "percent",
   });
-  const dayFmt = new Intl.DateTimeFormat(resolved.intlTag, {
-    weekday: resolved.weekdayStyle,
+  const dayFmt = new Intl.DateTimeFormat(intlTag, {
+    weekday: weekdayStyle,
   });
-  const dateFmt = new Intl.DateTimeFormat(resolved.intlTag, {
+  const dateFmt = new Intl.DateTimeFormat(intlTag, {
     day: "numeric",
-    month: "short",
+    month: monthWidth,
   });
-  const fullDateFmt = new Intl.DateTimeFormat(resolved.intlTag, {
+  const fullDateFmt = new Intl.DateTimeFormat(intlTag, {
     day: "numeric",
-    month: "short",
+    month: monthWidth,
     year: "numeric",
   });
-  const listFmt = new Intl.ListFormat(resolved.intlTag, {
+  const monthYearFmt = new Intl.DateTimeFormat(intlTag, {
+    month: monthWidth,
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  const listFmt = new Intl.ListFormat(intlTag, {
     style: "long",
     type: "conjunction",
   });
-  const collator = new Intl.Collator(resolved.intlTag, {
+  const collator = new Intl.Collator(intlTag, {
     sensitivity: "base",
     numeric: true,
   });
-  const words = RELATIVE_WORDS[resolved.id];
+  const words = RELATIVE_WORDS[id];
 
   const formatCount = (n: number): string => numberFmt.format(n);
+  const formatNumber = formatCount;
   const formatPercent = (n: number): string => percentFmt.format(n);
   const formatDay = (at: number): string => dayFmt.format(at);
-  const formatDate = (at: number): string => dateFmt.format(at);
-  const formatFullDate = (at: number): string => fullDateFmt.format(at);
+
+  const formatDate = (at: number): string => {
+    if (arPersianOverride) {
+      const parts = isoToCalendarDate("persian", localInstantToIso(at));
+      if (parts !== null) {
+        const monthName = AR_PERSIAN_MONTHS[parts.month - 1] ?? "";
+        return `${parts.day} ${monthName}`;
+      }
+    }
+    return cleanCldrQuote(dateFmt.format(at));
+  };
+
+  const formatFullDate = (at: number): string => {
+    if (arPersianOverride) {
+      const parts = isoToCalendarDate("persian", localInstantToIso(at));
+      if (parts !== null) {
+        const monthName = AR_PERSIAN_MONTHS[parts.month - 1] ?? "";
+        return `${parts.day} ${monthName} ${parts.year} هـ.ش`;
+      }
+    }
+    return cleanCldrQuote(fullDateFmt.format(at));
+  };
+
+  const formatMonthYear = (year: number, month: number): string => {
+    if (arPersianOverride) {
+      const monthName = AR_PERSIAN_MONTHS[month - 1] ?? "";
+      return `${monthName} ${year}`;
+    }
+    const utcNoon =
+      calendarToUtcNoon(calendar, year, month, 1) ??
+      Date.UTC(year, month - 1, 1, 12, 0, 0);
+    return cleanCldrQuote(monthYearFmt.format(utcNoon));
+  };
+
+  const formatDayGroup = (at: number, now: number): string => {
+    const daysAgo = dayNumber(now) - dayNumber(at);
+    if (daysAgo === 0) return words.today;
+    if (daysAgo === 1) return words.yesterday;
+    if (sameCalendarYear(calendar, at, now)) {
+      return `${formatDay(at)} ${formatDate(at)}`;
+    }
+    return formatFullDate(at);
+  };
+
+  const formatAirDate = (isoDate: string, now: number): string => {
+    const at = localNoonFromIso(isoDate);
+    if (at === null) return "";
+    if (sameCalendarYear(calendar, at, now)) {
+      return `${formatDay(at)} ${formatDate(at)}`;
+    }
+    return `${formatDay(at)} ${formatFullDate(at)}`;
+  };
+
+  const formatAirDateFull = (isoDate: string): string => {
+    const at = localNoonFromIso(isoDate);
+    if (at === null) return isoDate.trim();
+    return `${formatDay(at)} ${formatFullDate(at)}`;
+  };
 
   const formatDayTime = (at: number, now: number): string => {
     const daysAgo = dayNumber(now) - dayNumber(at);
@@ -182,7 +312,7 @@ export function createFormatters(resolved: ResolvedLocale): I18nFormatters {
   const joinNames = (names: readonly string[]): string => {
     if (names.length === 0) return "";
     if (names.length === 1) return names[0] ?? "";
-    if (resolved.id === "en") {
+    if (id === "en") {
       return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
     }
     return listFmt.format(names);
@@ -191,11 +321,17 @@ export function createFormatters(resolved: ResolvedLocale): I18nFormatters {
   const compareText = (a: string, b: string): number => collator.compare(a, b);
 
   const formatters: I18nFormatters = Object.freeze({
+    calendar,
     formatCount,
+    formatNumber,
     formatPercent,
     formatDay,
     formatDate,
     formatFullDate,
+    formatMonthYear,
+    formatDayGroup,
+    formatAirDate,
+    formatAirDateFull,
     formatTime,
     formatClockTime,
     formatDuration,

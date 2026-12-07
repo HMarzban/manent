@@ -16,7 +16,12 @@ export const PREFERENCES_WORDS = {
   setByYouLabel: "Set by you",
   setByYouCount: (n: number): string => `Set by you · ${formatCount(n)}`,
   yoursLine: "Yours. These follow you to every device and affect no one else.",
-  languageLine: "Yours. Choose the language of menus, controls and dates.",
+  languageLine:
+    "Yours. Choose the language and calendar of menus, controls and dates.",
+  calendarAutoNow: (label: string): string => `Automatic (${label})`,
+  calendarSwitched: (name: string): string => `Calendar is now ${name}.`,
+  calendarLunarNote:
+    "Lunar Hijri uses the Umm al-Qura calendar and may differ from your region by a day.",
   languagePreviewHeading: "Regional format",
   languageScriptNote:
     "Interface language does not change what you write or how pages print.",

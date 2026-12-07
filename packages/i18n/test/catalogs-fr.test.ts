@@ -78,7 +78,7 @@ function collectStrings(
 test("loadCoreLocale('fr') loads the complete French core overlay", async () => {
   const loaded = await loadCoreLocale("fr");
   expect(loaded).toBe(CORE_OVERLAY);
-  expect(Object.keys(loaded.settings).length).toBe(46);
+  expect(Object.keys(loaded.settings).length).toBe(47);
   expect(Object.keys(loaded.pointers).length).toBe(13);
   expect(Object.keys(loaded.commands).length).toBeGreaterThan(150);
   expect(Object.keys(loaded.whyNot).length).toBeGreaterThan(30);

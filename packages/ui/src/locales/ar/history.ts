@@ -1,12 +1,11 @@
 // GCC Arabic UI catalog: version history.
+import type { I18nFormatters } from "@manent/i18n";
 import type { UiWordTables } from "../../i18n-react/catalog.ts";
 import {
   AR_CHANGES_NOM,
   AR_SCENES_NOM,
   arCount,
-  arDate,
-  arDay,
-  arDayNumber,
+  arDayGroup,
   arPlural,
   arPosition,
   iso,
@@ -33,15 +32,8 @@ export const AR_HISTORY: UiWordTables["history"] = Object.freeze({
   working: (name: string, when: string): string =>
     `المسودة الجارية — ${iso(name)}، ${when}`,
   workingLabel: "المسودة الجارية",
-  dayGroup: (at: number, now: number): string => {
-    const daysAgo = arDayNumber(now) - arDayNumber(at);
-    if (daysAgo === 0) return "اليوم";
-    if (daysAgo === 1) return "أمس";
-    if (new Date(at).getFullYear() === new Date(now).getFullYear()) {
-      return `${arDay(at)} ${arDate(at)}`;
-    }
-    return `${arDate(at)} ${new Date(at).getFullYear()}`;
-  },
+  dayGroup: (at: number, now: number, fmt?: I18nFormatters): string =>
+    arDayGroup(at, now, fmt),
   summary: (changes: number, scenes: number): string =>
     scenes === 0
       ? arPlural(changes, AR_CHANGES_NOM)

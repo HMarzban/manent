@@ -2,6 +2,8 @@
 import { DirectionProvider } from "@base-ui/react/direction-provider";
 import { EMPTY_CORE_OVERLAY, EN_RESOLVED, enFormatters } from "@manent/i18n";
 import type {
+  CalendarId,
+  CalendarPreference,
   CoreLocaleOverlay,
   I18nFormatters,
   I18nStore,
@@ -28,6 +30,8 @@ export interface I18nContextValue {
   readonly preference: LocalePreference;
   readonly locale: LocaleId;
   readonly dir: TextDirection;
+  readonly calendarPreference: CalendarPreference;
+  readonly calendar: CalendarId;
   readonly resolved: ResolvedLocale;
   readonly formatters: I18nFormatters;
   readonly overlay: CoreLocaleOverlay;
@@ -35,9 +39,11 @@ export interface I18nContextValue {
   readonly pendingLocale: LocaleId | null;
   readonly loading: boolean;
   readonly switchLocale: (preference: LocalePreference) => Promise<boolean>;
+  readonly setCalendarPreference: (preference: CalendarPreference) => void;
 }
 
 const noopSwitch = (): Promise<boolean> => Promise.resolve(true);
+const noopSetCalendar = (): void => {};
 
 let defaultContext: I18nContextValue | null = null;
 
@@ -47,6 +53,8 @@ function getDefaultContext(): I18nContextValue {
       preference: "system",
       locale: EN_RESOLVED.id,
       dir: EN_RESOLVED.dir,
+      calendarPreference: "auto",
+      calendar: EN_RESOLVED.calendar,
       resolved: EN_RESOLVED,
       formatters: enFormatters(),
       overlay: EMPTY_CORE_OVERLAY,
@@ -54,6 +62,7 @@ function getDefaultContext(): I18nContextValue {
       pendingLocale: null,
       loading: false,
       switchLocale: noopSwitch,
+      setCalendarPreference: noopSetCalendar,
     });
   }
   return defaultContext;
@@ -65,6 +74,7 @@ export interface I18nProviderProps {
   readonly store: I18nStore;
   readonly uiCatalog?: UiLocaleCatalog;
   readonly switchLocale?: (preference: LocalePreference) => Promise<boolean>;
+  readonly setCalendarPreference?: (preference: CalendarPreference) => void;
   readonly children: ReactNode;
 }
 
@@ -73,6 +83,7 @@ export function I18nProvider({
   store,
   uiCatalog = EMPTY_UI_CATALOG,
   switchLocale = noopSwitch,
+  setCalendarPreference,
   children,
 }: I18nProviderProps) {
   const snapshot = useSyncExternalStore(
@@ -80,12 +91,15 @@ export function I18nProvider({
     store.getSnapshot,
     store.getSnapshot,
   );
+  const calendarHandler = setCalendarPreference ?? store.setCalendarPreference;
   const value = useMemo<I18nContextValue>(
     () =>
       Object.freeze({
         preference: snapshot.preference,
         locale: snapshot.resolved.id,
         dir: snapshot.resolved.dir,
+        calendarPreference: snapshot.calendarPreference,
+        calendar: snapshot.calendar,
         resolved: snapshot.resolved,
         formatters: snapshot.formatters,
         overlay: snapshot.overlay,
@@ -93,8 +107,9 @@ export function I18nProvider({
         pendingLocale: snapshot.pendingLocale,
         loading: snapshot.loading,
         switchLocale,
+        setCalendarPreference: calendarHandler,
       }),
-    [snapshot, switchLocale, uiCatalog],
+    [calendarHandler, snapshot, switchLocale, uiCatalog],
   );
   return (
     <I18nContext.Provider value={value}>

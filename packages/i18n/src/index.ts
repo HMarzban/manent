@@ -1,10 +1,28 @@
-// The multilingual kernel: locale registry, BCP-47 resolution, CLDR plurals, Intl formatters, normalisation and lazy overlays.
+// The multilingual kernel: locale registry, multi-calendar engine, BCP-47 resolution, CLDR plurals, Intl formatters, normalisation and lazy overlays.
+export {
+  calendarDateToIso,
+  calendarToUtcNoon,
+  calendarYearStartIso,
+  daysInCalendarMonth,
+  isCalendarId,
+  isCalendarPreference,
+  isoToCalendarDate,
+  isoToUtcNoon,
+  localInstantToIso,
+  monthCalendarCells,
+  resolveCalendar,
+  sameCalendarYear,
+  shiftCalendarMonth,
+  utcNoonToCalendar,
+  utcNoonToIso,
+} from "./calendar.ts";
 export {
   DESKTOP_WORDS_BY_LOCALE,
   DESKTOP_WORDS_EN,
   desktopWordsFor,
 } from "./desktop-words.ts";
 export {
+  AR_PERSIAN_MONTHS,
   createFormatters,
   dayNumber,
   enFormatters,
@@ -13,7 +31,12 @@ export {
   formatTime,
 } from "./format.ts";
 export { EMPTY_CORE_OVERLAY, loadCoreLocale } from "./loader.ts";
-export { negotiateLocale, resolveLocale } from "./negotiate.ts";
+export {
+  intlTagFor,
+  negotiateLocale,
+  resolveLocale,
+  withCalendar,
+} from "./negotiate.ts";
 export {
   initialsOf,
   normalizeArabicSearch,
@@ -38,9 +61,13 @@ export {
   resolveWhyNot,
 } from "./store.ts";
 export type { CreateI18nStoreOptions } from "./store.ts";
-export { CORE_PALETTE_IDS, LOCALE_IDS } from "./types.ts";
+export { CALENDAR_IDS, CORE_PALETTE_IDS, LOCALE_IDS } from "./types.ts";
 export type {
   ArabicPluralForms,
+  CalendarDateParts,
+  CalendarGridCell,
+  CalendarId,
+  CalendarPreference,
   CommandOverlay,
   CoreLocaleOverlay,
   CorePaletteId,
@@ -51,6 +78,7 @@ export type {
   LocaleId,
   LocaleMeta,
   LocalePreference,
+  NumberingSystem,
   PaletteCopy,
   PluralForm,
   PluralForms,

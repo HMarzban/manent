@@ -63,6 +63,7 @@ export const NAMES: readonly string[] = Object.freeze([
     Shot, General, New Act, End of Act, Teaser, Tag scene, Slug, Bracket,
     Cue, Emote, Camera, Engine Direction, Body, Quote, Break, Subheading, Epigraph, Ink line,
     White, Blue, Pink, Yellow, Green, Goldenrod, Buff, Salmon, Cherry, Tan,
+    Gregorian, Solar Hijri, Lunar Hijri, Umm al-Qura,
     Red, Orange, Violet
   `),
   ...DEMO_PEOPLE.map((person) => person.name),

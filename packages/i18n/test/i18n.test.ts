@@ -31,31 +31,47 @@ import type { ArabicPluralForms, CoreLocaleOverlay } from "../src/index.ts";
 
 const TUE_17_NOV_2026_14_10 = new Date(2026, 10, 17, 14, 10, 5).getTime();
 
-test("locale registry and type guards cover en, ar, fr, es", () => {
-  expect(LOCALE_IDS).toEqual(["en", "ar", "fr", "es"]);
+test("locale registry and type guards cover en, ar, fr, es, fa", () => {
+  expect(LOCALE_IDS).toEqual(["en", "ar", "fr", "es", "fa"]);
   expect(LOCALE_IDS.map((id) => LOCALE_META[id].dir)).toEqual([
     "ltr",
     "rtl",
     "ltr",
     "ltr",
+    "rtl",
   ]);
   expect(LOCALE_META.ar.intlTag).toBe("ar-u-ca-gregory-nu-latn");
   expect(LOCALE_META.ar.weekdayStyle).toBe("long");
   expect(LOCALE_META.ar.autonym).toBe("العربية");
   expect(LOCALE_META.fr.autonym).toBe("Français");
   expect(LOCALE_META.es.autonym).toBe("Español");
+  expect(LOCALE_META.fa).toEqual({
+    id: "fa",
+    bcp47: "fa-IR",
+    intlTag: "fa-u-ca-persian-nu-arabext",
+    dir: "rtl",
+    autonym: "فارسی",
+    englishName: "Persian",
+    weekStart: 6,
+    weekdayStyle: "short",
+    defaultDateFormat: "dmy",
+    defaultCalendar: "persian",
+    numberingSystem: "arabext",
+  });
   expect(CORE_PALETTE_IDS.length).toBe(24);
   expect([
     isLocaleId("ar"),
     isLocaleId("fa"),
+    isLocaleId("de"),
     isLocaleId(null),
     isLocalePreference("system"),
     isLocalePreference("es"),
+    isLocalePreference("fa"),
     isLocalePreference("de"),
-  ]).toEqual([true, false, false, true, true, false]);
+  ]).toEqual([true, true, false, false, true, true, true, false]);
 });
 
-test("BCP-47 negotiation resolves GCC Arabic, French, Spanish and English fallback", () => {
+test("BCP-47 negotiation resolves GCC Arabic, French, Spanish, Persian and English fallback", () => {
   expect([
     negotiateLocale(["ar-AE", "en-US"]),
     negotiateLocale(["ar-QA"]),
@@ -66,6 +82,8 @@ test("BCP-47 negotiation resolves GCC Arabic, French, Spanish and English fallba
     negotiateLocale(["fr-CA"]),
     negotiateLocale(["es-419"]),
     negotiateLocale(["es-MX"]),
+    negotiateLocale(["fa-IR"]),
+    negotiateLocale(["fa-AF"]),
     negotiateLocale(["de-DE", "ja-JP"]),
     negotiateLocale(["de-DE", "fr-BE"]),
     negotiateLocale([]),
@@ -79,12 +97,14 @@ test("BCP-47 negotiation resolves GCC Arabic, French, Spanish and English fallba
     "fr",
     "es",
     "es",
+    "fa",
+    "fa",
     "en",
     "fr",
     "en",
   ]);
 
-  // UAE week starts Monday (1); other GCC countries and bare Arabic start Sunday (0).
+  // UAE week starts Monday (1); other GCC countries and bare Arabic start Sunday (0); Persian starts Saturday (6).
   expect(resolveLocale("system", ["ar-AE"]).weekStart).toBe(1);
   expect(resolveLocale("system", ["ar-AE"]).regionalTag).toBe("ar-AE");
   expect(resolveLocale("system", ["ar-SA"]).weekStart).toBe(0);
@@ -93,6 +113,9 @@ test("BCP-47 negotiation resolves GCC Arabic, French, Spanish and English fallba
   expect(resolveLocale("ar", []).weekStart).toBe(0);
   expect(resolveLocale("fr", []).weekStart).toBe(1);
   expect(resolveLocale("es", []).weekStart).toBe(1);
+  expect(resolveLocale("fa", ["fa-IR"]).weekStart).toBe(6);
+  expect(resolveLocale("fa", ["fa-IR"]).calendar).toBe("persian");
+  expect(resolveLocale("fa", []).intlTag).toBe("fa-u-ca-persian-nu-arabext");
   expect(resolveLocale("system", [])).toBe(EN_RESOLVED);
 });
 
@@ -165,6 +188,11 @@ test("selectPlural selects all six Arabic CLDR categories and routes French zero
     "1 page",
     "2 pages",
   ]);
+  expect([0, 1, 2].map((n) => selectPlural("fa", n, frForms, String))).toEqual([
+    "0 page",
+    "1 page",
+    "2 pages",
+  ]);
 });
 
 test("search normalisation folds Arabic/Persian variants and Latin diacritics, and initialsOf keeps Arabic single-grapheme", () => {
@@ -201,7 +229,7 @@ test("store, desktop words, lazy loader and overlay resolvers work cleanly", asy
   }
 
   expect(await loadCoreLocale("en")).toBe(EMPTY_CORE_OVERLAY);
-  for (const id of ["ar", "fr", "es"] as const) {
+  for (const id of ["ar", "fr", "es", "fa"] as const) {
     const overlay = await loadCoreLocale(id);
     expect(typeof overlay.settings).toBe("object");
     expect(typeof overlay.pointers).toBe("object");
@@ -260,6 +288,14 @@ test("store, desktop words, lazy loader and overlay resolvers work cleanly", asy
       "Dark",
     ),
   ).toBe("داكن");
+  expect(
+    resolveSettingChoiceLabel(
+      sampleOverlay,
+      "appearance.language",
+      "fa",
+      "Persian",
+    ),
+  ).toBe("فارسی");
   expect(
     resolveSettingChoiceLabel(
       sampleOverlay,

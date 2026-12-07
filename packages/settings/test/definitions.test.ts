@@ -71,7 +71,7 @@ const STAGE_1_SETTING_KEYS: readonly string[] = [
 const stage1 = <T extends { key: string }>(list: readonly T[]): T[] =>
   list.filter((d) => STAGE_1_SETTING_KEYS.includes(d.key));
 
-test("the list of preferences is closed at fifteen", () => {
+test("the list of preferences is closed at sixteen", () => {
   expect(PREFERENCE_LIST).toEqual([
     "writing.enterAfterDialogue",
     "writing.typewriterScrolling",
@@ -86,6 +86,7 @@ test("the list of preferences is closed at fifteen", () => {
     "appearance.formatPalettes",
     "appearance.projectPalettes",
     "appearance.language",
+    "appearance.calendar",
     "keyboard.shortcuts",
     "device.interfaceSize",
   ]);
@@ -687,7 +688,7 @@ test("a store over every setting answers each key with its own value type", () =
   ]).toEqual(["system", "100", { ok: true }, "a4"]);
 });
 
-test("appearance.language and script.direction declare the multilingual contracts", () => {
+test("appearance.language, appearance.calendar and script.direction declare the multilingual contracts", () => {
   const language = SETTINGS.get("appearance.language");
   expect([
     language.scope,
@@ -708,6 +709,35 @@ test("appearance.language and script.direction declare the multilingual contract
       { value: "ar", label: "Arabic" },
       { value: "fr", label: "French" },
       { value: "es", label: "Spanish" },
+      { value: "fa", label: "Persian" },
+    ],
+  ]);
+
+  const calendar = SETTINGS.get("appearance.calendar");
+  expect([
+    calendar.scope,
+    calendar.default,
+    calendar.label,
+    calendar.noun,
+    calendar.apply,
+    calendar.boot,
+    calendar.guard,
+    calendar.surfaces,
+    calendar.type.choices,
+  ]).toEqual([
+    "personal",
+    "auto",
+    "Calendar",
+    "calendar",
+    { how: "read" },
+    false,
+    null,
+    [{ in: "preferences", section: "language", order: 20 }, { in: "palette" }],
+    [
+      { value: "auto", label: "Automatic" },
+      { value: "gregory", label: "Gregorian" },
+      { value: "persian", label: "Solar Hijri" },
+      { value: "islamic-umalqura", label: "Lunar Hijri" },
     ],
   ]);
 

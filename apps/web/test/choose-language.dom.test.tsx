@@ -148,6 +148,7 @@ test("ChooseScreen renders LanguageToggle as a native select with autonyms and z
     ["ar", "ar", "العربية"],
     ["fr", "fr", "Français"],
     ["es", "es", "Español"],
+    ["fa", "fa-IR", "فارسی"],
   ]);
 
   // First <button> on the page remains Dana Reyes (preserves showcase-rail.dom.test.tsx:464)

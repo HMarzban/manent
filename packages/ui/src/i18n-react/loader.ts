@@ -34,6 +34,7 @@ const UI_LOADERS: Readonly<
   ar: () => import("../locales/ar/index.ts"),
   fr: () => import("../locales/fr/index.ts"),
   es: () => import("../locales/es/index.ts"),
+  fa: () => import("../locales/fa/index.ts"),
 });
 
 /** Loads the on-demand non-English UI catalog chunk for `locale`, returning `EMPTY_UI_CATALOG` immediately for `"en"`. */

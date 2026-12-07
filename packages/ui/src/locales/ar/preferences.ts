@@ -40,7 +40,11 @@ export const AR_PREFERENCES: UiWordTables["preferences"] = Object.freeze({
   setByYouLabel: "من اختيارك",
   setByYouCount: (n: number): string => `من اختيارك · ${arCount(n)}`,
   yoursLine: "خاصة بك. تنتقل معك إلى كل جهاز ولا تؤثر في أي شخص آخر.",
-  languageLine: "خاصة بك. اختر لغة القوائم وعناصر التحكم والتواريخ.",
+  languageLine: "خاصة بك. اختر لغة وتقويم القوائم وعناصر التحكم والتواريخ.",
+  calendarAutoNow: (label: string): string => `تلقائي (${label})`,
+  calendarSwitched: (name: string): string => `التقويم الآن: ${name}.`,
+  calendarLunarNote:
+    "يعتمد التقويم الهجري القمري على تقويم أم القرى، وقد يختلف يوماً واحداً حسب رؤية الهلال في منطقتك.",
   languagePreviewHeading: "التنسيق الإقليمي",
   languageScriptNote: "لا تغيّر لغة الواجهة ما تكتبه ولا طريقة طباعة الصفحات.",
   languageSpellingNote: "يتبع التدقيق الإملائي لغة نظامك.",

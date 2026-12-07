@@ -142,3 +142,4 @@ The evidence or event that would reopen this.
 - [0094. Sharded CI benchmarks, balanced 6-shard E2E and direct-to-main workflow](0094-sharded-ci-benchmarks-balanced-e2e-and-direct-main.md)
 - [0095. Smart path-routed CI, shared desktop preparation and fast local verification](0095-smart-path-routed-ci-and-fast-verify.md)
 - [0096. Multilingual interface and right-to-left architecture](0096-multilingual-and-rtl-architecture.md)
+- [0097. Persian locale and multi-calendar date engine](0097-persian-locale-and-multi-calendar-engine.md)

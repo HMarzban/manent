@@ -127,7 +127,7 @@ function commandsOf(
   const heading = choiceHeading(def);
   return type.choices.map((choice) => ({
     ...shared(def),
-    id: `setting.${key}.${choice.value}`,
+    id: `setting.${key}.${String(choice.value).replaceAll("-", "_")}`,
     label: `${heading}: ${choice.label}`,
     menuLabel: choice.label,
     checked: (_ctx, read) => read.get(key) === choice.value,

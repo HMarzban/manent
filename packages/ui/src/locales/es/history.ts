@@ -1,10 +1,9 @@
 // Textos en español del historial de versiones, comparación, restauración y autoría.
+import type { I18nFormatters } from "@manent/i18n";
 import type { UiWordTables } from "../../i18n-react/catalog.ts";
 import {
-  dayNumber,
   fmtCount,
-  fmtDate,
-  fmtDay,
+  fmtDayGroup,
   fmtPosition,
   pluralEs,
   quotedEs,
@@ -28,14 +27,8 @@ export const ES_HISTORY: UiWordTables["history"] = Object.freeze({
   working: (name: string, when: string): string =>
     `En curso — ${name}, ${when}`,
   workingLabel: "En curso",
-  dayGroup: (at: number, now: number): string => {
-    const daysAgo = dayNumber(now) - dayNumber(at);
-    if (daysAgo === 0) return "Hoy";
-    if (daysAgo === 1) return "Ayer";
-    if (new Date(at).getFullYear() === new Date(now).getFullYear())
-      return `${fmtDay(at)} ${fmtDate(at)}`;
-    return `${fmtDate(at)} ${new Date(at).getFullYear()}`;
-  },
+  dayGroup: (at: number, now: number, fmt?: I18nFormatters): string =>
+    fmtDayGroup(at, now, fmt),
   summary: (changes: number, scenes: number): string =>
     scenes === 0
       ? pluralEs(changes, "cambio", "cambios")

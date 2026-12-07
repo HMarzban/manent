@@ -1,0 +1,299 @@
+// Pure zero-dependency UTC-noon ICU multi-calendar engine (Gregorian, Solar Hijri and Lunar Hijri Umm al-Qura).
+import { CALENDAR_IDS } from "./types.ts";
+import type {
+  CalendarDateParts,
+  CalendarGridCell,
+  CalendarId,
+  CalendarPreference,
+  LocaleId,
+  WeekStartDay,
+} from "./types.ts";
+
+const DAY_MS = 86_400_000;
+const NOON_MS = 12 * 3_600_000;
+const GRID_CELLS = 42;
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const CALENDAR_SET: ReadonlySet<string> = new Set(CALENDAR_IDS);
+const PARTS_FORMATTERS = new Map<CalendarId, Intl.DateTimeFormat>();
+
+const pad2 = (n: number): string => String(n).padStart(2, "0");
+const pad4 = (n: number): string => String(n).padStart(4, "0");
+const toNoon = (dayIndex: number): number => dayIndex * DAY_MS + NOON_MS;
+
+function partsFormatter(calendar: CalendarId): Intl.DateTimeFormat {
+  let formatter = PARTS_FORMATTERS.get(calendar);
+  if (formatter === undefined) {
+    formatter = new Intl.DateTimeFormat(`en-u-ca-${calendar}-nu-latn`, {
+      timeZone: "UTC",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+    });
+    PARTS_FORMATTERS.set(calendar, formatter);
+  }
+  return formatter;
+}
+
+function compareParts(a: CalendarDateParts, b: CalendarDateParts): number {
+  if (a.year !== b.year) return a.year - b.year;
+  if (a.month !== b.month) return a.month - b.month;
+  return a.day - b.day;
+}
+
+export function isCalendarId(value: unknown): value is CalendarId {
+  return typeof value === "string" && CALENDAR_SET.has(value);
+}
+
+export function isCalendarPreference(
+  value: unknown,
+): value is CalendarPreference {
+  return value === "auto" || isCalendarId(value);
+}
+
+/** Resolves a personal `CalendarPreference` against `locale` (`fa` defaults to `"persian"`, all others to `"gregory"`). */
+export function resolveCalendar(
+  preference: CalendarPreference,
+  locale: LocaleId,
+): CalendarId {
+  if (preference !== "auto") return preference;
+  return locale === "fa" ? "persian" : "gregory";
+}
+
+/** Parses canonical Gregorian `YYYY-MM-DD` to a UTC-noon epoch instant (`12:00:00Z`), or `null` when invalid. */
+export function isoToUtcNoon(iso: string): number | null {
+  const match = ISO_DATE.exec(iso.trim());
+  if (match === null) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const utc = Date.UTC(year, month - 1, day, 12, 0, 0);
+  const check = new Date(utc);
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return utc;
+}
+
+/** Formats a UTC-noon epoch instant as canonical Gregorian `YYYY-MM-DD`. */
+export function utcNoonToIso(utcNoonMs: number): string {
+  const date = new Date(utcNoonMs);
+  return `${pad4(date.getUTCFullYear())}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`;
+}
+
+/** Returns the local Gregorian `YYYY-MM-DD` for an epoch millisecond instant. */
+export function localInstantToIso(at: number): string {
+  const date = new Date(at);
+  return `${pad4(date.getFullYear())}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
+/** Projects a UTC-noon epoch instant into 1-based `{ year, month, day }` parts in `calendar`. */
+export function utcNoonToCalendar(
+  calendar: CalendarId,
+  utcNoonMs: number,
+): CalendarDateParts {
+  if (calendar === "gregory") {
+    const date = new Date(utcNoonMs);
+    return {
+      year: date.getUTCFullYear(),
+      month: date.getUTCMonth() + 1,
+      day: date.getUTCDate(),
+    };
+  }
+  let year = 0;
+  let month = 0;
+  let day = 0;
+  for (const part of partsFormatter(calendar).formatToParts(utcNoonMs)) {
+    if (part.type === "year") year = Number(part.value);
+    else if (part.type === "month") month = Number(part.value);
+    else if (part.type === "day") day = Number(part.value);
+  }
+  return { year, month, day };
+}
+
+/**
+ * Inverts a 1-based `{ year, month, day }` in `calendar` to its UTC-noon epoch instant (`12:00:00Z`),
+ * returning `null` when that day does not exist in the calendar (for example non-leap Esfand 30 or day 30 of a 29-day lunar month).
+ */
+export function calendarToUtcNoon(
+  calendar: CalendarId,
+  year: number,
+  month: number,
+  day: number,
+): number | null {
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    !Number.isInteger(day) ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31
+  ) {
+    return null;
+  }
+  if (calendar === "gregory") {
+    const utc = Date.UTC(year, month - 1, day, 12, 0, 0);
+    const check = new Date(utc);
+    return check.getUTCFullYear() === year &&
+      check.getUTCMonth() === month - 1 &&
+      check.getUTCDate() === day
+      ? utc
+      : null;
+  }
+
+  let estDays: number;
+  if (calendar === "persian") {
+    const monthOffset = month <= 7 ? (month - 1) * 31 : 186 + (month - 7) * 30;
+    estDays =
+      Math.floor(Date.UTC(year + 621, 2, 21, 12, 0, 0) / DAY_MS) +
+      monthOffset +
+      day -
+      1;
+  } else {
+    const daysFromEpoch = Math.round(
+      (year - 1) * 354.36706 + (month - 1) * 29.530588 + (day - 1),
+    );
+    estDays =
+      Math.floor(Date.UTC(622, 6, 16, 12, 0, 0) / DAY_MS) + daysFromEpoch;
+  }
+
+  const target: CalendarDateParts = { year, month, day };
+  const initialCmp = compareParts(
+    target,
+    utcNoonToCalendar(calendar, toNoon(estDays)),
+  );
+  if (initialCmp === 0) return toNoon(estDays);
+
+  let lo = estDays;
+  let hi = estDays;
+  let span = 4;
+  if (initialCmp > 0) {
+    while (compareParts(target, utcNoonToCalendar(calendar, toNoon(hi))) > 0) {
+      lo = hi;
+      hi += span;
+      span *= 2;
+    }
+  } else {
+    while (compareParts(target, utcNoonToCalendar(calendar, toNoon(lo))) < 0) {
+      hi = lo;
+      lo -= span;
+      span *= 2;
+    }
+  }
+
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const cmp = compareParts(target, utcNoonToCalendar(calendar, toNoon(mid)));
+    if (cmp === 0) return toNoon(mid);
+    if (cmp > 0) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return null;
+}
+
+/** Converts canonical Gregorian `YYYY-MM-DD` to 1-based `{ year, month, day }` in `calendar`, or `null` when invalid. */
+export function isoToCalendarDate(
+  calendar: CalendarId,
+  iso: string,
+): CalendarDateParts | null {
+  const utc = isoToUtcNoon(iso);
+  return utc === null ? null : utcNoonToCalendar(calendar, utc);
+}
+
+/** Converts 1-based `{ year, month, day }` in `calendar` back to canonical Gregorian `YYYY-MM-DD`, or `null` when invalid. */
+export function calendarDateToIso(
+  calendar: CalendarId,
+  year: number,
+  month: number,
+  day: number,
+): string | null {
+  const utc = calendarToUtcNoon(calendar, year, month, day);
+  return utc === null ? null : utcNoonToIso(utc);
+}
+
+/** Shifts a 1-based `{ year, month }` pair by `deltaMonths` across any 12-month calendar. */
+export function shiftCalendarMonth(
+  year: number,
+  month: number,
+  deltaMonths: number,
+): { readonly year: number; readonly month: number } {
+  const zero = year * 12 + (month - 1) + deltaMonths;
+  const nextYear = Math.floor(zero / 12);
+  const nextMonth = zero - nextYear * 12 + 1;
+  return { year: nextYear, month: nextMonth };
+}
+
+/** Exact number of days in the 1-based `{ year, month }` of `calendar` (handles Gregorian leap Feb, Esfand 29/30 and Umm al-Qura 29/30). */
+export function daysInCalendarMonth(
+  calendar: CalendarId,
+  year: number,
+  month: number,
+): number {
+  if (calendar === "gregory") {
+    return new Date(Date.UTC(year, month, 0)).getUTCDate();
+  }
+  const start = calendarToUtcNoon(calendar, year, month, 1);
+  const next = shiftCalendarMonth(year, month, 1);
+  const end = calendarToUtcNoon(calendar, next.year, next.month, 1);
+  if (start === null || end === null) return 30;
+  return Math.round((end - start) / DAY_MS);
+}
+
+/** Whether two local instants fall in the same year under `calendar` (prevents Franken-dates across calendar boundaries). */
+export function sameCalendarYear(
+  calendar: CalendarId,
+  aMs: number,
+  bMs: number,
+): boolean {
+  const aIso = localInstantToIso(aMs);
+  const bIso = localInstantToIso(bMs);
+  const aParts = isoToCalendarDate(calendar, aIso);
+  const bParts = isoToCalendarDate(calendar, bIso);
+  return aParts !== null && bParts !== null && aParts.year === bParts.year;
+}
+
+/** Canonical Gregorian `YYYY-MM-DD` for day 1, month 1 of `nowMs`'s current year in `calendar` (for `"This year"` search filters). */
+export function calendarYearStartIso(
+  calendar: CalendarId,
+  nowMs: number,
+): string {
+  const todayIso = localInstantToIso(nowMs);
+  if (calendar === "gregory") return `${todayIso.slice(0, 4)}-01-01`;
+  const parts = isoToCalendarDate(calendar, todayIso);
+  if (parts === null) return `${todayIso.slice(0, 4)}-01-01`;
+  return (
+    calendarDateToIso(calendar, parts.year, 1, 1) ??
+    `${todayIso.slice(0, 4)}-01-01`
+  );
+}
+
+/** Six calendar rows (42 cells) starting on `weekStart` (0 = Sun, 1 = Mon, 6 = Sat) for 1-based `{ year, month }` in `calendar`. */
+export function monthCalendarCells(
+  calendar: CalendarId,
+  year: number,
+  month: number,
+  weekStart: WeekStartDay = 1,
+): readonly CalendarGridCell[] {
+  const firstUtc =
+    calendarToUtcNoon(calendar, year, month, 1) ??
+    Date.UTC(year, month - 1, 1, 12, 0, 0);
+  const firstWeekday = new Date(firstUtc).getUTCDay();
+  const leadingOffset = (firstWeekday - weekStart + 7) % 7;
+  const cells: CalendarGridCell[] = [];
+  for (let index = 0; index < GRID_CELLS; index += 1) {
+    const cellUtc = firstUtc + (index - leadingOffset) * DAY_MS;
+    const parts = utcNoonToCalendar(calendar, cellUtc);
+    cells.push({
+      iso: utcNoonToIso(cellUtc),
+      year: parts.year,
+      month: parts.month,
+      day: parts.day,
+      inMonth: parts.year === year && parts.month === month,
+    });
+  }
+  return cells;
+}

@@ -1,10 +1,10 @@
 // The words of version history: the versions list, Changes since, restoring, and who wrote what.
 
+import { enFormatters } from "@manent/i18n";
+import type { I18nFormatters } from "@manent/i18n";
 import type { Message } from "../components/message-slot/message.ts";
 import {
-  dayNumber,
   formatCount,
-  formatDate,
   formatDay,
   formatPosition,
   formatTime,
@@ -61,15 +61,9 @@ export const HISTORY_WORDS = {
   working: (name: string, when: string): string => `Working — ${name}, ${when}`,
   /** The Working row while no source says who made the last change, or when. */
   workingLabel: "Working",
-  /** The heading of the versions made on the local day of `at`. */
-  dayGroup: (at: number, now: number): string => {
-    const daysAgo = dayNumber(now) - dayNumber(at);
-    if (daysAgo === 0) return "Today";
-    if (daysAgo === 1) return "Yesterday";
-    if (new Date(at).getFullYear() === new Date(now).getFullYear())
-      return `${formatDay(at)} ${formatDate(at)}`;
-    return `${formatDate(at)} ${new Date(at).getFullYear()}`;
-  },
+  /** The heading of the versions made on the local day of `at` (uses `fmt` when supplied for active calendar). */
+  dayGroup: (at: number, now: number, fmt?: I18nFormatters): string =>
+    (fmt ?? enFormatters()).formatDayGroup(at, now),
   summary: (changes: number, scenes: number): string =>
     scenes === 0
       ? plural(changes, "change", "changes")

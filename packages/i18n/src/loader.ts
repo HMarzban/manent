@@ -20,6 +20,7 @@ const LOADERS: Readonly<
   ar: () => import("./locales/ar/index.ts"),
   fr: () => import("./locales/fr/index.ts"),
   es: () => import("./locales/es/index.ts"),
+  fa: () => import("./locales/fa/index.ts"),
 });
 
 /** Loads the non-English core overlay chunk for `locale`, returning `EMPTY_CORE_OVERLAY` immediately for `"en"`. */

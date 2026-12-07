@@ -106,6 +106,8 @@ const BANNED_TOKENS: Readonly<Record<LocaleId, ReadonlySet<string>>> =
       "generacion",
       "generaciones",
     ]),
+    // Full Persian ADR 0032 denylist lands alongside the Persian catalogs.
+    fa: new Set<string>(),
   });
 
 const ARABIC_BANNED_PHRASES: readonly (readonly string[])[] = Object.freeze([

@@ -17,7 +17,11 @@ export const FR_PREFERENCES: UiWordTables["preferences"] = Object.freeze({
   yoursLine:
     "Personnelles. Elles vous suivent sur chaque appareil et n’affectent personne d’autre.",
   languageLine:
-    "Personnelle. Choisissez la langue des menus, des commandes et des dates.",
+    "Personnelles. Choisissez la langue et le calendrier des menus, des commandes et des dates.",
+  calendarAutoNow: (label: string): string => `Automatique (${label})`,
+  calendarSwitched: (name: string): string => `Calendrier défini sur ${name}.`,
+  calendarLunarNote:
+    "Le calendrier hégirien lunaire suit la table d’Oumm al-Qoura et peut différer d’un jour selon votre région.",
   languagePreviewHeading: "Format régional",
   languageScriptNote:
     "La langue de l’interface ne modifie ni ce que vous écrivez ni l’impression des pages.",
