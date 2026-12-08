@@ -1,6 +1,12 @@
 import { withDom } from "@manent/testkit/dom";
 import { afterEach, describe, expect, test } from "bun:test";
-import { INK_WORDS } from "@manent/ui";
+import {
+  EMPTY_CORE_OVERLAY,
+  createI18nStore,
+  resolveLocale,
+} from "@manent/i18n";
+import { INK_WORDS, I18nProvider, loadUiLocale } from "@manent/ui";
+import type { UiLocaleCatalog } from "@manent/ui";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
@@ -49,7 +55,10 @@ async function flushUi(turns = 12): Promise<void> {
   }
 }
 
-async function mountPlayer(docId: string): Promise<HTMLDivElement> {
+async function mountPlayer(
+  docId: string,
+  locale?: { readonly id: "fa"; readonly catalog: UiLocaleCatalog },
+): Promise<HTMLDivElement> {
   const clock = createClock();
   const storage = new MemoryStorage();
   const storageEvents = createStorageEvents();
@@ -67,12 +76,30 @@ async function mountPlayer(docId: string): Promise<HTMLDivElement> {
   const container = document.createElement("div");
   document.body.replaceChildren(container);
   mounted = createRoot(container);
+  const player = <InkPlayerBeside docId={docId} at={null} />;
+  const body =
+    locale === undefined ? (
+      player
+    ) : (
+      <I18nProvider
+        store={(() => {
+          const store = createI18nStore();
+          store.applyLocale(
+            locale.id,
+            resolveLocale(locale.id),
+            EMPTY_CORE_OVERLAY,
+          );
+          return store;
+        })()}
+        uiCatalog={locale.catalog}
+      >
+        {player}
+      </I18nProvider>
+    );
   await act(async () => {
     mounted!.render(
       <EnvironmentProvider environment={environment}>
-        <ServicesProvider services={services}>
-          <InkPlayerBeside docId={docId} at={null} />
-        </ServicesProvider>
+        <ServicesProvider services={services}>{body}</ServicesProvider>
       </EnvironmentProvider>,
     );
   });
@@ -504,5 +531,102 @@ describe("InkPlayerBeside empty/recovery states, resilience, and WCAG 2.2 access
     expect(faultAlert).not.toBeNull();
     expect(faultAlert!.getAttribute("tabindex")).toBe("-1");
     expect(document.activeElement).toBe(faultAlert);
+  });
+
+  test("Persian RTL playthrough mirrors collapsed chevron, isolates knot/variables LTR, localises choice numerals, and accepts Persian digit keys", async () => {
+    const docId = "ink-fa-rtl";
+    openDocIds.push(docId);
+    const client = openInkCompileClient(docId);
+    await client.compileNow(
+      [
+        "VAR trust = 0",
+        'VAR note = "سلام"',
+        "VAR lit_by_player = false",
+        "-> pier.fog",
+        "=== pier ===",
+        "= fog",
+        "باد از سمت تالاب می‌وزد.",
+        "* [دربارهٔ مه بپرس]",
+        "  ~ trust = trust + 1",
+        "  ~ lit_by_player = true",
+        "  «مه تا نیمه‌شب می‌ماند.»",
+        "  -> END",
+        "* [بمان و سکوت کن]",
+        "  -> END",
+      ].join("\n"),
+    );
+
+    const faCatalog = await loadUiLocale("fa");
+    const root = await mountPlayer(docId, { id: "fa", catalog: faCatalog });
+
+    await act(async () => {
+      root.querySelector<HTMLButtonElement>('[data-tour="ink:play"]')!.click();
+    });
+    await flushUi();
+
+    // Place indicator (`pier · fog`) is explicitly LTR so knot · stitch never reverses in RTL.
+    const placeEl = root.querySelector<HTMLElement>("span.font-mono");
+    expect(placeEl).not.toBeNull();
+    expect(placeEl!.getAttribute("dir")).toBe("ltr");
+
+    // Collapsed Variables disclosure chevron carries mn-dir-icon for RTL mirroring.
+    const varsBtn = root.querySelector<HTMLButtonElement>(
+      "button[aria-expanded]",
+    )!;
+    expect(varsBtn.textContent).toContain("متغیرها (۳)");
+    const chevron = varsBtn.querySelector("svg");
+    expect(chevron?.getAttribute("class")).toContain("mn-dir-icon");
+
+    // Open Variables drawer: code identifiers and numeric input stay LTR; string input uses dir="auto".
+    await act(async () => {
+      varsBtn.click();
+    });
+    await flushUi();
+    const drawer = root.querySelector<HTMLElement>(
+      '[data-ink-variables="true"]',
+    )!;
+    const labels = [...drawer.querySelectorAll("label")];
+    expect(labels.map((l) => l.getAttribute("dir"))).toEqual([
+      "ltr",
+      "ltr",
+      "ltr",
+    ]);
+    const numInput = drawer.querySelector<HTMLInputElement>(
+      'input[type="number"]',
+    )!;
+    expect(numInput.getAttribute("dir")).toBe("ltr");
+    expect(numInput.className).toContain("text-left");
+    const textInput =
+      drawer.querySelector<HTMLInputElement>('input[type="text"]')!;
+    expect(textInput.getAttribute("dir")).toBe("auto");
+
+    // Choice badges display Persian digits (۱, ۲) matching aria-label, and pressing Persian "۱" picks choice 1.
+    const choiceBtns = root.querySelectorAll<HTMLButtonElement>(
+      '[data-tour="ink:choices"] button',
+    );
+    expect(choiceBtns.length).toBe(2);
+    expect(choiceBtns[0]!.querySelector("span")?.textContent).toBe("۱");
+    expect(choiceBtns[1]!.querySelector("span")?.textContent).toBe("۲");
+
+    const playerEl = root.querySelector<HTMLElement>(
+      '[data-tour="ink:player"]',
+    )!;
+    await act(async () => {
+      choiceBtns[0]!.focus();
+      playerEl.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "۱",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    await flushUi();
+
+    expect(numInput.value).toBe("1");
+    expect(root.textContent).toContain("«مه تا نیمه‌شب می‌ماند.»");
+    expect(root.textContent).toContain("پایان");
+    const takenChoiceEl = root.querySelector<HTMLElement>('[role="log"] p');
+    expect(takenChoiceEl?.textContent).toBe("› \u2068دربارهٔ مه بپرس\u2069");
   });
 });

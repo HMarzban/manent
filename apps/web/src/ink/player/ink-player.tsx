@@ -22,13 +22,13 @@ import {
   StoryFaultAlert,
   TranscriptEntry,
   WorkerStoppedCard,
+  choiceDigitIndex,
 } from "./player-parts.tsx";
 import { jumpToInkLine } from "./source-nav.ts";
 import { createInkPlaythroughStore } from "./storage.ts";
 import type { InkPlaythroughStore } from "./storage.ts";
 import { VariablesDrawer } from "./variables-drawer.tsx";
 
-const DIGIT_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 const noopUnsub = (): (() => void) => () => {};
 const readNull = (): null => null;
 
@@ -145,9 +145,7 @@ export function InkPlayerBeside(props: {
     if (isTypingTarget(event.target)) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (snap.workerStopped || snap.choices.length === 0 || snap.busy) return;
-    const digitIndex = DIGIT_KEYS.indexOf(
-      event.key as (typeof DIGIT_KEYS)[number],
-    );
+    const digitIndex = choiceDigitIndex(event.key);
     if (digitIndex >= 0) {
       const target = snap.choices[digitIndex];
       if (target !== undefined) {
@@ -206,7 +204,10 @@ export function InkPlayerBeside(props: {
     >
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-line bg-chrome px-3 py-2 text-ui">
         {snap.place === null ? null : (
-          <span className="truncate font-mono text-meta font-medium text-fg">
+          <span
+            dir="ltr"
+            className="truncate font-mono text-meta font-medium text-fg"
+          >
             {inkWords.place(snap.place.knot, snap.place.stitch)}
           </span>
         )}
@@ -231,7 +232,10 @@ export function InkPlayerBeside(props: {
               {varsOpen ? (
                 <ChevronDownIcon aria-hidden="true" className="size-icon" />
               ) : (
-                <ChevronRightIcon aria-hidden="true" className="size-icon" />
+                <ChevronRightIcon
+                  aria-hidden="true"
+                  className="mn-dir-icon size-icon"
+                />
               )}
               <span>{inkWords.variablesToggle(snap.variables.length)}</span>
             </Button>

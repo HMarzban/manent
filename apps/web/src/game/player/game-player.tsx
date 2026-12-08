@@ -16,6 +16,7 @@ import {
   ChoicesList,
   PlayerHeroShell,
   PlayerReadyCard,
+  choiceDigitIndex,
 } from "../../ink/player/player-parts.tsx";
 import { createInkPlaythroughStore } from "../../ink/player/storage.ts";
 import type { InkPlaythroughStore } from "../../ink/player/storage.ts";
@@ -32,7 +33,6 @@ import {
 } from "./source-nav.ts";
 import { GameTranscriptRow } from "./transcript-row.tsx";
 
-const DIGIT_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 const noopUnsub = (): (() => void) => () => {};
 const readNull = (): null => null;
 
@@ -152,9 +152,7 @@ export function GamePlayerBeside(props: {
     if (isTypingTarget(event.target)) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (snap.choices.length === 0) return;
-    const digitIndex = DIGIT_KEYS.indexOf(
-      event.key as (typeof DIGIT_KEYS)[number],
-    );
+    const digitIndex = choiceDigitIndex(event.key);
     if (digitIndex >= 0) {
       const target = snap.choices[digitIndex];
       if (target !== undefined) {

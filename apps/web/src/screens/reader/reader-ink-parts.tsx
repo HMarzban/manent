@@ -4,9 +4,11 @@ import { Skeleton, useWords } from "@manent/ui";
 import { BookOpenIcon, TriangleAlertIcon } from "lucide-react";
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { EmptyHeroCard } from "../../empty-hero-card.tsx";
-import { PlayerHeroShell } from "../../ink/player/player-parts.tsx";
+import {
+  PlayerHeroShell,
+  choiceDigitIndex,
+} from "../../ink/player/player-parts.tsx";
 
-const DIGIT_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 const MAX_SHOWN_PROBLEMS = 5;
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -49,9 +51,7 @@ export function handleReaderInkKeyDown(
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (disabled || choices.length === 0) return;
 
-  const digitIndex = DIGIT_KEYS.indexOf(
-    event.key as (typeof DIGIT_KEYS)[number],
-  );
+  const digitIndex = choiceDigitIndex(event.key);
   if (digitIndex >= 0) {
     const target = choices[digitIndex];
     if (target !== undefined) {

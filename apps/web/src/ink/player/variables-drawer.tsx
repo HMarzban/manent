@@ -1,6 +1,6 @@
 // Collapsible Ink variables drawer: in-place editors for number, boolean, and string story variables.
 import type { InkVariable, InkVariableValue } from "@manent/formats";
-import { Input, Switch, useWords } from "@manent/ui";
+import { Input, Switch, useI18n, useWords } from "@manent/ui";
 import { useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -31,6 +31,7 @@ function NumberVariableInput(props: {
   readonly onChange: (name: string, value: InkVariableValue) => void;
 }): ReactNode {
   const { id, name, value, onChange } = props;
+  const { dir } = useI18n();
   const [draft, setDraft] = useState<string>(() => String(value));
   const [editing, setEditing] = useState(false);
 
@@ -42,6 +43,7 @@ function NumberVariableInput(props: {
     <Input
       id={id}
       type="number"
+      dir="ltr"
       value={editing ? draft : String(value)}
       onKeyDown={stopDigitKeys}
       onFocus={() => {
@@ -65,7 +67,11 @@ function NumberVariableInput(props: {
           setDraft(String(value));
         }
       }}
-      className="h-control-sm w-24 text-end text-ui tabular-nums"
+      className={
+        dir === "rtl"
+          ? "h-control-sm w-24 text-left text-ui tabular-nums"
+          : "h-control-sm w-24 text-right text-ui tabular-nums"
+      }
     />
   );
 }
@@ -81,6 +87,7 @@ function VariableRow(props: {
     <div className="flex items-center justify-between gap-3 py-1">
       <label
         htmlFor={controlId}
+        dir="ltr"
         className="min-w-0 truncate font-mono text-meta text-fg"
       >
         {variable.name}
@@ -102,6 +109,7 @@ function VariableRow(props: {
         <Input
           id={controlId}
           type="text"
+          dir="auto"
           value={variable.value}
           onKeyDown={stopDigitKeys}
           onChange={(event) => onChange(variable.name, event.target.value)}

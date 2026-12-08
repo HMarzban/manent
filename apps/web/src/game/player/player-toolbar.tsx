@@ -107,7 +107,10 @@ export function GamePlayerToolbar(props: {
             {flagsOpen ? (
               <ChevronDownIcon aria-hidden="true" className="size-icon" />
             ) : (
-              <ChevronRightIcon aria-hidden="true" className="size-icon" />
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="mn-dir-icon size-icon"
+              />
             )}
             <span>{inkWords.flagsToggle(flagCount)}</span>
           </Button>

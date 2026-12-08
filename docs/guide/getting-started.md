@@ -34,7 +34,7 @@ To try the Electrobun desktop app against the running demo, open a second termin
 
 ## Choose who you are
 
-![The "Choose who you are" Studio Desk screen, showing the six demo people, the live script desk preview, and the Light and Dark theme switch](../images/choose-who-you-are.png)
+![The "Choose who you are" Studio Desk screen, showing Step 1's five-language strip, Step 2's six demo people, the live script desk preview, and the Light and Dark theme switch](../images/choose-who-you-are.png)
 
 The demo has no passwords. You choose a person with one click:
 

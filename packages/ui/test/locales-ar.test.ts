@@ -178,6 +178,10 @@ test("ar UI catalog enforces GCC pluralisation, oblique duals, WGA revision colo
   expect(ar.menu.homeMenu("ملف", "تصدير")).toBe("ملف ← تصدير");
   expect(ar.menu.homePreferences("المظهر")).toBe("التفضيلات ← المظهر");
   expect(ar.ink.besideTitle("Harbour")).toContain("◂");
+  // Taken choice uses U+203A (›) so Unicode BiDi mirrors it once into ‹ in RTL (never double-mirrored ‹ -> ›)
+  expect(ar.ink.takenChoice("اسأل عن العاصفة")).toBe(
+    "› \u2068اسأل عن العاصفة\u2069",
+  );
   expect(ar.layoutSettings.engineAvailable(3, 12, 14)).toBe(
     "محرك التخطيط 3 متاح · من 12 إلى 14 صفحة",
   );

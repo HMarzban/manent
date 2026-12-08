@@ -1,10 +1,20 @@
 // Presentational sub-components for the Ink player Beside: compile badge, empty/recovery cards, fault alert, transcript rows, and choices.
 import type { InkChoice, InkFault } from "@manent/formats";
-import { Button, useWords } from "@manent/ui";
+import { Button, useI18n, useWords } from "@manent/ui";
 import { CircleAlertIcon, PlayIcon, TriangleAlertIcon } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { EmptyHeroCard } from "../../empty-hero-card.tsx";
 import type { InkPlayerSnapshot, TranscriptItem } from "./controller.ts";
+
+/** Maps ASCII (`1`–`9`), Persian (`۱`–`۹`) or Arabic-Indic (`١`–`٩`) digit keys to 0-based choice index, or -1. */
+export function choiceDigitIndex(key: string): number {
+  if (key.length !== 1) return -1;
+  const code = key.charCodeAt(0);
+  if (code >= 0x31 && code <= 0x39) return code - 0x31;
+  if (code >= 0x06f1 && code <= 0x06f9) return code - 0x06f1;
+  if (code >= 0x0661 && code <= 0x0669) return code - 0x0661;
+  return -1;
+}
 
 export function CompileBadge(props: {
   readonly state: InkPlayerSnapshot["compile"]["state"];
@@ -222,7 +232,7 @@ export function TranscriptEntry(props: {
       title={description}
       aria-description={description}
       onClick={() => onJumpLine(line)}
-      className="block w-full cursor-pointer rounded-control px-1.5 py-0.5 text-start text-ui text-fg transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-ring"
+      className="block w-full cursor-pointer rounded-control px-1.5 py-0.5 text-start text-ui leading-relaxed text-fg transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-ring"
     >
       {item.text}
     </button>
@@ -237,6 +247,7 @@ export function ChoicesList(props: {
   readonly onChoose: (choice: InkChoice) => void;
 }): ReactNode {
   const { choices, busy, containerRef, buttonRefs, onChoose } = props;
+  const { formatters } = useI18n();
   const inkWords = useWords("ink");
   if (choices.length === 0) return null;
   return (
@@ -263,7 +274,7 @@ export function ChoicesList(props: {
             aria-hidden="true"
             className="w-4 shrink-0 text-meta font-medium text-fg-muted tabular-nums"
           >
-            {index + 1}
+            {formatters.formatNumber(index + 1)}
           </span>
           <span dir="auto" className="min-w-0 flex-1">
             {choice.text}

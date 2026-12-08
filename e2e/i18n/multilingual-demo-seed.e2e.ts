@@ -25,6 +25,17 @@ const LOCALE_STUDIOS: Readonly<
       readonly extraDocId?: string;
       readonly extraDocKind?: "rundown" | "ink";
       readonly extraDocSnippet?: string;
+      readonly inkPlay?: {
+        readonly playLabel: string;
+        readonly varsLabel: string;
+        readonly firstDigit: string;
+        readonly numVar: string;
+        readonly boolVar: string;
+        readonly choices: readonly [string, string, string];
+        readonly endingSnippet: string;
+        readonly theEnd: string;
+        readonly restart: string;
+      };
       readonly prompterSnippet?: string;
     }
   >
@@ -69,6 +80,21 @@ const LOCALE_STUDIOS: Readonly<
     extraDocId: localeDocId("fa", "fanus-e-anzali", "script"),
     extraDocKind: "ink",
     extraDocSnippet: "بندر انزلی",
+    inkPlay: {
+      playLabel: "اجرا",
+      varsLabel: "متغیرها (۲)",
+      firstDigit: "۱",
+      numVar: "trust",
+      boolVar: "lit_by_player",
+      choices: [
+        "دربارهٔ مه امشب بپرس",
+        "آخرین یادداشت را بخوان",
+        "کلید چراغ را خودت بزن",
+      ],
+      endingSnippet: "ستونی از نور سفید از میان مه می‌گذرد",
+      theEnd: "پایان",
+      restart: "شروع دوباره",
+    },
   },
   fr: {
     lang: "fr",
@@ -106,6 +132,21 @@ const LOCALE_STUDIOS: Readonly<
     extraDocId: localeDocId("es", "faro-punta-bruma", "script"),
     extraDocKind: "ink",
     extraDocSnippet: "Punta Bruma",
+    inkPlay: {
+      playLabel: "Reproducir",
+      varsLabel: "Variables (2)",
+      firstDigit: "1",
+      numVar: "confianza",
+      boolVar: "encendido_por_ti",
+      choices: [
+        "Preguntar por la tormenta",
+        "Leer la última entrada",
+        "Accionar el interruptor tú mismo",
+      ],
+      endingSnippet: "Un haz nítido barre la bahía entre la bruma.",
+      theEnd: "Fin",
+      restart: "Reiniciar",
+    },
   },
 };
 
@@ -449,6 +490,70 @@ test("selecting ar, fa, fr and es on ChooseScreen updates folio live, lazily see
           await expect(
             page.locator("[data-tour='page'] .ProseMirror"),
           ).toContainText(spec.extraDocSnippet!, { timeout: 15_000 });
+
+          if (spec.inkPlay !== undefined) {
+            const playSpec = spec.inkPlay;
+            const playBtn = page.locator("[data-tour='title:ink-play']");
+            await expect(playBtn).toContainText(playSpec.playLabel, {
+              timeout: 15_000,
+            });
+            await playBtn.click();
+
+            const player = page.locator("[data-tour='ink:player']");
+            await expect(player).toBeVisible({ timeout: 15_000 });
+            const choicesGroup = player.locator("[data-tour='ink:choices']");
+            await expect(choicesGroup).toBeVisible({ timeout: 15_000 });
+            await expect(
+              player.locator("span.font-mono").first(),
+            ).toHaveAttribute("dir", "ltr");
+            await expect(
+              choicesGroup.locator("button > span").first(),
+            ).toHaveText(playSpec.firstDigit);
+
+            const varsBtn = player.locator("button[aria-expanded]");
+            await expect(varsBtn).toContainText(playSpec.varsLabel);
+            await expect(varsBtn.locator("svg")).toHaveClass(/mn-dir-icon/);
+            await varsBtn.click();
+
+            const varsDrawer = player.locator("[data-ink-variables='true']");
+            await expect(varsDrawer).toBeVisible();
+            const numInput = varsDrawer.getByLabel(playSpec.numVar);
+            const boolSwitch = varsDrawer.getByRole("switch", {
+              name: playSpec.boolVar,
+            });
+            await expect(numInput).toHaveAttribute("dir", "ltr");
+            await expect(numInput).toHaveValue("0");
+            await expect(boolSwitch).not.toBeChecked();
+
+            // Step through all 3 branching choices to reach END and verify live variable updates
+            await choicesGroup
+              .getByRole("button", { name: playSpec.choices[0] })
+              .click();
+            await choicesGroup
+              .getByRole("button", { name: playSpec.choices[1] })
+              .click();
+            await expect(numInput).toHaveValue("1", { timeout: 10_000 });
+            await choicesGroup
+              .getByRole("button", { name: playSpec.choices[2] })
+              .click();
+
+            await expect(boolSwitch).toBeChecked({ timeout: 10_000 });
+            await expect(player).toContainText(playSpec.endingSnippet, {
+              timeout: 10_000,
+            });
+            await expect(player).toContainText(playSpec.theEnd);
+
+            // Restart resets variables and restores opening choices cleanly
+            await player
+              .getByRole("button", { name: playSpec.restart })
+              .first()
+              .click();
+            await expect(numInput).toHaveValue("0", { timeout: 10_000 });
+            await expect(boolSwitch).not.toBeChecked();
+            await expect(
+              choicesGroup.getByRole("button", { name: playSpec.choices[0] }),
+            ).toBeVisible({ timeout: 10_000 });
+          }
         }
       } finally {
         await context.close();
@@ -626,7 +731,9 @@ test("switching from Farsi to Spanish via Switch person, Back link or Browser Ba
 
       // Open Farsi Ink story directly from the Library
       await page
-        .locator(`[data-demo-project="${faSpec.projectTitles[4]}"]`)
+        .locator(
+          `[data-demo-project="${faSpec.projectTitles[4]}"] [role="button"]`,
+        )
         .first()
         .click();
       await page.waitForURL(
@@ -684,7 +791,9 @@ test("switching from Farsi to Spanish via Switch person, Back link or Browser Ba
 
       // Open Spanish Ink story ("El faro de Punta Bruma") -> must show genuine Spanish title & content
       await page
-        .locator(`[data-demo-project="${esSpec.projectTitles[4]}"]`)
+        .locator(
+          `[data-demo-project="${esSpec.projectTitles[4]}"] [role="button"]`,
+        )
         .first()
         .click();
       await page.waitForURL(

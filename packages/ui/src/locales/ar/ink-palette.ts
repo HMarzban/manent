@@ -50,7 +50,7 @@ export const AR_INK: UiWordTables["ink"] = Object.freeze({
   playFromHere: "التشغيل من هنا",
   place: (knot: string, stitch: string | null): string =>
     stitch === null ? iso(knot) : `${iso(knot)} · ${iso(stitch)}`,
-  takenChoice: (text: string): string => `‹ ${iso(text)}`,
+  takenChoice: (text: string): string => `› ${iso(text)}`,
   besideTitle: (title: string): string => `${iso(title)} ◂ المشغّل`,
   stoppedAtPrefix: "توقفت القصة عند",
   lineLink: (line: number): string => `السطر ${arCount(line)}`,

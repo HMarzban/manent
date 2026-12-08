@@ -32,7 +32,7 @@ export const FA_INK: UiWordTables["ink"] = Object.freeze({
   playFromHere: "اجرا از اینجا",
   place: (knot: string, stitch: string | null): string =>
     stitch === null ? iso(knot) : `${iso(knot)} · ${iso(stitch)}`,
-  takenChoice: (text: string): string => `‹ ${iso(text)}`,
+  takenChoice: (text: string): string => `› ${iso(text)}`,
   besideTitle: (title: string): string => `${iso(title)} ◂ اجراکننده`,
   stoppedAtPrefix: "داستان متوقف شد در",
   lineLink: (line: number): string => `سطر ${faCount(line)}`,

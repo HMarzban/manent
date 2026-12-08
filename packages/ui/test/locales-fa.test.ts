@@ -174,6 +174,8 @@ test("fa UI catalog enforces Persian singular counted nouns, 0-guard, 10 WGA col
   expect(fa.menu.homeMenu("فایل", "خروجی")).toBe("فایل ← خروجی");
   expect(fa.menu.homePreferences("نمایش")).toBe("ترجیحات ← نمایش");
   expect(fa.ink.besideTitle("Harbour")).toContain("◂");
+  // Taken choice uses U+203A (›) so Unicode BiDi mirrors it once into ‹ in RTL (never double-mirrored ‹ -> ›)
+  expect(fa.ink.takenChoice("دربارهٔ مه")).toBe("› \u2068دربارهٔ مه\u2069");
   expect(fa.layoutSettings.engineAvailable(3, 12, 14)).toBe(
     "موتور چیدمان ۳ در دسترس است · از ۱۲ به ۱۴ صفحه",
   );
