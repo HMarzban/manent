@@ -47,7 +47,7 @@
         "Then we don't go. The fog won't lift before noon, and every page stays locked until the tide turns.",
       note: "Dana Reyes: Keep Cal's reply dry — let the pause carry the beat before the foghorn.",
       receiptKey: "lab.receiptLatin",
-      receiptFallback: "1:1 PDF match · 54 LPP · 0 px drift",
+      receiptFallback: "1:1 PDF match · 54 lines/page · 0 px drift",
       cue: "Last tram left the city centre at twenty past twelve, and morning buses are diverting past Kell Street depot.",
       showTitle: "Lannick One News · 18:00",
     },
@@ -70,8 +70,9 @@
       printSceneHead: "12A INT. HARBOUR OFFICE - NIGHT 12A",
       printChar: "MAREN",
       printDialogue:
-        "Keep the locked Blue pages fixed — studio chrome mirrors to RTL while print paper stays invariant.",
-      printNote: "54 LPP · 0 px drift · Print sheets stay LTR-isolated.",
+        "Hold berth four until the fog clears. If he slips the lines early, we lose the quay.",
+      printNote:
+        "54 lines/page · 0 px drift · Print sheets keep fixed left-to-right pagination.",
       cue: "انطلقت فجر اليوم التجارب التشغيلية لقطار الخليج بين الدوحة والرياض وفق الجدول المعلن.",
       showTitle: "نشرة الخليج المسائية · 18:00",
     },
@@ -94,8 +95,9 @@
       printSceneHead: "12A EXT. EAST CHANNEL - NIGHT 12A",
       printChar: "IDA",
       printDialogue:
-        "Chrome shifts cleanly right-to-left in Vazirmatn while paginated screenplay sheets hold exact breaks.",
-      printNote: "54 LPP · 0 px drift · Print sheets stay LTR-isolated.",
+        "The channel light went out ten minutes ago. Either the ferry turns back now, or we guide her in by horn.",
+      printNote:
+        "54 lines/page · 0 px drift · Print sheets keep fixed left-to-right pagination.",
       cue: "حرکت آزمایشی قطار برقی حومهٔ تهران و کرج از بامداد امروز با حضور کارشناسان آغاز شد.",
       showTitle: "بخش خبری ساعت ۲۱ · 18:00",
     },
@@ -115,7 +117,7 @@
         "«\u202FNe libérez pas la voie 4\u202F: ce wagon transporte l’orgue de 1954.\u202F»",
       note: "Julien\u202F: gardez le silence ferroviaire juste avant la réplique.",
       receiptKey: "lab.receiptFrench",
-      receiptFallback: "French U+202F & Ÿ in PDF · 54 LPP · 0 px drift",
+      receiptFallback: "French spacing & Ÿ in PDF · 54 lines/page · 0 px drift",
       cue: "À l’heure pile — premiers essais nocturnes réussis entre Marseille et Nice sur la nouvelle ligne.",
       showTitle: "Journal de 20 Heures · 18:00",
     },
@@ -135,7 +137,7 @@
         "¿Escuchas esa polea? ¡El plano municipal sigue detrás del tablero!",
       note: "Valeria: deja respirar el silencio antes de abrir el cajón.",
       receiptKey: "lab.receiptLatin",
-      receiptFallback: "1:1 PDF match · 54 LPP · 0 px drift",
+      receiptFallback: "1:1 PDF match · 54 lines/page · 0 px drift",
       cue: "Al toque de la hora, comienzan las pruebas nocturnas del tren eléctrico hacia el puerto.",
       showTitle: "Informativo Nocturno · 18:00",
     },
@@ -531,11 +533,11 @@
           receiptEl.textContent = showPrintProof
             ? t(
                 "lab.receiptPrint",
-                "Chrome: RTL · Paper: Invariant LTR · 54 LPP · 0 px drift",
+                "RTL interface · Fixed LTR print · 54 lines/page · 0 px drift",
               )
             : t(
                 "lab.receiptReflow",
-                "Reflow RTL · EPUB 3 (rtl) · Word .docx (w:bidi)",
+                "RTL drafting · Native RTL EPUB 3 & Word (.docx)",
               );
         } else {
           receiptEl.textContent = t(st.receiptKey, st.receiptFallback);

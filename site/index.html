@@ -3,10 +3,10 @@
   lang="en-GB"
   dir="ltr"
   data-m-sprite="assets/icons.svg?v=f1c84cdd"
-  data-i18n-ar="assets/i18n-ar.js?v=acb7c62c"
-  data-i18n-fa="assets/i18n-fa.js?v=279e97e6"
-  data-i18n-fr="assets/i18n-fr.js?v=ab03b0c0"
-  data-i18n-es="assets/i18n-es.js?v=b75bb92a"
+  data-i18n-ar="assets/i18n-ar.js?v=cea4984c"
+  data-i18n-fa="assets/i18n-fa.js?v=d03b5780"
+  data-i18n-fr="assets/i18n-fr.js?v=19af6dc3"
+  data-i18n-es="assets/i18n-es.js?v=5c674ddb"
 >
   <head>
     <meta charset="utf-8" />
@@ -92,16 +92,16 @@
     />
     <link rel="stylesheet" href="assets/motion.css?v=de717730" />
     <link rel="stylesheet" href="assets/playgrounds.css?v=e3bae81e" />
-    <link rel="stylesheet" href="assets/landing.css?v=c78b26e7" />
+    <link rel="stylesheet" href="assets/landing.css?v=811500b3" />
 
-    <script src="assets/i18n.js?v=6018da18" defer></script>
+    <script src="assets/i18n.js?v=eed1e548" defer></script>
     <script src="assets/motion.js?v=d60b4ffe" defer></script>
-    <script src="assets/site.js?v=db5f0c0f" defer></script>
-    <script src="assets/playgrounds.js?v=a0fffd3a" defer></script>
+    <script src="assets/site.js?v=a30c8ee4" defer></script>
+    <script src="assets/playgrounds.js?v=d7d63287" defer></script>
     <script src="assets/landing-vendor.js?v=0ba3db60" defer></script>
     <script src="assets/nav.js?v=ca163952" defer></script>
-    <script src="assets/landing.js?v=21de2618" defer></script>
-    <script src="assets/global-lab.js?v=01fbe4e4" defer></script>
+    <script src="assets/landing.js?v=c0fcd128" defer></script>
+    <script src="assets/global-lab.js?v=3e82763e" defer></script>
     <script src="assets/footer-sketch.js?v=cd9c125c" defer></script>
 
     <script type="application/ld+json">
@@ -341,7 +341,7 @@
                 "name": "Can we self-host Manent and connect it to our studio tools?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Yes. Manent's server is one Bun and SQLite process (also published as a standalone binary with each release) that you can run on your own machine or private network. Workspace owners can create revocable, read-only mk_ API keys for the /api/v1/ REST API — listing folders, reading script lines, exporting .fdx or fetching compiled Ink JSON without ever exposing Trash or Private scripts — turn on outbox-backed comment and @mention notifications to a custom webhook, Slack incoming webhook or Resend email, and configure Workspace settings → Broadcast for MOS 2.8.5 and Autoscript WinPlus-IP external prompters (or use the Desktop LAN MOS relay on local studio networks; verified against a deterministic mock MOS prompter, not yet tested on physical studio hardware)."
+                  "text": "Yes. Manent's server is one Bun and SQLite process (also published as a standalone binary with each release) that you can run on your own machine or private network. Workspace owners can create revocable, read-only mk_ API keys for the /api/v1/ REST API — listing folders, reading script lines, exporting .fdx or fetching compiled Ink JSON without ever exposing Trash or Private scripts — turn on reliable comment and @mention notifications to a custom webhook, Slack incoming webhook or Resend email, and configure Workspace settings → Broadcast for MOS 2.8.5 and Autoscript WinPlus-IP external prompters (or use the Desktop LAN MOS relay on local studio networks; verified against a deterministic mock MOS prompter, not yet tested on physical studio hardware)."
                 }
               },
               {
@@ -713,9 +713,8 @@
       >
         <div class="wrap lp-hero-inner">
           <p class="lp-slug">
-            <span class="lp-slug-dot" aria-hidden="true"></span>
             <span data-i18n="hero.slug"
-              >SCENE 001 · FILM · TV · STAGE · BOOKS · GAMES · NEWS</span
+              >SCREENPLAYS · TV ROOMS · BOOKS · STAGE · GAMES · NEWS</span
             >
           </p>
 
@@ -736,9 +735,10 @@
           </h1>
 
           <p class="lp-lede" data-i18n="hero.lede">
-            Write alone or with your whole room — live online, or on a train
-            with no signal. Every word saves to your disk first, every page
-            matches the PDF, and your scripts stay yours.
+            The free, open-source studio for screenwriters, novelists,
+            playwrights and newsrooms. Write live with your room or offline on a
+            train: every word saves to your disk, every page matches the PDF,
+            and nothing locks you in.
           </p>
 
           <div class="actions">
@@ -762,7 +762,7 @@
                   data-system
                   data-handheld="A desktop app for Mac, Windows and Linux"
                   data-i18n="hero.forOs"
-                  >for Mac, Windows or Linux</small
+                  >Free for Mac, Windows or Linux</small
                 ></span
               >
             </a>
@@ -794,10 +794,10 @@
             data-i18n-attr="aria-label:hero.trustAria"
           >
             <li data-i18n="hero.trust.oss">Apache 2.0 open source</li>
-            <li data-i18n="hero.trust.local">Local-first</li>
+            <li data-i18n="hero.trust.local">Saved on your disk</li>
             <li data-i18n="hero.trust.i18n">5 languages &amp; RTL</li>
             <li data-i18n="hero.trust.kills">
-              0 updates lost in 200 server kills
+              0 words lost across 200 hard crashes
             </li>
             <li data-i18n="hero.trust.noAccount">No account to start</li>
             <li data-i18n="hero.trust.noAi">No AI writing</li>
@@ -805,31 +805,6 @@
 
           <!-- Oversized Signal-Amber WGA Paper Mat + Authentic Manent Editor Slice -->
           <div class="lp-hero-stage-shell lp-sda-hero">
-            <span
-              class="lp-float-tag lp-float-tag-tl"
-              dir="ltr"
-              translate="no"
-              aria-hidden="true"
-              data-parallax="-0.14"
-              >INT. · PG 03 · 54 LPP</span
-            >
-            <span
-              class="lp-float-tag lp-float-tag-tr"
-              dir="ltr"
-              translate="no"
-              aria-hidden="true"
-              data-parallax="0.12"
-              >1:1 PDF MATCH · ENGINE V2</span
-            >
-            <span
-              class="lp-float-tag lp-float-tag-bl"
-              dir="ltr"
-              translate="no"
-              aria-hidden="true"
-              data-parallax="-0.09"
-              >SQLITE FULLFSYNC · CRDT</span
-            >
-
             <div class="lp-mat" data-mat="signal">
               <svg
                 class="lp-svg lp-hero-caliper"
@@ -860,6 +835,7 @@
                 data-parallax="0.05"
                 role="region"
                 aria-label="Interactive Manent screenplay editor preview for The Long Night"
+                data-i18n-attr="aria-label:hero.win.aria"
               >
                 <div class="lp-win-bar">
                   <div class="lp-win-left">
@@ -1039,6 +1015,7 @@
                       tabindex="0"
                       role="group"
                       aria-label="Active screenplay block — press Tab or use the Element Picker to change geometry"
+                      data-i18n-attr="aria-label:hero.win.activeBlockAria"
                     >
                       <p class="lp-di" data-hero-active-line>
                         <mark class="lp-comment-hl" data-hero-hl
@@ -1071,7 +1048,7 @@
                         <span class="lp-av" data-who="2" aria-hidden="true"
                           >DR</span
                         >
-                        <span>Note</span>
+                        <span data-i18n="hero.win.noteLabel">Note</span>
                       </button>
                     </div>
 
@@ -1082,7 +1059,9 @@
                       hidden
                     >
                       <div class="lp-inline-note-head">
-                        <strong>Dana Reyes · Network Round</strong>
+                        <strong data-i18n="hero.win.noteAuthor"
+                          >Dana Reyes · Network Round</strong
+                        >
                         <button
                           type="button"
                           class="lp-chip-btn"
@@ -1138,16 +1117,25 @@
           <span data-i18n="ribbon.a5">Zero AI ghostwriting</span>
         </div>
         <div class="lp-ribbon-track" data-dir="right">
-          <span>APACHE 2.0</span><span class="lp-ribbon-sep">/</span>
-          <span>LOCAL-FIRST SQLITE</span><span class="lp-ribbon-sep">/</span>
-          <span>5 LANGUAGES · RTL</span><span class="lp-ribbon-sep">/</span>
-          <span>3 CALENDARS</span><span class="lp-ribbon-sep">/</span>
-          <span>ENGINE 3 BOOKS</span><span class="lp-ribbon-sep">/</span>
-          <span>LIVE INK COMPILER</span><span class="lp-ribbon-sep">/</span>
-          <span>MOS 2.8.5 BRIDGE</span><span class="lp-ribbon-sep">/</span>
-          <span>24 STUDIO THEMES</span><span class="lp-ribbon-sep">/</span>
-          <span>0 OF 200 KILLS LOST</span><span class="lp-ribbon-sep">/</span>
-          <span>APACHE 2.0</span>
+          <span translate="no">APACHE 2.0</span
+          ><span class="lp-ribbon-sep">/</span>
+          <span data-i18n="ribbon.b1">SAVED ON YOUR DISK</span
+          ><span class="lp-ribbon-sep">/</span>
+          <span data-i18n="ribbon.b2">5 LANGUAGES · RTL</span
+          ><span class="lp-ribbon-sep">/</span>
+          <span data-i18n="ribbon.b3">3 CALENDARS</span
+          ><span class="lp-ribbon-sep">/</span>
+          <span data-i18n="ribbon.b4">PRINT-READY BOOKS</span
+          ><span class="lp-ribbon-sep">/</span>
+          <span data-i18n="ribbon.b5">LIVE INK COMPILER</span
+          ><span class="lp-ribbon-sep">/</span>
+          <span data-i18n="ribbon.b6">BROADCAST PROMPTER</span
+          ><span class="lp-ribbon-sep">/</span>
+          <span data-i18n="ribbon.b7">24 STUDIO THEMES</span
+          ><span class="lp-ribbon-sep">/</span>
+          <span data-i18n="ribbon.b8">ZERO DATA LOSS</span
+          ><span class="lp-ribbon-sep">/</span>
+          <span translate="no">APACHE 2.0</span>
         </div>
       </div>
 
@@ -1162,7 +1150,7 @@
         <div class="wrap">
           <div class="lp-section-head">
             <p class="lp-eyebrow" data-i18n="deck.eyebrow">
-              02 // Built for the night before lock
+              Built for the night before lock
             </p>
             <h2 class="lp-h2" id="deck-title" data-kinetic-head>
               <span class="lp-mask"
@@ -1177,9 +1165,8 @@
               >
             </h2>
             <p class="lp-sub" data-i18n="deck.sub">
-              Desktop apps keep you offline. Browser apps let you write
-              together. Three guarantees that hold simultaneously on every
-              script you open.
+              Most writing apps make you choose between offline reliability and
+              live rooms. Manent keeps three promises at once on every draft.
             </p>
           </div>
 
@@ -1240,11 +1227,9 @@
                   <div class="lp-mat" data-mat="green">
                     <div class="lp-mat-meta">
                       <span data-i18n="deck.c1.matL"
-                        >LOCAL-FIRST SYNC CENTRE · SQLITE WAL</span
+                        >OFFLINE SYNC · SAVED ON DISK</span
                       >
-                      <span data-i18n="deck.c1.matR"
-                        >D-SMALL · 0 / 200 LOST</span
-                      >
+                      <span data-i18n="deck.c1.matR">200 CRASHES · 0 LOST</span>
                     </div>
                     <div
                       class="lp-win"
@@ -1293,8 +1278,7 @@
                       <div class="lp-sync-strip">
                         <div class="lp-sync-meta">
                           <span data-crdt-telemetry
-                            >SQLite FULLFSYNC · 0 waiting · p95 push 0.1
-                            ms</span
+                            >Saved on disk · 0 waiting · syncs in 0.1 ms</span
                           >
                           <strong data-crdt-count>200 / 200 · 0 lost</strong>
                         </div>
@@ -1312,7 +1296,7 @@
                           </p>
                           <div class="lp-review-box" data-crdt-review hidden>
                             <div class="lp-review-box-head">
-                              <span
+                              <span data-i18n="deck.c1.reviewHead"
                                 >To review · Overlapping edit with Dana
                                 Reyes</span
                               >
@@ -1321,6 +1305,7 @@
                                   type="button"
                                   class="lp-chip-btn"
                                   data-crdt-resolve="merged"
+                                  data-i18n="deck.c1.btnKeepMerged"
                                 >
                                   Keep as merged
                                 </button>
@@ -1328,6 +1313,7 @@
                                   type="button"
                                   class="lp-chip-btn"
                                   data-crdt-resolve="mine"
+                                  data-i18n="deck.c1.btnUseMine"
                                 >
                                   Use mine
                                 </button>
@@ -1335,6 +1321,7 @@
                                   type="button"
                                   class="lp-chip-btn"
                                   data-crdt-resolve="theirs"
+                                  data-i18n="deck.c1.btnUseTheirs"
                                 >
                                   Use theirs
                                 </button>
@@ -1342,7 +1329,10 @@
                             </div>
                             <div class="lp-review-diff">
                               <p>
-                                <strong>Yours:</strong> IDA
+                                <strong data-i18n="deck.c1.diffYours"
+                                  >Yours:</strong
+                                >
+                                IDA
                                 <ins>taps the brass barometer twice</ins>.
                                 <ins>Seven millibars down since midnight.</ins>
                               </p>
@@ -1454,7 +1444,12 @@
                           >Ghost Follow · Viewing Sc. 3 (Caret pinned in Sc.
                           1)</span
                         >
-                        <button type="button" class="lp-back-to" data-room-back>
+                        <button
+                          type="button"
+                          class="lp-back-to"
+                          data-room-back
+                          data-i18n="deck.c2.backTo"
+                        >
                           ← Back to Sc. 1
                         </button>
                       </div>
@@ -1464,16 +1459,21 @@
                           class="lp-scenes-rail"
                           role="group"
                           aria-label="Scenes list with Ghost Follow"
+                          data-i18n-attr="aria-label:deck.c2.scenesAria"
                         >
-                          <span class="lp-scenes-head">Scenes</span>
+                          <span
+                            class="lp-scenes-head"
+                            data-i18n="deck.c2.scenesHead"
+                            >Scenes</span
+                          >
                           <button
                             type="button"
                             class="lp-scene-item"
                             data-room-scene="1"
                             data-caret="true"
                           >
-                            <span>1. Slipway</span>
-                            <span class="lp-scene-meta">
+                            <span dir="ltr" translate="no">1. Slipway</span>
+                            <span class="lp-scene-meta" dir="ltr">
                               <span class="lp-scene-init" data-who="2">DR</span>
                               p. 1
                             </span>
@@ -1483,8 +1483,10 @@
                             class="lp-scene-item"
                             data-room-scene="2"
                           >
-                            <span>2. Ticket hutch</span>
-                            <span class="lp-scene-meta">p. 4</span>
+                            <span dir="ltr" translate="no"
+                              >2. Ticket hutch</span
+                            >
+                            <span class="lp-scene-meta" dir="ltr">p. 4</span>
                           </button>
                           <button
                             type="button"
@@ -1492,8 +1494,8 @@
                             data-room-scene="3"
                             data-ghost="true"
                           >
-                            <span>3. Engine room</span>
-                            <span class="lp-scene-meta">
+                            <span dir="ltr" translate="no">3. Engine room</span>
+                            <span class="lp-scene-meta" dir="ltr">
                               <span class="lp-scene-init" data-who="1">SO</span>
                               p. 9
                             </span>
@@ -1503,8 +1505,8 @@
                             class="lp-scene-item"
                             data-room-scene="4"
                           >
-                            <span>4. Breakwater</span>
-                            <span class="lp-scene-meta">p. 14</span>
+                            <span dir="ltr" translate="no">4. Breakwater</span>
+                            <span class="lp-scene-meta" dir="ltr">p. 14</span>
                           </button>
                         </div>
 
@@ -1516,6 +1518,7 @@
                             tabindex="0"
                             role="region"
                             aria-label="Scrollable script scenes 1 through 4"
+                            data-i18n-attr="aria-label:deck.c2.scrollAria"
                           >
                             <div class="lp-sheet lp-room-sheet" dir="ltr">
                               <div class="lp-room-block" data-room-block="1">
@@ -1576,7 +1579,9 @@
 
                           <div class="lp-comment-chip" data-room-comment>
                             <div>
-                              <strong>Network Round · Priya Nair:</strong>
+                              <strong data-i18n="deck.c2.commentHead"
+                                >Network Round · Priya Nair:</strong
+                              >
                               <span data-room-comment-text
                                 >Trim Callum's second beat before table
                                 read.</span
@@ -1732,7 +1737,9 @@
 
                         <div class="lp-proof-sheet is-editor">
                           <div class="lp-proof-tag">
-                            <span>Editor Screen</span>
+                            <span data-i18n="deck.c3.colScreen"
+                              >Editor Screen</span
+                            >
                             <span data-cal-screen-pg>47 / 104</span>
                           </div>
                           <p class="lp-sh">42 EXT. NORTH JETTY - NIGHT</p>
@@ -1760,7 +1767,7 @@
 
                         <div class="lp-proof-sheet is-pdf">
                           <div class="lp-proof-tag">
-                            <span>Exported PDF</span>
+                            <span data-i18n="deck.c3.colPdf">Exported PDF</span>
                             <span data-cal-pdf-pg>47 / 104</span>
                           </div>
                           <p class="lp-sh">42 EXT. NORTH JETTY - NIGHT</p>
@@ -1814,7 +1821,7 @@
         <div class="wrap">
           <div class="lp-section-head">
             <p class="lp-eyebrow" data-i18n="write.eyebrow">
-              03 // Eight formats, two rundowns
+              Formats &amp; rundowns
             </p>
             <h2 class="lp-h2" id="write-title" data-kinetic-head>
               <span class="lp-mask"
@@ -2060,6 +2067,7 @@
                       data-film-watermark
                       aria-pressed="true"
                       hidden
+                      data-i18n="write.film.btnWatermark"
                     >
                       Watermark: J. Reader
                     </button>
@@ -2250,7 +2258,7 @@
                           <td>Ardle Slip</td>
                           <td>Blue Rev.</td>
                           <td>58 / 58</td>
-                          <td>Locked</td>
+                          <td data-i18n="write.tv.statusLocked">Locked</td>
                         </tr>
                         <tr
                           class="lp-tv-row"
@@ -2262,7 +2270,7 @@
                           <td>Fog Bell</td>
                           <td>White</td>
                           <td>56 / 58</td>
-                          <td>Locked</td>
+                          <td data-i18n="write.tv.statusLocked">Locked</td>
                         </tr>
                         <tr
                           class="lp-tv-row"
@@ -2274,7 +2282,7 @@
                           <td>The Licence</td>
                           <td>Network · 3 open</td>
                           <td>61 / 58</td>
-                          <td>Synced</td>
+                          <td data-i18n="write.tv.statusSynced">Synced</td>
                         </tr>
                         <tr
                           class="lp-tv-row"
@@ -2286,7 +2294,7 @@
                           <td>Neap</td>
                           <td data-tv-ep105-stage>Writer's First</td>
                           <td data-tv-ep105-pages>31 / 56</td>
-                          <td>Synced</td>
+                          <td data-i18n="write.tv.statusSynced">Synced</td>
                         </tr>
                       </tbody>
                     </table>
@@ -2305,16 +2313,20 @@
                   <!-- View B: True 2D Storylines × Episodes Matrix (#series-room) -->
                   <div data-tv-pane="board" hidden>
                     <div class="lp-win-controls">
-                      <span class="lp-el-label">Storylines</span>
+                      <span class="lp-el-label" data-i18n="write.tv.storylines"
+                        >Storylines</span
+                      >
                       <div
                         class="pg-seg"
                         role="group"
                         aria-label="Filter storyline lane"
+                        data-i18n-attr="aria-label:write.tv.filterAria"
                       >
                         <button
                           type="button"
                           data-board-filter="all"
                           aria-pressed="true"
+                          data-i18n="write.tv.filterAll"
                         >
                           All
                         </button>
@@ -2343,7 +2355,7 @@
                     </div>
                     <div class="lp-matrix-grid">
                       <div class="lp-matrix-head">
-                        <span>Lane</span>
+                        <span data-i18n="write.tv.thLane">Lane</span>
                         <span>Ep 101 · Blue 58p</span>
                         <span>Ep 102 · White 56p</span>
                         <span>Ep 103 · Net 3 open</span>
@@ -2490,17 +2502,17 @@
                     <span data-i18n="write.news.b3"
                       >Inside the air window, edits hold until you click
                       <b>Send</b> (with instant <b>Send previous</b>). Drive
-                      remote-scrolled Prompter windows with Arabic/RTL
-                      typography, RTL-aware mirror guide and operator leases (<b
-                        >Take control</b
-                      >, <b>Take over</b>, <b>Stop controlling</b>,
-                      <b>Free scroll</b>, feed-loss pause), export
-                      <code>UTF-8 with BOM</code> and <code>Windows-1256</code>
-                      prompter files, or bridge external prompters over
-                      <b>MOS 2.8.5</b> and <b>Autoscript WinPlus-IP</b> plus
-                      <b>Desktop LAN MOS relay</b> (verified against a
-                      deterministic <b>mock MOS prompter</b>; physical studio
-                      hardware not yet tested).</span
+                      remote-scrolled Prompter windows with cursive Arabic/RTL
+                      typography, an RTL-aware mirror guide and live operator
+                      hand-off (<b>Take control</b>, <b>Take over</b>,
+                      <b>Stop controlling</b>, <b>Free scroll</b> and feed-loss
+                      pause), export <code>UTF-8 with BOM</code> or
+                      <code>Windows-1256</code> prompter files, or bridge studio
+                      prompters via <b>MOS 2.8.5</b>,
+                      <b>Autoscript WinPlus-IP</b> and the
+                      <b>Desktop LAN MOS relay</b> (verified on a deterministic
+                      <b>mock MOS prompter</b>; physical studio hardware not yet
+                      tested).</span
                     >
                   </li>
                 </ol>
@@ -2511,7 +2523,7 @@
                   <span data-i18n="write.news.matL"
                     >LIVE AIR-WINDOW RUNDOWN &amp; PROMPTER</span
                   >
-                  <span dir="ltr">p99 STALENESS: 251 MS</span>
+                  <span data-i18n="write.news.matR">AIR WINDOW ARMED</span>
                 </div>
                 <div
                   class="lp-win"
@@ -2554,7 +2566,9 @@
                     </div>
                   </div>
                   <div class="lp-rd-banner">
-                    <span dir="ltr">Air 18:00 · Target 28:00</span>
+                    <span dir="auto" data-i18n="write.news.airMeta"
+                      >Air 18:00 · Target 28:00</span
+                    >
                     <span data-i18n="write.news.airHold"
                       >Air window active — prompter updates only on Send</span
                     >
@@ -2563,10 +2577,12 @@
                     <thead>
                       <tr>
                         <th>#</th>
-                        <th>Segment &amp; Chyron cue</th>
-                        <th>Dur</th>
-                        <th>Back</th>
-                        <th>Prompter</th>
+                        <th data-i18n="write.news.thSegment">
+                          Segment &amp; Chyron cue
+                        </th>
+                        <th data-i18n="write.news.thDur">Dur</th>
+                        <th data-i18n="write.news.thBack">Back</th>
+                        <th data-i18n="write.news.thPrompter">Prompter</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2574,17 +2590,25 @@
                         <td>1</td>
                         <td>
                           Headlines
-                          <span class="lp-chyron-pill">Lower third</span>
+                          <span
+                            class="lp-chyron-pill"
+                            data-i18n="write.news.chyronLower"
+                            >Lower third</span
+                          >
                         </td>
                         <td>1:20</td>
                         <td data-rd-back="1">17:59:50</td>
-                        <td>On prompter</td>
+                        <td data-i18n="write.news.onPrompter">On prompter</td>
                       </tr>
                       <tr class="lp-rd-row-hold" data-rd-row3>
                         <td>3</td>
                         <td>
                           Cup replay
-                          <span class="lp-chyron-pill">Over the shoulder</span>
+                          <span
+                            class="lp-chyron-pill"
+                            data-i18n="write.news.chyronOts"
+                            >Over the shoulder</span
+                          >
                         </td>
                         <td>2:50</td>
                         <td data-rd-back="3">18:04:50</td>
@@ -2594,11 +2618,15 @@
                         <td>4</td>
                         <td>
                           Harbour fog warning
-                          <span class="lp-chyron-pill">Full screen</span>
+                          <span
+                            class="lp-chyron-pill"
+                            data-i18n="write.news.chyronFull"
+                            >Full screen</span
+                          >
                         </td>
                         <td data-rd-dur4>1:30</td>
                         <td data-rd-back="4">18:07:40</td>
-                        <td>On prompter</td>
+                        <td data-i18n="write.news.onPrompter">On prompter</td>
                       </tr>
                     </tbody>
                   </table>
@@ -2792,6 +2820,7 @@
                             class="lp-rev-ast-col"
                             data-stage-ast
                             aria-label="Revised line"
+                            data-i18n-attr="aria-label:prod.rev.astAria"
                             >*</span
                           >
                         </div>
@@ -3008,10 +3037,18 @@
                     data-book-checks-pop
                     hidden
                   >
-                    <span>✓ Empty footnotes (0)</span>
-                    <span>✓ Figure descriptions (6/6)</span>
-                    <span>✓ Chapter word targets (12/12)</span>
-                    <span>✓ Unbalanced quotes (0)</span>
+                    <span data-i18n="write.books.chkFootnotes"
+                      >✓ Empty footnotes (0)</span
+                    >
+                    <span data-i18n="write.books.chkFigures"
+                      >✓ Figure descriptions (6/6)</span
+                    >
+                    <span data-i18n="write.books.chkTargets"
+                      >✓ Chapter word targets (12/12)</span
+                    >
+                    <span data-i18n="write.books.chkQuotes"
+                      >✓ Unbalanced quotes (0)</span
+                    >
                   </div>
                   <div class="inst-desk">
                     <div
@@ -3055,6 +3092,7 @@
                             data-book-fn-btn
                             aria-expanded="false"
                             aria-label="Toggle footnote 1"
+                            data-i18n-attr="aria-label:write.books.fnAria"
                           >
                             1
                           </button>
@@ -3317,6 +3355,7 @@
                         data-ink-vars
                         role="group"
                         aria-label="Live Ink variables"
+                        data-i18n-attr="aria-label:write.games.varsAria"
                       ></div>
                     </div>
                   </div>
@@ -3347,8 +3386,12 @@
                       </p>
                     </div>
                     <div class="lp-game-export-meta">
-                      <span>Stable block IDs preserved across rewrites</span>
-                      <span>Exports: JSON · XML · Pickup lines CSV</span>
+                      <span data-i18n="write.games.footL"
+                        >Stable block IDs preserved across rewrites</span
+                      >
+                      <span data-i18n="write.games.exportsMeta"
+                        >Exports: JSON · XML · Pickup lines CSV</span
+                      >
                     </div>
                   </div>
 
@@ -3377,7 +3420,7 @@
           <div class="lp-prod-head-row">
             <div class="lp-section-head lp-prod-head-copy">
               <p class="lp-eyebrow" data-i18n="prod.eyebrow">
-                04 // Production lock &amp; time travel
+                Production &amp; history
               </p>
               <h2 class="lp-h2" id="revisions-title" data-kinetic-head>
                 <span class="lp-mask"
@@ -3409,7 +3452,6 @@
                 aria-selected="true"
                 data-prod-tab="revisions"
               >
-                <span class="lp-prod-tab-num" aria-hidden="true">01</span>
                 <span data-i18n="prod.tab.rev"
                   >Locked Revisions (WGA 9-Colour)</span
                 >
@@ -3422,7 +3464,6 @@
                 aria-selected="false"
                 data-prod-tab="history"
               >
-                <span class="lp-prod-tab-num" aria-hidden="true">02</span>
                 <span data-i18n="prod.tab.hist">Read-Only Version History</span>
               </button>
             </div>
@@ -3493,7 +3534,9 @@
                       data-sides="false"
                     >
                       <div class="inst-rev-head">
-                        <span data-rev-head12>Blue Rev. (28 Nov 2026)</span>
+                        <span data-rev-head12 dir="auto"
+                          >Blue Rev. (28 Nov 2026)</span
+                        >
                         <span>12.</span>
                       </div>
                       <p class="lp-sides-other" data-rev-sc17>
@@ -3505,7 +3548,10 @@
                         <p class="lp-di">Then I'll be the first.</p>
                         <div class="inst-rev-line lp-rev-indent" data-rev-added>
                           <p class="lp-di">Somebody has to.</p>
-                          <span class="inst-rev-ast" aria-label="Revised line"
+                          <span
+                            class="inst-rev-ast"
+                            aria-label="Revised line"
+                            data-i18n-attr="aria-label:prod.rev.astAria"
                             >*</span
                           >
                         </div>
@@ -3522,13 +3568,19 @@
                       data-sides="false"
                     >
                       <div class="inst-rev-head">
-                        <span data-rev-head12a>Blue Rev. (28 Nov 2026)</span>
+                        <span data-rev-head12a dir="auto"
+                          >Blue Rev. (28 Nov 2026)</span
+                        >
                         <span>12A.</span>
                       </div>
                       <p class="lp-ch">IDA</p>
                       <p class="lp-pa">(to Cal)</p>
                       <p class="lp-di">Get the boat hook.</p>
-                      <p class="lp-rev-overflow-note">
+                      <p
+                        class="lp-rev-overflow-note"
+                        dir="auto"
+                        data-i18n="prod.rev.overflowNote"
+                      >
                         (Overflow kept on 12A; Page 13 stays 13.)
                       </p>
                     </div>
@@ -3536,13 +3588,14 @@
                 </div>
                 <div class="inst-foot" aria-live="polite">
                   <span data-rev-readout></span>
-                  <span data-rev-extra-note>Page 13 stays 13</span>
+                  <span data-rev-extra-note dir="auto">Page 13 stays 13</span>
                 </div>
               </div>
               <ul
                 class="colours"
                 data-rev-chips
                 aria-label="The standard order of revision colours"
+                data-i18n-attr="aria-label:prod.rev.coloursAria"
               >
                 <li role="none" data-chip="white">White</li>
                 <li role="none" data-chip="blue">Blue</li>
@@ -3571,7 +3624,7 @@
                 <span data-i18n="prod.hist.matL"
                   >READ-ONLY VERSION &amp; RUNDOWN HISTORY · MINIMAP</span
                 >
-                <span dir="ltr">p95 LIST: 1.0 MS</span>
+                <span data-i18n="prod.hist.matR">EVERY SESSION KEPT</span>
               </div>
               <div
                 class="inst"
@@ -3652,6 +3705,7 @@
                     data-hist-map
                     role="group"
                     aria-label="Change-aware Minimap"
+                    data-i18n-attr="aria-label:prod.hist.mapAria"
                   ></div>
                   <div class="inst-hist-desk" dir="ltr">
                     <div
@@ -3662,13 +3716,14 @@
                   </div>
                   <div class="inst-hist-side">
                     <div class="inst-hist-side-head">
-                      <span>Snapshots</span>
-                      <span>Scene 18</span>
+                      <span data-i18n="prod.hist.snapshots">Snapshots</span>
+                      <span data-i18n="prod.hist.scene18">Scene 18</span>
                     </div>
                     <ul
                       class="inst-hist-list"
                       data-hist-list
                       aria-label="Saved versions"
+                      data-i18n-attr="aria-label:prod.hist.listAria"
                     ></ul>
                     <div class="inst-hist-actions">
                       <button type="button" class="inst-btn" data-hist-restore>
@@ -3681,16 +3736,20 @@
                 <!-- Authentic Rundown History Mode (In the grid / Side by side / As it was) -->
                 <div class="lp-rhist-pane" data-hist-rundown-pane hidden>
                   <div class="lp-rhist-bar">
-                    <span>Lannick One News · 17:45 Rehearsal Snapshot</span>
+                    <span data-i18n="prod.hist.rdSnapTitle"
+                      >Lannick One News · 17:45 Rehearsal Snapshot</span
+                    >
                     <div
                       class="pg-seg"
                       role="group"
                       aria-label="Rundown History view"
+                      data-i18n-attr="aria-label:prod.hist.rdViewAria"
                     >
                       <button
                         type="button"
                         data-rhist-view="grid"
                         aria-pressed="true"
+                        data-i18n="prod.hist.rdGrid"
                       >
                         In the grid
                       </button>
@@ -3698,6 +3757,7 @@
                         type="button"
                         data-rhist-view="side"
                         aria-pressed="false"
+                        data-i18n="prod.hist.mSide"
                       >
                         Side by side
                       </button>
@@ -3705,6 +3765,7 @@
                         type="button"
                         data-rhist-view="aswas"
                         aria-pressed="false"
+                        data-i18n="prod.hist.mAswas"
                       >
                         As it was
                       </button>
@@ -3714,10 +3775,10 @@
                     <thead>
                       <tr>
                         <th>#</th>
-                        <th>Segment</th>
-                        <th>Diff badge</th>
-                        <th>Duration</th>
-                        <th>Air safety</th>
+                        <th data-i18n="prod.hist.thSegment">Segment</th>
+                        <th data-i18n="prod.hist.thDiff">Diff badge</th>
+                        <th data-i18n="prod.hist.thDur">Duration</th>
+                        <th data-i18n="prod.hist.thAir">Air safety</th>
                       </tr>
                     </thead>
                     <tbody data-rhist-body>
@@ -3743,11 +3804,11 @@
                         <td>4</td>
                         <td>Harbour fog warning</td>
                         <td>
-                          <span class="lp-diff-pill" data-tone="dur"
+                          <span class="lp-diff-pill" data-tone="dur" dir="ltr"
                             >−0:30</span
                           >
                         </td>
-                        <td>1:30 → 1:00</td>
+                        <td dir="ltr">1:30 → 1:00</td>
                         <td>'Before restore' saved</td>
                       </tr>
                     </tbody>
@@ -3820,18 +3881,16 @@
       >
         <div class="wrap">
           <div class="lp-section-head">
-            <p class="lp-eyebrow" data-i18n="lang.eyebrow">
-              05 // Five languages, three calendars, one room
-            </p>
+            <p class="lp-eyebrow" data-i18n="lang.eyebrow">Global studio</p>
             <h2 class="lp-h2" id="languages-title" data-kinetic-head>
               <span class="lp-mask"
                 ><span class="lp-rise" data-i18n="lang.h2.a"
-                  >Five languages.</span
+                  >Write in five languages,</span
                 ></span
               >
               <span class="lp-mask"
                 ><span class="lp-rise lp-accent" data-i18n="lang.h2.b"
-                  >One room.</span
+                  >across three calendars.</span
                 ></span
               >
             </h2>
@@ -3847,9 +3906,11 @@
           <div class="lp-mat lp-sda-rise" data-mat="blue">
             <div class="lp-mat-meta">
               <span data-i18n="lang.matL"
-                >GLOBAL STUDIO WORKBENCH · 5 LOCALES · 3 CALENDARS</span
+                >FIVE LANGUAGES · THREE CALENDARS</span
               >
-              <span data-i18n="lang.matR">0 KB RTL FONTS ON LATIN LOAD</span>
+              <span data-i18n="lang.matR"
+                >NATIVE RTL INTERFACE · FIXED PRINT PAGES</span
+              >
             </div>
             <div
               class="lp-win gl-bench"
@@ -3927,7 +3988,7 @@
                   </button>
                 </div>
                 <span class="gl-bar-meta" data-i18n="lang.pill"
-                  >4 lazy native studios</span
+                  >5 native sample studios</span
                 >
               </div>
 
@@ -4295,8 +4356,8 @@
 
               <div class="gl-foot">
                 <span data-i18n="lang.footMeta"
-                  >Zero-dep @manent/i18n · UTC-noon ICU calendars · Canonical
-                  ISO 8601 storage</span
+                  >Offline Arabic &amp; Persian fonts · Gregorian, Solar Hijri
+                  &amp; Lunar Hijri dates</span
                 >
                 <button
                   type="button"
@@ -4323,17 +4384,17 @@
         <div class="wrap">
           <div class="lp-section-head">
             <p class="lp-eyebrow" data-i18n="studio.eyebrow">
-              06 // Files, command palette, REST API &amp; 24 themes
+              Files, search &amp; themes
             </p>
             <h2 class="lp-h2" id="bento-title" data-kinetic-head>
               <span class="lp-mask"
                 ><span class="lp-rise" data-i18n="studio.h2.a"
-                  >Tools that stay quiet.</span
+                  >Everything around the page,</span
                 ></span
               >
               <span class="lp-mask"
                 ><span class="lp-rise lp-accent" data-i18n="studio.h2.b"
-                  >Until the second you need them.</span
+                  >without crowding it.</span
                 ></span
               >
             </h2>
@@ -4348,17 +4409,21 @@
                   data-inst-files
                   role="region"
                   aria-label="Interactive offline file import and format inspector"
+                  data-i18n-attr="aria-label:studio.files.winAria"
                 >
                   <div class="inst-bar">
                     <span class="inst-title"
-                      ><span class="inst-dot" aria-hidden="true"></span>Offline
-                      Import Inspector</span
+                      ><span class="inst-dot" aria-hidden="true"></span
+                      ><span data-i18n="studio.files.winTitle"
+                        >Offline Import Inspector</span
+                      ></span
                     >
                     <div class="inst-controls">
                       <div
                         class="pg-seg"
                         role="group"
                         aria-label="Sample imported file"
+                        data-i18n-attr="aria-label:studio.files.sampleAria"
                       >
                         <button
                           type="button"
@@ -4429,8 +4494,7 @@
                   text-based PDF and plain text — keeping notes, dual dialogue
                   and revision marks, while recognising older
                   <code>.fdr</code> files with steps to save as
-                  <code>.fdx</code>. Export PDF (with French
-                  <code>U+202F</code> and <code>Ÿ</code>), native RTL
+                  <code>.fdx</code>. Export print-ready PDF, native RTL
                   <b>EPUB 3</b>, round-trip RTL
                   <b>Word</b> (<code>.docx</code>), <b>Markdown</b>, FDX,
                   JSON/XML or a full Project Archive <code>.zip</code>.
@@ -4485,8 +4549,8 @@
                   Bilingual <code>⌘K</code> search over 314+ commands, inline
                   numeric prompts (<code>lines 52</code>,
                   <code>target 110</code>), exact <code>page 12</code> jumps,
-                  and Arabic/Persian-normalised offline FTS5 search
-                  (<code>type:</code>, <code>folder:</code>,
+                  and instant offline search across Arabic, Persian and Latin
+                  scripts (<code>type:</code>, <code>folder:</code>,
                   <code>after:</code>) across nested folders, Favourites,
                   Private and 30-day Trash.
                 </p>
@@ -4526,6 +4590,7 @@
                     class="lp-api-routes"
                     role="group"
                     aria-label="API routes"
+                    data-i18n-attr="aria-label:studio.api.routesAria"
                     dir="ltr"
                   >
                     <button
@@ -4687,7 +4752,7 @@
                     <span class="lp-win-title" data-prism-active-name
                       >Dateline · News</span
                     >
-                    <span class="lp-prism-drift" dir="ltr"
+                    <span class="lp-prism-drift" data-i18n="studio.prism.drift"
                       >54 LPP · 0 px drift</span
                     >
                     <a
@@ -4703,10 +4768,9 @@
                   <div class="lp-prism-minisheet" dir="ltr">
                     <p class="lp-sh">INT. STUDIO DESK - NIGHT</p>
                     <p dir="auto" data-i18n="studio.prism.note">
-                      Anti-halation surfaces, AA/AAA contrast floors and
-                      transcreated theme names across all five languages. Print
-                      paper stays white and LTR-isolated; line breaks never
-                      move.
+                      Anti-halation surfaces, AA/AAA contrast standards and
+                      theme names crafted for each of the five languages. Print
+                      paper stays crisp white with identical line breaks.
                     </p>
                   </div>
                 </div>
@@ -4727,7 +4791,7 @@
         <div class="wrap">
           <div class="lp-section-head">
             <p class="lp-eyebrow" data-i18n="yours.eyebrow">
-              07 // Open source, on your disk
+              Open source, on your disk
             </p>
             <h2 class="lp-h2" id="yours-title" data-kinetic-head>
               <span class="lp-mask"
@@ -5566,7 +5630,7 @@
                     keys for the <code>/api/v1/</code> REST API — listing
                     folders, reading script lines, exporting <code>.fdx</code>
                     or fetching compiled Ink JSON without ever exposing Trash or
-                    Private scripts — turn on outbox-backed comment and
+                    Private scripts — turn on reliable comment and
                     <code>@mention</code> notifications to a custom webhook,
                     Slack incoming webhook or Resend email, and configure
                     <b>Workspace settings → Broadcast</b> for
@@ -5783,12 +5847,12 @@
               <h2 class="lp-h2" id="download-title" data-kinetic-head>
                 <span class="lp-mask"
                   ><span class="lp-rise" data-i18n="dl.h2.a"
-                    >Every world begins</span
+                    >Download Manent</span
                   ></span
                 >
                 <span class="lp-mask"
                   ><span class="lp-rise lp-accent" data-i18n="dl.h2.b"
-                    >on page one.</span
+                    >and open page one.</span
                   ></span
                 >
               </h2>
@@ -5820,7 +5884,7 @@
                       data-system
                       data-handheld="A desktop app for Mac, Windows and Linux"
                       data-i18n="hero.forOs"
-                      >for Mac, Windows or Linux</small
+                      >Free for Mac, Windows or Linux</small
                     ></span
                   >
                 </a>
@@ -6028,11 +6092,12 @@
                   aria-label="Terminal commands to clone and run Manent locally"
                 ><span class="lp-dl-cmd">git clone https://github.com/HMarzban/manent.git</span><span class="lp-dl-cmd">cd manent</span><span class="lp-dl-cmd">make demo</span></pre>
                 <p class="lp-dl-term-foot">
-                  <span data-i18n="dl.termFootA">Auto-installs</span>
                   <a href="https://bun.com" translate="no">Bun 1.4.5+</a>
-                  <span data-i18n="dl.termFootB"
-                    >&amp; opens http://localhost:4747 · Without make: bun run
-                    demo · No git?</span
+                  ·
+                  <span data-i18n="dl.termFoot"
+                    >Auto-installed on first run, then opens
+                    http://localhost:4747 · Without make: bun run demo · No
+                    git?</span
                   >
                   <a
                     href="https://github.com/HMarzban/manent/archive/refs/heads/main.zip"
@@ -6138,6 +6203,7 @@
                               class="lp-dl-cmd-chip"
                               data-copy-text="make demo"
                               aria-label="Copy make demo"
+                              data-i18n-attr="aria-label:dl.dev.copyDemo"
                             >
                               <code dir="ltr" translate="no">make demo</code>
                             </button>
@@ -6168,6 +6234,7 @@
                               class="lp-dl-cmd-chip"
                               data-copy-text="make desktop"
                               aria-label="Copy make desktop"
+                              data-i18n-attr="aria-label:dl.dev.copyDesktop"
                             >
                               <code dir="ltr" translate="no">make desktop</code>
                             </button>
@@ -6193,6 +6260,7 @@
                               class="lp-dl-cmd-chip"
                               data-copy-text="make demo LAN=1"
                               aria-label="Copy make demo LAN=1"
+                              data-i18n-attr="aria-label:dl.dev.copyLan"
                             >
                               <code dir="ltr" translate="no"
                                 >make demo LAN=1</code
@@ -6221,6 +6289,7 @@
                               class="lp-dl-cmd-chip"
                               data-copy-text="bun run verify"
                               aria-label="Copy bun run verify"
+                              data-i18n-attr="aria-label:dl.dev.copyVerify"
                             >
                               <code dir="ltr" translate="no"
                                 >bun run verify</code
@@ -6243,6 +6312,7 @@
                           class="lp-dl-cmd-chip"
                           data-copy-text="make reset"
                           aria-label="Copy make reset"
+                          data-i18n-attr="aria-label:dl.dev.copyReset"
                         >
                           <code dir="ltr" translate="no">make reset</code>
                         </button>
@@ -6251,6 +6321,7 @@
                           class="lp-dl-cmd-chip"
                           data-copy-text="make stop"
                           aria-label="Copy make stop"
+                          data-i18n-attr="aria-label:dl.dev.copyStop"
                         >
                           <code dir="ltr" translate="no">make stop</code>
                         </button>
@@ -6373,6 +6444,7 @@
               data-watch-play
               data-state="playing"
               aria-label="Pause recording"
+              data-i18n-attr="aria-label:watch.pauseAria"
             >
               <svg class="m-icon watch-play-glyph" aria-hidden="true">
                 <use href="assets/icons.svg?v=f1c84cdd#i-play" />
@@ -6390,6 +6462,7 @@
               step="0.1"
               value="0"
               aria-label="Seek recording"
+              data-i18n-attr="aria-label:watch.seekAria"
               aria-valuetext="0:00 of 1:45"
               data-watch-range
             />
@@ -6398,6 +6471,7 @@
               type="button"
               data-watch-fs
               aria-label="Enter full screen"
+              data-i18n-attr="aria-label:watch.enterFsAria"
             >
               <svg class="m-icon" aria-hidden="true">
                 <use href="assets/icons.svg?v=f1c84cdd#i-maximize-2" />
@@ -6410,6 +6484,7 @@
             role="status"
             aria-live="polite"
             aria-atomic="true"
+            data-i18n="watch.srLead"
           >
             Write on real US-Letter pages that match the exported PDF line for
             line.
@@ -6419,6 +6494,7 @@
           class="watch-chapters"
           role="group"
           aria-label="Recording chapters"
+          data-i18n-attr="aria-label:watch.chaptersAria"
           data-strip
           data-watch-chapters
         >
@@ -6931,7 +7007,12 @@
         </div>
       </div>
 
-      <div class="wrap lp-footer-horizon" aria-hidden="true">
+      <div
+        class="wrap lp-footer-horizon"
+        aria-hidden="true"
+        dir="ltr"
+        translate="no"
+      >
         <span class="lp-horizon-stamp"
           >SCENE 108 · EXT. ORBITAL TRENCH — NIGHT</span
         >

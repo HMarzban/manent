@@ -112,9 +112,11 @@
       }
       try {
         await navigator.clipboard.writeText(url);
+        said.dataset.shareState = "copied";
         said.textContent = tr("ui.share.copied", "Link copied");
       } catch {
         // no clipboard access: the address is shown to copy by hand
+        delete said.dataset.shareState;
         said.textContent = url;
       }
     });
@@ -182,6 +184,8 @@
   window.addEventListener("manent:locale-change", () => {
     applyDownloads(lastArch);
     applyAlso();
+    for (const said of all('[data-share-said][data-share-state="copied"]'))
+      said.textContent = tr("ui.share.copied", "Link copied");
     for (const strip of all("[data-strip]")) edges(strip);
   });
 

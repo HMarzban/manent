@@ -1,6 +1,6 @@
 // Manent compare page: global/per-table Expand all notes coordinator, per-category
 // filter feedback, ⌘K compare tools, kinetic reveals, and magnetic CTAs.
-// Strict CSP: zero setAttribute("style"), zero external hosts, full reduced-motion parity.
+// Strict CSP: zero inline style attributes, zero external hosts, full reduced-motion parity.
 (() => {
   "use strict";
 
@@ -8,6 +8,8 @@
   const doc = document;
   const root = doc.documentElement;
   const all = (sel, ctx = doc) => [...ctx.querySelectorAll(sel)];
+  const tr = (k, fb, vars) => win.ManentI18n?.t(k, fb, vars) ?? fb;
+  const fmtNum = (n) => win.ManentI18n?.formatNumber?.(n) ?? String(n);
 
   const reducedMedia = matchMedia("(prefers-reduced-motion: reduce)");
   const forcedColors = matchMedia("(forced-colors: active)");
@@ -40,16 +42,16 @@
         notes.length > 0 && notes.every((d) => pinnedNotes.has(d));
       btn.setAttribute("aria-pressed", String(allOpen));
       btn.textContent = allOpen
-        ? "Collapse notes in this table"
-        : "Expand all notes in this table";
+        ? tr("cmpjs.collapseTableNotes", "Collapse notes in this table")
+        : tr("cmpjs.expandTableNotes", "Expand all notes in this table");
     }
     if (expandAllBtn) {
       const allOpen =
         allNotes.length > 0 && allNotes.every((d) => pinnedNotes.has(d));
       expandAllBtn.setAttribute("aria-pressed", String(allOpen));
       expandAllBtn.textContent = allOpen
-        ? "Collapse notes"
-        : "Expand all notes";
+        ? tr("cmpjs.collapseNotes", "Collapse notes")
+        : tr("cmpjs.expandAllNotes", "Expand all notes");
     }
   };
 
@@ -157,8 +159,13 @@
       const countBadge = section.querySelector("[data-cat-count]");
       if (countBadge) {
         countBadge.textContent = isFiltering
-          ? `${visible} / ${rows.length} matching`
-          : `${rows.length} features`;
+          ? tr("cmpjs.catMatching", "{visible} / {total} matching", {
+              visible: fmtNum(visible),
+              total: fmtNum(rows.length),
+            })
+          : tr("cmpjs.catFeatures", "{total} features", {
+              total: fmtNum(rows.length),
+            });
       }
 
       const emptyMsg = section.querySelector("[data-cat-empty]");
@@ -235,16 +242,21 @@
   });
 
   syncCategoryFilterState();
+  win.addEventListener("manent:locale-change", () => {
+    syncExpandButtons();
+    syncCategoryFilterState();
+  });
 
   // Register compare-specific tools in the shared ⌘K Command Palette
   win.ManentNav?.registerPaletteProvider({
     getTools: ({ close, render }) => {
       const tools = [];
+      const group = tr("cmpjs.palGroup", "Page tools");
       if (searchInput) {
         tools.push({
-          group: "Page tools",
+          group,
           scope: "tools",
-          label: "Filter feature rows",
+          label: tr("cmpjs.palFilter", "Filter feature rows"),
           hint: "/",
           run: () => {
             close();
@@ -256,9 +268,9 @@
       if (diffBtn) {
         const active = diffBtn.getAttribute("aria-pressed") === "true";
         tools.push({
-          group: "Page tools",
+          group,
           scope: "tools",
-          label: "Differences only",
+          label: tr("cmpjs.palDiffOnly", "Differences only"),
           toggle: active,
           run: () => {
             diffBtn.click();
@@ -269,10 +281,14 @@
       if (expandAllBtn && allNotes.length > 0) {
         const expanded = expandAllBtn.getAttribute("aria-pressed") === "true";
         tools.push({
-          group: "Page tools",
+          group,
           scope: "tools",
-          label: expanded ? "Collapse all notes" : "Expand all notes",
-          hint: `${allNotes.length} notes`,
+          label: expanded
+            ? tr("cmpjs.collapseAllNotes", "Collapse all notes")
+            : tr("cmpjs.expandAllNotes", "Expand all notes"),
+          hint: tr("cmpjs.palNotesHint", "{count} notes", {
+            count: fmtNum(allNotes.length),
+          }),
           run: () => {
             expandAllBtn.click();
             render();

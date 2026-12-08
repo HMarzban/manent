@@ -28,6 +28,19 @@
   font-display: swap;
 }
 
+/* Inter Latin-Ext subset (0 KB on English cold boot: referenced only under html:is(:lang(fr), :lang(es))) */
+@font-face {
+  font-family: "Inter Latin-Ext";
+  src: url("../fonts/inter-latin-ext-var.woff2?v=34b9c504") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 @font-face {
   font-family: "Source Serif 4";
   src: url("../fonts/source-serif-4-400.woff2?v=02194deb") format("woff2");
@@ -289,6 +302,18 @@ html[data-ds-theme="dark"] {
 
 /* ---------- 2b. Multilingual RTL typography & 0 KB Latin font guard ---------- */
 
+html:is(:lang(fr), :lang(es)) {
+  --sans:
+    "Inter", "Inter Latin-Ext", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Noto Sans", sans-serif;
+}
+
+[data-ds-typo]:is([data-ds-script="fr"], [data-ds-script="es"]) {
+  --sans:
+    "Inter", "Inter Latin-Ext", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Noto Sans", sans-serif;
+}
+
 html:lang(ar) {
   --sans:
     "Inter", "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI",
@@ -323,12 +348,38 @@ html:lang(fa) {
     ui-monospace, "SF Mono", Menlo, Consolas, "IBM Plex Sans Arabic", monospace;
 }
 
+[data-ds-typo][data-ds-script="ar"] {
+  --sans:
+    "Inter", "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --serif:
+    "IBM Plex Sans Arabic", "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --script:
+    "Courier Prime", "IBM Plex Sans Arabic", "Courier New", Courier, monospace;
+  --mono:
+    ui-monospace, "SF Mono", Menlo, Consolas, "IBM Plex Sans Arabic", monospace;
+  --sans-os-rtl: var(--sans);
+}
+
 [data-inst-global][data-gl-studio="fa"] {
   --sans-os-rtl:
     "Inter", "Vazirmatn Variable", system-ui, -apple-system, "Segoe UI",
     sans-serif;
   --mono:
     ui-monospace, "SF Mono", Menlo, Consolas, "Vazirmatn Variable", monospace;
+}
+
+[data-ds-typo][data-ds-script="fa"] {
+  --sans:
+    "Inter", "Vazirmatn Variable", system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --serif:
+    "Vazirmatn Variable", "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --script:
+    "Courier Prime", "Vazirmatn Variable", "Courier New", Courier, monospace;
+  --mono:
+    ui-monospace, "SF Mono", Menlo, Consolas, "Vazirmatn Variable", monospace;
+  --sans-os-rtl: var(--sans);
 }
 
 [data-script="rtl"] {
@@ -338,7 +389,11 @@ html:lang(fa) {
 }
 
 html:not(:lang(ar)):not(:lang(fa))
-  :is([data-lang-opt], [data-gl-studio-btn])[data-script="rtl"] {
+  :is(
+    [data-lang-opt],
+    [data-gl-studio-btn],
+    [data-ds-script-btn]
+  )[data-script="rtl"] {
   font-family:
     system-ui,
     -apple-system,
@@ -379,6 +434,15 @@ html:is(:lang(ar), :lang(fa)) .lp-mask {
   margin-bottom: -0.3em;
 }
 
+html:is(:lang(fr), :lang(es)) .lp-mask {
+  padding-top: 0.14em;
+  margin-top: -0.14em;
+}
+
+html:lang(fr) {
+  quotes: "«\202F" "\202F»" "“" "”";
+}
+
 html:is(:lang(ar), :lang(fa))
   :is(
     .lp-slug,
@@ -415,7 +479,17 @@ html:is(:lang(ar), :lang(fa))
     .lp-api-chip,
     .lp-api-chips,
     .lp-win-foot,
-    .lp-mos-bar
+    .lp-mos-bar,
+    .lp-matrix-head,
+    .lp-scenes-head,
+    .lp-chyron-pill,
+    .lp-diff-pill,
+    .lp-alt-pill,
+    .lp-game-export-meta,
+    .lp-book-checks,
+    .lp-sync-meta,
+    [data-rev-extra-note],
+    .inst-rev-head
   ):not([dir="ltr"]) {
   font-family: var(--sans);
   letter-spacing: 0;
@@ -721,8 +795,8 @@ html[data-subrail-stuck="true"] .masthead[data-scrolled]::before {
   padding-inline-start: 0.85rem;
   border-inline-start: 1px solid var(--line);
   font-family: var(--script);
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
+  font-size: 0.8125rem;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;
@@ -938,6 +1012,11 @@ html[data-nav-ready="1"] .m-nav-primary {
 .pg-lang-btn[aria-expanded="true"] {
   background: var(--paper);
   color: var(--fg);
+}
+
+html[data-lang-loading] .pg-lang-btn {
+  cursor: progress;
+  opacity: 0.72;
 }
 
 .pg-lang-btn:focus-visible {
@@ -1784,6 +1863,13 @@ dialog.m-nav-sheet::backdrop {
   gap: 0.75rem;
 }
 
+@media (max-width: 26rem) {
+  .actions .button {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
 /* ---------- 6. Floating Right-Edge Scrollytelling Scene Rail ---------- */
 
 .lp-rail {
@@ -1887,53 +1973,47 @@ dialog.m-nav-sheet::backdrop {
 
 .lp-slug {
   display: inline-flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
+  gap: 0.4rem;
   max-width: 100%;
-  padding: 0.3rem 0.68rem;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--raised) 86%, transparent);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--fg-muted);
-  font-family: var(--script);
-  font-size: 0.65rem;
-  letter-spacing: 0.04em;
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  font-weight: 560;
+  letter-spacing: 0.05em;
   line-height: 1.45;
-  text-align: start;
+  text-align: center;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
 }
 
 @media (min-width: 40rem) {
   .lp-slug {
-    gap: 0.55rem;
-    padding: 0.32rem 0.78rem;
-    border-radius: 999px;
-    font-size: 0.72rem;
-    letter-spacing: 0.07em;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
     text-align: center;
   }
 }
 
 .lp-slug-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--accent);
-  flex: none;
-  flex-shrink: 0;
+  display: none;
 }
 
 .lp-eyebrow {
-  font-family: var(--script);
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--accent);
-  margin-bottom: 0.55rem;
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--fg-muted);
+  margin-bottom: 0.35rem;
 }
 
 .lp-display {
@@ -2000,6 +2080,7 @@ dialog.m-nav-sheet::backdrop {
   line-height: 1.54;
   color: var(--fg-muted);
   max-width: 54ch;
+  text-wrap: pretty;
 }
 
 .lp-sub {
@@ -2007,6 +2088,7 @@ dialog.m-nav-sheet::backdrop {
   line-height: 1.56;
   color: var(--fg-muted);
   max-width: 56ch;
+  text-wrap: pretty;
 }
 
 .lp-quiet {
@@ -2039,7 +2121,7 @@ dialog.m-nav-sheet::backdrop {
 
 .lp-hero {
   position: relative;
-  padding-block: clamp(1.85rem, 3.6vw, 2.85rem) clamp(2rem, 4vw, 3.25rem);
+  padding-block: clamp(1.35rem, 2.8vw, 2.2rem) clamp(1.75rem, 3.6vw, 2.85rem);
 }
 
 .lp-hero-inner {
@@ -2047,26 +2129,33 @@ dialog.m-nav-sheet::backdrop {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 0.95rem;
+  gap: 0.72rem;
 }
 
 .lp-hero-inner .actions {
   justify-content: center;
-  margin-top: 0.15rem;
+  margin-top: 0.1rem;
 }
 
 .lp-trust-strip {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.35rem 1.05rem;
+  gap: 0.35rem 0.9rem;
   padding: 0;
   list-style: none;
-  font-family: var(--script);
-  font-size: 0.74rem;
-  letter-spacing: 0.02em;
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  letter-spacing: 0;
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+@media (max-width: 39.99rem) {
+  .lp-trust-strip li:nth-child(n + 4) {
+    display: none;
+  }
 }
 
 .lp-trust-strip li {
@@ -2090,7 +2179,7 @@ dialog.m-nav-sheet::backdrop {
 .lp-hero-stage-shell {
   position: relative;
   width: 100%;
-  margin-top: clamp(1.1rem, 2vw, 1.65rem);
+  margin-top: clamp(0.75rem, 1.4vw, 1.15rem);
 }
 
 .lp-float-tag {
@@ -2488,7 +2577,8 @@ dialog.m-nav-sheet::backdrop {
   display: inline-flex;
   align-items: center;
   gap: 0.32rem;
-  padding: 0.16rem 0.45rem 0.16rem 0.22rem;
+  padding-block: 0.16rem;
+  padding-inline: 0.22rem 0.45rem;
   border-radius: 999px;
   border: 1px solid var(--line-strong);
   background: var(--raised);
@@ -2556,6 +2646,12 @@ dialog.m-nav-sheet::backdrop {
   font-weight: 600;
   line-height: 1.38;
   white-space: nowrap;
+}
+
+[data-room-dialogue] .lp-caret-tag::after {
+  bottom: auto;
+  top: 100%;
+  border-radius: 0 3px 3px 3px;
 }
 
 .lp-caret-tag[data-who="1"] {
@@ -2667,6 +2763,7 @@ dialog.m-nav-sheet::backdrop {
   border: 1px solid var(--line);
   background: var(--raised);
   box-shadow: var(--shadow);
+  text-align: start;
   transform-origin: center top;
   transform: scale(var(--stack-scale, 1)) translate3d(0, var(--stack-y, 0px), 0);
   opacity: 1;
@@ -2748,6 +2845,7 @@ dialog.m-nav-sheet::backdrop {
   font-size: var(--text-ui);
   line-height: 1.56;
   color: var(--fg-muted);
+  text-wrap: pretty;
 }
 
 .lp-stack-bottom b {
@@ -2857,7 +2955,7 @@ dialog.m-nav-sheet::backdrop {
 }
 
 .lp-hero-caliper {
-  margin-bottom: 0.6rem;
+  margin-bottom: 0.35rem;
   color: var(--mat-ink);
   opacity: 0.72;
   direction: ltr;
@@ -2913,6 +3011,10 @@ dialog.m-nav-sheet::backdrop {
   transform-origin: left center;
   transform: scaleX(var(--crdt-pct, 1));
   transition: transform 90ms linear;
+}
+
+html[dir="rtl"] .lp-sync-fill {
+  transform-origin: right center;
 }
 
 .lp-sync-fill[data-tone="warn"] {
@@ -3416,7 +3518,9 @@ dialog.m-nav-sheet::backdrop {
   border-inline-start: 2px solid var(--line);
   border-radius: 0;
   font-size: var(--text-ui);
+  line-height: 1.58;
   color: var(--fg-muted);
+  text-align: start;
 }
 
 .lp-beats li b {
@@ -3427,21 +3531,30 @@ dialog.m-nav-sheet::backdrop {
 .lp-spec-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  align-items: center;
+  gap: 0.25rem 0.55rem;
   list-style: none;
   padding: 0;
-  margin-top: 0.25rem;
+  margin-top: 0.3rem;
 }
 
 .lp-spec-chips li {
-  padding: 0.22rem 0.58rem;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--raised);
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
   color: var(--fg-muted);
-  font-family: var(--mono);
-  font-size: 0.7rem;
+  font-family: var(--sans);
+  font-size: 0.8125rem;
   font-weight: 500;
+}
+
+.lp-spec-chips li + li::before {
+  content: "·";
+  margin-inline-end: 0.55rem;
+  color: var(--line-strong);
 }
 
 .lp-number-band {
@@ -4097,6 +4210,7 @@ html[data-site-theme="light"] .lp-rev-script {
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
+  text-align: start;
 }
 
 .lp-prod-callout h3 {
@@ -4152,9 +4266,16 @@ html[data-site-theme="light"] .lp-rev-script {
 
 @media (max-width: 35.99rem) {
   .gl-studio-strip {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
     width: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .gl-studio-strip::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -4893,6 +5014,7 @@ html[data-site-theme="light"] .lp-rev-script {
   flex-direction: column;
   gap: 0.55rem;
   flex: 1;
+  text-align: start;
 }
 
 .lp-bento-body h3 {
@@ -5040,21 +5162,30 @@ html[data-site-theme="light"] .lp-shot-light {
 .lp-api-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
-  padding: 0.45rem 0.75rem;
+  align-items: center;
+  gap: 0.25rem 0.55rem;
+  padding: 0.5rem 0.85rem;
   background: var(--win-chrome);
   border-top: 1px solid var(--line);
 }
 
 .lp-api-chip {
-  padding: 0.14rem 0.46rem;
-  border-radius: 4px;
-  border: 1px solid var(--line);
-  background: var(--win-sheet);
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
   color: var(--fg-muted);
   font-family: var(--mono);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 500;
+}
+
+.lp-api-chip + .lp-api-chip::before {
+  content: "·";
+  margin-inline-end: 0.55rem;
+  color: var(--line-strong);
 }
 
 /* Tile 4: Compact Live 24-Theme Studio Prism */
@@ -5226,6 +5357,7 @@ html[data-site-theme="light"] .lp-shot-light {
   border-radius: 14px;
   border: 1px solid var(--line);
   background: var(--raised);
+  text-align: start;
 }
 
 .lp-pillar-icon {
@@ -5261,6 +5393,7 @@ html[data-site-theme="light"] .lp-shot-light {
   border-inline-start: 4px solid var(--accent);
   border-radius: 0;
   background: var(--raised);
+  text-align: start;
 }
 
 .pledge-head {
@@ -5316,6 +5449,7 @@ html[data-site-theme="light"] .lp-shot-light {
   margin-top: clamp(2rem, 4vw, 3.25rem);
   padding-top: clamp(1.75rem, 3.2vw, 2.6rem);
   border-top: 1px solid var(--line);
+  text-align: start;
 }
 
 .lp-table-scroll {
@@ -5446,7 +5580,8 @@ html[data-site-theme="light"] .lp-shot-light {
   grid-template-columns: 1.75rem minmax(0, 1fr) 1rem;
   align-items: center;
   gap: 0.7rem;
-  padding: 0.8rem 0.75rem 0.8rem 0.85rem;
+  padding-block: 0.8rem;
+  padding-inline: 0.85rem 0.75rem;
   border-inline-start: 3px solid transparent;
   border-radius: 0;
   font-family: var(--sans);
@@ -5506,7 +5641,8 @@ html[data-site-theme="light"] .lp-shot-light {
   flex-direction: column;
   justify-content: space-between;
   gap: 1.15rem;
-  padding: 0.95rem 1rem 1.15rem 1.15rem;
+  padding-block: 0.95rem 1.15rem;
+  padding-inline: 1.15rem 1rem;
   border-inline-start: 3px solid var(--accent);
   border-radius: 0;
   background: var(--raised);
@@ -5675,6 +5811,16 @@ html[data-site-theme="light"] .lp-shot-light {
   overflow: clip;
 }
 
+html[dir="rtl"] .lp-dl-stage {
+  background:
+    radial-gradient(
+      620px 320px at 82% 0%,
+      color-mix(in srgb, var(--accent) 13%, transparent),
+      transparent 72%
+    ),
+    var(--raised);
+}
+
 @media (min-width: 60rem) {
   .lp-dl-stage {
     grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
@@ -5715,17 +5861,28 @@ html[data-site-theme="light"] .lp-shot-light {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.2rem 0.95rem;
 }
 
+.lp-dl-platforms .button,
 .lp-dl-platforms .button:not(.button-quiet) {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-color: var(--accent);
+  min-height: 2.25rem;
+  padding: 0.25rem 0.15rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 0.84rem;
+  font-weight: 540;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  box-shadow: none;
 }
 
+.lp-dl-platforms .button:hover,
 .lp-dl-platforms .button:not(.button-quiet):hover {
-  background: color-mix(in srgb, var(--accent) 22%, var(--raised));
+  background: transparent;
+  color: var(--accent);
 }
 
 .lp-dl-releases {
@@ -5810,6 +5967,7 @@ html[data-site-theme="light"] .lp-shot-light {
   font-size: 0.84rem;
   line-height: 1.54;
   color: var(--fg-muted);
+  text-align: start;
 }
 
 .lp-dl-facts b {
@@ -6510,7 +6668,8 @@ dialog.watch::backdrop {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1rem;
-  padding: 0.5rem 0.75rem 0.5rem 1.1rem;
+  padding-block: 0.5rem;
+  padding-inline: 1.1rem 0.75rem;
   background: var(--raised);
   border-bottom: 1px solid var(--line);
 }
@@ -6731,6 +6890,22 @@ dialog.watch::backdrop {
   );
 }
 
+html[dir="rtl"] .watch-range::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to left,
+    var(--accent) var(--range-p, 0%),
+    var(--line-strong) var(--range-p, 0%)
+  );
+}
+
+html[dir="rtl"] .watch-range::-moz-range-track {
+  background: linear-gradient(
+    to left,
+    var(--accent) var(--range-p, 0%),
+    var(--line-strong) var(--range-p, 0%)
+  );
+}
+
 .watch-range::-moz-range-thumb {
   width: 12px;
   height: 12px;
@@ -6787,7 +6962,7 @@ dialog.watch::backdrop {
   background: color-mix(in srgb, var(--raised) 70%, transparent);
   color: var(--fg-muted);
   font-family: var(--sans);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition:
     background-color 140ms ease,
@@ -6806,6 +6981,10 @@ dialog.watch::backdrop {
   transform: scaleX(var(--chap-p, 0));
   opacity: 0;
   pointer-events: none;
+}
+
+html[dir="rtl"] .watch-chap::after {
+  transform-origin: 100% 50%;
 }
 
 .watch-chap:is(:hover, :focus-visible) {

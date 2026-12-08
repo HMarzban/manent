@@ -767,6 +767,7 @@ test("every mutable local asset reference across all site/*.html pages carries i
   }
   const landingFontRels = landingFontUrls.map(stripStamp);
   for (const rtlFont of [
+    "fonts/inter-latin-ext-var.woff2",
     "fonts/ibm-plex-sans-arabic-400.woff2",
     "fonts/ibm-plex-sans-arabic-500.woff2",
     "fonts/ibm-plex-sans-arabic-600.woff2",
@@ -799,6 +800,10 @@ test("every mutable local asset reference across all site/*.html pages carries i
           const packRef = attributes.get(`data-i18n-${loc}`);
           expect(packRef, `${file} declares data-i18n-${loc}`).toBeTruthy();
           await assertStamped(`${file} data-i18n-${loc}`, packRef!);
+          const pagePackRef = attributes.get(`data-i18n-page-${loc}`);
+          if (pagePackRef) {
+            await assertStamped(`${file} data-i18n-page-${loc}`, pagePackRef);
+          }
         }
       } else if (tag === "link") {
         const rel = attributes.get("rel") ?? "";
@@ -1302,11 +1307,17 @@ test("watch recording theatre shares audio toggle, SR live track, 8 chapter seek
   ).not.toContain("syncingAudio");
 });
 
-test("self-hosted RTL fonts carry OFL notices and stay strictly off Latin cold boot in landing.css", async () => {
+test("self-hosted RTL and Latin-Ext fonts carry OFL notices and stay strictly off English cold boot in landing.css", async () => {
   const ofl = await Bun.file(join(site, "fonts", "OFL.txt")).text();
+  expect(ofl).toContain("Inter Project Authors");
   expect(ofl).toContain("IBM Corp.");
   expect(ofl).toContain("Vazirmatn Project Authors");
   expect(ofl).toContain("SIL OPEN FONT LICENSE Version 1.1");
+
+  expect(
+    await Bun.file(join(site, "fonts", "inter-latin-ext-var.woff2")).exists(),
+    "inter-latin-ext-var.woff2 exists in site/fonts/",
+  ).toBe(true);
 
   const rawCss = await Bun.file(join(site, "assets", "landing.css")).text();
   expect(
@@ -1316,66 +1327,106 @@ test("self-hosted RTL fonts carry OFL notices and stay strictly off Latin cold b
   const css = rawCss.replace(new RegExp("/\\*[\\s\\S]*?\\*/", "g"), "");
   const blockRe = /([^{}]+)\{([^{}]+)\}/g;
   const rtlFontRe = /IBM Plex Sans Arabic|Vazirmatn Variable/;
+  const latinExtRe = /Inter Latin-Ext/;
   const allowedAr = new Set([
     "html:lang(ar)",
     '[data-inst-global][data-gl-studio="ar"]',
+    '[data-ds-typo][data-ds-script="ar"]',
   ]);
   const allowedFa = new Set([
     "html:lang(fa)",
     '[data-inst-global][data-gl-studio="fa"]',
+    '[data-ds-typo][data-ds-script="fa"]',
+  ]);
+  const allowedLatinExt = new Set([
+    "html:is(:lang(fr), :lang(es))",
+    '[data-ds-typo]:is([data-ds-script="fr"], [data-ds-script="es"])',
   ]);
   const leakedSelectors: string[] = [];
+  const leakedLatinExt: string[] = [];
   const scopedSeen = new Set<string>();
+  const latinExtSeen = new Set<string>();
   let fontFaces = 0;
+  let latinExtFontFaces = 0;
   let vazirFormatOk = false;
+  let latinExtFormatOk = false;
 
   for (const [, rawSel = "", body = ""] of css.matchAll(blockRe)) {
-    if (!rtlFontRe.test(body)) continue;
     const sel = rawSel.trim();
-    if (sel === "@font-face") {
-      fontFaces += 1;
-      if (
-        body.includes("Vazirmatn Variable") &&
-        body.includes('format("woff2")')
-      ) {
-        vazirFormatOk = true;
+    if (rtlFontRe.test(body)) {
+      if (sel === "@font-face") {
+        fontFaces += 1;
+        if (
+          body.includes("Vazirmatn Variable") &&
+          body.includes('format("woff2")')
+        ) {
+          vazirFormatOk = true;
+        }
+      } else {
+        const parts = sel.split(",").map((s) => s.trim());
+        if (parts.every((p) => allowedAr.has(p))) {
+          expect(body, `${sel} uses IBM Plex Sans Arabic`).toContain(
+            "IBM Plex Sans Arabic",
+          );
+          expect(body, `${sel} omits Vazirmatn Variable`).not.toContain(
+            "Vazirmatn Variable",
+          );
+          for (const p of parts) scopedSeen.add(p);
+        } else if (parts.every((p) => allowedFa.has(p))) {
+          expect(body, `${sel} uses Vazirmatn Variable`).toContain(
+            "Vazirmatn Variable",
+          );
+          expect(body, `${sel} omits IBM Plex Sans Arabic`).not.toContain(
+            "IBM Plex Sans Arabic",
+          );
+          for (const p of parts) scopedSeen.add(p);
+        } else {
+          leakedSelectors.push(sel);
+        }
       }
-      continue;
     }
-    const parts = sel.split(",").map((s) => s.trim());
-    if (parts.every((p) => allowedAr.has(p))) {
-      expect(body, `${sel} uses IBM Plex Sans Arabic`).toContain(
-        "IBM Plex Sans Arabic",
-      );
-      expect(body, `${sel} omits Vazirmatn Variable`).not.toContain(
-        "Vazirmatn Variable",
-      );
-      for (const p of parts) scopedSeen.add(p);
-    } else if (parts.every((p) => allowedFa.has(p))) {
-      expect(body, `${sel} uses Vazirmatn Variable`).toContain(
-        "Vazirmatn Variable",
-      );
-      expect(body, `${sel} omits IBM Plex Sans Arabic`).not.toContain(
-        "IBM Plex Sans Arabic",
-      );
-      for (const p of parts) scopedSeen.add(p);
-    } else {
-      leakedSelectors.push(sel);
+    if (latinExtRe.test(body)) {
+      if (sel === "@font-face") {
+        latinExtFontFaces += 1;
+        if (
+          body.includes("inter-latin-ext-var.woff2") &&
+          body.includes('format("woff2")')
+        ) {
+          latinExtFormatOk = true;
+        }
+      } else if (allowedLatinExt.has(sel)) {
+        latinExtSeen.add(sel);
+      } else {
+        leakedLatinExt.push(sel);
+      }
     }
   }
 
   expect(fontFaces).toBe(5);
   expect(vazirFormatOk, 'Vazirmatn Variable uses format("woff2")').toBe(true);
   expect([...scopedSeen].toSorted()).toEqual([
+    '[data-ds-typo][data-ds-script="ar"]',
+    '[data-ds-typo][data-ds-script="fa"]',
     '[data-inst-global][data-gl-studio="ar"]',
     '[data-inst-global][data-gl-studio="fa"]',
     "html:lang(ar)",
     "html:lang(fa)",
   ]);
   expect(leakedSelectors).toEqual([]);
+
+  expect(latinExtFontFaces).toBe(1);
+  expect(
+    latinExtFormatOk,
+    'Inter Latin-Ext uses inter-latin-ext-var.woff2 with format("woff2")',
+  ).toBe(true);
+  expect([...latinExtSeen].toSorted()).toEqual([
+    '[data-ds-typo]:is([data-ds-script="fr"], [data-ds-script="es"])',
+    "html:is(:lang(fr), :lang(es))",
+  ]);
+  expect(leakedLatinExt).toEqual([]);
 });
 
-test("all four site pages share 5-locale switcher parity, #languages workbench, and secondary-page language notices", () => {
+test("all four site pages share 5-locale switcher parity, #languages workbench, and full per-page locale packs", () => {
   const allLocales = ["en", "ar", "fa", "fr", "es"];
 
   for (const [file, read] of Object.entries(ALL_PAGES)) {
@@ -1436,24 +1487,130 @@ test("all four site pages share 5-locale switcher parity, #languages workbench, 
     ),
   ).toBe(true);
 
-  for (const secFile of ["compare.html", "design-system.html"] as const) {
+  const pagePackFiles: readonly (readonly [string, string])[] = [
+    ["compare.html", "compare"],
+    ["design-system.html", "ds"],
+  ];
+  for (const [secFile, slug] of pagePackFiles) {
     const read = PAGES[secFile]!;
+    const htmlEl = read.elements.find(({ tag }) => tag === "html")!;
+    for (const loc of ["ar", "fa", "fr", "es"] as const) {
+      const ref = htmlEl.attributes.get(`data-i18n-page-${loc}`) ?? "";
+      expect(stripStamp(ref), `${secFile} data-i18n-page-${loc} path`).toBe(
+        `assets/i18n-${slug}-${loc}.js`,
+      );
+      expect(
+        stampOf(ref),
+        `${secFile} data-i18n-page-${loc} stamped`,
+      ).not.toBeNull();
+    }
     const mainEl = read.elements.find(
       ({ tag, attributes }) =>
         tag === "main" && attributes.get("id") === "main",
     )!;
-    expect(mainEl.attributes.get("lang"), `${secFile} main lang`).toBe("en-GB");
-    expect(mainEl.attributes.get("dir"), `${secFile} main dir`).toBe("ltr");
-    const note = read.elements.find(({ attributes }) =>
-      attributes.has("data-lang-note"),
-    );
-    expect(note, `${secFile} has [data-lang-note]`).toBeDefined();
     expect(
-      note?.attributes.has("hidden"),
-      `${secFile} [data-lang-note] hidden by default`,
+      mainEl.attributes.get("lang"),
+      `${secFile} main drops English-only lang lock`,
+    ).toBeUndefined();
+    expect(
+      mainEl.attributes.get("dir"),
+      `${secFile} main drops LTR-only dir lock`,
+    ).toBeUndefined();
+    expect(
+      read.elements.some(({ attributes }) => attributes.has("data-lang-note")),
+      `${secFile} retires temporary [data-lang-note] banner`,
+    ).toBe(false);
+  }
+
+  const dsPage = PAGES["design-system.html"]!;
+  for (const sectionId of [
+    "brand",
+    "themes",
+    "typography",
+    "surfaces",
+    "language-rtl",
+    "eye-health",
+    "rules",
+  ]) {
+    expect(
+      dsPage.elements.some(
+        ({ tag, attributes }) =>
+          tag === "section" && attributes.get("id") === sectionId,
+      ),
+      `design-system.html declares #${sectionId} section`,
+    ).toBe(true);
+  }
+  for (const attr of [
+    "data-ds-typo",
+    "data-ds-cal",
+    "data-ds-prompter",
+    "data-ds-bidi",
+  ]) {
+    expect(
+      dsPage.elements.some(({ attributes }) => attributes.has(attr)),
+      `design-system.html includes interactive [${attr}] workbench`,
     ).toBe(true);
   }
 });
+
+interface SitePack {
+  meta: Record<string, string>;
+  text: Record<string, string>;
+  attr: Record<string, string>;
+  ui: Record<string, string>;
+}
+
+const collectPageI18nKeys = (
+  read: PageParts,
+): { text: Set<string>; attr: Set<string> } => {
+  const text = new Set<string>();
+  const attr = new Set<string>();
+  for (const { attributes } of read.elements) {
+    const textKey = attributes.get("data-i18n")?.trim();
+    if (textKey) text.add(textKey);
+    const attrSpec = attributes.get("data-i18n-attr");
+    if (attrSpec) {
+      for (const pair of attrSpec.split(",")) {
+        const idx = pair.indexOf(":");
+        if (idx > 0) attr.add(pair.slice(idx + 1).trim());
+      }
+    }
+  }
+  return { text, attr };
+};
+
+const loadSitePackInVm = (
+  code: string,
+  expectedLoc: string,
+  kind: "base" | "page",
+): SitePack => {
+  let captured: SitePack | null = null;
+  runInNewContext(code, {
+    window: {
+      ManentI18n: {
+        register: (id: string, payload: SitePack) => {
+          expect(kind).toBe("base");
+          expect(id).toBe(expectedLoc);
+          captured = payload;
+        },
+        registerPage: (
+          id: string,
+          pageIdOrPayload: string | SitePack,
+          maybePayload?: SitePack,
+        ) => {
+          expect(kind).toBe("page");
+          expect(id).toBe(expectedLoc);
+          captured =
+            typeof pageIdOrPayload === "string"
+              ? (maybePayload ?? null)
+              : pageIdOrPayload;
+        },
+      },
+    },
+  });
+  expect(captured, `${expectedLoc} (${kind}) registers payload`).not.toBeNull();
+  return captured!;
+};
 
 const placeholdersOf = (value: string): string[] =>
   [...value.matchAll(/\{(\w+)\}/g)].map(([, name]) => name!).toSorted();
@@ -1508,7 +1665,7 @@ const makeVmEl = (
   };
 };
 
-test("site i18n runtime, 4 locale packs, and global-lab.js are CSP-safe, key-complete, placeholder-matched, and free of ADR 0032 banned words", async () => {
+test("site i18n runtime, all 12 locale packs, and interactive scripts are CSP-safe, key-complete, placeholder-matched, and free of ADR 0032 banned words", async () => {
   const packLocales: readonly Exclude<LocaleId, "en">[] = [
     "ar",
     "fa",
@@ -1518,7 +1675,13 @@ test("site i18n runtime, 4 locale packs, and global-lab.js are CSP-safe, key-com
   const strictJsFiles = [
     "assets/i18n.js",
     "assets/global-lab.js",
+    "assets/playgrounds.js",
+    "assets/compare.js",
+    "assets/design-system.js",
+    "assets/landing.js",
     ...packLocales.map((loc) => `assets/i18n-${loc}.js`),
+    ...packLocales.map((loc) => `assets/i18n-ds-${loc}.js`),
+    ...packLocales.map((loc) => `assets/i18n-compare-${loc}.js`),
   ];
   const forbiddenRuntime = new RegExp(
     "\\bfetch\\s*\\(|XMLHttpRequest|\\.innerHTML\\b",
@@ -1533,152 +1696,225 @@ test("site i18n runtime, 4 locale packs, and global-lab.js are CSP-safe, key-com
     ).toBe(false);
   }
 
-  // Collect every data-i18n and data-i18n-attr key referenced across all 4 HTML pages.
-  const htmlTextKeys = new Set<string>();
-  const htmlAttrKeys = new Set<string>();
-  for (const read of ALL) {
-    for (const { attributes } of read.elements) {
-      const textKey = attributes.get("data-i18n")?.trim();
-      if (textKey) htmlTextKeys.add(textKey);
-      const attrSpec = attributes.get("data-i18n-attr");
-      if (attrSpec) {
-        for (const pair of attrSpec.split(",")) {
-          const idx = pair.indexOf(":");
-          if (idx > 0) htmlAttrKeys.add(pair.slice(idx + 1).trim());
+  // Collect per-page data-i18n and data-i18n-attr keys across all 4 HTML pages.
+  const indexKeys = collectPageI18nKeys(ALL_PAGES["index.html"]!);
+  const notFoundKeys = collectPageI18nKeys(ALL_PAGES["404.html"]!);
+  const dsHtmlKeys = collectPageI18nKeys(ALL_PAGES["design-system.html"]!);
+  const cmpHtmlKeys = collectPageI18nKeys(ALL_PAGES["compare.html"]!);
+
+  const baseTextKeys = new Set([...indexKeys.text, ...notFoundKeys.text]);
+  const baseAttrKeys = new Set([...indexKeys.attr, ...notFoundKeys.attr]);
+  const dsOnlyTextKeys = new Set(
+    [...dsHtmlKeys.text].filter((k) => !baseTextKeys.has(k)),
+  );
+  const dsOnlyAttrKeys = new Set(
+    [...dsHtmlKeys.attr].filter((k) => !baseAttrKeys.has(k)),
+  );
+  const cmpOnlyTextKeys = new Set(
+    [...cmpHtmlKeys.text].filter((k) => !baseTextKeys.has(k)),
+  );
+  const cmpOnlyAttrKeys = new Set(
+    [...cmpHtmlKeys.attr].filter((k) => !baseAttrKeys.has(k)),
+  );
+
+  // Load all 12 locale packs in isolated node:vm sandboxes.
+  const basePacks = new Map<Exclude<LocaleId, "en">, SitePack>();
+  const dsPacks = new Map<Exclude<LocaleId, "en">, SitePack>();
+  const cmpPacks = new Map<Exclude<LocaleId, "en">, SitePack>();
+
+  for (const loc of packLocales) {
+    basePacks.set(
+      loc,
+      loadSitePackInVm(
+        await Bun.file(join(site, "assets", `i18n-${loc}.js`)).text(),
+        loc,
+        "base",
+      ),
+    );
+    dsPacks.set(
+      loc,
+      loadSitePackInVm(
+        await Bun.file(join(site, "assets", `i18n-ds-${loc}.js`)).text(),
+        loc,
+        "page",
+      ),
+    );
+    cmpPacks.set(
+      loc,
+      loadSitePackInVm(
+        await Bun.file(join(site, "assets", `i18n-compare-${loc}.js`)).text(),
+        loc,
+        "page",
+      ),
+    );
+  }
+
+  const verifyPackGroup = (
+    groupLabel: string,
+    group: Map<Exclude<LocaleId, "en">, SitePack>,
+    expectedMeta: readonly string[],
+    expectedText: ReadonlySet<string>,
+    expectedAttr: ReadonlySet<string>,
+    expectedTotalKeys: number,
+  ) => {
+    const refPack = group.get("ar")!;
+    const refUiKeys = Object.keys(refPack.ui).toSorted();
+    expect(Object.keys(refPack.meta).toSorted(), `${groupLabel} meta`).toEqual([
+      ...expectedMeta,
+    ]);
+    expect(Object.keys(refPack.text).toSorted(), `${groupLabel} text`).toEqual(
+      [...expectedText].toSorted(),
+    );
+    expect(Object.keys(refPack.attr).toSorted(), `${groupLabel} attr`).toEqual(
+      [...expectedAttr].toSorted(),
+    );
+
+    for (const loc of packLocales) {
+      const pack = group.get(loc)!;
+      expect(
+        Object.keys(pack.meta).toSorted(),
+        `${groupLabel}:${loc} meta keys`,
+      ).toEqual([...expectedMeta]);
+      expect(
+        Object.keys(pack.text).toSorted(),
+        `${groupLabel}:${loc} text keys`,
+      ).toEqual([...expectedText].toSorted());
+      expect(
+        Object.keys(pack.attr).toSorted(),
+        `${groupLabel}:${loc} attr keys`,
+      ).toEqual([...expectedAttr].toSorted());
+      expect(
+        Object.keys(pack.ui).toSorted(),
+        `${groupLabel}:${loc} ui keys`,
+      ).toEqual(refUiKeys);
+
+      const total =
+        Object.keys(pack.meta).length +
+        Object.keys(pack.text).length +
+        Object.keys(pack.attr).length +
+        Object.keys(pack.ui).length;
+      expect(total, `${groupLabel}:${loc} total keys`).toBe(expectedTotalKeys);
+
+      const entries: { path: string; text: string }[] = [];
+      for (const section of ["meta", "text", "attr", "ui"] as const) {
+        for (const [key, val] of Object.entries(pack[section])) {
+          expect(
+            typeof val,
+            `${groupLabel}:${loc}.${section}.${key} is string`,
+          ).toBe("string");
+          expect(
+            val.trim().length,
+            `${groupLabel}:${loc}.${section}.${key} non-empty`,
+          ).toBeGreaterThan(0);
+          expect(
+            placeholdersOf(val),
+            `${groupLabel}:${loc}.${section}.${key} placeholders`,
+          ).toEqual(placeholdersOf(refPack[section][key]!));
+          expect(
+            val,
+            `${groupLabel}:${loc}.${section}.${key} omits HarfBuzz`,
+          ).not.toMatch(/harfbuzz/i);
+          if (loc === "fa") {
+            expect(
+              /[\u0643\u064A\u0649\u0629\u0640\u0660-\u0669]/.test(val),
+              `${groupLabel}:fa.${section}.${key} zero Arabic glyph contamination`,
+            ).toBe(false);
+            expect(
+              val.includes("—"),
+              `${groupLabel}:fa.${section}.${key} omits Western em-dash`,
+            ).toBe(false);
+          }
+          if (loc === "ar") {
+            expect(
+              /[٠-٩۰-۹]/.test(val),
+              `${groupLabel}:ar.${section}.${key} uses Western 0-9 digits`,
+            ).toBe(false);
+          }
+          entries.push({
+            path: `${groupLabel}:${loc}.${section}.${key}`,
+            text: val,
+          });
         }
       }
+
+      expect(
+        checkLabeledBannedWords(loc, entries),
+        `${groupLabel}:${loc} ADR 0032 banned words`,
+      ).toEqual([]);
+      expect(
+        checkLabeledBannedWords("en", entries),
+        `${groupLabel}:${loc} English ADR 0032 banned words`,
+      ).toEqual([]);
     }
-  }
-  expect(htmlTextKeys.size).toBeGreaterThan(400);
-  expect(htmlAttrKeys.size).toBeGreaterThan(60);
-
-  // Load all 4 locale packs in an isolated node:vm sandbox.
-  interface SitePack {
-    meta: Record<string, string>;
-    text: Record<string, string>;
-    attr: Record<string, string>;
-    ui: Record<string, string>;
-  }
-  const packs = new Map<Exclude<LocaleId, "en">, SitePack>();
-  for (const loc of packLocales) {
-    const code = await Bun.file(join(site, "assets", `i18n-${loc}.js`)).text();
-    let captured: SitePack | null = null;
-    runInNewContext(code, {
-      window: {
-        ManentI18n: {
-          register: (id: string, payload: SitePack) => {
-            expect(id).toBe(loc);
-            captured = payload;
-          },
-        },
-      },
-    });
-    expect(captured, `i18n-${loc}.js registers payload`).not.toBeNull();
-    packs.set(loc, captured!);
-  }
-
-  const basePack = packs.get("ar")!;
-  const baseKeys = {
-    meta: Object.keys(basePack.meta).toSorted(),
-    text: Object.keys(basePack.text).toSorted(),
-    attr: Object.keys(basePack.attr).toSorted(),
-    ui: Object.keys(basePack.ui).toSorted(),
   };
-  expect(baseKeys.meta).toEqual([
-    "description",
-    "description404",
-    "title",
-    "title404",
-  ]);
-  expect(baseKeys.text).toEqual([...htmlTextKeys].toSorted());
-  expect(baseKeys.attr).toEqual([...htmlAttrKeys].toSorted());
 
-  for (const loc of packLocales) {
-    const pack = packs.get(loc)!;
-    expect(Object.keys(pack.meta).toSorted(), `${loc} meta keys`).toEqual(
-      baseKeys.meta,
-    );
-    expect(Object.keys(pack.text).toSorted(), `${loc} text keys`).toEqual(
-      baseKeys.text,
-    );
-    expect(Object.keys(pack.attr).toSorted(), `${loc} attr keys`).toEqual(
-      baseKeys.attr,
-    );
-    expect(Object.keys(pack.ui).toSorted(), `${loc} ui keys`).toEqual(
-      baseKeys.ui,
-    );
+  verifyPackGroup(
+    "base",
+    basePacks,
+    ["description", "description404", "title", "title404"],
+    baseTextKeys,
+    baseAttrKeys,
+    1077,
+  );
+  verifyPackGroup(
+    "ds",
+    dsPacks,
+    ["description", "title"],
+    dsOnlyTextKeys,
+    dsOnlyAttrKeys,
+    319,
+  );
+  verifyPackGroup(
+    "compare",
+    cmpPacks,
+    ["description", "title"],
+    cmpOnlyTextKeys,
+    cmpOnlyAttrKeys,
+    385,
+  );
 
-    const entries: { path: string; text: string }[] = [];
-    for (const section of ["meta", "text", "attr", "ui"] as const) {
-      for (const [key, val] of Object.entries(pack[section])) {
-        expect(typeof val, `${loc}.${section}.${key} is string`).toBe("string");
-        expect(
-          val.trim().length,
-          `${loc}.${section}.${key} non-empty`,
-        ).toBeGreaterThan(0);
-        expect(
-          placeholdersOf(val),
-          `${loc}.${section}.${key} placeholders`,
-        ).toEqual(placeholdersOf(basePack[section][key]!));
-        expect(val, `${loc}.${section}.${key} omits HarfBuzz`).not.toMatch(
-          /harfbuzz/i,
-        );
-        if (loc === "fa") {
-          expect(
-            /[\u0643\u064A\u0649\u0629\u0640\u0660-\u0669]/.test(val),
-            `fa.${section}.${key} zero Arabic glyph contamination`,
-          ).toBe(false);
-        }
-        if (loc === "ar") {
-          expect(
-            /[٠-٩۰-۹]/.test(val),
-            `ar.${section}.${key} uses Western 0-9 digits`,
-          ).toBe(false);
-        }
-        entries.push({ path: `${loc}.${section}.${key}`, text: val });
-      }
-    }
-
-    expect(
-      checkLabeledBannedWords(loc, entries),
-      `${loc} ADR 0032 banned words`,
-    ).toEqual([]);
-    expect(
-      checkLabeledBannedWords("en", entries),
-      `${loc} English ADR 0032 banned words`,
-    ).toEqual([]);
-  }
-
-  // Execute site/assets/i18n.js end-to-end with real i18n-ar.js in node:vm.
+  // Execute site/assets/i18n.js end-to-end with real i18n-ar.js + parallel i18n-fa.js & i18n-compare-fa.js in node:vm.
+  const basePack = basePacks.get("ar")!;
+  const faBasePack = basePacks.get("fa")!;
+  const faCmpPack = cmpPacks.get("fa")!;
   const rootEl = makeVmEl("html", {
     lang: "en-GB",
     dir: "ltr",
     "data-m-sprite": "assets/icons.svg?v=11111111",
     "data-i18n-ar": "assets/i18n-ar.js?v=22222222",
+    "data-i18n-fa": "assets/i18n-fa.js?v=33333333",
+    "data-i18n-page-fa": "assets/i18n-compare-fa.js?v=44444444",
   });
   const descEl = makeVmEl("meta", {
     name: "description",
     content: "English desc",
   });
   const h1El = makeVmEl("h1", { "data-i18n": "hero.h1.a" }, "Write anywhere.");
+  const cmpEl = makeVmEl(
+    "h2",
+    { "data-i18n": "cmp.hero.h1.a" },
+    "Compare Manent",
+  );
   const langBtn = makeVmEl("button", {
     "data-lang-trigger": "",
     "data-i18n-attr": "aria-label:nav.langAria",
     "aria-label": "Choose language — EN",
   });
   const codeEl = makeVmEl("span", { "data-lang-code": "" }, "EN");
-  const noteLink = makeVmEl("a", { href: "./" }, "Overview");
-  const noteEl = makeVmEl("div", { "data-lang-note": "", hidden: "" });
-  noteEl.querySelector = () => noteLink;
 
   const loadedSrcs: string[] = [];
   const localeEvents: { locale: string; dir: string; bcp47: string }[] = [];
   const arCode = await Bun.file(join(site, "assets", "i18n-ar.js")).text();
+  const faCode = await Bun.file(join(site, "assets", "i18n-fa.js")).text();
+  const faCmpCode = await Bun.file(
+    join(site, "assets", "i18n-compare-fa.js"),
+  ).text();
 
   const vmSandbox: Record<string, unknown> = {
     console,
     URL,
     URLSearchParams,
+    Intl,
     CustomEvent: class CustomEvent {
       type: string;
       detail: { locale: string; dir: string; bcp47: string };
@@ -1707,7 +1943,12 @@ test("site i18n runtime, 4 locale packs, and global-lab.js are CSP-safe, key-com
         append: (node: ReturnType<typeof makeVmEl>) => {
           loadedSrcs.push(node.src);
           queueMicrotask(() => {
-            runInNewContext(arCode, vmSandbox);
+            if (node.src.includes("i18n-ar.js"))
+              runInNewContext(arCode, vmSandbox);
+            else if (node.src.includes("i18n-compare-fa.js"))
+              runInNewContext(faCmpCode, vmSandbox);
+            else if (node.src.includes("i18n-fa.js"))
+              runInNewContext(faCode, vmSandbox);
             node.dispatchEvent({ type: "load" });
           });
         },
@@ -1717,11 +1958,11 @@ test("site i18n runtime, 4 locale packs, and global-lab.js are CSP-safe, key-com
         s === 'meta[name="description"]' ? descEl : null,
       querySelectorAll: (s: string) =>
         ({
-          "[data-i18n]": [h1El],
+          "[data-i18n]": [h1El, cmpEl],
           "[data-i18n-attr]": [langBtn],
           "[data-lang-trigger]": [langBtn],
           "[data-lang-code]": [codeEl],
-          "[data-lang-note]": [noteEl],
+          "[data-lang-note]": [],
           "[data-lang-opt]": [],
           "[data-lang-strip]": [],
         })[s] ?? [],
@@ -1739,6 +1980,7 @@ test("site i18n runtime, 4 locale packs, and global-lab.js are CSP-safe, key-com
   const api = vmSandbox.ManentI18n as {
     getLocale: () => string;
     getDir: () => string;
+    formatNumber: (n: number) => string;
     setLocale: (loc: string) => Promise<string>;
     t: (k: string, fb: string, vars?: Record<string, string>) => string;
   };
@@ -1748,27 +1990,53 @@ test("site i18n runtime, 4 locale packs, and global-lab.js are CSP-safe, key-com
   await api.setLocale("ar");
   expect(rootEl.lang).toBe("ar");
   expect(rootEl.dir).toBe("rtl");
+  expect(rootEl.getAttribute("data-lang-loading")).toBeNull();
   expect(h1El.textContent).toBe(basePack.text["hero.h1.a"]!);
   expect(langBtn.getAttribute("aria-label")).toBe(
-    `${basePack.attr["nav.langAria"]!} — AR`,
+    `${basePack.attr["nav.langAria"]!.replace(/\s*—\s*[A-Z]{2}$/, "")} — AR`,
   );
   expect(codeEl.textContent).toBe("AR");
-  expect(noteEl.hidden).toBe(false);
-  expect(noteLink.getAttribute("href")).toBe("./?lang=ar");
+  expect(api.formatNumber(14)).toBe("14");
   expect(api.t("ui.dl.forSystem", "for {name}", { name: "Mac" })).toBe(
     basePack.ui["ui.dl.forSystem"]!.replace("{name}", "Mac"),
   );
   expect(loadedSrcs).toEqual(["assets/i18n-ar.js?v=22222222"]);
 
+  await api.setLocale("fa");
+  expect(rootEl.lang).toBe("fa-IR");
+  expect(rootEl.dir).toBe("rtl");
+  expect(rootEl.getAttribute("data-lang-loading")).toBeNull();
+  expect((vmSandbox.document as { title: string }).title).toBe(
+    faCmpPack.meta.title!,
+  );
+  expect(h1El.textContent).toBe(faBasePack.text["hero.h1.a"]!);
+  expect(cmpEl.textContent).toBe(faCmpPack.text["cmp.hero.h1.a"]!);
+  expect(api.formatNumber(104)).toBe("۱۰۴");
+  expect(api.t("cmpjs.rowsAll", "", { total: api.formatNumber(104) })).toBe(
+    faCmpPack.ui["cmpjs.rowsAll"]!.replace("{total}", "۱۰۴"),
+  );
+  expect(loadedSrcs).toEqual([
+    "assets/i18n-ar.js?v=22222222",
+    "assets/i18n-fa.js?v=33333333",
+    "assets/i18n-compare-fa.js?v=44444444",
+  ]);
+
   await api.setLocale("en");
   expect(rootEl.lang).toBe("en-GB");
   expect(rootEl.dir).toBe("ltr");
+  expect((vmSandbox.document as { title: string }).title).toBe("Manent EN");
   expect(h1El.textContent).toBe("Write anywhere.");
+  expect(cmpEl.textContent).toBe("Compare Manent");
   expect(langBtn.getAttribute("aria-label")).toBe("Choose language — EN");
-  expect(noteEl.hidden).toBe(true);
-  expect(loadedSrcs).toEqual(["assets/i18n-ar.js?v=22222222"]);
+  expect(api.formatNumber(104)).toBe("104");
+  expect(loadedSrcs).toEqual([
+    "assets/i18n-ar.js?v=22222222",
+    "assets/i18n-fa.js?v=33333333",
+    "assets/i18n-compare-fa.js?v=44444444",
+  ]);
   expect(localeEvents).toEqual([
     { locale: "ar", dir: "rtl", bcp47: "ar" },
+    { locale: "fa", dir: "rtl", bcp47: "fa-IR" },
     { locale: "en", dir: "ltr", bcp47: "en-GB" },
   ]);
 });

@@ -9,7 +9,7 @@
         "Application libre et gratuite de scénario et d’édition pour le cinéma, la télévision, le théâtre, le jeu vidéo et l’information. Écrivez en direct ou hors ligne avec des pages identiques et 24 thèmes.",
       title404: "Page introuvable — Manent",
       description404:
-        "Cette page est introuvable sur le site de Manent. Revenez à la première page ou comparez Manent aux autres outils d’écriture de scénario.",
+        "Cette page est introuvable sur le site de Manent. Revenez à la première page ou comparez Manent aux autres outils d’écriture.",
     },
     text: {
       "compare.allLink":
@@ -26,49 +26,60 @@
       "compare.mark.unstated": "Non précisé",
       "compare.mark.yes": "Oui",
       "compare.r1.name": "Fonctionne hors ligne",
-      "compare.r1.sub": "Complètement, dans 2 familles sur 4",
+      "compare.r1.sub": "Dans 2 familles sur 4",
       "compare.r2.name": "Écrire ensemble, en direct",
-      "compare.r2.sub": "Complètement, dans 2 familles sur 4",
+      "compare.r2.sub": "Dans 2 familles sur 4",
       "compare.r3.name": "Mêmes pages sur chaque appareil et dans le PDF",
-      "compare.r3.sub": "Complètement, dans aucune des 4",
+      "compare.r3.sub": "Dans aucune des 4",
       "compare.r4.name": "Révisions de production",
-      "compare.r4.sub": "Complètement, dans 1 famille sur 4",
+      "compare.r4.sub": "Dans 1 famille sur 4",
       "compare.r5.name": "Gratuit et libre",
       "compare.r5.sub": "Dans 1 famille sur 4",
       "compare.title":
         "Les outils bureau gardent le hors-ligne. Les outils web offrent la co-écriture. Manent réunit les deux.",
       "deck.c1.bench":
-        "Éprouvé dans la dureté\u202f: le serveur a été coupé au milieu d’une phrase 200 fois de suite sur un petit conteneur Linux (D-small\u202f: 1 processeur, 1 Go de RAM, clients simulés), et 0 mise à jour confirmée n’a été perdue.",
+        "Mis à l’épreuve sans ménagement\u202f: le serveur a été coupé en pleine saisie 200 fois de suite sur un petit conteneur Linux (D-small\u202f: 1 cœur, 1 Go de RAM, clients simulés), sans perdre une seule mise à jour confirmée (0 sur 200).",
       "deck.c1.benchLink": "Rapport de mesure →",
       "deck.c1.body":
-        "Chaque frappe s’enregistre sur votre appareil avant même de toucher le réseau. Perdez le signal dans un train ou coupez l’alimentation en pleine réplique\u202f: vos modifications patientent sur disque et fusionnent caractère par caractère au retour. Les véritables chevauchements attendent dans À revoir afin que rien ne disparaisse en silence.",
+        "Chaque frappe s’écrit sur votre appareil avant même de toucher le réseau. Perdez la connexion dans un train ou coupez le courant en pleine réplique\u202f: vos modifications patientent sur disque et fusionnent caractère par caractère au retour. Les vrais chevauchements attendent dans À revoir pour que rien ne disparaisse en silence.",
+      "deck.c1.btnKeepMerged": "Garder la fusion",
       "deck.c1.btnKills": "2. 200 coupures serveur",
-      "deck.c1.btnOffline": "1. Train hors ligne",
+      "deck.c1.btnOffline": "1. Coupure réseau",
+      "deck.c1.btnUseMine": "Garder ma version",
+      "deck.c1.btnUseTheirs": "Garder la leur",
+      "deck.c1.diffYours": "Votre texte\u202f:",
       "deck.c1.footL":
-        "Disque local d’abord · Cliquez sur Train hors ligne ou 200 coupures serveur",
+        "Disque local d’abord · Essayez Coupure réseau ou 200 coupures serveur",
       "deck.c1.footR": "Texte récupéré protégé",
-      "deck.c1.matL": "CENTRE DE SYNCHRO LOCAL-FIRST · SQLITE WAL",
-      "deck.c1.matR": "D-SMALL · 0 / 200 PERDUES",
+      "deck.c1.matL": "SYNCHRO HORS LIGNE · ENREGISTRÉ SUR DISQUE",
+      "deck.c1.matR": "200 COUPURES · 0 PERTE",
       "deck.c1.receipt":
         "340 modifications synchronisées · 2 passages se chevauchent — à revoir",
+      "deck.c1.reviewHead":
+        "À revoir · Modification simultanée avec Dana Reyes",
       "deck.c1.slug": "EXT. PARTOUT — HORS LIGNE",
-      "deck.c1.title": "Enregistré avant de circuler.",
+      "deck.c1.title": "Sur votre disque, avant tout.",
+      "deck.c2.backTo": "← Retour à la sc. 1",
       "deck.c2.body1":
-        "Écrivez en direct avec des curseurs nommés en dix couleurs distinctes, des rondes de commentaires structurées, des notes Auteurs uniquement privées, des suggestions et des copies privées avec Remettre en un clic. Faites défiler plus loin sans perdre votre curseur\u202f: le Suivi fantôme fait glisser un rail pointillé dans la liste des scènes et affiche un bandeau Retour à… en un clic.",
+        "Écrivez en direct avec des curseurs nommés en dix couleurs distinctes, des rondes de commentaires structurées, des notes Auteurs uniquement, des suggestions et des copies privées avec Remettre en un clic. Avancez dans le script sans perdre votre curseur\u202f: le Suivi fantôme fait glisser un repère pointillé dans le séquencier et affiche un bandeau Retour à… en un clic.",
       "deck.c2.body2":
-        "Affichez le scénario sur l’écran de salle dans la Fenêtre de salle épurée, passez le clavier avec Prendre les commandes et proposez des répliques alternatives sur place.",
+        "Projetez le scénario dans la Fenêtre de salle épurée, passez le clavier avec Prendre les commandes et proposez des répliques alternatives sur place.",
+      "deck.c2.commentHead": "Ronde Chaîne · Priya Nair\u202f:",
       "deck.c2.footL":
         "Faites défiler le scénario ou cliquez une scène pour guider le Suivi fantôme",
       "deck.c2.footR": "Vues Liste et Fiches",
       "deck.c2.matL": "SUIVI FANTÔME · PRENDRE LES COMMANDES · ALTERNATIVES",
       "deck.c2.matR": "SALLE EN DIRECT",
+      "deck.c2.scenesHead": "Scènes",
       "deck.c2.slug": "INT. ATELIER D’ÉCRITURE — EN DIRECT",
       "deck.c2.takeKeys": "Prendre les commandes",
-      "deck.c2.title": "Un scénario. Toute l’équipe.",
+      "deck.c2.title": "Un seul scénario. Toute la salle.",
       "deck.c3.body1":
         "Écran, impression et PDF partagent un même moteur de mise en page déterministe épinglé à votre scénario. Sur Mac, Windows, Linux ou navigateur\u202f: chaque (PLUS), (SUITE) et saut de page tombe exactement sur la même ligne.",
       "deck.c3.body2":
-        "Les mises à jour de pagination ne réécrivent jamais en silence un scénario en production — vous choisissez Mettre à jour le moteur de mise en page uniquement quand vous le décidez.",
+        "Les mises à jour de pagination ne bougent jamais en silence un scénario en production — vous choisissez Mettre à jour le moteur de mise en page uniquement quand vous le décidez.",
+      "deck.c3.colPdf": "PDF exporté",
+      "deck.c3.colScreen": "Écran éditeur",
       "deck.c3.exact": "Correspondance exacte",
       "deck.c3.footL":
         "US Letter · 54 lignes/page · 0 px d’écart entre écran et PDF",
@@ -76,19 +87,19 @@
       "deck.c3.matL": "ÉCRAN ÉDITEUR ↔ PDF D’IMPRESSION EN PHASE",
       "deck.c3.matR": "0 PX D’ÉCART",
       "deck.c3.slug": "PAGINATION OPTIQUE 1:1",
-      "deck.c3.title": "La page 47 est la page 47. Partout.",
+      "deck.c3.title": "Page 47 ici. Page 47 partout.",
       "deck.c3.winTitle": "Preuve de pagination",
-      "deck.eyebrow": "02 // Pensé pour la veille du verrouillage",
-      "deck.h2.a": "Imperturbable quand la salle",
-      "deck.h2.b": "monte en pression.",
+      "deck.eyebrow": "Pensé pour la veille du verrouillage",
+      "deck.h2.a": "Imperturbable quand le rythme",
+      "deck.h2.b": "s’emballe.",
       "deck.sub":
-        "Les outils bureau gardent le hors-ligne. Les outils web offrent la co-écriture. Trois garanties qui tiennent ensemble sur chaque scénario que vous ouvrez.",
+        "La plupart des logiciels vous forcent à choisir entre fiabilité hors ligne et salle en direct. Manent tient trois promesses à la fois sur chaque version.",
       "dl.allReleases":
         "Toutes les versions, binaires serveur autonomes et empreintes SHA-256",
       "dl.copy": "Copier",
       "dl.deckHead": "POSTE DE LANCEMENT DU STUDIO",
       "dl.dev.s1Body":
-        "Installe Bun 1.4.5+ et les dépendances si besoin, prépare trois espaces anglais couvrant les huit formats (plus quatre studios natifs chargés à la demande en arabe, persan, français et espagnol) et ouvre http://localhost:4747. Choisissez votre langue à l’étape 1, lancez la Visite guidée, incarnez Sam ou Dana dans deux onglets ou démarrez dans une bibliothèque vierge.",
+        "Installe Bun 1.4.5+ et les paquets si besoin, prépare trois espaces anglais couvrant les huit formats (plus quatre studios natifs chargés à la demande en arabe, persan, français et espagnol) et ouvre http://localhost:4747. Choisissez votre langue à l’étape 1, lancez la Visite guidée, incarnez Sam ou Dana dans deux onglets ou démarrez dans une bibliothèque vierge.",
       "dl.dev.s1Title": "Cloner et lancer en local",
       "dl.dev.s2Body":
         "À lancer dans un second terminal pendant que la démo tourne pour compiler et ouvrir l’application de bureau Electrobun connectée à votre serveur local.",
@@ -98,7 +109,7 @@
       "dl.dev.s3Title": "Tester le hors-ligne et la synchro locale",
       "dl.dev.s4Body":
         "Exécute les sept contrôles statiques et toute la suite de tests unitaires en parallèle en une minute environ (utilisez bun run verify:fast pendant l’itération).",
-      "dl.dev.s4Title": "Lancer la porte de vérification",
+      "dl.dev.s4Title": "Lancer la suite de vérification",
       "dl.dev.summary": "Guide de test local pour développeurs",
       "dl.dev.walkthrough": "Parcours local complet →",
       "dl.downloadZip": "Télécharger le ZIP",
@@ -107,12 +118,12 @@
         "Démarrez dans une bibliothèque vierge en page 1, explorez la démo anglaise à six auteurs et ses 93 parcours guidés, ou basculez aussitôt vers quatre studios natifs (arabe, persan, français et espagnol) dotés de pages verrouillées, conducteurs, livres et récits Ink jouables.",
       "dl.fact1Head": "Bureau du studio multilingue et démo en 5 langues.",
       "dl.fact2":
-        "Exécutez Manent sur localhost ou votre propre serveur HTTPS pour l’installer dans n’importe quel navigateur\u202f; le stockage du navigateur pouvant être vidé, préférez l’application de bureau pour des copies durables sur disque et des sauvegardes en un clic via Exporter tout sur cet appareil…",
+        "Exécutez Manent sur localhost ou votre propre serveur HTTPS pour l’installer dans n’importe quel navigateur\u202f; le stockage navigateur pouvant être vidé, préférez l’application de bureau pour des copies durables sur disque et des sauvegardes en un clic via Exporter tout sur cet appareil…",
       "dl.fact2Head": "Application web hors ligne auto-hébergée.",
-      "dl.h2.a": "Chaque univers commence",
-      "dl.h2.b": "à la page un.",
+      "dl.h2.a": "Téléchargez Manent",
+      "dl.h2.b": "et ouvrez la page une.",
       "dl.proof1": "Aucun compte requis en local",
-      "dl.proof2": "SQLite 100 % hors ligne sur disque",
+      "dl.proof2": "SQLite 100\u202f% hors ligne sur disque",
       "dl.proof3": "Zéro rédaction ni entraînement IA",
       "dl.proof4": "PDF, FDX, EPUB 3, Word et Markdown",
       "dl.sendPhone": "Envoyer cette page vers mon ordinateur",
@@ -121,9 +132,8 @@
       "dl.starLead": "Indépendant, local-first et sous licence Apache 2.0.",
       "dl.sub":
         "Un studio de bureau calibré pour Mac, Windows et Linux. Chaque scénario reste durablement sur votre disque — hors ligne par défaut, en direct dès que votre équipe se réunit.",
-      "dl.termFootA": "Installe automatiquement",
-      "dl.termFootB":
-        "et ouvre http://localhost:4747 · Sans make\u202f: bun run demo · Sans git\u202f?",
+      "dl.termFoot":
+        "Installé automatiquement au premier lancement, puis ouvre http://localhost:4747 · Sans make\u202f: bun run demo · Sans git\u202f?",
       "dl.termLabel": "Lancer en local depuis les sources · Git suffit",
       "dl.unsigned.linux":
         "Extrayez l’archive (par exemple tar -xzf Manent-*.tar.gz) puis lancez l’installeur extrait ou démarrez Manent depuis le dossier décompressé. Manent requiert GTK 3, WebKitGTK 4.1 et la bibliothèque Ayatana app-indicator.",
@@ -135,7 +145,7 @@
         "Les installeurs de Manent ne sont pas encore signés avec un certificat développeur payant\u202f; chaque ligne du code qui les construit est publique sur GitHub.",
       "dl.unsigned.whyHead": "Pourquoi ce message.",
       "dl.unsigned.win":
-        "Décompressez d’abord l’archive ZIP, puis lancez le programme d’installation qu’elle contient. Si une fenêtre bleue «\u00a0Windows a protégé votre ordinateur\u00a0» s’affiche, cliquez sur Informations complémentaires puis sur Exécuter quand même. Une seule fois suffit.",
+        "Décompressez d’abord l’archive ZIP, puis lancez le programme d’installation qu’elle contient. Si une fenêtre bleue «\u202fWindows a protégé votre ordinateur\u202f» s’affiche, cliquez sur Informations complémentaires puis sur Exécuter quand même. Une seule fois suffit.",
       "faq.a1":
         "Oui. L’écriture, les brouillons, Modifications depuis, la restauration, l’export et la recherche plein texte sur ordinateur fonctionnent hors ligne, et tout ce qui attend part dès le retour de la connexion. Servi depuis localhost ou votre propre serveur HTTPS, le client web s’installe aussi hors ligne dans votre navigateur, même si le stockage navigateur peut être purgé — Manent vous signale clairement lorsqu’un script n’existe qu’à cet endroit. L’application de bureau garde chaque script sur votre disque et propose Exporter tout sur cet appareil… à tout moment.",
       "faq.a10":
@@ -160,7 +170,7 @@
       "faq.a7":
         "Déposez un fichier Final Draft .fdx, Fountain (.fountain), Word (.docx, y compris RTL), Markdown (.md), PDF textuel ou texte brut directement dans la bibliothèque, ou utilisez Importer… — cela marche dans le navigateur et hors ligne sur ordinateur. Manent conserve les notes, le dialogue simultané, les numéros de scène et les marques de révision depuis .fdx et Fountain, et résume en une ligne ce qui a été repris et si le nombre de pages a varié. Les anciens fichiers Final Draft .fdr ne sont pas lus directement\u202f; si vous en déposez un, Manent le reconnaît et indique comment l’enregistrer en .fdx dans Final Draft 8 ou ultérieur. Vous pouvez réexporter en .fdx, Fountain, Word (.docx avec bidi RTL natif), EPUB 3 (.epub à progression RTL native), Markdown (.md), PDF ou archive complète de projet .zip à tout moment.",
       "faq.a8":
-        "Oui. Le serveur Manent est un seul processus Bun et SQLite (aussi publié en binaire autonome à chaque version) que vous lancez sur votre machine ou réseau privé. Les propriétaires d’espace peuvent créer des clés API mk_ révocables en lecture seule pour l’API REST /api/v1/ — lister les dossiers, lire les lignes, exporter en .fdx ou récupérer l’Ink JSON compilé sans jamais exposer la Corbeille ni les scripts Privés — activer les notifications de commentaires et @mentions vers un webhook personnalisé, Slack ou Resend, et configurer Paramètres de l’espace → Antenne pour les prompteurs MOS 2.8.5 et Autoscript WinPlus-IP (ou utiliser le relais MOS LAN bureau sur réseau de plateau\u202f; vérifié sur prompteur MOS simulé déterministe, pas encore testé sur matériel physique).",
+        "Oui. Le serveur Manent est un seul processus Bun et SQLite (aussi publié en binaire autonome à chaque version) que vous lancez sur votre machine ou réseau privé. Les propriétaires d’espace peuvent créer des clés API mk_ révocables en lecture seule pour l’API REST /api/v1/ — lister les dossiers, lire les lignes, exporter en .fdx ou récupérer l’Ink JSON compilé sans jamais exposer la Corbeille ni les scripts Privés — activer des notifications fiables de commentaires et @mentions vers un webhook personnalisé, Slack ou Resend, et configurer Paramètres de l’espace → Antenne pour les prompteurs MOS 2.8.5 et Autoscript WinPlus-IP (ou utiliser le relais MOS LAN bureau sur réseau de plateau\u202f; vérifié sur prompteur MOS simulé déterministe, pas encore testé sur matériel physique).",
       "faq.a9":
         "Oui. Écrivez un roman entier ou un essai jusqu’à 2\u202f000 pages dans un seul document (ou assemblez plusieurs parties), choisissez la mise en page manuscrit Courier ou la mise en page Livre optionnelle (Source Serif 4 embarquée, formats poche, marges en miroir, chapitres en belle page, table des matières, doubles pages en vis-à-vis et notes de bas de page numérotées), lancez les contrôles Livre et exportez hors ligne en PDF prêt pour l’impression, EPUB 3 (.epub), Word (.docx) ou Markdown (.md) sans perte.",
       "faq.eyebrow": "Questions",
@@ -229,17 +239,17 @@
       "footer.tagline":
         "Studio libre de scénarios et de livres. Local-first, pages invariantes, zéro rédaction IA.",
       "hero.alsoOs": "Aussi pour Windows et Linux",
-      "hero.forOs": "pour Mac, Windows ou Linux",
+      "hero.forOs": "Gratuit pour Mac, Windows ou Linux",
       "hero.h1.a": "Écrire partout.",
       "hero.h1.b": "Ne rien perdre.",
       "hero.lede":
-        "Écrivez seul ou avec toute votre équipe — en direct en ligne, ou dans un train sans réseau. Chaque mot s’enregistre d’abord sur votre disque, chaque page correspond au PDF et vos textes restent à vous.",
+        "Le studio libre et gratuit des scénaristes, romanciers, dramaturges et rédactions. Écrivez en direct avec votre salle ou hors ligne dans un train\u202f: chaque mot s’enregistre sur votre disque, chaque page colle au PDF et rien ne vous enferme.",
       "hero.phoneNote":
         "Manent s’installe sur Mac, Windows et Linux. Ouvrez cette page sur votre ordinateur, ou lisez n’importe quel brouillon partagé sur votre téléphone.",
-      "hero.slug": "SCÈNE 001 · CINÉMA · TV · THÉÂTRE · LIVRES · JEUX · INFO",
+      "hero.slug": "SCÉNARIOS · SALLES TV · LIVRES · THÉÂTRE · JEUX · INFO",
       "hero.trust.i18n": "5 langues et RTL",
-      "hero.trust.kills": "0 mise à jour perdue sur 200 coupures",
-      "hero.trust.local": "Local-first",
+      "hero.trust.kills": "0 mot perdu sur 200 coupures brutales",
+      "hero.trust.local": "Enregistré sur votre disque",
       "hero.trust.noAccount": "Sans compte au départ",
       "hero.trust.noAi": "Zéro rédaction IA",
       "hero.trust.oss": "Libre sous Apache 2.0",
@@ -256,24 +266,26 @@
       "hero.win.elParen": "Didascalie",
       "hero.win.footHint":
         "Cliquez un élément ou appuyez sur Tab pour reformater en direct",
+      "hero.win.noteAuthor": "Dana Reyes · Ronde Chaîne",
+      "hero.win.noteLabel": "Note",
       "hero.win.offline": "Hors ligne",
       "hero.win.online": "En ligne",
       "hero.win.saved": "Enregistré · Synchronisé",
       "lang.cal.gregory": "Grégorien",
-      "lang.eyebrow": "05 // Cinq langues, trois calendriers, un même atelier",
+      "lang.eyebrow": "Studio multilingue",
       "lang.footMeta":
-        "@manent/i18n sans dépendance · Calendriers ICU midi-UTC · Stockage ISO 8601 canonique",
-      "lang.h2.a": "Cinq langues.",
-      "lang.h2.b": "Un seul atelier.",
-      "lang.matL": "BANC D’ESSAI MULTILINGUE · 5 LANGUES · 3 CALENDRIERS",
-      "lang.matR": "0 KO DE POLICES RTL EN CHARGEMENT LATIN",
-      "lang.pill": "4 studios natifs à la demande",
+        "Polices arabes et persanes hors ligne · Dates grégoriennes, solaires hégiriennes et lunaires hégiriennes",
+      "lang.h2.a": "Écrivez en cinq langues,",
+      "lang.h2.b": "sur trois calendriers.",
+      "lang.matL": "CINQ LANGUES · TROIS CALENDRIERS",
+      "lang.matR": "INTERFACE RTL NATIVE · PAGES IMPRIMÉES FIXES",
+      "lang.pill": "5 studios d’exemple natifs",
       "lang.prompterHint": "MOS simulé vérifié · Interligne cursif 1,55",
       "lang.searchLabel":
         "Tester la normalisation de recherche arabe, persane et latine",
       "lang.sub":
-        "L’interface se met en miroir pour l’arabe du Golfe et le persan tandis que le papier de scénario imprimé demeure invariant. Changez de studio natif, faites avancer une date d’antenne sur les calendriers grégorien, solaire hégirien et lunaire hégirien, ou essayez ici même le miroir de prompteur RTL et la recherche normalisée.",
-      "nav.brandHome": ", page d’accueil",
+        "L’interface bascule proprement en miroir pour l’arabe du Golfe et le persan tandis que les feuillets imprimés restent invariables. Changez de studio natif, faites défiler une date d’antenne entre les calendriers grégorien, solaire hégirien et lunaire hégirien, ou essayez ici même le prompteur RTL et la recherche normalisée.",
+      "nav.brandHome": ", accueil",
       "nav.brandTop": ", haut de page",
       "nav.compare": "Comparer",
       "nav.designSystem": "Système graphique",
@@ -284,14 +296,14 @@
       "nav.paletteSr": "Palette de commandes",
       "nav.pauseMotion": "Mettre les animations en pause",
       "nav.skip": "Aller au contenu",
-      "nav.star": "Mettre une étoile sur GitHub",
-      "notFound.backHome": "Retour à la page un",
+      "nav.star": "Soutenir sur GitHub",
+      "notFound.backHome": "Retour à la page une",
       "notFound.compare": "Comparer les outils",
       "notFound.download": "Ou télécharger Manent pour Mac, Windows ou Linux →",
-      "notFound.h1.a": "Cette page a été coupée",
-      "notFound.h1.b": "dans une version antérieure.",
+      "notFound.h1.a": "Cette scène est restée",
+      "notFound.h1.b": "au banc de montage.",
       "notFound.lede":
-        "Le lien est peut-être ancien ou l’adresse inexacte. Le reste du scénario — et le studio libre qui l’accompagne — vous attend juste ici.",
+        "Le lien est peut-être ancien ou l’adresse inexacte. Le reste du scénario vous attend juste ici.",
       "notFound.slug": "SCÈNE 404 // OMISE",
       "prod.call1.body":
         "Essayer sur une copie d’abord prévisualise le verrouillage à côté de l’original. Un débordement crée 12A tandis que la page 13 reste 13, les astérisques s’effacent à l’annulation, les en-têtes s’impriment en toutes lettres, les Sides PDF barrent les scènes écartées, les scènes omises gardent leur numéro et Rappeler annule une diffusion récente sous 24 heures.",
@@ -300,26 +312,37 @@
       "prod.call1.title":
         "Verrouillez les pages. Diffusez la Bleue. Continuez d’écrire.",
       "prod.call2.body":
-        "Chaque session, brouillon nommé (⌘⇧S) et diffusion de production s’ouvre dans un Historique des versions en lecture seule avec Minimap des changements. Comparez Sur la page, Côte à côte, Tel quel, vérifiez Qui a écrit ceci, ou ouvrez l’Historique du conducteur (Dans la grille, Côte à côte, Tel quel) — le brouillon du jour est toujours gardé sous «\u00a0Avant restauration\u00a0».",
+        "Chaque session, brouillon nommé (⌘⇧S) et diffusion de production s’ouvre dans un Historique des versions en lecture seule avec Minimap des changements. Comparez Sur la page, Côte à côte, Tel quel, vérifiez Qui a écrit ceci, ou ouvrez l’Historique du conducteur (Dans la grille, Côte à côte, Tel quel) — le brouillon du jour est toujours gardé sous «\u202fAvant restauration\u202f».",
       "prod.call2.title": "Chaque version gardée. Chaque ligne retrouvable.",
-      "prod.eyebrow": "04 // Verrouillage de production et historique",
-      "prod.h2.a": "Quand le script arrive sur le plateau,",
-      "prod.h2.b": "rien ne dérape.",
+      "prod.eyebrow": "Production et historique",
+      "prod.h2.a": "Une fois sur le plateau,",
+      "prod.h2.b": "rien ne cède.",
       "prod.hist.footR":
-        "Non destructif · «\u00a0Avant restauration\u00a0» gardé",
+        "Non destructif · «\u202fAvant restauration\u202f» gardé",
       "prod.hist.kRundown": "Historique du conducteur",
       "prod.hist.kScript": "Scénario",
       "prod.hist.mAswas": "Tel quel",
       "prod.hist.matL": "HISTORIQUE DES VERSIONS ET CONDUCTEURS · MINIMAP",
+      "prod.hist.matR": "CHAQUE SESSION CONSERVÉE",
       "prod.hist.mPage": "Sur la page",
       "prod.hist.mSide": "Côte à côte",
+      "prod.hist.rdGrid": "Dans la grille",
+      "prod.hist.rdSnapTitle": "Lannick One News · Instantané répétition 17:45",
       "prod.hist.roBadge": "Lecture seule",
+      "prod.hist.scene18": "Scène 18",
+      "prod.hist.snapshots": "Instantanés",
+      "prod.hist.thAir": "Sécurité antenne",
+      "prod.hist.thDiff": "Écart",
+      "prod.hist.thDur": "Durée",
+      "prod.hist.thSegment": "Sujet",
       "prod.hist.winTitle": "Historique des versions",
       "prod.rev.btnOmit": "Omettre sc. 18",
       "prod.rev.btnSides": "Sides PDF",
       "prod.rev.btnUndo": "Annuler la ligne ajoutée",
       "prod.rev.matL": "JEU DE RÉVISIONS WGA 9 COULEURS · GÉOMÉTRIE COURIER",
       "prod.rev.matR": "LA PAGE 13 RESTE 13",
+      "prod.rev.overflowNote":
+        "(Débordement reporté en 12A\u202f; la page 13 reste 13.)",
       "prod.tab.hist": "Historique en lecture seule",
       "prod.tab.rev": "Révisions verrouillées (9 couleurs WGA)",
       "rail.01": "01 Ouverture",
@@ -333,14 +356,19 @@
       "rail.09": "09 Télécharger",
       "ribbon.a1": "Écrire partout",
       "ribbon.a2": "Ne rien perdre",
-      "ribbon.a3": "La page 47 reste la page 47",
+      "ribbon.a3": "Page 47 partout",
       "ribbon.a4": "Huit formats",
       "ribbon.a5": "Zéro plume IA",
+      "ribbon.b1": "ENREGISTRÉ SUR DISQUE",
+      "ribbon.b2": "5 LANGUES · RTL",
+      "ribbon.b3": "3 CALENDRIERS",
+      "ribbon.b4": "LIVRES PRÊTS À IMPRIMER",
+      "ribbon.b5": "COMPILATEUR INK EN DIRECT",
+      "ribbon.b6": "PROMPTEUR D’ANTENNE",
+      "ribbon.b7": "24 THÈMES DE STUDIO",
+      "ribbon.b8": "ZÉRO DONNÉE PERDUE",
       "scene.notFound": "SC. 404 · OMISE",
       "scene.opening": "SC. 01 · OUVERTURE",
-      "secondary.backOverview": "Lire la présentation en français →",
-      "secondary.englishNote":
-        "Cette référence technique est actuellement en anglais. La présentation complète est disponible dans votre langue.",
       "sheet.animations": "Animations",
       "sheet.appearance": "Apparence du studio",
       "sheet.explore": "Explorer Manent",
@@ -362,26 +390,27 @@
       "studio.api.link": "Guide API →",
       "studio.api.title": "API REST ouverte, alertes et droits",
       "studio.api.winTitle": "API REST en lecture seule",
-      "studio.eyebrow":
-        "06 // Fichiers, palette de commandes, API REST et 24 thèmes",
+      "studio.eyebrow": "Fichiers, recherche et thèmes",
       "studio.files.body":
-        "Import hors ligne pour .fdx, Fountain, .docx (y compris RTL), .md, PDF textuel et texte brut — en conservant notes, dialogues simultanés et marques de révision, tout en reconnaissant les anciens .fdr avec la marche à suivre pour les enregistrer en .fdx. Export PDF (avec espaces fines insécables U+202F et Ÿ en français), EPUB 3 RTL natif, Word (.docx) RTL aller-retour, Markdown, FDX, JSON/XML ou archive complète de projet .zip.",
+        "Import hors ligne pour .fdx, Fountain, .docx (y compris RTL), .md, PDF textuel et texte brut — en conservant notes, dialogues simultanés et marques de révision, tout en reconnaissant les anciens .fdr avec la marche à suivre pour les enregistrer en .fdx. Export PDF prêt à imprimer, EPUB 3 RTL natif, Word (.docx) RTL aller-retour, Markdown, FDX, JSON/XML ou archive complète de projet .zip.",
       "studio.files.footR": "Exporter tout sur cet appareil…",
       "studio.files.title": "Apportez vos textes. Emportez-les partout.",
-      "studio.h2.a": "Des outils qui restent discrets.",
-      "studio.h2.b": "Jusqu’à la seconde où vous en avez besoin.",
+      "studio.files.winTitle": "Inspecteur d’import hors ligne",
+      "studio.h2.a": "Tout ce qui entoure la page,",
+      "studio.h2.b": "sans jamais l’encombrer.",
       "studio.palette.body":
-        "Recherche bilingue ⌘K dans plus de 314 commandes, saisies numériques en ligne (lines 52, target 110), sauts exacts vers une page (page 12) et recherche FTS5 hors ligne normalisée arabe/persan (type:, folder:, after:) à travers dossiers imbriqués, Favoris, Privé et Corbeille 30 jours.",
+        "Recherche bilingue ⌘K dans plus de 314 commandes, saisies numériques en ligne (lines 52, target 110), sauts exacts vers une page (page 12) et recherche instantanée hors ligne en écritures arabe, persane et latine (type:, folder:, after:) à travers dossiers imbriqués, Favoris, Privé et Corbeille 30 jours.",
       "studio.palette.btn": "Ouvrir l’aperçu ⌘K en direct →",
       "studio.palette.cap":
         "Capture de la démo\u202f: ⌘K affiche les actions contextuelles, Aller à l’intervenant et les réglages directs ici même.",
       "studio.palette.title": "Palette ⌘K intelligente et recherche hors ligne",
+      "studio.prism.drift": "54 LPP · 0 px d’écart",
       "studio.prism.explore": "Explorer les 24 thèmes →",
       "studio.prism.eyebrow": "24 thèmes de studio calibrés",
       "studio.prism.note":
-        "Surfaces anti-halo, seuils de contraste AA/AAA et noms de thèmes recréés dans les cinq langues. Le papier imprimé reste blanc et isolé en LTR\u202f; aucun saut de ligne ne bouge.",
+        "Surfaces anti-halo, contrastes AA/AAA conformes et noms de thèmes adaptés à chacune des cinq langues. Le papier imprimé reste blanc net avec des sauts de ligne identiques.",
       "studio.prism.title":
-        "Habillez tout le studio. Sans déplacer un seul saut de ligne.",
+        "Accordez tout le studio. Sans bouger un seul saut de ligne.",
       "theme.all24": "Les 24 thèmes →",
       "theme.dark": "Sombre",
       "theme.heading": "Thème du studio",
@@ -399,6 +428,8 @@
       "watch.note":
         "Un vrai enregistrement de la démo Manent (1er décembre 2026)\u202f: écriture de scénario, co-écriture en direct, synchro hors ligne, navigation clavier ⌘K, révisions Bleues verrouillées, mise en page Livre, Ink interactif, conducteur d’antenne en direct et 24 thèmes de studio — 105 secondes, avec une musique discrète.",
       "watch.soundOn": "Son activé",
+      "watch.srLead":
+        "Écrivez sur de vraies pages US Letter fidèles ligne pour ligne au PDF exporté.",
       "watch.title":
         "Un seul studio pour les scénarios, livres, jeux et rédactions",
       "watch.tr1":
@@ -416,7 +447,7 @@
       "watch.tr7":
         "Sur Lannick One News, les compteurs Air, Target et Under se recalculent en direct au fil des durées, en retenant les retouches tardives dans la fenêtre d’antenne jusqu’à l’envoi au prompteur.",
       "watch.tr8":
-        "Appuyer sur ⌘K pour parcourir les 24 thèmes calibrés de Manent transforme la couleur du bureau autour de vous sans jamais toucher aux pages du scénario, avant de conclure sur «\u00a0Écrire partout. Ne rien perdre.\u00a0».",
+        "Appuyer sur ⌘K pour parcourir les 24 thèmes calibrés de Manent transforme l’atmosphère du bureau autour de vous sans jamais toucher aux pages du scénario, avant de conclure sur «\u202fÉcrire partout. Ne rien perdre.\u202f».",
       "watch.transcript": "Transcription complète",
       "write.books.b1":
         "Écrivez jusqu’à 2\u202f000 pages dans un même document ou compilez plusieurs parties, en passant du manuscrit Courier double interligne au moteur de mise en page Livre 3 avec Source Serif 4 intégrée, formats poche, marges en miroir et barre de mise en forme flottante.",
@@ -428,9 +459,13 @@
         "Relisez en doubles pages en vis-à-vis avec départs de chapitre en belle page, couverture, pages liminaires et table des matières automatique — puis exportez hors ligne en PDF, EPUB 3 RTL natif, Word (.docx) RTL aller-retour ou Markdown sans perte.",
       "write.books.b3Head": "Publication",
       "write.books.bench":
-        "Page 1\u202f788 sur 2\u202f000 — à moins de 3,9 % de la page 1 (D-modest, dispersion p50\u202f; 10,1 ms p50 à 120 pages).",
+        "Page 1\u202f788 sur 2\u202f000 — à moins de 3,9\u202f% de la page 1 (D-modest, dispersion p50\u202f; 10,1 ms p50 à 120 pages).",
       "write.books.benchLink": "Protocole de mesure →",
       "write.books.btnChecks": "Contrôles Livre (4/4)",
+      "write.books.chkFigures": "✓ Descriptions d’illustrations (6/6)",
+      "write.books.chkFootnotes": "✓ Notes de bas de page vides (0)",
+      "write.books.chkQuotes": "✓ Guillemets non fermés (0)",
+      "write.books.chkTargets": "✓ Objectifs de mots par chapitre (12/12)",
       "write.books.footR": "Chapitre 12 · 4\u202f210 mots",
       "write.books.for": "Pour les romanciers et auteurs au long cours",
       "write.books.matL": "STUDIO LIVRE · MOTEUR DE MISE EN PAGE 3",
@@ -444,7 +479,7 @@
         "Tout un manuscrit — ou un livre composé — dans un seul document.",
       "write.books.vSingle": "Page simple",
       "write.books.vSpread": "Double page",
-      "write.eyebrow": "03 // Huit formats, deux conducteurs",
+      "write.eyebrow": "Formats et conducteurs",
       "write.film.b1":
         "Enchaînez intitulés, actions, dialogues et dialogues simultanés avec Tab et Entrée\u202f; conservez des Alternatives, un tiroir Coupes restaurable et Renommer le personnage en une annulation.",
       "write.film.b1Head": "Écriture",
@@ -456,6 +491,7 @@
       "write.film.b3Head": "Envoi",
       "write.film.btnCut": "Rétablir le temps coupé",
       "write.film.btnDual": "Basculer le double dialogue",
+      "write.film.btnWatermark": "Filigrane\u202f: J. Reader",
       "write.film.c1": "Flux Tab / Entrée",
       "write.film.c2": "Double dialogue",
       "write.film.c3": "Alternatives et Coupes",
@@ -485,6 +521,9 @@
       "write.games.c2": "Jouer à côté Game Script",
       "write.games.c3": "Identifiants stables JSON / XML",
       "write.games.c4": "CSV des reprises",
+      "write.games.exportsMeta": "Exports\u202f: JSON · XML · CSV des reprises",
+      "write.games.footL":
+        "Identifiants de bloc préservés au fil des réécritures",
       "write.games.footR":
         "Choisissez une branche ou appuyez sur 1–3 · Export .ink / JSON",
       "write.games.for":
@@ -498,21 +537,31 @@
       "write.h2.b": "Un seul clavier.",
       "write.news.airHold":
         "Fenêtre d’antenne active — le prompteur ne change qu’au clic sur Envoyer",
+      "write.news.airMeta": "Antenne 18:00 · Cible 28:00",
       "write.news.b1":
         "Construisez vos conducteurs d’émission ou d’information à partir de modèles réutilisables (Enregistrer le modèle… et Paramètres du projet → Modèles), insérez des synthés Image, Bandeau bas, Épaule et Plein écran, et minutez en direct selon la vitesse de lecture et les balises T=m:ss.",
       "write.news.b2":
         "Les réalisateurs suivent en direct des grilles en lecture seule Peut lire et Peut commenter tandis que Durée, Début et Retour se recalculent instantanément. Exportez en PDF conducteur, PDF variété deux colonnes, texte prompteur ou JSON.",
       "write.news.b3":
-        "Dans la fenêtre d’antenne, les retouches attendent votre clic sur Envoyer (avec Envoyer la précédente en un clic). Pilotez des fenêtres Prompteur distantes à typographie arabe/RTL, repère de lecture adapté au miroir et baux opérateur (Prendre le contrôle, Prendre la main, Relâcher le contrôle, Défilement libre, pause sur perte de flux), exportez des fichiers prompteur UTF-8 avec BOM et Windows-1256, ou reliez des prompteurs externes via MOS 2.8.5, Autoscript WinPlus-IP et le relais MOS LAN bureau (vérifié sur prompteur MOS simulé déterministe\u202f; matériel physique non encore testé).",
+        "Dans la fenêtre d’antenne, les retouches attendent votre clic sur Envoyer (avec Envoyer le précédent en un clic). Pilotez des fenêtres Prompteur distantes à typographie cursive arabe/RTL, repère de lecture adapté au miroir et relais de commande opérateur (Prendre les commandes, Reprendre les commandes, Rendre les commandes, Défilement libre et pause sur perte de flux), exportez des fichiers prompteur UTF-8 avec BOM ou Windows-1256, ou reliez vos prompteurs de plateau via MOS 2.8.5, Autoscript WinPlus-IP et le relais MOS LAN bureau (vérifié sur prompteur MOS simulé déterministe\u202f; matériel physique non encore testé).",
       "write.news.btnControl": "Prendre le contrôle",
       "write.news.btnCut": "Couper A4 (1:30 → 1:00)",
       "write.news.btnFree": "Défilement libre",
       "write.news.btnMirror": "Miroir",
       "write.news.btnSend": "Envoyer A3 au prompteur",
+      "write.news.chyronFull": "Plein écran",
+      "write.news.chyronLower": "Bandeau bas",
+      "write.news.chyronOts": "Épaule",
       "write.news.footR": "Sécurisé fenêtre d’antenne",
       "write.news.for":
         "Pour les producteurs info, auteurs de plateau et podcasteurs",
       "write.news.matL": "CONDUCTEUR FENÊTRE D’ANTENNE ET PROMPTEUR",
+      "write.news.matR": "FENÊTRE D’ANTENNE ARMÉE",
+      "write.news.onPrompter": "Au prompteur",
+      "write.news.thBack": "Retour",
+      "write.news.thDur": "Durée",
+      "write.news.thPrompter": "Prompteur",
+      "write.news.thSegment": "Sujet et habillage",
       "write.news.title": "Le texte, l’horloge et le prompteur s’accordent.",
       "write.stage.b1":
         "Noms de personnages centrés, didascalies mises entre parenthèses par la mise en page, et pages liminaires dédiées à la distribution et au décor.",
@@ -538,7 +587,7 @@
       "write.stage.mChanges": "Reprises de répétition",
       "write.stage.mFull": "Texte complet",
       "write.stage.title":
-        "Des pièces composées comme du théâtre, pas comme des scénarios déguisés.",
+        "Composées pour la scène, pas comme des scénarios adaptés.",
       "write.stage.winTitle":
         "Jeudi · Modifications depuis la répétition de mardi",
       "write.sub":
@@ -563,6 +612,7 @@
       "write.tv.c2": "Séquencier et Journal à côté",
       "write.tv.c3": "Multi-cam et 52 minutes",
       "write.tv.c4": "Noms et faits",
+      "write.tv.filterAll": "Toutes",
       "write.tv.footL":
         "Cliquez une ligne ou une carte pour ouvrir À côté et les contrôles",
       "write.tv.footR": "Prêt pour l’impression paysage",
@@ -570,7 +620,11 @@
         "Pour les showrunners, scénaristes et coordinateurs de scénario",
       "write.tv.matR": "INDEX ET TABLEAU DE SÉRIE",
       "write.tv.onDisk": "6 sur 6 sur disque",
+      "write.tv.statusLocked": "Verrouillé",
+      "write.tv.statusSynced": "Synchronisé",
+      "write.tv.storylines": "Intrigues",
       "write.tv.thEp": "Ép.",
+      "write.tv.thLane": "Ligne",
       "write.tv.thPages": "Pages",
       "write.tv.thStage": "Étape",
       "write.tv.thStatus": "État",
@@ -578,9 +632,9 @@
       "write.tv.title": "Pilotez toute la saison, pas six tableurs.",
       "write.tv.vBoard": "Tableau de série",
       "write.tv.vIndex": "Index de saison",
-      "yours.eyebrow": "07 // Libre, sur votre disque",
-      "yours.h2.a": "À vous pour toujours.",
-      "yours.h2.b": "Jamais enfermé. Jamais utilisé pour entraîner une IA.",
+      "yours.eyebrow": "Open source, sur votre disque",
+      "yours.h2.a": "À vous sans condition.",
+      "yours.h2.b": "Jamais captif. Jamais livré à l’IA.",
       "yours.p1.body":
         "Si le projet s’arrêtait demain, votre copie continuerait de tourner — code source, formats et installeurs de bureau sont tous sous licence Apache 2.0.",
       "yours.p1.title": "Chaque ligne à ciel ouvert",
@@ -604,12 +658,20 @@
       "compare.tableAria": "Tableau comparatif des fonctionnalités",
       "deck.c1.winAria":
         "Centre de synchro hors ligne interactif, simulation de 200 coupures serveur et fusion À revoir en ligne",
+      "deck.c2.scenesAria": "Liste des scènes avec Suivi fantôme",
+      "deck.c2.scrollAria": "Scènes défilables du scénario, de 1 à 4",
       "deck.c2.winAria":
         "Atelier d’écriture interactif avec Suivi fantôme défilable, Prendre les commandes, répliques alternatives et ronde de commentaires",
       "deck.c3.lppAria": "Lignes par page",
       "deck.c3.paperAria": "Format de papier",
       "deck.c3.winAria":
         "Comparaison interactive de pagination identique entre l’écran et le PDF blanc d’archive",
+      "dl.dev.copyDemo": "Copier make demo",
+      "dl.dev.copyDesktop": "Copier make desktop",
+      "dl.dev.copyLan": "Copier make demo LAN=1",
+      "dl.dev.copyReset": "Copier make reset",
+      "dl.dev.copyStop": "Copier make stop",
+      "dl.dev.copyVerify": "Copier bun run verify",
       "dl.proofAria": "Garanties de l’application de bureau",
       "footer.docsAria": "Documentation",
       "footer.githubAria": "Dépôt GitHub",
@@ -618,6 +680,10 @@
       "footer.releasesAria": "Versions sur GitHub",
       "footer.watchAria": "Regarder la démo enregistrée de 105 secondes",
       "hero.trustAria": "Garanties essentielles",
+      "hero.win.activeBlockAria":
+        "Bloc de scénario actif — appuyez sur Tab ou utilisez le sélecteur d’élément pour changer la mise en forme",
+      "hero.win.aria":
+        "Aperçu interactif de l’éditeur de scénario Manent sur The Long Night",
       "hero.win.connAria": "État de connexion",
       "hero.win.elBarAria": "Sélecteur d’élément de scénario",
       "hero.win.writersAria": "Auteurs présents dans la salle",
@@ -642,9 +708,14 @@
       "nav.primaryAria": "Navigation principale",
       "nav.themeAria": "Choisir le thème du studio et le mode d’apparence",
       "prod.hist.kindAria": "Type de document dans l’historique",
+      "prod.hist.listAria": "Versions enregistrées",
+      "prod.hist.mapAria": "Minimap des changements",
       "prod.hist.modeAria": "Mode de comparaison",
+      "prod.hist.rdViewAria": "Vue de l’Historique du conducteur",
       "prod.hist.winAria":
         "Aperçu de l’Historique des versions en lecture seule, Minimap et Historique du conducteur",
+      "prod.rev.astAria": "Ligne révisée",
+      "prod.rev.coloursAria": "Ordre officiel des couleurs de révision",
       "prod.rev.winAria":
         "Studio de pages verrouillées, couleur de révision, scène omise et Sides PDF",
       "prod.tabsAria": "Mode du studio de production et d’historique",
@@ -659,15 +730,24 @@
       "scene.questions": "SC. 08 · QUESTIONS",
       "scene.studio": "SC. 06 · STUDIO",
       "sheet.navAria": "Navigation mobile",
+      "studio.api.routesAria": "Routes de l’API",
       "studio.api.winAria":
         "Explorateur interactif des routes de l’API REST Manent en lecture seule",
+      "studio.files.sampleAria": "Exemple de fichier importé",
+      "studio.files.winAria":
+        "Inspecteur interactif d’import hors ligne et de formats",
       "studio.prism.catsAria": "Filtrer les thèmes par catégorie",
       "studio.prism.gridAria": "Les 24 thèmes de studio calibrés de Manent",
       "studio.prism.schemeAria": "Mode clair ou sombre du prisme",
       "theme.paletteAria": "Palette du studio",
       "theme.schemeAria": "Mode clair ou sombre",
+      "watch.chaptersAria": "Chapitres de l’enregistrement",
       "watch.close": "Fermer l’enregistrement",
+      "watch.enterFsAria": "Passer en plein écran",
+      "watch.pauseAria": "Mettre l’enregistrement en pause",
+      "watch.seekAria": "Se déplacer dans l’enregistrement",
       "write.books.engineAria": "Moteur de mise en page",
+      "write.books.fnAria": "Afficher ou masquer la note 1",
       "write.books.openAria": "Ouverture de chapitre",
       "write.books.trimAria": "Format du livre",
       "write.books.viewAria": "Affichage des pages",
@@ -678,6 +758,7 @@
       "write.film.winAria": "Aperçu interactif du studio scénario cinéma",
       "write.games.chipsAria": "Capacités jeux vidéo",
       "write.games.fmtAria": "Format de moteur de jeu",
+      "write.games.varsAria": "Variables Ink en direct",
       "write.games.winAria":
         "Aperçu interactif Jouer à côté pour Ink et Game Script",
       "write.news.winAria":
@@ -688,12 +769,14 @@
         "Aperçu interactif des reprises de répétition et de l’adaptation Livre à côté",
       "write.tabsAria": "Choisir votre format d’écriture",
       "write.tv.chipsAria": "Capacités TV et ateliers",
+      "write.tv.filterAria": "Filtrer par ligne d’intrigue",
       "write.tv.viewAria": "Vue studio TV",
       "write.tv.winAria":
         "Index de la saison 1 et Tableau de série 2D interactifs pour Harbour Lights",
       "yours.pledge.metaAria": "Garanties de propriété",
     },
     ui: {
+      // Shared site/nav/motion/watch UI keys
       "ui.copy.done": "Copié",
       "ui.copy.selected":
         "Sélectionné\u202f: appuyez sur Ctrl+C ou ⌘C pour copier",
@@ -715,9 +798,9 @@
       "ui.pal.docs": "Documentation",
       "ui.pal.download": "Télécharger Manent",
       "ui.pal.emptyDemo":
-        "Aucune commande trouvée — essayez «\u00a0lines 52\u00a0», «\u00a0page 12\u00a0» ou «\u00a0dark\u00a0»",
+        "Aucune commande trouvée — essayez «\u202flines 52\u202f», «\u202fpage 12\u202f» ou «\u202fdark\u202f»",
       "ui.pal.emptySite":
-        "Aucun résultat — essayez une section, «\u00a0compare\u00a0», «\u00a0themes\u00a0» ou «\u00a0dark\u00a0»",
+        "Aucun résultat — essayez une section, «\u202fcompare\u202f», «\u202fthemes\u202f» ou «\u202fdark\u202f»",
       "ui.pal.groupActions": "Actions",
       "ui.pal.groupAppearance": "Apparence et mouvement",
       "ui.pal.groupLanguage": "Langue",
@@ -749,7 +832,7 @@
       "ui.pal.scopeScripts": "Scénarios",
       "ui.pal.scopeSettings": "Réglages",
       "ui.pal.scopeTools": "Outils",
-      "ui.pal.star": "Mettre une étoile sur GitHub",
+      "ui.pal.star": "Étoile GitHub",
       "ui.pal.statusDemo": "{status} · {count} affichés",
       "ui.pal.statusMany": "{count} résultats",
       "ui.pal.statusOne": "{count} résultat",
@@ -769,6 +852,8 @@
       "ui.watch.soundMuted": "Son coupé",
       "ui.watch.soundOn": "Son activé",
       "ui.watch.timeOf": "{cur} sur {dur}",
+
+      // Global Studio Workbench (#languages) & theme category labels
       "lab.applyLocale": "Afficher ce site en {autonym}",
       "lab.calNote":
         "Les dates tabulaires d’Umm al-Qura peuvent différer d’un jour de l’observation locale du croissant.",
@@ -777,11 +862,11 @@
       "lab.modePrompter": "Glace prompteur",
       "lab.modeSearch": "Recherche intelligente",
       "lab.receiptFrench":
-        "U+202F et Ÿ en PDF français · 54 LPP · 0 px d’écart",
-      "lab.receiptLatin": "Parité PDF 1:1 · 54 LPP · 0 px d’écart",
+        "Espaces fines et Ÿ en PDF français · 54 lignes/page · 0 px d’écart",
+      "lab.receiptLatin": "Parité PDF 1:1 · 54 lignes/page · 0 px d’écart",
       "lab.receiptPrint":
-        "Interface\u202f: RTL · Papier\u202f: LTR invariant · 54 LPP · 0 px d’écart",
-      "lab.receiptReflow": "Reflow RTL · EPUB 3 (rtl) · Word .docx (w:bidi)",
+        "Interface RTL · Papier LTR fixe · 54 lignes/page · 0 px d’écart",
+      "lab.receiptReflow": "Rédaction RTL · EPUB 3 et Word (.docx) RTL natifs",
       "lab.searchEmpty":
         "Saisissez ou choisissez une variante ci-dessus pour tester le pliage orthographique.",
       "lab.searchNoMatch":
@@ -799,6 +884,8 @@
       "theme.cat.podcast": "Podcast",
       "theme.cat.stage": "Théâtre",
       "theme.cat.tv": "TV",
+
+      // 24 studio themes (verbatim from packages/i18n/src/locales/fr/palettes.ts)
       "theme.studio.name": "Studio",
       "theme.studio.badge": "Par défaut",
       "theme.studio.whisper":
@@ -893,6 +980,364 @@
       "theme.nocturne.badge": "Jeux",
       "theme.nocturne.whisper":
         "À la lueur du fanal et dans la brume, chaque chemin demeure.",
+
+      // Interactive widgets in landing.js (js.*)
+      "js.action.reopen": "Rouvrir",
+      "js.action.resolve": "Résoudre",
+      "js.cal.beam": "P. {page} · LIGNE {lpp}",
+      "js.cal.pageNext": "Page {page}",
+      "js.cal.receipt.a454":
+        "Sam a passé le format en A4 · 104 → 99 pages · 0 px d’écart",
+      "js.cal.receipt.a455":
+        "A4 · 55 lignes/page · 104 → 97 pages · 0 px d’écart",
+      "js.cal.receipt.letter54":
+        "US Letter · 54 lignes/page · 0 px d’écart entre écran et PDF",
+      "js.cal.receipt.letter55":
+        "Passé à 55 LPP · 104 → 102 pages · 0 px d’écart",
+      "js.crdt.btnOffline": "1. Coupure réseau",
+      "js.crdt.btnReconnect": "3. Reconnecter et revoir",
+      "js.crdt.count.all": "200 / 200 · 0 perte",
+      "js.crdt.count.kill": "Coupure {kills} / 200 · 0 perte",
+      "js.crdt.count.waiting": "2 en attente sur disque",
+      "js.crdt.count.zeroLost": "0 mise à jour perdue",
+      "js.crdt.foot.initial":
+        "Disque local d’abord · Essayez Coupure réseau ou 200 coupures serveur",
+      "js.crdt.foot.offline":
+        "Hors ligne sur disque local — cliquez Reconnecter et revoir pour ouvrir À revoir",
+      "js.crdt.foot.replayed":
+        "Test d’endurance terminé\u202f: 0 mise à jour confirmée perdue sur 200 coupures serveur",
+      "js.crdt.foot.resolved":
+        "Chevauchement réglé proprement · Historique complet conservé",
+      "js.crdt.foot.review":
+        "Les deux versions sont préservées dans À revoir — choisissez celle à retenir",
+      "js.crdt.status.offline": "Enregistré · Hors ligne, 2 en attente",
+      "js.crdt.status.overlap": "Enregistré · Synchronisé (1 chevauchement)",
+      "js.crdt.status.replayed": "Reconnecté · 0 perte",
+      "js.crdt.status.replaying": "Test des 200 coupures en cours…",
+      "js.crdt.tel.idle":
+        "Enregistré sur disque · 0 en attente · synchro en 0,1 ms",
+      "js.crdt.tel.offline":
+        "Enregistré en local · Sc. 7 en file sur disque · Dana écrit à distance",
+      "js.crdt.tel.replayed":
+        "200 arrêts brutaux · 0 modification perdue · synchro en 0,1 ms",
+      "js.crdt.tel.replaying":
+        "Test de coupure · arrêt #{kills} → reconnexion nette",
+      "js.crdt.tel.review":
+        "Reconnecté · Fusion caractère par caractère terminée · 1 passage dans À revoir",
+      "js.film.btnCutRestore": "Rétablir le temps coupé",
+      "js.film.btnCutReturn": "Renvoyer dans les Coupes",
+      "js.film.btnDraft": "Version\u202f: {name}",
+      "js.film.draftBlue": "Tournage Bleue",
+      "js.film.draftFirst": "Premier jet auteur",
+      "js.film.foot.altsDefault":
+        "Parcourez les Alternatives proposées ou rétablissez un temps depuis les Coupes",
+      "js.film.foot.altsRestored":
+        "Temps rétabli depuis les Coupes · Alternatives conservées sur place",
+      "js.film.foot.sendClean": "PDF {draft} net prêt à exporter hors ligne",
+      "js.film.foot.sendWm":
+        "Lien lecteur filigrané · Journal\u202f: ouvert par J. Reader (16:04)",
+      "js.film.foot.writeDual":
+        "Double dialogue actif · Flux Tab/Entrée · Parité PDF 1:1",
+      "js.film.foot.writeSingle": "Scénario · Flux Tab/Entrée · Parité PDF 1:1",
+      "js.film.headClean": "{draft} · Scène 31",
+      "js.film.headWm": "Préparé pour J. Reader · {draft}",
+      "js.games.titleGame": "Harbour Watch.game · Jouer à côté unifié",
+      "js.games.titleInk": "The Keeper’s Logbook.ink · 0 problème",
+      "js.hero.el.action": "Action",
+      "js.hero.el.character": "Personnage",
+      "js.hero.el.dialogue": "Dialogue",
+      "js.hero.el.dual": "Double dialogue",
+      "js.hero.el.heading": "Intitulé de scène",
+      "js.hero.el.parenthetical": "Didascalie",
+      "js.hero.metrics": "Page 3 sur 104 · Scène 2 · 3/8 p. · {element}",
+      "js.hero.note.open":
+        "Garder la réplique de Cal sèche — laisser le silence porter le temps avant la corne de brume.",
+      "js.hero.note.resolved":
+        "Résolue · Archivée dans l’Historique pour le suivi Ronde Chaîne.",
+      "js.hero.status.flushedMany":
+        "Enregistré · {count} modifications synchronisées",
+      "js.hero.status.flushedOne": "Enregistré · 1 modification synchronisée",
+      "js.hero.status.offline": "Enregistré · Hors ligne",
+      "js.hero.status.offlineQueued":
+        "Enregistré · Hors ligne, {count} en attente",
+      "js.hero.status.synced": "Enregistré · Synchronisé",
+      "js.hero.toast.flushedMany":
+        "{count} modifications locales synchronisées · 0 perte",
+      "js.hero.toast.flushedOne":
+        "1 modification locale synchronisée · 0 perte",
+      "js.pal.anchor.books": "Format\u202f: Livres et Moteur 3",
+      "js.pal.anchor.film": "Format\u202f: Cinéma et scénario",
+      "js.pal.anchor.games": "Format\u202f: Jeux et Ink",
+      "js.pal.anchor.history": "Historique des versions et conducteurs",
+      "js.pal.anchor.languages": "Cinq langues et trois calendriers",
+      "js.pal.anchor.news": "Format\u202f: Info et conducteurs",
+      "js.pal.anchor.stage": "Format\u202f: Pièces de théâtre",
+      "js.pal.anchor.tv": "Format\u202f: TV et multi-caméra",
+      "js.pal.book.caption": "Livre · Chapitre 12 · Moteur 3",
+      "js.pal.book.checksHint": "Notes et objectifs",
+      "js.pal.book.checksLabel": "Ouvrir les contrôles Livre",
+      "js.pal.book.checksToast":
+        "Contrôles Livre\u202f: 0 note vide, tous les chapitres dans l’objectif",
+      "js.pal.book.dropCapHint": "Barre Livre",
+      "js.pal.book.dropCapLabel": "Basculer la lettrine d’ouverture",
+      "js.pal.book.exportHint": "Livre complet",
+      "js.pal.book.exportLabel": "Exporter en doubles pages (PDF / EPUB 3)",
+      "js.pal.ctx.book": "Livre",
+      "js.pal.ctx.dialogue": "Dialogue",
+      "js.pal.ctx.locked": "Verrouillé",
+      "js.pal.ctx.rundown": "Conducteur",
+      "js.pal.dlg.caption": "Scénario · Scène 4 · Dialogue",
+      "js.pal.dlg.dualLabel": "Double dialogue",
+      "js.pal.dlg.dualToast": "Double dialogue appliqué · Annuler",
+      "js.pal.dlg.maraHint": "3 autres répliques",
+      "js.pal.dlg.maraLabel": "Prochaine réplique de MARA (p. 7)",
+      "js.pal.dlg.maraToast": "Saut à la prochaine réplique de MARA, page 7",
+      "js.pal.dlg.renameHint": "En une annulation",
+      "js.pal.dlg.renameLabel": "Renommer le personnage…",
+      "js.pal.dlg.renameToast":
+        "Renommer met à jour intitulés, dialogues et actions en une seule annulation",
+      "js.pal.grp.inlinePrompt": "Saisie rapide",
+      "js.pal.grp.jumpTo": "Aller à",
+      "js.pal.grp.pageTools": "Outils de la page",
+      "js.pal.grp.settingsHere": "Réglages ici",
+      "js.pal.grp.suggested": "Suggéré ici",
+      "js.pal.item.linesHint": "Essayez\u202f: lines 52",
+      "js.pal.item.linesLabel": "Lignes par page",
+      "js.pal.item.pagesShort": "{count} p.",
+      "js.pal.item.scriptLongNight": "The Long Night (Long métrage · Bleue)",
+      "js.pal.item.scriptSaltRoad": "The Salt Road (Livre · Moteur 3)",
+      "js.pal.item.switchSiteHint": "Sections et pages",
+      "js.pal.item.switchSiteLabel": "Revenir à la navigation du site",
+      "js.pal.item.targetHint": "Essayez\u202f: target 110",
+      "js.pal.item.targetLabel": "Longueur cible",
+      "js.pal.lock.caption": "Verrouillé · Révision Bleue",
+      "js.pal.lock.issueHint": "14 pages révisées",
+      "js.pal.lock.issueLabel": "Diffuser la Bleue…",
+      "js.pal.lock.omitHint": "Garde le numéro",
+      "js.pal.lock.omitLabel": "Omettre la scène 18",
+      "js.pal.lock.omitToast": "Scène 18 marquée OMISE — numéro conservé",
+      "js.pal.lock.sidesHint": "Pages verrouillées",
+      "js.pal.lock.sidesLabel": "Exporter les Sides PDF…",
+      "js.pal.lock.sidesToast":
+        "Les Sides PDF gardent les pages verrouillées et barrent les autres scènes",
+      "js.pal.q.enterUndo": "Entrée · Annulable",
+      "js.pal.q.exactMatch": "Accès direct",
+      "js.pal.q.goPage": "Aller à la page {num}",
+      "js.pal.q.goScene": "Aller à la scène {num}",
+      "js.pal.q.jumpedPage": "Accès direct à la page {num}",
+      "js.pal.q.jumpedScene": "Accès direct à la scène {num}",
+      "js.pal.q.linesToast": "Lignes par page réglées sur {num} · Annuler",
+      "js.pal.q.setLines": "Régler sur {num} lignes par page",
+      "js.pal.q.setTarget": "Fixer la cible à {num} pages",
+      "js.pal.q.targetToast": "Longueur cible fixée à {num} pages · Annuler",
+      "js.pal.rd.caption": "Conducteur info · Fenêtre d’antenne",
+      "js.pal.rd.ctrlHint": "Bail opérateur",
+      "js.pal.rd.ctrlLabel": "Prendre le contrôle du prompteur",
+      "js.pal.rd.ctrlToast":
+        "Bail opérateur actif · Lecture / Pause / Vitesse prêts",
+      "js.pal.rd.histHint": "Dans la grille",
+      "js.pal.rd.histLabel": "Ouvrir l’Historique du conducteur",
+      "js.pal.rd.sendHint": "Fenêtre d’antenne active",
+      "js.pal.rd.sendLabel": "Envoyer le sujet au prompteur",
+      "js.pal.tool.demoHint": "Dialogue · Livre · Verrouillé · Conducteur",
+      "js.pal.tool.demoLabel": "Ouvrir l’aperçu ⌘K de l’éditeur",
+      "js.prism.whisperQuote": "«\u202f{text}\u202f»",
+      "js.rd.btnSend": "Envoyer A3 au prompteur",
+      "js.rd.btnSendPrev": "Envoyer la précédente",
+      "js.rd.btnStopCtrl": "Relâcher le contrôle",
+      "js.rd.btnTakeControl": "Prendre le contrôle",
+      "js.rd.btnTakeOver": "Prendre la main",
+      "js.rd.foot.cut":
+        "Alerte brouillard réduite à 1:00 · Retours décalés de +0:30",
+      "js.rd.foot.default":
+        "MOS 2.8.5 · Autoscript WinPlus-IP · Relais MOS LAN bureau · prompteur MOS simulé vérifié",
+      "js.rd.foot.follow":
+        "Prompteur calé sur le défilement de l’opérateur en charge",
+      "js.rd.foot.free":
+        "Prompteur en Défilement libre · Pause sur perte de flux armée",
+      "js.rd.foot.sent":
+        "A3 poussé en MOS 2.8.5 / WinPlus-IP · Envoyer la précédente armé",
+      "js.rd.foot.uncut":
+        "Durée 1:30 rétablie · Émission en dépassement de 0:10",
+      "js.rd.foot.unsent":
+        "Version précédente rétablie au prompteur · Fenêtre d’antenne active",
+      "js.rd.leaseAna": "Prompteur · Opérateur en charge\u202f: Ana Costa",
+      "js.rd.leaseYou": "Prompteur · Opérateur en charge\u202f: Vous",
+      "js.rd.over": "+0:10 dépassement",
+      "js.rd.stateChanged": "Modifié — pas au prompteur",
+      "js.rd.stateOn": "Au prompteur (18:04:59)",
+      "js.rd.under": "−0:20 marge",
+      "js.rev.btnOmit": "Omettre sc. 18",
+      "js.rev.btnRestore": "Rétablir sc. 18",
+      "js.rev.noteDefault": "La page 13 reste 13",
+      "js.rev.noteOmitted": "Scène 18 OMISE · Numéro conservé",
+      "js.rev.noteSides": "Sides PDF · Sc. 17 barrée, sc. 18 retenue",
+      "js.rhist.badge.match": "Identique",
+      "js.rhist.badge.movedUp2": "Monté ↑2",
+      "js.rhist.badge.pos5to3": "Pos. 5 → 3",
+      "js.rhist.badge.trimmed": "Raccourci",
+      "js.rhist.badge.unchanged": "Inchangé",
+      "js.rhist.safe.beforeRestore": "«\u202fAvant restauration\u202f» gardé",
+      "js.rhist.safe.guarded": "Protégé fenêtre d’antenne",
+      "js.rhist.safe.identical": "Identique",
+      "js.rhist.safe.readonly": "Instantané lecture seule",
+      "js.rhist.safe.reordered": "Réordonné",
+      "js.rhist.safe.singleRow": "Restauration ligne par ligne",
+      "js.rhist.seg.cup": "Résumé coupe",
+      "js.rhist.seg.fog": "Alerte brouillard port",
+      "js.rhist.seg.headlines": "Titres",
+      "js.room.alt": "Alt. {num}/2",
+      "js.room.commentOpen":
+        "Raccourcir le second temps de Callum avant la lecture.",
+      "js.room.commentResolved":
+        "Résolu ✓ — archivé dans le suivi Ronde Chaîne.",
+      "js.room.driverDana": "Aux commandes\u202f: Dana Reyes",
+      "js.room.driverYou": "Aux commandes\u202f: Vous",
+      "js.room.ghost":
+        "Suivi fantôme · Lecture sc. {scene} (curseur ancré sc. 1)",
+      "js.room.keysRelease": "Rendre les commandes",
+      "js.room.keysTake": "Prendre les commandes",
+      "js.room.readoutAligned": "Curseur et fenêtre alignés sur la sc. 1",
+      "js.room.readoutAway":
+        "Suivi fantôme sur la sc. {scene} · Cliquez Retour à la sc. 1 pour revenir",
+      "js.stage.beside.foot":
+        "Roman source épinglé À côté — zéro copier-coller",
+      "js.stage.beside.meta": "LIVRE À CÔTÉ DE LA PIÈCE",
+      "js.stage.beside.title": "Adaptation · The Salt Road à côté de la pièce",
+      "js.stage.changes.foot":
+        "Affichage des nouvelles pages 14–15 depuis la répétition de mardi",
+      "js.stage.changes.meta": "PAGES DU JOUR\u202f: 14, 15",
+      "js.stage.changes.title":
+        "Jeudi · Modifications depuis la répétition de mardi",
+      "js.stage.full.foot":
+        "Texte de répétition net · Noms centrés et parenthèses automatiques",
+      "js.stage.full.meta": "ACTE I · IMPRESSION NETTE",
+      "js.stage.full.title": "Jeudi · Texte de scène complet",
+      "js.tv.beat101a.body":
+        "INT. CAPITAINERIE - JOUR — Ida pose l’acte de mouillage de 1998 sur le comptoir. Noms et faits ✓ («\u202fArdle Slip\u202f»).",
+      "js.tv.beat101a.title": "Ép. 101 · Sc. 4 — Litige du quai (Intrigue A)",
+      "js.tv.beat101b.body":
+        "EXT. GALERIE DU PHARE - CRÉPUSCULE — Cal règle la mèche de laiton tandis que la brume gagne la passe. Contrôles avant envoi\u202f: 0 alerte.",
+      "js.tv.beat101b.title": "Ép. 101 · Sc. 11 — Signal de brume (Intrigue B)",
+      "js.tv.beat102a.body":
+        "INT. BUREAU DU TERMINAL - MATIN — Maren découvre trois feuillets arrachés au registre du conseil. Séquencier lié À côté.",
+      "js.tv.beat102a.title": "Ép. 102 · Sc. 8 — Audit de licence (Intrigue A)",
+      "js.tv.beat102c.body":
+        "INT. SALLE DES MACHINES - NUIT — L’embrayage patine à trois minutes du quai. Note du Journal de salle épinglée par Sam Okafor.",
+      "js.tv.beat102c.title":
+        "Ép. 102 · Sc. 19 — Traversier de nuit (Intrigue C)",
+      "js.tv.beat103b.body":
+        "INT. POSTE GARDE-CÔTE - NUIT — Le radar s’efface à l’est du cap. Ronde Chaîne\u202f: 3 commentaires résolus.",
+      "js.tv.beat103b.title": "Ép. 103 · Sc. 2 — Veille du chenal (Intrigue B)",
+      "js.tv.beat103c.body":
+        "INT. SALLE DU CONSEIL - SOIR — Le vote bloqué renvoie le poste quatre en examen d’urgence. Cible\u202f: 61 p.",
+      "js.tv.beat103c.title": "Ép. 103 · Sc. 27 — Vote du port (Intrigue C)",
+      "js.tv.btnPromote": "Nommer la version\u202f: Studio (ép. 105)",
+      "js.tv.btnRevert": "Revenir à Premier jet (ép. 105)",
+      "js.tv.ep101.body":
+        "Acte 1\u202f: Ida confronte le conseil portuaire sur l’acte de 1998. Journal de salle\u202f: Sam a fixé les horaires de marée. Contrôles\u202f: 0 alerte.",
+      "js.tv.ep101.title": "Ép. 101 Ardle Slip · Séquencier à côté",
+      "js.tv.ep102.body":
+        "Acte 2\u202f: Maren repère trois pages manquantes dans le classeur du terminal. Version Blanche verrouillée à 56 pages (cible 58).",
+      "js.tv.ep102.title": "Ép. 102 Fog Bell · Journal de salle à côté",
+      "js.tv.ep103.body":
+        "3 pages au-dessus de la cible (61 / 58). Priya signale le rythme du vote à l’Acte 3\u202f; variante Auteurs uniquement prête p. 44.",
+      "js.tv.ep103.title": "Ép. 103 The Licence · Ronde Chaîne (3 ouverts)",
+      "js.tv.ep105.body":
+        "Premier jet à 31 pages. Cliquez «\u202fNommer la version\u202f: Studio\u202f» pour fixer le jalon Studio et l’inscrire dans l’Historique.",
+      "js.tv.ep105.bodyPromoted":
+        "Version nommée «\u202fStudio\u202f» enregistrée à 44 pages · Instantané inscrit dans l’Historique.",
+      "js.tv.ep105.title": "Ép. 105 Neap · Séquencier à côté",
+      "js.tv.stageStudio": "Studio",
+
+      // Interactive widgets in playgrounds.js (pg.*)
+      "pg.book.chapterOpening": "Ouverture de chapitre",
+      "pg.book.readoutV2": "Moteur 2 · Courier Prime · Manuscrit US Letter",
+      "pg.book.readoutV3": "Moteur 3 · Source Serif 4 · {trim} · {view}",
+      "pg.book.trim55x85": "Format 5,5×8,5″",
+      "pg.book.trim5x8": "Poche 5×8″",
+      "pg.book.trim6x9": "Broché 6×9″",
+      "pg.book.trimLetter": "US Letter",
+      "pg.book.viewSingle": "Page simple",
+      "pg.book.viewSpread": "Doubles pages",
+      "pg.files.docx.c1": "Éléments de scénario reconnus",
+      "pg.files.docx.c2": "Italiques et notes conservés",
+      "pg.files.docx.c3": "Pagination\u202f: 47 p. (45 p. sous Word)",
+      "pg.files.docx.receipt":
+        "Importé\u202f: 47 pages, 33 scènes depuis Word · Écart de 2 pages",
+      "pg.files.fdr.c1": "Ancien format binaire Final Draft",
+      "pg.files.fdr.c2": "Reconnu aussitôt — rien n’est écarté en silence",
+      "pg.files.fdr.n1":
+        "Manent reconnaît d’emblée les anciens fichiers Final Draft (.fdr) au lieu d’afficher un texte brouillé.",
+      "pg.files.fdr.n2":
+        "Dans Final Draft 8 ou ultérieur, choisissez Fichier → Enregistrer sous → Final Draft Script (.fdx), puis déposez le fichier .fdx ici pour reprendre chaque scène, note et marque de révision hors ligne.",
+      "pg.files.fdr.receipt":
+        "Ancien .fdr reconnu · Enregistrez en .fdx dans Final Draft 8+ pour un import propre",
+      "pg.files.fdx.c1": "Numéros de scène et double dialogue",
+      "pg.files.fdx.c2": "Marques de révision et notes conservées",
+      "pg.files.fdx.c3": "Nombre de pages identique (58 p.)",
+      "pg.files.fdx.receipt":
+        "Importé\u202f: 58 pages, 41 scènes et 6 notes · Marques de révision conservées",
+      "pg.files.fountain.c1": "Page de titre et coupes Boneyard",
+      "pg.files.fountain.c2": "Aller-retour Fountain sans perte",
+      "pg.files.fountain.c3": "31 pages · 22 scènes",
+      "pg.files.fountain.receipt":
+        "Importé\u202f: 31 pages, 22 scènes et 2 notes · Hors ligne",
+      "pg.files.md.c1": "Chapitres, épigraphes et notes",
+      "pg.files.md.c2": "Ouvert en projet Livre (Moteur 3)",
+      "pg.files.md.c3": "Aller-retour .md sans perte",
+      "pg.files.md.receipt":
+        "Importé\u202f: 14 chapitres, 18 notes en mise en page Livre · Hors ligne",
+      "pg.hist.addedCount": "+{count} ajoutées",
+      "pg.hist.asWasReadOnly": "Tel quel · Lecture seule",
+      "pg.hist.beforeRestoreMeta": "Sauvegarde auto · 14:10",
+      "pg.hist.beforeRestoreTitle": "Avant restauration",
+      "pg.hist.btnRestore": "Restaurer {title}",
+      "pg.hist.btnUndoRestore":
+        "Annuler la restauration («\u202fAvant restauration\u202f»)",
+      "pg.hist.changesSince": "Modifications depuis {title}",
+      "pg.hist.mapLabel": "Carte",
+      "pg.hist.pageScene": "Page 12 · Scène 18",
+      "pg.hist.readoutCompare":
+        "Comparaison avec {title} · {count} modifications dans le script",
+      "pg.hist.readoutCompareOne":
+        "Comparaison avec {title} · 1 modification dans le script",
+      "pg.hist.readoutCompareTwo":
+        "Comparaison avec {title} · 2 modifications dans le script",
+      "pg.hist.readoutRestored":
+        "«\u202f{title}\u202f» restauré · Brouillon précédent gardé sous «\u202fAvant restauration\u202f»",
+      "pg.hist.readoutWorking":
+        "Brouillon en cours affiché · Choisissez un instantané à comparer",
+      "pg.hist.removedCount": "−{count} retirées",
+      "pg.hist.snap0902Meta": "SO · 2 modifications · 2 scènes",
+      "pg.hist.snap0902Title": "Aujourd’hui 09:02",
+      "pg.hist.snap1140Meta": "DR, SO · 1 modification · 1 scène",
+      "pg.hist.snap1140Title": "Aujourd’hui 11:40",
+      "pg.hist.snapshot": "Instantané",
+      "pg.hist.snapStudioMeta": "Nommé par Dana · lun. 16 nov.",
+      "pg.hist.snapStudioTitle": "★ Studio",
+      "pg.hist.snapWorkingMeta": "Vous · Aujourd’hui 14:10",
+      "pg.hist.snapWorkingTitle": "Brouillon en cours",
+      "pg.ink.linesVisited": "{count} lignes parcourues",
+      "pg.ink.linesVisitedOne": "1 ligne parcourue",
+      "pg.rev.banner":
+        "The Long Night · Révision {color} · {pages} pages révisées",
+      "pg.rev.btnAddLine": "Ajouter une ligne → 12A",
+      "pg.rev.color.blue": "Bleue",
+      "pg.rev.color.buff": "Chamois",
+      "pg.rev.color.cherry": "Cerise",
+      "pg.rev.color.goldenrod": "Dorée",
+      "pg.rev.color.green": "Verte",
+      "pg.rev.color.pink": "Rose",
+      "pg.rev.color.salmon": "Saumon",
+      "pg.rev.color.white": "Blanche",
+      "pg.rev.color.yellow": "Jaune",
+      "pg.rev.date": "28 nov. 2026",
+      "pg.rev.readoutOverflow":
+        "Page 12 · {color} → débordement reporté en 12A",
+      "pg.rev.readoutUndone": "Annulé · Astérisque effacé, page 12A retirée",
+      "pg.rev.stamp": "Rév. {color} ({date})",
+      "pg.rev.whiteDraft": "Version de production Blanche",
     },
   });
 })();

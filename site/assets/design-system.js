@@ -1,6 +1,6 @@
 // Interactive 24-theme studio, two-tier View Transition switcher, live contrast telemetry,
 // interactive component specimens, and ⌘K tools for site/design-system.html.
-// Strict CSP: zero setAttribute("style"), zero external hosts, full reduced-motion parity.
+// Strict CSP: zero inline style attributes, zero external hosts, full reduced-motion parity.
 (() => {
   "use strict";
 
@@ -876,6 +876,20 @@
   const root = doc.documentElement;
   const byId = (id) => doc.getElementById(id);
   const all = (sel, ctx = doc) => [...ctx.querySelectorAll(sel)];
+  const tr = (k, fb, vars) => win.ManentI18n?.t(k, fb, vars) ?? fb;
+  const fmtNum = (n) => win.ManentI18n?.formatNumber?.(n) ?? String(n);
+  const themeName = (th) => tr("theme." + th.id + ".name", th.name);
+  const themeBadge = (th) => tr("theme." + th.id + ".badge", th.badge);
+  const themeWhisper = (th) => tr("theme." + th.id + ".whisper", th.whisper);
+  const themeTagline = (th) =>
+    tr("dsjs.theme." + th.id + ".tagline", th.tagline);
+  const catLabel = (catId, fallback) => tr("theme.cat." + catId, fallback);
+  const gradeLabel = (ratio) =>
+    ratio >= 7
+      ? "AAA"
+      : ratio >= 4.5
+        ? "AA"
+        : tr("dsjs.gradeLarge", "AA Large");
 
   const readLocal = (k) => {
     try {
@@ -1038,20 +1052,61 @@
     el.style.setProperty("--mini-ink", p.pi);
   }
 
-  function miniWindowHtml(th) {
-    const gemSvg =
-      '<svg class="ds-gem-svg ds-gem-only" viewBox="0 0 512 512" fill="none" aria-hidden="true"><path fill="currentColor" d="' +
-      th.path +
-      '"/></svg>';
-    return (
-      '<div class="ds-mini-win">' +
-      '<div class="ds-mini-side"><div class="ds-mini-dots"><span class="ds-mini-dot"></span><span class="ds-mini-dot"></span><span class="ds-mini-dot"></span></div>' +
-      '<div class="ds-mini-line"></div><div class="ds-mini-sel"><span></span></div>' +
-      gemSvg +
-      "</div>" +
-      '<div class="ds-mini-main"><div class="ds-mini-paper"><div class="ds-mini-ink"></div><div class="ds-mini-ink-muted"></div><div class="ds-mini-ink-muted"></div></div></div>' +
-      "</div>"
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function createGemSvg(pathData, cls) {
+    const svg = doc.createElementNS(SVG_NS, "svg");
+    if (cls) svg.setAttribute("class", cls);
+    svg.setAttribute("viewBox", "0 0 512 512");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("aria-hidden", "true");
+    const path = doc.createElementNS(SVG_NS, "path");
+    path.setAttribute("fill", "currentColor");
+    path.setAttribute("d", pathData);
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function buildMiniWindow(th) {
+    const winEl = doc.createElement("div");
+    winEl.className = "ds-mini-win";
+
+    const side = doc.createElement("div");
+    side.className = "ds-mini-side";
+    const dots = doc.createElement("div");
+    dots.className = "ds-mini-dots";
+    for (let i = 0; i < 3; i++) {
+      const dot = doc.createElement("span");
+      dot.className = "ds-mini-dot";
+      dots.appendChild(dot);
+    }
+    const line = doc.createElement("div");
+    line.className = "ds-mini-line";
+    const sel = doc.createElement("div");
+    sel.className = "ds-mini-sel";
+    sel.appendChild(doc.createElement("span"));
+    side.append(
+      dots,
+      line,
+      sel,
+      createGemSvg(th.path, "ds-gem-svg ds-gem-only"),
     );
+
+    const main = doc.createElement("div");
+    main.className = "ds-mini-main";
+    const paper = doc.createElement("div");
+    paper.className = "ds-mini-paper";
+    const ink = doc.createElement("div");
+    ink.className = "ds-mini-ink";
+    const m1 = doc.createElement("div");
+    m1.className = "ds-mini-ink-muted";
+    const m2 = doc.createElement("div");
+    m2.className = "ds-mini-ink-muted";
+    paper.append(ink, m1, m2);
+    main.appendChild(paper);
+
+    winEl.append(side, main);
+    return winEl;
   }
 
   const applyRootPalette = (th) => {
@@ -1107,6 +1162,7 @@
 
   let renderedFilter = null;
   let renderedScheme = null;
+  let renderedLocale = null;
   let copyTimer = 0;
   const themeListeners = [];
 
@@ -1128,7 +1184,8 @@
     getScheme: () => state.scheme,
     setScheme: (nextScheme, originEl) => setScheme(nextScheme, originEl),
     getPalette: () => state.palette,
-    getPaletteName: () => themeOf(state.palette).name,
+    getPaletteLabel: (id) => themeName(themeOf(id)),
+    getPaletteName: () => themeName(themeOf(state.palette)),
     onChange: (fn) => {
       if (typeof fn === "function") themeListeners.push(fn);
     },
@@ -1136,6 +1193,7 @@
 
   function render() {
     const active = themeOf(state.palette);
+    const curLocale = win.ManentI18n?.getLocale?.() || "en";
     applyRootPalette(active);
 
     const pal = state.scheme === "dark" ? active.k : active.l;
@@ -1152,8 +1210,10 @@
       sqLight.setAttribute("aria-checked", String(state.scheme === "light"));
       sqDark.tabIndex = state.scheme === "dark" ? 0 : -1;
       sqLight.tabIndex = state.scheme === "light" ? 0 : -1;
-      sqDark.innerHTML = miniWindowHtml(active);
-      sqLight.innerHTML = miniWindowHtml(active);
+      sqDark.textContent = "";
+      sqDark.appendChild(buildMiniWindow(active));
+      sqLight.textContent = "";
+      sqLight.appendChild(buildMiniWindow(active));
       applyMiniVars(sqDark, active.k);
       applyMiniVars(sqLight, active.l);
     }
@@ -1163,23 +1223,29 @@
     if (mastSchemeBtn) {
       const nextLabel =
         state.scheme === "dark"
-          ? "Switch to light mode"
-          : "Switch to dark mode";
+          ? tr("dsjs.switchLight", "Switch to light mode")
+          : tr("dsjs.switchDark", "Switch to dark mode");
       mastSchemeBtn.setAttribute("aria-label", nextLabel);
       mastSchemeBtn.setAttribute("title", nextLabel);
       mastSchemeBtn.removeAttribute("aria-pressed");
     }
 
+    const activeName = themeName(active);
+    const activeBadge = themeBadge(active);
+    const activeWhisper = tr("dsjs.whisperQuote", "“{text}”", {
+      text: themeWhisper(active),
+    });
+
     const railName = doc.querySelector("[data-ds-rail-name]");
-    if (railName) railName.textContent = active.name;
+    if (railName) railName.textContent = activeName;
     const railTally = doc.querySelector("[data-ds-rail-tally]");
     if (railTally)
-      railTally.textContent = exploredSet.size + "/" + THEMES.length;
+      railTally.textContent =
+        fmtNum(exploredSet.size) + "/" + fmtNum(THEMES.length);
 
     // Hero live telemetry mat
     const paperRatio = contrastRatio(pal.pi, pal.pp);
-    const paperGrade =
-      paperRatio >= 7 ? "AAA" : paperRatio >= 4.5 ? "AA" : "AA Large";
+    const paperGrade = gradeLabel(paperRatio);
     const heroTheme = doc.querySelector("[data-ds-hero-theme]");
     const heroAccent = doc.querySelector("[data-ds-hero-accent]");
     const heroScheme = doc.querySelector("[data-ds-hero-scheme]");
@@ -1187,17 +1253,23 @@
     const heroGrade = doc.querySelector("[data-ds-hero-grade]");
     const heroCat = doc.querySelector("[data-ds-hero-category]");
     const heroWhisper = doc.querySelector("[data-ds-hero-whisper]");
-    if (heroTheme) heroTheme.textContent = active.name;
+    if (heroTheme) heroTheme.textContent = activeName;
     if (heroAccent) heroAccent.textContent = pal.a;
     if (heroScheme) {
-      heroScheme.textContent = state.scheme === "dark" ? "Dark" : "Light";
+      heroScheme.textContent =
+        state.scheme === "dark"
+          ? tr("theme.dark", "Dark")
+          : tr("theme.light", "Light");
     }
     if (heroContrast) {
       heroContrast.textContent = paperRatio.toFixed(1) + ":1 · " + paperGrade;
     }
-    if (heroGrade) heroGrade.textContent = paperGrade + " · Calibrated";
-    if (heroCat) heroCat.textContent = "· " + active.badge;
-    if (heroWhisper) heroWhisper.textContent = "“" + active.whisper + "”";
+    if (heroGrade)
+      heroGrade.textContent = tr("dsjs.gradeCalibrated", "{grade} · Verified", {
+        grade: paperGrade,
+      });
+    if (heroCat) heroCat.textContent = "· " + activeBadge;
+    if (heroWhisper) heroWhisper.textContent = activeWhisper;
 
     // Category filter tabs with counts
     const filterBar = byId("ds-filter-bar");
@@ -1213,10 +1285,12 @@
         b.setAttribute("role", "tab");
         b.dataset.cat = catId;
         const lbl = doc.createElement("span");
-        lbl.textContent = catName;
+        lbl.dataset.dsCatLabel = catName;
+        lbl.textContent = catLabel(catId, catName);
         const cnt = doc.createElement("span");
         cnt.className = "ds-filter-count";
-        cnt.textContent = String(count);
+        cnt.dataset.dsCatCount = String(count);
+        cnt.textContent = fmtNum(count);
         b.append(lbl, cnt);
         b.addEventListener("click", () => {
           state.filter = catId;
@@ -1228,10 +1302,12 @@
         const tabs = all('[role="tab"]', filterBar);
         const idx = tabs.indexOf(event.target);
         if (idx === -1) return;
+        const rtl = root.dir === "rtl";
+        const fwd = (idx + 1) % tabs.length;
+        const bwd = (idx - 1 + tabs.length) % tabs.length;
         let next = idx;
-        if (event.key === "ArrowRight") next = (idx + 1) % tabs.length;
-        else if (event.key === "ArrowLeft")
-          next = (idx - 1 + tabs.length) % tabs.length;
+        if (event.key === "ArrowRight") next = rtl ? bwd : fwd;
+        else if (event.key === "ArrowLeft") next = rtl ? fwd : bwd;
         else if (event.key === "Home") next = 0;
         else if (event.key === "End") next = tabs.length - 1;
         else return;
@@ -1246,13 +1322,20 @@
         const sel = btn.dataset.cat === state.filter;
         btn.setAttribute("aria-selected", String(sel));
         btn.tabIndex = sel ? 0 : -1;
+        const lbl = btn.querySelector("[data-ds-cat-label]");
+        if (lbl)
+          lbl.textContent = catLabel(btn.dataset.cat, lbl.dataset.dsCatLabel);
+        const cnt = btn.querySelector("[data-ds-cat-count]");
+        if (cnt) cnt.textContent = fmtNum(Number(cnt.dataset.dsCatCount));
       }
     }
 
     const gemsBtn = byId("ds-gems-toggle");
     if (gemsBtn) {
       gemsBtn.setAttribute("aria-pressed", String(state.gems));
-      gemsBtn.textContent = state.gems ? "Hidden gems: On" : "Hidden gems: Off";
+      gemsBtn.textContent = state.gems
+        ? tr("dsjs.gemsOn", "Hidden gems: On")
+        : tr("dsjs.gemsOff", "Hidden gems: Off");
     }
 
     // 24-Theme gallery grid
@@ -1262,9 +1345,13 @@
         (th) => state.filter === "all" || th.cats.includes(state.filter),
       );
       const hasActive = visible.some((th) => th.id === state.palette);
-      if (renderedFilter !== state.filter || renderedScheme !== state.scheme) {
+      if (
+        renderedFilter !== state.filter ||
+        renderedScheme !== state.scheme ||
+        renderedLocale !== curLocale
+      ) {
         const focusedId = doc.activeElement?.dataset?.paletteId || null;
-        grid.innerHTML = "";
+        grid.textContent = "";
         visible.forEach((th, index) => {
           const card = doc.createElement("button");
           card.type = "button";
@@ -1274,24 +1361,40 @@
           const checked = th.id === state.palette;
           card.setAttribute("aria-checked", String(checked));
           card.tabIndex = checked || (!hasActive && index === 0) ? 0 : -1;
-          card.innerHTML =
-            '<div class="ds-theme-preview">' +
-            miniWindowHtml(th) +
-            "</div>" +
-            '<div class="ds-theme-meta"><div class="ds-theme-top"><span class="ds-theme-name">' +
-            th.name +
-            '<span class="ds-theme-check" aria-hidden="true">✓</span></span><span class="ds-theme-badge">' +
-            th.badge +
-            "</span></div>" +
-            '<span class="ds-theme-tag">' +
-            th.tagline +
-            "</span></div>";
+
+          const preview = doc.createElement("div");
+          preview.className = "ds-theme-preview";
+          preview.appendChild(buildMiniWindow(th));
+
+          const meta = doc.createElement("div");
+          meta.className = "ds-theme-meta";
+          const top = doc.createElement("div");
+          top.className = "ds-theme-top";
+          const nameEl = doc.createElement("span");
+          nameEl.className = "ds-theme-name";
+          nameEl.append(doc.createTextNode(themeName(th)));
+          const checkEl = doc.createElement("span");
+          checkEl.className = "ds-theme-check";
+          checkEl.setAttribute("aria-hidden", "true");
+          checkEl.textContent = "✓";
+          nameEl.append(checkEl);
+          const badgeEl = doc.createElement("span");
+          badgeEl.className = "ds-theme-badge";
+          badgeEl.textContent = themeBadge(th);
+          top.append(nameEl, badgeEl);
+          const tagEl = doc.createElement("span");
+          tagEl.className = "ds-theme-tag";
+          tagEl.textContent = themeTagline(th);
+          meta.append(top, tagEl);
+
+          card.append(preview, meta);
           applyMiniVars(card, state.scheme === "dark" ? th.k : th.l);
           card.addEventListener("click", () => setPalette(th.id, card));
           grid.appendChild(card);
         });
         renderedFilter = state.filter;
         renderedScheme = state.scheme;
+        renderedLocale = curLocale;
         if (focusedId) {
           const restore = grid.querySelector(
             '[data-palette-id="' + focusedId + '"]',
@@ -1318,11 +1421,14 @@
     const fill = doc.querySelector("[data-ds-explored-fill]");
     const copyStatus = doc.querySelector("[data-ds-copy-status]");
 
-    if (pt) pt.textContent = active.name;
-    if (pb) pb.textContent = "· " + active.badge;
-    if (pw) pw.textContent = "“" + active.whisper + "”";
+    if (pt) pt.textContent = activeName;
+    if (pb) pb.textContent = "· " + activeBadge;
+    if (pw) pw.textContent = activeWhisper;
     if (pe)
-      pe.textContent = exploredSet.size + " of " + THEMES.length + " explored";
+      pe.textContent = tr("dsjs.exploredTally", "{done} of {total} explored", {
+        done: fmtNum(exploredSet.size),
+        total: fmtNum(THEMES.length),
+      });
     if (fill) {
       fill.style.setProperty(
         "--ds-explored-pct",
@@ -1330,28 +1436,33 @@
       );
     }
     if (pg) {
-      pg.innerHTML =
-        '<svg viewBox="0 0 512 512" fill="none" aria-hidden="true"><path fill="currentColor" d="' +
-        active.path +
-        '"/></svg>';
+      pg.textContent = "";
+      pg.appendChild(createGemSvg(active.path, ""));
     }
     if (ps) {
-      ps.innerHTML = "";
+      ps.textContent = "";
       [
-        ["Desk", pal.d],
-        ["Raised", pal.r],
-        ["Paper", pal.pp],
-        ["Accent", pal.a],
-      ].forEach(([label, hex]) => {
+        ["dsjs.swatch.desk", "Desk", pal.d],
+        ["dsjs.swatch.raised", "Raised", pal.r],
+        ["dsjs.swatch.paper", "Paper", pal.pp],
+        ["dsjs.swatch.accent", "Accent", pal.a],
+      ].forEach(([key, fallback, hex]) => {
+        const label = tr(key, fallback);
         const chip = doc.createElement("button");
         chip.type = "button";
         chip.className = "ds-swatch-pill";
-        chip.setAttribute("aria-label", "Copy " + label + " " + hex);
+        chip.setAttribute(
+          "aria-label",
+          tr("dsjs.copySwatchAria", "Copy {label} {hex}", { label, hex }),
+        );
         const dot = doc.createElement("span");
         dot.className = "ds-swatch-dot";
         dot.style.setProperty("--sw", hex);
         dot.setAttribute("aria-hidden", "true");
-        chip.append(dot, doc.createTextNode(label + " " + hex));
+        const hexSpan = doc.createElement("span");
+        hexSpan.dir = "ltr";
+        hexSpan.textContent = hex;
+        chip.append(dot, doc.createTextNode(label + " "), hexSpan);
         chip.addEventListener("click", async () => {
           clearTimeout(copyTimer);
           let ok = false;
@@ -1363,7 +1474,10 @@
           }
           if (copyStatus) {
             copyStatus.textContent = ok
-              ? "Copied " + hex + " (" + label + ")"
+              ? tr("dsjs.copiedSwatch", "Copied {hex} ({label})", {
+                  hex,
+                  label,
+                })
               : label + ": " + hex;
             copyTimer = setTimeout(() => {
               copyStatus.textContent = "";
@@ -1377,15 +1491,16 @@
     // Live contrast telemetry bars
     const cb = byId("ds-contrast-bar");
     if (cb) {
-      cb.innerHTML = "";
+      cb.textContent = "";
       [
-        ["Paper ink / Paper", pal.pi, pal.pp],
-        ["UI ink / Desk", pal.f, pal.d],
-        ["Accent / Paper", pal.a, pal.pp],
-        ["On-accent / Accent", pal.oa, pal.a],
-      ].forEach(([label, fgHex, bgHex]) => {
+        ["dsjs.contrast.paperInk", "Paper ink / Paper", pal.pi, pal.pp],
+        ["dsjs.contrast.uiDesk", "UI ink / Desk", pal.f, pal.d],
+        ["dsjs.contrast.accentPaper", "Accent / Paper", pal.a, pal.pp],
+        ["dsjs.contrast.onAccent", "On-accent / Accent", pal.oa, pal.a],
+      ].forEach(([key, fallback, fgHex, bgHex]) => {
+        const label = tr(key, fallback);
         const ratio = contrastRatio(fgHex, bgHex);
-        const grade = ratio >= 7 ? "AAA" : ratio >= 4.5 ? "AA" : "AA Large";
+        const grade = gradeLabel(ratio);
         const pct = Math.min(100, Math.round((ratio / 21) * 100));
 
         const cell = doc.createElement("div");
@@ -1395,6 +1510,7 @@
         top.className = "ds-contrast-top";
         const ratioEl = doc.createElement("strong");
         ratioEl.className = "ds-contrast-ratio";
+        ratioEl.dir = "ltr";
         ratioEl.textContent = ratio.toFixed(1) + ":1";
         const badgeEl = doc.createElement("span");
         badgeEl.className = "ds-contrast-grade";
@@ -1469,10 +1585,12 @@
         const idx = cards.indexOf(event.target);
         if (idx === -1) return;
         const cols = gridColumns(grid);
+        const rtl = root.dir === "rtl";
+        const fwd = (idx + 1) % cards.length;
+        const bwd = (idx - 1 + cards.length) % cards.length;
         let next = idx;
-        if (event.key === "ArrowRight") next = (idx + 1) % cards.length;
-        else if (event.key === "ArrowLeft")
-          next = (idx - 1 + cards.length) % cards.length;
+        if (event.key === "ArrowRight") next = rtl ? bwd : fwd;
+        else if (event.key === "ArrowLeft") next = rtl ? fwd : bwd;
         else if (event.key === "ArrowDown")
           next = Math.min(cards.length - 1, idx + cols);
         else if (event.key === "ArrowUp") next = Math.max(0, idx - cols);
@@ -1535,34 +1653,708 @@
       }
     }
 
-    // Section 03: Interactive studio surface specimens
+    // Shared roving arrow-key helper (RTL-aware)
+    const bindRoving = (buttons, activate) => {
+      buttons.forEach((btn, idx) => {
+        btn.addEventListener("keydown", (event) => {
+          const rtl = root.dir === "rtl";
+          const fwd = (idx + 1) % buttons.length;
+          const bwd = (idx - 1 + buttons.length) % buttons.length;
+          let next = -1;
+          if (event.key === "ArrowRight") next = rtl ? bwd : fwd;
+          else if (event.key === "ArrowLeft") next = rtl ? fwd : bwd;
+          else if (event.key === "Home") next = 0;
+          else if (event.key === "End") next = buttons.length - 1;
+          if (next < 0) return;
+          event.preventDefault();
+          const target = buttons[next];
+          if (!target) return;
+          activate(target);
+          target.focus();
+        });
+      });
+    };
+
+    // Section 03 (#typography): Live 5-Script Type Specimen & Scale Workbench
+    const typoRoot = doc.querySelector("[data-ds-typo]");
+    let syncTypo = () => {};
+    let syncTypoToLocale = () => {};
+    if (typoRoot) {
+      const SCRIPTS = {
+        en: {
+          bcp47: "en-GB",
+          dir: "ltr",
+          family: "Inter · Source Serif 4 · Courier Prime",
+          metaKey: "dsjs.typo.meta.en",
+          metaFb: "English · LTR · Variable sans 100–900 · SIL OFL 1.1",
+          metricsKey: "dsjs.typo.metrics.en",
+          metricsFb:
+            "1.5 line height · Tabular digits · Inter + Source Serif 4",
+          display: "Page 47 is page 47. Everywhere.",
+          body: "Every page matches the PDF to the line, whether you are editing alone on a train or locking Blue pages before dawn.",
+          glyphs: "Aa Bb · 0123456789 · — · “ ” · 54 LPP",
+        },
+        fr: {
+          bcp47: "fr-FR",
+          dir: "ltr",
+          family: "Inter + Inter Latin-Ext · Source Serif 4 · Courier Prime",
+          metaKey: "dsjs.typo.meta.fr",
+          metaFb:
+            "French · LTR · Full French accents (Œ, Ÿ, « ») · SIL OFL 1.1",
+          metricsKey: "dsjs.typo.metrics.fr",
+          metricsFb:
+            "1.5 line height · Extra capital-accent headroom · Narrow non-breaking space",
+          display: "«\u202FNe libérez pas la voie 4\u202F» — Œuvre & Ÿ en PDF",
+          body: "Chaque page correspond au PDF ligne pour ligne\u202F: cœur de scène, guillemets fins et accents sur capitales (É, À, Ê, Œ, Ÿ).",
+          glyphs: "Œ œ · Ÿ ÿ · É À Ê Ç · «\u202F…\u202F» · 1\u202F250",
+        },
+        es: {
+          bcp47: "es-ES",
+          dir: "ltr",
+          family: "Inter + Inter Latin-Ext · Source Serif 4 · Courier Prime",
+          metaKey: "dsjs.typo.meta.es",
+          metaFb:
+            "Spanish · LTR · Full Spanish diacritics (Ñ, ¿, ¡) · SIL OFL 1.1",
+          metricsKey: "dsjs.typo.metrics.es",
+          metricsFb:
+            "1.5 line height · Extra capital-accent headroom · Inverted punctuation",
+          display: "¿Escuchas esa polea? ¡El plano sigue detrás del tablero!",
+          body: "Cada página coincide línea a línea con el PDF: guion en España y América, diálogos limpios y acentos nítidos (Ñ, Á, É, ¿¡).",
+          glyphs: "Ñ ñ · ¿ ? ¡ ! · Á É Í Ó Ú Ü · «…» · 1.250",
+        },
+        ar: {
+          bcp47: "ar",
+          dir: "rtl",
+          family: "IBM Plex Sans Arabic · Inter · Courier Prime",
+          metaKey: "dsjs.typo.meta.ar",
+          metaFb:
+            "Arabic · RTL · Four calibrated weights · Western 0–9 · SIL OFL 1.1",
+          metricsKey: "dsjs.typo.metrics.ar",
+          metricsFb:
+            "1.65 line height · Connected cursive joins · Full vocalisation marks",
+          display: "أصغِ للخشب قبل أن تصل الحفارات — الدفتر ما زال هنا.",
+          body: "تنعكس الواجهة بسلاسة من اليمين إلى اليسار بخط IBM Plex Sans Arabic مع تشكيل واضح وأرقام غربية 0–9، وتبقى صفحة الطباعة ثابتة تماماً.",
+          glyphs: "ا ب ت ث · أ إ آ ة · التشكيل َ ُ ِ ّ · 0123456789 · «…»",
+        },
+        fa: {
+          bcp47: "fa-IR",
+          dir: "rtl",
+          family: "Vazirmatn Variable · Inter · Courier Prime",
+          metaKey: "dsjs.typo.meta.fa",
+          metaFb:
+            "Persian · RTL · Variable 100–900 · Native half-space & ۰–۹ · SIL OFL 1.1",
+          metricsKey: "dsjs.typo.metrics.fa",
+          metricsFb:
+            "1.7 line height · Connected cursive joins · Persian ۰–۹ beside 18:00 LTR",
+          display:
+            "این حلقه را با عجله نبند مهتاب، نیمی از صدای شهر توی همین نوار مانده.",
+          body: "واسط کاربری با فونت متغیر وزیرمتن، نیم‌فاصلهٔ دقیق و کسرهٔ اضافه خوانا می‌ماند و عددهای فارسی ۰ تا ۹ کنار زمان‌بندی 18:00 و صفحهٔ 12A بی‌اختلال می‌نشینند.",
+          glyphs: "پ چ ژ گ ک ی · می‌شود · خانهٔ · ۰۱۲۳۴۵۶۷۸۹ · 18:00 · 12A",
+        },
+      };
+      const scriptBtns = all("[data-ds-script-btn]", typoRoot);
+      const familyEl = typoRoot.querySelector("[data-ds-typo-family]");
+      const metaEl = typoRoot.querySelector("[data-ds-typo-meta]");
+      const metricsEl = typoRoot.querySelector("[data-ds-typo-metrics]");
+      const specimenEl = typoRoot.querySelector("[data-ds-typo-specimen]");
+      const displayEl = typoRoot.querySelector("[data-ds-typo-display]");
+      const bodyEl = typoRoot.querySelector("[data-ds-typo-body]");
+      const glyphsEl = typoRoot.querySelector("[data-ds-typo-glyphs]");
+
+      let activeScript = SCRIPTS[typoRoot.dataset.dsScript]
+        ? typoRoot.dataset.dsScript
+        : "en";
+
+      syncTypo = () => {
+        const spec = SCRIPTS[activeScript] || SCRIPTS.en;
+        typoRoot.dataset.dsScript = activeScript;
+        for (const btn of scriptBtns) {
+          const checked = btn.dataset.dsScriptBtn === activeScript;
+          btn.setAttribute("aria-checked", String(checked));
+          btn.tabIndex = checked ? 0 : -1;
+        }
+        if (familyEl) {
+          familyEl.dir = "ltr";
+          familyEl.textContent = spec.family;
+        }
+        if (metaEl) metaEl.textContent = tr(spec.metaKey, spec.metaFb);
+        if (metricsEl)
+          metricsEl.textContent = tr(spec.metricsKey, spec.metricsFb);
+        if (specimenEl) {
+          specimenEl.dir = spec.dir;
+          specimenEl.lang = spec.bcp47;
+          specimenEl.dataset.script = spec.dir;
+        }
+        if (displayEl) displayEl.textContent = spec.display;
+        if (bodyEl) bodyEl.textContent = spec.body;
+        if (glyphsEl) {
+          glyphsEl.dir = spec.dir;
+          glyphsEl.textContent = spec.glyphs;
+        }
+      };
+
+      const pickScript = (id) => {
+        if (!SCRIPTS[id]) return;
+        activeScript = id;
+        syncTypo();
+      };
+      for (const btn of scriptBtns) {
+        btn.addEventListener("click", () =>
+          pickScript(btn.dataset.dsScriptBtn),
+        );
+      }
+      bindRoving(scriptBtns, (btn) => pickScript(btn.dataset.dsScriptBtn));
+      syncTypoToLocale = () => {
+        const loc = win.ManentI18n?.getLocale?.() || "en";
+        if (SCRIPTS[loc]) activeScript = loc;
+        syncTypo();
+      };
+      syncTypoToLocale();
+    }
+
+    // Section 04 (#surfaces): Core Primitives & Custom Studio Controls
+    const segBtns = all("[data-ds-seg-btn]");
+    const segReadout = doc.querySelector("[data-ds-seg-readout]");
+    let syncSeg = () => {};
+    if (segBtns.length) {
+      const SEG_COPY = {
+        draft: [
+          "dsjs.seg.draft",
+          "Draft view · Full screenplay page and cursor focus",
+        ],
+        notes: [
+          "dsjs.seg.notes",
+          "Notes rail · Margin threads stay beside the line without shifting pagination",
+        ],
+        history: [
+          "dsjs.seg.history",
+          "Version History · Read-only timeline with change-aware scene map",
+        ],
+      };
+      let activeSeg =
+        segBtns.find(
+          (b) =>
+            b.getAttribute("aria-pressed") === "true" ||
+            b.getAttribute("aria-selected") === "true",
+        )?.dataset.dsSegBtn || "draft";
+
+      syncSeg = () => {
+        for (const btn of segBtns) {
+          const on = btn.dataset.dsSegBtn === activeSeg;
+          if (btn.getAttribute("role") === "tab") {
+            btn.setAttribute("aria-selected", String(on));
+            btn.tabIndex = on ? 0 : -1;
+          } else {
+            btn.setAttribute("aria-pressed", String(on));
+          }
+        }
+        if (segReadout) {
+          const pair = SEG_COPY[activeSeg] || SEG_COPY.draft;
+          segReadout.textContent = tr(pair[0], pair[1]);
+        }
+      };
+      const pickSeg = (id) => {
+        if (!SEG_COPY[id]) return;
+        activeSeg = id;
+        syncSeg();
+      };
+      for (const btn of segBtns) {
+        btn.addEventListener("click", () => pickSeg(btn.dataset.dsSegBtn));
+      }
+      bindRoving(segBtns, (btn) => pickSeg(btn.dataset.dsSegBtn));
+      syncSeg();
+    }
+
+    const statusBtns = all(
+      "[data-ds-status-btn], .ds-pill-btn[data-ds-status]",
+    );
+    const statusReadout = doc.querySelector("[data-ds-status-readout]");
+    let syncStatusPills = () => {};
+    if (statusBtns.length) {
+      const STATUS_COPY = {
+        synced: [
+          "dsjs.status.synced",
+          "Synced · Saved on your device and up to date with the room",
+        ],
+        offline: [
+          "dsjs.status.offline",
+          "Offline · Keep writing; changes stay on disk until you reconnect",
+        ],
+        review: [
+          "dsjs.status.review",
+          "To review · Two overlapping edits waiting side by side, nothing dropped",
+        ],
+      };
+      const statusIdOf = (b) =>
+        b.dataset.dsStatusBtn || b.dataset.dsStatus || "";
+      let activeStatus =
+        statusIdOf(
+          statusBtns.find(
+            (b) =>
+              b.getAttribute("aria-pressed") === "true" ||
+              b.getAttribute("aria-checked") === "true",
+          ) || statusBtns[0],
+        ) || "synced";
+
+      syncStatusPills = () => {
+        for (const btn of statusBtns) {
+          const on = statusIdOf(btn) === activeStatus;
+          if (btn.getAttribute("role") === "radio") {
+            btn.setAttribute("aria-checked", String(on));
+            btn.tabIndex = on ? 0 : -1;
+          } else {
+            btn.setAttribute("aria-pressed", String(on));
+          }
+        }
+        if (statusReadout) {
+          const pair = STATUS_COPY[activeStatus] || STATUS_COPY.synced;
+          statusReadout.textContent = tr(pair[0], pair[1]);
+        }
+      };
+      const pickStatus = (id) => {
+        if (!STATUS_COPY[id]) return;
+        activeStatus = id;
+        syncStatusPills();
+      };
+      for (const btn of statusBtns) {
+        btn.addEventListener("click", () => pickStatus(statusIdOf(btn)));
+      }
+      bindRoving(statusBtns, (btn) => pickStatus(statusIdOf(btn)));
+      syncStatusPills();
+    }
+
     const specStatusBtn = doc.querySelector("[data-ds-spec-status]");
+    let syncSpecStatus = () => {};
     if (specStatusBtn) {
       const labelEl = specStatusBtn.querySelector("[data-ds-spec-status-text]");
-      specStatusBtn.addEventListener("click", () => {
-        const synced = specStatusBtn.dataset.synced !== "true";
-        specStatusBtn.dataset.synced = String(synced);
+      syncSpecStatus = () => {
+        const synced = specStatusBtn.dataset.synced === "true";
         specStatusBtn.setAttribute("aria-pressed", String(synced));
         if (labelEl) {
           labelEl.textContent = synced
-            ? "Synced · 2 writers"
-            : "Offline · Saved on this device";
+            ? tr("dsjs.specSynced", "Synced · 2 writers")
+            : tr("dsjs.specOffline", "Offline · Saved on this device");
+        }
+      };
+      specStatusBtn.addEventListener("click", () => {
+        const synced = specStatusBtn.dataset.synced !== "true";
+        specStatusBtn.dataset.synced = String(synced);
+        syncSpecStatus();
+      });
+      syncSpecStatus();
+    }
+
+    // Accessible search input with Arabic/Persian + Latin orthographic normalisation
+    const compInput = doc.querySelector("[data-ds-comp-input]");
+    const compItems = all("[data-ds-comp-item]");
+    const compCount = doc.querySelector("[data-ds-comp-count]");
+    const compEmpty = doc.querySelector("[data-ds-comp-empty]");
+    let syncCompFilter = () => {};
+    if (compInput && compItems.length) {
+      const normFold = (s) =>
+        String(s || "")
+          .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "")
+          .replace(/[أإآٱ]/g, "ا")
+          .replace(/ك/g, "ک")
+          .replace(/[يئى]/g, "ی")
+          .replace(/[ةۀە]/g, "ه")
+          .replace(/\u200c/g, " ")
+          .normalize("NFD")
+          .replace(/\p{Mn}/gu, "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .toLowerCase();
+
+      syncCompFilter = () => {
+        const q = normFold(compInput.value);
+        let shown = 0;
+        for (const item of compItems) {
+          const hay = normFold(
+            (item.textContent || "") + " " + (item.dataset.dsCompItem || ""),
+          );
+          const hit = !q || hay.includes(q);
+          item.hidden = !hit;
+          if (hit) shown += 1;
+        }
+        if (compEmpty) compEmpty.hidden = shown > 0;
+        if (compCount) {
+          compCount.textContent =
+            shown === 0
+              ? tr("dsjs.comp.noMatch", "No studio controls matched")
+              : tr("dsjs.comp.matches", "{shown} of {total} shown", {
+                  shown: fmtNum(shown),
+                  total: fmtNum(compItems.length),
+                });
+        }
+      };
+      compInput.addEventListener("input", syncCompFilter);
+      compInput.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && compInput.value) {
+          event.preventDefault();
+          compInput.value = "";
+          syncCompFilter();
         }
       });
+      syncCompFilter();
+    }
+
+    // WGA 9-Colour Revision Strip
+    const revBtns = all("[data-ds-rev-btn]");
+    const revChip = doc.querySelector("[data-ds-rev-chip]");
+    const revMark = doc.querySelector("[data-ds-rev-mark]");
+    const revReadout = doc.querySelector("[data-ds-rev-readout]");
+    let syncRevStrip = () => {};
+    if (revBtns.length) {
+      const WGA_REVS = [
+        { id: "white", name: "White", bg: "#ffffff", edge: "#878178" },
+        { id: "blue", name: "Blue", bg: "#e7f1fc", edge: "#1f63b5" },
+        { id: "pink", name: "Pink", bg: "#fcebf1", edge: "#b5366c" },
+        { id: "yellow", name: "Yellow", bg: "#fcf7dc", edge: "#9e7c0c" },
+        { id: "green", name: "Green", bg: "#e5f5ea", edge: "#1d7a47" },
+        { id: "goldenrod", name: "Goldenrod", bg: "#faf0d4", edge: "#a86b08" },
+        { id: "buff", name: "Buff", bg: "#f4eadc", edge: "#8f6538" },
+        { id: "salmon", name: "Salmon", bg: "#fceae3", edge: "#bf4c2c" },
+        { id: "cherry", name: "Cherry", bg: "#fae6e8", edge: "#a82438" },
+      ];
+      let activeRevId =
+        revBtns.find(
+          (b) =>
+            b.getAttribute("aria-checked") === "true" ||
+            b.getAttribute("aria-pressed") === "true",
+        )?.dataset.dsRevBtn || "blue";
+
+      syncRevStrip = () => {
+        const idx = Math.max(
+          0,
+          WGA_REVS.findIndex((r) => r.id === activeRevId),
+        );
+        const cur = WGA_REVS[idx] || WGA_REVS[1];
+        const colorName = tr("pg.rev.color." + cur.id, cur.name);
+        for (const btn of revBtns) {
+          const r = WGA_REVS.find((x) => x.id === btn.dataset.dsRevBtn);
+          const on = btn.dataset.dsRevBtn === cur.id;
+          if (btn.getAttribute("role") === "radio") {
+            btn.setAttribute("aria-checked", String(on));
+            btn.tabIndex = on ? 0 : -1;
+          } else {
+            btn.setAttribute("aria-pressed", String(on));
+          }
+          if (r) {
+            btn.style.setProperty("--rc", r.bg);
+            btn.style.setProperty("--re", r.edge);
+            const lbl = btn.querySelector("[data-ds-rev-btn-label]");
+            if (lbl) lbl.textContent = tr("pg.rev.color." + r.id, r.name);
+          }
+        }
+        if (revChip) {
+          revChip.dataset.rev = cur.id;
+          revChip.style.setProperty("--rev-edge", cur.edge);
+          revChip.style.setProperty("--rev-bg", cur.bg);
+          const chipLabel =
+            cur.id === "white"
+              ? tr("dsjs.revBadgeWhite", "White Draft · 12")
+              : tr("dsjs.revBadge", "{color} Rev. · 12A *", {
+                  color: colorName,
+                });
+          const innerLbl = revChip.querySelector("[data-ds-rev-chip-label]");
+          if (innerLbl) {
+            innerLbl.textContent = chipLabel;
+          } else if (revMark && revChip.contains(revMark)) {
+            const firstText = [...revChip.childNodes].find(
+              (n) => n.nodeType === 3,
+            );
+            if (firstText) firstText.textContent = chipLabel + " ";
+            else revChip.prepend(doc.createTextNode(chipLabel + " "));
+          } else {
+            revChip.textContent = chipLabel;
+          }
+        }
+        if (revMark) {
+          revMark.hidden = cur.id === "white";
+          revMark.textContent = "*";
+        }
+        if (revReadout) {
+          revReadout.textContent =
+            cur.id === "white"
+              ? tr(
+                  "dsjs.revReadoutWhite",
+                  "White Production Draft · Master pages locked, no revision marks",
+                )
+              : tr(
+                  "dsjs.revReadout",
+                  "{color} Revision ({order} of 9) · Asterisk marks changed lines on 12A",
+                  { color: colorName, order: fmtNum(idx + 1) },
+                );
+        }
+      };
+
+      const pickRev = (id) => {
+        if (!WGA_REVS.some((r) => r.id === id)) return;
+        activeRevId = id;
+        syncRevStrip();
+      };
+      for (const btn of revBtns) {
+        btn.addEventListener("click", () => pickRev(btn.dataset.dsRevBtn));
+      }
+      bindRoving(revBtns, (btn) => pickRev(btn.dataset.dsRevBtn));
+      syncRevStrip();
+    }
+
+    // Multi-Calendar UTC-Noon Date Specimen
+    const calRoot = doc.querySelector("[data-ds-cal]");
+    let syncCal = () => {};
+    let syncCalToLocale = () => {};
+    if (calRoot) {
+      const AR_PERSIAN_MONTHS = [
+        "فروردين",
+        "أرديبهشت",
+        "خرداد",
+        "تير",
+        "مرداد",
+        "شهريور",
+        "مهر",
+        "آبان",
+        "آذر",
+        "دي",
+        "بهمن",
+        "إسفند",
+      ];
+      const CANONICAL_MS = Date.UTC(2026, 11, 8, 12, 0, 0);
+      const calBtns = all("[data-ds-cal-btn]", calRoot);
+      const calFormatted = calRoot.querySelector("[data-ds-cal-formatted]");
+      const calWeekstart = calRoot.querySelector("[data-ds-cal-weekstart]");
+      const calNote = calRoot.querySelector("[data-ds-cal-note]");
+
+      let activeCal = calRoot.dataset.dsCal || "gregory";
+
+      const formatUtcNoon = (locale, cal) => {
+        const d = new Date(CANONICAL_MS);
+        try {
+          if (locale === "ar" && cal === "persian") {
+            const partsFmt = new Intl.DateTimeFormat(
+              "en-u-ca-persian-nu-latn",
+              {
+                year: "numeric",
+                month: "numeric",
+                day: "numeric",
+                timeZone: "UTC",
+              },
+            );
+            const parts = Object.fromEntries(
+              partsFmt.formatToParts(d).map((p) => [p.type, p.value]),
+            );
+            const idx = Math.max(0, Math.min(11, Number(parts.month) - 1));
+            return parts.day + " " + AR_PERSIAN_MONTHS[idx] + " " + parts.year;
+          }
+          const tag =
+            locale === "fa"
+              ? "fa-IR-u-ca-" + cal + "-nu-arabext"
+              : locale === "ar"
+                ? "ar-u-ca-" + cal + "-nu-latn"
+                : (locale === "fr"
+                    ? "fr-FR"
+                    : locale === "es"
+                      ? "es-ES"
+                      : "en-GB") +
+                  "-u-ca-" +
+                  cal +
+                  "-nu-latn";
+          return new Intl.DateTimeFormat(tag, {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(d);
+        } catch {
+          return "2026-12-08";
+        }
+      };
+
+      syncCal = () => {
+        const loc = win.ManentI18n?.getLocale?.() || "en";
+        calRoot.dataset.dsCal = activeCal;
+        for (const btn of calBtns) {
+          const on = btn.dataset.dsCalBtn === activeCal;
+          btn.setAttribute("aria-checked", String(on));
+          btn.tabIndex = on ? 0 : -1;
+        }
+        if (calFormatted) {
+          calFormatted.dir = loc === "ar" || loc === "fa" ? "rtl" : "ltr";
+          calFormatted.textContent = formatUtcNoon(loc, activeCal);
+        }
+        if (calWeekstart) {
+          const wk =
+            activeCal === "persian"
+              ? tr("dsjs.cal.weekSat", "Week starts Saturday")
+              : activeCal === "islamic-umalqura" || loc === "ar"
+                ? tr("dsjs.cal.weekSun", "Week starts Sunday")
+                : tr("dsjs.cal.weekMon", "Week starts Monday");
+          calWeekstart.textContent = wk;
+        }
+        if (calNote) {
+          calNote.hidden = activeCal !== "islamic-umalqura";
+          calNote.textContent = tr(
+            "dsjs.cal.ummNote",
+            "Umm al-Qura tabular dates may differ by one day from local crescent sighting.",
+          );
+        }
+      };
+
+      const pickCal = (cal) => {
+        if (!["gregory", "persian", "islamic-umalqura"].includes(cal)) return;
+        activeCal = cal;
+        syncCal();
+      };
+      for (const btn of calBtns) {
+        btn.addEventListener("click", () => pickCal(btn.dataset.dsCalBtn));
+      }
+      bindRoving(calBtns, (btn) => pickCal(btn.dataset.dsCalBtn));
+      syncCalToLocale = () => {
+        const loc = win.ManentI18n?.getLocale?.() || "en";
+        activeCal =
+          loc === "fa"
+            ? "persian"
+            : loc === "ar"
+              ? "islamic-umalqura"
+              : "gregory";
+        syncCal();
+      };
+      syncCalToLocale();
+    }
+
+    // Broadcast Prompter Glass Specimen
+    const prompterRoot = doc.querySelector("[data-ds-prompter]");
+    let syncPrompter = () => {};
+    let syncPrompterToLocale = () => {};
+    if (prompterRoot) {
+      const dirBtns = all("[data-ds-prompter-dir-btn]", prompterRoot);
+      const mirrorBtn = prompterRoot.querySelector(
+        "[data-ds-prompter-mirror-btn]",
+      );
+      const glassEl =
+        prompterRoot.querySelector("[data-ds-prompter-glass]") || prompterRoot;
+      const chevronEl = prompterRoot.querySelector(
+        "[data-ds-prompter-chevron]",
+      );
+      const cueEl = prompterRoot.querySelector("[data-ds-prompter-cue]");
+      const pReadout = prompterRoot.querySelector("[data-ds-prompter-readout]");
+
+      let prompterDir =
+        prompterRoot.dataset.dsPrompterDir === "rtl" ? "rtl" : "ltr";
+      let mirrored = prompterRoot.dataset.dsPrompterMirror === "on";
+
+      const cueFor = (dir, loc) => {
+        if (dir === "rtl") {
+          return loc === "fa"
+            ? "حرکت آزمایشی قطار برقی حومه از بامداد امروز با حضور کارشناسان آغاز شد."
+            : "انطلقت فجر اليوم التجارب التشغيلية للقطار وفق الجدول المعلن.";
+        }
+        if (loc === "fr") {
+          return "À l’heure pile — premiers essais nocturnes réussis sur la nouvelle ligne.";
+        }
+        if (loc === "es") {
+          return "Al toque de la hora comienzan las pruebas nocturnas del tren eléctrico.";
+        }
+        return "Last tram left the city centre at twenty past twelve, and morning buses are diverting past Kell Street depot.";
+      };
+
+      syncPrompter = () => {
+        const loc = win.ManentI18n?.getLocale?.() || "en";
+        prompterRoot.dataset.dsPrompterDir = prompterDir;
+        prompterRoot.dataset.dsPrompterMirror = mirrored ? "on" : "off";
+        for (const btn of dirBtns) {
+          const on = btn.dataset.dsPrompterDirBtn === prompterDir;
+          if (btn.getAttribute("role") === "radio") {
+            btn.setAttribute("aria-checked", String(on));
+            btn.tabIndex = on ? 0 : -1;
+          } else {
+            btn.setAttribute("aria-pressed", String(on));
+          }
+        }
+        if (glassEl) {
+          glassEl.dir = prompterDir;
+          glassEl.dataset.mirrored = String(mirrored);
+        }
+        if (chevronEl)
+          chevronEl.textContent = prompterDir === "rtl" ? "◀" : "▶";
+        if (cueEl) {
+          cueEl.dataset.script = prompterDir;
+          cueEl.lang =
+            prompterDir === "rtl"
+              ? loc === "fa"
+                ? "fa-IR"
+                : "ar"
+              : loc === "fr"
+                ? "fr-FR"
+                : loc === "es"
+                  ? "es-ES"
+                  : "en-GB";
+          cueEl.textContent = cueFor(prompterDir, loc);
+        }
+        if (mirrorBtn) {
+          mirrorBtn.setAttribute("aria-pressed", String(mirrored));
+          mirrorBtn.textContent = mirrored
+            ? tr("dsjs.prompter.mirrored", "Mirrored")
+            : tr("dsjs.prompter.mirror", "Mirror glass");
+        }
+        if (pReadout) {
+          pReadout.textContent = mirrored
+            ? tr(
+                "dsjs.prompter.readoutMirrored",
+                "Beam-splitter mirror active · Eye-line guide tracks the reflected reading edge",
+              )
+            : prompterDir === "rtl"
+              ? tr(
+                  "dsjs.prompter.readoutRtl",
+                  "RTL cursive cue (1.55 line height) · Eye-line guide on the right reading edge",
+                )
+              : tr(
+                  "dsjs.prompter.readoutLtr",
+                  "LTR broadcast cue · Eye-line guide on the left reading edge",
+                );
+        }
+      };
+
+      const pickPDir = (d) => {
+        if (d !== "ltr" && d !== "rtl") return;
+        prompterDir = d;
+        syncPrompter();
+      };
+      for (const btn of dirBtns) {
+        btn.addEventListener("click", () =>
+          pickPDir(btn.dataset.dsPrompterDirBtn),
+        );
+      }
+      bindRoving(dirBtns, (btn) => pickPDir(btn.dataset.dsPrompterDirBtn));
+      if (mirrorBtn) {
+        mirrorBtn.addEventListener("click", () => {
+          mirrored = !mirrored;
+          syncPrompter();
+        });
+      }
+      syncPrompterToLocale = () => {
+        prompterDir =
+          (win.ManentI18n?.getDir?.() || root.dir) === "rtl" ? "rtl" : "ltr";
+        syncPrompter();
+      };
+      syncPrompterToLocale();
     }
 
     const bookChips = all("[data-ds-book-chip]");
     const bookReadout = doc.querySelector("[data-ds-book-readout]");
+    let syncBookReadout = () => {};
     if (bookChips.length) {
-      const syncBookReadout = () => {
+      syncBookReadout = () => {
         if (!bookReadout) return;
         const activeLabels = bookChips
           .filter((c) => c.getAttribute("aria-pressed") === "true")
           .map((c) => c.textContent.trim());
         bookReadout.textContent =
           activeLabels.length > 0
-            ? "Active: " + activeLabels.join(" · ")
-            : "No inline book overrides active";
+            ? tr("dsjs.bookActive", "Active: {labels}", {
+                labels: activeLabels.join(" · "),
+              })
+            : tr("dsjs.bookNone", "No inline book overrides active");
       };
       for (const chip of bookChips) {
         chip.addEventListener("click", () => {
@@ -1576,18 +2368,78 @@
     }
 
     const revBtn = doc.querySelector("[data-ds-rev-cycle]");
+    let syncRevBtn = () => {};
     if (revBtn) {
       const REVS = [
-        { key: "blue", label: "Blue Rev. · 12A *" },
-        { key: "pink", label: "Pink Rev. · 12A *" },
-        { key: "yellow", label: "Yellow Rev. · 12A *" },
+        { key: "blue", name: "Blue" },
+        { key: "pink", name: "Pink" },
+        { key: "yellow", name: "Yellow" },
       ];
       let revIdx = 0;
+      syncRevBtn = () => {
+        const cur = REVS[revIdx];
+        revBtn.dataset.rev = cur.key;
+        revBtn.textContent = tr("dsjs.revBadge", "{color} Rev. · 12A *", {
+          color: tr("pg.rev.color." + cur.key, cur.name),
+        });
+      };
       revBtn.addEventListener("click", () => {
         revIdx = (revIdx + 1) % REVS.length;
-        revBtn.dataset.rev = REVS[revIdx].key;
-        revBtn.textContent = REVS[revIdx].label;
+        syncRevBtn();
       });
+      syncRevBtn();
+    }
+
+    // Section 05 (#language-rtl): What Mirrors vs What Stays Fixed Workbench
+    const bidiRoot = doc.querySelector("[data-ds-bidi]");
+    let syncBidi = () => {};
+    let syncBidiToLocale = () => {};
+    if (bidiRoot) {
+      const dirBtns = all("[data-ds-dir-btn]", bidiRoot);
+      const chromeEl = bidiRoot.querySelector("[data-ds-bidi-chrome]");
+      const bReadout = bidiRoot.querySelector("[data-ds-bidi-readout]");
+      let bidiDir = bidiRoot.dataset.dsDir === "rtl" ? "rtl" : "ltr";
+
+      syncBidi = () => {
+        bidiRoot.dataset.dsDir = bidiDir;
+        for (const btn of dirBtns) {
+          const on = btn.dataset.dsDirBtn === bidiDir;
+          btn.setAttribute("aria-checked", String(on));
+          btn.tabIndex = on ? 0 : -1;
+        }
+        if (chromeEl) {
+          chromeEl.dir = bidiDir;
+          chromeEl.dataset.script = bidiDir;
+        }
+        if (bReadout) {
+          bReadout.textContent =
+            bidiDir === "rtl"
+              ? tr(
+                  "dsjs.bidi.readoutRtl",
+                  "Studio chrome mirrored to RTL · Print sheet, ligature, ⌘K, hex and timecode stay fixed LTR",
+                )
+              : tr(
+                  "dsjs.bidi.readoutLtr",
+                  "Studio chrome in LTR · Switch to RTL to see what mirrors and what stays fixed",
+                );
+        }
+      };
+
+      const pickBidi = (d) => {
+        if (d !== "ltr" && d !== "rtl") return;
+        bidiDir = d;
+        syncBidi();
+      };
+      for (const btn of dirBtns) {
+        btn.addEventListener("click", () => pickBidi(btn.dataset.dsDirBtn));
+      }
+      bindRoving(dirBtns, (btn) => pickBidi(btn.dataset.dsDirBtn));
+      syncBidiToLocale = () => {
+        bidiDir =
+          (win.ManentI18n?.getDir?.() || root.dir) === "rtl" ? "rtl" : "ltr";
+        syncBidi();
+      };
+      syncBidiToLocale();
     }
 
     // Subtle kinetic reveals & magnetic CTAs
@@ -1673,36 +2525,53 @@
 
     // Register Design System tools in shared ⌘K Command Palette
     win.ManentNav?.registerPaletteProvider({
-      getTools: ({ jump, render: renderPal }) => [
-        {
-          group: "Page tools",
-          scope: "tools",
-          label: "Surprise studio theme",
-          hint: themeOf(state.palette).name,
-          run: () => {
-            surpriseBtn?.click();
-            renderPal();
+      getTools: ({ jump, render: renderPal }) => {
+        const group = tr("dsjs.palGroup", "Page tools");
+        return [
+          {
+            group,
+            scope: "tools",
+            label: tr("dsjs.palSurprise", "Surprise studio theme"),
+            hint: themeName(themeOf(state.palette)),
+            run: () => {
+              surpriseBtn?.click();
+              renderPal();
+            },
           },
-        },
-        {
-          group: "Page tools",
-          scope: "tools",
-          label: "Hidden gems",
-          toggle: state.gems,
-          run: () => {
-            state.gems = !state.gems;
-            render();
-            renderPal();
+          {
+            group,
+            scope: "tools",
+            label: tr("dsjs.palHiddenGems", "Hidden gems"),
+            toggle: state.gems,
+            run: () => {
+              state.gems = !state.gems;
+              render();
+              renderPal();
+            },
           },
-        },
-        {
-          group: "Page tools",
-          scope: "tools",
-          label: "Explore all 24 themes",
-          hint: "#themes",
-          run: () => jump("#themes"),
-        },
-      ],
+          {
+            group,
+            scope: "tools",
+            label: tr("dsjs.palExploreAll", "Explore all 24 themes"),
+            hint: "#themes",
+            run: () => jump("#themes"),
+          },
+          {
+            group,
+            scope: "tools",
+            label: tr("dsjs.palTypography", "5-script typography workbench"),
+            hint: "#typography",
+            run: () => jump("#typography"),
+          },
+          {
+            group,
+            scope: "tools",
+            label: tr("dsjs.palLanguageRtl", "Language & RTL mirror workbench"),
+            hint: "#language-rtl",
+            run: () => jump("#language-rtl"),
+          },
+        ];
+      },
     });
 
     // Lifecycle observers
@@ -1713,6 +2582,20 @@
     reducedMedia.addEventListener?.("change", flushHeadsIfStill);
     forcedColors.addEventListener?.("change", flushHeadsIfStill);
     contrastMore.addEventListener?.("change", render);
+    win.addEventListener("manent:locale-change", () => {
+      render();
+      syncTypoToLocale();
+      syncSeg();
+      syncStatusPills();
+      syncSpecStatus();
+      syncCompFilter();
+      syncRevStrip();
+      syncCalToLocale();
+      syncPrompterToLocale();
+      syncBookReadout();
+      syncRevBtn();
+      syncBidiToLocale();
+    });
 
     render();
   });

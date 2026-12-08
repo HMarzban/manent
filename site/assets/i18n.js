@@ -1,5 +1,5 @@
 // Shared 5-locale site internationalisation runtime (en, ar, fa, fr, es).
-// Strict CSP: lazy per-locale packs load via <script async> (script-src 'self'),
+// Strict CSP: lazy per-locale base and page packs load via <script async> (script-src 'self'),
 // zero network fetch calls, zero HTML injection, zero inline styles, 0 KB fetched on default English boot.
 (() => {
   "use strict";
@@ -116,6 +116,10 @@
   const packs = new Map();
   const pendingLoads = new Map();
   const resolvers = new Map();
+  const pagePacks = new Map();
+  const pendingPageLoads = new Map();
+  const pageResolvers = new Map();
+  const numFormatters = new Map();
   const enText = new WeakMap();
   const enAttr = new WeakMap();
   let enMeta = null;
@@ -133,19 +137,48 @@
     );
   };
 
-  const lookup = (pack, key) => {
+  const formatNumber = (value, opts) => {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return String(value);
+    const loc = activeLocale;
+    const tag =
+      loc === "fa"
+        ? "fa-IR-u-nu-arabext"
+        : loc === "ar"
+          ? "ar-u-nu-latn"
+          : (BY_ID.get(loc) || LOCALES[0]).bcp47;
+    try {
+      if (opts) return new Intl.NumberFormat(tag, opts).format(n);
+      let fmt = numFormatters.get(tag);
+      if (!fmt) {
+        fmt = new Intl.NumberFormat(tag);
+        numFormatters.set(tag, fmt);
+      }
+      return fmt.format(n);
+    } catch {
+      return String(n);
+    }
+  };
+
+  const lookupIn = (pack, key, order) => {
     if (!pack || !key) return undefined;
-    if (pack.ui && typeof pack.ui[key] === "string") return pack.ui[key];
-    if (pack.text && typeof pack.text[key] === "string") return pack.text[key];
-    if (pack.attr && typeof pack.attr[key] === "string") return pack.attr[key];
+    for (const section of order) {
+      if (pack[section] && typeof pack[section][key] === "string") {
+        return pack[section][key];
+      }
+    }
     return undefined;
   };
+
+  const lookup = (loc, key, order = ["ui", "text", "attr"]) =>
+    lookupIn(pagePacks.get(loc), key, order) ??
+    lookupIn(packs.get(loc), key, order);
 
   const t = (key, fallback = "", vars) => {
     const base =
       activeLocale === "en"
         ? fallback
-        : (lookup(packs.get(activeLocale), key) ?? fallback);
+        : (lookup(activeLocale, key) ?? fallback);
     return formatVars(base, vars);
   };
 
@@ -191,37 +224,67 @@
     return `${BASE}assets/i18n-${loc}.js`;
   };
 
-  const loadPack = (loc) => {
-    if (loc === "en" || packs.has(loc)) return Promise.resolve(packs.get(loc));
-    if (pendingLoads.has(loc)) return pendingLoads.get(loc);
+  const pagePackUrlFor = (loc) =>
+    root.getAttribute(`data-i18n-page-${loc}`) || null;
+
+  const loadScriptPack = (loc, url, store, pending, resolveMap, label) => {
+    if (store.has(loc)) return Promise.resolve(store.get(loc));
+    if (pending.has(loc)) return pending.get(loc);
     const promise = new Promise((resolve, reject) => {
-      resolvers.set(loc, resolve);
+      resolveMap.set(loc, resolve);
       const script = doc.createElement("script");
-      script.src = packUrlFor(loc);
+      script.src = url;
       script.async = true;
       script.addEventListener("load", () => {
-        if (packs.has(loc)) {
-          resolvers.delete(loc);
-          resolve(packs.get(loc));
+        if (store.has(loc)) {
+          resolveMap.delete(loc);
+          resolve(store.get(loc));
         } else {
-          pendingLoads.delete(loc);
-          resolvers.delete(loc);
-          reject(new Error(`Locale pack ${loc} did not register`));
+          pending.delete(loc);
+          resolveMap.delete(loc);
+          script.remove();
+          reject(new Error(`${label} ${loc} did not register`));
         }
       });
       script.addEventListener("error", () => {
-        pendingLoads.delete(loc);
-        resolvers.delete(loc);
+        pending.delete(loc);
+        resolveMap.delete(loc);
         script.remove();
-        reject(new Error(`Could not load locale pack ${loc}`));
+        reject(new Error(`Could not load ${label} ${loc}`));
       });
       (doc.head || root).append(script);
     });
-    pendingLoads.set(loc, promise);
+    pending.set(loc, promise);
     return promise;
   };
 
-  const applyMeta = (loc, pack) => {
+  const loadPack = (loc) => {
+    if (loc === "en") return Promise.resolve(null);
+    return loadScriptPack(
+      loc,
+      packUrlFor(loc),
+      packs,
+      pendingLoads,
+      resolvers,
+      "Locale pack",
+    );
+  };
+
+  const loadPagePack = (loc) => {
+    if (loc === "en") return Promise.resolve(null);
+    const url = pagePackUrlFor(loc);
+    if (!url) return Promise.resolve(null);
+    return loadScriptPack(
+      loc,
+      url,
+      pagePacks,
+      pendingPageLoads,
+      pageResolvers,
+      "Page locale pack",
+    );
+  };
+
+  const applyMeta = (loc, basePack, pagePack) => {
     if (!enMeta) return;
     const descEl = qs('meta[name="description"]');
     if (loc === "en") {
@@ -229,19 +292,29 @@
       if (descEl) descEl.setAttribute("content", enMeta.description);
       return;
     }
+    if (pagePack?.meta?.title || pagePack?.meta?.description) {
+      doc.title = pagePack.meta.title || enMeta.title;
+      if (descEl) {
+        descEl.setAttribute(
+          "content",
+          pagePack.meta.description || enMeta.description,
+        );
+      }
+      return;
+    }
     if (isHome()) {
-      doc.title = pack?.meta?.title || enMeta.title;
+      doc.title = basePack?.meta?.title || enMeta.title;
       if (descEl)
         descEl.setAttribute(
           "content",
-          pack?.meta?.description || enMeta.description,
+          basePack?.meta?.description || enMeta.description,
         );
     } else if (is404()) {
-      doc.title = pack?.meta?.title404 || enMeta.title;
+      doc.title = basePack?.meta?.title404 || enMeta.title;
       if (descEl)
         descEl.setAttribute(
           "content",
-          pack?.meta?.description404 || enMeta.description,
+          basePack?.meta?.description404 || enMeta.description,
         );
     } else {
       doc.title = enMeta.title;
@@ -251,14 +324,15 @@
 
   const applyDom = (loc) => {
     const meta = BY_ID.get(loc) || LOCALES[0];
-    const pack = loc === "en" ? null : packs.get(loc) || null;
+    const basePack = loc === "en" ? null : packs.get(loc) || null;
+    const pagePack = loc === "en" ? null : pagePacks.get(loc) || null;
     if (loc !== "en") captureEnglish();
 
     root.lang = meta.bcp47;
     root.dir = meta.dir;
     root.dataset.siteLang = loc;
 
-    applyMeta(loc, pack);
+    applyMeta(loc, basePack, pagePack);
 
     for (const el of all("[data-i18n]")) {
       const key = el.dataset.i18n;
@@ -266,13 +340,7 @@
       if (loc === "en") {
         if (orig !== undefined) el.textContent = orig;
       } else {
-        const val =
-          (pack?.text && typeof pack.text[key] === "string"
-            ? pack.text[key]
-            : undefined) ??
-          (pack?.ui && typeof pack.ui[key] === "string"
-            ? pack.ui[key]
-            : undefined);
+        const val = lookup(loc, key, ["text", "ui"]);
         if (val !== undefined) el.textContent = val;
         else if (orig !== undefined) el.textContent = orig;
       }
@@ -286,16 +354,7 @@
           if (orig === null) el.removeAttribute(attrName);
           else if (orig !== undefined) el.setAttribute(attrName, orig);
         } else {
-          const val =
-            (pack?.attr && typeof pack.attr[key] === "string"
-              ? pack.attr[key]
-              : undefined) ??
-            (pack?.text && typeof pack.text[key] === "string"
-              ? pack.text[key]
-              : undefined) ??
-            (pack?.ui && typeof pack.ui[key] === "string"
-              ? pack.ui[key]
-              : undefined);
+          const val = lookup(loc, key, ["attr", "text", "ui"]);
           if (val !== undefined) el.setAttribute(attrName, val);
           else if (orig === null) el.removeAttribute(attrName);
           else if (orig !== undefined) el.setAttribute(attrName, orig);
@@ -304,7 +363,7 @@
     }
 
     for (const note of all("[data-lang-note]")) {
-      note.hidden = loc === "en";
+      note.hidden = loc === "en" || Boolean(pagePack);
       const link = qs("a[href]", note);
       if (link) {
         link.setAttribute("href", loc === "en" ? "./" : `./?lang=${loc}`);
@@ -352,37 +411,40 @@
   ) => {
     const loc = normalizeLocale(rawLoc);
     if (!loc) return activeLocale;
-    if (persist) writeStore(loc);
-    if (updateUrl) writeUrlLocale(loc);
-    if (loc === activeLocale && domLocale === loc) return loc;
+    if (loc === activeLocale && domLocale === loc) {
+      if (persist) writeStore(loc);
+      if (updateUrl) writeUrlLocale(loc);
+      return loc;
+    }
     const epoch = ++reqEpoch;
-    const meta = BY_ID.get(loc);
 
     if (loc === "en") {
+      root.removeAttribute("data-lang-loading");
+      if (persist) writeStore("en");
+      if (updateUrl) writeUrlLocale("en");
       activeLocale = "en";
       applyDom("en");
       return "en";
     }
 
-    // Set root direction early so RTL styling and fonts begin immediately.
-    root.lang = meta.bcp47;
-    root.dir = meta.dir;
-    root.dataset.siteLang = loc;
+    const needsNetwork =
+      !packs.has(loc) || (Boolean(pagePackUrlFor(loc)) && !pagePacks.has(loc));
+    if (needsNetwork) root.setAttribute("data-lang-loading", loc);
 
     try {
-      await loadPack(loc);
+      await Promise.all([loadPack(loc), loadPagePack(loc)]);
     } catch {
       if (epoch === reqEpoch) {
-        const cur = BY_ID.get(activeLocale) || LOCALES[0];
-        root.lang = cur.bcp47;
-        root.dir = cur.dir;
-        root.dataset.siteLang = cur.id;
+        root.removeAttribute("data-lang-loading");
         syncLangUI();
       }
       return activeLocale;
     }
 
     if (epoch !== reqEpoch) return activeLocale;
+    root.removeAttribute("data-lang-loading");
+    if (persist) writeStore(loc);
+    if (updateUrl) writeUrlLocale(loc);
     activeLocale = loc;
     applyDom(loc);
     return loc;
@@ -396,6 +458,19 @@
     const resolve = resolvers.get(loc);
     if (resolve) {
       resolvers.delete(loc);
+      resolve(pack);
+    }
+  };
+
+  const registerPage = (rawLoc, pageIdOrPack, maybePack) => {
+    const loc = normalizeLocale(rawLoc);
+    const pack = typeof pageIdOrPack === "string" ? maybePack : pageIdOrPack;
+    if (!loc || !pack || typeof pack !== "object") return;
+    pagePacks.set(loc, pack);
+    pendingPageLoads.delete(loc);
+    const resolve = pageResolvers.get(loc);
+    if (resolve) {
+      pageResolvers.delete(loc);
       resolve(pack);
     }
   };
@@ -486,9 +561,11 @@
     getDir: (loc) =>
       (BY_ID.get(normalizeLocale(loc) || activeLocale) || LOCALES[0]).dir,
     getLocales: () => LOCALES,
+    formatNumber,
     setLocale,
     t,
     register,
+    registerPage,
     closePopover,
   };
 

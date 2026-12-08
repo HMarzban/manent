@@ -36,6 +36,29 @@
   const vendor = window.ManentVendor || {};
   const anime = vendor.anime || window.ManentAnime || null;
 
+  const tr = (key, fallback, vars) => {
+    if (win.ManentI18n && typeof win.ManentI18n.t === "function") {
+      return win.ManentI18n.t(key, fallback, vars);
+    }
+    if (!vars || typeof fallback !== "string") return fallback;
+    return fallback.replace(/\{(\w+)\}/g, (match, k) =>
+      Object.hasOwn(vars, k) && vars[k] !== undefined ? String(vars[k]) : match,
+    );
+  };
+
+  const fmtNum = (n) =>
+    win.ManentI18n && typeof win.ManentI18n.formatNumber === "function"
+      ? win.ManentI18n.formatNumber(n)
+      : String(n);
+
+  const localeRenderers = [];
+  const onLocaleChange = (fn) => {
+    if (typeof fn === "function") localeRenderers.push(fn);
+  };
+  win.addEventListener("manent:locale-change", () => {
+    for (const fn of localeRenderers) fn();
+  });
+
   // ---------- 1. Hash Deep-Link Hooks & ⌘K Editor-Command Preview Provider ----------
   let activateProdTab = null;
   let activateTvView = null;
@@ -71,175 +94,286 @@
   win.ManentNav?.registerHashHook(prepareHashTarget);
 
   const toastPal = (msg) => win.ManentMotion?.toast(msg, { tone: "info" });
-  const DEMO_CONTEXTS = {
-    dialogue: {
-      caption: "Screenplay · Scene 4 · Dialogue",
+  const getDemoContext = (ctx) => {
+    const grpJump = tr("js.pal.grp.jumpTo", "Jump to");
+    const grpSug = tr("js.pal.grp.suggested", "Suggested here");
+    if (ctx === "book") {
+      return {
+        caption: tr("js.pal.book.caption", "Book · Chapter 12 · Engine 3"),
+        suggested: (jump) => [
+          {
+            group: grpSug,
+            scope: "commands",
+            label: tr(
+              "js.pal.book.exportLabel",
+              "Export facing spreads (PDF / EPUB 3)",
+            ),
+            hint: tr("js.pal.book.exportHint", "Whole book"),
+            keywords: "export facing spreads pdf epub book",
+            run: () => jump("#write-books"),
+          },
+          {
+            group: grpSug,
+            scope: "commands",
+            label: tr("js.pal.book.checksLabel", "Open Book checks"),
+            hint: tr("js.pal.book.checksHint", "Footnotes & targets"),
+            keywords: "book checks footnotes targets",
+            run: () =>
+              toastPal(
+                tr(
+                  "js.pal.book.checksToast",
+                  "Book checks: 0 empty footnotes, all chapters on target",
+                ),
+              ),
+          },
+          {
+            group: grpSug,
+            scope: "commands",
+            label: tr("js.pal.book.dropCapLabel", "Toggle Drop cap on opening"),
+            hint: tr("js.pal.book.dropCapHint", "Book Format Bar"),
+            keywords: "drop cap opening book format bar",
+            run: () => jump("#write-books"),
+          },
+        ],
+      };
+    }
+    if (ctx === "locked") {
+      return {
+        caption: tr("js.pal.lock.caption", "Locked · Blue Revision"),
+        suggested: (jump) => [
+          {
+            group: grpSug,
+            scope: "commands",
+            label: tr("js.pal.lock.issueLabel", "Issue Blue…"),
+            hint: tr("js.pal.lock.issueHint", "14 pages revised"),
+            keywords: "issue blue revision locked pages",
+            run: () => jump("#revisions"),
+          },
+          {
+            group: grpSug,
+            scope: "commands",
+            label: tr("js.pal.lock.sidesLabel", "Export Sides PDF…"),
+            hint: tr("js.pal.lock.sidesHint", "Locked pages"),
+            keywords: "export sides pdf locked pages",
+            run: () =>
+              toastPal(
+                tr(
+                  "js.pal.lock.sidesToast",
+                  "Sides PDF keeps locked page numbers with other scenes struck through",
+                ),
+              ),
+          },
+          {
+            group: grpSug,
+            scope: "commands",
+            label: tr("js.pal.lock.omitLabel", "Omit scene 18"),
+            hint: tr("js.pal.lock.omitHint", "Keeps number"),
+            keywords: "omit scene 18 locked",
+            run: () =>
+              toastPal(
+                tr(
+                  "js.pal.lock.omitToast",
+                  "Scene 18 marked OMITTED — number preserved",
+                ),
+              ),
+          },
+        ],
+      };
+    }
+    if (ctx === "rundown") {
+      return {
+        caption: tr("js.pal.rd.caption", "News Rundown · Inside Air Window"),
+        suggested: (jump) => [
+          {
+            group: grpSug,
+            scope: "commands",
+            label: tr("js.pal.rd.sendLabel", "Send story to prompter"),
+            hint: tr("js.pal.rd.sendHint", "Air window held"),
+            keywords: "send story prompter air window",
+            run: () => jump("#write-news"),
+          },
+          {
+            group: grpSug,
+            scope: "commands",
+            label: tr("js.pal.rd.ctrlLabel", "Take control of Prompter"),
+            hint: tr("js.pal.rd.ctrlHint", "Operator lease"),
+            keywords: "take control prompter operator lease",
+            run: () =>
+              toastPal(
+                tr(
+                  "js.pal.rd.ctrlToast",
+                  "Operator lease active · Play / Pause / Slow-Fast ready",
+                ),
+              ),
+          },
+          {
+            group: grpSug,
+            scope: "commands",
+            label: tr("js.pal.rd.histLabel", "Open Rundown History"),
+            hint: tr("js.pal.rd.histHint", "In the grid"),
+            keywords: "rundown history grid diff",
+            run: () => jump("#history"),
+          },
+        ],
+      };
+    }
+    return {
+      caption: tr("js.pal.dlg.caption", "Screenplay · Scene 4 · Dialogue"),
       suggested: [
         {
-          group: "Jump to",
+          group: grpJump,
           scope: "goto",
-          label: "MARA's next line (p. 7)",
-          hint: "3 more lines",
-          run: () => toastPal("Jumped to MARA's next line on page 7"),
+          label: tr("js.pal.dlg.maraLabel", "MARA's next line (p. 7)"),
+          hint: tr("js.pal.dlg.maraHint", "3 more lines"),
+          keywords: "mara next line dialogue jump",
+          run: () =>
+            toastPal(
+              tr(
+                "js.pal.dlg.maraToast",
+                "Jumped to MARA's next line on page 7",
+              ),
+            ),
         },
         {
-          group: "Suggested here",
+          group: grpSug,
           scope: "commands",
-          label: "Dual dialogue",
+          label: tr("js.pal.dlg.dualLabel", "Dual dialogue"),
           hint: "⌘D",
-          run: () => toastPal("Dual dialogue applied · Undo"),
-        },
-        {
-          group: "Suggested here",
-          scope: "commands",
-          label: "Rename character…",
-          hint: "Single undo",
+          keywords: "dual dialogue",
           run: () =>
             toastPal(
-              "Rename character updates cues, dialogue and action in one undo",
-            ),
-        },
-      ],
-    },
-    book: {
-      caption: "Book · Chapter 12 · Engine 3",
-      suggested: (jump) => [
-        {
-          group: "Suggested here",
-          scope: "commands",
-          label: "Export facing spreads (PDF / EPUB 3)",
-          hint: "Whole book",
-          run: () => jump("#write-books"),
-        },
-        {
-          group: "Suggested here",
-          scope: "commands",
-          label: "Open Book checks",
-          hint: "Footnotes & targets",
-          run: () =>
-            toastPal("Book checks: 0 empty footnotes, all chapters on target"),
-        },
-        {
-          group: "Suggested here",
-          scope: "commands",
-          label: "Toggle Drop cap on opening",
-          hint: "Book Format Bar",
-          run: () => jump("#write-books"),
-        },
-      ],
-    },
-    locked: {
-      caption: "Locked · Blue Revision",
-      suggested: (jump) => [
-        {
-          group: "Suggested here",
-          scope: "commands",
-          label: "Issue Blue…",
-          hint: "14 pages revised",
-          run: () => jump("#revisions"),
-        },
-        {
-          group: "Suggested here",
-          scope: "commands",
-          label: "Export Sides PDF…",
-          hint: "Locked pages",
-          run: () =>
-            toastPal(
-              "Sides PDF keeps locked page numbers with other scenes struck through",
+              tr("js.pal.dlg.dualToast", "Dual dialogue applied · Undo"),
             ),
         },
         {
-          group: "Suggested here",
+          group: grpSug,
           scope: "commands",
-          label: "Omit scene 18",
-          hint: "Keeps number",
-          run: () => toastPal("Scene 18 marked OMITTED — number preserved"),
-        },
-      ],
-    },
-    rundown: {
-      caption: "News Rundown · Inside Air Window",
-      suggested: (jump) => [
-        {
-          group: "Suggested here",
-          scope: "commands",
-          label: "Send story to prompter",
-          hint: "Air window held",
-          run: () => jump("#write-news"),
-        },
-        {
-          group: "Suggested here",
-          scope: "commands",
-          label: "Take control of Prompter",
-          hint: "Operator lease",
+          label: tr("js.pal.dlg.renameLabel", "Rename character…"),
+          hint: tr("js.pal.dlg.renameHint", "Single undo"),
+          keywords: "rename character undo",
           run: () =>
-            toastPal("Operator lease active · Play / Pause / Slow-Fast ready"),
-        },
-        {
-          group: "Suggested here",
-          scope: "commands",
-          label: "Open Rundown History",
-          hint: "In the grid",
-          run: () => jump("#history"),
+            toastPal(
+              tr(
+                "js.pal.dlg.renameToast",
+                "Rename character updates cues, dialogue and action in one undo",
+              ),
+            ),
         },
       ],
-    },
+    };
   };
 
+  let cachedCtxLocale = "";
+  let cachedContexts = null;
+
   win.ManentNav?.registerPaletteProvider({
-    contexts: [
-      ["dialogue", "Dialogue"],
-      ["book", "Book"],
-      ["locked", "Locked"],
-      ["rundown", "Rundown"],
-    ],
+    get contexts() {
+      const loc = win.ManentI18n?.getLocale?.() || "en";
+      if (!cachedContexts || cachedCtxLocale !== loc) {
+        cachedCtxLocale = loc;
+        cachedContexts = [
+          ["dialogue", tr("js.pal.ctx.dialogue", "Dialogue")],
+          ["book", tr("js.pal.ctx.book", "Book")],
+          ["locked", tr("js.pal.ctx.locked", "Locked")],
+          ["rundown", tr("js.pal.ctx.rundown", "Rundown")],
+        ];
+      }
+      return cachedContexts;
+    },
     getAnchors: ({ jump }) =>
       [
-        ["Format: Film & screenplay", "#write-film"],
-        ["Format: TV & multi-cam", "#write-tv"],
-        ["Format: Stage plays", "#write-stage"],
-        ["Format: Books & Engine 3", "#write-books"],
-        ["Format: Games & Ink", "#write-games"],
-        ["Format: News & rundowns", "#write-news"],
-        ["Version History & Rundown diff", "#history"],
-        ["Five languages & three calendars", "#languages"],
-      ].map(([label, hash]) => ({
-        group: "On this page",
+        [
+          tr("js.pal.anchor.film", "Format: Film & screenplay"),
+          "#write-film",
+          "film screenplay",
+        ],
+        [
+          tr("js.pal.anchor.tv", "Format: TV & multi-cam"),
+          "#write-tv",
+          "tv multi-cam series room",
+        ],
+        [
+          tr("js.pal.anchor.stage", "Format: Stage plays"),
+          "#write-stage",
+          "stage play theatre",
+        ],
+        [
+          tr("js.pal.anchor.books", "Format: Books & Engine 3"),
+          "#write-books",
+          "books manuscript engine 3",
+        ],
+        [
+          tr("js.pal.anchor.games", "Format: Games & Ink"),
+          "#write-games",
+          "games ink animation",
+        ],
+        [
+          tr("js.pal.anchor.news", "Format: News & rundowns"),
+          "#write-news",
+          "news rundowns prompter podcast",
+        ],
+        [
+          tr("js.pal.anchor.history", "Version History & Rundown diff"),
+          "#history",
+          "version history rundown diff",
+        ],
+        [
+          tr("js.pal.anchor.languages", "Five languages & three calendars"),
+          "#languages",
+          "languages rtl calendars arabic persian french spanish",
+        ],
+      ].map(([label, hash, keywords]) => ({
+        group: tr("ui.pal.groupPage", "On this page"),
         scope: "page",
         label,
         hint: hash,
+        keywords,
         run: () => jump(hash),
       })),
     getTools: ({ switchToDemo }) => [
       {
-        group: "Page tools",
+        group: tr("js.pal.grp.pageTools", "Page tools"),
         scope: "tools",
-        label: "Open interactive editor ⌘K preview",
-        hint: "Dialogue · Book · Locked · Rundown",
+        label: tr(
+          "js.pal.tool.demoLabel",
+          "Open interactive editor ⌘K preview",
+        ),
+        hint: tr("js.pal.tool.demoHint", "Dialogue · Book · Locked · Rundown"),
+        keywords: "editor command palette preview demo",
         run: () => switchToDemo(),
       },
     ],
-    getDemoStatus: (ctx) =>
-      (DEMO_CONTEXTS[ctx] || DEMO_CONTEXTS.dialogue).caption,
+    getDemoStatus: (ctx) => getDemoContext(ctx).caption,
     handleQuery: (q, { close }) => {
       const numMatch = /^(lines|target)\s+(\d+)$/i.exec(q);
       if (numMatch) {
-        const [, kind, num] = numMatch;
+        const [, kind, rawNum] = numMatch;
+        const num = fmtNum(rawNum);
         const isLines = kind.toLowerCase() === "lines";
         return [
           {
-            group: "Inline prompt",
+            group: tr("js.pal.grp.inlinePrompt", "Inline prompt"),
             scope: "settings",
             label: isLines
-              ? `Set Lines per page to ${num}`
-              : `Set Target length to ${num} pages`,
-            hint: "Enter · Undoable",
+              ? tr("js.pal.q.setLines", "Set Lines per page to {num}", { num })
+              : tr("js.pal.q.setTarget", "Set Target length to {num} pages", {
+                  num,
+                }),
+            hint: tr("js.pal.q.enterUndo", "Enter · Undoable"),
             run: () => {
               close();
               toastPal(
                 isLines
-                  ? `Lines per page set to ${num} · Undo`
-                  : `Target length set to ${num} pages · Undo`,
+                  ? tr(
+                      "js.pal.q.linesToast",
+                      "Lines per page set to {num} · Undo",
+                      { num },
+                    )
+                  : tr(
+                      "js.pal.q.targetToast",
+                      "Target length set to {num} pages · Undo",
+                      { num },
+                    ),
               );
             },
           },
@@ -247,19 +381,31 @@
       }
       const jumpMatch = /^(page|p|scene|sc)\s+(\d+)$/i.exec(q);
       if (jumpMatch) {
-        const [, kind, num] = jumpMatch;
-        const label = /^p/i.test(kind)
-          ? `Go to Page ${num}`
-          : `Go to Scene ${num}`;
+        const [, kind, rawNum] = jumpMatch;
+        const num = fmtNum(rawNum);
+        const isPage = /^p/i.test(kind);
+        const label = isPage
+          ? tr("js.pal.q.goPage", "Go to Page {num}", { num })
+          : tr("js.pal.q.goScene", "Go to Scene {num}", { num });
         return [
           {
-            group: "Go to",
+            group: tr("ui.pal.scopeGoto", "Go to"),
             scope: "goto",
             label,
-            hint: "Exact match",
+            hint: tr("js.pal.q.exactMatch", "Exact match"),
             run: () => {
               close();
-              toastPal(`Jumped directly to ${label.slice(6)}`);
+              toastPal(
+                isPage
+                  ? tr("js.pal.q.jumpedPage", "Jumped directly to Page {num}", {
+                      num,
+                    })
+                  : tr(
+                      "js.pal.q.jumpedScene",
+                      "Jumped directly to Scene {num}",
+                      { num },
+                    ),
+              );
             },
           },
         ];
@@ -271,18 +417,22 @@
       const dark = th
         ? th.getScheme() === "dark"
         : root.dataset.siteTheme !== "light";
-      const def = DEMO_CONTEXTS[ctx] || DEMO_CONTEXTS.dialogue;
+      const def = getDemoContext(ctx);
       const suggested =
         typeof def.suggested === "function"
           ? def.suggested(jump)
           : def.suggested;
+      const grpSettings = tr("js.pal.grp.settingsHere", "Settings here");
+      const grpGoTo = tr("ui.pal.scopeGoto", "Go to");
+      const grpScripts = tr("ui.pal.scopeScripts", "Scripts");
       return [
         ...suggested,
         {
-          group: "Settings here",
+          group: grpSettings,
           scope: "settings",
-          label: "Dark mode",
+          label: tr("ui.pal.darkMode", "Dark mode"),
           toggle: dark,
+          keywords: "dark light theme scheme",
           run: () => {
             th?.setScheme(
               dark ? "light" : "dark",
@@ -294,10 +444,11 @@
         ...(th?.cyclePalette
           ? [
               {
-                group: "Settings here",
+                group: grpSettings,
                 scope: "settings",
-                label: "Cycle Studio palette",
+                label: tr("ui.pal.cyclePalette", "Cycle studio palette"),
                 hint: th.getPaletteName(),
+                keywords: "theme palette colour color",
                 run: () => {
                   th.cyclePalette(doc.getElementById("pg-palette-dialog"));
                   render();
@@ -306,54 +457,84 @@
             ]
           : []),
         {
-          group: "Settings here",
+          group: grpSettings,
           scope: "settings",
-          label: "Lines per page",
-          hint: "Try: lines 52",
+          label: tr("js.pal.item.linesLabel", "Lines per page"),
+          hint: tr("js.pal.item.linesHint", "Try: lines 52"),
           keywords: "lines 52 54 55",
-          run: () => toastPal("Lines per page set to 54 · Undo"),
+          run: () =>
+            toastPal(
+              tr("js.pal.q.linesToast", "Lines per page set to {num} · Undo", {
+                num: fmtNum(54),
+              }),
+            ),
         },
         {
-          group: "Settings here",
+          group: grpSettings,
           scope: "settings",
-          label: "Target length",
-          hint: "Try: target 110",
+          label: tr("js.pal.item.targetLabel", "Target length"),
+          hint: tr("js.pal.item.targetHint", "Try: target 110"),
           keywords: "target 110 pages",
-          run: () => toastPal("Target length set to 110 pages · Undo"),
+          run: () =>
+            toastPal(
+              tr(
+                "js.pal.q.targetToast",
+                "Target length set to {num} pages · Undo",
+                { num: fmtNum(110) },
+              ),
+            ),
         },
         {
-          group: "Go to",
+          group: grpGoTo,
           scope: "goto",
-          label: "Compare 11 script tools",
+          label: tr("ui.pal.compare", "Compare 11 tools"),
           hint: "compare.html",
+          keywords: "compare tools",
           run: () => (location.href = "compare.html"),
         },
         {
-          group: "Go to",
+          group: grpGoTo,
           scope: "goto",
-          label: "Design system & 24 studio themes",
+          label: tr("ui.pal.designSystem", "Design system & 24 themes"),
           hint: "design-system.html",
+          keywords: "design system themes",
           run: () => (location.href = "design-system.html"),
         },
         {
-          group: "Go to",
+          group: grpGoTo,
           scope: "goto",
-          label: "Switch to site & page navigation",
-          hint: "Sections & pages",
+          label: tr(
+            "js.pal.item.switchSiteLabel",
+            "Switch to site & page navigation",
+          ),
+          hint: tr("js.pal.item.switchSiteHint", "Sections & pages"),
+          keywords: "site navigation sections pages",
           run: () => switchToSite(),
         },
         {
-          group: "Scripts",
+          group: grpScripts,
           scope: "scripts",
-          label: "The Long Night (Feature · Blue Rev.)",
-          hint: "104 pp.",
+          label: tr(
+            "js.pal.item.scriptLongNight",
+            "The Long Night (Feature · Blue Rev.)",
+          ),
+          hint: tr("js.pal.item.pagesShort", "{count} pp.", {
+            count: fmtNum(104),
+          }),
+          keywords: "the long night feature blue revision",
           run: () => jump("#revisions"),
         },
         {
-          group: "Scripts",
+          group: grpScripts,
           scope: "scripts",
-          label: "The Salt Road (Book · Engine 3)",
-          hint: "412 pp.",
+          label: tr(
+            "js.pal.item.scriptSaltRoad",
+            "The Salt Road (Book · Engine 3)",
+          ),
+          hint: tr("js.pal.item.pagesShort", "{count} pp.", {
+            count: fmtNum(412),
+          }),
+          keywords: "the salt road book engine 3",
           run: () => jump("#write-books"),
         },
       ];
@@ -597,30 +778,35 @@
     const ELEMENTS = {
       heading: {
         cls: "lp-sh",
+        labelKey: "js.hero.el.heading",
         label: "Scene Heading",
         cue: false,
         text: "INT. WHEELHOUSE - CONTINUOUS",
       },
       action: {
         cls: "",
+        labelKey: "js.hero.el.action",
         label: "Action",
         cue: false,
         text: "Cal sets the coiled line on the wet deck. The fog won't lift before noon.",
       },
       character: {
         cls: "lp-ch",
+        labelKey: "js.hero.el.character",
         label: "Character",
         cue: false,
         text: "CAL (CONT'D)",
       },
       parenthetical: {
         cls: "lp-pa",
+        labelKey: "js.hero.el.parenthetical",
         label: "Parenthetical",
         cue: true,
         text: "(quiet, watching the tide)",
       },
       dialogue: {
         cls: "lp-di",
+        labelKey: "js.hero.el.dialogue",
         label: "Dialogue",
         cue: true,
         hl: "Then we don't go.",
@@ -628,6 +814,7 @@
       },
       dual: {
         cls: "",
+        labelKey: "js.hero.el.dual",
         label: "Dual Dialogue",
         cue: false,
         dual: true,
@@ -645,9 +832,10 @@
     let activeEl = "dialogue";
     let offline = false;
     let queued = 0;
+    let flushedCount = 0;
     let noteResolved = false;
 
-    const syncStatus = (override) => {
+    const syncStatus = () => {
       for (const b of netBtns) {
         const isOff = b.dataset.heroNet === "offline";
         b.setAttribute("aria-pressed", String(isOff === offline));
@@ -655,13 +843,59 @@
       if (offline) {
         statusPill.dataset.tone = "warn";
         statusText.textContent =
-          queued > 0 ? `Saved · Offline, ${queued} waiting` : "Saved · Offline";
+          queued > 0
+            ? tr(
+                "js.hero.status.offlineQueued",
+                "Saved · Offline, {count} waiting",
+                {
+                  count: fmtNum(queued),
+                },
+              )
+            : tr("js.hero.status.offline", "Saved · Offline");
       } else {
         delete statusPill.dataset.tone;
-        statusText.textContent = override || "Saved · Synced";
+        statusText.textContent =
+          flushedCount === 1
+            ? tr("js.hero.status.flushedOne", "Saved · 1 change synced")
+            : flushedCount > 1
+              ? tr(
+                  "js.hero.status.flushedMany",
+                  "Saved · {count} changes synced",
+                  {
+                    count: fmtNum(flushedCount),
+                  },
+                )
+              : tr("js.hero.status.synced", "Saved · Synced");
       }
       const def = ELEMENTS[activeEl];
-      metricsEl.textContent = `Page 3 of 104 · Scene 2 · 3/8 pg · ${def.label}`;
+      const elementLabel = tr(def.labelKey, def.label);
+      metricsEl.textContent = tr(
+        "js.hero.metrics",
+        "Page 3 of 104 · Scene 2 · 3/8 pg · {element}",
+        { element: elementLabel },
+      );
+    };
+
+    const syncNote = () => {
+      if (noteResolve) {
+        noteResolve.setAttribute("aria-pressed", String(noteResolved));
+        noteResolve.textContent = noteResolved
+          ? tr("js.action.reopen", "Reopen")
+          : tr("js.action.resolve", "Resolve");
+      }
+      if (noteText) {
+        noteText.textContent = noteResolved
+          ? tr(
+              "js.hero.note.resolved",
+              "Resolved · Kept in History for the Network Round record.",
+            )
+          : tr(
+              "js.hero.note.open",
+              "Keep Cal's reply dry — let the pause carry the beat before the foghorn.",
+            );
+      }
+      const liveMark = activeLine.querySelector(".lp-comment-hl") || hlEl;
+      if (liveMark) liveMark.classList.toggle("is-resolved", noteResolved);
     };
 
     const setElement = (kind, countEdit) => {
@@ -694,7 +928,10 @@
         caret.setAttribute("aria-hidden", "true");
         activeLine.append(caret);
       }
-      if (countEdit && offline) queued += 1;
+      if (countEdit) {
+        flushedCount = 0;
+        if (offline) queued += 1;
+      }
       syncStatus();
     };
 
@@ -726,19 +963,26 @@
           const flushed = queued;
           offline = false;
           queued = 0;
-          const notice =
-            flushed > 0
-              ? `Saved · ${flushed} ${flushed === 1 ? "change" : "changes"} synced`
-              : "Saved · Synced";
-          syncStatus(notice);
+          flushedCount = flushed;
+          syncStatus();
           if (flushed > 0) {
             window.ManentMotion?.toast(
-              `${flushed} local ${flushed === 1 ? "change" : "changes"} synced · 0 lost`,
+              flushed === 1
+                ? tr(
+                    "js.hero.toast.flushedOne",
+                    "1 local change synced · 0 lost",
+                  )
+                : tr(
+                    "js.hero.toast.flushedMany",
+                    "{count} local changes synced · 0 lost",
+                    { count: fmtNum(flushed) },
+                  ),
               { tone: "ok" },
             );
           }
         } else {
           offline = true;
+          flushedCount = 0;
           syncStatus();
         }
       });
@@ -755,17 +999,14 @@
     if (noteResolve) {
       noteResolve.addEventListener("click", () => {
         noteResolved = !noteResolved;
-        noteResolve.setAttribute("aria-pressed", String(noteResolved));
-        noteResolve.textContent = noteResolved ? "Reopen" : "Resolve";
-        if (noteText) {
-          noteText.textContent = noteResolved
-            ? "Resolved · Kept in History for the Network Round record."
-            : "Keep Cal's reply dry — let the pause carry the beat before the foghorn.";
-        }
-        const liveMark = activeLine.querySelector(".lp-comment-hl") || hlEl;
-        if (liveMark) liveMark.classList.toggle("is-resolved", noteResolved);
+        syncNote();
       });
     }
+
+    onLocaleChange(() => {
+      syncStatus();
+      syncNote();
+    });
   }
 
   // ---------- 7. Card 01: Local-First Sync Centre, 1.4 s 200-Kill Replay & Inline Diff ----------
@@ -783,7 +1024,121 @@
     const footEl = crdtSim.querySelector("[data-crdt-foot]");
 
     let offline = false;
+    let crdtState = "initial";
+    let replayKills = 1;
     let replayRaf = 0;
+
+    const renderCrdt = () => {
+      toggleBtn.setAttribute("aria-pressed", String(offline));
+      toggleBtn.dataset.danger = String(offline);
+      toggleBtn.textContent = offline
+        ? tr("js.crdt.btnReconnect", "3. Reconnect & To review")
+        : tr("js.crdt.btnOffline", "1. Offline train");
+
+      if (crdtState === "offline") {
+        pill.dataset.tone = "warn";
+        status.textContent = tr(
+          "js.crdt.status.offline",
+          "Saved · Offline, 2 waiting",
+        );
+        telemetryEl.textContent = tr(
+          "js.crdt.tel.offline",
+          "Saved locally · Sc. 7 queued on disk · Dana editing remotely",
+        );
+        countEl.textContent = tr("js.crdt.count.waiting", "2 waiting on disk");
+        meterEl.dataset.tone = "warn";
+        meterEl.style.setProperty("--crdt-pct", "0.42");
+        reviewBox.hidden = true;
+        footEl.textContent = tr(
+          "js.crdt.foot.offline",
+          "Offline on local disk — click Reconnect & merge to inspect To review",
+        );
+      } else if (crdtState === "review") {
+        delete pill.dataset.tone;
+        delete meterEl.dataset.tone;
+        meterEl.style.setProperty("--crdt-pct", "1");
+        status.textContent = tr(
+          "js.crdt.status.overlap",
+          "Saved · Synced (1 overlap)",
+        );
+        telemetryEl.textContent = tr(
+          "js.crdt.tel.review",
+          "Reconnected · Character merge complete · 1 passage in To review",
+        );
+        countEl.textContent = tr("js.crdt.count.zeroLost", "0 updates lost");
+        reviewBox.hidden = false;
+        footEl.textContent = tr(
+          "js.crdt.foot.review",
+          "Both versions preserved under To review — choose how to resolve",
+        );
+      } else if (crdtState === "replaying") {
+        pill.dataset.tone = "info";
+        delete meterEl.dataset.tone;
+        reviewBox.hidden = true;
+        status.textContent = tr(
+          "js.crdt.status.replaying",
+          "Running 200-kill check…",
+        );
+        countEl.textContent = tr(
+          "js.crdt.count.kill",
+          "Kill {kills} / 200 · 0 lost",
+          {
+            kills: fmtNum(replayKills),
+          },
+        );
+        telemetryEl.textContent = tr(
+          "js.crdt.tel.replaying",
+          "Crash test · shutdown #{kills} → reconnected cleanly",
+          { kills: fmtNum(replayKills) },
+        );
+      } else if (crdtState === "replayed") {
+        delete pill.dataset.tone;
+        delete meterEl.dataset.tone;
+        meterEl.style.setProperty("--crdt-pct", "1");
+        reviewBox.hidden = true;
+        status.textContent = tr(
+          "js.crdt.status.replayed",
+          "Reconnected · 0 lost",
+        );
+        telemetryEl.textContent = tr(
+          "js.crdt.tel.replayed",
+          "200 hard shutdowns · 0 updates lost · syncs in 0.1 ms",
+        );
+        countEl.textContent = tr("js.crdt.count.all", "200 / 200 · 0 lost");
+        footEl.textContent = tr(
+          "js.crdt.foot.replayed",
+          "Durability check complete: 0 confirmed updates lost across 200 server kills",
+        );
+      } else if (crdtState === "resolved") {
+        delete pill.dataset.tone;
+        delete meterEl.dataset.tone;
+        meterEl.style.setProperty("--crdt-pct", "1");
+        reviewBox.hidden = true;
+        status.textContent = tr("js.hero.status.synced", "Saved · Synced");
+        telemetryEl.textContent = tr(
+          "js.crdt.tel.idle",
+          "Saved on disk · 0 waiting · syncs in 0.1 ms",
+        );
+        countEl.textContent = tr("js.crdt.count.all", "200 / 200 · 0 lost");
+        footEl.textContent = tr(
+          "js.crdt.foot.resolved",
+          "Overlap resolved cleanly · Full history kept",
+        );
+      } else {
+        delete pill.dataset.tone;
+        delete meterEl.dataset.tone;
+        status.textContent = tr("js.hero.status.synced", "Saved · Synced");
+        telemetryEl.textContent = tr(
+          "js.crdt.tel.idle",
+          "Saved on disk · 0 waiting · syncs in 0.1 ms",
+        );
+        countEl.textContent = tr("js.crdt.count.all", "200 / 200 · 0 lost");
+        footEl.textContent = tr(
+          "js.crdt.foot.initial",
+          "Local disk first · Click Offline train or 200 server kills",
+        );
+      }
+    };
 
     toggleBtn.addEventListener("click", () => {
       if (replayRaf) {
@@ -791,57 +1146,24 @@
         replayRaf = 0;
       }
       offline = !offline;
-      toggleBtn.setAttribute("aria-pressed", String(offline));
-      toggleBtn.dataset.danger = String(offline);
-      toggleBtn.textContent = offline
-        ? "3. Reconnect & To review"
-        : "1. Offline train";
       if (offline) {
-        pill.dataset.tone = "warn";
-        status.textContent = "Saved · Offline, 2 waiting";
-        telemetryEl.textContent =
-          "SQLite WAL · Sc. 7 queued locally · Dana editing remotely";
-        countEl.textContent = "2 waiting on disk";
-        meterEl.dataset.tone = "warn";
-        meterEl.style.setProperty("--crdt-pct", "0.42");
+        crdtState = "offline";
         lineEl.textContent =
           "IDA taps the brass barometer twice. Seven millibars down since midnight.";
-        reviewBox.hidden = true;
-        footEl.textContent =
-          "Offline on local disk — click Reconnect & merge to inspect To review";
       } else {
-        delete pill.dataset.tone;
-        delete meterEl.dataset.tone;
-        meterEl.style.setProperty("--crdt-pct", "1");
-        status.textContent = "Saved · Synced (1 overlap)";
-        telemetryEl.textContent =
-          "Reconnected · Character merge complete · 1 passage in To review";
-        countEl.textContent = "0 updates lost";
-        reviewBox.hidden = false;
-        footEl.textContent =
-          "Both versions preserved under To review — choose how to resolve";
+        crdtState = "review";
       }
+      renderCrdt();
     });
 
     replayBtn.addEventListener("click", () => {
       if (replayRaf) cancelAnimationFrame(replayRaf);
       offline = false;
-      toggleBtn.setAttribute("aria-pressed", "false");
-      toggleBtn.dataset.danger = "false";
-      toggleBtn.textContent = "1. Offline train";
-      reviewBox.hidden = true;
-      delete meterEl.dataset.tone;
 
       const finishReplay = () => {
         replayRaf = 0;
-        delete pill.dataset.tone;
-        status.textContent = "Reconnected · 0 lost";
-        telemetryEl.textContent =
-          "D-small (1 CPU, 1 GB RAM) · 200 sequential kills · p95 push 0.1 ms";
-        countEl.textContent = "200 / 200 · 0 lost";
-        meterEl.style.setProperty("--crdt-pct", "1");
-        footEl.textContent =
-          "Durability check complete: 0 confirmed updates lost across 200 server kills";
+        crdtState = "replayed";
+        renderCrdt();
       };
 
       if (isStill()) {
@@ -851,16 +1173,16 @@
 
       const start = performance.now();
       const duration = 1400;
-      pill.dataset.tone = "info";
-      status.textContent = "Running 200-kill check…";
+      crdtState = "replaying";
+      replayKills = 1;
+      renderCrdt();
 
       const step = (now) => {
         const t = Math.min(1, (now - start) / duration);
         const eased = 1 - Math.pow(1 - t, 3);
-        const kills = Math.max(1, Math.round(eased * 200));
+        replayKills = Math.max(1, Math.round(eased * 200));
         meterEl.style.setProperty("--crdt-pct", eased.toFixed(3));
-        countEl.textContent = `Kill ${kills} / 200 · 0 lost`;
-        telemetryEl.textContent = `D-small durability replay · kill #${kills} → reconnected cleanly`;
+        renderCrdt();
         if (t < 1) replayRaf = requestAnimationFrame(step);
         else finishReplay();
       };
@@ -880,14 +1202,12 @@
           lineEl.textContent =
             "IDA checks the barometer. Six millibars down — fog thickening along the channel.";
         }
-        reviewBox.hidden = true;
-        status.textContent = "Saved · Synced";
-        telemetryEl.textContent =
-          "SQLite FULLFSYNC · 0 waiting · p95 push 0.1 ms";
-        countEl.textContent = "200 / 200 · 0 lost";
-        footEl.textContent = "Overlap resolved cleanly · Full history kept";
+        crdtState = "resolved";
+        renderCrdt();
       });
     }
+
+    onLocaleChange(renderCrdt);
   }
 
   // ---------- 8. Card 02: Scrollable Ghost Follow, Take Keys, Alt 1/2 & Resolvable Comment ----------
@@ -906,6 +1226,7 @@
     const backBtn = roomSim.querySelector("[data-room-back]");
     const dialogueEl = roomSim.querySelector("[data-room-dialogue]");
     const driverPill = roomSim.querySelector("[data-room-driver]");
+    const driverDot = driverPill?.querySelector(".lp-status-dot") || null;
     const keysBtn = roomSim.querySelector("[data-room-keys]");
     const altBtn = roomSim.querySelector("[data-room-alt]");
     const commentBox = roomSim.querySelector("[data-room-comment]");
@@ -928,12 +1249,66 @@
       const away = viewing !== 1;
       if (ghostBar) ghostBar.hidden = !away;
       if (ghostText) {
-        ghostText.textContent = `Ghost Follow · Viewing Sc. ${viewing} (Caret pinned in Sc. 1)`;
+        ghostText.textContent = tr(
+          "js.room.ghost",
+          "Ghost Follow · Viewing Sc. {scene} (Caret pinned in Sc. 1)",
+          { scene: fmtNum(viewing) },
+        );
       }
       if (readout) {
         readout.textContent = away
-          ? `Ghost Follow viewing Sc. ${viewing} · Click Back to Sc. 1 to snap home`
-          : "Caret and viewport aligned on Sc. 1";
+          ? tr(
+              "js.room.readoutAway",
+              "Ghost Follow viewing Sc. {scene} · Click Back to Sc. 1 to snap home",
+              { scene: fmtNum(viewing) },
+            )
+          : tr("js.room.readoutAligned", "Caret and viewport aligned on Sc. 1");
+      }
+    };
+
+    const syncKeys = () => {
+      if (keysBtn) {
+        keysBtn.setAttribute("aria-pressed", String(myKeys));
+        keysBtn.textContent = myKeys
+          ? tr("js.room.keysRelease", "Release keys")
+          : tr("js.room.keysTake", "Take keys");
+      }
+      if (driverPill) {
+        const driverLabel = myKeys
+          ? tr("js.room.driverYou", "Driver: You")
+          : tr("js.room.driverDana", "Driver: Dana Reyes");
+        driverPill.textContent = "";
+        if (driverDot) driverPill.append(driverDot);
+        driverPill.append(doc.createTextNode(driverLabel));
+      }
+    };
+
+    const syncAltLabel = () => {
+      if (altBtn) {
+        altBtn.textContent = tr("js.room.alt", "Alt {num}/2", {
+          num: fmtNum(altIdx + 1),
+        });
+      }
+    };
+
+    const syncComment = () => {
+      if (resolveBtn) {
+        resolveBtn.setAttribute("aria-pressed", String(resolved));
+        resolveBtn.textContent = resolved
+          ? tr("js.action.reopen", "Reopen")
+          : tr("js.action.resolve", "Resolve");
+      }
+      if (commentBox) commentBox.classList.toggle("is-resolved", resolved);
+      if (commentText) {
+        commentText.textContent = resolved
+          ? tr(
+              "js.room.commentResolved",
+              "Resolved ✓ — kept in Network Round log.",
+            )
+          : tr(
+              "js.room.commentOpen",
+              "Trim Callum's second beat before table read.",
+            );
       }
     };
 
@@ -982,9 +1357,7 @@
 
     keysBtn.addEventListener("click", () => {
       myKeys = !myKeys;
-      keysBtn.setAttribute("aria-pressed", String(myKeys));
-      keysBtn.textContent = myKeys ? "Release keys" : "Take keys";
-      driverPill.textContent = myKeys ? "Driver: You" : "Driver: Dana Reyes";
+      syncKeys();
     });
 
     const renderDialogue = () => {
@@ -1003,7 +1376,7 @@
     if (altBtn) {
       altBtn.addEventListener("click", () => {
         altIdx = (altIdx + 1) % ALTS.length;
-        altBtn.textContent = `Alt ${altIdx + 1}/2`;
+        syncAltLabel();
         renderDialogue();
         scrollToScene(3);
       });
@@ -1012,17 +1385,17 @@
     if (resolveBtn) {
       resolveBtn.addEventListener("click", () => {
         resolved = !resolved;
-        resolveBtn.setAttribute("aria-pressed", String(resolved));
-        resolveBtn.textContent = resolved ? "Reopen" : "Resolve";
-        if (commentBox) commentBox.classList.toggle("is-resolved", resolved);
-        if (commentText) {
-          commentText.textContent = resolved
-            ? "Resolved ✓ — kept in Network Round log."
-            : "Trim Callum's second beat before table read.";
-        }
+        syncComment();
         renderDialogue();
       });
     }
+
+    onLocaleChange(() => {
+      paintGhost(viewing);
+      syncKeys();
+      syncAltLabel();
+      syncComment();
+    });
   }
 
   // ---------- 9. Card 03: Reflowing Screen vs. White PDF Pagination Proof ----------
@@ -1049,6 +1422,7 @@
         before:
           "Tell the ferry master we hold berth four until the lights clear.",
         after: "If he slips the lines early, the council keeps the jetty.",
+        receiptKey: "js.cal.receipt.letter54",
         receipt:
           "US Letter · 54 lines/page · 0 px drift between screen and PDF",
       },
@@ -1058,6 +1432,7 @@
         before:
           "Tell the ferry master we hold berth four until the lights clear. If he slips the lines early,",
         after: "the council keeps the jetty before the morning tide.",
+        receiptKey: "js.cal.receipt.letter55",
         receipt: "Changed to 55 LPP · 104 → 102 pages · 0 px drift",
       },
       "a4:54": {
@@ -1066,6 +1441,7 @@
         before:
           "Tell the ferry master we hold berth four until the lights clear. If he slips the lines early, the council",
         after: "keeps the jetty and the whole slipway goes dark.",
+        receiptKey: "js.cal.receipt.a454",
         receipt: "Sam changed paper size to A4 · 104 → 99 pages · 0 px drift",
       },
       "a4:55": {
@@ -1074,6 +1450,7 @@
         before:
           "Tell the ferry master we hold berth four until the lights clear. If he slips the lines early, the council keeps",
         after: "the jetty — and the harbour board signs tonight.",
+        receiptKey: "js.cal.receipt.a455",
         receipt: "A4 · 55 lines/page · 104 → 97 pages · 0 px drift",
       },
     };
@@ -1082,14 +1459,22 @@
       const m = MATRIX[`${paper}:${lpp}`];
       screenPg.textContent = `${m.cur} / ${m.tot}`;
       pdfPg.textContent = `${m.cur} / ${m.tot}`;
-      if (beamLabel) beamLabel.textContent = `PG ${m.cur} · LINE ${lpp}`;
+      if (beamLabel) {
+        beamLabel.textContent = tr("js.cal.beam", "PG {page} · LINE {lpp}", {
+          page: fmtNum(m.cur),
+          lpp: fmtNum(lpp),
+        });
+      }
       sBefore.textContent = m.before;
       pBefore.textContent = m.before;
       sAfter.textContent = m.after;
       pAfter.textContent = m.after;
-      sNext.textContent = `Page ${m.cur + 1}`;
-      pNext.textContent = `Page ${m.cur + 1}`;
-      readout.textContent = m.receipt;
+      const nextPgLabel = tr("js.cal.pageNext", "Page {page}", {
+        page: fmtNum(m.cur + 1),
+      });
+      sNext.textContent = nextPgLabel;
+      pNext.textContent = nextPgLabel;
+      readout.textContent = tr(m.receiptKey, m.receipt);
       for (const b of all("[data-cal-paper]", calSim))
         b.setAttribute("aria-pressed", String(b.dataset.calPaper === paper));
       for (const b of all("[data-cal-lpp]", calSim))
@@ -1108,6 +1493,8 @@
         renderCal();
       });
     }
+
+    onLocaleChange(renderCal);
   }
 
   // ---------- 10. Format Atlas Interactive Studios (Film, TV + Series Board, News, Stage, Books, Games) ----------
@@ -1154,25 +1541,60 @@
       cutLine.hidden = !cutRestored;
       if (filmSheet) filmSheet.dataset.wm = String(mode === "send" && wmOn);
 
-      const draftName = draftBlue ? "Shooting Blue" : "Writer's First";
-      draftBtn.textContent = `Draft: ${draftName}`;
+      altBtn.textContent = tr("js.room.alt", "Alt {num}/2", {
+        num: fmtNum(alt + 1),
+      });
+      cutBtn.setAttribute("aria-pressed", String(cutRestored));
+      cutBtn.textContent = cutRestored
+        ? tr("js.film.btnCutReturn", "Return beat to Cuts")
+        : tr("js.film.btnCutRestore", "Restore cut beat");
+
+      const draftName = draftBlue
+        ? tr("js.film.draftBlue", "Shooting Blue")
+        : tr("js.film.draftFirst", "Writer's First");
+      draftBtn.textContent = tr("js.film.btnDraft", "Draft: {name}", {
+        name: draftName,
+      });
       headLbl.textContent =
         mode === "send" && wmOn
-          ? `Prepared for J. Reader · ${draftName}`
-          : `${draftName} · Scene 31`;
+          ? tr("js.film.headWm", "Prepared for J. Reader · {draft}", {
+              draft: draftName,
+            })
+          : tr("js.film.headClean", "{draft} · Scene 31", {
+              draft: draftName,
+            });
 
       if (mode === "write") {
         footEl.textContent = dual
-          ? "Dual dialogue active · Tab/Enter flow · 1:1 PDF parity"
-          : "Screenplay · Tab/Enter flow · 1:1 PDF parity";
+          ? tr(
+              "js.film.foot.writeDual",
+              "Dual dialogue active · Tab/Enter flow · 1:1 PDF parity",
+            )
+          : tr(
+              "js.film.foot.writeSingle",
+              "Screenplay · Tab/Enter flow · 1:1 PDF parity",
+            );
       } else if (mode === "alts") {
         footEl.textContent = cutRestored
-          ? "Restored cut beat from Cuts tray · Alt lines kept in place"
-          : "Switch pitched Alternates or restore a trimmed beat from Cuts";
+          ? tr(
+              "js.film.foot.altsRestored",
+              "Restored cut beat from Cuts tray · Alt lines kept in place",
+            )
+          : tr(
+              "js.film.foot.altsDefault",
+              "Switch pitched Alternates or restore a trimmed beat from Cuts",
+            );
       } else {
         footEl.textContent = wmOn
-          ? "Watermarked Reader link · History log: Opened by J. Reader (16:04)"
-          : `Clean ${draftName} PDF ready for export offline`;
+          ? tr(
+              "js.film.foot.sendWm",
+              "Watermarked Reader link · History log: Opened by J. Reader (16:04)",
+            )
+          : tr(
+              "js.film.foot.sendClean",
+              "Clean {draft} PDF ready for export offline",
+              { draft: draftName },
+            );
       }
     };
 
@@ -1189,16 +1611,11 @@
     });
     altBtn.addEventListener("click", () => {
       alt = (alt + 1) % FILM_ALTS.length;
-      altBtn.textContent = `Alt ${alt + 1}/2`;
       lineEl.textContent = FILM_ALTS[alt];
       renderFilm();
     });
     cutBtn.addEventListener("click", () => {
       cutRestored = !cutRestored;
-      cutBtn.setAttribute("aria-pressed", String(cutRestored));
-      cutBtn.textContent = cutRestored
-        ? "Return beat to Cuts"
-        : "Restore cut beat";
       renderFilm();
     });
     draftBtn.addEventListener("click", () => {
@@ -1211,6 +1628,7 @@
       renderFilm();
     });
     renderFilm();
+    onLocaleChange(renderFilm);
   }
 
   // 10b. TV & Rooms Studio (Interactive Season Index + 2D Series Board #series-room)
@@ -1227,51 +1645,73 @@
 
     const EPISODES = {
       101: {
+        titleKey: "js.tv.ep101.title",
         title: "Ep 101 Ardle Slip · Outline Beside",
+        bodyKey: "js.tv.ep101.body",
         body: "Act 1: Ida confronts the harbour board over the 1998 berth deed. Room log: Sam pinned tide timings. Pre-send Checks: 0 warnings.",
       },
       102: {
+        titleKey: "js.tv.ep102.title",
         title: "Ep 102 Fog Bell · Room Log Beside",
+        bodyKey: "js.tv.ep102.body",
         body: "Act 2: Maren finds three torn ledger leaves in the terminal binder. Locked White draft at 56 pages (target 58).",
       },
       103: {
+        titleKey: "js.tv.ep103.title",
         title: "Ep 103 The Licence · Network Round (3 open)",
+        bodyKey: "js.tv.ep103.body",
         body: "3 pages over target (61 / 58). Priya flagged Act 3 council vote pacing; Writers-only alt ready on page 44.",
       },
       105: {
+        titleKey: "js.tv.ep105.title",
         title: "Ep 105 Neap · Outline Beside",
+        bodyKey: "js.tv.ep105.body",
         body: "Writer's First at 31 pages. Click 'Name draft: Studio' to lock the Studio milestone and log the snapshot in History.",
       },
     };
 
     const BEATS = {
       "101a": {
+        titleKey: "js.tv.beat101a.title",
         title: "Ep 101 · Sc. 4 — Berth Dispute (A-Story)",
+        bodyKey: "js.tv.beat101a.body",
         body: 'INT. HARBOUR OFFICE - DAY — Ida slides the 1998 berth deed across the counter. Names & facts ✓ ("Ardle Slip").',
       },
       "101b": {
+        titleKey: "js.tv.beat101b.title",
         title: "Ep 101 · Sc. 11 — Fog Signal (B-Story)",
+        bodyKey: "js.tv.beat101b.body",
         body: "EXT. LIGHTHOUSE GALLERY - DUSK — Cal trims the brass wick as mist rolls over the bar. Pre-send Checks: 0 warnings.",
       },
       "102a": {
+        titleKey: "js.tv.beat102a.title",
         title: "Ep 102 · Sc. 8 — Licence Audit (A-Story)",
+        bodyKey: "js.tv.beat102a.body",
         body: "INT. TERMINAL OFFICE - MORNING — Maren spots three missing log pages in the council binder. Linked Outline Beside.",
       },
       "102c": {
+        titleKey: "js.tv.beat102c.title",
         title: "Ep 102 · Sc. 19 — Night Ferry (C-Story)",
+        bodyKey: "js.tv.beat102c.body",
         body: "INT. ENGINE ROOM - NIGHT — Clutch slips three minutes off the jetty. Room log note pinned by Sam Okafor.",
       },
       "103b": {
+        titleKey: "js.tv.beat103b.title",
         title: "Ep 103 · Sc. 2 — Channel Watch (B-Story)",
+        bodyKey: "js.tv.beat103b.body",
         body: "INT. COASTGUARD DESK - NIGHT — Radar sweeps blank east of the headland. Network round: 3 comments resolved.",
       },
       "103c": {
+        titleKey: "js.tv.beat103c.title",
         title: "Ep 103 · Sc. 27 — Harbour Vote (C-Story)",
+        bodyKey: "js.tv.beat103c.body",
         body: "INT. COUNCIL CHAMBER - EVENING — Deadlock vote sends berth four into emergency review. Target: 61 pp.",
       },
     };
 
     let tvPromoted = false;
+    let selectedEp = "101";
+    let selectedBeat = "101a";
 
     activateTvView = (nextView) => {
       for (const b of viewBtns)
@@ -1284,18 +1724,38 @@
     }
 
     const selectEp = (id) => {
+      selectedEp = EPISODES[id] ? id : "101";
       for (const r of epRows) {
-        const selected = r.dataset.tvEp === id;
+        const selected = r.dataset.tvEp === selectedEp;
         r.dataset.selected = String(selected);
         r.setAttribute("aria-selected", String(selected));
       }
-      const info = EPISODES[id];
+      const info = EPISODES[selectedEp];
       if (!info) return;
-      epTitle.textContent = info.title;
+      epTitle.textContent = tr(info.titleKey, info.title);
       epBody.textContent =
-        id === "105" && tvPromoted
-          ? "Named draft 'Studio' saved at 44 pages · Snapshot recorded in Version History."
-          : info.body;
+        selectedEp === "105" && tvPromoted
+          ? tr(
+              "js.tv.ep105.bodyPromoted",
+              "Named draft 'Studio' saved at 44 pages · Snapshot recorded in Version History.",
+            )
+          : tr(info.bodyKey, info.body);
+    };
+
+    const syncPromote = () => {
+      if (promoteBtn) {
+        promoteBtn.setAttribute("aria-pressed", String(tvPromoted));
+        promoteBtn.textContent = tvPromoted
+          ? tr("js.tv.btnRevert", "Revert Ep 105 to Writer's First")
+          : tr("js.tv.btnPromote", "Name draft: Studio (Ep 105)");
+      }
+      if (ep105Stage) {
+        ep105Stage.textContent = tvPromoted
+          ? tr("js.tv.stageStudio", "Studio")
+          : tr("js.film.draftFirst", "Writer's First");
+      }
+      if (ep105Pages)
+        ep105Pages.textContent = tvPromoted ? "44 / 56" : "31 / 56";
     };
 
     for (const r of epRows) {
@@ -1311,12 +1771,7 @@
     if (promoteBtn) {
       promoteBtn.addEventListener("click", () => {
         tvPromoted = !tvPromoted;
-        promoteBtn.setAttribute("aria-pressed", String(tvPromoted));
-        promoteBtn.textContent = tvPromoted
-          ? "Revert Ep 105 to Writer's First"
-          : "Name draft: Studio (Ep 105)";
-        ep105Stage.textContent = tvPromoted ? "Studio" : "Writer's First";
-        ep105Pages.textContent = tvPromoted ? "44 / 56" : "31 / 56";
+        syncPromote();
         selectEp("105");
       });
     }
@@ -1337,16 +1792,24 @@
     const beatCards = all("[data-beat]", tvSim);
     const beatTitle = tvSim.querySelector("[data-beat-title]");
     const beatBody = tvSim.querySelector("[data-beat-body]");
+    const selectBeat = (id) => {
+      const data = BEATS[id];
+      if (!data) return;
+      selectedBeat = id;
+      for (const c of beatCards)
+        c.setAttribute("aria-pressed", String(c.dataset.beat === selectedBeat));
+      if (beatTitle) beatTitle.textContent = tr(data.titleKey, data.title);
+      if (beatBody) beatBody.textContent = tr(data.bodyKey, data.body);
+    };
     for (const card of beatCards) {
-      card.addEventListener("click", () => {
-        const data = BEATS[card.dataset.beat];
-        if (!data) return;
-        for (const c of beatCards)
-          c.setAttribute("aria-pressed", String(c === card));
-        beatTitle.textContent = data.title;
-        beatBody.textContent = data.body;
-      });
+      card.addEventListener("click", () => selectBeat(card.dataset.beat));
     }
+
+    onLocaleChange(() => {
+      syncPromote();
+      selectEp(selectedEp);
+      selectBeat(selectedBeat);
+    });
   }
 
   // 10c. Broadcast Air-Window Console (Clean Spoken Prompter Copy — zero brackets!)
@@ -1370,66 +1833,122 @@
 
     let cut = false;
     let sent = false;
-    let lease = "ana";
+    let lease = "init";
     let free = false;
     let mirrored = false;
+    let lastFoot = "default";
 
-    cutBtn.addEventListener("click", () => {
-      cut = !cut;
+    const RD_FOOT_MAP = {
+      default: [
+        "js.rd.foot.default",
+        "MOS 2.8.5 · Autoscript WinPlus-IP · Desktop LAN MOS relay · mock MOS prompter verified",
+      ],
+      cut: [
+        "js.rd.foot.cut",
+        "Harbour fog warning cut to 1:00 · Back-times shifted +0:30",
+      ],
+      uncut: [
+        "js.rd.foot.uncut",
+        "Restored 1:30 duration · Show running Over 0:10",
+      ],
+      sent: [
+        "js.rd.foot.sent",
+        "A3 pushed over MOS 2.8.5 / WinPlus-IP · Send previous armed",
+      ],
+      unsent: [
+        "js.rd.foot.unsent",
+        "Previous script restored on prompter · Air window held",
+      ],
+      free: [
+        "js.rd.foot.free",
+        "Prompter in Free scroll · Feed-loss pause armed",
+      ],
+      follow: [
+        "js.rd.foot.follow",
+        "Prompter synced to Follow operator scroll lease",
+      ],
+    };
+
+    const renderRd = () => {
       cutBtn.setAttribute("aria-pressed", String(cut));
       dur4.textContent = cut ? "1:00" : "1:30";
       back1.textContent = cut ? "18:00:20" : "17:59:50";
       back3.textContent = cut ? "18:05:20" : "18:04:50";
       back4.textContent = cut ? "18:08:10" : "18:07:40";
-      overPill.textContent = cut ? "Under 0:20" : "Over 0:10";
+      overPill.textContent = cut
+        ? tr("js.rd.under", "Under 0:20")
+        : tr("js.rd.over", "Over 0:10");
       if (cut) delete overPill.dataset.tone;
       else overPill.dataset.tone = "warn";
-      footEl.textContent = cut
-        ? "Harbour fog warning cut to 1:00 · Back-times shifted +0:30"
-        : "Restored 1:30 duration · Show running Over 0:10";
-    });
 
-    sendBtn.addEventListener("click", () => {
-      sent = !sent;
       row3.classList.toggle("lp-rd-row-hold", !sent);
       state3.textContent = sent
-        ? "On prompter (18:04:59)"
-        : "Changed — not on prompter";
-      sendBtn.textContent = sent ? "Send previous" : "Send A3 to prompter";
+        ? tr("js.rd.stateOn", "On prompter (18:04:59)")
+        : tr("js.rd.stateChanged", "Changed — not on prompter");
+      sendBtn.textContent = sent
+        ? tr("js.rd.btnSendPrev", "Send previous")
+        : tr("js.rd.btnSend", "Send A3 to prompter");
       // Pure spoken anchor text — brackets & chyron cues stripped per ADR 0050
       prompterText.textContent = sent
         ? "Lannick Athletic are into the fourth round after a two-nil win over Port Allard under floodlights."
         : "…last tram left the city centre at twenty past twelve, and morning buses are diverting past Kell Street depot.";
-      footEl.textContent = sent
-        ? "A3 pushed over MOS 2.8.5 / WinPlus-IP · Send previous armed"
-        : "Previous script restored on prompter · Air window held";
+
+      if (lease === "you") {
+        leaseEl.textContent = tr(
+          "js.rd.leaseYou",
+          "Prompter · Operator lease: You",
+        );
+        ctrlBtn.textContent = tr("js.rd.btnStopCtrl", "Stop controlling");
+      } else {
+        leaseEl.textContent = tr(
+          "js.rd.leaseAna",
+          "Prompter · Operator lease: Ana Costa",
+        );
+        ctrlBtn.textContent =
+          lease === "ana"
+            ? tr("js.rd.btnTakeOver", "Take over")
+            : tr("js.rd.btnTakeControl", "Take control");
+      }
+
+      freeBtn.setAttribute("aria-pressed", String(free));
+      mirrorBtn.setAttribute("aria-pressed", String(mirrored));
+      prompterText.dataset.mirrored = String(mirrored);
+
+      const [fKey, fFallback] = RD_FOOT_MAP[lastFoot] || RD_FOOT_MAP.default;
+      footEl.textContent = tr(fKey, fFallback);
+      if (root.dir === "rtl") footEl.dir = "rtl";
+      else footEl.dir = "ltr";
+    };
+
+    cutBtn.addEventListener("click", () => {
+      cut = !cut;
+      lastFoot = cut ? "cut" : "uncut";
+      renderRd();
+    });
+
+    sendBtn.addEventListener("click", () => {
+      sent = !sent;
+      lastFoot = sent ? "sent" : "unsent";
+      renderRd();
     });
 
     ctrlBtn.addEventListener("click", () => {
-      if (lease === "ana") {
-        lease = "you";
-        leaseEl.textContent = "Prompter · Operator lease: You";
-        ctrlBtn.textContent = "Stop controlling";
-      } else {
-        lease = "ana";
-        leaseEl.textContent = "Prompter · Operator lease: Ana Costa";
-        ctrlBtn.textContent = "Take over";
-      }
+      lease = lease === "you" ? "ana" : "you";
+      renderRd();
     });
 
     freeBtn.addEventListener("click", () => {
       free = !free;
-      freeBtn.setAttribute("aria-pressed", String(free));
-      footEl.textContent = free
-        ? "Prompter in Free scroll · Feed-loss pause armed"
-        : "Prompter synced to Follow operator scroll lease";
+      lastFoot = free ? "free" : "follow";
+      renderRd();
     });
 
     mirrorBtn.addEventListener("click", () => {
       mirrored = !mirrored;
-      mirrorBtn.setAttribute("aria-pressed", String(mirrored));
-      prompterText.dataset.mirrored = String(mirrored);
+      renderRd();
     });
+
+    onLocaleChange(renderRd);
   }
 
   // 10d. Stage Play Studio (Rehearsal changes | Full draft | Book Beside)
@@ -1443,32 +1962,70 @@
     const footEl = stageSim.querySelector("[data-stage-foot]");
     const metaEl = doc.querySelector("[data-stage-meta]");
 
+    let stageMode = "changes";
+
+    const renderStage = () => {
+      for (const m of modeBtns)
+        m.setAttribute(
+          "aria-pressed",
+          String(m.dataset.stageMode === stageMode),
+        );
+      bookEl.hidden = stageMode !== "beside";
+      splitEl.classList.toggle("is-beside", stageMode === "beside");
+      astEl.hidden = stageMode === "full";
+      if (stageMode === "changes") {
+        titleEl.textContent = tr(
+          "js.stage.changes.title",
+          "Thursday · Changes since Tuesday's rehearsal",
+        );
+        if (metaEl)
+          metaEl.textContent = tr(
+            "js.stage.changes.meta",
+            "TODAY'S NEW PAGES: 14, 15",
+          );
+        footEl.textContent = tr(
+          "js.stage.changes.foot",
+          "Showing new pages 14–15 since Tuesday's rehearsal",
+        );
+      } else if (stageMode === "full") {
+        titleEl.textContent = tr(
+          "js.stage.full.title",
+          "Thursday · Full Stage Draft",
+        );
+        if (metaEl)
+          metaEl.textContent = tr(
+            "js.stage.full.meta",
+            "ACT ONE · CLEAN PRINT",
+          );
+        footEl.textContent = tr(
+          "js.stage.full.foot",
+          "Clean rehearsal script · Centred cues & auto-parentheses",
+        );
+      } else {
+        titleEl.textContent = tr(
+          "js.stage.beside.title",
+          "Adaptation · The Salt Road Beside Play",
+        );
+        if (metaEl)
+          metaEl.textContent = tr(
+            "js.stage.beside.meta",
+            "BOOK BESIDE STAGE PLAY",
+          );
+        footEl.textContent = tr(
+          "js.stage.beside.foot",
+          "Source novel pinned Beside — zero copy-paste clutter",
+        );
+      }
+    };
+
     for (const b of modeBtns) {
       b.addEventListener("click", () => {
-        const mode = b.dataset.stageMode;
-        for (const m of modeBtns)
-          m.setAttribute("aria-pressed", String(m === b));
-        bookEl.hidden = mode !== "beside";
-        splitEl.classList.toggle("is-beside", mode === "beside");
-        astEl.hidden = mode === "full";
-        if (mode === "changes") {
-          titleEl.textContent = "Thursday · Changes since Tuesday's rehearsal";
-          if (metaEl) metaEl.textContent = "TODAY'S NEW PAGES: 14, 15";
-          footEl.textContent =
-            "Showing new pages 14–15 since Tuesday's rehearsal";
-        } else if (mode === "full") {
-          titleEl.textContent = "Thursday · Full Stage Draft";
-          if (metaEl) metaEl.textContent = "ACT ONE · CLEAN PRINT";
-          footEl.textContent =
-            "Clean rehearsal script · Centred cues & auto-parentheses";
-        } else {
-          titleEl.textContent = "Adaptation · The Salt Road Beside Play";
-          if (metaEl) metaEl.textContent = "BOOK BESIDE STAGE PLAY";
-          footEl.textContent =
-            "Source novel pinned Beside — zero copy-paste clutter";
-        }
+        stageMode = b.dataset.stageMode;
+        renderStage();
       });
     }
+
+    onLocaleChange(renderStage);
   }
 
   // 10e. Book Checks Popover inside [data-inst-book]
@@ -1489,25 +2046,41 @@
     const inkViews = all("[data-games-ink-view]", inkInst);
     const scriptView = inkInst.querySelector("[data-games-script-view]");
     const titleEl = inkInst.querySelector("[data-games-title]");
+    const titleDot = titleEl?.querySelector(".inst-dot") || null;
     const backBtn = inkInst.querySelector("[data-ink-back]");
     const restartBtn = inkInst.querySelector("[data-ink-restart]");
 
+    let gamesMode = "ink";
+
+    const renderGamesMode = () => {
+      const isGame = gamesMode === "game";
+      for (const m of modeBtns)
+        m.setAttribute(
+          "aria-pressed",
+          String(m.dataset.gamesMode === gamesMode),
+        );
+      for (const v of inkViews) v.hidden = isGame;
+      if (scriptView) scriptView.hidden = !isGame;
+      if (backBtn) backBtn.hidden = isGame;
+      if (restartBtn) restartBtn.hidden = isGame;
+      if (titleEl) {
+        const label = isGame
+          ? tr("js.games.titleGame", "Harbour Watch.game · Unified Play Beside")
+          : tr("js.games.titleInk", "The Keeper's Logbook.ink · 0 problems");
+        titleEl.textContent = "";
+        if (titleDot) titleEl.append(titleDot);
+        titleEl.append(doc.createTextNode(label));
+      }
+    };
+
     for (const b of modeBtns) {
       b.addEventListener("click", () => {
-        const isGame = b.dataset.gamesMode === "game";
-        for (const m of modeBtns)
-          m.setAttribute("aria-pressed", String(m === b));
-        for (const v of inkViews) v.hidden = isGame;
-        if (scriptView) scriptView.hidden = !isGame;
-        if (backBtn) backBtn.hidden = isGame;
-        if (restartBtn) restartBtn.hidden = isGame;
-        if (titleEl) {
-          titleEl.textContent = isGame
-            ? "Harbour Watch.game · Unified Play Beside"
-            : "The Keeper's Logbook.ink · 0 problems";
-        }
+        gamesMode = b.dataset.gamesMode === "game" ? "game" : "ink";
+        renderGamesMode();
       });
     }
+
+    onLocaleChange(renderGamesMode);
 
     const inkSvg = inkInst.querySelector("[data-ink-svg]");
     if (inkSvg) {
@@ -1590,36 +2163,62 @@
 
     let omitted = false;
     let sides = false;
+    let lastRevAction = "default";
+
+    const renderRevExtra = () => {
+      if (omitBtn) {
+        omitBtn.setAttribute("aria-pressed", String(omitted));
+        omitBtn.textContent = omitted
+          ? tr("js.rev.btnRestore", "Restore Sc. 18")
+          : tr("js.rev.btnOmit", "Omit Sc. 18");
+      }
+      if (sidesBtn) sidesBtn.setAttribute("aria-pressed", String(sides));
+      if (sc18Live) sc18Live.hidden = omitted;
+      if (sc18Omit) sc18Omit.hidden = !omitted;
+      if (p12) {
+        p12.dataset.omitted = String(omitted);
+        p12.dataset.sides = String(sides);
+      }
+      if (p12a) p12a.dataset.sides = String(sides);
+      if (extraNote) {
+        if (lastRevAction === "sides" && sides) {
+          extraNote.textContent = tr(
+            "js.rev.noteSides",
+            "Sides PDF · Sc. 17 struck through, Sc. 18 selected",
+          );
+        } else if (omitted) {
+          extraNote.textContent = tr(
+            "js.rev.noteOmitted",
+            "Scene 18 OMITTED · Number preserved",
+          );
+        } else if (sides) {
+          extraNote.textContent = tr(
+            "js.rev.noteSides",
+            "Sides PDF · Sc. 17 struck through, Sc. 18 selected",
+          );
+        } else {
+          extraNote.textContent = tr("js.rev.noteDefault", "Page 13 stays 13");
+        }
+      }
+    };
 
     if (omitBtn && sc18Live && sc18Omit) {
       omitBtn.addEventListener("click", () => {
         omitted = !omitted;
-        omitBtn.setAttribute("aria-pressed", String(omitted));
-        omitBtn.textContent = omitted ? "Restore Sc. 18" : "Omit Sc. 18";
-        sc18Live.hidden = omitted;
-        sc18Omit.hidden = !omitted;
-        if (p12) p12.dataset.omitted = String(omitted);
-        if (extraNote) {
-          extraNote.textContent = omitted
-            ? "Scene 18 OMITTED · Number preserved"
-            : "Page 13 stays 13";
-        }
+        lastRevAction = "omit";
+        renderRevExtra();
       });
     }
 
     if (sidesBtn) {
       sidesBtn.addEventListener("click", () => {
         sides = !sides;
-        sidesBtn.setAttribute("aria-pressed", String(sides));
-        if (p12) p12.dataset.sides = String(sides);
-        if (p12a) p12a.dataset.sides = String(sides);
-        if (extraNote) {
-          extraNote.textContent = sides
-            ? "Sides PDF · Sc. 17 struck through, Sc. 18 selected"
-            : "Page 13 stays 13";
-        }
+        lastRevAction = "sides";
+        renderRevExtra();
       });
     }
+
+    onLocaleChange(renderRevExtra);
   }
 
   // Script | Rundown History mode toggle inside [data-inst-hist]
@@ -1643,60 +2242,120 @@
       });
     }
 
-    const RHIST_ROWS = {
-      grid: [
-        ["1", "Headlines", "Unchanged", "", "1:20", "Air-window guarded"],
-        ["3", "Cup replay", "Moved ↑2", "move", "2:50", "Single-row restore"],
+    const getRhistRows = (view) => {
+      const segHead = tr("js.rhist.seg.headlines", "Headlines");
+      const segCup = tr("js.rhist.seg.cup", "Cup replay");
+      const segFog = tr("js.rhist.seg.fog", "Harbour fog warning");
+      if (view === "side") {
+        return [
+          [
+            "1",
+            segHead,
+            tr("js.rhist.badge.match", "Match"),
+            "",
+            false,
+            "1:20 | 1:20",
+            tr("js.rhist.safe.identical", "Identical"),
+          ],
+          [
+            "3",
+            segCup,
+            tr("js.rhist.badge.pos5to3", "Pos 5 → 3"),
+            "move",
+            false,
+            "2:50 | 2:50",
+            tr("js.rhist.safe.reordered", "Reordered"),
+          ],
+          [
+            "4",
+            segFog,
+            tr("js.rhist.badge.trimmed", "Trimmed"),
+            "dur",
+            false,
+            "1:30 | 1:00",
+            "−0:30",
+          ],
+        ];
+      }
+      if (view === "aswas") {
+        const ro = tr("js.rhist.safe.readonly", "Read-only snapshot");
+        return [
+          ["1", segHead, "17:45", "", true, "1:20", ro],
+          ["4", segFog, "17:45", "", true, "1:30", ro],
+          ["5", segCup, "17:45", "", true, "2:50", ro],
+        ];
+      }
+      return [
+        [
+          "1",
+          segHead,
+          tr("js.rhist.badge.unchanged", "Unchanged"),
+          "",
+          false,
+          "1:20",
+          tr("js.rhist.safe.guarded", "Air-window guarded"),
+        ],
+        [
+          "3",
+          segCup,
+          tr("js.rhist.badge.movedUp2", "Moved ↑2"),
+          "move",
+          false,
+          "2:50",
+          tr("js.rhist.safe.singleRow", "Single-row restore"),
+        ],
         [
           "4",
-          "Harbour fog warning",
+          segFog,
           "−0:30",
           "dur",
+          true,
           "1:30 → 1:00",
-          "'Before restore' saved",
+          tr("js.rhist.safe.beforeRestore", "'Before restore' saved"),
         ],
-      ],
-      side: [
-        ["1", "Headlines", "Match", "", "1:20 | 1:20", "Identical"],
-        ["3", "Cup replay", "Pos 5 → 3", "move", "2:50 | 2:50", "Reordered"],
-        ["4", "Harbour fog warning", "Trimmed", "dur", "1:30 | 1:00", "−0:30"],
-      ],
-      aswas: [
-        ["1", "Headlines", "17:45", "", "1:20", "Read-only snapshot"],
-        ["4", "Harbour fog warning", "17:45", "", "1:30", "Read-only snapshot"],
-        ["5", "Cup replay", "17:45", "", "2:50", "Read-only snapshot"],
-      ],
+      ];
+    };
+
+    let rView = "grid";
+
+    const renderRhist = () => {
+      for (const v of rViewBtns)
+        v.setAttribute("aria-pressed", String(v.dataset.rhistView === rView));
+      const rows = getRhistRows(rView);
+      if (!rBody) return;
+      rBody.textContent = "";
+      for (const [num, seg, badge, tone, ltrBadge, dur, safe] of rows) {
+        const trEl = doc.createElement("tr");
+        const td1 = doc.createElement("td");
+        td1.textContent = num;
+        const td2 = doc.createElement("td");
+        td2.textContent = seg;
+        const td3 = doc.createElement("td");
+        const pill = doc.createElement("span");
+        pill.className = "lp-diff-pill";
+        if (tone) pill.dataset.tone = tone;
+        if (ltrBadge) pill.dir = "ltr";
+        pill.textContent = badge;
+        td3.append(pill);
+        const td4 = doc.createElement("td");
+        td4.dir = "ltr";
+        td4.textContent = dur;
+        const td5 = doc.createElement("td");
+        if (safe === "−0:30") td5.dir = "ltr";
+        td5.textContent = safe;
+        trEl.append(td1, td2, td3, td4, td5);
+        rBody.append(trEl);
+      }
     };
 
     for (const b of rViewBtns) {
       b.addEventListener("click", () => {
-        const view = b.dataset.rhistView;
-        for (const v of rViewBtns)
-          v.setAttribute("aria-pressed", String(v === b));
-        const rows = RHIST_ROWS[view] || RHIST_ROWS.grid;
-        if (!rBody) return;
-        rBody.innerHTML = "";
-        for (const [num, seg, badge, tone, dur, safe] of rows) {
-          const tr = doc.createElement("tr");
-          const td1 = doc.createElement("td");
-          td1.textContent = num;
-          const td2 = doc.createElement("td");
-          td2.textContent = seg;
-          const td3 = doc.createElement("td");
-          const pill = doc.createElement("span");
-          pill.className = "lp-diff-pill";
-          if (tone) pill.dataset.tone = tone;
-          pill.textContent = badge;
-          td3.append(pill);
-          const td4 = doc.createElement("td");
-          td4.textContent = dur;
-          const td5 = doc.createElement("td");
-          td5.textContent = safe;
-          tr.append(td1, td2, td3, td4, td5);
-          rBody.append(tr);
-        }
+        rView = b.dataset.rhistView || "grid";
+        renderRhist();
       });
     }
+
+    onLocaleChange(renderRhist);
   }
 
   // ---------- 12. Act 5 Tile 3: Authentic /api/v1/ Route Explorer ----------
@@ -2506,18 +3165,17 @@
       syncPrismUI();
     };
 
-    const i18nT = (key, fallback, vars) =>
-      win.ManentI18n && typeof win.ManentI18n.t === "function"
-        ? win.ManentI18n.t(key, fallback, vars)
-        : fallback;
-
     const syncPrismUI = () => {
       const theme = THEMES_24.find((t) => t.id === paletteId) || THEMES_24[7];
-      const themeName = i18nT(`theme.${theme.id}.name`, theme.name);
-      const themeBadge = i18nT(`theme.${theme.id}.badge`, theme.badge);
-      const themeWhisper = i18nT(`theme.${theme.id}.whisper`, theme.whisper);
+      const themeName = tr(`theme.${theme.id}.name`, theme.name);
+      const themeBadge = tr(`theme.${theme.id}.badge`, theme.badge);
+      const themeWhisper = tr(`theme.${theme.id}.whisper`, theme.whisper);
       if (nameEl) nameEl.textContent = `${themeName} · ${themeBadge}`;
-      if (whisperEl) whisperEl.textContent = `“${themeWhisper}”`;
+      if (whisperEl) {
+        whisperEl.textContent = tr("js.prism.whisperQuote", "“{text}”", {
+          text: themeWhisper,
+        });
+      }
       for (const b of schemeBtns)
         b.setAttribute(
           "aria-pressed",
@@ -2527,7 +3185,7 @@
         for (const c of all(".lp-prism-cat-btn", catsEl)) {
           const id = c.dataset.prismCat;
           const pair = CATEGORIES.find(([cid]) => cid === id);
-          if (pair) c.textContent = i18nT(`theme.cat.${id}`, pair[1]);
+          if (pair) c.textContent = tr(`theme.cat.${id}`, pair[1]);
         }
       }
       for (const btn of all("[data-prism-id]", gridEl)) {
@@ -2545,7 +3203,7 @@
             dot.style.setProperty("--p-ac", tok.a);
           }
           const lbl = btn.querySelector("[data-prism-label]");
-          if (lbl) lbl.textContent = i18nT(`theme.${t.id}.name`, t.name);
+          if (lbl) lbl.textContent = tr(`theme.${t.id}.name`, t.name);
         }
       }
     };
@@ -2557,7 +3215,7 @@
         btn.className = "lp-prism-cat-btn";
         btn.dataset.prismCat = id;
         btn.setAttribute("aria-pressed", String(id === activeCat));
-        btn.textContent = i18nT(`theme.cat.${id}`, label);
+        btn.textContent = tr(`theme.cat.${id}`, label);
         btn.addEventListener("click", () => {
           activeCat = id;
           for (const c of all(".lp-prism-cat-btn", catsEl))
@@ -2579,7 +3237,7 @@
       dot.setAttribute("aria-hidden", "true");
       const lbl = doc.createElement("span");
       lbl.dataset.prismLabel = "";
-      lbl.textContent = i18nT(`theme.${t.id}.name`, t.name);
+      lbl.textContent = tr(`theme.${t.id}.name`, t.name);
       btn.append(dot, lbl);
       btn.addEventListener("click", () => {
         if (MASTHEAD_PALETTES.has(t.id) && window.ManentTheme?.setPalette)
@@ -2589,7 +3247,7 @@
       gridEl.append(btn);
     }
 
-    win.addEventListener("manent:locale-change", syncPrismUI);
+    onLocaleChange(syncPrismUI);
 
     for (const b of schemeBtns) {
       b.addEventListener("click", () => {
@@ -2688,6 +3346,10 @@
       flushHeadsIfStill();
       scheduleScrollFrame();
     });
+  }
+
+  if (win.ManentI18n?.getLocale?.() && win.ManentI18n.getLocale() !== "en") {
+    for (const fn of localeRenderers) fn();
   }
 
   updateScrollChoreography();

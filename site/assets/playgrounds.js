@@ -6,6 +6,8 @@
   const root = doc.documentElement;
   const all = (sel, ctx = doc) => [...ctx.querySelectorAll(sel)];
   const tr = (k, fb, vars) => window.ManentI18n?.t(k, fb, vars) ?? fb;
+  const fmtNum = (n) => window.ManentI18n?.formatNumber?.(n) ?? String(n);
+  const pageDir = () => window.ManentI18n?.getDir?.() || root.dir || "ltr";
   const reduced = () =>
     root.dataset.motion === "reduce" ||
     matchMedia("(prefers-reduced-motion: reduce)").matches ||
@@ -318,7 +320,8 @@
   let themePop = null;
   let themeTrigger = null;
 
-  const paletteLabel = (p) => (p ? tr(`theme.${p.id}.name`, p.name) : "Studio");
+  const paletteLabel = (p) =>
+    p ? tr(`theme.${p.id}.name`, p.name) : tr("theme.studio.name", "Studio");
 
   const syncThemeUI = () => {
     if (!themePop || !themeTrigger) return;
@@ -454,10 +457,14 @@
     let fnOpen = false;
 
     const TRIM_LABELS = {
-      letter: "US Letter",
-      "5x8": "5×8″ paperback",
-      "55x85": "5.5×8.5″ digest",
-      "6x9": "6×9″ trade",
+      letter: ["pg.book.trimLetter", "US Letter"],
+      "5x8": ["pg.book.trim5x8", "5×8″ paperback"],
+      "55x85": ["pg.book.trim55x85", "5.5×8.5″ digest"],
+      "6x9": ["pg.book.trim6x9", "6×9″ trade"],
+    };
+    const trimLabel = (id) => {
+      const pair = TRIM_LABELS[id] || TRIM_LABELS["55x85"];
+      return tr(pair[0], pair[1]);
     };
 
     const renderBook = () => {
@@ -465,8 +472,11 @@
       stage.dataset.trim = engine === "v3" ? trim : "letter";
       stage.dataset.view = engine === "v3" ? view : "single";
       verso.hidden = !(engine === "v3" && view === "spread");
+      rectoHead.dir = engine === "v3" ? pageDir() : "ltr";
       rectoHead.textContent =
-        engine === "v3" ? "Chapter opening" : "Lund / The Salt Road / 187";
+        engine === "v3"
+          ? tr("pg.book.chapterOpening", "Chapter opening")
+          : "Lund / The Salt Road / 187";
       openingP.dataset.open = opening;
       fnNote.hidden = !fnOpen;
       fnBtn.setAttribute("aria-expanded", String(fnOpen));
@@ -484,8 +494,21 @@
         b.setAttribute("aria-pressed", String(b.dataset.bookOpen === opening));
       readout.textContent =
         engine === "v3"
-          ? `Engine 3 · Source Serif 4 · ${TRIM_LABELS[trim]} · ${view === "spread" ? "Facing spreads" : "Single page"}`
-          : "Engine 2 · Courier Prime · US Letter manuscript";
+          ? tr(
+              "pg.book.readoutV3",
+              "Engine 3 · Source Serif 4 · {trim} · {view}",
+              {
+                trim: trimLabel(trim),
+                view:
+                  view === "spread"
+                    ? tr("pg.book.viewSpread", "Facing spreads")
+                    : tr("pg.book.viewSingle", "Single page"),
+              },
+            )
+          : tr(
+              "pg.book.readoutV2",
+              "Engine 2 · Courier Prime · US Letter manuscript",
+            );
     };
 
     for (const b of all("[data-book-engine]", bookRoot))
@@ -512,6 +535,7 @@
       fnOpen = !fnOpen;
       renderBook();
     });
+    window.addEventListener("manent:locale-change", renderBook);
     renderBook();
   }
 
@@ -623,14 +647,23 @@
     const renderInk = () => {
       const s = history[history.length - 1];
       const def = NODES[s.node];
+      logEl.dir = "ltr";
       logEl.textContent = def.text;
       backBtn.disabled = history.length <= 1;
       for (const r of rows) {
         const ln = Number(r.dataset.inkLine);
         r.dataset.visited = String(s.visited.includes(ln));
       }
-      if (countEl) countEl.textContent = `${s.visited.length} lines visited`;
-      choicesEl.innerHTML = "";
+      if (countEl) {
+        countEl.textContent =
+          s.visited.length === 1
+            ? tr("pg.ink.linesVisitedOne", "1 line visited")
+            : tr("pg.ink.linesVisited", "{count} lines visited", {
+                count: fmtNum(s.visited.length),
+              });
+      }
+      choicesEl.dir = "ltr";
+      choicesEl.textContent = "";
       def.choices.forEach((c, idx) => {
         const allowed = c.gate ? c.gate(s) : true;
         const btn = doc.createElement("button");
@@ -657,7 +690,8 @@
         });
         choicesEl.append(btn);
       });
-      varsEl.innerHTML = "";
+      varsEl.dir = "ltr";
+      varsEl.textContent = "";
       for (const [k, v] of [
         ["oil", s.oil],
         ["logged", s.logged],
@@ -687,6 +721,7 @@
         if (btn && !btn.disabled) btn.click();
       }
     });
+    window.addEventListener("manent:locale-change", renderInk);
     renderInk();
   }
 
@@ -717,13 +752,15 @@
     const toggleBtn = revRoot.querySelector("[data-rev-overflow]");
     const readout = revRoot.querySelector("[data-rev-readout]");
 
+    const revName = (r) => tr(`pg.rev.color.${r.id}`, r.name);
+
     colourList.classList.add("is-interactive");
     colourList.setAttribute("role", "radiogroup");
     const items = all("li", colourList);
     items.forEach((li, i) => {
       const r = REVS[i];
       if (!r) return;
-      li.innerHTML = "";
+      li.textContent = "";
       const btn = doc.createElement("button");
       btn.type = "button";
       btn.className = "inst-rev-chip";
@@ -734,7 +771,8 @@
       dot.style.setProperty("--rc", r.bg);
       dot.setAttribute("aria-hidden", "true");
       const lbl = doc.createElement("span");
-      lbl.textContent = r.name;
+      lbl.dataset.revChipLabel = "";
+      lbl.textContent = revName(r);
       btn.append(dot, lbl);
       btn.addEventListener("click", () => {
         activeRev = r;
@@ -748,20 +786,38 @@
         root.dataset.siteTheme === "dark" ||
         (!root.dataset.siteTheme &&
           matchMedia("(prefers-color-scheme: dark)").matches);
-      for (const b of all("[data-rev-id]", colourList))
+      const color = revName(activeRev);
+      for (const b of all("[data-rev-id]", colourList)) {
         b.setAttribute(
           "aria-checked",
           String(b.dataset.revId === activeRev.id),
         );
-      const stamp = `${activeRev.name} Rev. (28 Nov 2026)`;
+        const r = REVS.find((x) => x.id === b.dataset.revId);
+        const lbl = b.querySelector("[data-rev-chip-label]");
+        if (r && lbl) lbl.textContent = revName(r);
+      }
+      const stamp = tr("pg.rev.stamp", "{color} Rev. ({date})", {
+        color,
+        date: tr("pg.rev.date", "28 Nov 2026"),
+      });
       if (banner)
-        banner.textContent = `The Long Night · ${activeRev.name.toUpperCase()} revision · ${overflow ? "14" : "13"} pages revised`;
-      head12.textContent = overflow ? stamp : "White Production Draft";
+        banner.textContent = tr(
+          "pg.rev.banner",
+          "The Long Night · {color} revision · {pages} pages revised",
+          { color, pages: fmtNum(overflow ? 14 : 13) },
+        );
+      head12.dir = pageDir();
+      head12a.dir = pageDir();
+      head12.textContent = overflow
+        ? stamp
+        : tr("pg.rev.whiteDraft", "White Production Draft");
       head12a.textContent = stamp;
       addedLine.hidden = !overflow;
       sheet12a.hidden = !overflow;
       toggleBtn.setAttribute("aria-pressed", String(overflow));
-      toggleBtn.textContent = overflow ? "Undo added line" : "Add line → 12A";
+      toggleBtn.textContent = overflow
+        ? tr("prod.rev.btnUndo", "Undo added line")
+        : tr("pg.rev.btnAddLine", "Add line → 12A");
       for (const s of [sheet12, sheet12a]) {
         s.style.setProperty("--rev-edge", activeRev.edge);
         if (dark) s.style.removeProperty("--rev-bg");
@@ -769,8 +825,12 @@
           s.style.setProperty("--rev-bg", overflow ? activeRev.bg : "#ffffff");
       }
       readout.textContent = overflow
-        ? `Page 12 · ${activeRev.name} → overflow pushed to 12A`
-        : "Undone · Asterisk cleared, 12A removed";
+        ? tr(
+            "pg.rev.readoutOverflow",
+            "Page 12 · {color} → overflow pushed to 12A",
+            { color },
+          )
+        : tr("pg.rev.readoutUndone", "Undone · Asterisk cleared, 12A removed");
     };
 
     toggleBtn.addEventListener("click", () => {
@@ -778,6 +838,7 @@
       renderRev();
     });
     onThemeChangeListeners.push(renderRev);
+    window.addEventListener("manent:locale-change", renderRev);
     renderRev();
   }
 
@@ -793,7 +854,9 @@
     const BASE_SNAPS = [
       {
         id: "working",
+        titleKey: "pg.hist.snapWorkingTitle",
         title: "Working draft",
+        metaKey: "pg.hist.snapWorkingMeta",
         meta: "You · Today 14:10",
         changes: 0,
         map: [0, 0, 0, 0, 0, 0, 0, 0],
@@ -815,26 +878,30 @@
           },
         ],
         diff: [
-          { cls: "inst-hist-sh", html: "18 EXT. EAST CHANNEL - NIGHT" },
+          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
           {
             cls: "",
-            html: "IDA folds the tide table and puts it away. The fog sits low along the slip.",
+            parts: [
+              "IDA folds the tide table and puts it away. The fog sits low along the slip.",
+            ],
           },
-          { cls: "inst-hist-ch", html: "MAREN" },
+          { cls: "inst-hist-ch", parts: ["MAREN"] },
           {
             cls: "inst-hist-di",
-            html: "Nobody's logged a crossing since the fog came in.",
+            parts: ["Nobody's logged a crossing since the fog came in."],
           },
-          { cls: "inst-hist-ch", html: "IDA" },
+          { cls: "inst-hist-ch", parts: ["IDA"] },
           {
             cls: "inst-hist-di",
-            html: "Then I'll be the first. Cast off when I say.",
+            parts: ["Then I'll be the first. Cast off when I say."],
           },
         ],
       },
       {
         id: "1140",
+        titleKey: "pg.hist.snap1140Title",
         title: "Today 11:40",
+        metaKey: "pg.hist.snap1140Meta",
         meta: "DR, SO · 1 change · 1 scene",
         changes: 1,
         removed: 0,
@@ -855,59 +922,73 @@
           { cls: "inst-hist-di", text: "Then I'll be the first." },
         ],
         sideLeft: [
-          { cls: "inst-hist-sh", html: "18 EXT. EAST CHANNEL - NIGHT" },
+          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
           {
             cls: "",
-            html: "IDA folds the tide table and puts it away. The fog sits low along the slip.",
+            parts: [
+              "IDA folds the tide table and puts it away. The fog sits low along the slip.",
+            ],
           },
-          { cls: "inst-hist-ch", html: "MAREN" },
+          { cls: "inst-hist-ch", parts: ["MAREN"] },
           {
             cls: "inst-hist-di",
-            html: "Nobody's logged a crossing since the fog came in.",
+            parts: ["Nobody's logged a crossing since the fog came in."],
           },
-          { cls: "inst-hist-ch", html: "IDA" },
-          { cls: "inst-hist-di", html: "Then I'll be the first." },
+          { cls: "inst-hist-ch", parts: ["IDA"] },
+          { cls: "inst-hist-di", parts: ["Then I'll be the first."] },
         ],
         sideRight: [
-          { cls: "inst-hist-sh", html: "18 EXT. EAST CHANNEL - NIGHT" },
+          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
           {
             cls: "",
-            html: "IDA folds the tide table and puts it away. The fog sits low along the slip.",
+            parts: [
+              "IDA folds the tide table and puts it away. The fog sits low along the slip.",
+            ],
           },
-          { cls: "inst-hist-ch", html: "MAREN" },
+          { cls: "inst-hist-ch", parts: ["MAREN"] },
           {
             cls: "inst-hist-di",
-            html: "Nobody's logged a crossing since the fog came in.",
+            parts: ["Nobody's logged a crossing since the fog came in."],
           },
-          { cls: "inst-hist-ch", html: "IDA" },
+          { cls: "inst-hist-ch", parts: ["IDA"] },
           {
             cls: "inst-hist-di",
             diff: "add",
-            html: "Then I'll be the first. <ins>Cast off when I say.</ins>",
+            parts: [
+              "Then I'll be the first. ",
+              ["ins", "Cast off when I say."],
+            ],
           },
         ],
         diff: [
-          { cls: "inst-hist-sh", html: "18 EXT. EAST CHANNEL - NIGHT" },
+          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
           {
             cls: "",
-            html: "IDA folds the tide table and puts it away. The fog sits low along the slip.",
+            parts: [
+              "IDA folds the tide table and puts it away. The fog sits low along the slip.",
+            ],
           },
-          { cls: "inst-hist-ch", html: "MAREN" },
+          { cls: "inst-hist-ch", parts: ["MAREN"] },
           {
             cls: "inst-hist-di",
-            html: "Nobody's logged a crossing since the fog came in.",
+            parts: ["Nobody's logged a crossing since the fog came in."],
           },
-          { cls: "inst-hist-ch", html: "IDA" },
+          { cls: "inst-hist-ch", parts: ["IDA"] },
           {
             cls: "inst-hist-di",
             diff: "add",
-            html: "Then I'll be the first. <ins>Cast off when I say.</ins>",
+            parts: [
+              "Then I'll be the first. ",
+              ["ins", "Cast off when I say."],
+            ],
           },
         ],
       },
       {
         id: "0902",
+        titleKey: "pg.hist.snap0902Title",
         title: "Today 09:02",
+        metaKey: "pg.hist.snap0902Meta",
         meta: "SO · 2 changes · 2 scenes",
         changes: 2,
         removed: 0,
@@ -928,61 +1009,79 @@
           { cls: "inst-hist-di", text: "Then I'll be the first." },
         ],
         sideLeft: [
-          { cls: "inst-hist-sh", html: "18 EXT. EAST CHANNEL - NIGHT" },
+          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
           {
             cls: "",
-            html: "IDA folds the tide table. The fog sits low along the slip.",
+            parts: [
+              "IDA folds the tide table. The fog sits low along the slip.",
+            ],
           },
-          { cls: "inst-hist-ch", html: "MAREN" },
+          { cls: "inst-hist-ch", parts: ["MAREN"] },
           {
             cls: "inst-hist-di",
-            html: "Nobody's logged a crossing since the fog came in.",
+            parts: ["Nobody's logged a crossing since the fog came in."],
           },
-          { cls: "inst-hist-ch", html: "IDA" },
-          { cls: "inst-hist-di", html: "Then I'll be the first." },
+          { cls: "inst-hist-ch", parts: ["IDA"] },
+          { cls: "inst-hist-di", parts: ["Then I'll be the first."] },
         ],
         sideRight: [
-          { cls: "inst-hist-sh", html: "18 EXT. EAST CHANNEL - NIGHT" },
+          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
           {
             cls: "",
             diff: "add",
-            html: "IDA folds the tide table <ins>and puts it away</ins>. The fog sits low along the slip.",
+            parts: [
+              "IDA folds the tide table ",
+              ["ins", "and puts it away"],
+              ". The fog sits low along the slip.",
+            ],
           },
-          { cls: "inst-hist-ch", html: "MAREN" },
+          { cls: "inst-hist-ch", parts: ["MAREN"] },
           {
             cls: "inst-hist-di",
-            html: "Nobody's logged a crossing since the fog came in.",
+            parts: ["Nobody's logged a crossing since the fog came in."],
           },
-          { cls: "inst-hist-ch", html: "IDA" },
+          { cls: "inst-hist-ch", parts: ["IDA"] },
           {
             cls: "inst-hist-di",
             diff: "add",
-            html: "Then I'll be the first. <ins>Cast off when I say.</ins>",
+            parts: [
+              "Then I'll be the first. ",
+              ["ins", "Cast off when I say."],
+            ],
           },
         ],
         diff: [
-          { cls: "inst-hist-sh", html: "18 EXT. EAST CHANNEL - NIGHT" },
+          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
           {
             cls: "",
             diff: "add",
-            html: "IDA folds the tide table <ins>and puts it away</ins>. The fog sits low along the slip.",
+            parts: [
+              "IDA folds the tide table ",
+              ["ins", "and puts it away"],
+              ". The fog sits low along the slip.",
+            ],
           },
-          { cls: "inst-hist-ch", html: "MAREN" },
+          { cls: "inst-hist-ch", parts: ["MAREN"] },
           {
             cls: "inst-hist-di",
-            html: "Nobody's logged a crossing since the fog came in.",
+            parts: ["Nobody's logged a crossing since the fog came in."],
           },
-          { cls: "inst-hist-ch", html: "IDA" },
+          { cls: "inst-hist-ch", parts: ["IDA"] },
           {
             cls: "inst-hist-di",
             diff: "add",
-            html: "Then I'll be the first. <ins>Cast off when I say.</ins>",
+            parts: [
+              "Then I'll be the first. ",
+              ["ins", "Cast off when I say."],
+            ],
           },
         ],
       },
       {
         id: "studio",
+        titleKey: "pg.hist.snapStudioTitle",
         title: "★ Studio",
+        metaKey: "pg.hist.snapStudioMeta",
         meta: "Named by Dana · Mon 16 Nov",
         changes: 4,
         removed: 1,
@@ -1003,72 +1102,110 @@
           { cls: "inst-hist-di", text: "Then I'll be the first." },
         ],
         sideLeft: [
-          { cls: "inst-hist-sh", html: "18 EXT. EAST CHANNEL - NIGHT" },
+          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
           {
             cls: "",
-            html: "IDA folds the tide table. The fog sits low along the slip.",
+            parts: [
+              "IDA folds the tide table. The fog sits low along the slip.",
+            ],
           },
-          { cls: "inst-hist-ch", html: "MAREN" },
+          { cls: "inst-hist-ch", parts: ["MAREN"] },
           {
             cls: "inst-hist-di",
             diff: "del",
-            html: "<del>No one has crossed since the fog.</del>",
+            parts: [["del", "No one has crossed since the fog."]],
           },
-          { cls: "inst-hist-ch", html: "IDA" },
-          { cls: "inst-hist-di", html: "Then I'll be the first." },
+          { cls: "inst-hist-ch", parts: ["IDA"] },
+          { cls: "inst-hist-di", parts: ["Then I'll be the first."] },
         ],
         sideRight: [
-          { cls: "inst-hist-sh", html: "18 EXT. EAST CHANNEL - NIGHT" },
+          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
           {
             cls: "",
             diff: "add",
-            html: "IDA folds the tide table <ins>and puts it away</ins>. The fog sits low along the slip.",
+            parts: [
+              "IDA folds the tide table ",
+              ["ins", "and puts it away"],
+              ". The fog sits low along the slip.",
+            ],
           },
-          { cls: "inst-hist-ch", html: "MAREN" },
+          { cls: "inst-hist-ch", parts: ["MAREN"] },
           {
             cls: "inst-hist-di",
             diff: "add",
-            html: "<ins>Nobody's logged a crossing since the fog came in.</ins>",
+            parts: [
+              ["ins", "Nobody's logged a crossing since the fog came in."],
+            ],
           },
-          { cls: "inst-hist-ch", html: "IDA" },
+          { cls: "inst-hist-ch", parts: ["IDA"] },
           {
             cls: "inst-hist-di",
             diff: "add",
-            html: "Then I'll be the first. <ins>Cast off when I say.</ins>",
+            parts: [
+              "Then I'll be the first. ",
+              ["ins", "Cast off when I say."],
+            ],
           },
         ],
         diff: [
-          { cls: "inst-hist-sh", html: "18 EXT. EAST CHANNEL - NIGHT" },
+          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
           {
             cls: "",
             diff: "add",
-            html: "IDA folds the tide table <ins>and puts it away</ins>. The fog sits low along the slip.",
+            parts: [
+              "IDA folds the tide table ",
+              ["ins", "and puts it away"],
+              ". The fog sits low along the slip.",
+            ],
           },
-          { cls: "inst-hist-ch", html: "MAREN" },
+          { cls: "inst-hist-ch", parts: ["MAREN"] },
           {
             cls: "inst-hist-di",
             diff: "del",
-            html: "<del>No one has crossed since the fog.</del> <ins>Nobody's logged a crossing since the fog came in.</ins>",
+            parts: [
+              ["del", "No one has crossed since the fog."],
+              " ",
+              ["ins", "Nobody's logged a crossing since the fog came in."],
+            ],
           },
-          { cls: "inst-hist-ch", html: "IDA" },
+          { cls: "inst-hist-ch", parts: ["IDA"] },
           {
             cls: "inst-hist-di",
             diff: "add",
-            html: "Then I'll be the first. <ins>Cast off when I say.</ins>",
+            parts: [
+              "Then I'll be the first. ",
+              ["ins", "Cast off when I say."],
+            ],
           },
         ],
       },
     ];
 
+    const snapTitle = (s) => tr(s.titleKey, s.title);
+    const snapMeta = (s) => tr(s.metaKey, s.meta);
+
     let activeId = "studio";
     let mode = "page";
-    let restoredFrom = null;
+    let restoredFromId = null;
 
-    const makeSheet = (tagLeft, tagRight, lines, isHtml, statTone) => {
+    const appendParts = (parent, parts) => {
+      for (const part of parts) {
+        if (typeof part === "string") {
+          parent.append(doc.createTextNode(part));
+        } else {
+          const el = doc.createElement(part[0]);
+          el.textContent = part[1];
+          parent.append(el);
+        }
+      }
+    };
+
+    const makeSheet = (tagLeft, tagRight, lines, hasParts, statTone) => {
       const sheet = doc.createElement("div");
       sheet.className = "inst-hist-sheet";
       const tag = doc.createElement("div");
       tag.className = "inst-hist-sheet-tag";
+      tag.dir = pageDir();
       const l = doc.createElement("span");
       l.textContent = tagLeft;
       const r = doc.createElement("span");
@@ -1083,7 +1220,7 @@
         const p = doc.createElement("p");
         if (line.cls) p.className = line.cls;
         if (line.diff) p.dataset.diff = line.diff;
-        if (isHtml) p.innerHTML = line.html;
+        if (hasParts) appendParts(p, line.parts);
         else p.textContent = line.text;
         sheet.append(p);
       }
@@ -1092,11 +1229,20 @@
 
     const renderHist = () => {
       const snap = BASE_SNAPS.find((s) => s.id === activeId) || BASE_SNAPS[3];
+      const workingTitle = snapTitle(BASE_SNAPS[0]);
+      const curTitle = snapTitle(snap);
+      const restoredSnap = restoredFromId
+        ? BASE_SNAPS.find((s) => s.id === restoredFromId)
+        : null;
       for (const b of all("[data-hist-mode]", histRoot))
         b.setAttribute("aria-pressed", String(b.dataset.histMode === mode));
 
       // Minimap
-      mapEl.innerHTML = '<span class="inst-map-label">Map</span>';
+      mapEl.textContent = "";
+      const mapLabel = doc.createElement("span");
+      mapLabel.className = "inst-map-label";
+      mapLabel.textContent = tr("pg.hist.mapLabel", "Map");
+      mapEl.append(mapLabel);
       snap.map.forEach((level, idx) => {
         const cell = doc.createElement("div");
         cell.className = "inst-map-scene";
@@ -1113,14 +1259,16 @@
 
       // Script sheet(s)
       splitEl.dataset.mode = mode;
-      splitEl.innerHTML = "";
+      splitEl.textContent = "";
       if (mode === "page") {
         splitEl.append(
           makeSheet(
             snap.id === "working"
-              ? "Working draft"
-              : `Changes since ${snap.title}`,
-            "Page 12 · Scene 18",
+              ? workingTitle
+              : tr("pg.hist.changesSince", "Changes since {title}", {
+                  title: curTitle,
+                }),
+            tr("pg.hist.pageScene", "Page 12 · Scene 18"),
             snap.diff,
             true,
           ),
@@ -1129,17 +1277,21 @@
         const compareSnap = snap.id === "working" ? BASE_SNAPS[1] : snap;
         splitEl.append(
           makeSheet(
-            compareSnap.title,
+            snapTitle(compareSnap),
             compareSnap.removed
-              ? `−${compareSnap.removed} removed`
-              : "Snapshot",
+              ? tr("pg.hist.removedCount", "−{count} removed", {
+                  count: fmtNum(compareSnap.removed),
+                })
+              : tr("pg.hist.snapshot", "Snapshot"),
             compareSnap.sideLeft,
             true,
             compareSnap.removed ? "del" : null,
           ),
           makeSheet(
-            "Working draft",
-            `+${compareSnap.added} added`,
+            workingTitle,
+            tr("pg.hist.addedCount", "+{count} added", {
+              count: fmtNum(compareSnap.added),
+            }),
             compareSnap.sideRight,
             true,
             "add",
@@ -1147,17 +1299,24 @@
         );
       } else {
         splitEl.append(
-          makeSheet(snap.title, "As it was · Read-only", snap.asWas, false),
+          makeSheet(
+            curTitle,
+            tr("pg.hist.asWasReadOnly", "As it was · Read-only"),
+            snap.asWas,
+            false,
+          ),
         );
       }
 
       // Timeline list
-      listEl.innerHTML = "";
-      const entries = restoredFrom
+      listEl.textContent = "";
+      const entries = restoredSnap
         ? [
             {
               id: "before-restore",
+              titleKey: "pg.hist.beforeRestoreTitle",
               title: "Before restore",
+              metaKey: "pg.hist.beforeRestoreMeta",
               meta: "Auto-saved · 14:10",
             },
             ...BASE_SNAPS,
@@ -1171,9 +1330,9 @@
         const targetId = item.id === "before-restore" ? "working" : item.id;
         btn.setAttribute("aria-current", String(targetId === activeId));
         const st = doc.createElement("strong");
-        st.textContent = item.title;
+        st.textContent = snapTitle(item);
         const sm = doc.createElement("small");
-        sm.textContent = item.meta;
+        sm.textContent = snapMeta(item);
         btn.append(st, sm);
         btn.addEventListener("click", () => {
           activeId = targetId;
@@ -1183,16 +1342,39 @@
         listEl.append(li);
       }
 
-      restoreBtn.disabled = activeId === "working" && !restoredFrom;
-      restoreBtn.textContent = restoredFrom
-        ? "Undo restore ('Before restore')"
-        : `Restore ${snap.title}`;
+      restoreBtn.disabled = activeId === "working" && !restoredSnap;
+      restoreBtn.textContent = restoredSnap
+        ? tr("pg.hist.btnUndoRestore", "Undo restore ('Before restore')")
+        : tr("pg.hist.btnRestore", "Restore {title}", { title: curTitle });
 
-      readout.textContent = restoredFrom
-        ? `Restored '${restoredFrom}' · Previous draft saved as 'Before restore'`
+      readout.textContent = restoredSnap
+        ? tr(
+            "pg.hist.readoutRestored",
+            "Restored '{title}' · Previous draft saved as 'Before restore'",
+            { title: snapTitle(restoredSnap) },
+          )
         : snap.id === "working"
-          ? "Viewing current working draft · Pick any snapshot to compare"
-          : `Comparing against ${snap.title} · ${snap.changes} changes across script`;
+          ? tr(
+              "pg.hist.readoutWorking",
+              "Viewing current working draft · Pick any snapshot to compare",
+            )
+          : snap.changes === 1
+            ? tr(
+                "pg.hist.readoutCompareOne",
+                "Comparing against {title} · 1 change across script",
+                { title: curTitle },
+              )
+            : snap.changes === 2
+              ? tr(
+                  "pg.hist.readoutCompareTwo",
+                  "Comparing against {title} · 2 changes across script",
+                  { title: curTitle },
+                )
+              : tr(
+                  "pg.hist.readoutCompare",
+                  "Comparing against {title} · {count} changes across script",
+                  { title: curTitle, count: fmtNum(snap.changes) },
+                );
     };
 
     for (const b of all("[data-hist-mode]", histRoot))
@@ -1202,15 +1384,16 @@
       });
 
     restoreBtn.addEventListener("click", () => {
-      if (restoredFrom) {
-        restoredFrom = null;
+      if (restoredFromId) {
+        restoredFromId = null;
       } else {
         const snap = BASE_SNAPS.find((s) => s.id === activeId);
-        if (snap && snap.id !== "working") restoredFrom = snap.title;
+        if (snap && snap.id !== "working") restoredFromId = snap.id;
       }
       renderHist();
     });
 
+    window.addEventListener("manent:locale-change", renderHist);
     renderHist();
   }
 
@@ -1227,10 +1410,23 @@
         ext: "FDX",
         kind: "script",
         checks: [
-          { tone: "ok", text: "Scene numbers & dual dialogue" },
-          { tone: "ok", text: "Revision marks & notes kept" },
-          { tone: "ok", text: "Page count matches (58 pp.)" },
+          {
+            tone: "ok",
+            key: "pg.files.fdx.c1",
+            text: "Scene numbers & dual dialogue",
+          },
+          {
+            tone: "ok",
+            key: "pg.files.fdx.c2",
+            text: "Revision marks & notes kept",
+          },
+          {
+            tone: "ok",
+            key: "pg.files.fdx.c3",
+            text: "Page count matches (58 pp.)",
+          },
         ],
+        receiptKey: "pg.files.fdx.receipt",
         receipt:
           "Imported 58 pages, 41 scenes and 6 notes · Revision marks kept",
         lines: [
@@ -1250,10 +1446,23 @@
         ext: "FOUNTAIN",
         kind: "script",
         checks: [
-          { tone: "ok", text: "Title page & boneyard notes" },
-          { tone: "ok", text: "Clean Fountain round-trip" },
-          { tone: "ok", text: "31 pages · 22 scenes" },
+          {
+            tone: "ok",
+            key: "pg.files.fountain.c1",
+            text: "Title page & boneyard notes",
+          },
+          {
+            tone: "ok",
+            key: "pg.files.fountain.c2",
+            text: "Clean Fountain round-trip",
+          },
+          {
+            tone: "ok",
+            key: "pg.files.fountain.c3",
+            text: "31 pages · 22 scenes",
+          },
         ],
+        receiptKey: "pg.files.fountain.receipt",
         receipt: "Imported 31 pages, 22 scenes and 2 notes · Offline",
         lines: [
           { cls: "inst-hist-sh", text: "INT. LAMP ROOM - NIGHT" },
@@ -1272,10 +1481,23 @@
         ext: "DOCX",
         kind: "script",
         checks: [
-          { tone: "ok", text: "Script elements recognised" },
-          { tone: "ok", text: "Emphasis & footnotes kept" },
-          { tone: "note", text: "Page count: 47 pp. (45 pp. in Word)" },
+          {
+            tone: "ok",
+            key: "pg.files.docx.c1",
+            text: "Script elements recognised",
+          },
+          {
+            tone: "ok",
+            key: "pg.files.docx.c2",
+            text: "Emphasis & footnotes kept",
+          },
+          {
+            tone: "note",
+            key: "pg.files.docx.c3",
+            text: "Page count: 47 pp. (45 pp. in Word)",
+          },
         ],
+        receiptKey: "pg.files.docx.receipt",
         receipt:
           "Imported 47 pages, 33 scenes from Word · Page count differs by 2",
         lines: [
@@ -1295,10 +1517,23 @@
         ext: "MARKDOWN",
         kind: "book",
         checks: [
-          { tone: "ok", text: "Chapters, epigraphs & footnotes" },
-          { tone: "ok", text: "Opened as Book project (Engine 3)" },
-          { tone: "ok", text: "Lossless .md round-trip" },
+          {
+            tone: "ok",
+            key: "pg.files.md.c1",
+            text: "Chapters, epigraphs & footnotes",
+          },
+          {
+            tone: "ok",
+            key: "pg.files.md.c2",
+            text: "Opened as Book project (Engine 3)",
+          },
+          {
+            tone: "ok",
+            key: "pg.files.md.c3",
+            text: "Lossless .md round-trip",
+          },
         ],
+        receiptKey: "pg.files.md.receipt",
         receipt:
           "Imported 14 chapters, 18 footnotes into Book layout · Offline",
         lines: [
@@ -1317,21 +1552,29 @@
         ext: "FDR",
         kind: "notice",
         checks: [
-          { tone: "note", text: "Older binary Final Draft format" },
+          {
+            tone: "note",
+            key: "pg.files.fdr.c1",
+            text: "Older binary Final Draft format",
+          },
           {
             tone: "ok",
+            key: "pg.files.fdr.c2",
             text: "Recognised immediately — nothing silently dropped",
           },
         ],
+        receiptKey: "pg.files.fdr.receipt",
         receipt:
           "Recognised legacy .fdr · Save as .fdx in Final Draft 8+ to import cleanly",
         lines: [
           {
             cls: "",
+            key: "pg.files.fdr.n1",
             text: "Manent recognises older Final Draft (.fdr) files straight away rather than opening garbled text.",
           },
           {
             cls: "",
+            key: "pg.files.fdr.n2",
             text: "In Final Draft 8 or later, choose File → Save As → Final Draft Script (.fdx), then drop the .fdx file here to bring across every scene, note and revision mark offline.",
           },
         ],
@@ -1348,22 +1591,23 @@
           String(b.dataset.fileSample === activeFile),
         );
       extEl.textContent = s.ext;
-      checksEl.innerHTML = "";
+      checksEl.textContent = "";
       for (const c of s.checks) {
         const li = doc.createElement("li");
         li.dataset.tone = c.tone;
-        li.textContent = c.text;
+        li.textContent = tr(c.key, c.text);
         checksEl.append(li);
       }
       sheetEl.dataset.kind = s.kind;
-      sheetEl.innerHTML = "";
+      sheetEl.dir = s.kind === "notice" ? pageDir() : "ltr";
+      sheetEl.textContent = "";
       for (const line of s.lines) {
         const p = doc.createElement("p");
         if (line.cls) p.className = line.cls;
-        p.textContent = line.text;
+        p.textContent = line.key ? tr(line.key, line.text) : line.text;
         sheetEl.append(p);
       }
-      readout.textContent = s.receipt;
+      readout.textContent = tr(s.receiptKey, s.receipt);
     };
 
     for (const b of all("[data-file-sample]", filesRoot))
@@ -1372,10 +1616,11 @@
         renderFile();
       });
 
+    window.addEventListener("manent:locale-change", renderFile);
     renderFile();
   }
 
-  // ---------- 7. compare.html static filter bar & quiet section-head note toggles ----------
+  // ---------- 8. compare.html static filter bar & quiet section-head note toggles ----------
   const cmpBar = doc.querySelector("[data-cmp-bar]");
   if (cmpBar) {
     cmpBar.hidden = false;
@@ -1384,20 +1629,30 @@
     const countEl = cmpBar.querySelector("[data-cmp-count]");
     const tables = all(".compare-table");
     let diffOnly = false;
+    const normSearch = (s) =>
+      String(s || "")
+        .normalize("NFD")
+        .replace(/\p{Mn}/gu, "")
+        .replace(/\u0640/g, "")
+        .replace(/[أإآٱ]/g, "ا")
+        .replace(/ك/g, "ک")
+        .replace(/[يئى]/g, "ی")
+        .replace(/ة/g, "ه")
+        .toLowerCase();
 
     const filterRows = () => {
-      const q = search.value.trim().toLowerCase();
+      const q = normSearch(search.value.trim());
       let shown = 0;
       let total = 0;
       for (const table of tables) {
         const rows = all("tbody tr", table);
-        for (const tr of rows) {
+        for (const row of rows) {
           total++;
-          const hay = tr.textContent.toLowerCase();
+          const hay = normSearch(row.textContent);
           const matchText = !q || hay.includes(q);
           let matchDiff = true;
           if (diffOnly) {
-            const marks = all("td summary[data-mark]", tr).map(
+            const marks = all("td summary[data-mark]", row).map(
               (s) => s.dataset.mark,
             );
             const us = marks[0];
@@ -1405,15 +1660,20 @@
             matchDiff = us === "yes" && others.some((m) => m !== "yes");
           }
           const visible = matchText && matchDiff;
-          tr.hidden = !visible;
+          row.hidden = !visible;
           if (visible) shown++;
         }
       }
       diffBtn.setAttribute("aria-pressed", String(diffOnly));
       countEl.textContent =
         shown === total
-          ? `${total} rows across 5 categories`
-          : `Showing ${shown} of ${total} rows`;
+          ? tr("cmpjs.rowsAll", "{total} rows across 5 categories", {
+              total: fmtNum(total),
+            })
+          : tr("cmpjs.rowsShowing", "Showing {shown} of {total} rows", {
+              shown: fmtNum(shown),
+              total: fmtNum(total),
+            });
     };
 
     search.addEventListener("input", filterRows);
@@ -1422,6 +1682,14 @@
       filterRows();
     });
 
+    const tableToggleBtns = [];
+    const syncTableToggleLabel = (btn) => {
+      const open = btn.getAttribute("aria-pressed") === "true";
+      btn.textContent = open
+        ? tr("cmpjs.collapseTableNotes", "Collapse notes in this table")
+        : tr("cmpjs.expandTableNotes", "Expand all notes in this table");
+    };
+
     for (const section of all("section.named")) {
       const head = section.querySelector(".section-head");
       if (!head) continue;
@@ -1429,18 +1697,21 @@
       btn.type = "button";
       btn.className = "cmp-notes-toggle";
       btn.setAttribute("aria-pressed", "false");
-      btn.textContent = "Expand all notes in this table";
+      syncTableToggleLabel(btn);
       btn.addEventListener("click", () => {
         const open = btn.getAttribute("aria-pressed") !== "true";
         btn.setAttribute("aria-pressed", String(open));
-        btn.textContent = open
-          ? "Collapse notes in this table"
-          : "Expand all notes in this table";
+        syncTableToggleLabel(btn);
         for (const d of all("details.m-note", section)) d.open = open;
       });
       head.append(btn);
+      tableToggleBtns.push(btn);
     }
 
+    window.addEventListener("manent:locale-change", () => {
+      filterRows();
+      for (const btn of tableToggleBtns) syncTableToggleLabel(btn);
+    });
     filterRows();
   }
 })();

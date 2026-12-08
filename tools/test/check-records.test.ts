@@ -677,6 +677,48 @@ test("only the comparison page may name products, and only those it lists, never
   ).toEqual([`${COMPARE}:8 private-term`, `${COMPARE}:9 private-term`]);
 });
 
+test("comparison locale packs inherit only the products listed by compare.html, never unlisted or acknowledged names", async () => {
+  const cmpPack = "site/assets/i18n-compare-fa.js";
+  const basePack = "site/assets/i18n-fa.js";
+  const dsPack = "site/assets/i18n-ds-fa.js";
+
+  expect(
+    await check(
+      {
+        [COMPARE]: comparison(),
+        [cmpPack]: lines(
+          'window.ManentI18n?.registerPage("fa", "compare", {',
+          '  text: { a: "Quillmate Cloud", b: "Inkwell Classic" },',
+          "});",
+        ),
+      },
+      products([cmpPack]),
+    ),
+  ).toEqual([]);
+
+  expect(
+    await check(
+      {
+        [COMPARE]: comparison(),
+        [cmpPack]: lines(
+          'const a = "Zebra";',
+          'const b = "Quokka";',
+          'const c = "docs/drafts";',
+        ),
+        [basePack]: 'const d = "Quillmate";',
+        [dsPack]: 'const e = "Quillmate";',
+      },
+      products([cmpPack, basePack, dsPack]),
+    ),
+  ).toEqual([
+    `${cmpPack}:1 private-term`,
+    `${cmpPack}:2 private-term`,
+    `${cmpPack}:3 private-path`,
+    `${dsPack}:1 private-term`,
+    `${basePack}:1 private-term`,
+  ]);
+});
+
 const PAGE = "site/index.html";
 const HOLDER_NOTICE = edit(NOTICE, { 2: "Copyright 2026 Z. Zebra" });
 /** A site page whose footer names the holder on line 2. */

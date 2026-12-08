@@ -147,6 +147,9 @@ export const UNSCANNED: readonly string[] = [
  * with. A term the README's two fixed sections hold never does.
  */
 export const PRODUCT_PAGE = "site/compare.html";
+/** Companion per-locale packs of the comparison page: they inherit only the product names listed by `PRODUCT_PAGE`. */
+export const PRODUCT_PAGE_PACK =
+  /^site\/assets\/i18n-compare-(?:ar|fa|fr|es)\.js$/;
 /**
  * The site's pages: on each, a line that is only the copyright NOTICE's second line states, "©" for
  * "Copyright", may name the holder; a term of the local list that names the holder stands there.

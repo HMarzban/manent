@@ -17,6 +17,7 @@ import {
   NOTICE_COPYRIGHT,
   NOTICE_FILE,
   PRODUCT_PAGE,
+  PRODUCT_PAGE_PACK,
   PROFILE_LINK,
   README,
   SCAN_LIMIT_BYTES,
@@ -307,6 +308,13 @@ export async function scanTracked(
   const { files, paths, terms } = local;
   if (files === null || (paths.length === 0 && terms.length === 0)) return [];
   const footer = copyrightFooter(await readIfPresent(join(root, NOTICE_FILE)));
+  const compareHtml = files.has(PRODUCT_PAGE)
+    ? await readScannable(join(root, PRODUCT_PAGE))
+    : null;
+  const compareBarred =
+    compareHtml !== null
+      ? productPageTerms(compareHtml, terms, documents.get(README))
+      : terms;
   const found: Violation[] = [];
   for (const file of [...files].toSorted()) {
     if (
@@ -315,11 +323,14 @@ export async function scanTracked(
       untrackable([file]).length > 0
     )
       continue;
-    const text = await readScannable(join(root, file));
+    const text =
+      file === PRODUCT_PAGE
+        ? compareHtml
+        : await readScannable(join(root, file));
     if (text === null) continue;
     const barred =
-      file === PRODUCT_PAGE
-        ? productPageTerms(text, terms, documents.get(README))
+      file === PRODUCT_PAGE || PRODUCT_PAGE_PACK.test(file)
+        ? compareBarred
         : terms;
     const atFooter =
       footer !== null && SITE_PAGE.test(file)

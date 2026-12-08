@@ -153,7 +153,7 @@ test("stampSite stamps CSS fonts, HTML pages, /manent/ prefixes, SVG sprite frag
     await Bun.write(
       join(dir, "design-system.html"),
       `<!doctype html>
-<html lang="en-GB" data-m-sprite="assets/icons.svg">
+<html lang="en-GB" data-m-sprite="assets/icons.svg" data-i18n-page-ar="assets/i18n-ar.js">
   <head>
     <link rel="stylesheet" href="assets/site.css" />
   </head>
@@ -248,6 +248,10 @@ test("stampSite stamps CSS fonts, HTML pages, /manent/ prefixes, SVG sprite frag
     expect(stampedIndex).toContain(`<a href="design-system.html">Design</a>`);
 
     const stamped404 = await Bun.file(join(dir, "404.html")).text();
+    const stampedDs = await Bun.file(join(dir, "design-system.html")).text();
+    expect(stampedDs).toContain(
+      `data-i18n-page-ar="assets/i18n-ar.js?v=${arPackHash}"`,
+    );
     expect(stamped404).toContain(
       `data-m-sprite="/manent/assets/icons.svg?v=${iconHash}"`,
     );
@@ -292,7 +296,11 @@ test("stampSite stamps CSS fonts, HTML pages, /manent/ prefixes, SVG sprite frag
       "ManentI18n?.register('ar',{text:{a:'b'}});\n",
     );
     const fifth = await stampSite(dir, { check: true });
-    expect(fifth.changed).toEqual(["404.html", "index.html"]);
+    expect(fifth.changed).toEqual([
+      "404.html",
+      "design-system.html",
+      "index.html",
+    ]);
     await stampSite(dir);
     const newArHash = await hashFile(join(dir, "assets/i18n-ar.js"));
     expect(newArHash).not.toBe(arPackHash);

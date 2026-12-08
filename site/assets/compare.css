@@ -66,20 +66,22 @@ html[data-ds-theme="light"] {
 }
 
 .cmp-hero-italic {
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.02em;
+  font-family: var(--sans);
+  font-style: normal;
+  font-weight: 560;
+  letter-spacing: -0.036em;
 }
 
 .cmp-hero-lede {
   max-width: 58ch;
+  text-wrap: pretty;
 }
 
 .cmp-hero-checked {
   font-size: var(--text-sm);
   color: var(--fg-muted);
   max-width: 60ch;
+  text-wrap: pretty;
 }
 
 .cmp-hero-checked a,
@@ -94,7 +96,7 @@ html[data-ds-theme="light"] {
 }
 
 .cmp-overview-mat {
-  text-align: left;
+  text-align: start;
 }
 
 .cmp-overview-win {
@@ -144,7 +146,7 @@ html[data-ds-theme="light"] {
 
 .cmp-overview-win .compare-marks tbody th {
   padding: 0.85rem 1.05rem;
-  text-align: left;
+  text-align: start;
   font-family: var(--sans);
   font-size: 0.92rem;
   font-weight: 600;
@@ -210,8 +212,47 @@ html[data-ds-theme="light"] {
 }
 
 @media (max-width: 39.99rem) {
-  .cmp-overview-mat .lp-mat-meta > :last-child {
+  .cmp-overview-mat .lp-mat-meta > :last-child,
+  .cmp-overview-win .lp-win-bar .lp-status-pill {
     display: none;
+  }
+
+  .cmp-overview-scroll {
+    position: relative;
+    background:
+      linear-gradient(
+        to right,
+        var(--win-bg) 30%,
+        color-mix(in srgb, var(--win-bg) 0%, transparent)
+      ),
+      linear-gradient(
+        to left,
+        var(--win-bg) 30%,
+        color-mix(in srgb, var(--win-bg) 0%, transparent)
+      ),
+      radial-gradient(
+        farthest-side at 0% 50%,
+        color-mix(in srgb, var(--fg) 22%, transparent),
+        transparent
+      ),
+      radial-gradient(
+        farthest-side at 100% 50%,
+        color-mix(in srgb, var(--fg) 22%, transparent),
+        transparent
+      ),
+      var(--win-bg);
+    background-position:
+      left center,
+      right center,
+      left center,
+      right center;
+    background-repeat: no-repeat;
+    background-size:
+      2rem 100%,
+      2rem 100%,
+      0.85rem 100%,
+      0.85rem 100%;
+    background-attachment: local, local, scroll, scroll;
   }
 }
 
@@ -493,7 +534,7 @@ html[data-ds-theme="light"] {
 
 .cmp-search-wrap .m-icon {
   position: absolute;
-  left: 0.72rem;
+  inset-inline-start: 0.72rem;
   color: var(--fg-muted);
   pointer-events: none;
 }
@@ -501,7 +542,8 @@ html[data-ds-theme="light"] {
 .cmp-rail-shell .cmp-search {
   width: 100%;
   min-height: 2.15rem;
-  padding: 0.32rem 2.25rem 0.32rem 2.15rem;
+  padding-block: 0.32rem;
+  padding-inline: 2.15rem 2.25rem;
   border-radius: 8px;
   border: 1px solid var(--line);
   background: var(--paper);
@@ -520,7 +562,7 @@ html[data-ds-theme="light"] {
 
 .cmp-search-kbd {
   position: absolute;
-  right: 0.5rem;
+  inset-inline-end: 0.5rem;
   pointer-events: none;
   opacity: 0.72;
 }
@@ -780,7 +822,7 @@ html[data-ds-theme="light"] {
 .compare-table th,
 .compare-table td {
   padding: 0.88rem 0.95rem;
-  text-align: left;
+  text-align: start;
   vertical-align: top;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
 }
@@ -850,14 +892,14 @@ html[data-ds-theme="light"] {
 /* Sticky Feature column when tablet scrolls horizontally */
 @media (min-width: 42rem) and (max-width: 61.99rem) {
   .compare-table thead th:first-child {
-    left: 0;
+    inset-inline-start: 0;
     z-index: 8;
     border-inline-end: 1px solid var(--line);
   }
 
   .compare-table tbody th {
     position: sticky;
-    left: 0;
+    inset-inline-start: 0;
     z-index: 3;
     border-inline-end: 1px solid var(--line);
   }
@@ -971,6 +1013,11 @@ html[data-ds-theme="light"] {
   content: " ↗" / "";
 }
 
+html[dir="rtl"] .compare-table .m-note-card a::after {
+  content: " ↖";
+  content: " ↖" / "";
+}
+
 /* Phone card layout (< 42rem): scannable stacked cards per feature row */
 @media (max-width: 41.99rem) {
   .cmp-table-scroll {
@@ -1061,7 +1108,8 @@ html[data-ds-theme="light"] {
 
 .left-out li {
   position: relative;
-  padding: 0.95rem 0 0.95rem 1.35rem;
+  padding-block: 0.95rem;
+  padding-inline: 1.35rem 0;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
   font-size: 0.94rem;
   line-height: 1.56;
@@ -1075,7 +1123,7 @@ html[data-ds-theme="light"] {
 .left-out li::before {
   content: "";
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 1.38rem;
   width: 7px;
   height: 7px;
@@ -1119,6 +1167,16 @@ html[data-ds-theme="light"] {
     ),
     var(--raised);
   box-shadow: var(--shadow);
+}
+
+html[dir="rtl"] .cmp-cta-stage {
+  background:
+    radial-gradient(
+      62% 60% at 86% 0%,
+      color-mix(in srgb, var(--accent) 11%, transparent),
+      transparent 68%
+    ),
+    var(--raised);
 }
 
 @media (min-width: 58rem) {
@@ -1273,6 +1331,38 @@ html[data-ds-theme="light"] {
 .cmp-cta-deck-foot a {
   color: var(--accent);
   font-weight: 550;
+}
+
+/* ---------- 8b. RTL & Arabic/Persian Typographic Calibration ---------- */
+
+html:is(:lang(ar), :lang(fa)) .cmp-hero-italic {
+  font-style: normal;
+  letter-spacing: 0;
+}
+
+html:is(:lang(ar), :lang(fa))
+  :is(
+    .cmp-jump-label,
+    .cmp-cat-slug,
+    .cmp-cat-count,
+    .cmp-rail-shell .cmp-count,
+    .cmp-cta-eyebrow,
+    .cmp-cta-deck-head,
+    .compare-table tbody td::before
+  ):not([dir="ltr"]) {
+  font-family: var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html:is(:lang(ar), :lang(fa)) :is(.cmp-card-head h2, .cmp-cta-title) {
+  letter-spacing: 0;
+  line-height: 1.28;
+}
+
+html:is(:lang(ar), :lang(fa))
+  :is(.compare-table, .cmp-card-head p, .left-out li, .cmp-cta-copy) {
+  line-height: 1.7;
 }
 
 /* ---------- 9. High-Contrast, Forced-Colours & Print Parity ---------- */
