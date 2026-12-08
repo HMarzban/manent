@@ -147,14 +147,15 @@ export const UNSCANNED: readonly string[] = [
  * with. A term the README's two fixed sections hold never does.
  */
 export const PRODUCT_PAGE = "site/compare.html";
-/** Companion per-locale packs of the comparison page: they inherit only the product names listed by `PRODUCT_PAGE`. */
+/** Companion per-locale packs and static pages of the comparison page: they inherit only the product names listed by `PRODUCT_PAGE`. */
 export const PRODUCT_PAGE_PACK =
-  /^site\/assets\/i18n-compare-(?:ar|fa|fr|es)\.js$/;
+  /^site\/(?:assets\/i18n-compare-(?:ar|fa|fr|es)\.js|(?:ar|fa|fr|es)\/compare\.html)$/;
 /**
- * The site's pages: on each, a line that is only the copyright NOTICE's second line states, "©" for
- * "Copyright", may name the holder; a term of the local list that names the holder stands there.
+ * The site's pages (root and generated locale subtrees): on each, a line that is only the copyright
+ * NOTICE's second line states, "©" for "Copyright", may name the holder; a term of the local list
+ * that names the holder stands there.
  */
-export const SITE_PAGE = /^site\/[^/]+\.html$/;
+export const SITE_PAGE = /^site\/(?:(?:ar|fa|fr|es)\/)?[^/]+\.html$/;
 /** NOTICE's second line: the year and the holder. */
 export const NOTICE_COPYRIGHT = /^Copyright (\d{4}) (.+)$/;
 /** A larger tracked file is not read as text. */

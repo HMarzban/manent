@@ -57,7 +57,7 @@ const NON_CODE_RULE = makeRule(
 const isNonCode = (p: string) =>
   NON_CODE_RULE(p) || (!p.includes("/") && p.endsWith(".md"));
 const isSite = makeRule(
-  "site/ tools/site/ tools/stamp-site.ts tools/build-site-vendor.ts tools/test/site.test.ts tools/test/stamp-site.test.ts tools/test/build-site-vendor.test.ts",
+  "site/ tools/site/ tools/stamp-site.ts tools/build-site-locales.ts tools/build-site-vendor.ts tools/test/site.test.ts tools/test/stamp-site.test.ts tools/test/build-site-vendor.test.ts",
 );
 const isClone = makeRule(
   "package.json bun.lock bunfig.toml Makefile apps/web/build.ts .github/workflows/ci.yml tools/demo/ e2e/clone/ apps/server/ packages/demo/",

@@ -465,6 +465,10 @@ html:is(:lang(ar), :lang(fa))
     .lp-for,
     .lp-spec-chips li,
     .lp-caliper-pill,
+    .lp-proof-tag,
+    .lp-float-tag,
+    .lp-av,
+    .lp-ribbon-track,
     .lp-dl-deck-head,
     .lp-dl-term-label,
     .lp-dl-sum-tag,
@@ -490,18 +494,67 @@ html:is(:lang(ar), :lang(fa))
     .lp-sync-meta,
     [data-rev-extra-note],
     .inst-rev-head
-  ):not([dir="ltr"]) {
+  ):not([dir="ltr"]):not([dir="ltr"] *) {
   font-family: var(--sans);
   letter-spacing: 0;
   text-transform: none;
 }
 
-html:is(:lang(ar), :lang(fa)) .lp-prism-minisheet p:not([dir="ltr"]) {
+html:is(:lang(ar), :lang(fa))
+  :is(
+    .button,
+    .lp-prod-callout h3,
+    .lp-bento-body h3,
+    .lp-faq-q-title,
+    .watch-head h2,
+    .lp-missing-title
+  ):not([dir="ltr"]):not([dir="ltr"] *) {
+  letter-spacing: 0;
+}
+
+html:is(:lang(ar), :lang(fa))
+  :is(
+    .lp-sheet,
+    .lp-proof-sheet,
+    .lp-review-diff,
+    .lp-beat-peek-code,
+    .lp-prism-minisheet,
+    .lp-sh,
+    .lp-ch,
+    .lp-omitted-row
+  ):not([dir="ltr"]):not([dir="ltr"] *) {
   font-family: var(--sans);
   letter-spacing: 0;
-  line-height: 1.7;
+  text-transform: none;
+  line-height: 1.76;
+}
+
+html:is(:lang(ar), :lang(fa))
+  .lp-prism-minisheet
+  p:not([dir="ltr"]):not([dir="ltr"] *) {
+  font-family: var(--sans);
+  letter-spacing: 0;
+  line-height: 1.76;
   text-align: start;
   direction: rtl;
+}
+
+html:is(:lang(ar), :lang(fa))
+  .lp-film-sheet:not([dir="ltr"])[data-wm="true"]::after {
+  letter-spacing: 0;
+}
+
+html:is(:lang(ar), :lang(fa))
+  .lp-prompter-copy:not([dir="ltr"]):not([dir="ltr"] *) {
+  line-height: 1.65;
+  letter-spacing: 0;
+}
+
+html:is(:lang(ar), :lang(fa))
+  .lp-book-beside:not([dir="ltr"]):not([dir="ltr"] *) {
+  font-family: var(--sans);
+  line-height: 1.78;
+  letter-spacing: 0;
 }
 
 html:is(:lang(ar), :lang(fa)) :is(.lp-prism-whisper, .lp-beside-tag) {
@@ -2529,7 +2582,7 @@ dialog.m-nav-sheet::backdrop {
 }
 
 .lp-tr {
-  text-align: right;
+  text-align: end;
   font-weight: 700;
 }
 
@@ -2638,7 +2691,10 @@ dialog.m-nav-sheet::backdrop {
   inset-inline-start: 0;
   bottom: 100%;
   padding: 0.05rem 0.35rem;
-  border-radius: 3px 3px 3px 0;
+  border-start-start-radius: 3px;
+  border-start-end-radius: 3px;
+  border-end-end-radius: 3px;
+  border-end-start-radius: 0;
   background: var(--who-c, var(--collab-2));
   color: var(--collab-ink, #0c0d0f);
   font-family: var(--sans);
@@ -2651,7 +2707,10 @@ dialog.m-nav-sheet::backdrop {
 [data-room-dialogue] .lp-caret-tag::after {
   bottom: auto;
   top: 100%;
-  border-radius: 0 3px 3px 3px;
+  border-start-start-radius: 0;
+  border-start-end-radius: 3px;
+  border-end-end-radius: 3px;
+  border-end-start-radius: 3px;
 }
 
 .lp-caret-tag[data-who="1"] {
@@ -2954,6 +3013,14 @@ dialog.m-nav-sheet::backdrop {
   unicode-bidi: isolate;
 }
 
+html:is(:lang(ar), :lang(fa)) .lp-svg-txt[data-i18n] {
+  font-family: var(--sans);
+  letter-spacing: 0;
+  direction: rtl;
+  unicode-bidi: isolate;
+  text-anchor: end;
+}
+
 .lp-hero-caliper {
   margin-bottom: 0.35rem;
   color: var(--mat-ink);
@@ -3199,15 +3266,18 @@ html[dir="rtl"] .lp-sync-fill {
 }
 
 .lp-room-scroll {
+  position: relative;
   max-height: 13.75rem;
   overflow-y: auto;
   border-radius: 4px;
   border: 1px solid var(--line);
   background: var(--win-sheet);
   scroll-behavior: smooth;
+  scroll-padding-top: 0.75rem;
 }
 
 .lp-room-sheet {
+  position: static;
   border: 0;
   box-shadow: none;
   padding: 0.8rem 1rem;
@@ -3295,17 +3365,23 @@ html[dir="rtl"] .lp-sync-fill {
 
 .lp-caliper-beam {
   position: absolute;
-  left: 0.45rem;
-  right: 0.45rem;
-  top: calc(18% + var(--caliper-p, 0.5) * 56%);
+  inset-inline: 0.45rem;
+  top: var(--caliper-y, 62%);
+  transform: translateY(-50%);
   height: 2px;
   background: var(--accent);
   box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 65%, transparent);
   pointer-events: none;
   z-index: 4;
-  display: flex;
+  display: none;
   align-items: center;
   justify-content: center;
+}
+
+@media (min-width: 36rem) {
+  .lp-caliper-beam {
+    display: flex;
+  }
 }
 
 .lp-caliper-pill {
@@ -3381,7 +3457,7 @@ html[dir="rtl"] .lp-sync-fill {
 .lp-page-rule {
   display: flex;
   justify-content: flex-end;
-  margin-block: 0.5rem;
+  margin-block: 0.65rem 0.55rem;
   padding-top: 0.28rem;
   border-top: 1px dashed var(--line-strong);
   font-family: var(--sans);
@@ -3843,8 +3919,10 @@ html[dir="rtl"] .lp-sync-fill {
   gap: 0.75rem;
 }
 
-.lp-stage-split.is-beside {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (min-width: 42rem) {
+  .lp-stage-split.is-beside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .lp-book-beside {
@@ -6588,6 +6666,98 @@ html[data-site-theme="light"] .lp-footer-art-light {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--fg);
+}
+
+.lp-footer-langs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.45rem;
+  max-width: 100%;
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid color-mix(in srgb, var(--line) 48%, transparent);
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.lp-footer-langs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+  background: color-mix(in srgb, var(--raised) 52%, transparent);
+  color: var(--fg);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color 150ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.lp-footer-langs a:hover {
+  border-color: var(--line-strong);
+  background: var(--raised);
+  color: var(--fg);
+}
+
+.lp-footer-langs a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-color: var(--accent);
+  background: var(--raised);
+}
+
+.lp-footer-langs a[aria-current="page"] {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: var(--raised);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.lp-footer-langs a[aria-current="page"]::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  flex: none;
+}
+
+html:not(:lang(ar)):not(:lang(fa))
+  .lp-footer-langs
+  a:is([lang="ar"], [lang="fa"]) {
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Tahoma,
+    "Geeza Pro",
+    "Noto Sans Arabic",
+    sans-serif;
+  letter-spacing: 0;
+}
+
+html:is(:lang(ar), :lang(fa)) .lp-footer-langs a {
+  letter-spacing: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-footer-langs a {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .lp-footer-langs a[aria-current="page"] {
+    outline: 2px solid Highlight;
+  }
 }
 
 /* Open panoramic viewing window over unobstructed canyon dogfight artwork */

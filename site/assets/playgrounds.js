@@ -472,11 +472,11 @@
       stage.dataset.trim = engine === "v3" ? trim : "letter";
       stage.dataset.view = engine === "v3" ? view : "single";
       verso.hidden = !(engine === "v3" && view === "spread");
-      rectoHead.dir = engine === "v3" ? pageDir() : "ltr";
+      rectoHead.dir = pageDir();
       rectoHead.textContent =
         engine === "v3"
           ? tr("pg.book.chapterOpening", "Chapter opening")
-          : "Lund / The Salt Road / 187";
+          : tr("spec.book.v2Head", "Lund / The Salt Road / 187");
       openingP.dataset.open = opening;
       fnNote.hidden = !fnOpen;
       fnBtn.setAttribute("aria-expanded", String(fnOpen));
@@ -553,9 +553,11 @@
     const NODES = {
       start: {
         line: 3,
+        textKey: "spec.ink.node.start",
         text: "The lamp gutters on the harbour sill. The watch log lies open beside the brass bell.",
         choices: [
           {
+            labelKey: "spec.ink.choice.trim",
             label: "Trim the wick",
             gate: (s) => s.oil > 0,
             gateHint: "{oil > 0}",
@@ -568,6 +570,7 @@
             }),
           },
           {
+            labelKey: "spec.ink.choice.log",
             label: "Write the time in the log",
             line: 8,
             run: (s) => ({
@@ -578,6 +581,7 @@
             }),
           },
           {
+            labelKey: "spec.ink.choice.bell",
             label: "Sound the harbour bell",
             line: 10,
             run: (s) => ({ ...s, bell: true, node: "bell", flash: "bell" }),
@@ -586,9 +590,11 @@
       },
       trimmed: {
         line: 6,
+        textKey: "spec.ink.node.trimmed",
         text: "The flame steadies, clear and tall. One notch lower on the glass — enough for the ferry.",
         choices: [
           {
+            labelKey: "spec.ink.choice.log",
             label: "Write the time in the log",
             line: 8,
             run: (s) => ({
@@ -599,6 +605,7 @@
             }),
           },
           {
+            labelKey: "spec.ink.choice.return",
             label: "Return to the sill",
             line: 3,
             run: (s) => ({ ...s, node: "start", flash: null }),
@@ -607,14 +614,17 @@
       },
       logged: {
         line: 9,
+        textKey: "spec.ink.node.logged",
         text: "04:18. Visibility two cables. Your ink dries cleanly in the damp salt air.",
         choices: [
           {
+            labelKey: "spec.ink.choice.bell",
             label: "Sound the harbour bell",
             line: 10,
             run: (s) => ({ ...s, bell: true, node: "bell", flash: "bell" }),
           },
           {
+            labelKey: "spec.ink.choice.return",
             label: "Return to the sill",
             line: 3,
             run: (s) => ({ ...s, node: "start", flash: null }),
@@ -623,9 +633,11 @@
       },
       bell: {
         line: 11,
+        textKey: "spec.ink.node.bell",
         text: "A single brass stroke carries into the fog. A moment later, a distant foghorn answers twice.",
         choices: [
           {
+            labelKey: "spec.ink.choice.return",
             label: "Return to the sill",
             line: 3,
             run: (s) => ({ ...s, node: "start", flash: null }),
@@ -647,8 +659,10 @@
     const renderInk = () => {
       const s = history[history.length - 1];
       const def = NODES[s.node];
-      logEl.dir = "ltr";
-      logEl.textContent = def.text;
+      const pDir = pageDir();
+      logEl.dir = pDir;
+      logEl.dataset.script = pDir;
+      logEl.textContent = tr(def.textKey, def.text);
       backBtn.disabled = history.length <= 1;
       for (const r of rows) {
         const ln = Number(r.dataset.inkLine);
@@ -662,7 +676,8 @@
                 count: fmtNum(s.visited.length),
               });
       }
-      choicesEl.dir = "ltr";
+      choicesEl.dir = pDir;
+      choicesEl.dataset.script = pDir;
       choicesEl.textContent = "";
       def.choices.forEach((c, idx) => {
         const allowed = c.gate ? c.gate(s) : true;
@@ -671,10 +686,11 @@
         btn.className = "inst-choice-btn";
         btn.disabled = !allowed;
         const left = doc.createElement("span");
-        left.textContent = `${idx + 1}. ${c.label}`;
+        left.textContent = `${fmtNum(idx + 1)}. ${tr(c.labelKey, c.label)}`;
         btn.append(left);
         if (!allowed && c.gateHint) {
           const hint = doc.createElement("small");
+          hint.dir = "ltr";
           hint.textContent = c.gateHint;
           btn.append(hint);
         }
@@ -760,6 +776,9 @@
     items.forEach((li, i) => {
       const r = REVS[i];
       if (!r) return;
+      // Progressive enhancement replaces static <li> text with an interactive radio chip;
+      // drop data-i18n from <li> so async locale loads update [data-rev-chip-label] without wiping the button.
+      li.removeAttribute("data-i18n");
       li.textContent = "";
       const btn = doc.createElement("button");
       btn.type = "button";
@@ -851,335 +870,197 @@
     const restoreBtn = histRoot.querySelector("[data-hist-restore]");
     const readout = histRoot.querySelector("[data-hist-readout]");
 
-    const BASE_SNAPS = [
-      {
-        id: "working",
-        titleKey: "pg.hist.snapWorkingTitle",
-        title: "Working draft",
-        metaKey: "pg.hist.snapWorkingMeta",
-        meta: "You · Today 14:10",
-        changes: 0,
-        map: [0, 0, 0, 0, 0, 0, 0, 0],
-        asWas: [
-          { cls: "inst-hist-sh", text: "18 EXT. EAST CHANNEL - NIGHT" },
-          {
-            cls: "",
-            text: "IDA folds the tide table and puts it away. The fog sits low along the slip.",
-          },
-          { cls: "inst-hist-ch", text: "MAREN" },
-          {
-            cls: "inst-hist-di",
-            text: "Nobody's logged a crossing since the fog came in.",
-          },
-          { cls: "inst-hist-ch", text: "IDA" },
-          {
-            cls: "inst-hist-di",
-            text: "Then I'll be the first. Cast off when I say.",
-          },
-        ],
-        diff: [
-          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
-          {
-            cls: "",
-            parts: [
-              "IDA folds the tide table and puts it away. The fog sits low along the slip.",
-            ],
-          },
-          { cls: "inst-hist-ch", parts: ["MAREN"] },
-          {
-            cls: "inst-hist-di",
-            parts: ["Nobody's logged a crossing since the fog came in."],
-          },
-          { cls: "inst-hist-ch", parts: ["IDA"] },
-          {
-            cls: "inst-hist-di",
-            parts: ["Then I'll be the first. Cast off when I say."],
-          },
-        ],
-      },
-      {
-        id: "1140",
-        titleKey: "pg.hist.snap1140Title",
-        title: "Today 11:40",
-        metaKey: "pg.hist.snap1140Meta",
-        meta: "DR, SO · 1 change · 1 scene",
-        changes: 1,
-        removed: 0,
-        added: 1,
-        map: [0, 0, 0, 0, 1, 0, 0, 0],
-        asWas: [
-          { cls: "inst-hist-sh", text: "18 EXT. EAST CHANNEL - NIGHT" },
-          {
-            cls: "",
-            text: "IDA folds the tide table and puts it away. The fog sits low along the slip.",
-          },
-          { cls: "inst-hist-ch", text: "MAREN" },
-          {
-            cls: "inst-hist-di",
-            text: "Nobody's logged a crossing since the fog came in.",
-          },
-          { cls: "inst-hist-ch", text: "IDA" },
-          { cls: "inst-hist-di", text: "Then I'll be the first." },
-        ],
-        sideLeft: [
-          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
-          {
-            cls: "",
-            parts: [
-              "IDA folds the tide table and puts it away. The fog sits low along the slip.",
-            ],
-          },
-          { cls: "inst-hist-ch", parts: ["MAREN"] },
-          {
-            cls: "inst-hist-di",
-            parts: ["Nobody's logged a crossing since the fog came in."],
-          },
-          { cls: "inst-hist-ch", parts: ["IDA"] },
-          { cls: "inst-hist-di", parts: ["Then I'll be the first."] },
-        ],
-        sideRight: [
-          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
-          {
-            cls: "",
-            parts: [
-              "IDA folds the tide table and puts it away. The fog sits low along the slip.",
-            ],
-          },
-          { cls: "inst-hist-ch", parts: ["MAREN"] },
-          {
-            cls: "inst-hist-di",
-            parts: ["Nobody's logged a crossing since the fog came in."],
-          },
-          { cls: "inst-hist-ch", parts: ["IDA"] },
-          {
-            cls: "inst-hist-di",
-            diff: "add",
-            parts: [
-              "Then I'll be the first. ",
-              ["ins", "Cast off when I say."],
-            ],
-          },
-        ],
-        diff: [
-          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
-          {
-            cls: "",
-            parts: [
-              "IDA folds the tide table and puts it away. The fog sits low along the slip.",
-            ],
-          },
-          { cls: "inst-hist-ch", parts: ["MAREN"] },
-          {
-            cls: "inst-hist-di",
-            parts: ["Nobody's logged a crossing since the fog came in."],
-          },
-          { cls: "inst-hist-ch", parts: ["IDA"] },
-          {
-            cls: "inst-hist-di",
-            diff: "add",
-            parts: [
-              "Then I'll be the first. ",
-              ["ins", "Cast off when I say."],
-            ],
-          },
-        ],
-      },
-      {
-        id: "0902",
-        titleKey: "pg.hist.snap0902Title",
-        title: "Today 09:02",
-        metaKey: "pg.hist.snap0902Meta",
-        meta: "SO · 2 changes · 2 scenes",
-        changes: 2,
-        removed: 0,
-        added: 2,
-        map: [0, 1, 0, 1, 2, 0, 0, 0],
-        asWas: [
-          { cls: "inst-hist-sh", text: "18 EXT. EAST CHANNEL - NIGHT" },
-          {
-            cls: "",
-            text: "IDA folds the tide table. The fog sits low along the slip.",
-          },
-          { cls: "inst-hist-ch", text: "MAREN" },
-          {
-            cls: "inst-hist-di",
-            text: "Nobody's logged a crossing since the fog came in.",
-          },
-          { cls: "inst-hist-ch", text: "IDA" },
-          { cls: "inst-hist-di", text: "Then I'll be the first." },
-        ],
-        sideLeft: [
-          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
-          {
-            cls: "",
-            parts: [
-              "IDA folds the tide table. The fog sits low along the slip.",
-            ],
-          },
-          { cls: "inst-hist-ch", parts: ["MAREN"] },
-          {
-            cls: "inst-hist-di",
-            parts: ["Nobody's logged a crossing since the fog came in."],
-          },
-          { cls: "inst-hist-ch", parts: ["IDA"] },
-          { cls: "inst-hist-di", parts: ["Then I'll be the first."] },
-        ],
-        sideRight: [
-          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
-          {
-            cls: "",
-            diff: "add",
-            parts: [
-              "IDA folds the tide table ",
-              ["ins", "and puts it away"],
-              ". The fog sits low along the slip.",
-            ],
-          },
-          { cls: "inst-hist-ch", parts: ["MAREN"] },
-          {
-            cls: "inst-hist-di",
-            parts: ["Nobody's logged a crossing since the fog came in."],
-          },
-          { cls: "inst-hist-ch", parts: ["IDA"] },
-          {
-            cls: "inst-hist-di",
-            diff: "add",
-            parts: [
-              "Then I'll be the first. ",
-              ["ins", "Cast off when I say."],
-            ],
-          },
-        ],
-        diff: [
-          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
-          {
-            cls: "",
-            diff: "add",
-            parts: [
-              "IDA folds the tide table ",
-              ["ins", "and puts it away"],
-              ". The fog sits low along the slip.",
-            ],
-          },
-          { cls: "inst-hist-ch", parts: ["MAREN"] },
-          {
-            cls: "inst-hist-di",
-            parts: ["Nobody's logged a crossing since the fog came in."],
-          },
-          { cls: "inst-hist-ch", parts: ["IDA"] },
-          {
-            cls: "inst-hist-di",
-            diff: "add",
-            parts: [
-              "Then I'll be the first. ",
-              ["ins", "Cast off when I say."],
-            ],
-          },
-        ],
-      },
-      {
-        id: "studio",
-        titleKey: "pg.hist.snapStudioTitle",
-        title: "★ Studio",
-        metaKey: "pg.hist.snapStudioMeta",
-        meta: "Named by Dana · Mon 16 Nov",
-        changes: 4,
-        removed: 1,
-        added: 3,
-        map: [1, 1, 0, 2, 2, 1, 0, 1],
-        asWas: [
-          { cls: "inst-hist-sh", text: "18 EXT. EAST CHANNEL - NIGHT" },
-          {
-            cls: "",
-            text: "IDA folds the tide table. The fog sits low along the slip.",
-          },
-          { cls: "inst-hist-ch", text: "MAREN" },
-          {
-            cls: "inst-hist-di",
-            text: "No one has crossed since the fog.",
-          },
-          { cls: "inst-hist-ch", text: "IDA" },
-          { cls: "inst-hist-di", text: "Then I'll be the first." },
-        ],
-        sideLeft: [
-          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
-          {
-            cls: "",
-            parts: [
-              "IDA folds the tide table. The fog sits low along the slip.",
-            ],
-          },
-          { cls: "inst-hist-ch", parts: ["MAREN"] },
-          {
-            cls: "inst-hist-di",
-            diff: "del",
-            parts: [["del", "No one has crossed since the fog."]],
-          },
-          { cls: "inst-hist-ch", parts: ["IDA"] },
-          { cls: "inst-hist-di", parts: ["Then I'll be the first."] },
-        ],
-        sideRight: [
-          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
-          {
-            cls: "",
-            diff: "add",
-            parts: [
-              "IDA folds the tide table ",
-              ["ins", "and puts it away"],
-              ". The fog sits low along the slip.",
-            ],
-          },
-          { cls: "inst-hist-ch", parts: ["MAREN"] },
-          {
-            cls: "inst-hist-di",
-            diff: "add",
-            parts: [
-              ["ins", "Nobody's logged a crossing since the fog came in."],
-            ],
-          },
-          { cls: "inst-hist-ch", parts: ["IDA"] },
-          {
-            cls: "inst-hist-di",
-            diff: "add",
-            parts: [
-              "Then I'll be the first. ",
-              ["ins", "Cast off when I say."],
-            ],
-          },
-        ],
-        diff: [
-          { cls: "inst-hist-sh", parts: ["18 EXT. EAST CHANNEL - NIGHT"] },
-          {
-            cls: "",
-            diff: "add",
-            parts: [
-              "IDA folds the tide table ",
-              ["ins", "and puts it away"],
-              ". The fog sits low along the slip.",
-            ],
-          },
-          { cls: "inst-hist-ch", parts: ["MAREN"] },
-          {
-            cls: "inst-hist-di",
-            diff: "del",
-            parts: [
-              ["del", "No one has crossed since the fog."],
-              " ",
-              ["ins", "Nobody's logged a crossing since the fog came in."],
-            ],
-          },
-          { cls: "inst-hist-ch", parts: ["IDA"] },
-          {
-            cls: "inst-hist-di",
-            diff: "add",
-            parts: [
-              "Then I'll be the first. ",
-              ["ins", "Cast off when I say."],
-            ],
-          },
-        ],
-      },
-    ];
+    const buildSnaps = () => {
+      const slug = tr("spec.hist.slug", "18 EXT. EAST CHANNEL - NIGHT");
+      const actOld = tr(
+        "spec.hist.actOld",
+        "IDA folds the tide table. The fog sits low along the slip.",
+      );
+      const actNew = tr(
+        "spec.hist.actNew",
+        "IDA folds the tide table and puts it away. The fog sits low along the slip.",
+      );
+      const actDiffParts = [
+        tr("spec.hist.actDiffBefore", "IDA folds the tide table"),
+        " ",
+        ["ins", tr("spec.hist.actDiffIns", "and puts it away")],
+        tr("spec.hist.actDiffAfter", ". The fog sits low along the slip."),
+      ];
+      const char1 = tr("spec.hist.char1", "MAREN");
+      const char2 = tr("spec.hist.char2", "IDA");
+      const dlg1Old = tr(
+        "spec.hist.dlg1Old",
+        "No one has crossed since the fog.",
+      );
+      const dlg1New = tr(
+        "spec.hist.dlg1New",
+        "Nobody's logged a crossing since the fog came in.",
+      );
+      const dlg2Base = tr("spec.hist.dlg2Base", "Then I'll be the first.");
+      const dlg2Add = tr("spec.hist.dlg2Add", "Cast off when I say.");
+      const dlg2Full = `${dlg2Base} ${dlg2Add}`;
+      const dlg2DiffParts = [`${dlg2Base} `, ["ins", dlg2Add]];
+      return [
+        {
+          id: "working",
+          titleKey: "pg.hist.snapWorkingTitle",
+          title: "Working draft",
+          metaKey: "pg.hist.snapWorkingMeta",
+          meta: "You · Today 14:10",
+          changes: 0,
+          map: [0, 0, 0, 0, 0, 0, 0, 0],
+          asWas: [
+            { cls: "inst-hist-sh", text: slug },
+            { cls: "", text: actNew },
+            { cls: "inst-hist-ch", text: char1 },
+            { cls: "inst-hist-di", text: dlg1New },
+            { cls: "inst-hist-ch", text: char2 },
+            { cls: "inst-hist-di", text: dlg2Full },
+          ],
+          diff: [
+            { cls: "inst-hist-sh", parts: [slug] },
+            { cls: "", parts: [actNew] },
+            { cls: "inst-hist-ch", parts: [char1] },
+            { cls: "inst-hist-di", parts: [dlg1New] },
+            { cls: "inst-hist-ch", parts: [char2] },
+            { cls: "inst-hist-di", parts: [dlg2Full] },
+          ],
+        },
+        {
+          id: "1140",
+          titleKey: "pg.hist.snap1140Title",
+          title: "Today 11:40",
+          metaKey: "pg.hist.snap1140Meta",
+          meta: "DR, SO · 1 change · 1 scene",
+          changes: 1,
+          removed: 0,
+          added: 1,
+          map: [0, 0, 0, 0, 1, 0, 0, 0],
+          asWas: [
+            { cls: "inst-hist-sh", text: slug },
+            { cls: "", text: actNew },
+            { cls: "inst-hist-ch", text: char1 },
+            { cls: "inst-hist-di", text: dlg1New },
+            { cls: "inst-hist-ch", text: char2 },
+            { cls: "inst-hist-di", text: dlg2Base },
+          ],
+          sideLeft: [
+            { cls: "inst-hist-sh", parts: [slug] },
+            { cls: "", parts: [actNew] },
+            { cls: "inst-hist-ch", parts: [char1] },
+            { cls: "inst-hist-di", parts: [dlg1New] },
+            { cls: "inst-hist-ch", parts: [char2] },
+            { cls: "inst-hist-di", parts: [dlg2Base] },
+          ],
+          sideRight: [
+            { cls: "inst-hist-sh", parts: [slug] },
+            { cls: "", parts: [actNew] },
+            { cls: "inst-hist-ch", parts: [char1] },
+            { cls: "inst-hist-di", parts: [dlg1New] },
+            { cls: "inst-hist-ch", parts: [char2] },
+            { cls: "inst-hist-di", diff: "add", parts: dlg2DiffParts },
+          ],
+          diff: [
+            { cls: "inst-hist-sh", parts: [slug] },
+            { cls: "", parts: [actNew] },
+            { cls: "inst-hist-ch", parts: [char1] },
+            { cls: "inst-hist-di", parts: [dlg1New] },
+            { cls: "inst-hist-ch", parts: [char2] },
+            { cls: "inst-hist-di", diff: "add", parts: dlg2DiffParts },
+          ],
+        },
+        {
+          id: "0902",
+          titleKey: "pg.hist.snap0902Title",
+          title: "Today 09:02",
+          metaKey: "pg.hist.snap0902Meta",
+          meta: "SO · 2 changes · 2 scenes",
+          changes: 2,
+          removed: 0,
+          added: 2,
+          map: [0, 1, 0, 1, 2, 0, 0, 0],
+          asWas: [
+            { cls: "inst-hist-sh", text: slug },
+            { cls: "", text: actOld },
+            { cls: "inst-hist-ch", text: char1 },
+            { cls: "inst-hist-di", text: dlg1New },
+            { cls: "inst-hist-ch", text: char2 },
+            { cls: "inst-hist-di", text: dlg2Base },
+          ],
+          sideLeft: [
+            { cls: "inst-hist-sh", parts: [slug] },
+            { cls: "", parts: [actOld] },
+            { cls: "inst-hist-ch", parts: [char1] },
+            { cls: "inst-hist-di", parts: [dlg1New] },
+            { cls: "inst-hist-ch", parts: [char2] },
+            { cls: "inst-hist-di", parts: [dlg2Base] },
+          ],
+          sideRight: [
+            { cls: "inst-hist-sh", parts: [slug] },
+            { cls: "", diff: "add", parts: actDiffParts },
+            { cls: "inst-hist-ch", parts: [char1] },
+            { cls: "inst-hist-di", parts: [dlg1New] },
+            { cls: "inst-hist-ch", parts: [char2] },
+            { cls: "inst-hist-di", diff: "add", parts: dlg2DiffParts },
+          ],
+          diff: [
+            { cls: "inst-hist-sh", parts: [slug] },
+            { cls: "", diff: "add", parts: actDiffParts },
+            { cls: "inst-hist-ch", parts: [char1] },
+            { cls: "inst-hist-di", parts: [dlg1New] },
+            { cls: "inst-hist-ch", parts: [char2] },
+            { cls: "inst-hist-di", diff: "add", parts: dlg2DiffParts },
+          ],
+        },
+        {
+          id: "studio",
+          titleKey: "pg.hist.snapStudioTitle",
+          title: "★ Studio",
+          metaKey: "pg.hist.snapStudioMeta",
+          meta: "Named by Dana · Mon 16 Nov",
+          changes: 4,
+          removed: 1,
+          added: 3,
+          map: [1, 1, 0, 2, 2, 1, 0, 1],
+          asWas: [
+            { cls: "inst-hist-sh", text: slug },
+            { cls: "", text: actOld },
+            { cls: "inst-hist-ch", text: char1 },
+            { cls: "inst-hist-di", text: dlg1Old },
+            { cls: "inst-hist-ch", text: char2 },
+            { cls: "inst-hist-di", text: dlg2Base },
+          ],
+          sideLeft: [
+            { cls: "inst-hist-sh", parts: [slug] },
+            { cls: "", parts: [actOld] },
+            { cls: "inst-hist-ch", parts: [char1] },
+            { cls: "inst-hist-di", diff: "del", parts: [["del", dlg1Old]] },
+            { cls: "inst-hist-ch", parts: [char2] },
+            { cls: "inst-hist-di", parts: [dlg2Base] },
+          ],
+          sideRight: [
+            { cls: "inst-hist-sh", parts: [slug] },
+            { cls: "", diff: "add", parts: actDiffParts },
+            { cls: "inst-hist-ch", parts: [char1] },
+            { cls: "inst-hist-di", diff: "add", parts: [["ins", dlg1New]] },
+            { cls: "inst-hist-ch", parts: [char2] },
+            { cls: "inst-hist-di", diff: "add", parts: dlg2DiffParts },
+          ],
+          diff: [
+            { cls: "inst-hist-sh", parts: [slug] },
+            { cls: "", diff: "add", parts: actDiffParts },
+            { cls: "inst-hist-ch", parts: [char1] },
+            {
+              cls: "inst-hist-di",
+              diff: "del",
+              parts: [["del", dlg1Old], " ", ["ins", dlg1New]],
+            },
+            { cls: "inst-hist-ch", parts: [char2] },
+            { cls: "inst-hist-di", diff: "add", parts: dlg2DiffParts },
+          ],
+        },
+      ];
+    };
 
     const snapTitle = (s) => tr(s.titleKey, s.title);
     const snapMeta = (s) => tr(s.metaKey, s.meta);
@@ -1201,11 +1082,14 @@
     };
 
     const makeSheet = (tagLeft, tagRight, lines, hasParts, statTone) => {
+      const pDir = pageDir();
       const sheet = doc.createElement("div");
       sheet.className = "inst-hist-sheet";
+      sheet.dir = pDir;
+      sheet.dataset.script = pDir;
       const tag = doc.createElement("div");
       tag.className = "inst-hist-sheet-tag";
-      tag.dir = pageDir();
+      tag.dir = pDir;
       const l = doc.createElement("span");
       l.textContent = tagLeft;
       const r = doc.createElement("span");
@@ -1228,11 +1112,12 @@
     };
 
     const renderHist = () => {
-      const snap = BASE_SNAPS.find((s) => s.id === activeId) || BASE_SNAPS[3];
-      const workingTitle = snapTitle(BASE_SNAPS[0]);
+      const snaps = buildSnaps();
+      const snap = snaps.find((s) => s.id === activeId) || snaps[3];
+      const workingTitle = snapTitle(snaps[0]);
       const curTitle = snapTitle(snap);
       const restoredSnap = restoredFromId
-        ? BASE_SNAPS.find((s) => s.id === restoredFromId)
+        ? snaps.find((s) => s.id === restoredFromId)
         : null;
       for (const b of all("[data-hist-mode]", histRoot))
         b.setAttribute("aria-pressed", String(b.dataset.histMode === mode));
@@ -1274,7 +1159,7 @@
           ),
         );
       } else if (mode === "side") {
-        const compareSnap = snap.id === "working" ? BASE_SNAPS[1] : snap;
+        const compareSnap = snap.id === "working" ? snaps[1] : snap;
         splitEl.append(
           makeSheet(
             snapTitle(compareSnap),
@@ -1319,9 +1204,9 @@
               metaKey: "pg.hist.beforeRestoreMeta",
               meta: "Auto-saved · 14:10",
             },
-            ...BASE_SNAPS,
+            ...snaps,
           ]
-        : BASE_SNAPS;
+        : snaps;
       for (const item of entries) {
         const li = doc.createElement("li");
         const btn = doc.createElement("button");
@@ -1387,8 +1272,7 @@
       if (restoredFromId) {
         restoredFromId = null;
       } else {
-        const snap = BASE_SNAPS.find((s) => s.id === activeId);
-        if (snap && snap.id !== "working") restoredFromId = snap.id;
+        if (activeId && activeId !== "working") restoredFromId = activeId;
       }
       renderHist();
     });
@@ -1430,14 +1314,20 @@
         receipt:
           "Imported 58 pages, 41 scenes and 6 notes · Revision marks kept",
         lines: [
-          { cls: "inst-hist-sh", text: "14 INT. TERMINAL OFFICE - DAY" },
+          {
+            cls: "inst-hist-sh",
+            key: "spec.files.fdx.slug",
+            text: "14 INT. TERMINAL OFFICE - DAY",
+          },
           {
             cls: "",
+            key: "spec.files.fdx.act",
             text: "Timetables pinned three deep. A kettle ticks as it cools. MAREN reads a letter twice, then folds it into her coat.",
           },
-          { cls: "inst-hist-ch", text: "MAREN" },
+          { cls: "inst-hist-ch", key: "spec.files.fdx.char", text: "MAREN" },
           {
             cls: "inst-hist-di",
+            key: "spec.files.fdx.dlg",
             text: "They want the licence back by Friday. If we miss the morning boat, the berth goes to the harbour board.",
           },
         ],
@@ -1465,14 +1355,24 @@
         receiptKey: "pg.files.fountain.receipt",
         receipt: "Imported 31 pages, 22 scenes and 2 notes · Offline",
         lines: [
-          { cls: "inst-hist-sh", text: "INT. LAMP ROOM - NIGHT" },
+          {
+            cls: "inst-hist-sh",
+            key: "spec.files.fountain.slug",
+            text: "INT. LAMP ROOM - NIGHT",
+          },
           {
             cls: "",
+            key: "spec.files.fountain.act",
             text: "The lens turns on its bath of mercury. Every eleven seconds the beam crosses the wall and is gone.",
           },
-          { cls: "inst-hist-ch", text: "ELSPETH" },
+          {
+            cls: "inst-hist-ch",
+            key: "spec.files.fountain.char",
+            text: "ELSPETH",
+          },
           {
             cls: "inst-hist-di",
+            key: "spec.files.fountain.dlg",
             text: "Count it with me. One, and two, and three. Keep your hand off the brass.",
           },
         ],
@@ -1501,14 +1401,20 @@
         receipt:
           "Imported 47 pages, 33 scenes from Word · Page count differs by 2",
         lines: [
-          { cls: "inst-hist-sh", text: "EXT. HARBOUR MOUTH - DAWN" },
+          {
+            cls: "inst-hist-sh",
+            key: "spec.files.docx.slug",
+            text: "EXT. HARBOUR MOUTH - DAWN",
+          },
           {
             cls: "",
+            key: "spec.files.docx.act",
             text: "Flat water. The tide stands still between going and coming, and every boat on the slip waits for the turn.",
           },
-          { cls: "inst-hist-ch", text: "ARNE" },
+          { cls: "inst-hist-ch", key: "spec.files.docx.char", text: "ARNE" },
           {
             cls: "inst-hist-di",
+            key: "spec.files.docx.dlg",
             text: "Twenty minutes of slack. Then she's yours to take past the bar.",
           },
         ],
@@ -1537,13 +1443,19 @@
         receipt:
           "Imported 14 chapters, 18 footnotes into Book layout · Offline",
         lines: [
-          { cls: "inst-book-chap", text: "Chapter Four · Slack Water" },
+          {
+            cls: "inst-book-chap",
+            key: "spec.files.md.chap",
+            text: "Chapter Four · Slack Water",
+          },
           {
             cls: "",
+            key: "spec.files.md.p1",
             text: "By four o'clock the barometer had dropped six millibars, and the ferry master locked the ticket hutch before the first gusts reached the breakwater.",
           },
           {
             cls: "",
+            key: "spec.files.md.p2",
             text: "She carried the brass logbook under her oilskin and took the steep stone steps two at a time.",
           },
         ],
@@ -1598,8 +1510,10 @@
         li.textContent = tr(c.key, c.text);
         checksEl.append(li);
       }
+      const pDir = pageDir();
       sheetEl.dataset.kind = s.kind;
-      sheetEl.dir = s.kind === "notice" ? pageDir() : "ltr";
+      sheetEl.dir = pDir;
+      sheetEl.dataset.script = pDir;
       sheetEl.textContent = "";
       for (const line of s.lines) {
         const p = doc.createElement("p");

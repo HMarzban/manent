@@ -1,6 +1,7 @@
 // Shared 5-locale site internationalisation runtime (en, ar, fa, fr, es).
 // Strict CSP: lazy per-locale base and page packs load via <script async> (script-src 'self'),
 // zero network fetch calls, zero HTML injection, zero inline styles, 0 KB fetched on default English boot.
+// Supports both root English hydration (?lang= / 404.html) and pre-rendered static locale pages (html[data-static-locale]).
 (() => {
   "use strict";
   const win = window;
@@ -14,6 +15,7 @@
     Object.freeze({
       id: "en",
       bcp47: "en-GB",
+      ogLocale: "en_GB",
       dir: "ltr",
       code: "EN",
       native: "English",
@@ -23,6 +25,7 @@
     Object.freeze({
       id: "ar",
       bcp47: "ar",
+      ogLocale: "ar_AR",
       dir: "rtl",
       code: "AR",
       native: "العربية",
@@ -32,6 +35,7 @@
     Object.freeze({
       id: "fa",
       bcp47: "fa-IR",
+      ogLocale: "fa_IR",
       dir: "rtl",
       code: "FA",
       native: "فارسی",
@@ -41,6 +45,7 @@
     Object.freeze({
       id: "fr",
       bcp47: "fr-FR",
+      ogLocale: "fr_FR",
       dir: "ltr",
       code: "FR",
       native: "Français",
@@ -50,6 +55,7 @@
     Object.freeze({
       id: "es",
       bcp47: "es-ES",
+      ogLocale: "es_ES",
       dir: "ltr",
       code: "ES",
       native: "Español",
@@ -110,8 +116,63 @@
   const is404 = () => Boolean(qs(".lp-missing"));
   const isHome = () => !isCmp() && !isDS() && !is404();
 
+  const STATIC_LOCALE = normalizeLocale(root.dataset.staticLocale);
   const SPRITE = root.dataset.mSprite || "assets/icons.svg";
-  const BASE = SPRITE.startsWith("/manent/") ? "/manent/" : "./";
+  const BASE = SPRITE.startsWith("/manent/")
+    ? "/manent/"
+    : SPRITE.startsWith("../")
+      ? "../"
+      : "./";
+
+  const canNavigate = () =>
+    !is404() &&
+    Boolean(win.location) &&
+    (win.location.protocol === "http:" || win.location.protocol === "https:") &&
+    typeof win.location.assign === "function";
+
+  const siblingUrlFor = (targetLoc) => {
+    const loc = normalizeLocale(targetLoc) || "en";
+    try {
+      const url = new URL(win.location.href);
+      let pathname = url.pathname || "/";
+      if (
+        !pathname.endsWith("/") &&
+        !/\.html$/i.test(pathname) &&
+        !/\/(?:ar|fa|fr|es)$/.test(pathname)
+      ) {
+        pathname = `${pathname}/`;
+      }
+      const match = pathname.match(
+        /^(.*?\/)(?:(ar|fa|fr|es)(?:\/|$))?((?:index|compare|design-system)\.html)?$/,
+      );
+      let prefix = "/";
+      let page = "";
+      if (match) {
+        prefix = match[1] || "/";
+        const rawPage = match[3] || "";
+        page = rawPage === "index.html" ? "" : rawPage;
+      } else if (isCmp()) {
+        page = "compare.html";
+      } else if (isDS()) {
+        page = "design-system.html";
+      }
+      url.searchParams.delete("lang");
+      const query = url.searchParams.toString();
+      const targetPath =
+        loc === "en" ? `${prefix}${page}` : `${prefix}${loc}/${page}`;
+      return `${targetPath}${query ? `?${query}` : ""}${url.hash || ""}`;
+    } catch {
+      const page = isCmp()
+        ? "compare.html"
+        : isDS()
+          ? "design-system.html"
+          : "";
+      if (STATIC_LOCALE) {
+        return loc === "en" ? `../${page}` : `../${loc}/${page}`;
+      }
+      return loc === "en" ? `./${page}` : `${loc}/${page}`;
+    }
+  };
 
   const packs = new Map();
   const pendingLoads = new Map();
@@ -124,8 +185,8 @@
   const enAttr = new WeakMap();
   let enMeta = null;
 
-  let activeLocale = "en";
-  let domLocale = "en";
+  let activeLocale = STATIC_LOCALE || "en";
+  let domLocale = STATIC_LOCALE || "en";
   let reqEpoch = 0;
 
   const formatVars = (str, vars) => {
@@ -197,9 +258,15 @@
   const captureEnglish = () => {
     if (!enMeta) {
       const descEl = qs('meta[name="description"]');
+      const ogTitleEl = qs('meta[property="og:title"]');
+      const ogDescEl = qs('meta[property="og:description"]');
+      const ogLocaleEl = qs('meta[property="og:locale"]');
       enMeta = {
         title: doc.title,
         description: descEl ? descEl.getAttribute("content") || "" : "",
+        ogTitle: ogTitleEl ? ogTitleEl.getAttribute("content") || "" : "",
+        ogDescription: ogDescEl ? ogDescEl.getAttribute("content") || "" : "",
+        ogLocale: ogLocaleEl ? ogLocaleEl.getAttribute("content") || "" : "",
       };
     }
     if (domLocale !== "en") return;
@@ -286,39 +353,48 @@
 
   const applyMeta = (loc, basePack, pagePack) => {
     if (!enMeta) return;
+    const meta = BY_ID.get(loc) || LOCALES[0];
     const descEl = qs('meta[name="description"]');
+    const ogTitleEl = qs('meta[property="og:title"]');
+    const ogDescEl = qs('meta[property="og:description"]');
+    const ogLocaleEl = qs('meta[property="og:locale"]');
+    const setMeta = (title, description, ogTitle, ogLocale) => {
+      doc.title = title;
+      if (descEl) descEl.setAttribute("content", description);
+      if (ogTitleEl) ogTitleEl.setAttribute("content", ogTitle);
+      if (ogDescEl) ogDescEl.setAttribute("content", description);
+      if (ogLocaleEl && ogLocale) ogLocaleEl.setAttribute("content", ogLocale);
+    };
     if (loc === "en") {
-      doc.title = enMeta.title;
-      if (descEl) descEl.setAttribute("content", enMeta.description);
+      setMeta(
+        enMeta.title,
+        enMeta.description,
+        enMeta.ogTitle || enMeta.title,
+        enMeta.ogLocale || meta.ogLocale,
+      );
       return;
     }
     if (pagePack?.meta?.title || pagePack?.meta?.description) {
-      doc.title = pagePack.meta.title || enMeta.title;
-      if (descEl) {
-        descEl.setAttribute(
-          "content",
-          pagePack.meta.description || enMeta.description,
-        );
-      }
+      const nextTitle = pagePack.meta.title || enMeta.title;
+      const nextDesc = pagePack.meta.description || enMeta.description;
+      setMeta(nextTitle, nextDesc, nextTitle, meta.ogLocale);
       return;
     }
     if (isHome()) {
-      doc.title = basePack?.meta?.title || enMeta.title;
-      if (descEl)
-        descEl.setAttribute(
-          "content",
-          basePack?.meta?.description || enMeta.description,
-        );
+      const nextTitle = basePack?.meta?.title || enMeta.title;
+      const nextDesc = basePack?.meta?.description || enMeta.description;
+      setMeta(nextTitle, nextDesc, nextTitle, meta.ogLocale);
     } else if (is404()) {
-      doc.title = basePack?.meta?.title404 || enMeta.title;
-      if (descEl)
-        descEl.setAttribute(
-          "content",
-          basePack?.meta?.description404 || enMeta.description,
-        );
+      const nextTitle = basePack?.meta?.title404 || enMeta.title;
+      const nextDesc = basePack?.meta?.description404 || enMeta.description;
+      setMeta(nextTitle, nextDesc, nextTitle, meta.ogLocale);
     } else {
-      doc.title = enMeta.title;
-      if (descEl) descEl.setAttribute("content", enMeta.description);
+      setMeta(
+        enMeta.title,
+        enMeta.description,
+        enMeta.ogTitle || enMeta.title,
+        meta.ogLocale,
+      );
     }
   };
 
@@ -407,18 +483,24 @@
 
   const setLocale = async (
     rawLoc,
-    { persist = true, updateUrl = true } = {},
+    { persist = true, updateUrl = true, navigate = true } = {},
   ) => {
     const loc = normalizeLocale(rawLoc);
     if (!loc) return activeLocale;
     if (loc === activeLocale && domLocale === loc) {
       if (persist) writeStore(loc);
-      if (updateUrl) writeUrlLocale(loc);
+      if (updateUrl && !STATIC_LOCALE) writeUrlLocale(loc);
+      return loc;
+    }
+    if (navigate && canNavigate()) {
+      if (persist) writeStore(loc);
+      win.location.assign(siblingUrlFor(loc));
       return loc;
     }
     const epoch = ++reqEpoch;
 
     if (loc === "en") {
+      if (STATIC_LOCALE) return activeLocale;
       root.removeAttribute("data-lang-loading");
       if (persist) writeStore("en");
       if (updateUrl) writeUrlLocale("en");
@@ -499,8 +581,13 @@
       else if (e.key === "End") next = opts.length - 1;
       if (next === undefined) return;
       e.preventDefault();
-      opts[next].focus();
-      onChoose?.(opts[next].dataset.langOpt, opts[next], { keepOpen: true });
+      if (canNavigate()) {
+        for (const opt of opts) opt.tabIndex = opt === opts[next] ? 0 : -1;
+        opts[next].focus();
+      } else {
+        opts[next].focus();
+        onChoose?.(opts[next].dataset.langOpt, opts[next], { keepOpen: true });
+      }
     });
   };
 
@@ -553,7 +640,14 @@
       });
     }
 
-    syncLangUI();
+    for (const footerLink of all(".lp-footer-langs a[hreflang]")) {
+      footerLink.addEventListener("click", () => {
+        const target = normalizeLocale(footerLink.getAttribute("hreflang"));
+        if (target) writeStore(target);
+      });
+    }
+
+    if (!STATIC_LOCALE || packs.has(STATIC_LOCALE)) syncLangUI();
   };
 
   win.ManentI18n = {
@@ -562,6 +656,7 @@
       (BY_ID.get(normalizeLocale(loc) || activeLocale) || LOCALES[0]).dir,
     getLocales: () => LOCALES,
     formatNumber,
+    siblingUrlFor,
     setLocale,
     t,
     register,
@@ -569,13 +664,61 @@
     closePopover,
   };
 
+  const finalizeStatic = async () => {
+    const fromUrl = readUrlLocale();
+    if (fromUrl && fromUrl !== STATIC_LOCALE) {
+      void setLocale(fromUrl, { persist: true, updateUrl: true });
+      return;
+    }
+    writeStore(STATIC_LOCALE);
+    const needsBase = !packs.has(STATIC_LOCALE);
+    const needsPage =
+      Boolean(pagePackUrlFor(STATIC_LOCALE)) && !pagePacks.has(STATIC_LOCALE);
+    if (needsBase || needsPage) {
+      try {
+        await Promise.all([
+          loadPack(STATIC_LOCALE),
+          loadPagePack(STATIC_LOCALE),
+        ]);
+      } catch {
+        // Keep pre-rendered static DOM intact if pack did not load
+      }
+    }
+    syncLangUI();
+    const meta = BY_ID.get(STATIC_LOCALE) || LOCALES[0];
+    win.dispatchEvent(
+      new CustomEvent("manent:locale-change", {
+        detail: {
+          locale: STATIC_LOCALE,
+          dir: meta.dir,
+          bcp47: meta.bcp47,
+        },
+      }),
+    );
+  };
+
   const init = () => {
     wireUI();
+    if (STATIC_LOCALE) {
+      root.dataset.siteLang = STATIC_LOCALE;
+      if (doc.readyState === "complete") {
+        queueMicrotask(() => void finalizeStatic());
+      } else {
+        doc.addEventListener("DOMContentLoaded", () => void finalizeStatic(), {
+          once: true,
+        });
+      }
+      return;
+    }
     const fromUrl = readUrlLocale();
-    const initial = fromUrl || readStore() || "en";
+    const initial = fromUrl || (is404() ? readStore() : null) || "en";
     if (fromUrl) writeStore(fromUrl);
     if (initial !== "en") {
-      void setLocale(initial, { persist: Boolean(fromUrl), updateUrl: false });
+      void setLocale(initial, {
+        persist: Boolean(fromUrl),
+        updateUrl: false,
+        navigate: false,
+      });
     } else {
       root.dataset.siteLang = "en";
     }

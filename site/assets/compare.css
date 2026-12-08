@@ -1348,8 +1348,10 @@ html:is(:lang(ar), :lang(fa))
     .cmp-rail-shell .cmp-count,
     .cmp-cta-eyebrow,
     .cmp-cta-deck-head,
+    .compare-table thead th,
+    .cmp-overview-win .compare-marks thead th,
     .compare-table tbody td::before
-  ):not([dir="ltr"]) {
+  ):not([dir="ltr"]):not([dir="ltr"] *) {
   font-family: var(--sans);
   letter-spacing: 0;
   text-transform: none;

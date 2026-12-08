@@ -591,6 +591,7 @@
       "cmp.ov.winTitle": "Matriz ejecutiva comparativa",
       "cmp.rail.byKind": "Por categoría",
       "cmp.rail.diffOnly": "Solo diferencias",
+      "cmp.rail.expandAll": "Desplegar todas las notas",
       "cmp.rail.searchLabel": "Filtrar filas de funciones",
       "cmp.row.accessibility": "Declaración de accesibilidad",
       "cmp.row.ai": "Funciones de IA y entrenamiento con tus textos",

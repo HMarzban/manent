@@ -3,10 +3,10 @@
   lang="en-GB"
   dir="ltr"
   data-m-sprite="assets/icons.svg?v=f1c84cdd"
-  data-i18n-ar="assets/i18n-ar.js?v=cea4984c"
-  data-i18n-fa="assets/i18n-fa.js?v=d03b5780"
-  data-i18n-fr="assets/i18n-fr.js?v=19af6dc3"
-  data-i18n-es="assets/i18n-es.js?v=5c674ddb"
+  data-i18n-ar="assets/i18n-ar.js?v=42d3a21b"
+  data-i18n-fa="assets/i18n-fa.js?v=a9fc8f68"
+  data-i18n-fr="assets/i18n-fr.js?v=35b0e43e"
+  data-i18n-es="assets/i18n-es.js?v=c78f817c"
 >
   <head>
     <meta charset="utf-8" />
@@ -26,6 +26,36 @@
       content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
     />
     <link rel="canonical" href="https://hmarzban.github.io/manent/" />
+    <link
+      rel="alternate"
+      hreflang="en"
+      href="https://hmarzban.github.io/manent/"
+    />
+    <link
+      rel="alternate"
+      hreflang="ar"
+      href="https://hmarzban.github.io/manent/ar/"
+    />
+    <link
+      rel="alternate"
+      hreflang="fa"
+      href="https://hmarzban.github.io/manent/fa/"
+    />
+    <link
+      rel="alternate"
+      hreflang="fr"
+      href="https://hmarzban.github.io/manent/fr/"
+    />
+    <link
+      rel="alternate"
+      hreflang="es"
+      href="https://hmarzban.github.io/manent/es/"
+    />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://hmarzban.github.io/manent/"
+    />
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#0C0D0F" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg?v=fa800fe7" />
@@ -64,6 +94,10 @@
       content="The words Write anywhere. Lose nothing. beside a screenshot of a screenplay page in Manent's demo."
     />
     <meta property="og:locale" content="en_GB" />
+    <meta property="og:locale:alternate" content="ar_AR" />
+    <meta property="og:locale:alternate" content="fa_IR" />
+    <meta property="og:locale:alternate" content="fr_FR" />
+    <meta property="og:locale:alternate" content="es_ES" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta
@@ -91,17 +125,17 @@
       crossorigin
     />
     <link rel="stylesheet" href="assets/motion.css?v=de717730" />
-    <link rel="stylesheet" href="assets/playgrounds.css?v=e3bae81e" />
-    <link rel="stylesheet" href="assets/landing.css?v=811500b3" />
+    <link rel="stylesheet" href="assets/playgrounds.css?v=a1811578" />
+    <link rel="stylesheet" href="assets/landing.css?v=bc5da61b" />
 
-    <script src="assets/i18n.js?v=eed1e548" defer></script>
+    <script src="assets/i18n.js?v=f317197d" defer></script>
     <script src="assets/motion.js?v=d60b4ffe" defer></script>
-    <script src="assets/site.js?v=a30c8ee4" defer></script>
-    <script src="assets/playgrounds.js?v=d7d63287" defer></script>
+    <script src="assets/site.js?v=e3d62e9a" defer></script>
+    <script src="assets/playgrounds.js?v=06792e6b" defer></script>
     <script src="assets/landing-vendor.js?v=0ba3db60" defer></script>
-    <script src="assets/nav.js?v=ca163952" defer></script>
-    <script src="assets/landing.js?v=c0fcd128" defer></script>
-    <script src="assets/global-lab.js?v=3e82763e" defer></script>
+    <script src="assets/nav.js?v=0b3e032b" defer></script>
+    <script src="assets/landing.js?v=a54b2f59" defer></script>
+    <script src="assets/global-lab.js?v=3ea7da31" defer></script>
     <script src="assets/footer-sketch.js?v=cd9c125c" defer></script>
 
     <script type="application/ld+json">
@@ -122,7 +156,7 @@
             "url": "https://hmarzban.github.io/manent/",
             "name": "Manent",
             "description": "Free, open-source script and book app for film, TV, stage, games and news. Write live or offline with identical pages and 24 themes.",
-            "inLanguage": "en-GB",
+            "inLanguage": ["en-GB", "ar", "fa-IR", "fr-FR", "es-ES"],
             "publisher": {
               "@id": "https://hmarzban.github.io/manent/#org"
             }
@@ -174,6 +208,7 @@
             "screenshot": "https://hmarzban.github.io/manent/og.png?v=4a5f70f7",
             "applicationCategory": "BusinessApplication",
             "applicationSubCategory": "Screenwriting software",
+            "inLanguage": ["en-GB", "ar", "fa-IR", "fr-FR", "es-ES"],
             "operatingSystem": "macOS, Windows, Linux, Web browser",
             "softwareVersion": "0.1.1",
             "dateModified": "2026-12-08",
@@ -207,7 +242,7 @@
               "Project Archive (.zip) export, Game Script JSON and XML line-data exports, and Animation Pickup lines CSV",
               "Live Web Worker Ink compiler with inline problem markers, interactive Play Beside player for both Game Script and Ink (replay, visited gutter marks and live Variables editing), and shared Ink Reader Player links (/r/<token>)",
               "Series Board with storylines, companion outlines and room logs Beside the script, Names and facts, pre-send Checks, bare Room window with Take keys and watermarked Reader links",
-              "Variety and podcast read-rate timing, T=m:ss bracket durations, collaborative Show and News rundowns with live read-only Can view and Can comment grids, remote-scrolled Prompter window with Arabic and right-to-left typography, RTL-aware mirror guide, server-arbitrated operator scroll leases (Take control, Take over, Stop controlling), docked rundown transport strip, Follow / Free scroll and feed-loss pause, direct MOS 2.8.5 and Autoscript WinPlus-IP bridge (Workspace settings → Broadcast and Desktop LAN MOS relay; verified against a deterministic mock MOS prompter and not yet tested on physical studio hardware), and desktop Prompter files folder (UTF-8, UTF-8 with BOM, Windows-1252 and Windows-1256)",
+              "Variety and podcast read-rate timing, T=m:ss bracket durations, collaborative Show and News rundowns with live read-only Can view and Can comment grids, remote-scrolled Prompter window with Arabic and right-to-left typography, RTL-aware mirror guide, server-arbitrated operator scroll control (Take control, Take over, Stop controlling), docked rundown transport strip, Follow / Free scroll and feed-loss pause, direct MOS 2.8.5 and Autoscript WinPlus-IP bridge (Workspace settings → Broadcast and Desktop LAN MOS relay; verified against a deterministic mock MOS prompter and not yet tested on physical studio hardware), and desktop Prompter files folder (UTF-8, UTF-8 with BOM, Windows-1252 and Windows-1256)",
               "Full-text workspace and offline desktop search with Arabic and Persian orthographic normalisation, nested folders, personal Favourites, Private folder and 30-day recoverable Trash",
               "Writing tools: smart contextual ⌘K Command Palette (Suggested here, Jump to quick jumps, live in-place Settings here switches, inline numeric prompts for Lines per page, Read rate and Target length, direct panel/Checks/Board/Preferences jumps, scope filters, bilingual and autonym search, and acronym/synonym search), AZERTY/Arabic-safe keyboard shortcuts, single-undo Rename character, Focus mode, Read aloud, daily goals and sprints, Script numbers and CSV/PDF reports",
               "Workspace settings, per-project Can also permissions, read-only /api/v1/ REST API with workspace API keys, and Webhook, Slack and email notifications",
@@ -633,6 +668,7 @@
                 data-get-label
                 data-handheld="Get Manent"
                 data-i18n="nav.download"
+                data-i18n-attr="data-handheld:dl.handheld.short"
                 >Download</span
               >
             </a>
@@ -756,12 +792,14 @@
                   data-get-label
                   data-handheld="Get Manent for your computer"
                   data-i18n="nav.download"
+                  data-i18n-attr="data-handheld:dl.handheld.cta"
                   >Download</span
                 >
                 <small
                   data-system
                   data-handheld="A desktop app for Mac, Windows and Linux"
                   data-i18n="hero.forOs"
+                  data-i18n-attr="data-handheld:dl.handheld.sub"
                   >Free for Mac, Windows or Linux</small
                 ></span
               >
@@ -809,7 +847,6 @@
               <svg
                 class="lp-svg lp-hero-caliper"
                 dir="ltr"
-                translate="no"
                 viewBox="0 0 960 36"
                 fill="none"
                 aria-hidden="true"
@@ -820,13 +857,30 @@
                   class="lp-svg-draw"
                   d="M24 14V31M138 20V28M252 16V29M366 20V28M480 11V33M594 20V28M708 16V29M822 20V28M936 14V31"
                 />
-                <text class="lp-svg-txt" x="34" y="13">
+                <text
+                  class="lp-svg-txt"
+                  x="34"
+                  y="13"
+                  data-i18n="spec.hero.calLeft"
+                >
                   0.0 IN · MARGIN 1.5"
                 </text>
-                <text class="lp-svg-txt" x="492" y="13">
-                  54 LPP · EXACT 1:1 PDF
+                <text
+                  class="lp-svg-txt"
+                  x="492"
+                  y="13"
+                  data-i18n="spec.hero.calMid"
+                >
+                  54 lines/page · EXACT 1:1 PDF
                 </text>
-                <text class="lp-svg-txt" x="826" y="13">8.5 × 11.0 IN</text>
+                <text
+                  class="lp-svg-txt"
+                  x="826"
+                  y="13"
+                  data-i18n="spec.hero.calRight"
+                >
+                  8.5 × 11.0 IN
+                </text>
               </svg>
 
               <div
@@ -842,7 +896,7 @@
                     <span class="lp-win-crumb" data-i18n="hero.win.crumb"
                       >‹ Library</span
                     >
-                    <span class="lp-win-title" translate="no"
+                    <span class="lp-win-title" data-i18n="spec.film.title"
                       >The Long Night</span
                     >
                     <span class="lp-status-pill" data-hero-status>
@@ -858,10 +912,20 @@
                       aria-label="Writers in room"
                       data-i18n-attr="aria-label:hero.win.writersAria"
                     >
-                      <span class="lp-av" data-who="2" title="Dana Reyes"
+                      <span
+                        class="lp-av"
+                        data-who="2"
+                        title="Dana Reyes"
+                        data-i18n="spec.av.dana"
+                        data-i18n-attr="title:spec.name.dana"
                         >DR</span
                       >
-                      <span class="lp-av" data-who="3" title="Priya Nair"
+                      <span
+                        class="lp-av"
+                        data-who="3"
+                        title="Priya Nair"
+                        data-i18n="spec.av.priya"
+                        data-i18n-attr="title:spec.name.priya"
                         >PN</span
                       >
                     </span>
@@ -978,35 +1042,47 @@
                 </div>
 
                 <div class="lp-desk-pad">
-                  <div class="lp-sheet lp-hero-sheet" dir="ltr">
+                  <div class="lp-sheet lp-hero-sheet">
                     <div class="lp-sheet-head">
-                      <span>Draft: Production Blue</span>
-                      <span>3.</span>
+                      <span data-i18n="spec.hero.draft"
+                        >Draft: Production Blue</span
+                      >
+                      <span data-i18n="spec.hero.pageNum">3.</span>
                     </div>
                     <p class="lp-sh">
-                      EXT. ARDLE SLIP - BEFORE DAWN<span
+                      <span data-i18n="spec.hero.slug"
+                        >EXT. ARDLE SLIP - BEFORE DAWN</span
+                      ><span
                         class="lp-caret-tag"
                         data-who="3"
                         data-name="Priya Nair"
+                        data-i18n-attr="data-name:spec.name.priya"
                       ></span>
                     </p>
-                    <p>
+                    <p data-i18n="spec.hero.act1">
                       Fog sits on the water. One lamp swings over the ramp
                       chain, and the hull knocks against the fenders.
                     </p>
-                    <p class="lp-ch">IDA</p>
-                    <p class="lp-pa">(not looking up)</p>
-                    <p class="lp-di">
+                    <p class="lp-ch" data-i18n="spec.hero.ch1">IDA</p>
+                    <p class="lp-pa" data-i18n="spec.hero.pa1">
+                      (not looking up)
+                    </p>
+                    <p class="lp-di" data-i18n="spec.hero.di1">
                       Tide's turned. We go at six or we don't go at all.
                     </p>
                     <p>
-                      CAL coils a line, slow and deliberate.<span
+                      <span data-i18n="spec.hero.act2"
+                        >CAL coils a line, slow and deliberate.</span
+                      ><span
                         class="lp-caret-tag"
                         data-who="2"
                         data-name="Dana Reyes"
+                        data-i18n-attr="data-name:spec.name.dana"
                       ></span>
                     </p>
-                    <p class="lp-ch" data-hero-cue>CAL</p>
+                    <p class="lp-ch" data-hero-cue data-i18n="spec.hero.ch2">
+                      CAL
+                    </p>
 
                     <!-- Live Selected Block reformatted by Element Picker / Tab -->
                     <div
@@ -1018,22 +1094,29 @@
                       data-i18n-attr="aria-label:hero.win.activeBlockAria"
                     >
                       <p class="lp-di" data-hero-active-line>
-                        <mark class="lp-comment-hl" data-hero-hl
+                        <mark
+                          class="lp-comment-hl"
+                          data-hero-hl
+                          data-i18n="spec.hero.di2Hl"
                           >Then we don't go.</mark
                         >
-                        The fog won't lift before noon.<span
+                        <span data-i18n="spec.hero.di2Tail"
+                          >The fog won't lift before noon.</span
+                        ><span
                           class="m-caret lp-caret-blink"
                           aria-hidden="true"
                         ></span>
                       </p>
                       <div class="lp-dual" data-hero-dual hidden>
                         <div>
-                          <p class="lp-ch">IDA</p>
-                          <p class="lp-di">Hold the bow line!</p>
+                          <p class="lp-ch" data-i18n="spec.hero.ch1">IDA</p>
+                          <p class="lp-di" data-i18n="spec.hero.dual1">
+                            Hold the bow line!
+                          </p>
                         </div>
                         <div>
-                          <p class="lp-ch">CAL</p>
-                          <p class="lp-di">
+                          <p class="lp-ch" data-i18n="spec.hero.ch2">CAL</p>
+                          <p class="lp-di" data-i18n="spec.hero.dual2">
                             Already cleated — watch the fender!
                           </p>
                         </div>
@@ -1045,7 +1128,11 @@
                         aria-expanded="false"
                         aria-controls="lp-hero-note-pop"
                       >
-                        <span class="lp-av" data-who="2" aria-hidden="true"
+                        <span
+                          class="lp-av"
+                          data-who="2"
+                          aria-hidden="true"
+                          data-i18n="spec.av.dana"
                           >DR</span
                         >
                         <span data-i18n="hero.win.noteLabel">Note</span>
@@ -1067,11 +1154,12 @@
                           class="lp-chip-btn"
                           data-hero-note-resolve
                           aria-pressed="false"
+                          data-i18n="spec.btn.resolve"
                         >
                           Resolve
                         </button>
                       </div>
-                      <p data-hero-note-text>
+                      <p data-hero-note-text data-i18n="spec.hero.noteText">
                         Keep Cal's reply dry — let the pause carry the beat
                         before the foghorn.
                       </p>
@@ -1080,7 +1168,7 @@
                 </div>
 
                 <div class="lp-win-foot" aria-live="polite">
-                  <span data-hero-metrics
+                  <span data-hero-metrics data-i18n="spec.hero.metrics"
                     >Page 3 of 104 · Scene 2 · 3/8 pg · Dialogue</span
                   >
                   <span data-i18n="hero.win.footHint"
@@ -1240,7 +1328,7 @@
                     >
                       <div class="lp-win-bar">
                         <div class="lp-win-left">
-                          <span class="lp-win-title" translate="no"
+                          <span class="lp-win-title" data-i18n="spec.c1.title"
                             >The Long Night · Sc. 7</span
                           >
                           <span class="lp-status-pill" data-crdt-pill>
@@ -1277,10 +1365,12 @@
                       <!-- Authentic Sync Telemetry Strip (replaces boxy SVG & clicker counter) -->
                       <div class="lp-sync-strip">
                         <div class="lp-sync-meta">
-                          <span data-crdt-telemetry
+                          <span data-crdt-telemetry data-i18n="spec.c1.telInit"
                             >Saved on disk · 0 waiting · syncs in 0.1 ms</span
                           >
-                          <strong data-crdt-count>200 / 200 · 0 lost</strong>
+                          <strong data-crdt-count data-i18n="spec.c1.countInit"
+                            >200 / 200 · 0 lost</strong
+                          >
                         </div>
                         <div class="lp-sync-track" aria-hidden="true">
                           <div class="lp-sync-fill" data-crdt-meter></div>
@@ -1288,9 +1378,11 @@
                       </div>
 
                       <div class="lp-desk-pad">
-                        <div class="lp-sheet" dir="ltr">
-                          <p class="lp-sh">7 INT. WHEELHOUSE - NIGHT</p>
-                          <p data-crdt-line>
+                        <div class="lp-sheet">
+                          <p class="lp-sh" data-i18n="spec.c1.slug">
+                            7 INT. WHEELHOUSE - NIGHT
+                          </p>
+                          <p data-crdt-line data-i18n="spec.c1.line">
                             IDA checks the barometer. Six millibars down in an
                             hour.
                           </p>
@@ -1332,15 +1424,27 @@
                                 <strong data-i18n="deck.c1.diffYours"
                                   >Yours:</strong
                                 >
-                                IDA
-                                <ins>taps the brass barometer twice</ins>.
-                                <ins>Seven millibars down since midnight.</ins>
+                                <span data-i18n="spec.c1.diffChar">IDA</span>
+                                <ins data-i18n="spec.c1.diffIns1"
+                                  >taps the brass barometer twice</ins
+                                >.
+                                <ins data-i18n="spec.c1.diffIns2"
+                                  >Seven millibars down since midnight.</ins
+                                >
                               </p>
                               <p>
-                                <strong>Dana:</strong> IDA
-                                <del>checks the barometer</del>. Six millibars
-                                down
-                                <ins>— fog thickening along the channel.</ins>
+                                <strong data-i18n="spec.c1.diffDana"
+                                  >Dana:</strong
+                                >
+                                <span data-i18n="spec.c1.diffChar">IDA</span>
+                                <del data-i18n="spec.c1.diffDel"
+                                  >checks the barometer</del
+                                ><span data-i18n="spec.c1.diffMid"
+                                  >. Six millibars down</span
+                                >
+                                <ins data-i18n="spec.c1.diffIns3"
+                                  >— fog thickening along the channel.</ins
+                                >
                               </p>
                             </div>
                           </div>
@@ -1414,7 +1518,7 @@
                     >
                       <div class="lp-win-bar">
                         <div class="lp-win-left">
-                          <span class="lp-win-title" translate="no"
+                          <span class="lp-win-title" data-i18n="spec.c2.title"
                             >204 The Ferry</span
                           >
                           <span class="lp-status-pill" data-room-driver>
@@ -1422,7 +1526,9 @@
                               class="lp-status-dot"
                               aria-hidden="true"
                             ></span>
-                            Driver: Dana Reyes
+                            <span data-i18n="spec.c2.driverInit"
+                              >Driver: Dana Reyes</span
+                            >
                           </span>
                         </div>
                         <div class="lp-win-right">
@@ -1440,7 +1546,7 @@
 
                       <!-- Contextual Ghost Follow Strip -->
                       <div class="lp-ghost-bar" data-room-ghost-bar>
-                        <span data-room-ghost-text
+                        <span data-room-ghost-text data-i18n="spec.c2.ghostInit"
                           >Ghost Follow · Viewing Sc. 3 (Caret pinned in Sc.
                           1)</span
                         >
@@ -1472,10 +1578,15 @@
                             data-room-scene="1"
                             data-caret="true"
                           >
-                            <span dir="ltr" translate="no">1. Slipway</span>
-                            <span class="lp-scene-meta" dir="ltr">
-                              <span class="lp-scene-init" data-who="2">DR</span>
-                              p. 1
+                            <span data-i18n="spec.c2.sc1">1. Slipway</span>
+                            <span class="lp-scene-meta">
+                              <span
+                                class="lp-scene-init"
+                                data-who="2"
+                                data-i18n="spec.av.dana"
+                                >DR</span
+                              >
+                              <span data-i18n="spec.c2.p1">p. 1</span>
                             </span>
                           </button>
                           <button
@@ -1483,10 +1594,10 @@
                             class="lp-scene-item"
                             data-room-scene="2"
                           >
-                            <span dir="ltr" translate="no"
-                              >2. Ticket hutch</span
+                            <span data-i18n="spec.c2.sc2">2. Ticket hutch</span>
+                            <span class="lp-scene-meta" data-i18n="spec.c2.p4"
+                              >p. 4</span
                             >
-                            <span class="lp-scene-meta" dir="ltr">p. 4</span>
                           </button>
                           <button
                             type="button"
@@ -1494,10 +1605,15 @@
                             data-room-scene="3"
                             data-ghost="true"
                           >
-                            <span dir="ltr" translate="no">3. Engine room</span>
-                            <span class="lp-scene-meta" dir="ltr">
-                              <span class="lp-scene-init" data-who="1">SO</span>
-                              p. 9
+                            <span data-i18n="spec.c2.sc3">3. Engine room</span>
+                            <span class="lp-scene-meta">
+                              <span
+                                class="lp-scene-init"
+                                data-who="1"
+                                data-i18n="spec.av.sam"
+                                >SO</span
+                              >
+                              <span data-i18n="spec.c2.p9">p. 9</span>
                             </span>
                           </button>
                           <button
@@ -1505,8 +1621,10 @@
                             class="lp-scene-item"
                             data-room-scene="4"
                           >
-                            <span dir="ltr" translate="no">4. Breakwater</span>
-                            <span class="lp-scene-meta" dir="ltr">p. 14</span>
+                            <span data-i18n="spec.c2.sc4">4. Breakwater</span>
+                            <span class="lp-scene-meta" data-i18n="spec.c2.p14"
+                              >p. 14</span
+                            >
                           </button>
                         </div>
 
@@ -1520,56 +1638,78 @@
                             aria-label="Scrollable script scenes 1 through 4"
                             data-i18n-attr="aria-label:deck.c2.scrollAria"
                           >
-                            <div class="lp-sheet lp-room-sheet" dir="ltr">
+                            <div class="lp-sheet lp-room-sheet">
                               <div class="lp-room-block" data-room-block="1">
-                                <p class="lp-sh">1 EXT. SLIPWAY - DAWN</p>
-                                <p class="lp-ch">IDA</p>
+                                <p class="lp-sh" data-i18n="spec.c2.b1Slug">
+                                  1 EXT. SLIPWAY - DAWN
+                                </p>
+                                <p class="lp-ch" data-i18n="spec.hero.ch1">
+                                  IDA
+                                </p>
                                 <p class="lp-di">
-                                  Tide's turned. We go at six or we don't go at
-                                  all.<span
+                                  <span data-i18n="spec.hero.di1"
+                                    >Tide's turned. We go at six or we don't go
+                                    at all.</span
+                                  ><span
                                     class="lp-caret-tag"
                                     data-who="2"
                                     data-name="Dana Reyes"
+                                    data-i18n-attr="data-name:spec.name.dana"
                                   ></span>
                                 </p>
                               </div>
                               <div class="lp-room-block" data-room-block="2">
-                                <p class="lp-sh">
+                                <p class="lp-sh" data-i18n="spec.c2.b2Slug">
                                   2 INT. TICKET HUTCH - MORNING
                                 </p>
-                                <p class="lp-ch">MAREN</p>
-                                <p class="lp-di">
+                                <p class="lp-ch" data-i18n="spec.c2.b2Ch">
+                                  MAREN
+                                </p>
+                                <p class="lp-di" data-i18n="spec.c2.b2Di">
                                   Three ferry passes left and the harbour board
                                   wants our licence by noon.
                                 </p>
                               </div>
                               <div class="lp-room-block" data-room-block="3">
-                                <p class="lp-sh">3 INT. ENGINE ROOM - NIGHT</p>
+                                <p class="lp-sh" data-i18n="spec.c2.b3Slug">
+                                  3 INT. ENGINE ROOM - NIGHT
+                                </p>
                                 <div class="lp-alt-line-row">
-                                  <p class="lp-ch">CALLUM</p>
+                                  <p class="lp-ch" data-i18n="spec.c2.b3Ch">
+                                    CALLUM
+                                  </p>
                                   <button
                                     type="button"
                                     class="lp-alt-pill"
                                     data-room-alt
+                                    data-i18n="spec.c2.altInit"
                                   >
                                     Alt 1/2
                                   </button>
                                 </div>
                                 <p class="lp-di" data-room-dialogue>
-                                  <mark class="lp-comment-hl" data-room-hl
+                                  <mark
+                                    class="lp-comment-hl"
+                                    data-room-hl
+                                    data-i18n="spec.c2.b3Di"
                                     >If the clutch slips past the bar, we lose
                                     the rudder too.</mark
                                   ><span
                                     class="lp-caret-tag"
                                     data-who="1"
                                     data-name="Sam Okafor"
+                                    data-i18n-attr="data-name:spec.name.sam"
                                   ></span>
                                 </p>
                               </div>
                               <div class="lp-room-block" data-room-block="4">
-                                <p class="lp-sh">4 EXT. BREAKWATER - NIGHT</p>
-                                <p class="lp-ch">PIKE</p>
-                                <p class="lp-di">
+                                <p class="lp-sh" data-i18n="spec.c2.b4Slug">
+                                  4 EXT. BREAKWATER - NIGHT
+                                </p>
+                                <p class="lp-ch" data-i18n="spec.c2.b4Ch">
+                                  PIKE
+                                </p>
+                                <p class="lp-di" data-i18n="spec.c2.b4Di">
                                   Two cables of visibility. Sound the bell once
                                   more before the shoal.
                                 </p>
@@ -1582,7 +1722,9 @@
                               <strong data-i18n="deck.c2.commentHead"
                                 >Network Round · Priya Nair:</strong
                               >
-                              <span data-room-comment-text
+                              <span
+                                data-room-comment-text
+                                data-i18n="spec.c2.commentText"
                                 >Trim Callum's second beat before table
                                 read.</span
                               >
@@ -1592,6 +1734,7 @@
                               class="lp-chip-btn"
                               data-room-resolve
                               aria-pressed="false"
+                              data-i18n="spec.btn.resolve"
                             >
                               Resolve
                             </button>
@@ -1688,6 +1831,7 @@
                               type="button"
                               data-cal-paper="letter"
                               aria-pressed="true"
+                              data-i18n="spec.c3.letter"
                             >
                               US Letter
                             </button>
@@ -1695,6 +1839,7 @@
                               type="button"
                               data-cal-paper="a4"
                               aria-pressed="false"
+                              data-i18n="spec.c3.a4"
                             >
                               A4
                             </button>
@@ -1709,28 +1854,33 @@
                               type="button"
                               data-cal-lpp="54"
                               aria-pressed="true"
+                              data-i18n="spec.c3.lpp54"
                             >
-                              54 LPP
+                              54 lines
                             </button>
                             <button
                               type="button"
                               data-cal-lpp="55"
                               aria-pressed="false"
+                              data-i18n="spec.c3.lpp55"
                             >
-                              55 LPP
+                              55 lines
                             </button>
                           </div>
                         </div>
                       </div>
 
                       <!-- Two Full-Fidelity Courier Prime Sheets Swept by One Precision Optical Caliper -->
-                      <div class="lp-caliper-stage" dir="ltr">
+                      <div class="lp-caliper-stage">
                         <div
                           class="lp-caliper-beam"
                           data-caliper-bar
                           aria-hidden="true"
                         >
-                          <span class="lp-caliper-pill" data-cal-beam-label
+                          <span
+                            class="lp-caliper-pill"
+                            data-cal-beam-label
+                            data-i18n="spec.c3.beamInit"
                             >PG 47 · LINE 54</span
                           >
                         </div>
@@ -1740,26 +1890,46 @@
                             <span data-i18n="deck.c3.colScreen"
                               >Editor Screen</span
                             >
-                            <span data-cal-screen-pg>47 / 104</span>
+                            <span data-cal-screen-pg data-i18n="spec.c3.pgInit"
+                              >47 / 104</span
+                            >
                           </div>
-                          <p class="lp-sh">42 EXT. NORTH JETTY - NIGHT</p>
-                          <p>
+                          <p class="lp-sh" data-i18n="spec.c3.slug">
+                            42 EXT. NORTH JETTY - NIGHT
+                          </p>
+                          <p data-i18n="spec.c3.act">
                             Sodium lamps smear across the rain-slick granite.
                             MARA steps past the bollard with the logbook.
                           </p>
-                          <p class="lp-ch">MARA</p>
-                          <p class="lp-di" data-cal-screen-before>
+                          <p class="lp-ch" data-i18n="spec.c3.ch">MARA</p>
+                          <p
+                            class="lp-di"
+                            data-cal-screen-before
+                            data-i18n="spec.c3.di1"
+                          >
                             Tell the ferry master we hold berth four until the
                             lights clear.
                           </p>
                           <p class="lp-ch">
-                            <span class="lp-contd">(MORE)</span>
+                            <span class="lp-contd" data-i18n="spec.c3.more"
+                              >(MORE)</span
+                            >
                           </p>
                           <div class="lp-page-rule">
-                            <span data-cal-screen-next>Page 48</span>
+                            <span
+                              data-cal-screen-next
+                              data-i18n="spec.c3.nextInit"
+                              >Page 48</span
+                            >
                           </div>
-                          <p class="lp-ch">MARA (CONT'D)</p>
-                          <p class="lp-di" data-cal-screen-after>
+                          <p class="lp-ch" data-i18n="spec.c3.chContd">
+                            MARA (CONT'D)
+                          </p>
+                          <p
+                            class="lp-di"
+                            data-cal-screen-after
+                            data-i18n="spec.c3.di2"
+                          >
                             If he slips the lines early, the council keeps the
                             jetty.
                           </p>
@@ -1768,26 +1938,44 @@
                         <div class="lp-proof-sheet is-pdf">
                           <div class="lp-proof-tag">
                             <span data-i18n="deck.c3.colPdf">Exported PDF</span>
-                            <span data-cal-pdf-pg>47 / 104</span>
+                            <span data-cal-pdf-pg data-i18n="spec.c3.pgInit"
+                              >47 / 104</span
+                            >
                           </div>
-                          <p class="lp-sh">42 EXT. NORTH JETTY - NIGHT</p>
-                          <p>
+                          <p class="lp-sh" data-i18n="spec.c3.slug">
+                            42 EXT. NORTH JETTY - NIGHT
+                          </p>
+                          <p data-i18n="spec.c3.act">
                             Sodium lamps smear across the rain-slick granite.
                             MARA steps past the bollard with the logbook.
                           </p>
-                          <p class="lp-ch">MARA</p>
-                          <p class="lp-di" data-cal-pdf-before>
+                          <p class="lp-ch" data-i18n="spec.c3.ch">MARA</p>
+                          <p
+                            class="lp-di"
+                            data-cal-pdf-before
+                            data-i18n="spec.c3.di1"
+                          >
                             Tell the ferry master we hold berth four until the
                             lights clear.
                           </p>
                           <p class="lp-ch">
-                            <span class="lp-contd">(MORE)</span>
+                            <span class="lp-contd" data-i18n="spec.c3.more"
+                              >(MORE)</span
+                            >
                           </p>
                           <div class="lp-page-rule">
-                            <span data-cal-pdf-next>Page 48</span>
+                            <span data-cal-pdf-next data-i18n="spec.c3.nextInit"
+                              >Page 48</span
+                            >
                           </div>
-                          <p class="lp-ch">MARA (CONT'D)</p>
-                          <p class="lp-di" data-cal-pdf-after>
+                          <p class="lp-ch" data-i18n="spec.c3.chContd">
+                            MARA (CONT'D)
+                          </p>
+                          <p
+                            class="lp-di"
+                            data-cal-pdf-after
+                            data-i18n="spec.c3.di2"
+                          >
                             If he slips the lines early, the council keeps the
                             jetty.
                           </p>
@@ -1988,7 +2176,7 @@
                   data-i18n-attr="aria-label:write.film.winAria"
                 >
                   <div class="lp-win-bar">
-                    <span class="lp-win-title" translate="no"
+                    <span class="lp-win-title" data-i18n="spec.film.barTitle"
                       >The Long Night · Sc. 31</span
                     >
                     <div class="lp-win-right">
@@ -2041,6 +2229,7 @@
                       class="lp-chip-btn"
                       data-film-alt
                       hidden
+                      data-i18n="spec.c2.altInit"
                     >
                       Alt 1/2
                     </button>
@@ -2058,6 +2247,7 @@
                       class="lp-chip-btn"
                       data-film-draft
                       hidden
+                      data-i18n="spec.film.draftInit"
                     >
                       Draft: Writer's First
                     </button>
@@ -2076,43 +2266,62 @@
                   <div class="lp-desk-pad">
                     <div
                       class="lp-sheet lp-film-sheet"
-                      dir="ltr"
                       data-film-sheet
                       data-wm="false"
                       data-wm-text="PREPARED FOR J. READER"
+                      data-i18n-attr="data-wm-text:spec.film.wmText"
                     >
                       <div class="lp-sheet-head">
-                        <span data-film-head-label
+                        <span
+                          data-film-head-label
+                          data-i18n="spec.film.headInit"
                           >Writer's First · Scene 31</span
                         >
-                        <span>23.</span>
+                        <span data-i18n="spec.film.pageNum">23.</span>
                       </div>
-                      <p class="lp-sh">31 EXT. BREAKWATER - DUSK</p>
-                      <p>
+                      <p class="lp-sh" data-i18n="spec.film.slug">
+                        31 EXT. BREAKWATER - DUSK
+                      </p>
+                      <p data-i18n="spec.film.act">
                         Salt spray crosses the parapet. MAREN grips the lantern
                         ring until her knuckles whiten.
                       </p>
                       <div data-film-single-block>
-                        <p class="lp-ch">MAREN (CONT'D)</p>
-                        <p class="lp-di" data-film-line>
+                        <p class="lp-ch" data-i18n="spec.film.chContd">
+                          MAREN (CONT'D)
+                        </p>
+                        <p
+                          class="lp-di"
+                          data-film-line
+                          data-i18n="spec.film.di1"
+                        >
                           We wait for the fog to lift.
                         </p>
                       </div>
                       <div class="lp-dual" data-film-dual-block hidden>
                         <div>
-                          <p class="lp-ch">MAREN</p>
-                          <p class="lp-di">We wait for the fog to lift.</p>
+                          <p class="lp-ch" data-i18n="spec.c2.b2Ch">MAREN</p>
+                          <p class="lp-di" data-i18n="spec.film.di1">
+                            We wait for the fog to lift.
+                          </p>
                         </div>
                         <div>
-                          <p class="lp-ch">CALLUM</p>
-                          <p class="lp-di">Then we lose the last slack tide!</p>
+                          <p class="lp-ch" data-i18n="spec.c2.b3Ch">CALLUM</p>
+                          <p class="lp-di" data-i18n="spec.film.dual2">
+                            Then we lose the last slack tide!
+                          </p>
                         </div>
                       </div>
-                      <p class="lp-cut-restored" data-film-cut-line hidden>
+                      <p
+                        class="lp-cut-restored"
+                        data-film-cut-line
+                        hidden
+                        data-i18n="spec.film.cutLine"
+                      >
                         The harbour siren groans twice beyond the point. Neither
                         moves.
                       </p>
-                      <p class="lp-tr">CUT TO:</p>
+                      <p class="lp-tr" data-i18n="spec.film.tr">CUT TO:</p>
                     </div>
                   </div>
                   <div class="lp-win-foot" aria-live="polite">
@@ -2176,7 +2385,9 @@
               </div>
               <div class="lp-mat" data-mat="blue">
                 <div class="lp-mat-meta">
-                  <span translate="no">HARBOUR LIGHTS · SEASON 1</span>
+                  <span data-i18n="spec.tv.matL"
+                    >HARBOUR LIGHTS · SEASON 1</span
+                  >
                   <span data-i18n="write.tv.matR"
                     >INDEX &amp; SERIES BOARD</span
                   >
@@ -2190,7 +2401,7 @@
                   data-i18n-attr="aria-label:write.tv.winAria"
                 >
                   <div class="lp-win-bar">
-                    <span class="lp-win-title" translate="no"
+                    <span class="lp-win-title" data-i18n="spec.tv.winTitle"
                       >Harbour Lights · Season 1</span
                     >
                     <div class="lp-win-right">
@@ -2254,10 +2465,10 @@
                           aria-selected="true"
                           tabindex="0"
                         >
-                          <td>101</td>
-                          <td>Ardle Slip</td>
-                          <td>Blue Rev.</td>
-                          <td>58 / 58</td>
+                          <td data-i18n="spec.tv.ep101Num">101</td>
+                          <td data-i18n="spec.tv.ep101Title">Ardle Slip</td>
+                          <td data-i18n="spec.tv.ep101Stage">Blue Rev.</td>
+                          <td data-i18n="spec.tv.ep101Pages">58 / 58</td>
                           <td data-i18n="write.tv.statusLocked">Locked</td>
                         </tr>
                         <tr
@@ -2266,10 +2477,10 @@
                           aria-selected="false"
                           tabindex="0"
                         >
-                          <td>102</td>
-                          <td>Fog Bell</td>
-                          <td>White</td>
-                          <td>56 / 58</td>
+                          <td data-i18n="spec.tv.ep102Num">102</td>
+                          <td data-i18n="spec.tv.ep102Title">Fog Bell</td>
+                          <td data-i18n="spec.tv.ep102Stage">White</td>
+                          <td data-i18n="spec.tv.ep102Pages">56 / 58</td>
                           <td data-i18n="write.tv.statusLocked">Locked</td>
                         </tr>
                         <tr
@@ -2278,10 +2489,12 @@
                           aria-selected="false"
                           tabindex="0"
                         >
-                          <td>103</td>
-                          <td>The Licence</td>
-                          <td>Network · 3 open</td>
-                          <td>61 / 58</td>
+                          <td data-i18n="spec.tv.ep103Num">103</td>
+                          <td data-i18n="spec.tv.ep103Title">The Licence</td>
+                          <td data-i18n="spec.tv.ep103Stage">
+                            Network · 3 open
+                          </td>
+                          <td data-i18n="spec.tv.ep103Pages">61 / 58</td>
                           <td data-i18n="write.tv.statusSynced">Synced</td>
                         </tr>
                         <tr
@@ -2290,19 +2503,33 @@
                           aria-selected="false"
                           tabindex="0"
                         >
-                          <td>105</td>
-                          <td>Neap</td>
-                          <td data-tv-ep105-stage>Writer's First</td>
-                          <td data-tv-ep105-pages>31 / 56</td>
+                          <td data-i18n="spec.tv.ep105Num">105</td>
+                          <td data-i18n="spec.tv.ep105Title">Neap</td>
+                          <td
+                            data-tv-ep105-stage
+                            data-i18n="spec.tv.ep105Stage"
+                          >
+                            Writer's First
+                          </td>
+                          <td
+                            data-tv-ep105-pages
+                            data-i18n="spec.tv.ep105Pages"
+                          >
+                            31 / 56
+                          </td>
                           <td data-i18n="write.tv.statusSynced">Synced</td>
                         </tr>
                       </tbody>
                     </table>
                     <div class="lp-beat-peek" aria-live="polite">
-                      <strong data-tv-ep-title
+                      <strong data-tv-ep-title data-i18n="spec.tv.peekTitleInit"
                         >Ep 101 Ardle Slip · Outline Beside</strong
                       >
-                      <p class="lp-beat-peek-code" data-tv-ep-body>
+                      <p
+                        class="lp-beat-peek-code"
+                        data-tv-ep-body
+                        data-i18n="spec.tv.peekBodyInit"
+                      >
                         Act 1: Ida confronts the harbour board over the 1998
                         berth deed. Room log: Sam pinned tide timings. Pre-send
                         Checks: 0 warnings.
@@ -2334,6 +2561,7 @@
                           type="button"
                           data-board-filter="a"
                           aria-pressed="false"
+                          data-i18n="spec.tv.laneA"
                         >
                           A · Berth
                         </button>
@@ -2341,6 +2569,7 @@
                           type="button"
                           data-board-filter="b"
                           aria-pressed="false"
+                          data-i18n="spec.tv.laneB"
                         >
                           B · Signal
                         </button>
@@ -2348,6 +2577,7 @@
                           type="button"
                           data-board-filter="c"
                           aria-pressed="false"
+                          data-i18n="spec.tv.laneC"
                         >
                           C · Vote
                         </button>
@@ -2356,12 +2586,21 @@
                     <div class="lp-matrix-grid">
                       <div class="lp-matrix-head">
                         <span data-i18n="write.tv.thLane">Lane</span>
-                        <span>Ep 101 · Blue 58p</span>
-                        <span>Ep 102 · White 56p</span>
-                        <span>Ep 103 · Net 3 open</span>
+                        <span data-i18n="spec.tv.col101"
+                          >Ep 101 · Blue 58p</span
+                        >
+                        <span data-i18n="spec.tv.col102"
+                          >Ep 102 · White 56p</span
+                        >
+                        <span data-i18n="spec.tv.col103"
+                          >Ep 103 · Net 3 open</span
+                        >
                       </div>
                       <div class="lp-matrix-row" data-lane="a">
-                        <span class="lp-lane-tag" data-strand="a"
+                        <span
+                          class="lp-lane-tag"
+                          data-strand="a"
+                          data-i18n="spec.tv.laneA"
                           >A · Berth</span
                         >
                         <button
@@ -2371,8 +2610,12 @@
                           data-beat="101a"
                           aria-pressed="true"
                         >
-                          <strong>Berth Dispute</strong>
-                          <small>Sc. 4 · Ida vs. Board</small>
+                          <strong data-i18n="spec.tv.b101aT"
+                            >Berth Dispute</strong
+                          >
+                          <small data-i18n="spec.tv.b101aS"
+                            >Sc. 4 · Ida vs. Board</small
+                          >
                         </button>
                         <button
                           type="button"
@@ -2381,13 +2624,24 @@
                           data-beat="102a"
                           aria-pressed="false"
                         >
-                          <strong>Licence Audit</strong>
-                          <small>Sc. 8 · Missing ledger</small>
+                          <strong data-i18n="spec.tv.b102aT"
+                            >Licence Audit</strong
+                          >
+                          <small data-i18n="spec.tv.b102aS"
+                            >Sc. 8 · Missing ledger</small
+                          >
                         </button>
-                        <span class="lp-matrix-empty">Payoff Ep 104</span>
+                        <span
+                          class="lp-matrix-empty"
+                          data-i18n="spec.tv.empty103a"
+                          >Payoff Ep 104</span
+                        >
                       </div>
                       <div class="lp-matrix-row" data-lane="b">
-                        <span class="lp-lane-tag" data-strand="b"
+                        <span
+                          class="lp-lane-tag"
+                          data-strand="b"
+                          data-i18n="spec.tv.laneB"
                           >B · Signal</span
                         >
                         <button
@@ -2397,10 +2651,16 @@
                           data-beat="101b"
                           aria-pressed="false"
                         >
-                          <strong>Fog Signal</strong>
-                          <small>Sc. 11 · Cal checks lamp</small>
+                          <strong data-i18n="spec.tv.b101bT">Fog Signal</strong>
+                          <small data-i18n="spec.tv.b101bS"
+                            >Sc. 11 · Cal checks lamp</small
+                          >
                         </button>
-                        <span class="lp-matrix-empty">Carried off-stage</span>
+                        <span
+                          class="lp-matrix-empty"
+                          data-i18n="spec.tv.empty102b"
+                          >Carried off-stage</span
+                        >
                         <button
                           type="button"
                           class="lp-beat-card"
@@ -2408,15 +2668,26 @@
                           data-beat="103b"
                           aria-pressed="false"
                         >
-                          <strong>Channel Watch</strong>
-                          <small>Sc. 2 · Radar blackout</small>
+                          <strong data-i18n="spec.tv.b103bT"
+                            >Channel Watch</strong
+                          >
+                          <small data-i18n="spec.tv.b103bS"
+                            >Sc. 2 · Radar blackout</small
+                          >
                         </button>
                       </div>
                       <div class="lp-matrix-row" data-lane="c">
-                        <span class="lp-lane-tag" data-strand="c"
+                        <span
+                          class="lp-lane-tag"
+                          data-strand="c"
+                          data-i18n="spec.tv.laneC"
                           >C · Vote</span
                         >
-                        <span class="lp-matrix-empty">Planted Ep 102</span>
+                        <span
+                          class="lp-matrix-empty"
+                          data-i18n="spec.tv.empty101c"
+                          >Planted Ep 102</span
+                        >
                         <button
                           type="button"
                           class="lp-beat-card"
@@ -2424,8 +2695,12 @@
                           data-beat="102c"
                           aria-pressed="false"
                         >
-                          <strong>Night Ferry</strong>
-                          <small>Sc. 19 · Engine stall</small>
+                          <strong data-i18n="spec.tv.b102cT"
+                            >Night Ferry</strong
+                          >
+                          <small data-i18n="spec.tv.b102cS"
+                            >Sc. 19 · Engine stall</small
+                          >
                         </button>
                         <button
                           type="button"
@@ -2434,16 +2709,24 @@
                           data-beat="103c"
                           aria-pressed="false"
                         >
-                          <strong>Harbour Vote</strong>
-                          <small>Sc. 27 · Split council</small>
+                          <strong data-i18n="spec.tv.b103cT"
+                            >Harbour Vote</strong
+                          >
+                          <small data-i18n="spec.tv.b103cS"
+                            >Sc. 27 · Split council</small
+                          >
                         </button>
                       </div>
                     </div>
                     <div class="lp-beat-peek" aria-live="polite">
-                      <strong data-beat-title
+                      <strong data-beat-title data-i18n="spec.tv.beatTitleInit"
                         >Ep 101 · Sc. 4 — Berth Dispute (A-Story)</strong
                       >
-                      <p class="lp-beat-peek-code" data-beat-body>
+                      <p
+                        class="lp-beat-peek-code"
+                        data-beat-body
+                        data-i18n="spec.tv.beatBodyInit"
+                      >
                         INT. HARBOUR OFFICE - DAY — Ida slides the 1998 berth
                         deed across the counter. Names &amp; facts ✓ ("Ardle
                         Slip").
@@ -2534,13 +2817,14 @@
                 >
                   <div class="lp-win-bar">
                     <div class="lp-win-left">
-                      <span class="lp-win-title" translate="no"
+                      <span class="lp-win-title" data-i18n="spec.news.winTitle"
                         >Lannick One News · 18:00</span
                       >
                       <span
                         class="lp-status-pill"
                         data-tone="warn"
                         data-rd-over
+                        data-i18n="spec.news.overInit"
                       >
                         Over 0:10
                       </span>
@@ -2589,43 +2873,47 @@
                       <tr>
                         <td>1</td>
                         <td>
-                          Headlines
+                          <span data-i18n="spec.news.seg1">Headlines</span>
                           <span
                             class="lp-chyron-pill"
                             data-i18n="write.news.chyronLower"
                             >Lower third</span
                           >
                         </td>
-                        <td>1:20</td>
-                        <td data-rd-back="1">17:59:50</td>
+                        <td dir="ltr">1:20</td>
+                        <td data-rd-back="1" dir="ltr">17:59:50</td>
                         <td data-i18n="write.news.onPrompter">On prompter</td>
                       </tr>
                       <tr class="lp-rd-row-hold" data-rd-row3>
                         <td>3</td>
                         <td>
-                          Cup replay
+                          <span data-i18n="spec.news.seg3">Cup replay</span>
                           <span
                             class="lp-chyron-pill"
                             data-i18n="write.news.chyronOts"
                             >Over the shoulder</span
                           >
                         </td>
-                        <td>2:50</td>
-                        <td data-rd-back="3">18:04:50</td>
-                        <td data-rd-state3>Changed — not on prompter</td>
+                        <td dir="ltr">2:50</td>
+                        <td data-rd-back="3" dir="ltr">18:04:50</td>
+                        <td data-rd-state3 data-i18n="spec.news.stateChanged">
+                          Changed — not on prompter
+                        </td>
                       </tr>
                       <tr>
                         <td>4</td>
                         <td>
-                          Harbour fog warning
+                          <span data-i18n="spec.news.seg4"
+                            >Harbour fog warning</span
+                          >
                           <span
                             class="lp-chyron-pill"
                             data-i18n="write.news.chyronFull"
                             >Full screen</span
                           >
                         </td>
-                        <td data-rd-dur4>1:30</td>
-                        <td data-rd-back="4">18:07:40</td>
+                        <td data-rd-dur4 dir="ltr">1:30</td>
+                        <td data-rd-back="4" dir="ltr">18:07:40</td>
                         <td data-i18n="write.news.onPrompter">On prompter</td>
                       </tr>
                     </tbody>
@@ -2634,8 +2922,8 @@
                   <!-- Pure Spoken Anchor Copy (brackets & graphics stripped per ADR 0050) -->
                   <div class="lp-prompter-strip">
                     <div class="lp-prompter-head">
-                      <span data-rd-lease
-                        >Prompter · Operator lease: Ana Costa</span
+                      <span data-rd-lease data-i18n="spec.news.opInit"
+                        >Prompter · Operator: Ana Costa</span
                       >
                       <div class="lp-win-right">
                         <button
@@ -2666,7 +2954,11 @@
                         </button>
                       </div>
                     </div>
-                    <p class="lp-prompter-copy" data-rd-prompter-text dir="ltr">
+                    <p
+                      class="lp-prompter-copy"
+                      data-rd-prompter-text
+                      data-i18n="spec.news.prompterInit"
+                    >
                       …last tram left the city centre at twenty past twelve, and
                       morning buses are diverting past Kell Street depot.
                     </p>
@@ -2674,7 +2966,7 @@
 
                   <!-- Sleek 1-Line Live MOS Broadcast Telemetry Rail -->
                   <div class="lp-mos-bar" aria-live="polite">
-                    <span data-rd-foot dir="ltr"
+                    <span data-rd-foot data-i18n="spec.news.footInit"
                       >MOS 2.8.5 · Autoscript WinPlus-IP · Desktop LAN MOS relay
                       · mock MOS prompter verified</span
                     >
@@ -2788,12 +3080,15 @@
                     </div>
                   </div>
                   <div class="lp-desk-pad">
-                    <div class="lp-stage-split" data-stage-split dir="ltr">
+                    <div class="lp-stage-split" data-stage-split>
                       <div class="lp-book-beside" data-stage-book hidden>
-                        <p class="lp-beside-tag">
+                        <p
+                          class="lp-beside-tag"
+                          data-i18n="spec.stage.besideTag"
+                        >
                           Beside · The Salt Road (Ch. 4)
                         </p>
-                        <p>
+                        <p data-i18n="spec.stage.besideBody">
                           Autumn rain tapped the kitchen glass. Ruth left the
                           three harbour letters unopened beside the bread tin.
                           When Tom came in from the yard, she asked only about
@@ -2802,18 +3097,22 @@
                       </div>
                       <div class="lp-sheet">
                         <div class="lp-sheet-head">
-                          <span>ACT ONE, SCENE TWO</span>
-                          <span>14.</span>
+                          <span data-i18n="spec.stage.actHead"
+                            >ACT ONE, SCENE TWO</span
+                          >
+                          <span data-i18n="spec.stage.pageNum">14.</span>
                         </div>
-                        <p class="lp-pa">
+                        <p class="lp-pa" data-i18n="spec.stage.dir1">
                           (A kitchen in late autumn. Rain against the window.
                           RUTH sits with unopened letters.)
                         </p>
-                        <p class="lp-ch">RUTH</p>
-                        <p class="lp-di">Did you lock the shed?</p>
-                        <p class="lp-ch">TOM</p>
+                        <p class="lp-ch" data-i18n="spec.stage.ch1">RUTH</p>
+                        <p class="lp-di" data-i18n="spec.stage.di1">
+                          Did you lock the shed?
+                        </p>
+                        <p class="lp-ch" data-i18n="spec.stage.ch2">TOM</p>
                         <div class="lp-rev-screen-row" data-stage-changed-row>
-                          <p class="lp-di">
+                          <p class="lp-di" data-i18n="spec.stage.di2">
                             I locked it last week. Nothing in it worth taking.
                           </p>
                           <span
@@ -2910,7 +3209,7 @@
                   data-inst-book
                 >
                   <div class="inst-bar">
-                    <span class="inst-title" translate="no"
+                    <span class="inst-title" data-i18n="spec.books.winTitle"
                       >The Salt Road · Ch. 12</span
                     >
                     <div class="inst-controls">
@@ -3053,7 +3352,6 @@
                   <div class="inst-desk">
                     <div
                       class="inst-book-stage"
-                      dir="ltr"
                       data-book-stage
                       data-engine="v3"
                       data-trim="55x85"
@@ -3065,28 +3363,45 @@
                         data-book-verso
                       >
                         <div class="inst-book-runhead">
-                          <span>186</span><span>The Salt Road</span>
+                          <span data-i18n="spec.books.versoPg">186</span
+                          ><span data-i18n="spec.books.bookTitle"
+                            >The Salt Road</span
+                          >
                         </div>
-                        <p class="inst-verso-note">
+                        <p
+                          class="inst-verso-note"
+                          data-i18n="spec.books.versoNote"
+                        >
                           Verso kept blank so Chapter Twelve opens on a
                           right-hand page.
                         </p>
                       </div>
                       <div class="inst-book-sheet" data-side="recto">
                         <div class="inst-book-runhead">
-                          <span data-book-recto-head>Chapter opening</span>
-                          <span>187</span>
+                          <span
+                            data-book-recto-head
+                            data-i18n="spec.books.rectoHeadInit"
+                            >Chapter opening</span
+                          >
+                          <span data-i18n="spec.books.rectoPg">187</span>
                         </div>
-                        <p class="inst-book-chap">Chapter Twelve · The Weir</p>
+                        <p
+                          class="inst-book-chap"
+                          data-i18n="spec.books.chapTitle"
+                        >
+                          Chapter Twelve · The Weir
+                        </p>
                         <p
                           class="inst-book-p"
                           data-book-opening
                           data-open="drop_cap"
                         >
-                          The river was lower than Nell had ever seen it. Below
-                          the weir the stones stood out of the water like the
-                          backs of sheep, and the mill race ran thin and
-                          brown.<button
+                          <span data-i18n="spec.books.p1"
+                            >The river was lower than Nell had ever seen it.
+                            Below the weir the stones stood out of the water
+                            like the backs of sheep, and the mill race ran thin
+                            and brown.</span
+                          ><button
                             type="button"
                             class="inst-fn-btn"
                             data-book-fn-btn
@@ -3097,12 +3412,17 @@
                             1
                           </button>
                         </p>
-                        <p class="inst-book-p">
+                        <p class="inst-book-p" data-i18n="spec.books.p2">
                           She left the bicycle against the parapet and climbed
                           down to the sluice. The wheel was greased, and the
                           chain was new.
                         </p>
-                        <p class="inst-fn-note" data-book-fn-note hidden>
+                        <p
+                          class="inst-fn-note"
+                          data-book-fn-note
+                          hidden
+                          data-i18n="spec.books.fnNote"
+                        >
                           1. Placed at the foot of the page in PDF and as a
                           linked back-reference in EPUB 3.
                         </p>
@@ -3185,9 +3505,11 @@
                   data-i18n-attr="aria-label:write.games.winAria"
                 >
                   <div class="inst-bar">
-                    <span class="inst-title" data-games-title translate="no"
-                      ><span class="inst-dot" aria-hidden="true"></span>The
-                      Keeper's Logbook.ink · 0 problems</span
+                    <span class="inst-title" data-games-title
+                      ><span class="inst-dot" aria-hidden="true"></span
+                      ><span data-i18n="spec.games.titleInit"
+                        >The Keeper's Logbook.ink · 0 problems</span
+                      ></span
                     >
                     <div class="inst-controls">
                       <div
@@ -3279,7 +3601,14 @@
                         height="28"
                         rx="6"
                       />
-                      <text class="lp-svg-txt" x="155" y="32">[1] Trim</text>
+                      <text
+                        class="lp-svg-txt"
+                        x="155"
+                        y="32"
+                        data-i18n="spec.games.node1"
+                      >
+                        [1] Trim
+                      </text>
                       <rect
                         class="lp-svg-node-accent"
                         data-ink-node="2"
@@ -3289,7 +3618,14 @@
                         height="28"
                         rx="6"
                       />
-                      <text class="lp-svg-txt" x="267" y="32">[2] Log</text>
+                      <text
+                        class="lp-svg-txt"
+                        x="267"
+                        y="32"
+                        data-i18n="spec.games.node2"
+                      >
+                        [2] Log
+                      </text>
                       <rect
                         class="lp-svg-node"
                         data-ink-node="3"
@@ -3299,7 +3635,14 @@
                         height="28"
                         rx="6"
                       />
-                      <text class="lp-svg-txt" x="379" y="32">[3] Bell</text>
+                      <text
+                        class="lp-svg-txt"
+                        x="379"
+                        y="32"
+                        data-i18n="spec.games.node3"
+                      >
+                        [3] Bell
+                      </text>
                     </svg>
                   </div>
 
@@ -3310,6 +3653,7 @@
                       translate="no"
                       role="group"
                       aria-label="Ink script source"
+                      data-i18n-attr="aria-label:write.games.srcAria"
                     >
                       <div class="inst-ink-row" data-ink-line="1">
                         <span class="inst-ink-ln">1</span
@@ -3345,7 +3689,12 @@
                       </div>
                     </div>
                     <div class="inst-ink-player">
-                      <div class="inst-ink-log" data-ink-log aria-live="polite">
+                      <div
+                        class="inst-ink-log"
+                        data-ink-log
+                        aria-live="polite"
+                        data-i18n="spec.games.logInit"
+                      >
                         The lamp gutters on the harbour sill. The watch log lies
                         open beside the brass bell.
                       </div>
@@ -3366,21 +3715,28 @@
                     data-games-script-view
                     hidden
                   >
-                    <div class="lp-sheet lp-game-sheet" dir="ltr">
+                    <div class="lp-sheet lp-game-sheet">
                       <div class="lp-sheet-head">
-                        <span>ACT 1 · LIGHTHOUSE SILL</span>
-                        <span>ID: blk_0412</span>
+                        <span data-i18n="spec.games.gsHead"
+                          >ACT 1 · LIGHTHOUSE SILL</span
+                        >
+                        <span
+                          ><span data-i18n="spec.games.gsIdLabel">ID:</span>
+                          <bdi dir="ltr" translate="no">blk_0412</bdi></span
+                        >
                       </div>
-                      <p class="lp-game-dir">
+                      <p class="lp-game-dir" data-i18n="spec.games.gsDir">
                         [CAMERA: CLOSE ON BRASS LAMP] · [ENGINE: SET
                         sill_fog=high]
                       </p>
-                      <p class="lp-ch">KEEPER</p>
-                      <p class="lp-pa">[EMOTE: GUARDED]</p>
-                      <p class="lp-di">
+                      <p class="lp-ch" data-i18n="spec.games.gsCh">KEEPER</p>
+                      <p class="lp-pa" data-i18n="spec.games.gsEmote">
+                        [EMOTE: GUARDED]
+                      </p>
+                      <p class="lp-di" data-i18n="spec.games.gsDi">
                         Oil's nearly spent. Decide before the ferry horn sounds.
                       </p>
-                      <p class="lp-game-choice">
+                      <p class="lp-game-choice" data-i18n="spec.games.gsChoice">
                         → Choice A (blk_0415): Trim the wick · Choice B
                         (blk_0416): Sound the brass bell
                       </p>
@@ -3396,7 +3752,9 @@
                   </div>
 
                   <div class="inst-foot" aria-live="polite">
-                    <span data-ink-visited>1 lines visited</span>
+                    <span data-ink-visited data-i18n="spec.games.visitedInit"
+                      >1 lines visited</span
+                    >
                     <span data-i18n="write.games.footR"
                       >Pick a branch or press 1–3 · Export .ink / JSON</span
                     >
@@ -3492,7 +3850,10 @@
                 data-i18n-attr="aria-label:prod.rev.winAria"
               >
                 <div class="inst-bar">
-                  <span class="inst-title" data-rev-banner
+                  <span
+                    class="inst-title"
+                    data-rev-banner
+                    data-i18n="spec.rev.bannerInit"
                     >The Long Night · BLUE revision · 14 pages revised</span
                   >
                   <div class="inst-controls">
@@ -3526,7 +3887,7 @@
                   </div>
                 </div>
                 <div class="inst-desk">
-                  <div class="inst-rev-pages" dir="ltr">
+                  <div class="inst-rev-pages">
                     <div
                       class="inst-rev-sheet lp-rev-script"
                       data-rev-p12
@@ -3534,20 +3895,33 @@
                       data-sides="false"
                     >
                       <div class="inst-rev-head">
-                        <span data-rev-head12 dir="auto"
+                        <span
+                          data-rev-head12
+                          dir="auto"
+                          data-i18n="spec.rev.headInit"
                           >Blue Rev. (28 Nov 2026)</span
                         >
-                        <span>12.</span>
+                        <span data-i18n="spec.rev.pg12">12.</span>
                       </div>
-                      <p class="lp-sides-other" data-rev-sc17>
+                      <p
+                        class="lp-sides-other"
+                        data-rev-sc17
+                        data-i18n="spec.rev.sc17"
+                      >
                         17 EXT. SLIPWAY GATE - NIGHT — Fog hides the chain.
                       </p>
                       <div data-rev-sc18-live>
-                        <p class="lp-sh">18 EXT. EAST CHANNEL - NIGHT</p>
-                        <p class="lp-ch">IDA</p>
-                        <p class="lp-di">Then I'll be the first.</p>
+                        <p class="lp-sh" data-i18n="spec.rev.sc18Slug">
+                          18 EXT. EAST CHANNEL - NIGHT
+                        </p>
+                        <p class="lp-ch" data-i18n="spec.hero.ch1">IDA</p>
+                        <p class="lp-di" data-i18n="spec.rev.sc18Di1">
+                          Then I'll be the first.
+                        </p>
                         <div class="inst-rev-line lp-rev-indent" data-rev-added>
-                          <p class="lp-di">Somebody has to.</p>
+                          <p class="lp-di" data-i18n="spec.rev.sc18Di2">
+                            Somebody has to.
+                          </p>
                           <span
                             class="inst-rev-ast"
                             aria-label="Revised line"
@@ -3555,11 +3929,17 @@
                             >*</span
                           >
                         </div>
-                        <p class="lp-ch">PIKE (O.S.)</p>
-                        <p class="lp-di">Four fathoms!</p>
+                        <p class="lp-ch" data-i18n="spec.rev.sc18Ch2">
+                          PIKE (O.S.)
+                        </p>
+                        <p class="lp-di" data-i18n="spec.rev.sc18Di3">
+                          Four fathoms!
+                        </p>
                       </div>
                       <p class="lp-omitted-row" data-rev-sc18-omitted hidden>
-                        <span>18</span><strong>OMITTED</strong><span>18</span>
+                        <span>18</span
+                        ><strong data-i18n="spec.rev.omitted">OMITTED</strong
+                        ><span>18</span>
                       </p>
                     </div>
                     <div
@@ -3568,14 +3948,19 @@
                       data-sides="false"
                     >
                       <div class="inst-rev-head">
-                        <span data-rev-head12a dir="auto"
+                        <span
+                          data-rev-head12a
+                          dir="auto"
+                          data-i18n="spec.rev.headInit"
                           >Blue Rev. (28 Nov 2026)</span
                         >
-                        <span>12A.</span>
+                        <span dir="ltr" data-i18n="spec.rev.pg12a">12A.</span>
                       </div>
-                      <p class="lp-ch">IDA</p>
-                      <p class="lp-pa">(to Cal)</p>
-                      <p class="lp-di">Get the boat hook.</p>
+                      <p class="lp-ch" data-i18n="spec.hero.ch1">IDA</p>
+                      <p class="lp-pa" data-i18n="spec.rev.p12aPa">(to Cal)</p>
+                      <p class="lp-di" data-i18n="spec.rev.p12aDi">
+                        Get the boat hook.
+                      </p>
                       <p
                         class="lp-rev-overflow-note"
                         dir="auto"
@@ -3588,7 +3973,12 @@
                 </div>
                 <div class="inst-foot" aria-live="polite">
                   <span data-rev-readout></span>
-                  <span data-rev-extra-note dir="auto">Page 13 stays 13</span>
+                  <span
+                    data-rev-extra-note
+                    dir="auto"
+                    data-i18n="spec.rev.extraInit"
+                    >Page 13 stays 13</span
+                  >
                 </div>
               </div>
               <ul
@@ -3597,15 +3987,57 @@
                 aria-label="The standard order of revision colours"
                 data-i18n-attr="aria-label:prod.rev.coloursAria"
               >
-                <li role="none" data-chip="white">White</li>
-                <li role="none" data-chip="blue">Blue</li>
-                <li role="none" data-chip="pink">Pink</li>
-                <li role="none" data-chip="yellow">Yellow</li>
-                <li role="none" data-chip="green">Green</li>
-                <li role="none" data-chip="goldenrod">Goldenrod</li>
-                <li role="none" data-chip="buff">Buff</li>
-                <li role="none" data-chip="salmon">Salmon</li>
-                <li role="none" data-chip="cherry">Cherry</li>
+                <li
+                  role="none"
+                  data-chip="white"
+                  data-i18n="spec.rev.col.white"
+                >
+                  White
+                </li>
+                <li role="none" data-chip="blue" data-i18n="spec.rev.col.blue">
+                  Blue
+                </li>
+                <li role="none" data-chip="pink" data-i18n="spec.rev.col.pink">
+                  Pink
+                </li>
+                <li
+                  role="none"
+                  data-chip="yellow"
+                  data-i18n="spec.rev.col.yellow"
+                >
+                  Yellow
+                </li>
+                <li
+                  role="none"
+                  data-chip="green"
+                  data-i18n="spec.rev.col.green"
+                >
+                  Green
+                </li>
+                <li
+                  role="none"
+                  data-chip="goldenrod"
+                  data-i18n="spec.rev.col.goldenrod"
+                >
+                  Goldenrod
+                </li>
+                <li role="none" data-chip="buff" data-i18n="spec.rev.col.buff">
+                  Buff
+                </li>
+                <li
+                  role="none"
+                  data-chip="salmon"
+                  data-i18n="spec.rev.col.salmon"
+                >
+                  Salmon
+                </li>
+                <li
+                  role="none"
+                  data-chip="cherry"
+                  data-i18n="spec.rev.col.cherry"
+                >
+                  Cherry
+                </li>
               </ul>
             </div>
           </div>
@@ -3635,7 +4067,7 @@
               >
                 <div class="inst-bar">
                   <span class="inst-title"
-                    ><span translate="no">The Long Night</span> ·
+                    ><span data-i18n="spec.film.title">The Long Night</span> ·
                     <span data-i18n="prod.hist.winTitle">Version History</span
                     ><span class="inst-hist-badge" data-i18n="prod.hist.roBadge"
                       >Read-only</span
@@ -3707,7 +4139,7 @@
                     aria-label="Change-aware Minimap"
                     data-i18n-attr="aria-label:prod.hist.mapAria"
                   ></div>
-                  <div class="inst-hist-desk" dir="ltr">
+                  <div class="inst-hist-desk">
                     <div
                       class="inst-hist-split"
                       data-hist-split
@@ -3726,7 +4158,12 @@
                       data-i18n-attr="aria-label:prod.hist.listAria"
                     ></ul>
                     <div class="inst-hist-actions">
-                      <button type="button" class="inst-btn" data-hist-restore>
+                      <button
+                        type="button"
+                        class="inst-btn"
+                        data-hist-restore
+                        data-i18n="spec.hist.restoreInit"
+                      >
                         Restore ★ Studio
                       </button>
                     </div>
@@ -3784,32 +4221,45 @@
                     <tbody data-rhist-body>
                       <tr>
                         <td>1</td>
-                        <td>Headlines</td>
-                        <td><span class="lp-diff-pill">Unchanged</span></td>
-                        <td>1:20</td>
-                        <td>Air-window guarded</td>
+                        <td data-i18n="spec.news.seg1">Headlines</td>
+                        <td>
+                          <span
+                            class="lp-diff-pill"
+                            data-i18n="spec.hist.rdUnchanged"
+                            >Unchanged</span
+                          >
+                        </td>
+                        <td dir="ltr">1:20</td>
+                        <td data-i18n="spec.hist.rdAir1">Air-window guarded</td>
                       </tr>
                       <tr>
                         <td>3</td>
-                        <td>Cup replay</td>
+                        <td data-i18n="spec.news.seg3">Cup replay</td>
                         <td>
-                          <span class="lp-diff-pill" data-tone="move"
+                          <span
+                            class="lp-diff-pill"
+                            data-tone="move"
+                            data-i18n="spec.hist.rdMoved"
                             >Moved ↑2</span
                           >
                         </td>
-                        <td>2:50</td>
-                        <td>Single-row restore ready</td>
+                        <td dir="ltr">2:50</td>
+                        <td data-i18n="spec.hist.rdAir3">
+                          Single-row restore ready
+                        </td>
                       </tr>
                       <tr>
                         <td>4</td>
-                        <td>Harbour fog warning</td>
+                        <td data-i18n="spec.news.seg4">Harbour fog warning</td>
                         <td>
                           <span class="lp-diff-pill" data-tone="dur" dir="ltr"
                             >−0:30</span
                           >
                         </td>
                         <td dir="ltr">1:30 → 1:00</td>
-                        <td>'Before restore' saved</td>
+                        <td data-i18n="spec.hist.rdAir4">
+                          'Before restore' saved
+                        </td>
                       </tr>
                     </tbody>
                   </table>
@@ -4057,7 +4507,7 @@
                   </div>
 
                   <p class="gl-receipt" data-gl-receipt aria-live="polite">
-                    1:1 PDF match · 54 LPP · 0 px drift
+                    1:1 PDF match · 54 lines/page · 0 px drift
                   </p>
                 </div>
 
@@ -4468,7 +4918,7 @@
                       <span class="inst-file-ext" data-file-ext>FDX</span>
                       <ul class="inst-file-checks" data-file-checks></ul>
                     </div>
-                    <div class="inst-files-desk" dir="ltr">
+                    <div class="inst-files-desk">
                       <div
                         class="inst-files-sheet"
                         data-file-sheet
@@ -4518,6 +4968,7 @@
                       height="760"
                       loading="lazy"
                       alt="Manent's smart Command Palette open in Dateline Dark over a screenplay dialogue line, showing All, Commands, Settings, Go to and Scripts scope filters, Suggested here actions, Jump to MARA's next line, and live On/Off Settings here switches."
+                      data-i18n-attr="alt:studio.palette.altDark"
                     />
                     <img
                       class="lp-shot-light"
@@ -4526,6 +4977,7 @@
                       height="760"
                       loading="lazy"
                       alt="Manent's smart Command Palette open in Dateline Light over a screenplay dialogue line, showing All, Commands, Settings, Go to and Scripts scope filters, Suggested here actions, Jump to MARA's next line, and live On/Off Settings here switches."
+                      data-i18n-attr="alt:studio.palette.altLight"
                     />
                   </div>
                   <figcaption
@@ -4749,11 +5201,14 @@
 
                 <div class="lp-prism-proof">
                   <div class="lp-prism-proof-top">
-                    <span class="lp-win-title" data-prism-active-name
+                    <span
+                      class="lp-win-title"
+                      data-prism-active-name
+                      data-i18n="spec.prism.activeInit"
                       >Dateline · News</span
                     >
                     <span class="lp-prism-drift" data-i18n="studio.prism.drift"
-                      >54 LPP · 0 px drift</span
+                      >54 lines/page · 0 px drift</span
                     >
                     <a
                       class="m-link"
@@ -4762,11 +5217,17 @@
                       >Explore all 24 →</a
                     >
                   </div>
-                  <p class="lp-prism-whisper" data-prism-whisper>
+                  <p
+                    class="lp-prism-whisper"
+                    data-prism-whisper
+                    data-i18n="spec.prism.whisperInit"
+                  >
                     “Top of the hour — sharp copy, straight face.”
                   </p>
-                  <div class="lp-prism-minisheet" dir="ltr">
-                    <p class="lp-sh">INT. STUDIO DESK - NIGHT</p>
+                  <div class="lp-prism-minisheet">
+                    <p class="lp-sh" data-i18n="spec.prism.slug">
+                      INT. STUDIO DESK - NIGHT
+                    </p>
                     <p dir="auto" data-i18n="studio.prism.note">
                       Anti-halation surfaces, AA/AAA contrast standards and
                       theme names crafted for each of the five languages. Print
@@ -5878,12 +6339,14 @@
                       data-get-label
                       data-handheld="Get Manent for your computer"
                       data-i18n="nav.download"
+                      data-i18n-attr="data-handheld:dl.handheld.cta"
                       >Download</span
                     >
                     <small
                       data-system
                       data-handheld="A desktop app for Mac, Windows and Linux"
                       data-i18n="hero.forOs"
+                      data-i18n-attr="data-handheld:dl.handheld.sub"
                       >Free for Mac, Windows or Linux</small
                     ></span
                   >
@@ -5929,7 +6392,9 @@
                   href="https://github.com/HMarzban/manent/releases/latest/download/Manent-macos-arm64.dmg"
                   ><svg class="m-icon m-icon-sm" aria-hidden="true">
                     <use href="assets/icons.svg?v=f1c84cdd#i-download" /></svg
-                  ><span dir="ltr">Mac (Apple Silicon) · .dmg</span></a
+                  ><span data-i18n="dl.macDmg"
+                    >Mac (Apple Silicon) · .dmg</span
+                  ></a
                 >
                 <a
                   class="button button-small button-quiet m-btn"
@@ -5937,7 +6402,7 @@
                   href="https://github.com/HMarzban/manent/releases/latest/download/Manent-windows-x64-setup.zip"
                   ><svg class="m-icon m-icon-sm" aria-hidden="true">
                     <use href="assets/icons.svg?v=f1c84cdd#i-download" /></svg
-                  ><span dir="ltr">Windows · .zip</span></a
+                  ><span data-i18n="dl.winZip">Windows · .zip</span></a
                 >
                 <a
                   class="button button-small button-quiet m-btn"
@@ -5945,7 +6410,7 @@
                   href="https://github.com/HMarzban/manent/releases/latest/download/Manent-linux-x64.tar.gz"
                   ><svg class="m-icon m-icon-sm" aria-hidden="true">
                     <use href="assets/icons.svg?v=f1c84cdd#i-download" /></svg
-                  ><span dir="ltr">Linux · .tar.gz</span></a
+                  ><span data-i18n="dl.linuxTar">Linux · .tar.gz</span></a
                 >
               </div>
               <p class="lp-quiet lp-dl-releases">
@@ -6090,6 +6555,7 @@
                   data-copy-source
                   tabindex="0"
                   aria-label="Terminal commands to clone and run Manent locally"
+                  data-i18n-attr="aria-label:dl.termAria"
                 ><span class="lp-dl-cmd">git clone https://github.com/HMarzban/manent.git</span><span class="lp-dl-cmd">cd manent</span><span class="lp-dl-cmd">make demo</span></pre>
                 <p class="lp-dl-term-foot">
                   <a href="https://bun.com" translate="no">Bun 1.4.5+</a>
@@ -6640,6 +7106,7 @@
                   data-get-label
                   data-handheld="Get Manent"
                   data-i18n="nav.download"
+                  data-i18n-attr="data-handheld:dl.handheld.short"
                   >Download</span
                 >
               </a>
@@ -6762,6 +7229,7 @@
       class="lp-footer"
       data-footer-sketch
       data-footer-scene="EXT. ORBITAL TRENCH"
+      data-i18n-attr="data-footer-scene:scene.footer"
     >
       <div class="lp-footer-backdrop" aria-hidden="true">
         <img
@@ -7005,18 +7473,35 @@
             >
           </div>
         </div>
+        <nav
+          class="lp-footer-langs"
+          aria-label="Choose language"
+          data-i18n-attr="aria-label:nav.langAria"
+        >
+          <a
+            href="./"
+            hreflang="en"
+            lang="en"
+            aria-current="page"
+            translate="no"
+            >English</a
+          >
+          <a href="ar/" hreflang="ar" lang="ar" translate="no">العربية</a>
+          <a href="fa/" hreflang="fa" lang="fa" translate="no">فارسی</a>
+          <a href="fr/" hreflang="fr" lang="fr" translate="no">Français</a>
+          <a href="es/" hreflang="es" lang="es" translate="no">Español</a>
+        </nav>
       </div>
 
-      <div
-        class="wrap lp-footer-horizon"
-        aria-hidden="true"
-        dir="ltr"
-        translate="no"
-      >
-        <span class="lp-horizon-stamp"
+      <div class="wrap lp-footer-horizon" aria-hidden="true">
+        <span class="lp-horizon-stamp" data-i18n="scene.horizon.home"
           >SCENE 108 · EXT. ORBITAL TRENCH — NIGHT</span
         >
-        <span class="lp-horizon-stamp lp-horizon-right">FADE OUT.</span>
+        <span
+          class="lp-horizon-stamp lp-horizon-right"
+          data-i18n="scene.horizon.fadeOut"
+          >FADE OUT.</span
+        >
       </div>
     </footer>
 
@@ -7330,6 +7815,7 @@
             data-get-label
             data-handheld="Get Manent"
             data-i18n="nav.download"
+            data-i18n-attr="data-handheld:dl.handheld.short"
             >Download</span
           >
         </a>

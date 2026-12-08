@@ -588,6 +588,7 @@
       "cmp.ov.winTitle": "مصفوفة النظرة التنفيذية",
       "cmp.rail.byKind": "حسب فئة الأداة",
       "cmp.rail.diffOnly": "الفروق فقط",
+      "cmp.rail.expandAll": "توسيع كل الملاحظات",
       "cmp.rail.searchLabel": "تصفية صفوف الميزات",
       "cmp.row.accessibility": "بيان الإتاحة",
       "cmp.row.ai": "ميزات الذكاء الاصطناعي والتدريب على نصوصك",

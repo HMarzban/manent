@@ -5,4 +5,8 @@ packages/pagination/src/engines/*/tables/*.generated.ts
 packages/pagination/test/golden/
 site/assets/motion.js
 site/assets/landing-vendor.js
+site/ar/
+site/fa/
+site/fr/
+site/es/
 docs/benchmark/runs/

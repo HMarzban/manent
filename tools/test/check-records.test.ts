@@ -743,6 +743,55 @@ test("a site page's footer may name the copyright holder that NOTICE names", asy
       products(),
     ),
   ).toEqual([]);
+  // generated locale pages share the same footer holder and comparison-product rules
+  const faHome = "site/fa/index.html";
+  const faCompare = "site/fa/compare.html";
+  const arDs = "site/ar/design-system.html";
+  expect(
+    await check(
+      {
+        ...HOLDER_NOTICE,
+        [COMPARE]: comparison(),
+        [faHome]: footer(),
+        [arDs]: footer(),
+        [faCompare]: lines(
+          "<footer>",
+          "  © 2026 Z. Zebra",
+          "  <p>Quillmate Cloud and Inkwell Classic</p>",
+          "</footer>",
+        ),
+      },
+      products([faHome, faCompare, arDs]),
+    ),
+  ).toEqual([]);
+  expect(
+    await check(
+      {
+        ...HOLDER_NOTICE,
+        [COMPARE]: comparison(),
+        [faHome]: lines(
+          "<footer>",
+          "  © 2026 Z. Zebra",
+          "  <p>Quillmate</p>",
+          "</footer>",
+        ),
+        [faCompare]: lines(
+          "<footer>",
+          "  © 2026 Z. Zebra",
+          "  <p>Zebra</p>",
+          "  <p>Quokka</p>",
+          "  <p>docs/drafts</p>",
+          "</footer>",
+        ),
+      },
+      products([faHome, faCompare]),
+    ),
+  ).toEqual([
+    `${faCompare}:3 private-term`,
+    `${faCompare}:4 private-term`,
+    `${faCompare}:5 private-path`,
+    `${faHome}:3 private-term`,
+  ]);
 });
 
 test("only that footer line may name the holder, and only the holder", async () => {

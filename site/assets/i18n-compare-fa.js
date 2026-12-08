@@ -587,6 +587,7 @@
       "cmp.ov.winTitle": "ماتریس نمای کلی مقایسه",
       "cmp.rail.byKind": "بر پایهٔ دستهٔ ابزار",
       "cmp.rail.diffOnly": "فقط تفاوت‌ها",
+      "cmp.rail.expandAll": "باز کردن همهٔ یادداشت‌ها",
       "cmp.rail.searchLabel": "فیلتر ردیف‌های قابلیت",
       "cmp.row.accessibility": "بیانیهٔ دسترس‌پذیری",
       "cmp.row.ai": "هوش مصنوعی و آموزش روی واژه‌های شما",

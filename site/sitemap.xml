@@ -1,15 +1,153 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://hmarzban.github.io/manent/</loc>
     <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hmarzban.github.io/manent/" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://hmarzban.github.io/manent/ar/" />
+    <xhtml:link rel="alternate" hreflang="fa" href="https://hmarzban.github.io/manent/fa/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hmarzban.github.io/manent/fr/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hmarzban.github.io/manent/es/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hmarzban.github.io/manent/" />
+  </url>
+  <url>
+    <loc>https://hmarzban.github.io/manent/ar/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hmarzban.github.io/manent/" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://hmarzban.github.io/manent/ar/" />
+    <xhtml:link rel="alternate" hreflang="fa" href="https://hmarzban.github.io/manent/fa/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hmarzban.github.io/manent/fr/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hmarzban.github.io/manent/es/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hmarzban.github.io/manent/" />
+  </url>
+  <url>
+    <loc>https://hmarzban.github.io/manent/fa/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hmarzban.github.io/manent/" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://hmarzban.github.io/manent/ar/" />
+    <xhtml:link rel="alternate" hreflang="fa" href="https://hmarzban.github.io/manent/fa/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hmarzban.github.io/manent/fr/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hmarzban.github.io/manent/es/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hmarzban.github.io/manent/" />
+  </url>
+  <url>
+    <loc>https://hmarzban.github.io/manent/fr/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hmarzban.github.io/manent/" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://hmarzban.github.io/manent/ar/" />
+    <xhtml:link rel="alternate" hreflang="fa" href="https://hmarzban.github.io/manent/fa/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hmarzban.github.io/manent/fr/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hmarzban.github.io/manent/es/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hmarzban.github.io/manent/" />
+  </url>
+  <url>
+    <loc>https://hmarzban.github.io/manent/es/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hmarzban.github.io/manent/" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://hmarzban.github.io/manent/ar/" />
+    <xhtml:link rel="alternate" hreflang="fa" href="https://hmarzban.github.io/manent/fa/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hmarzban.github.io/manent/fr/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hmarzban.github.io/manent/es/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hmarzban.github.io/manent/" />
   </url>
   <url>
     <loc>https://hmarzban.github.io/manent/compare.html</loc>
     <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hmarzban.github.io/manent/compare.html" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://hmarzban.github.io/manent/ar/compare.html" />
+    <xhtml:link rel="alternate" hreflang="fa" href="https://hmarzban.github.io/manent/fa/compare.html" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hmarzban.github.io/manent/fr/compare.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hmarzban.github.io/manent/es/compare.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hmarzban.github.io/manent/compare.html" />
+  </url>
+  <url>
+    <loc>https://hmarzban.github.io/manent/ar/compare.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hmarzban.github.io/manent/compare.html" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://hmarzban.github.io/manent/ar/compare.html" />
+    <xhtml:link rel="alternate" hreflang="fa" href="https://hmarzban.github.io/manent/fa/compare.html" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hmarzban.github.io/manent/fr/compare.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hmarzban.github.io/manent/es/compare.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hmarzban.github.io/manent/compare.html" />
+  </url>
+  <url>
+    <loc>https://hmarzban.github.io/manent/fa/compare.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hmarzban.github.io/manent/compare.html" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://hmarzban.github.io/manent/ar/compare.html" />
+    <xhtml:link rel="alternate" hreflang="fa" href="https://hmarzban.github.io/manent/fa/compare.html" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hmarzban.github.io/manent/fr/compare.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hmarzban.github.io/manent/es/compare.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hmarzban.github.io/manent/compare.html" />
+  </url>
+  <url>
+    <loc>https://hmarzban.github.io/manent/fr/compare.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hmarzban.github.io/manent/compare.html" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://hmarzban.github.io/manent/ar/compare.html" />
+    <xhtml:link rel="alternate" hreflang="fa" href="https://hmarzban.github.io/manent/fa/compare.html" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hmarzban.github.io/manent/fr/compare.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hmarzban.github.io/manent/es/compare.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hmarzban.github.io/manent/compare.html" />
+  </url>
+  <url>
+    <loc>https://hmarzban.github.io/manent/es/compare.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hmarzban.github.io/manent/compare.html" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://hmarzban.github.io/manent/ar/compare.html" />
+    <xhtml:link rel="alternate" hreflang="fa" href="https://hmarzban.github.io/manent/fa/compare.html" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hmarzban.github.io/manent/fr/compare.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hmarzban.github.io/manent/es/compare.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hmarzban.github.io/manent/compare.html" />
   </url>
   <url>
     <loc>https://hmarzban.github.io/manent/design-system.html</loc>
     <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hmarzban.github.io/manent/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://hmarzban.github.io/manent/ar/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="fa" href="https://hmarzban.github.io/manent/fa/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hmarzban.github.io/manent/fr/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hmarzban.github.io/manent/es/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hmarzban.github.io/manent/design-system.html" />
+  </url>
+  <url>
+    <loc>https://hmarzban.github.io/manent/ar/design-system.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hmarzban.github.io/manent/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://hmarzban.github.io/manent/ar/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="fa" href="https://hmarzban.github.io/manent/fa/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hmarzban.github.io/manent/fr/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hmarzban.github.io/manent/es/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hmarzban.github.io/manent/design-system.html" />
+  </url>
+  <url>
+    <loc>https://hmarzban.github.io/manent/fa/design-system.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hmarzban.github.io/manent/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://hmarzban.github.io/manent/ar/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="fa" href="https://hmarzban.github.io/manent/fa/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hmarzban.github.io/manent/fr/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hmarzban.github.io/manent/es/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hmarzban.github.io/manent/design-system.html" />
+  </url>
+  <url>
+    <loc>https://hmarzban.github.io/manent/fr/design-system.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hmarzban.github.io/manent/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://hmarzban.github.io/manent/ar/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="fa" href="https://hmarzban.github.io/manent/fa/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hmarzban.github.io/manent/fr/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hmarzban.github.io/manent/es/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hmarzban.github.io/manent/design-system.html" />
+  </url>
+  <url>
+    <loc>https://hmarzban.github.io/manent/es/design-system.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hmarzban.github.io/manent/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://hmarzban.github.io/manent/ar/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="fa" href="https://hmarzban.github.io/manent/fa/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hmarzban.github.io/manent/fr/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hmarzban.github.io/manent/es/design-system.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hmarzban.github.io/manent/design-system.html" />
   </url>
 </urlset>

@@ -1544,7 +1544,7 @@
   }
 
   // ---------- Interactive Specimens, 24-Theme Deck & ⌘K Tools ----------
-  doc.addEventListener("DOMContentLoaded", () => {
+  const boot = () => {
     const vendor = win.ManentVendor || {};
     const anime = vendor.anime || win.ManentAnime || null;
 
@@ -1686,13 +1686,14 @@
           dir: "ltr",
           family: "Inter · Source Serif 4 · Courier Prime",
           metaKey: "dsjs.typo.meta.en",
-          metaFb: "English · LTR · Variable sans 100–900 · SIL OFL 1.1",
+          metaFb:
+            "English · LTR · Variable sans 100–900 · \u2066SIL OFL 1.1\u2069",
           metricsKey: "dsjs.typo.metrics.en",
           metricsFb:
             "1.5 line height · Tabular digits · Inter + Source Serif 4",
           display: "Page 47 is page 47. Everywhere.",
           body: "Every page matches the PDF to the line, whether you are editing alone on a train or locking Blue pages before dawn.",
-          glyphs: "Aa Bb · 0123456789 · — · “ ” · 54 LPP",
+          glyphs: "Aa Bb · 0123456789 · — · “ ” · 54 lines/page",
         },
         fr: {
           bcp47: "fr-FR",
@@ -1728,12 +1729,12 @@
           family: "IBM Plex Sans Arabic · Inter · Courier Prime",
           metaKey: "dsjs.typo.meta.ar",
           metaFb:
-            "Arabic · RTL · Four calibrated weights · Western 0–9 · SIL OFL 1.1",
+            "Arabic · RTL · Four calibrated weights · Western \u20660–9\u2069 · \u2066SIL OFL 1.1\u2069",
           metricsKey: "dsjs.typo.metrics.ar",
           metricsFb:
             "1.65 line height · Connected cursive joins · Full vocalisation marks",
-          display: "أصغِ للخشب قبل أن تصل الحفارات — الدفتر ما زال هنا.",
-          body: "تنعكس الواجهة بسلاسة من اليمين إلى اليسار بخط IBM Plex Sans Arabic مع تشكيل واضح وأرقام غربية 0–9، وتبقى صفحة الطباعة ثابتة تماماً.",
+          display: "أصغِ للخشب قبل أن تصل الحفارات، الدفتر ما زال هنا.",
+          body: "تنعكس الواجهة بسلاسة من اليمين إلى اليسار بخط \u2066IBM Plex Sans Arabic\u2069 مع تشكيل واضح وأرقام غربية \u20660–9\u2069، وتبقى صفحة الطباعة ثابتة تماماً.",
           glyphs: "ا ب ت ث · أ إ آ ة · التشكيل َ ُ ِ ّ · 0123456789 · «…»",
         },
         fa: {
@@ -1742,10 +1743,10 @@
           family: "Vazirmatn Variable · Inter · Courier Prime",
           metaKey: "dsjs.typo.meta.fa",
           metaFb:
-            "Persian · RTL · Variable 100–900 · Native half-space & ۰–۹ · SIL OFL 1.1",
+            "Persian · RTL · Variable \u2066100–900\u2069 · Native half-space & ۰–۹ · \u2066SIL OFL 1.1\u2069",
           metricsKey: "dsjs.typo.metrics.fa",
           metricsFb:
-            "1.7 line height · Connected cursive joins · Persian ۰–۹ beside 18:00 LTR",
+            "1.7 line height · Connected cursive joins · Persian ۰–۹ beside \u206618:00\u2069 LTR",
           display:
             "این حلقه را با عجله نبند مهتاب، نیمی از صدای شهر توی همین نوار مانده.",
           body: "واسط کاربری با فونت متغیر وزیرمتن، نیم‌فاصلهٔ دقیق و کسرهٔ اضافه خوانا می‌ماند و عددهای فارسی ۰ تا ۹ کنار زمان‌بندی 18:00 و صفحهٔ 12A بی‌اختلال می‌نشینند.",
@@ -2053,7 +2054,7 @@
           const chipLabel =
             cur.id === "white"
               ? tr("dsjs.revBadgeWhite", "White Draft · 12")
-              : tr("dsjs.revBadge", "{color} Rev. · 12A *", {
+              : tr("dsjs.revBadge", "{color} Rev. · 12A", {
                   color: colorName,
                 });
           const innerLbl = revChip.querySelector("[data-ds-rev-chip-label]");
@@ -2379,7 +2380,7 @@
       syncRevBtn = () => {
         const cur = REVS[revIdx];
         revBtn.dataset.rev = cur.key;
-        revBtn.textContent = tr("dsjs.revBadge", "{color} Rev. · 12A *", {
+        revBtn.textContent = tr("dsjs.revBadge", "{color} Rev. · 12A", {
           color: tr("pg.rev.color." + cur.key, cur.name),
         });
       };
@@ -2416,7 +2417,7 @@
             bidiDir === "rtl"
               ? tr(
                   "dsjs.bidi.readoutRtl",
-                  "Studio chrome mirrored to RTL · Print sheet, ligature, ⌘K, hex and timecode stay fixed LTR",
+                  "Studio chrome mirrored to RTL · Print sheet, ligature, \u2066⌘K\u2069, hex and timecode stay fixed LTR",
                 )
               : tr(
                   "dsjs.bidi.readoutLtr",
@@ -2598,5 +2599,11 @@
     });
 
     render();
-  });
+  };
+
+  if (doc.readyState === "loading") {
+    doc.addEventListener("DOMContentLoaded", boot, { once: true });
+  } else {
+    boot();
+  }
 })();

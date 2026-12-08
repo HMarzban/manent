@@ -112,6 +112,7 @@
         "تتوفر كل سمة بالوضعين الفاتح والداكن وتستوفي المعيار نفسه من الراحة البصرية — مع فحص حي مباشر من متغيرات السمة النشطة الآن.",
       "ds.eye.kicker": "راحة العين",
       "ds.eye.printBtn": "معاينة ورق الطباعة / PDF الأبيض",
+      "ds.eye.proofHead": "47. خارجي. رصيف خور دبي — نهار",
       "ds.eye.proofNote":
         "تبقى الهوامش وفواصل السطور وعدد الصفحات ثابتة في السمات الـ 24 كلها؛ وتُخرج الطباعة وملفات PDF دائماً على ورق أرشيفي أبيض.",
       "ds.eye.proofSub":
@@ -211,7 +212,7 @@
       "ds.surfaces.c4Hint": "اختر أي لون",
       "ds.surfaces.c4Title": "شريط مراجعات WGA بتسعة ألوان والمتابعة الصامتة",
       "ds.surfaces.chipFootnote": "حاشية [1]",
-      "ds.surfaces.ghostRail": "العودة إلى المشهد 14 · المرصد",
+      "ds.surfaces.ghostRail": "العودة إلى المشهد 14 · رصيف خور دبي",
       "ds.surfaces.h2.a": "واجهة حقيقية،",
       "ds.surfaces.h2.b": "وإزاحة صفرية في التخطيط.",
       "ds.surfaces.intro":
@@ -221,7 +222,9 @@
         "لا تغادر غرفة الكُتّاب أبداً ولا تُطبع في ملف PDF.",
       "ds.surfaces.notePrivateHead": "[[ ملاحظة للكُتّاب فقط ]]",
       "ds.surfaces.notePublicBody": "اختصر النقلة الثانية قبل صوت البوق.",
-      "ds.surfaces.notePublicHead": "\u2066@sam\u2069 · جولة الاستوديو",
+      "ds.surfaces.notePublicHead": "طارق · جولة الاستوديو",
+      "ds.surfaces.revChipInit": "مراجعة الأزرق · \u206612A\u2069",
+      "ds.surfaces.statusInit": "دون اتصال · محفوظ على هذا الجهاز",
       "ds.tel.activeTheme": "السمة النشطة",
       "ds.tel.contrast": "تباين الورقة",
       "ds.tel.count24": "24 سمة",
@@ -239,7 +242,10 @@
       "ds.themes.h2.b": "وثمانٍ وأربعون حُلّة معايرة.",
       "ds.themes.intro":
         "جرّب مبدّل المظهر الحي لـ Manent مباشرةً هنا. التبديل بين الداكن والفاتح يُطلق انتقالاً حلقياً ناعماً خلال \u2066420 ms\u2069 من نقطة النقر؛ بينما يستعرض التنقّل بين السمات الـ 24 تدرّجاً لونياً هادئاً خلال \u2066220 ms\u2069. وداخل التطبيق تُصاغ أسماء السمات وأوصافها وشعارات السمات بروح كل لغة من الإنجليزية والعربية والفارسية والفرنسية والإسبانية.",
+      "ds.themes.gemsInit": "الرموز المخفية: مفعّلة",
       "ds.themes.kicker": "24 سمة استوديو",
+      "ds.themes.proofBody": "ينعكس ضوء المصباح فوق خشب القارب المبلل بالندى.",
+      "ds.themes.proofHead": "14 داخلي. ورشة السفن الخشبية — ليل",
       "ds.themes.surprise": "فاجئني بسمة",
       "ds.typo.h2.a": "خمسة أنظمة كتابة،",
       "ds.typo.h2.b": "وإيقاع هادئ واحد.",
@@ -249,13 +255,21 @@
       "ds.typo.ladderTitle": "تدرّج الطباعة وأدوار الاستوديو",
       "ds.typo.r1Role": "العناوين الكبرى",
       "ds.typo.r1Sample": "اكتب أينما كنت.",
+      "ds.typo.r1Spec": "\u2066IBM Plex Sans Arabic\u2069 · وزن 700",
       "ds.typo.r2Role": "عناوين الأقسام",
       "ds.typo.r2Sample": "حين يصل النص إلى موقع التصوير.",
+      "ds.typo.r2Spec": "\u2066IBM Plex Sans Arabic\u2069 · وزن 600",
       "ds.typo.r3Role": "الواجهة والملاحظات",
       "ds.typo.r3Sample": "اختصر النقلة الثانية قبل صوت البوق.",
+      "ds.typo.r3Spec":
+        "\u2066IBM Plex Sans Arabic\u2069 / \u2066Inter\u2069 / \u2066Vazirmatn\u2069",
       "ds.typo.r4Role": "أحادي العرض للسيناريو",
+      "ds.typo.r4Sample": "18 خارجي. القناة الشرقية - ليل",
+      "ds.typo.r4Spec":
+        "\u2066IBM Plex Sans Arabic / Courier Prime\u2069 · 12 نقطة · 54 سطراً/صفحة",
       "ds.typo.r5Role": "خط الكتب المطبوعة",
-      "ds.typo.r5Sample": "فكّت العبّارة حبالها قبيل الفجر.",
+      "ds.typo.r5Sample": "أُطلقت أشرعة المحمل قبيل الفجر.",
+      "ds.typo.r5Spec": "\u2066Source Serif 4\u2069 · ضبط بصري",
     },
     attr: {
       "ds.brand.scaleBgAria": "معاينة خلفية المقياس البصري",
@@ -365,7 +379,7 @@
       "dsjs.typo.meta.es":
         "الإسبانية · LTR · علامات إسبانية كاملة (\u2066Ñ, ¿, ¡\u2069) · \u2066SIL OFL 1.1\u2069",
       "dsjs.typo.meta.ar":
-        "العربية · RTL · أربعة أوزان معايرة · أرقام غربية 0–9 · \u2066SIL OFL 1.1\u2069",
+        "العربية · RTL · أربعة أوزان معايرة · أرقام غربية \u20660–9\u2069 · \u2066SIL OFL 1.1\u2069",
       "dsjs.typo.meta.fa":
         "الفارسية · RTL · خط متغيّر \u2066100–900\u2069 · نصف المسافة والأرقام الفارسية · \u2066SIL OFL 1.1\u2069",
       "dsjs.typo.metrics.en":
@@ -377,7 +391,7 @@
       "dsjs.typo.metrics.ar":
         "ارتفاع سطر 1.65 · اتصال حروف سلس · دعم كامل لعلامات التشكيل",
       "dsjs.typo.metrics.fa":
-        "ارتفاع سطر 1.7 · اتصال حروف سلس · أرقام فارسية بجانب توقيت 18:00 LTR",
+        "ارتفاع سطر 1.7 · اتصال حروف سلس · أرقام فارسية بجانب توقيت \u206618:00\u2069 LTR",
 
       // Section 04 #surfaces core primitives & custom studio controls
       "dsjs.seg.draft": "عرض المسودة · صفحة السيناريو الكاملة وتركيز المؤشر",
@@ -396,7 +410,7 @@
       "dsjs.comp.noMatch": "لا توجد أدوات استوديو مطابقة",
       "dsjs.bookActive": "المفعّل: {labels}",
       "dsjs.bookNone": "لا توجد تجاوزات تنسيق مضمّنة نشطة",
-      "dsjs.revBadge": "مراجعة {color} · 12A *",
+      "dsjs.revBadge": "مراجعة {color} · \u206612A\u2069",
       "dsjs.revBadgeWhite": "مسودة الأبيض · 12",
       "dsjs.revReadoutWhite":
         "مسودة الإنتاج البيضاء · الصفحات الأصلية مقفلة دون علامات مراجعة",

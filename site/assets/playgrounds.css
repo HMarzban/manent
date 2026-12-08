@@ -368,10 +368,18 @@ html:is(:lang(ar), :lang(fa)) .pg-pal-group {
 .inst-book-sheet[data-side="verso"] {
   padding-inline-end: 1.75rem;
   border-inline-end: 0;
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
   background-image: linear-gradient(
     to left,
+    rgb(31 29 26 / 0.08),
+    transparent 14px
+  );
+}
+
+html[dir="rtl"] .inst-book-sheet[data-side="verso"] {
+  background-image: linear-gradient(
+    to right,
     rgb(31 29 26 / 0.08),
     transparent 14px
   );
@@ -382,10 +390,20 @@ html:is(:lang(ar), :lang(fa)) .pg-pal-group {
 }
 
 .inst-book-stage[data-view="spread"] .inst-book-sheet[data-side="recto"] {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
   background-image: linear-gradient(
     to right,
+    rgb(31 29 26 / 0.06),
+    transparent 12px
+  );
+}
+
+html[dir="rtl"]
+  .inst-book-stage[data-view="spread"]
+  .inst-book-sheet[data-side="recto"] {
+  background-image: linear-gradient(
+    to left,
     rgb(31 29 26 / 0.06),
     transparent 12px
   );
@@ -420,7 +438,8 @@ html:is(:lang(ar), :lang(fa)) .pg-pal-group {
   text-indent: 1.5em;
 }
 
-.inst-book-p[data-open="drop_cap"]::first-letter {
+html:not(:lang(ar)):not(:lang(fa))
+  .inst-book-p[data-open="drop_cap"]::first-letter {
   float: left;
   font-size: 2.55em;
   line-height: 0.82;
@@ -429,11 +448,22 @@ html:is(:lang(ar), :lang(fa)) .pg-pal-group {
   color: var(--fg);
 }
 
-.inst-book-p[data-open="raised_cap"]::first-letter {
+html:not(:lang(ar)):not(:lang(fa))
+  .inst-book-p[data-open="raised_cap"]::first-letter {
   font-size: 1.85em;
   line-height: 0.9;
   font-weight: 600;
   color: var(--fg);
+}
+
+html:is(:lang(ar), :lang(fa)) .inst-book-runhead {
+  font-family: var(--sans);
+  font-variant-caps: normal;
+  letter-spacing: 0;
+}
+
+html:is(:lang(ar), :lang(fa)) .inst-verso-note {
+  font-style: normal;
 }
 
 .inst-fn-btn {
@@ -517,7 +547,7 @@ html:is(:lang(ar), :lang(fa)) .pg-pal-group {
 
 .inst-ink-ln {
   min-width: 1.25rem;
-  text-align: right;
+  text-align: end;
   color: var(--code-muted);
   font-variant-numeric: tabular-nums;
   user-select: none;
@@ -1445,6 +1475,46 @@ html[dir="rtl"] .pg-pal-switch[data-on="true"] .pg-pal-track::after {
 .quiet-trigger:hover {
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+/* ---------- RTL & Arabic/Persian Specimen Sheet Calibration ---------- */
+
+html:is(:lang(ar), :lang(fa))
+  :is(
+    .inst-title,
+    .inst-rev-sheet,
+    .inst-hist-sheet,
+    .inst-hist-sh,
+    .inst-files-sheet,
+    .inst-book-sheet,
+    .inst-book-chap,
+    .inst-map-label,
+    .inst-hist-sheet-tag,
+    .inst-hist-side-head
+  ):not([dir="ltr"]):not([dir="ltr"] *) {
+  font-family: var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html:is(:lang(ar), :lang(fa))
+  :is(
+    .inst-rev-sheet,
+    .inst-hist-sheet,
+    .inst-files-sheet,
+    .inst-book-sheet,
+    .inst-fn-note
+  ):not([dir="ltr"]):not([dir="ltr"] *) {
+  font-family: var(--sans);
+  line-height: 1.76;
+  hyphens: none;
+}
+
+html:is(:lang(ar), :lang(fa))
+  .inst-ink-log:not([dir="ltr"]):not([dir="ltr"] *) {
+  font-family: var(--sans);
+  letter-spacing: 0;
+  line-height: 1.78;
 }
 
 /* ---------- reduced-motion & forced-colours parity ---------- */

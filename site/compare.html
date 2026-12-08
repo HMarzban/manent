@@ -3,14 +3,14 @@
   lang="en-GB"
   dir="ltr"
   data-m-sprite="assets/icons.svg?v=f1c84cdd"
-  data-i18n-ar="assets/i18n-ar.js?v=cea4984c"
-  data-i18n-fa="assets/i18n-fa.js?v=d03b5780"
-  data-i18n-fr="assets/i18n-fr.js?v=19af6dc3"
-  data-i18n-es="assets/i18n-es.js?v=5c674ddb"
-  data-i18n-page-ar="assets/i18n-compare-ar.js?v=48abbc93"
-  data-i18n-page-fa="assets/i18n-compare-fa.js?v=cef335d6"
-  data-i18n-page-fr="assets/i18n-compare-fr.js?v=31cafc49"
-  data-i18n-page-es="assets/i18n-compare-es.js?v=dc5c8bb1"
+  data-i18n-ar="assets/i18n-ar.js?v=42d3a21b"
+  data-i18n-fa="assets/i18n-fa.js?v=a9fc8f68"
+  data-i18n-fr="assets/i18n-fr.js?v=35b0e43e"
+  data-i18n-es="assets/i18n-es.js?v=c78f817c"
+  data-i18n-page-ar="assets/i18n-compare-ar.js?v=45abcd29"
+  data-i18n-page-fa="assets/i18n-compare-fa.js?v=7779e70a"
+  data-i18n-page-fr="assets/i18n-compare-fr.js?v=1018b7e4"
+  data-i18n-page-es="assets/i18n-compare-es.js?v=70b0e1bd"
 >
   <head>
     <meta charset="utf-8" />
@@ -31,6 +31,36 @@
     />
     <link
       rel="canonical"
+      href="https://hmarzban.github.io/manent/compare.html"
+    />
+    <link
+      rel="alternate"
+      hreflang="en"
+      href="https://hmarzban.github.io/manent/compare.html"
+    />
+    <link
+      rel="alternate"
+      hreflang="ar"
+      href="https://hmarzban.github.io/manent/ar/compare.html"
+    />
+    <link
+      rel="alternate"
+      hreflang="fa"
+      href="https://hmarzban.github.io/manent/fa/compare.html"
+    />
+    <link
+      rel="alternate"
+      hreflang="fr"
+      href="https://hmarzban.github.io/manent/fr/compare.html"
+    />
+    <link
+      rel="alternate"
+      hreflang="es"
+      href="https://hmarzban.github.io/manent/es/compare.html"
+    />
+    <link
+      rel="alternate"
+      hreflang="x-default"
       href="https://hmarzban.github.io/manent/compare.html"
     />
     <meta name="color-scheme" content="dark light" />
@@ -74,6 +104,10 @@
       content="Manent compared feature by feature beside desktop, browser and open-source script writing apps."
     />
     <meta property="og:locale" content="en_GB" />
+    <meta property="og:locale:alternate" content="ar_AR" />
+    <meta property="og:locale:alternate" content="fa_IR" />
+    <meta property="og:locale:alternate" content="fr_FR" />
+    <meta property="og:locale:alternate" content="es_ES" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta
@@ -101,16 +135,16 @@
       crossorigin
     />
     <link rel="stylesheet" href="assets/motion.css?v=de717730" />
-    <link rel="stylesheet" href="assets/playgrounds.css?v=e3bae81e" />
-    <link rel="stylesheet" href="assets/landing.css?v=811500b3" />
-    <link rel="stylesheet" href="assets/compare.css?v=adc1308a" />
+    <link rel="stylesheet" href="assets/playgrounds.css?v=a1811578" />
+    <link rel="stylesheet" href="assets/landing.css?v=bc5da61b" />
+    <link rel="stylesheet" href="assets/compare.css?v=9b6cfaaa" />
 
-    <script src="assets/i18n.js?v=eed1e548" defer></script>
+    <script src="assets/i18n.js?v=f317197d" defer></script>
     <script src="assets/motion.js?v=d60b4ffe" defer></script>
-    <script src="assets/site.js?v=a30c8ee4" defer></script>
-    <script src="assets/playgrounds.js?v=d7d63287" defer></script>
+    <script src="assets/site.js?v=e3d62e9a" defer></script>
+    <script src="assets/playgrounds.js?v=06792e6b" defer></script>
     <script src="assets/landing-vendor.js?v=0ba3db60" defer></script>
-    <script src="assets/nav.js?v=ca163952" defer></script>
+    <script src="assets/nav.js?v=0b3e032b" defer></script>
     <script src="assets/compare.js?v=dca5d6b0" defer></script>
     <script src="assets/footer-sketch.js?v=cd9c125c" defer></script>
 
@@ -198,6 +232,7 @@
             "url": "https://hmarzban.github.io/manent/",
             "applicationCategory": "BusinessApplication",
             "applicationSubCategory": "Screenwriting software",
+            "inLanguage": ["en-GB", "ar", "fa-IR", "fr-FR", "es-ES"],
             "operatingSystem": "macOS, Windows, Linux, Web browser",
             "isAccessibleForFree": true,
             "offers": {
@@ -480,6 +515,7 @@
                 data-get-label
                 data-handheld="Get Manent"
                 data-i18n="nav.download"
+                data-i18n-attr="data-handheld:dl.handheld.short"
                 >Download</span
               >
             </a>
@@ -973,6 +1009,7 @@
                 data-cmp-expand-all
                 aria-pressed="false"
                 hidden
+                data-i18n="cmp.rail.expandAll"
               >
                 Expand all notes
               </button>
@@ -10480,12 +10517,14 @@
                       data-get-label
                       data-handheld="Get Manent for your computer"
                       data-i18n="nav.download"
+                      data-i18n-attr="data-handheld:dl.handheld.cta"
                       >Download</span
                     >
                     <small
                       data-system
                       data-handheld="A desktop app for Mac, Windows and Linux"
                       data-i18n="hero.forOs"
+                      data-i18n-attr="data-handheld:dl.handheld.sub"
                       >Free for Mac, Windows or Linux</small
                     ></span
                   >
@@ -10888,6 +10927,7 @@
                   data-get-label
                   data-handheld="Get Manent"
                   data-i18n="nav.download"
+                  data-i18n-attr="data-handheld:dl.handheld.short"
                   >Download</span
                 >
               </a>
@@ -11010,6 +11050,7 @@
       class="lp-footer"
       data-footer-sketch
       data-footer-scene="EXT. ORBITAL TRENCH"
+      data-i18n-attr="data-footer-scene:scene.footer"
     >
       <div class="lp-footer-backdrop" aria-hidden="true">
         <img
@@ -11253,18 +11294,43 @@
             >
           </div>
         </div>
+        <nav
+          class="lp-footer-langs"
+          aria-label="Choose language"
+          data-i18n-attr="aria-label:nav.langAria"
+        >
+          <a
+            href="compare.html"
+            hreflang="en"
+            lang="en"
+            aria-current="page"
+            translate="no"
+            >English</a
+          >
+          <a href="ar/compare.html" hreflang="ar" lang="ar" translate="no"
+            >العربية</a
+          >
+          <a href="fa/compare.html" hreflang="fa" lang="fa" translate="no"
+            >فارسی</a
+          >
+          <a href="fr/compare.html" hreflang="fr" lang="fr" translate="no"
+            >Français</a
+          >
+          <a href="es/compare.html" hreflang="es" lang="es" translate="no"
+            >Español</a
+          >
+        </nav>
       </div>
 
-      <div
-        class="wrap lp-footer-horizon"
-        aria-hidden="true"
-        dir="ltr"
-        translate="no"
-      >
-        <span class="lp-horizon-stamp"
+      <div class="wrap lp-footer-horizon" aria-hidden="true">
+        <span class="lp-horizon-stamp" data-i18n="scene.horizon.home"
           >SCENE 108 · EXT. ORBITAL TRENCH — NIGHT</span
         >
-        <span class="lp-horizon-stamp lp-horizon-right">FADE OUT.</span>
+        <span
+          class="lp-horizon-stamp lp-horizon-right"
+          data-i18n="scene.horizon.fadeOut"
+          >FADE OUT.</span
+        >
       </div>
     </footer>
 
@@ -11572,6 +11638,7 @@
             data-get-label
             data-handheld="Get Manent"
             data-i18n="nav.download"
+            data-i18n-attr="data-handheld:dl.handheld.short"
             >Download</span
           >
         </a>

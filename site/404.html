@@ -3,10 +3,10 @@
   lang="en-GB"
   dir="ltr"
   data-m-sprite="/manent/assets/icons.svg?v=f1c84cdd"
-  data-i18n-ar="/manent/assets/i18n-ar.js?v=cea4984c"
-  data-i18n-fa="/manent/assets/i18n-fa.js?v=d03b5780"
-  data-i18n-fr="/manent/assets/i18n-fr.js?v=19af6dc3"
-  data-i18n-es="/manent/assets/i18n-es.js?v=5c674ddb"
+  data-i18n-ar="/manent/assets/i18n-ar.js?v=42d3a21b"
+  data-i18n-fa="/manent/assets/i18n-fa.js?v=a9fc8f68"
+  data-i18n-fr="/manent/assets/i18n-fr.js?v=35b0e43e"
+  data-i18n-es="/manent/assets/i18n-es.js?v=c78f817c"
 >
   <head>
     <meta charset="utf-8" />
@@ -84,13 +84,13 @@
       crossorigin
     />
     <link rel="stylesheet" href="/manent/assets/motion.css?v=de717730" />
-    <link rel="stylesheet" href="/manent/assets/playgrounds.css?v=e3bae81e" />
-    <link rel="stylesheet" href="/manent/assets/landing.css?v=811500b3" />
-    <script src="/manent/assets/i18n.js?v=eed1e548" defer></script>
+    <link rel="stylesheet" href="/manent/assets/playgrounds.css?v=a1811578" />
+    <link rel="stylesheet" href="/manent/assets/landing.css?v=bc5da61b" />
+    <script src="/manent/assets/i18n.js?v=f317197d" defer></script>
     <script src="/manent/assets/motion.js?v=d60b4ffe" defer></script>
-    <script src="/manent/assets/site.js?v=a30c8ee4" defer></script>
-    <script src="/manent/assets/playgrounds.js?v=d7d63287" defer></script>
-    <script src="/manent/assets/nav.js?v=ca163952" defer></script>
+    <script src="/manent/assets/site.js?v=e3d62e9a" defer></script>
+    <script src="/manent/assets/playgrounds.js?v=06792e6b" defer></script>
+    <script src="/manent/assets/nav.js?v=0b3e032b" defer></script>
     <script src="/manent/assets/footer-sketch.js?v=cd9c125c" defer></script>
   </head>
   <body id="top">
@@ -364,6 +364,7 @@
                 data-get-label
                 data-handheld="Get Manent"
                 data-i18n="nav.download"
+                data-i18n-attr="data-handheld:dl.handheld.short"
                 >Download</span
               >
             </a>
@@ -448,6 +449,7 @@
       class="lp-footer"
       data-footer-sketch
       data-footer-scene="EXT. ORBITAL TRENCH"
+      data-i18n-attr="data-footer-scene:scene.footer"
     >
       <div class="lp-footer-backdrop" aria-hidden="true">
         <img
@@ -681,18 +683,34 @@
             >
           </div>
         </div>
+        <nav
+          class="lp-footer-langs"
+          aria-label="Choose language"
+          data-i18n-attr="aria-label:nav.langAria"
+        >
+          <a href="/manent/" hreflang="en" lang="en" translate="no">English</a>
+          <a href="/manent/ar/" hreflang="ar" lang="ar" translate="no"
+            >العربية</a
+          >
+          <a href="/manent/fa/" hreflang="fa" lang="fa" translate="no">فارسی</a>
+          <a href="/manent/fr/" hreflang="fr" lang="fr" translate="no"
+            >Français</a
+          >
+          <a href="/manent/es/" hreflang="es" lang="es" translate="no"
+            >Español</a
+          >
+        </nav>
       </div>
 
-      <div
-        class="wrap lp-footer-horizon"
-        aria-hidden="true"
-        dir="ltr"
-        translate="no"
-      >
-        <span class="lp-horizon-stamp"
+      <div class="wrap lp-footer-horizon" aria-hidden="true">
+        <span class="lp-horizon-stamp" data-i18n="scene.horizon.404"
           >SCENE 404 · EXT. ORBITAL TRENCH — NIGHT</span
         >
-        <span class="lp-horizon-stamp lp-horizon-right">OMITTED.</span>
+        <span
+          class="lp-horizon-stamp lp-horizon-right"
+          data-i18n="scene.horizon.omitted"
+          >OMITTED.</span
+        >
       </div>
     </footer>
 
@@ -939,6 +957,7 @@
             data-get-label
             data-handheld="Get Manent"
             data-i18n="nav.download"
+            data-i18n-attr="data-handheld:dl.handheld.short"
             >Download</span
           >
         </a>

@@ -3064,16 +3064,45 @@ html:is(:lang(ar), :lang(fa))
     .ds-copy-status,
     .ds-scale-role,
     .ds-subhead,
+    .ds-rule-idx,
     [data-ds-rev-chip]
-  ):not([dir="ltr"]) {
+  ):not([dir="ltr"]):not([dir="ltr"] *) {
   font-family: var(--sans);
   letter-spacing: 0;
   text-transform: none;
 }
 
-html:is(:lang(ar), :lang(fa)) :is(.ds-section-head h2, .ds-cta-title) {
+html:is(:lang(ar), :lang(fa))
+  :is(.ds-section-head h2, .ds-cta-title, .ds-card h3, .ds-tel-val) {
   letter-spacing: 0;
+}
+
+html:is(:lang(ar), :lang(fa)) :is(.ds-section-head h2, .ds-cta-title) {
   line-height: 1.28;
+}
+
+html:is(:lang(ar), :lang(fa))
+  :is(.ds-proof-sheet, .ds-print-proof):not([dir="ltr"]):not([dir="ltr"] *) {
+  font-family: var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.76;
+}
+
+html:is(:lang(ar), :lang(fa))
+  .ds-scale-sample:not([dir="ltr"]):not([dir="ltr"] *) {
+  font-family: var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html:is(:lang(ar), :lang(fa))
+  .ds-scale-sample:is(
+    [data-role="body"],
+    [data-role="script"],
+    [data-role="book"]
+  ):not([dir="ltr"]):not([dir="ltr"] *) {
+  line-height: 1.76;
 }
 
 html:is(:lang(ar), :lang(fa))

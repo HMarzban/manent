@@ -50,6 +50,13 @@
     win.ManentI18n && typeof win.ManentI18n.formatNumber === "function"
       ? win.ManentI18n.formatNumber(n)
       : String(n);
+  const pageDir = () => win.ManentI18n?.getDir?.() || root.dir || "ltr";
+  const broadcastHourFor = () => {
+    const loc = win.ManentI18n?.getLocale?.() || "en";
+    if (loc === "fa" || loc === "es") return 21;
+    if (loc === "ar" || loc === "fr") return 20;
+    return 18;
+  };
 
   const localeRenderers = [];
   const onLocaleChange = (fn) => {
@@ -547,8 +554,6 @@
   stackSlots.forEach((slot, idx) => {
     slot.style.setProperty("--stack-i", String(idx));
   });
-  const caliperSection = doc.getElementById("same-page");
-  const caliperBar = doc.querySelector("[data-caliper-bar]");
   const ribbonBand = doc.querySelector("[data-lp-ribbon]");
   const ribbonTracks = ribbonBand ? all(".lp-ribbon-track", ribbonBand) : [];
   const nativeViewTimeline =
@@ -601,20 +606,6 @@
       card.style.setProperty("--stack-scale", scale.toFixed(4));
       card.style.setProperty("--stack-bright", bright.toFixed(3));
       card.style.setProperty("--stack-y", `${lift.toFixed(1)}px`);
-    }
-
-    // Scroll-scrubbed Optical Screen ↔ PDF Caliper hairline laser beam
-    if (caliperSection && caliperBar) {
-      if (still) {
-        caliperBar.style.setProperty("--caliper-p", "0.52");
-      } else {
-        const rect = caliperSection.getBoundingClientRect();
-        const p = Math.max(
-          0,
-          Math.min(1, (vh * 0.85 - rect.top) / (vh * 0.7 + rect.height * 0.45)),
-        );
-        caliperBar.style.setProperty("--caliper-p", p.toFixed(4));
-      }
     }
 
     // Counter-drifting typographic ribbon fallback when CSS view() is unavailable
@@ -781,6 +772,7 @@
         labelKey: "js.hero.el.heading",
         label: "Scene Heading",
         cue: false,
+        textKey: "spec.hero.heading",
         text: "INT. WHEELHOUSE - CONTINUOUS",
       },
       action: {
@@ -788,6 +780,7 @@
         labelKey: "js.hero.el.action",
         label: "Action",
         cue: false,
+        textKey: "spec.hero.action",
         text: "Cal sets the coiled line on the wet deck. The fog won't lift before noon.",
       },
       character: {
@@ -795,6 +788,7 @@
         labelKey: "js.hero.el.character",
         label: "Character",
         cue: false,
+        textKey: "spec.hero.character",
         text: "CAL (CONT'D)",
       },
       parenthetical: {
@@ -802,6 +796,7 @@
         labelKey: "js.hero.el.parenthetical",
         label: "Parenthetical",
         cue: true,
+        textKey: "spec.hero.parenthetical",
         text: "(quiet, watching the tide)",
       },
       dialogue: {
@@ -809,7 +804,9 @@
         labelKey: "js.hero.el.dialogue",
         label: "Dialogue",
         cue: true,
+        hlKey: "spec.hero.dialogueHl",
         hl: "Then we don't go.",
+        tailKey: "spec.hero.dialogueTail",
         tail: " The fog won't lift before noon.",
       },
       dual: {
@@ -918,10 +915,17 @@
           mark.className = noteResolved
             ? "lp-comment-hl is-resolved"
             : "lp-comment-hl";
-          mark.textContent = def.hl;
-          activeLine.append(mark, doc.createTextNode(def.tail || ""));
+          mark.textContent = tr(def.hlKey, def.hl);
+          const tail = def.tailKey
+            ? tr(def.tailKey, def.tail || "")
+            : def.tail || "";
+          activeLine.append(mark, doc.createTextNode(tail));
         } else {
-          activeLine.append(doc.createTextNode(def.text));
+          activeLine.append(
+            doc.createTextNode(
+              def.textKey ? tr(def.textKey, def.text) : def.text,
+            ),
+          );
         }
         const caret = doc.createElement("span");
         caret.className = "m-caret lp-caret-blink";
@@ -1004,7 +1008,7 @@
     }
 
     onLocaleChange(() => {
-      syncStatus();
+      setElement(activeEl, false);
       syncNote();
     });
   }
@@ -1025,10 +1029,44 @@
 
     let offline = false;
     let crdtState = "initial";
+    let resolvedChoice = null;
     let replayKills = 1;
     let replayRaf = 0;
 
+    const syncCrdtLine = () => {
+      if (!lineEl) return;
+      if (crdtState === "offline" || crdtState === "review") {
+        lineEl.textContent = tr(
+          "spec.c1.offline",
+          "IDA taps the brass barometer twice. Seven millibars down since midnight.",
+        );
+      } else if (crdtState === "resolved") {
+        if (resolvedChoice === "merged") {
+          lineEl.textContent = tr(
+            "spec.c1.merged",
+            "IDA taps the brass barometer twice. Seven millibars down — fog thickening along the channel.",
+          );
+        } else if (resolvedChoice === "mine") {
+          lineEl.textContent = tr(
+            "spec.c1.offline",
+            "IDA taps the brass barometer twice. Seven millibars down since midnight.",
+          );
+        } else {
+          lineEl.textContent = tr(
+            "spec.c1.theirs",
+            "IDA checks the barometer. Six millibars down — fog thickening along the channel.",
+          );
+        }
+      } else {
+        lineEl.textContent = tr(
+          "spec.c1.initial",
+          "IDA checks the barometer. Six millibars down in an hour.",
+        );
+      }
+    };
+
     const renderCrdt = () => {
+      syncCrdtLine();
       toggleBtn.setAttribute("aria-pressed", String(offline));
       toggleBtn.dataset.danger = String(offline);
       toggleBtn.textContent = offline
@@ -1147,9 +1185,8 @@
       }
       offline = !offline;
       if (offline) {
+        resolvedChoice = null;
         crdtState = "offline";
-        lineEl.textContent =
-          "IDA taps the brass barometer twice. Seven millibars down since midnight.";
       } else {
         crdtState = "review";
       }
@@ -1191,17 +1228,7 @@
 
     for (const btn of all("[data-crdt-resolve]", crdtSim)) {
       btn.addEventListener("click", () => {
-        const choice = btn.dataset.crdtResolve;
-        if (choice === "merged") {
-          lineEl.textContent =
-            "IDA taps the brass barometer twice. Seven millibars down — fog thickening along the channel.";
-        } else if (choice === "mine") {
-          lineEl.textContent =
-            "IDA taps the brass barometer twice. Seven millibars down since midnight.";
-        } else {
-          lineEl.textContent =
-            "IDA checks the barometer. Six millibars down — fog thickening along the channel.";
-        }
+        resolvedChoice = btn.dataset.crdtResolve || "merged";
         crdtState = "resolved";
         renderCrdt();
       });
@@ -1214,8 +1241,14 @@
   const roomSim = doc.querySelector("[data-sim-room]");
   if (roomSim) {
     const ALTS = [
-      "If the clutch slips past the bar, we lose the rudder too.",
-      "One bad shift past the bar and the tide takes the stern.",
+      [
+        "spec.c2.alt1",
+        "If the clutch slips past the bar, we lose the rudder too.",
+      ],
+      [
+        "spec.c2.alt2",
+        "One bad shift past the bar and the tide takes the stern.",
+      ],
     ];
 
     const sceneBtns = all("[data-room-scene]", roomSim);
@@ -1312,14 +1345,20 @@
       }
     };
 
-    const scrollToScene = (num) => {
+    const alignScroll = (num, smooth) => {
       const target = roomSim.querySelector(`[data-room-block="${num}"]`);
       if (scrollPane && target) {
-        scrollPane.scrollTo({
-          top: target.offsetTop - 8,
-          behavior: isStill() ? "auto" : "smooth",
-        });
+        const top = Math.max(0, target.offsetTop - 12);
+        if (smooth && !isStill()) {
+          scrollPane.scrollTo({ top, behavior: "smooth" });
+        } else {
+          scrollPane.scrollTop = top;
+        }
       }
+    };
+
+    const scrollToScene = (num) => {
+      alignScroll(num, true);
       paintGhost(num);
     };
 
@@ -1343,8 +1382,8 @@
         { passive: true },
       );
       // Start scrolled onto Scene 3 so Ghost Follow rail is immediately demonstrated
-      const sc3 = roomSim.querySelector('[data-room-block="3"]');
-      if (sc3) scrollPane.scrollTop = sc3.offsetTop - 8;
+      alignScroll(3, false);
+      doc.fonts?.ready?.then(() => alignScroll(viewing, false));
       paintGhost(3);
     }
 
@@ -1362,14 +1401,15 @@
 
     const renderDialogue = () => {
       if (!dialogueEl) return;
+      const [altKey, altFallback] = ALTS[altIdx] || ALTS[0];
       dialogueEl.textContent = "";
       const mark = doc.createElement("mark");
       mark.className = resolved ? "lp-comment-hl is-resolved" : "lp-comment-hl";
-      mark.textContent = ALTS[altIdx];
+      mark.textContent = tr(altKey, altFallback);
       const caret = doc.createElement("span");
       caret.className = "lp-caret-tag";
       caret.dataset.who = "1";
-      caret.dataset.name = "Sam Okafor";
+      caret.dataset.name = tr("spec.c2.caretSam", "Sam Okafor");
       dialogueEl.append(mark, caret);
     };
 
@@ -1395,12 +1435,19 @@
       syncKeys();
       syncAltLabel();
       syncComment();
+      renderDialogue();
+      requestAnimationFrame(() => alignScroll(viewing, false));
+      doc.fonts?.ready?.then(() => alignScroll(viewing, false));
     });
   }
 
   // ---------- 9. Card 03: Reflowing Screen vs. White PDF Pagination Proof ----------
   const calSim = doc.querySelector("[data-sim-caliper]");
   if (calSim) {
+    const caliperStage = calSim.querySelector(".lp-caliper-stage");
+    const pageRule = calSim.querySelector(
+      ".lp-proof-sheet.is-editor .lp-page-rule",
+    );
     const screenPg = calSim.querySelector("[data-cal-screen-pg]");
     const pdfPg = calSim.querySelector("[data-cal-pdf-pg]");
     const beamLabel = calSim.querySelector("[data-cal-beam-label]");
@@ -1419,8 +1466,10 @@
       "letter:54": {
         cur: 47,
         tot: 104,
+        beforeKey: "spec.c3.l54.before",
         before:
           "Tell the ferry master we hold berth four until the lights clear.",
+        afterKey: "spec.c3.l54.after",
         after: "If he slips the lines early, the council keeps the jetty.",
         receiptKey: "js.cal.receipt.letter54",
         receipt:
@@ -1429,17 +1478,21 @@
       "letter:55": {
         cur: 46,
         tot: 102,
+        beforeKey: "spec.c3.l55.before",
         before:
           "Tell the ferry master we hold berth four until the lights clear. If he slips the lines early,",
+        afterKey: "spec.c3.l55.after",
         after: "the council keeps the jetty before the morning tide.",
         receiptKey: "js.cal.receipt.letter55",
-        receipt: "Changed to 55 LPP · 104 → 102 pages · 0 px drift",
+        receipt: "Changed to 55 lines/page · 104 → 102 pages · 0 px drift",
       },
       "a4:54": {
         cur: 45,
         tot: 99,
+        beforeKey: "spec.c3.a54.before",
         before:
           "Tell the ferry master we hold berth four until the lights clear. If he slips the lines early, the council",
+        afterKey: "spec.c3.a54.after",
         after: "keeps the jetty and the whole slipway goes dark.",
         receiptKey: "js.cal.receipt.a454",
         receipt: "Sam changed paper size to A4 · 104 → 99 pages · 0 px drift",
@@ -1447,28 +1500,49 @@
       "a4:55": {
         cur: 44,
         tot: 97,
+        beforeKey: "spec.c3.a55.before",
         before:
           "Tell the ferry master we hold berth four until the lights clear. If he slips the lines early, the council keeps",
+        afterKey: "spec.c3.a55.after",
         after: "the jetty — and the harbour board signs tonight.",
         receiptKey: "js.cal.receipt.a455",
         receipt: "A4 · 55 lines/page · 104 → 97 pages · 0 px drift",
       },
     };
 
+    const alignCaliperBeam = () => {
+      if (!caliperStage || !pageRule) return;
+      const sr = caliperStage.getBoundingClientRect();
+      const rr = pageRule.getBoundingClientRect();
+      if (sr.height > 0 && rr.height > 0) {
+        const ruleTopY = rr.top - sr.top + 0.5;
+        caliperStage.style.setProperty(
+          "--caliper-y",
+          `${ruleTopY.toFixed(1)}px`,
+        );
+      }
+    };
+
     const renderCal = () => {
       const m = MATRIX[`${paper}:${lpp}`];
-      screenPg.textContent = `${m.cur} / ${m.tot}`;
-      pdfPg.textContent = `${m.cur} / ${m.tot}`;
+      const pgRatio = tr("spec.c3.pageRatio", "{cur} / {tot}", {
+        cur: fmtNum(m.cur),
+        tot: fmtNum(m.tot),
+      });
+      screenPg.textContent = pgRatio;
+      pdfPg.textContent = pgRatio;
       if (beamLabel) {
         beamLabel.textContent = tr("js.cal.beam", "PG {page} · LINE {lpp}", {
           page: fmtNum(m.cur),
           lpp: fmtNum(lpp),
         });
       }
-      sBefore.textContent = m.before;
-      pBefore.textContent = m.before;
-      sAfter.textContent = m.after;
-      pAfter.textContent = m.after;
+      const beforeTxt = tr(m.beforeKey, m.before);
+      const afterTxt = tr(m.afterKey, m.after);
+      sBefore.textContent = beforeTxt;
+      pBefore.textContent = beforeTxt;
+      sAfter.textContent = afterTxt;
+      pAfter.textContent = afterTxt;
       const nextPgLabel = tr("js.cal.pageNext", "Page {page}", {
         page: fmtNum(m.cur + 1),
       });
@@ -1479,6 +1553,8 @@
         b.setAttribute("aria-pressed", String(b.dataset.calPaper === paper));
       for (const b of all("[data-cal-lpp]", calSim))
         b.setAttribute("aria-pressed", String(b.dataset.calLpp === lpp));
+      requestAnimationFrame(alignCaliperBeam);
+      doc.fonts?.ready?.then(alignCaliperBeam);
     };
 
     for (const b of all("[data-cal-paper]", calSim)) {
@@ -1494,6 +1570,12 @@
       });
     }
 
+    if (caliperStage && "ResizeObserver" in win) {
+      new ResizeObserver(alignCaliperBeam).observe(caliperStage);
+    }
+    win.addEventListener("resize", alignCaliperBeam, { passive: true });
+    requestAnimationFrame(alignCaliperBeam);
+    doc.fonts?.ready?.then(alignCaliperBeam);
     onLocaleChange(renderCal);
   }
 
@@ -1517,8 +1599,8 @@
     const footEl = filmSim.querySelector("[data-film-foot]");
 
     const FILM_ALTS = [
-      "We wait for the fog to lift.",
-      "No boat leaves this wall till I see the beacon.",
+      ["spec.film.alt1", "We wait for the fog to lift."],
+      ["spec.film.alt2", "No boat leaves this wall till I see the beacon."],
     ];
     let mode = "write";
     let dual = false;
@@ -1540,6 +1622,10 @@
       dualBlock.hidden = !(mode === "write" && dual);
       cutLine.hidden = !cutRestored;
       if (filmSheet) filmSheet.dataset.wm = String(mode === "send" && wmOn);
+      if (lineEl) {
+        const [altKey, altFallback] = FILM_ALTS[alt] || FILM_ALTS[0];
+        lineEl.textContent = tr(altKey, altFallback);
+      }
 
       altBtn.textContent = tr("js.room.alt", "Alt {num}/2", {
         num: fmtNum(alt + 1),
@@ -1611,7 +1697,6 @@
     });
     altBtn.addEventListener("click", () => {
       alt = (alt + 1) % FILM_ALTS.length;
-      lineEl.textContent = FILM_ALTS[alt];
       renderFilm();
     });
     cutBtn.addEventListener("click", () => {
@@ -1754,8 +1839,12 @@
           ? tr("js.tv.stageStudio", "Studio")
           : tr("js.film.draftFirst", "Writer's First");
       }
-      if (ep105Pages)
-        ep105Pages.textContent = tvPromoted ? "44 / 56" : "31 / 56";
+      if (ep105Pages) {
+        ep105Pages.textContent = tr("spec.tv.pagesRatio", "{cur} / {tot}", {
+          cur: fmtNum(tvPromoted ? 44 : 31),
+          tot: fmtNum(56),
+        });
+      }
     };
 
     for (const r of epRows) {
@@ -1830,6 +1919,7 @@
     const mirrorBtn = rdSim.querySelector("[data-rd-mirror]");
     const prompterText = rdSim.querySelector("[data-rd-prompter-text]");
     const footEl = rdSim.querySelector("[data-rd-foot]");
+    const newsSideClocks = all('#write-news ol > li > b[dir="ltr"]');
 
     let cut = false;
     let sent = false;
@@ -1870,11 +1960,18 @@
     };
 
     const renderRd = () => {
+      const hr = broadcastHourFor();
+      const hPrev = String(hr - 1).padStart(2, "0");
+      const hCur = String(hr).padStart(2, "0");
       cutBtn.setAttribute("aria-pressed", String(cut));
       dur4.textContent = cut ? "1:00" : "1:30";
-      back1.textContent = cut ? "18:00:20" : "17:59:50";
-      back3.textContent = cut ? "18:05:20" : "18:04:50";
-      back4.textContent = cut ? "18:08:10" : "18:07:40";
+      back1.textContent = cut ? `${hCur}:00:20` : `${hPrev}:59:50`;
+      back3.textContent = cut ? `${hCur}:05:20` : `${hCur}:04:50`;
+      back4.textContent = cut ? `${hCur}:08:10` : `${hCur}:07:40`;
+      const sideTimes = [`${hPrev}:20`, `${hPrev}:58`, `${hCur}:06`];
+      newsSideClocks.forEach((el, i) => {
+        if (sideTimes[i]) el.textContent = sideTimes[i];
+      });
       overPill.textContent = cut
         ? tr("js.rd.under", "Under 0:20")
         : tr("js.rd.over", "Over 0:10");
@@ -1889,9 +1986,18 @@
         ? tr("js.rd.btnSendPrev", "Send previous")
         : tr("js.rd.btnSend", "Send A3 to prompter");
       // Pure spoken anchor text — brackets & chyron cues stripped per ADR 0050
+      const pDir = pageDir();
+      prompterText.dir = pDir;
+      prompterText.dataset.script = pDir;
       prompterText.textContent = sent
-        ? "Lannick Athletic are into the fourth round after a two-nil win over Port Allard under floodlights."
-        : "…last tram left the city centre at twenty past twelve, and morning buses are diverting past Kell Street depot.";
+        ? tr(
+            "spec.news.cueSent",
+            "Lannick Athletic are into the fourth round after a two-nil win over Port Allard under floodlights.",
+          )
+        : tr(
+            "spec.news.cueDefault",
+            "…last tram left the city centre at twenty past twelve, and morning buses are diverting past Kell Street depot.",
+          );
 
       if (lease === "you") {
         leaseEl.textContent = tr(
@@ -2279,10 +2385,11 @@
       }
       if (view === "aswas") {
         const ro = tr("js.rhist.safe.readonly", "Read-only snapshot");
+        const snapTime = `${String(broadcastHourFor() - 1).padStart(2, "0")}:45`;
         return [
-          ["1", segHead, "17:45", "", true, "1:20", ro],
-          ["4", segFog, "17:45", "", true, "1:30", ro],
-          ["5", segCup, "17:45", "", true, "2:50", ro],
+          ["1", segHead, snapTime, "", true, "1:20", ro],
+          ["4", segFog, snapTime, "", true, "1:30", ro],
+          ["5", segCup, snapTime, "", true, "2:50", ro],
         ];
       }
       return [
@@ -2327,7 +2434,7 @@
       for (const [num, seg, badge, tone, ltrBadge, dur, safe] of rows) {
         const trEl = doc.createElement("tr");
         const td1 = doc.createElement("td");
-        td1.textContent = num;
+        td1.textContent = fmtNum(num);
         const td2 = doc.createElement("td");
         td2.textContent = seg;
         const td3 = doc.createElement("td");

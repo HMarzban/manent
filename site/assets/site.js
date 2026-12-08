@@ -65,10 +65,16 @@
       const system = button.querySelector("[data-system]");
       if (handheld) {
         button.href = downloads;
-        if (label)
-          label.textContent = tr("ui.dl.getHandheld", label.dataset.handheld);
-        if (system)
-          system.textContent = tr("ui.dl.phoneNote", system.dataset.handheld);
+        if (label && label.dataset.handheld)
+          label.textContent = label.dataset.i18nAttr?.includes("data-handheld:")
+            ? label.dataset.handheld
+            : tr("ui.dl.getHandheld", label.dataset.handheld);
+        if (system && system.dataset.handheld)
+          system.textContent = system.dataset.i18nAttr?.includes(
+            "data-handheld:",
+          )
+            ? system.dataset.handheld
+            : tr("ui.dl.phoneNote", system.dataset.handheld);
       } else if (found) {
         button.href = fileFor(found, arch);
         if (system)

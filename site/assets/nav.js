@@ -8,6 +8,20 @@
   const qs = (sel, ctx = doc) => ctx.querySelector(sel);
   const all = (sel, ctx = doc) => [...ctx.querySelectorAll(sel)];
   const tr = (k, fb, vars) => win.ManentI18n?.t(k, fb, vars) ?? fb;
+  const fmtNum = (n) => win.ManentI18n?.formatNumber?.(n) ?? String(n);
+  const normSearch = (s) =>
+    String(s || "")
+      .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "")
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/ك/g, "ک")
+      .replace(/[يئى]/g, "ی")
+      .replace(/[ةۀە]/g, "ه")
+      .replace(/\u200c/g, " ")
+      .normalize("NFD")
+      .replace(/\p{Mn}/gu, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
   const SPRITE = root.dataset.mSprite || "assets/icons.svg";
   const BASE = SPRITE.startsWith("/manent/") ? "/manent/" : "./";
   const IS_MAC = /mac|iphone|ipad/i.test(
@@ -752,6 +766,7 @@
       raw = raw.slice(1).trim();
     }
     const q = raw.toLowerCase();
+    const qNorm = normSearch(raw);
     const api = {
       ctx: palCtx,
       jump: jumpPal,
@@ -785,13 +800,13 @@
       : pool.filter(
           (it) =>
             (eff === "all" || it.scope === eff) &&
-            (!q ||
-              q
+            (!qNorm ||
+              qNorm
                 .split(/\s+/)
                 .every((p) =>
-                  `${it.label} ${it.hint || ""} ${it.keywords || ""} ${it.group}`
-                    .toLowerCase()
-                    .includes(p),
+                  normSearch(
+                    `${it.label} ${it.hint || ""} ${it.keywords || ""} ${it.group}`,
+                  ).includes(p),
                 )),
         );
     if (palIdx >= palRows.length) palIdx = 0;
@@ -854,12 +869,14 @@
       palMode === "demo" && palProv?.getDemoStatus
         ? tr("ui.pal.statusDemo", "{status} · {count} shown", {
             status: palProv.getDemoStatus(palCtx),
-            count: palRows.length,
+            count: fmtNum(palRows.length),
           })
         : palRows.length === 1
-          ? tr("ui.pal.statusOne", "{count} result", { count: palRows.length })
+          ? tr("ui.pal.statusOne", "{count} result", {
+              count: fmtNum(palRows.length),
+            })
           : tr("ui.pal.statusMany", "{count} results", {
-              count: palRows.length,
+              count: fmtNum(palRows.length),
             });
   };
 

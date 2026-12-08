@@ -112,6 +112,7 @@
         "Cada paleta incluye modo Claro y Oscuro y cumple el mismo estándar de ergonomía visual — comprobado en directo desde los tokens de tu tema activo.",
       "ds.eye.kicker": "Salud visual",
       "ds.eye.printBtn": "Previsualizar papel blanco de impresión / PDF",
+      "ds.eye.proofHead": "47. EXT. ESTACIÓN DEL FUNICULAR — DÍA",
       "ds.eye.proofNote":
         "Márgenes, saltos de línea y número de páginas permanecen idénticos en los 24 temas; impresión y PDF siempre salen sobre papel blanco de archivo.",
       "ds.eye.proofSub":
@@ -213,7 +214,7 @@
       "ds.surfaces.c4Title":
         "Tira de 9 colores de revisión WGA y Seguimiento discreto",
       "ds.surfaces.chipFootnote": "Nota al pie [1]",
-      "ds.surfaces.ghostRail": "Volver a esc. 14 · Observatorio",
+      "ds.surfaces.ghostRail": "Volver a esc. 14 · Sala de poleas",
       "ds.surfaces.h2.a": "Interfaz real,",
       "ds.surfaces.h2.b": "sin saltos en la página.",
       "ds.surfaces.intro":
@@ -223,8 +224,10 @@
         "Nunca sale de la sala de guionistas ni se imprime en el PDF.",
       "ds.surfaces.notePrivateHead": "[[ Nota Solo guionistas ]]",
       "ds.surfaces.notePublicBody":
-        "Recorta el segundo golpe antes de la sirena.",
-      "ds.surfaces.notePublicHead": "@sam · Ronda de estudio",
+        "Recorta el segundo golpe antes de la campana del vagón.",
+      "ds.surfaces.notePublicHead": "@mateo · Ronda de estudio",
+      "ds.surfaces.revChipInit": "Rev. Azul · 12A",
+      "ds.surfaces.statusInit": "Sin conexión · Guardado en este equipo",
       "ds.tel.activeTheme": "Tema activo",
       "ds.tel.contrast": "Contraste del papel",
       "ds.tel.count24": "24 temas",
@@ -238,11 +241,14 @@
       "ds.tel.source": "Tokens abiertos · Apache 2.0",
       "ds.tel.winTitle": "Variante activa del estudio",
       "ds.themes.dualPolarity": "Doble polaridad",
+      "ds.themes.gemsInit": "Joyas ocultas: Activadas",
       "ds.themes.h2.a": "Veinticuatro salas.",
       "ds.themes.h2.b": "Cuarenta y ocho variantes calibradas.",
       "ds.themes.intro":
         "Prueba el selector de Apariencia de Manent aquí mismo. Cambiar entre Oscuro y Claro despliega un iris radial de 420 ms desde la vista previa pulsada; probar cualquiera de las 24 paletas aplica un fundido tonal sereno de 220 ms. Dentro de la app, los 24 nombres, subtítulos y lemas de estudio están adaptados para English, العربية, فارسی, Français y Español.",
       "ds.themes.kicker": "24 temas de estudio",
+      "ds.themes.proofBody": "La lluvia azota el tragaluz de hierro y cristal.",
+      "ds.themes.proofHead": "14 INT. SALA DE POLEAS — NOCHE",
       "ds.themes.surprise": "Sorpréndeme",
       "ds.typo.h2.a": "Cinco escrituras,",
       "ds.typo.h2.b": "un mismo pulso sereno.",
@@ -252,13 +258,19 @@
       "ds.typo.ladderTitle": "Escala tipográfica y roles del estudio",
       "ds.typo.r1Role": "Titular",
       "ds.typo.r1Sample": "Escribe donde quieras.",
+      "ds.typo.r1Spec": "Inter 650 · compacto",
       "ds.typo.r2Role": "Encabezado de sección",
       "ds.typo.r2Sample": "Cuando el guion llega al set.",
+      "ds.typo.r2Spec": "Inter 620",
       "ds.typo.r3Role": "Interfaz y notas",
-      "ds.typo.r3Sample": "Recorta el segundo golpe antes de la sirena.",
+      "ds.typo.r3Sample": "Recorta el segundo golpe antes de la campana.",
+      "ds.typo.r3Spec": "Inter / IBM Plex Arabic / Vazirmatn",
       "ds.typo.r4Role": "Monoespaciada de guion",
+      "ds.typo.r4Sample": "18 INT. SALA DE POLEAS - NOCHE",
+      "ds.typo.r4Spec": "Courier Prime · 12 pt · 54 líneas/página",
       "ds.typo.r5Role": "Serif de libro",
-      "ds.typo.r5Sample": "El transbordador soltó amarras antes del alba.",
+      "ds.typo.r5Sample": "En la alta montaña el aire llega limpio y seco.",
+      "ds.typo.r5Spec": "Source Serif 4 · óptica",
     },
     attr: {
       "ds.brand.scaleBgAria": "Fondo de prueba de la escala óptica",
@@ -362,9 +374,9 @@
       "dsjs.typo.meta.es":
         "Español · LTR · Diacríticos completos (Ñ, ¿, ¡) · SIL OFL 1.1",
       "dsjs.typo.meta.ar":
-        "Árabe · RTL · Cuatro pesos calibrados · Cifras 0–9 · SIL OFL 1.1",
+        "Árabe · RTL · Cuatro pesos calibrados · Cifras \u20660–9\u2069 · \u2066SIL OFL 1.1\u2069",
       "dsjs.typo.meta.fa":
-        "Persa · RTL · Variable 100–900 · Medio espacio y ۰–۹ · SIL OFL 1.1",
+        "Persa · RTL · Variable \u2066100–900\u2069 · Medio espacio y ۰–۹ · \u2066SIL OFL 1.1\u2069",
       "dsjs.typo.metrics.en":
         "Interlineado 1,5 · Cifras tabulares · Inter + Source Serif 4",
       "dsjs.typo.metrics.fr":
@@ -374,7 +386,7 @@
       "dsjs.typo.metrics.ar":
         "Interlineado 1,65 · Ligado cursivo continuo · Diacríticos completos",
       "dsjs.typo.metrics.fa":
-        "Interlineado 1,7 · Ligado cursivo continuo · Persa ۰–۹ junto a 18:00 LTR",
+        "Interlineado 1,7 · Ligado cursivo continuo · Persa ۰–۹ junto a \u206618:00\u2069 LTR",
       "dsjs.seg.draft":
         "Vista Borrador · Página completa de guion y enfoque en el cursor",
       "dsjs.seg.notes":
@@ -393,7 +405,7 @@
       "dsjs.comp.noMatch": "Ningún control del estudio coincidió",
       "dsjs.bookActive": "Activos: {labels}",
       "dsjs.bookNone": "Sin ajustes de libro activos",
-      "dsjs.revBadge": "Rev. {color} · 12A *",
+      "dsjs.revBadge": "Rev. {color} · 12A",
       "dsjs.revBadgeWhite": "Borrador Blanco · 12",
       "dsjs.revReadoutWhite":
         "Borrador de producción Blanco · Páginas maestras bloqueadas, sin marcas",
@@ -415,7 +427,7 @@
       "dsjs.bidi.readoutLtr":
         "Interfaz en LTR · Cambia a RTL para ver qué se refleja y qué queda fijo",
       "dsjs.bidi.readoutRtl":
-        "Interfaz reflejada a RTL · Hoja impresa, ligadura, ⌘K, hex y hora siguen en LTR",
+        "Interfaz reflejada a RTL · Hoja impresa, ligadura, \u2066⌘K\u2069, hex y hora siguen en LTR",
       "dsjs.palGroup": "Herramientas de página",
       "dsjs.palSurprise": "Tema de estudio aleatorio",
       "dsjs.palHiddenGems": "Joyas ocultas",

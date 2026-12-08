@@ -1,5 +1,5 @@
-// Manent public site: Spanish (es) native locale pack.
-// Strict CSP: registers with window.ManentI18n; zero network calls, zero inline styles, zero banned words.
+// Manent public site: Spanish (es) base locale pack (index + shared chrome + 404).
+// Strict CSP: registers with window.ManentI18n.register; zero network calls, zero inline styles, zero banned words.
 (() => {
   "use strict";
 
@@ -39,7 +39,7 @@
       "compare.title":
         "Las apps de escritorio funcionan sin conexión. Las de navegador permiten escribir en equipo. Manent hace ambas cosas.",
       "deck.c1.bench":
-        "Probado al límite: detuvimos el servidor a mitad de frase 200 veces seguidas en un pequeño contenedor Linux (D-small: 1 procesador, 1 GB de RAM, clientes simulados), y se perdieron 0 cambios confirmados.",
+        "Probado al límite: detuvimos el servidor a mitad de frase 200 veces seguidas en un servidor Linux modesto (1 núcleo, 1 GB de RAM, clientes simulados), y se perdieron 0 cambios confirmados.",
       "deck.c1.benchLink": "Informe de rendimiento →",
       "deck.c1.body":
         "Cada pulsación se escribe primero en tu disco antes de tocar la red. Si pierdes cobertura en viaje o se corta la conexión a mitad de frase, tus cambios esperan en local y se combinan carácter a carácter al volver. Si dos ediciones chocan de verdad, esperan en Por revisar para que nada se descarte en silencio.",
@@ -56,7 +56,7 @@
       "deck.c1.matR": "200 CORTES · 0 PERDIDOS",
       "deck.c1.receipt":
         "340 cambios sincronizados · 2 pasajes se solapan — revisar",
-      "deck.c1.reviewHead": "Por revisar · Edición solapada con Dana Reyes",
+      "deck.c1.reviewHead": "Por revisar · Edición solapada con Valeria Ríos",
       "deck.c1.slug": "EXT. CUALQUIER LUGAR — SIN CONEXIÓN",
       "deck.c1.title": "Primero en tu disco. Siempre.",
       "deck.c2.backTo": "← Volver a esc. 1",
@@ -64,7 +64,7 @@
         "Escribe en vivo con cursores identificados en diez colores nítidos, rondas de comentarios ordenadas, notas privadas Solo guionistas, sugerencias y copias privadas con Entregar en un clic. Avanza por el guion sin soltar el cursor: Seguimiento discreto desliza una guía discontinua por la lista de Escenas y despliega la banda Volver a … en un clic.",
       "deck.c2.body2":
         "Proyecta el guion en el monitor principal con la Ventana de sala limpia, cede el turno con Tomar el control y propón réplicas alternativas sin salir de la línea.",
-      "deck.c2.commentHead": "Ronda de cadena · Priya Nair:",
+      "deck.c2.commentHead": "Ronda de cadena · Lucía Herrera:",
       "deck.c2.footL":
         "Desplaza el guion o elige una escena para mover Seguimiento discreto",
       "deck.c2.footR": "Vistas de Lista y Tarjetas",
@@ -122,6 +122,8 @@
       "dl.fact2Head": "App web sin conexión autoalojada.",
       "dl.h2.a": "Descarga Manent",
       "dl.h2.b": "y abre la página uno.",
+      "dl.linuxTar": "Linux · .tar.gz",
+      "dl.macDmg": "Mac (Apple Silicon) · .dmg",
       "dl.proof1": "Sin cuenta para escribir en local",
       "dl.proof2": "SQLite 100 % sin conexión en disco",
       "dl.proof3": "Cero escritura ni entrenamiento de IA",
@@ -145,6 +147,7 @@
       "dl.unsigned.whyHead": "Por qué aparece este aviso.",
       "dl.unsigned.win":
         "Descomprime primero el archivo ZIP y ejecuta el instalador que contiene. Si aparece la pantalla azul «Windows protegió su PC», pulsa Más información y luego Ejecutar de todas formas. Solo se hace una vez.",
+      "dl.winZip": "Windows · .zip",
       "faq.a1":
         "Sí. Escribir, guardar borradores, consultar Cambios desde, restaurar, exportar y buscar a texto completo en escritorio funcionan sin conexión; todo lo pendiente se sincroniza en cuanto vuelves. Servido desde localhost o tu propio servidor HTTPS, también puedes instalar la app web y abrirla sin conexión en el navegador, aunque el navegador puede borrar su almacenamiento y Manent te avisa con claridad cuando un guion vive solo allí. La app de escritorio conserva cada obra de forma duradera en tu disco y te permite ejecutar Exportar todo en este dispositivo… cuando quieras un respaldo completo.",
       "faq.a10":
@@ -262,7 +265,7 @@
       "hero.win.elParen": "Acotación",
       "hero.win.footHint":
         "Pulsa un elemento o Tab para reformatear en directo",
-      "hero.win.noteAuthor": "Dana Reyes · Ronda de cadena",
+      "hero.win.noteAuthor": "Valeria Ríos · Ronda de cadena",
       "hero.win.noteLabel": "Nota",
       "hero.win.offline": "Sin conexión",
       "hero.win.online": "En línea",
@@ -305,7 +308,7 @@
       "prod.call1.body":
         "Probar primero en una copia previsualiza el bloqueo junto al original. El desborde crea 12A mientras la página 13 sigue siendo 13, los asteriscos desaparecen al deshacer, los encabezados se imprimen en letras, Separatas PDF tacha las escenas no seleccionadas, las escenas omitidas conservan su número y Retirar revierte una emisión reciente dentro de las 24 horas.",
       "prod.call1.receipt":
-        "Mientras estabas sin conexión, Priya emitió Azul. Tus cambios desde entonces quedan marcados en Rosa.",
+        "Mientras estabas sin conexión, Lucía emitió Azul. Tus cambios desde entonces quedan marcados en Rosa.",
       "prod.call1.title": "Bloquea las páginas. Emite Azul. Sigue escribiendo.",
       "prod.call2.body":
         "Cada sesión, borrador con nombre (⌘⇧S) y emisión de producción se abre en un Historial de versiones de solo lectura con Esquema del historial. Compara En la página, Lado a lado o Tal como estaba, comprueba Quién escribió esto o abre el Historial de escaleta (En la cuadrícula, Lado a lado, Tal como estaba): tu borrador actual siempre se guarda como «Antes de restaurar».",
@@ -317,13 +320,14 @@
       "prod.hist.kRundown": "Historial de escaleta",
       "prod.hist.kScript": "Guion",
       "prod.hist.mAswas": "Tal como estaba",
+      "prod.hist.mPage": "En la página",
+      "prod.hist.mSide": "Lado a lado",
       "prod.hist.matL":
         "HISTORIAL DE VERSIONES Y ESCALETAS DE SOLO LECTURA · ESQUEMA",
       "prod.hist.matR": "CADA SESIÓN GUARDADA",
-      "prod.hist.mPage": "En la página",
-      "prod.hist.mSide": "Lado a lado",
       "prod.hist.rdGrid": "En la cuadrícula",
-      "prod.hist.rdSnapTitle": "Lannick One News · Instantánea de ensayo 17:45",
+      "prod.hist.rdSnapTitle":
+        "Informativo Nocturno · Instantánea de ensayo 20:45",
       "prod.hist.roBadge": "Solo lectura",
       "prod.hist.scene18": "Escena 18",
       "prod.hist.snapshots": "Instantáneas",
@@ -363,6 +367,10 @@
       "ribbon.b6": "TELEPRÓNTER DE EMISIÓN",
       "ribbon.b7": "24 TEMAS DE ESTUDIO",
       "ribbon.b8": "CERO PÉRDIDA DE DATOS",
+      "scene.horizon.404": "ESCENA 404 · EXT. TRINCHERA ORBITAL — NOCHE",
+      "scene.horizon.fadeOut": "FUNDIDO A NEGRO.",
+      "scene.horizon.home": "ESCENA 108 · EXT. TRINCHERA ORBITAL — NOCHE",
+      "scene.horizon.omitted": "OMITIDA.",
       "scene.notFound": "ESC. 404 · OMITIDA",
       "scene.opening": "ESC. 01 · INICIO",
       "sheet.animations": "Animaciones",
@@ -379,6 +387,239 @@
       "sheet.s09": "Descargar",
       "sheet.search": "Buscar o ir a…",
       "sheet.stampOverview": "RESUMEN",
+      "spec.av.dana": "VR",
+      "spec.av.priya": "LH",
+      "spec.av.sam": "MS",
+      "spec.books.bookTitle": "Cuaderno de la Cordillera",
+      "spec.books.chapTitle": "Capítulo 1 · El paso del viento",
+      "spec.books.fnNote":
+        "1. Barómetro aneroide de latón (1908) · Al pie de la página en PDF y como referencia enlazada de ida y vuelta en EPUB 3.",
+      "spec.books.p1":
+        "En la alta montaña el aire llega limpio y seco, como una hoja recién salida del taller de encuadernación. Junto a la puerta de pino todavía cuelga el viejo barómetro de latón.",
+      "spec.books.p2":
+        "Durante medio siglo, los arrieros golpeaban suavemente el vidrio con el nudillo antes de decidir si cruzaban el paso al amanecer.",
+      "spec.books.rectoHeadInit": "Apertura de capítulo",
+      "spec.books.rectoPg": "187",
+      "spec.books.versoNote":
+        "Página par en blanco para que el Capítulo 1 abra en página impar.",
+      "spec.books.versoPg": "186",
+      "spec.books.winTitle": "Cuaderno de la Cordillera · Cap. 1",
+      "spec.btn.resolve": "Resolver",
+      "spec.c1.countInit": "200 / 200 · 0 perdidos",
+      "spec.c1.diffChar": "VALERIA",
+      "spec.c1.diffDana": "Valeria:",
+      "spec.c1.diffDel": "revisa el barómetro",
+      "spec.c1.diffIns1": "golpea dos veces el barómetro de latón",
+      "spec.c1.diffIns2": "Siete milibares menos desde medianoche.",
+      "spec.c1.diffIns3": "— la niebla espesa sobre el mirador.",
+      "spec.c1.diffMid": ". Seis milibares menos",
+      "spec.c1.line":
+        "VALERIA revisa el barómetro. Seis milibares menos en una hora.",
+      "spec.c1.slug": "7 INT. SALA DE POLEAS - NOCHE",
+      "spec.c1.telInit":
+        "Guardado en disco · 0 pendientes · sincroniza en 0,1 ms",
+      "spec.c1.title": "Niebla en el Mirador · Esc. 7",
+      "spec.c2.altInit": "Alt. 1/2",
+      "spec.c2.b1Slug": "1 INT. CABINA DE DESPACHO - NOCHE",
+      "spec.c2.b2Ch": "DIEGO",
+      "spec.c2.b2Di":
+        "Quedan tres semanas para la audiencia y el informe propone cerrar el ramal nocturno.",
+      "spec.c2.b2Slug": "2 EXT. ANDÉN CUATRO - NOCHE",
+      "spec.c2.b3Ch": "TOMÁS",
+      "spec.c2.b3Di":
+        "Si cierran el turno de noche, esta estación pierde su pulso.",
+      "spec.c2.b3Slug": "3 INT. TALLER DE LOCOMOTORAS - MADRUGADA",
+      "spec.c2.b4Ch": "CLARA",
+      "spec.c2.b4Di":
+        "Dos minutos de retraso por lluvia. Abrimos la transmisión en vivo desde el andén cuatro.",
+      "spec.c2.b4Slug": "4 EXT. EMPALME SUR - AMANECER",
+      "spec.c2.commentText":
+        "Recorta el segundo golpe de Tomás antes de la lectura de mesa.",
+      "spec.c2.driverInit": "Al mando: Valeria Ríos",
+      "spec.c2.ghostInit":
+        "Seguimiento discreto · Viendo esc. 3 (cursor fijado en esc. 1)",
+      "spec.c2.p1": "p. 1",
+      "spec.c2.p14": "p. 14",
+      "spec.c2.p4": "p. 4",
+      "spec.c2.p9": "p. 9",
+      "spec.c2.sc1": "1. Cabina de despacho",
+      "spec.c2.sc2": "2. Andén cuatro",
+      "spec.c2.sc3": "3. Taller de locomotoras",
+      "spec.c2.sc4": "4. Empalme sur",
+      "spec.c2.title": "101 Último Andén",
+      "spec.c3.a4": "A4",
+      "spec.c3.act":
+        "Lámparas de sodio tiñen el adoquín mojado. VALERIA cruza el andén con el tubo de planos.",
+      "spec.c3.beamInit": "PÁG. 47 · LÍNEA 54",
+      "spec.c3.ch": "VALERIA",
+      "spec.c3.chContd": "VALERIA (CONT.)",
+      "spec.c3.di1":
+        "Dile al jefe de estación que retenemos el andén cuatro hasta que despeje.",
+      "spec.c3.di2":
+        "Si suelta el vagón antes, el concejo cierra el funicular.",
+      "spec.c3.letter": "US Letter",
+      "spec.c3.lpp54": "54 líneas",
+      "spec.c3.lpp55": "55 líneas",
+      "spec.c3.more": "(MÁS)",
+      "spec.c3.nextInit": "Página 48",
+      "spec.c3.pgInit": "47 / 104",
+      "spec.c3.slug": "42 EXT. MIRADOR DEL FUNICULAR - NOCHE",
+      "spec.film.act":
+        "La brisa húmeda barre la baranda. VALERIA sujeta el tubo de planos hasta que le blanquean los nudillos.",
+      "spec.film.barTitle": "Niebla en el Mirador · Esc. 31",
+      "spec.film.chContd": "VALERIA (CONT.)",
+      "spec.film.cutLine":
+        "La campana del funicular suena dos veces más abajo. Ninguno se mueve.",
+      "spec.film.di1": "Esperamos a que levante la niebla.",
+      "spec.film.draftInit": "Borrador: Primero de guionista",
+      "spec.film.dual2": "¡Entonces perderemos el último turno de la tarde!",
+      "spec.film.headInit": "Primero de guionista · Escena 31",
+      "spec.film.pageNum": "23.",
+      "spec.film.slug": "31 EXT. MIRADOR ALTO - OCASO",
+      "spec.film.title": "Niebla en el Mirador",
+      "spec.film.tr": "CORTE A:",
+      "spec.games.gsCh": "ELENA",
+      "spec.games.gsChoice":
+        "→ Opción A (blk_0415): Recortar la mecha · Opción B (blk_0416): Tocar la campana de bronce",
+      "spec.games.gsDi":
+        "El aceite está casi agotado. Decide antes de que suene la sirena del cabo.",
+      "spec.games.gsDir":
+        "[CÁMARA: PRIMER PLANO DE LA LINTERNA] · [MOTOR: SET niebla_cabo=alta]",
+      "spec.games.gsEmote": "[EMOCIÓN: EN GUARDIA]",
+      "spec.games.gsHead": "ACTO 1 · ALFÉIZAR DEL FARO",
+      "spec.games.gsIdLabel": "ID:",
+      "spec.games.logInit":
+        "La linterna parpadea en el alféizar de Punta Bruma. La bitácora de lona gris descansa abierta junto a la campana de bronce.",
+      "spec.games.node1": "[1] Mecha",
+      "spec.games.node2": "[2] Bitácora",
+      "spec.games.node3": "[3] Campana",
+      "spec.games.titleInit": "El faro de Punta Bruma.ink · 0 incidencias",
+      "spec.games.visitedInit": "1 línea visitada",
+      "spec.hero.act1":
+        "Una neblina espesa sube desde la bahía. Un farol oscila sobre el cable del funicular y el vagón de madera cruje junto al andén.",
+      "spec.hero.act2":
+        "MATEO apoya la llave inglesa sobre la baranda, sereno.",
+      "spec.hero.calLeft": '0,0 PULG. · MARGEN 1,5"',
+      "spec.hero.calMid": "54 líneas/página · PDF 1:1 EXACTO",
+      "spec.hero.calRight": "8,5 × 11,0 PULG.",
+      "spec.hero.ch1": "VALERIA",
+      "spec.hero.ch2": "MATEO",
+      "spec.hero.di1":
+        "La niebla ya cubre los rieles. Salimos a las seis o cerramos el cerro.",
+      "spec.hero.di2Hl": "Entonces no salimos.",
+      "spec.hero.di2Tail": "La niebla no se levantará antes del mediodía.",
+      "spec.hero.draft": "Borrador: Rodaje Azul",
+      "spec.hero.dual1": "¡Sujeta el freno del vagón!",
+      "spec.hero.dual2": "Ya está trabado — ¡cuidado con el cable!",
+      "spec.hero.metrics": "Página 3 de 104 · Escena 2 · 3/8 pág. · Diálogo",
+      "spec.hero.noteText":
+        "Mantén seca la réplica de Mateo — deja que la pausa sostenga el golpe antes de la campana del vagón.",
+      "spec.hero.pa1": "(sin levantar la vista)",
+      "spec.hero.pageNum": "3.",
+      "spec.hero.slug": "EXT. ESTACIÓN DEL FUNICULAR - AMANECER",
+      "spec.hist.rdAir1": "Protegido en ventana de emisión",
+      "spec.hist.rdAir3": "Restauración por fila lista",
+      "spec.hist.rdAir4": "«Antes de restaurar» guardado",
+      "spec.hist.rdMoved": "Subió ↑2",
+      "spec.hist.rdUnchanged": "Sin cambios",
+      "spec.hist.restoreInit": "Restaurar ★ Estudio",
+      "spec.news.footInit":
+        "MOS 2.8.5 · Autoscript WinPlus-IP · Puente LAN MOS de escritorio · simulador MOS verificado",
+      "spec.news.opInit": "Teleprónter · Operadora: Elena Vargas",
+      "spec.news.overInit": "Excedido 0:10",
+      "spec.news.prompterInit":
+        "…comenzaron esta madrugada las pruebas dinámicas del nuevo corredor ferroviario eléctrico del valle, que enlazará seis municipios con trenes cada quince minutos.",
+      "spec.news.seg1": "Titulares",
+      "spec.news.seg3": "Mapas marítimos",
+      "spec.news.seg4": "Reloj de la torre",
+      "spec.news.stateChanged": "Modificado — aún no en prónter",
+      "spec.news.winTitle": "Informativo Nocturno · 21:00",
+      "spec.prism.activeInit": "Titular · Noticias",
+      "spec.prism.slug": "INT. MESA DE REDACCIÓN - NOCHE",
+      "spec.prism.whisperInit":
+        "«Al toque de la hora: texto preciso y pulso firme.»",
+      "spec.rev.bannerInit":
+        "Niebla en el Mirador · Revisión AZUL · 14 páginas revisadas",
+      "spec.rev.col.blue": "Azul",
+      "spec.rev.col.buff": "Crema",
+      "spec.rev.col.cherry": "Cereza",
+      "spec.rev.col.goldenrod": "Dorado",
+      "spec.rev.col.green": "Verde",
+      "spec.rev.col.pink": "Rosa",
+      "spec.rev.col.salmon": "Salmón",
+      "spec.rev.col.white": "Blanco",
+      "spec.rev.col.yellow": "Amarillo",
+      "spec.rev.extraInit": "La página 13 sigue siendo 13",
+      "spec.rev.headInit": "Rev. Azul (28 nov 2026)",
+      "spec.rev.omitted": "OMITIDA",
+      "spec.rev.p12aDi": "Trae la llave inglesa.",
+      "spec.rev.p12aPa": "(a Mateo)",
+      "spec.rev.pg12": "12.",
+      "spec.rev.pg12a": "12A.",
+      "spec.rev.sc17":
+        "17 EXT. ANDÉN SUPERIOR - NOCHE — La niebla cubre los rieles.",
+      "spec.rev.sc18Ch2": "DIEGO (V.O.)",
+      "spec.rev.sc18Di1": "Entonces bajaré yo primero.",
+      "spec.rev.sc18Di2": "Alguien tiene que hacerlo.",
+      "spec.rev.sc18Di3": "¡Cable tenso en vía cuatro!",
+      "spec.rev.sc18Slug": "18 INT. SALA DE POLEAS - NOCHE",
+      "spec.stage.actHead": "ACTO PRIMERO, ESCENA SEGUNDA",
+      "spec.stage.besideBody":
+        "La lluvia de otoño golpeaba el cristal de la cocina. Sofía dejó las tres cartas de invierno sin abrir junto al pan. Cuando Andrés entró desde el patio, solo preguntó por el cerrojo del cobertizo.",
+      "spec.stage.besideTag": "Al lado · Cuaderno de la Cordillera (Cap. 2)",
+      "spec.stage.ch1": "SOFÍA",
+      "spec.stage.ch2": "ANDRÉS",
+      "spec.stage.di1": "¿Cerraste la puerta del cobertizo?",
+      "spec.stage.di2":
+        "La cerré la semana pasada. Dentro ya no queda nada que llevarse.",
+      "spec.stage.dir1":
+        "(Una posta de madera a finales de otoño. Lluvia contra el cristal. SOFÍA sostiene tres cartas sin abrir.)",
+      "spec.stage.pageNum": "14.",
+      "spec.tv.b101aS": "Esc. 4 · Diego y Clara",
+      "spec.tv.b101aT": "Informe del ramal",
+      "spec.tv.b101bS": "Esc. 11 · Lucía y Tomás",
+      "spec.tv.b101bT": "Turno de noche",
+      "spec.tv.b102aS": "Esc. 8 · Auditor en taller",
+      "spec.tv.b102aT": "Inspección sorpresa",
+      "spec.tv.b102cS": "Esc. 19 · Desvío manual",
+      "spec.tv.b102cT": "Lluvia en el empalme",
+      "spec.tv.b103bS": "Esc. 2 · Hallazgo de Diego",
+      "spec.tv.b103bT": "Plano del puente",
+      "spec.tv.b103cS": "Esc. 27 · Sala llena",
+      "spec.tv.b103cT": "Audiencia municipal",
+      "spec.tv.beatBodyInit":
+        "EXT. ANDÉN CUATRO - NOCHE — Diego muestra cinco años de cuadernos de pasajeros frente al micrófono de Clara. Nombres y datos ✓ («Último Andén»).",
+      "spec.tv.beatTitleInit": "Ep. 101 · Esc. 4 — Informe del ramal (Trama A)",
+      "spec.tv.col101": "Ep. 101 · Azul 58p",
+      "spec.tv.col102": "Ep. 102 · Blanco 56p",
+      "spec.tv.col103": "Ep. 103 · Cad. 3 ab.",
+      "spec.tv.empty101c": "Sembrado Ep. 102",
+      "spec.tv.empty102b": "Sigue fuera de cámara",
+      "spec.tv.empty103a": "Cierre Ep. 104",
+      "spec.tv.ep101Num": "101",
+      "spec.tv.ep101Pages": "58 / 58",
+      "spec.tv.ep101Stage": "Rev. Azul",
+      "spec.tv.ep101Title": "Último Andén",
+      "spec.tv.ep102Num": "102",
+      "spec.tv.ep102Pages": "56 / 58",
+      "spec.tv.ep102Stage": "Blanco",
+      "spec.tv.ep102Title": "Cambio de Vía",
+      "spec.tv.ep103Num": "103",
+      "spec.tv.ep103Pages": "61 / 58",
+      "spec.tv.ep103Stage": "Cadena · 3 abiertos",
+      "spec.tv.ep103Title": "Niebla de Octubre",
+      "spec.tv.ep105Num": "105",
+      "spec.tv.ep105Pages": "31 / 56",
+      "spec.tv.ep105Stage": "Primero de guionista",
+      "spec.tv.ep105Title": "Señal de Cierre",
+      "spec.tv.laneA": "A · Ramal",
+      "spec.tv.laneB": "B · Taller",
+      "spec.tv.laneC": "C · Radio",
+      "spec.tv.matL": "ESTACIÓN SUR · TEMPORADA 1",
+      "spec.tv.peekBodyInit":
+        "Acto 1: Clara cuestiona el informe que propone cerrar el ramal nocturno. Registro de sala: Mateo fijó el libro de turnos. Comprobaciones previas: 0 avisos.",
+      "spec.tv.peekTitleInit": "Ep. 101 Último Andén · Esquema al lado",
+      "spec.tv.winTitle": "Estación Sur · Temporada 1",
       "studio.api.body":
         "Concede permisos Puede también por proyecto (Emitir, Bloquear, Teleprónter) sin ceder la propiedad, crea claves mk_ revocables de solo lectura para /api/v1/, envía avisos de @menciones a webhooks, Slack o correo por Resend y abre guiones con manent://.",
       "studio.api.chip1": "Puede también: Emitir · Bloquear · Prónter",
@@ -399,7 +640,7 @@
       "studio.palette.cap":
         "Captura de la demo: pulsar ⌘K despliega acciones contextuales, Ir al personaje y conmutadores en directo bajo Ajustes aquí.",
       "studio.palette.title": "Paleta inteligente ⌘K y búsqueda sin conexión",
-      "studio.prism.drift": "54 LPP · 0 px de desvío",
+      "studio.prism.drift": "54 líneas/página · 0 px de desvío",
       "studio.prism.explore": "Explorar los 24 temas →",
       "studio.prism.eyebrow": "24 temas de estudio calibrados",
       "studio.prism.note":
@@ -454,7 +695,7 @@
         "Revisa pliegos enfrentados con aperturas de capítulo en página impar, portada, preliminares, cierre e índice automático — y exporta PDF, EPUB 3 RTL nativo, Word (.docx) RTL de ida y vuelta o Markdown sin pérdidas, todo sin conexión.",
       "write.books.b3Head": "Publicación",
       "write.books.bench":
-        "Página 1.788 de 2.000 — dentro del 3,9 % respecto a la página 1 (D-modest, dispersión p50; 10,1 ms p50 en 120 páginas).",
+        "Página 1.788 de 2.000 — dentro del 3,9 % respecto a la página 1 (prueba en libro de 2.000 páginas; respuesta mediana de 10,1 ms en 120 páginas).",
       "write.books.benchLink": "Cómo se midió →",
       "write.books.btnChecks": "Comprobaciones (4/4)",
       "write.books.chkFigures": "✓ Descripciones de figuras (6/6)",
@@ -463,10 +704,10 @@
       "write.books.chkTargets": "✓ Metas de palabras por capítulo (12/12)",
       "write.books.footR": "Capítulo 12 · 4.210 palabras",
       "write.books.for": "Para novelistas y autores de obra extensa",
-      "write.books.matL": "ESTUDIO DE LIBRO · MOTOR DE MAQUETACIÓN 3",
-      "write.books.matR": "SOURCE SERIF 4 · PLIEGOS ENFRENTADOS",
       "write.books.mBook": "Libro (Motor 3)",
       "write.books.mManuscript": "Manuscrito",
+      "write.books.matL": "ESTUDIO DE LIBRO · MOTOR DE MAQUETACIÓN 3",
+      "write.books.matR": "SOURCE SERIF 4 · PLIEGOS ENFRENTADOS",
       "write.books.oDrop": "Capitular",
       "write.books.oIndent": "Sangría",
       "write.books.oRaised": "Inicial alzada",
@@ -486,7 +727,7 @@
       "write.film.b3Head": "Envío",
       "write.film.btnCut": "Restaurar golpe descartado",
       "write.film.btnDual": "Alternar diálogo dual",
-      "write.film.btnWatermark": "Marca de agua: J. Reader",
+      "write.film.btnWatermark": "Marca de agua: J. Lector",
       "write.film.c1": "Flujo Tab / Intro",
       "write.film.c2": "Diálogo dual",
       "write.film.c3": "Alternativas y Descartes",
@@ -495,10 +736,10 @@
       "write.film.footR": "PDF · FDX · Enlace de lectura",
       "write.film.for": "Para guionistas y directores independientes",
       "write.film.mAlts": "Alternativas y Descartes",
-      "write.film.matL": "ESTUDIO DE GUION · ENVIAR UN BORRADOR",
-      "write.film.matR": "PÁGINA 23 DE 104",
       "write.film.mSend": "Enviar borrador",
       "write.film.mWrite": "Escribir",
+      "write.film.matL": "ESTUDIO DE GUION · ENVIAR UN BORRADOR",
+      "write.film.matR": "PÁGINA 23 DE 104",
       "write.film.title":
         "Escribe sin frenos. Envía un borrador con marca de agua en un paso.",
       "write.games.b1":
@@ -522,16 +763,16 @@
       "write.games.footR": "Elige una rama o pulsa 1–3 · Exporta .ink / JSON",
       "write.games.for":
         "Para diseñadores narrativos, guionistas de videojuegos y equipos de animación",
+      "write.games.mGame": "Guion de juego",
       "write.games.matL": "PROBAR AL LADO · INK Y GUION DE VIDEOJUEGO",
       "write.games.matR": "PULSA 1–3 PARA RAMIFICAR",
-      "write.games.mGame": "Guion de juego",
       "write.games.title":
         "Diálogos ramificados e Ink, compilados en vivo junto a la página.",
       "write.h2.a": "Ocho formatos. Dos escaletas.",
       "write.h2.b": "Un solo teclado.",
       "write.news.airHold":
         "Ventana de emisión activa — el teleprónter solo cambia al pulsar Enviar",
-      "write.news.airMeta": "Al aire 18:00 · Objetivo 28:00",
+      "write.news.airMeta": "Al aire 21:00 · Objetivo 28:00",
       "write.news.b1":
         "Construye escaletas de Programa o Noticias desde plantillas reutilizables (Guardar plantilla… y Ajustes del proyecto → Plantillas), inserta rótulos en línea Imagen, Faldón, Sobre el hombro y Pantalla completa, y calcula tiempos en vivo por velocidad de lectura y corchetes T=m:ss.",
       "write.news.b2":
@@ -574,14 +815,15 @@
         "Mostrando páginas nuevas 14–15 desde el ensayo del martes",
       "write.stage.footR": "Imprimir PDF de páginas nuevas",
       "write.stage.for": "Para dramaturgos, directores y regidores de escena",
-      "write.stage.matL": "OBRA DE TEATRO · JUEVES",
-      "write.stage.matR": "PÁGINAS NUEVAS DE HOY: 14, 15",
       "write.stage.mBeside": "Libro al lado",
       "write.stage.mChanges": "Cambios de ensayo",
       "write.stage.mFull": "Borrador completo",
+      "write.stage.matL": "OBRA DE TEATRO · LA POSTA DE OTOÑO",
+      "write.stage.matR": "PÁGINAS NUEVAS DE HOY: 14, 15",
       "write.stage.title":
         "Obras compuestas para escena, no guiones de cine adaptados.",
-      "write.stage.winTitle": "Jueves · Cambios desde el ensayo del martes",
+      "write.stage.winTitle":
+        "La Posta de Otoño · Cambios desde el ensayo del martes",
       "write.sub":
         "Guion de cine, multicámara, obra de teatro, manuscrito, animación, variedades y pódcasts, guion de videojuego e Ink — además de escaletas en vivo de Programa y Noticias en su diseño real.",
       "write.tab.books": "Libros",
@@ -664,7 +906,12 @@
       "dl.dev.copyReset": "Copiar make reset",
       "dl.dev.copyStop": "Copiar make stop",
       "dl.dev.copyVerify": "Copiar bun run verify",
+      "dl.handheld.cta": "Obtén Manent para tu equipo",
+      "dl.handheld.short": "Obtener Manent",
+      "dl.handheld.sub": "Una app de escritorio para Mac, Windows y Linux",
       "dl.proofAria": "Garantías de escritorio",
+      "dl.termAria":
+        "Comandos de terminal para clonar y ejecutar Manent en local",
       "footer.docsAria": "Documentación",
       "footer.githubAria": "Repositorio en GitHub",
       "footer.navAria": "Pie de página",
@@ -675,7 +922,7 @@
       "hero.win.activeBlockAria":
         "Bloque activo del guion — pulsa Tab o usa el selector de elemento para cambiar su formato",
       "hero.win.aria":
-        "Vista previa interactiva del editor de guiones Manent con The Long Night",
+        "Vista previa interactiva del editor de guiones Manent con Niebla en el Mirador",
       "hero.win.connAria": "Estado de conexión",
       "hero.win.elBarAria": "Selector de elemento de guion",
       "hero.win.writersAria": "Guionistas en la sala",
@@ -712,22 +959,31 @@
         "Estudio de páginas bloqueadas, color de revisión, omitir escena y Separatas PDF",
       "prod.tabsAria": "Modo del estudio de producción e historial",
       "scene.download": "ESC. 09 · DESCARGAR",
+      "scene.footer": "EXT. TRINCHERA ORBITAL",
       "scene.formats": "ESC. 03 · FORMATOS",
       "scene.guarantees": "ESC. 02 · GARANTÍAS",
       "scene.languages": "ESC. 05 · IDIOMAS",
       "scene.notFound": "ESC. 404 · OMITIDA",
-      "scene.opening": "ESC. 01 · INICIO",
       "scene.openProof": "ESC. 07 · CÓDIGO ABIERTO",
+      "scene.opening": "ESC. 01 · INICIO",
       "scene.production": "ESC. 04 · PRODUCCIÓN",
       "scene.questions": "ESC. 08 · PREGUNTAS",
       "scene.studio": "ESC. 06 · ESTUDIO",
       "sheet.navAria": "Navegación móvil",
+      "spec.film.wmText": "PREPARADO PARA J. LECTOR",
+      "spec.name.dana": "Valeria Ríos",
+      "spec.name.priya": "Lucía Herrera",
+      "spec.name.sam": "Mateo Salazar",
       "studio.api.routesAria": "Rutas de la API",
       "studio.api.winAria":
         "Explorador interactivo de rutas de la API REST de solo lectura de Manent",
       "studio.files.sampleAria": "Archivo importado de muestra",
       "studio.files.winAria":
         "Inspector interactivo de importación sin conexión y formatos",
+      "studio.palette.altDark":
+        "Paleta de comandos inteligente de Manent abierta en Titular Oscuro sobre una línea de diálogo de guion, mostrando filtros Todo, Comandos, Ajustes, Ir a y Guiones, acciones Sugerido aquí, salto a la siguiente línea de un personaje e interruptores en vivo de Ajustes aquí.",
+      "studio.palette.altLight":
+        "Paleta de comandos inteligente de Manent abierta en Titular Claro sobre una línea de diálogo de guion, mostrando filtros Todo, Comandos, Ajustes, Ir a y Guiones, acciones Sugerido aquí, salto a la siguiente línea de un personaje e interruptores en vivo de Ajustes aquí.",
       "studio.prism.catsAria": "Filtrar temas por categoría",
       "studio.prism.gridAria": "Los 24 temas calibrados de estudio de Manent",
       "studio.prism.schemeAria": "Modo de color del prisma",
@@ -744,13 +1000,14 @@
       "write.books.trimAria": "Formato de libro",
       "write.books.viewAria": "Vista de página",
       "write.books.winAria":
-        "Vista previa interactiva de Libro Motor 3 para The Salt Road",
+        "Vista previa interactiva de Libro Motor 3 para Cuaderno de la Cordillera",
       "write.film.chipsAria": "Capacidades de cine",
       "write.film.modeAria": "Modo de vista previa de cine",
       "write.film.winAria":
         "Vista previa interactiva del estudio de guion de cine",
       "write.games.chipsAria": "Capacidades de videojuegos",
       "write.games.fmtAria": "Formato de guion interactivo",
+      "write.games.srcAria": "Código fuente del guion Ink",
       "write.games.varsAria": "Variables de Ink en vivo",
       "write.games.winAria":
         "Vista interactiva Probar al lado para Ink y Guion de videojuego",
@@ -765,11 +1022,600 @@
       "write.tv.filterAria": "Filtrar línea de trama",
       "write.tv.viewAria": "Vista de estudio de TV",
       "write.tv.winAria":
-        "Índice interactivo de temporada 1 y Tablero de serie 2D para Harbour Lights",
+        "Índice interactivo de temporada 1 y Tablero de serie 2D para Estación Sur",
       "yours.pledge.metaAria": "Garantías de propiedad",
     },
     ui: {
-      // Shared JS runtime strings (ui-keys.json)
+      "js.action.reopen": "Reabrir",
+      "js.action.resolve": "Resolver",
+      "js.cal.beam": "PÁG. {page} · LÍNEA {lpp}",
+      "js.cal.pageNext": "Página {page}",
+      "js.cal.receipt.a454":
+        "Mateo cambió el tamaño a A4 · 104 → 99 páginas · 0 px de desvío",
+      "js.cal.receipt.a455":
+        "A4 · 55 líneas/página · 104 → 97 páginas · 0 px de desvío",
+      "js.cal.receipt.letter54":
+        "US Letter · 54 líneas/página · 0 px de desvío entre pantalla y PDF",
+      "js.cal.receipt.letter55":
+        "Cambiado a 55 líneas/página · 104 → 102 páginas · 0 px de desvío",
+      "js.crdt.btnOffline": "1. Sin conexión",
+      "js.crdt.btnReconnect": "3. Reconectar y revisar",
+      "js.crdt.count.all": "200 / 200 · 0 perdidos",
+      "js.crdt.count.kill": "Corte {kills} / 200 · 0 perdidos",
+      "js.crdt.count.waiting": "2 pendientes en disco",
+      "js.crdt.count.zeroLost": "0 cambios perdidos",
+      "js.crdt.foot.initial":
+        "Disco local primero · Pulsa Sin conexión o 200 cortes de servidor",
+      "js.crdt.foot.offline":
+        "Sin conexión en disco local — pulsa Reconectar y revisar para ver Por revisar",
+      "js.crdt.foot.replayed":
+        "Prueba de resistencia completa: 0 cambios confirmados perdidos en 200 cortes",
+      "js.crdt.foot.resolved":
+        "Solapamiento resuelto con limpieza · Historial completo conservado",
+      "js.crdt.foot.review":
+        "Ambas versiones esperan en Por revisar — elige cuál conservar",
+      "js.crdt.status.offline": "Guardado · Sin conexión, 2 pendientes",
+      "js.crdt.status.overlap": "Guardado · Sincronizado (1 solapamiento)",
+      "js.crdt.status.replayed": "Reconectado · 0 perdidos",
+      "js.crdt.status.replaying": "Ejecutando prueba de 200 cortes…",
+      "js.crdt.tel.idle":
+        "Guardado en disco · 0 pendientes · sincroniza en 0,1 ms",
+      "js.crdt.tel.offline":
+        "Guardado local · Esc. 7 en cola en disco · Valeria edita en remoto",
+      "js.crdt.tel.replayed":
+        "200 cortes bruscos · 0 cambios perdidos · sincroniza en 0,1 ms",
+      "js.crdt.tel.replaying":
+        "Prueba de resistencia · corte #{kills} → reconectado con limpieza",
+      "js.crdt.tel.review":
+        "Reconectado · Combinación carácter a carácter lista · 1 pasaje en Por revisar",
+      "js.film.btnCutRestore": "Restaurar golpe descartado",
+      "js.film.btnCutReturn": "Devolver golpe a Descartes",
+      "js.film.btnDraft": "Borrador: {name}",
+      "js.film.draftBlue": "Rodaje Azul",
+      "js.film.draftFirst": "Primero de guionista",
+      "js.film.foot.altsDefault":
+        "Alterna propuestas en Alternativas o recupera un golpe desde Descartes",
+      "js.film.foot.altsRestored":
+        "Golpe restaurado desde Descartes · Alternativas conservadas en su lugar",
+      "js.film.foot.sendClean":
+        "PDF limpio de {draft} listo para exportar sin conexión",
+      "js.film.foot.sendWm":
+        "Enlace con marca de agua · Historial: abierto por J. Lector (16:04)",
+      "js.film.foot.writeDual":
+        "Diálogo dual activo · Flujo Tab/Intro · Paridad 1:1 con PDF",
+      "js.film.foot.writeSingle":
+        "Guion · Flujo Tab/Intro · Paridad 1:1 con PDF",
+      "js.film.headClean": "{draft} · Escena 31",
+      "js.film.headWm": "Preparado para J. Lector · {draft}",
+      "js.games.titleGame": "Punta Bruma.game · Probar al lado unificado",
+      "js.games.titleInk": "El faro de Punta Bruma.ink · 0 incidencias",
+      "js.hero.el.action": "Acción",
+      "js.hero.el.character": "Personaje",
+      "js.hero.el.dialogue": "Diálogo",
+      "js.hero.el.dual": "Diálogo dual",
+      "js.hero.el.heading": "Encabezado de escena",
+      "js.hero.el.parenthetical": "Acotación",
+      "js.hero.metrics": "Página 3 de 104 · Escena 2 · 3/8 pág. · {element}",
+      "js.hero.note.open":
+        "Mantén seca la réplica de Mateo — deja que la pausa sostenga el golpe antes de la campana del vagón.",
+      "js.hero.note.resolved":
+        "Resuelto · Guardado en el Historial para la Ronda de cadena.",
+      "js.hero.status.flushedMany": "Guardado · {count} cambios sincronizados",
+      "js.hero.status.flushedOne": "Guardado · 1 cambio sincronizado",
+      "js.hero.status.offline": "Guardado · Sin conexión",
+      "js.hero.status.offlineQueued":
+        "Guardado · Sin conexión, {count} pendientes",
+      "js.hero.status.synced": "Guardado · Sincronizado",
+      "js.hero.toast.flushedMany":
+        "{count} cambios locales sincronizados · 0 perdidos",
+      "js.hero.toast.flushedOne": "1 cambio local sincronizado · 0 perdidos",
+      "js.pal.anchor.books": "Formato: Libros y Motor 3",
+      "js.pal.anchor.film": "Formato: Cine y guion",
+      "js.pal.anchor.games": "Formato: Videojuegos e Ink",
+      "js.pal.anchor.history": "Historial de versiones y escaletas",
+      "js.pal.anchor.languages": "Cinco idiomas y tres calendarios",
+      "js.pal.anchor.news": "Formato: Noticias y escaletas",
+      "js.pal.anchor.stage": "Formato: Obras de teatro",
+      "js.pal.anchor.tv": "Formato: TV y multicámara",
+      "js.pal.book.caption": "Libro · Capítulo 12 · Motor 3",
+      "js.pal.book.checksHint": "Notas al pie y metas",
+      "js.pal.book.checksLabel": "Abrir Comprobaciones de libro",
+      "js.pal.book.checksToast":
+        "Comprobaciones de libro: 0 notas vacías, todos los capítulos en meta",
+      "js.pal.book.dropCapHint": "Barra de formato de libro",
+      "js.pal.book.dropCapLabel": "Alternar capitular en apertura",
+      "js.pal.book.exportHint": "Libro completo",
+      "js.pal.book.exportLabel": "Exportar pliegos enfrentados (PDF / EPUB 3)",
+      "js.pal.ctx.book": "Libro",
+      "js.pal.ctx.dialogue": "Diálogo",
+      "js.pal.ctx.locked": "Bloqueado",
+      "js.pal.ctx.rundown": "Escaleta",
+      "js.pal.dlg.caption": "Guion · Escena 4 · Diálogo",
+      "js.pal.dlg.dualLabel": "Diálogo dual",
+      "js.pal.dlg.dualToast": "Diálogo dual aplicado · Deshacer",
+      "js.pal.dlg.maraHint": "3 intervenciones más",
+      "js.pal.dlg.maraLabel": "Siguiente línea de VALERIA (pág. 7)",
+      "js.pal.dlg.maraToast":
+        "Salto directo a la siguiente línea de VALERIA en la página 7",
+      "js.pal.dlg.renameHint": "Un solo deshacer",
+      "js.pal.dlg.renameLabel": "Renombrar personaje…",
+      "js.pal.dlg.renameToast":
+        "Renombrar personaje actualiza personajes, diálogos y acción en un solo deshacer",
+      "js.pal.grp.inlinePrompt": "Ajuste rápido",
+      "js.pal.grp.jumpTo": "Ir a",
+      "js.pal.grp.pageTools": "Herramientas de página",
+      "js.pal.grp.settingsHere": "Ajustes aquí",
+      "js.pal.grp.suggested": "Sugerido aquí",
+      "js.pal.item.linesHint": "Prueba: lines 52",
+      "js.pal.item.linesLabel": "Líneas por página",
+      "js.pal.item.pagesShort": "{count} págs.",
+      "js.pal.item.scriptLongNight": "Niebla en el Mirador (Largo · Rev. Azul)",
+      "js.pal.item.scriptSaltRoad":
+        "Cuaderno de la Cordillera (Libro · Motor 3)",
+      "js.pal.item.switchSiteHint": "Secciones y páginas",
+      "js.pal.item.switchSiteLabel": "Volver a la navegación del sitio",
+      "js.pal.item.targetHint": "Prueba: target 110",
+      "js.pal.item.targetLabel": "Extensión objetivo",
+      "js.pal.lock.caption": "Bloqueado · Revisión Azul",
+      "js.pal.lock.issueHint": "14 páginas revisadas",
+      "js.pal.lock.issueLabel": "Emitir Azul…",
+      "js.pal.lock.omitHint": "Conserva el número",
+      "js.pal.lock.omitLabel": "Omitir escena 18",
+      "js.pal.lock.omitToast":
+        "Escena 18 marcada como OMITIDA — número conservado",
+      "js.pal.lock.sidesHint": "Páginas bloqueadas",
+      "js.pal.lock.sidesLabel": "Exportar Separatas PDF…",
+      "js.pal.lock.sidesToast":
+        "Separatas PDF conserva los números bloqueados y tacha el resto de escenas",
+      "js.pal.q.enterUndo": "Intro · Reversible",
+      "js.pal.q.exactMatch": "Coincidencia exacta",
+      "js.pal.q.goPage": "Ir a la página {num}",
+      "js.pal.q.goScene": "Ir a la escena {num}",
+      "js.pal.q.jumpedPage": "Salto directo a la página {num}",
+      "js.pal.q.jumpedScene": "Salto directo a la escena {num}",
+      "js.pal.q.linesToast": "Líneas por página fijadas en {num} · Deshacer",
+      "js.pal.q.setLines": "Fijar líneas por página en {num}",
+      "js.pal.q.setTarget": "Fijar extensión objetivo en {num} páginas",
+      "js.pal.q.targetToast":
+        "Extensión objetivo fijada en {num} páginas · Deshacer",
+      "js.pal.rd.caption": "Escaleta de noticias · En ventana de emisión",
+      "js.pal.rd.ctrlHint": "Turno de operador",
+      "js.pal.rd.ctrlLabel": "Tomar el control del teleprónter",
+      "js.pal.rd.ctrlToast":
+        "Turno de operador activo · Reproducir / Pausa / Velocidad listos",
+      "js.pal.rd.histHint": "En la cuadrícula",
+      "js.pal.rd.histLabel": "Abrir Historial de escaleta",
+      "js.pal.rd.sendHint": "Ventana de emisión retenida",
+      "js.pal.rd.sendLabel": "Enviar noticia al teleprónter",
+      "js.pal.tool.demoHint": "Diálogo · Libro · Bloqueado · Escaleta",
+      "js.pal.tool.demoLabel": "Abrir vista previa interactiva de ⌘K",
+      "js.prism.whisperQuote": "«{text}»",
+      "js.rd.btnSend": "Enviar A3 al prónter",
+      "js.rd.btnSendPrev": "Enviar anterior",
+      "js.rd.btnStopCtrl": "Dejar de controlar",
+      "js.rd.btnTakeControl": "Tomar el control",
+      "js.rd.btnTakeOver": "Asumir el control",
+      "js.rd.foot.cut":
+        "Reloj de la torre recortado a 1:00 · Regresos ajustados +0:30",
+      "js.rd.foot.default":
+        "MOS 2.8.5 · Autoscript WinPlus-IP · Puente LAN MOS de escritorio · simulador MOS verificado",
+      "js.rd.foot.follow":
+        "Teleprónter sincronizado en Seguir al turno de operador",
+      "js.rd.foot.free":
+        "Teleprónter en Desplazamiento libre · Pausa ante corte de señal armada",
+      "js.rd.foot.sent":
+        "A3 enviado por MOS 2.8.5 / WinPlus-IP · Enviar anterior listo",
+      "js.rd.foot.uncut": "Duración restaurada a 1:30 · Programa excedido 0:10",
+      "js.rd.foot.unsent":
+        "Guion anterior restaurado en teleprónter · Ventana de emisión retenida",
+      "js.rd.leaseAna": "Teleprónter · Operadora: Elena Vargas",
+      "js.rd.leaseYou": "Teleprónter · Operador al mando: Tú",
+      "js.rd.over": "Excedido 0:10",
+      "js.rd.stateChanged": "Modificado — aún no en prónter",
+      "js.rd.stateOn": "En el teleprónter (21:04:59)",
+      "js.rd.under": "Margen 0:20",
+      "js.rev.btnOmit": "Omitir esc. 18",
+      "js.rev.btnRestore": "Recuperar esc. 18",
+      "js.rev.noteDefault": "La página 13 sigue siendo 13",
+      "js.rev.noteOmitted": "Escena 18 OMITIDA · Número conservado",
+      "js.rev.noteSides":
+        "Separatas PDF · Esc. 17 tachada, esc. 18 seleccionada",
+      "js.rhist.badge.match": "Igual",
+      "js.rhist.badge.movedUp2": "Subió ↑2",
+      "js.rhist.badge.pos5to3": "Pos. 5 → 3",
+      "js.rhist.badge.trimmed": "Recortado",
+      "js.rhist.badge.unchanged": "Sin cambios",
+      "js.rhist.safe.beforeRestore": "«Antes de restaurar» guardado",
+      "js.rhist.safe.guarded": "Protegido en ventana de emisión",
+      "js.rhist.safe.identical": "Idéntico",
+      "js.rhist.safe.readonly": "Instantánea de solo lectura",
+      "js.rhist.safe.reordered": "Reordenado",
+      "js.rhist.safe.singleRow": "Restauración por fila",
+      "js.rhist.seg.cup": "Mapas marítimos",
+      "js.rhist.seg.fog": "Reloj de la torre",
+      "js.rhist.seg.headlines": "Titulares",
+      "js.room.alt": "Alt. {num}/2",
+      "js.room.commentOpen":
+        "Recorta el segundo golpe de Tomás antes de la lectura de mesa.",
+      "js.room.commentResolved":
+        "Resuelto ✓ — conservado en el registro de Ronda de cadena.",
+      "js.room.driverDana": "Al mando: Valeria Ríos",
+      "js.room.driverYou": "Al mando: Tú",
+      "js.room.ghost":
+        "Seguimiento discreto · Viendo esc. {scene} (cursor fijado en esc. 1)",
+      "js.room.keysRelease": "Soltar el control",
+      "js.room.keysTake": "Tomar el control",
+      "js.room.readoutAligned": "Cursor y vista alineados en esc. 1",
+      "js.room.readoutAway":
+        "Seguimiento discreto en esc. {scene} · Pulsa Volver a esc. 1 para regresar",
+      "js.stage.beside.foot":
+        "Novela original fijada Al lado — cero copiar y pegar",
+      "js.stage.beside.meta": "LIBRO AL LADO DE LA OBRA",
+      "js.stage.beside.title": "Adaptación · Cuaderno de la Cordillera Al lado",
+      "js.stage.changes.foot":
+        "Mostrando páginas nuevas 14–15 desde el ensayo del martes",
+      "js.stage.changes.meta": "PÁGINAS NUEVAS DE HOY: 14, 15",
+      "js.stage.changes.title":
+        "La Posta de Otoño · Cambios desde el ensayo del martes",
+      "js.stage.full.foot":
+        "Libreto limpio de ensayo · Personajes centrados y paréntesis automáticos",
+      "js.stage.full.meta": "ACTO UNO · IMPRESIÓN LIMPIA",
+      "js.stage.full.title": "La Posta de Otoño · Borrador teatral completo",
+      "js.tv.beat101a.body":
+        "EXT. ANDÉN CUATRO - NOCHE — Diego muestra cinco años de cuadernos de pasajeros frente al micrófono de Clara. Nombres y datos ✓ («Último Andén»).",
+      "js.tv.beat101a.title": "Ep. 101 · Esc. 4 — Informe del ramal (Trama A)",
+      "js.tv.beat101b.body":
+        "INT. TALLER DE LOCOMOTORAS - MADRUGADA — Tomás limpia el farol frontal de bronce mientras Lucía trae dos tazas de café. Comprobaciones previas: 0 avisos.",
+      "js.tv.beat101b.title": "Ep. 101 · Esc. 11 — Turno de noche (Trama B)",
+      "js.tv.beat102a.body":
+        "INT. TALLER DE LOCOMOTORAS - MAÑANA — Un auditor municipal recorre las vías con Tomás y revisa el libro de turnos. Esquema vinculado Al lado.",
+      "js.tv.beat102a.title":
+        "Ep. 102 · Esc. 8 — Inspección sorpresa (Trama A)",
+      "js.tv.beat102c.body":
+        "EXT. EMPALME SUR - NOCHE — Una rama obliga a desviar el tren hacia la vía antigua. Nota del Registro de sala fijada por Mateo Salazar.",
+      "js.tv.beat102c.title":
+        "Ep. 102 · Esc. 19 — Lluvia en el empalme (Trama C)",
+      "js.tv.beat103b.body":
+        "INT. ARCHIVO FERROVIARIO - NOCHE — Diego halla el plano original del puente viejo y el desvío de presupuestos. Ronda de cadena: 3 comentarios resueltos.",
+      "js.tv.beat103b.title": "Ep. 103 · Esc. 2 — Plano del puente (Trama B)",
+      "js.tv.beat103c.body":
+        "INT. SALA DE ESPERA - TARDE — Los vecinos llenan la estación antes de la audiencia municipal sobre el ramal nocturno. Objetivo: 61 págs.",
+      "js.tv.beat103c.title":
+        "Ep. 103 · Esc. 27 — Audiencia municipal (Trama C)",
+      "js.tv.btnPromote": "Nombrar borrador: Estudio (Ep. 105)",
+      "js.tv.btnRevert": "Devolver Ep. 105 a Primero de guionista",
+      "js.tv.ep101.body":
+        "Acto 1: Clara cuestiona el informe que propone cerrar el ramal nocturno. Registro de sala: Mateo fijó el libro de turnos. Comprobaciones previas: 0 avisos.",
+      "js.tv.ep101.title": "Ep. 101 Último Andén · Esquema al lado",
+      "js.tv.ep102.body":
+        "Acto 2: El auditor revisa el taller mientras Diego descubre el plano del puente viejo. Borrador Blanco bloqueado en 56 páginas (objetivo 58).",
+      "js.tv.ep102.title": "Ep. 102 Cambio de Vía · Registro de sala al lado",
+      "js.tv.ep103.body":
+        "3 páginas por encima del objetivo (61 / 58). Lucía señaló el ritmo de la audiencia del Acto 3; alternativa Solo guionistas lista en la página 44.",
+      "js.tv.ep103.title":
+        "Ep. 103 Niebla de Octubre · Ronda de cadena (3 abiertos)",
+      "js.tv.ep105.body":
+        "Primero de guionista en 31 páginas. Pulsa «Nombrar borrador: Estudio» para fijar el hito de Estudio y registrarlo en el Historial.",
+      "js.tv.ep105.bodyPromoted":
+        "Borrador con nombre «Estudio» guardado en 44 páginas · Instantánea registrada en el Historial de versiones.",
+      "js.tv.ep105.title": "Ep. 105 Señal de Cierre · Esquema al lado",
+      "js.tv.stageStudio": "Estudio",
+      "lab.applyLocale": "Ver este sitio en {autonym}",
+      "lab.calNote":
+        "Las fechas tabulares de Umm al-Qura pueden variar en un día según el avistamiento lunar local.",
+      "lab.fold.accents": "acentos",
+      "lab.fold.exact": "exacta",
+      "lab.fold.harakat": "harakat",
+      "lab.fold.tatweel": "tatweel",
+      "lab.fold.zwnj": "ZWNJ",
+      "lab.mirror": "Espejo de cristal",
+      "lab.mirrored": "En espejo",
+      "lab.modePrompter": "Cristal del prónter",
+      "lab.modeSearch": "Búsqueda inteligente",
+      "lab.printDocTitle": "The Long Night · 12A (papel LTR)",
+      "lab.printNote":
+        "54 líneas/página · 0 px de desvío · Las hojas impresas mantienen paginación fija de izquierda a derecha.",
+      "lab.receiptFrench":
+        "Espaciado francés y Ÿ en PDF · 54 líneas/pág. · 0 px de desvío",
+      "lab.receiptLatin":
+        "Coincidencia PDF 1:1 · 54 líneas/pág. · 0 px de desvío",
+      "lab.receiptPrint":
+        "Interfaz RTL · Impresión LTR fija · 54 líneas/pág. · 0 px de desvío",
+      "lab.receiptReflow": "Redacción RTL · EPUB 3 RTL nativo y Word (.docx)",
+      "lab.searchEmpty":
+        "Escribe o elige una variante arriba para probar la normalización ortográfica.",
+      "lab.searchNoMatch":
+        "Ninguna línea del estudio coincidió — prueba una variante arriba.",
+      "lab.traceDefault":
+        "Normalizado: أ/إ/آ→ا · ک/ك · ی/ي · harakat · tatweel · ZWNJ · acentos",
+      "lab.traceMatched": "{count} coincidencia(s) · {rules}",
+      "lab.viewPrint": "Papel invariable",
+      "lab.viewReflow": "Flujo RTL",
+      "pg.book.chapterOpening": "Apertura de capítulo",
+      "pg.book.readoutV2": "Motor 2 · Courier Prime · Manuscrito US Letter",
+      "pg.book.readoutV3": "Motor 3 · Source Serif 4 · {trim} · {view}",
+      "pg.book.trim55x85": "Digest 5,5×8,5″",
+      "pg.book.trim5x8": "Bolsillo 5×8″",
+      "pg.book.trim6x9": "Trade 6×9″",
+      "pg.book.trimLetter": "US Letter",
+      "pg.book.viewSingle": "Página sencilla",
+      "pg.book.viewSpread": "Pliegos enfrentados",
+      "pg.files.docx.c1": "Elementos de guion reconocidos",
+      "pg.files.docx.c2": "Énfasis y notas al pie conservados",
+      "pg.files.docx.c3": "Páginas: 47 págs. (45 págs. en Word)",
+      "pg.files.docx.receipt":
+        "Importadas 47 páginas y 33 escenas desde Word · Difiere en 2 páginas",
+      "pg.files.fdr.c1": "Formato binario antiguo de Final Draft",
+      "pg.files.fdr.c2":
+        "Reconocido al instante — nada se descarta en silencio",
+      "pg.files.fdr.n1":
+        "Manent reconoce de inmediato los archivos antiguos de Final Draft (.fdr) en lugar de abrir texto ilegible.",
+      "pg.files.fdr.n2":
+        "En Final Draft 8 o posterior, elige Archivo → Guardar como → Guion de Final Draft (.fdx) y arrastra aquí el archivo .fdx para importar sin conexión cada escena, nota y marca de revisión.",
+      "pg.files.fdr.receipt":
+        "Reconocido .fdr antiguo · Guárdalo como .fdx en Final Draft 8+ para importar limpio",
+      "pg.files.fdx.c1": "Números de escena y diálogo dual",
+      "pg.files.fdx.c2": "Marcas de revisión y notas conservadas",
+      "pg.files.fdx.c3": "Recuento de páginas idéntico (58 págs.)",
+      "pg.files.fdx.receipt":
+        "Importadas 58 páginas, 41 escenas y 6 notas · Marcas de revisión intactas",
+      "pg.files.fountain.c1": "Portada y notas internas",
+      "pg.files.fountain.c2": "Ida y vuelta limpia en Fountain",
+      "pg.files.fountain.c3": "31 páginas · 22 escenas",
+      "pg.files.fountain.receipt":
+        "Importadas 31 páginas, 22 escenas y 2 notas · Sin conexión",
+      "pg.files.md.c1": "Capítulos, epígrafes y notas al pie",
+      "pg.files.md.c2": "Abierto como proyecto Libro (Motor 3)",
+      "pg.files.md.c3": "Ida y vuelta en .md sin pérdidas",
+      "pg.files.md.receipt":
+        "Importados 14 capítulos y 18 notas al pie en maquetación Libro · Sin conexión",
+      "pg.hist.addedCount": "+{count} añadidas",
+      "pg.hist.asWasReadOnly": "Tal como estaba · Solo lectura",
+      "pg.hist.beforeRestoreMeta": "Guardado automático · 14:10",
+      "pg.hist.beforeRestoreTitle": "Antes de restaurar",
+      "pg.hist.btnRestore": "Restaurar {title}",
+      "pg.hist.btnUndoRestore": "Deshacer restauración («Antes de restaurar»)",
+      "pg.hist.changesSince": "Cambios desde {title}",
+      "pg.hist.mapLabel": "Mapa",
+      "pg.hist.pageScene": "Página 12 · Escena 18",
+      "pg.hist.readoutCompare":
+        "Comparando con {title} · {count} cambios en todo el guion",
+      "pg.hist.readoutCompareOne":
+        "Comparando con {title} · 1 cambio en todo el guion",
+      "pg.hist.readoutCompareTwo":
+        "Comparando con {title} · 2 cambios en todo el guion",
+      "pg.hist.readoutRestored":
+        "Se restauró «{title}» · Borrador anterior guardado como «Antes de restaurar»",
+      "pg.hist.readoutWorking":
+        "Viendo el borrador en curso · Elige cualquier instantánea para comparar",
+      "pg.hist.removedCount": "−{count} quitadas",
+      "pg.hist.snap0902Meta": "MS · 2 cambios · 2 escenas",
+      "pg.hist.snap0902Title": "Hoy 09:02",
+      "pg.hist.snap1140Meta": "VR, MS · 1 cambio · 1 escena",
+      "pg.hist.snap1140Title": "Hoy 11:40",
+      "pg.hist.snapStudioMeta": "Nombrado por Valeria · lun 16 nov",
+      "pg.hist.snapStudioTitle": "★ Estudio",
+      "pg.hist.snapWorkingMeta": "Tú · Hoy 14:10",
+      "pg.hist.snapWorkingTitle": "Borrador en curso",
+      "pg.hist.snapshot": "Instantánea",
+      "pg.ink.linesVisited": "{count} líneas visitadas",
+      "pg.ink.linesVisitedOne": "1 línea visitada",
+      "pg.rev.banner":
+        "Niebla en el Mirador · Revisión {color} · {pages} páginas revisadas",
+      "pg.rev.btnAddLine": "Añadir línea → 12A",
+      "pg.rev.color.blue": "Azul",
+      "pg.rev.color.buff": "Crema",
+      "pg.rev.color.cherry": "Cereza",
+      "pg.rev.color.goldenrod": "Dorado",
+      "pg.rev.color.green": "Verde",
+      "pg.rev.color.pink": "Rosa",
+      "pg.rev.color.salmon": "Salmón",
+      "pg.rev.color.white": "Blanco",
+      "pg.rev.color.yellow": "Amarillo",
+      "pg.rev.date": "28 nov 2026",
+      "pg.rev.readoutOverflow": "Página 12 · {color} → desborde enviado a 12A",
+      "pg.rev.readoutUndone": "Deshecho · Asterisco retirado, 12A eliminada",
+      "pg.rev.stamp": "Rev. {color} ({date})",
+      "pg.rev.whiteDraft": "Borrador de producción Blanco",
+      "spec.book.v2Head": "Vargas / Cuaderno de la Cordillera / 187",
+      "spec.c1.initial":
+        "VALERIA revisa el barómetro. Seis milibares menos en una hora.",
+      "spec.c1.merged":
+        "VALERIA golpea dos veces el barómetro de latón. Siete milibares menos — la niebla espesa sobre el mirador.",
+      "spec.c1.offline":
+        "VALERIA golpea dos veces el barómetro de latón. Siete milibares menos desde medianoche.",
+      "spec.c1.theirs":
+        "VALERIA revisa el barómetro. Seis milibares menos — la niebla espesa sobre el mirador.",
+      "spec.c2.alt1":
+        "Si cierran el turno de noche, esta estación pierde su pulso.",
+      "spec.c2.alt2":
+        "Un turno menos en la madrugada y el taller se apaga para siempre.",
+      "spec.c2.caretSam": "Mateo Salazar",
+      "spec.c3.a54.after":
+        "cierra el funicular y toda la ladera queda a oscuras.",
+      "spec.c3.a54.before":
+        "Dile al jefe de estación que retenemos el andén cuatro hasta que despeje. Si suelta el vagón antes, el concejo",
+      "spec.c3.a55.after":
+        "el funicular — y el acta se firma esta misma noche.",
+      "spec.c3.a55.before":
+        "Dile al jefe de estación que retenemos el andén cuatro hasta que despeje. Si suelta el vagón antes, el concejo cierra",
+      "spec.c3.l54.after":
+        "Si suelta el vagón antes, el concejo cierra el funicular.",
+      "spec.c3.l54.before":
+        "Dile al jefe de estación que retenemos el andén cuatro hasta que despeje.",
+      "spec.c3.l55.after":
+        "el concejo cierra el funicular antes del primer turno.",
+      "spec.c3.l55.before":
+        "Dile al jefe de estación que retenemos el andén cuatro hasta que despeje. Si suelta el vagón antes,",
+      "spec.c3.pageRatio": "{cur} / {tot}",
+      "spec.files.docx.act":
+        "Aire inmóvil sobre la bahía. El cable queda en calma entre dos ráfagas y el primer vagón aguarda el toque de salida.",
+      "spec.files.docx.char": "MATEO",
+      "spec.files.docx.dlg":
+        "Veinte minutos de calma. Después el cerro es tuyo para bajar hasta el puerto.",
+      "spec.files.docx.slug": "EXT. ESTACIÓN DEL FUNICULAR - AMANECER",
+      "spec.files.fdx.act":
+        "Horarios fijados en tres capas. Una tetera tintinea al enfriarse. LUCÍA lee una carta dos veces y luego la guarda doblada en el abrigo.",
+      "spec.files.fdx.char": "LUCÍA",
+      "spec.files.fdx.dlg":
+        "Quieren el informe firmado antes del viernes. Si perdemos la audiencia, el ramal nocturno queda fuera del mapa.",
+      "spec.files.fdx.slug": "14 INT. CABINA DE DESPACHO - DÍA",
+      "spec.files.fountain.act":
+        "La lente gira sobre su baño de mercurio. Cada once segundos el haz barre la pared de piedra y se pierde en el mar.",
+      "spec.files.fountain.char": "ELENA",
+      "spec.files.fountain.dlg":
+        "Cuéntalo conmigo. Uno, y dos, y tres. No apoyes la mano sobre el bronce.",
+      "spec.files.fountain.slug": "INT. SALA DE LA LINTERNA - NOCHE",
+      "spec.files.md.chap": "Capítulo 4 · Calma en el paso",
+      "spec.files.md.p1":
+        "A las cuatro de la tarde el barómetro había caído seis milibares, y el encargado cerró los postigos de la posta antes de que las primeras ráfagas bajaran por la quebrada.",
+      "spec.files.md.p2":
+        "Ella guardó la bitácora de latón bajo el impermeable y subió los escalones de piedra de dos en dos.",
+      "spec.film.alt1": "Esperamos a que levante la niebla.",
+      "spec.film.alt2":
+        "Ningún vagón baja por esta ladera hasta que vea la señal.",
+      "spec.hero.action":
+        "Mateo deja la llave inglesa sobre el tablero húmedo. La niebla no se levantará antes del mediodía.",
+      "spec.hero.character": "MATEO (CONT.)",
+      "spec.hero.dialogueHl": "Entonces no salimos.",
+      "spec.hero.dialogueTail":
+        " La niebla no se levantará antes del mediodía.",
+      "spec.hero.heading": "INT. SALA DE POLEAS - CONTINUO",
+      "spec.hero.parenthetical": "(sereno, escuchando el cable)",
+      "spec.hist.actDiffAfter": ". La niebla baja por la ladera.",
+      "spec.hist.actDiffBefore": "VALERIA dobla el plano original",
+      "spec.hist.actDiffIns": "y lo guarda en el tubo",
+      "spec.hist.actNew":
+        "VALERIA dobla el plano original y lo guarda en el tubo. La niebla baja por la ladera.",
+      "spec.hist.actOld":
+        "VALERIA dobla el plano original. La niebla baja por la ladera.",
+      "spec.hist.char1": "MATEO",
+      "spec.hist.char2": "VALERIA",
+      "spec.hist.dlg1New":
+        "Nadie ha registrado un viaje desde que bajó la niebla.",
+      "spec.hist.dlg1Old": "Nadie ha bajado desde que cerró la niebla.",
+      "spec.hist.dlg2Add": "Suelta el freno cuando te avise.",
+      "spec.hist.dlg2Base": "Entonces bajaré yo primero.",
+      "spec.hist.slug": "18 INT. SALA DE POLEAS - NOCHE",
+      "spec.ink.choice.bell": "Tocar la campana del cabo",
+      "spec.ink.choice.log": "Anotar la hora en la bitácora",
+      "spec.ink.choice.return": "Volver al alféizar",
+      "spec.ink.choice.trim": "Recortar la mecha",
+      "spec.ink.node.bell":
+        "Un solo toque de bronce se pierde en la bruma. Un instante después, una sirena lejana responde dos veces.",
+      "spec.ink.node.logged":
+        "04:18. Visibilidad dos cables. La tinta se seca limpia en el aire húmedo del cabo.",
+      "spec.ink.node.start":
+        "La linterna parpadea en el alféizar de Punta Bruma. La bitácora de lona gris descansa abierta junto a la campana de bronce.",
+      "spec.ink.node.trimmed":
+        "La llama se afirma, clara y alta. Un punto menos en el cristal — basta para guiar al barco pesquero.",
+      "spec.news.cueDefault":
+        "…comenzaron esta madrugada las pruebas dinámicas del nuevo corredor ferroviario eléctrico del valle, que enlazará seis municipios con trenes cada quince minutos.",
+      "spec.news.cueSent":
+        "La Biblioteca Histórica presentó hoy un archivo digital abierto con más de mil cartas náuticas y mapas portuarios del siglo diecinueve.",
+      "spec.tv.pagesRatio": "{cur} / {tot}",
+      "theme.ambercourt.badge": "Libros",
+      "theme.ambercourt.name": "Corte de Ámbar",
+      "theme.ambercourt.whisper":
+        "Recorre el Laberinto con paso firme, página a página.",
+      "theme.breakingdesk.badge": "Noticias",
+      "theme.breakingdesk.name": "Mesa de última hora",
+      "theme.breakingdesk.whisper":
+        "Boletín listo: texto claro y manos firmes.",
+      "theme.broadsheet.badge": "Noticias",
+      "theme.broadsheet.name": "Prensa clásica",
+      "theme.broadsheet.whisper":
+        "Prensa en el escritorio: verificar dos veces, imprimir una.",
+      "theme.cat.all": "Todos",
+      "theme.cat.books": "Libros",
+      "theme.cat.film": "Cine",
+      "theme.cat.games": "Videojuegos",
+      "theme.cat.news": "Noticias",
+      "theme.cat.podcast": "Pódcast",
+      "theme.cat.stage": "Teatro",
+      "theme.cat.tv": "TV",
+      "theme.celluloid.badge": "Cine",
+      "theme.celluloid.name": "Celuloide",
+      "theme.celluloid.whisper":
+        "Sesenta y cinco milímetros, luz del desierto y un corte limpio antes del alba.",
+      "theme.chiaroscuro.badge": "Videojuegos",
+      "theme.chiaroscuro.name": "Dado dorado",
+      "theme.chiaroscuro.whisper":
+        "Papel cuadriculado, veinte caras y tinta en oro.",
+      "theme.clothbound.badge": "Libros",
+      "theme.clothbound.name": "Tela cosida",
+      "theme.clothbound.whisper":
+        "Encuadernación cosida, bordes sin cortar y escritorio sereno.",
+      "theme.copperplate.badge": "Libros",
+      "theme.copperplate.name": "Calcografía",
+      "theme.copperplate.whisper":
+        "Líneas firmes trazadas en tinta de archivo.",
+      "theme.globetimber.badge": "Obra de teatro",
+      "theme.globetimber.name": "Roble del Globo",
+      "theme.globetimber.whisper":
+        "Tinta de pluma y luz de tarde sobre las tablas.",
+      "theme.hyperdrive.badge": "Cine",
+      "theme.hyperdrive.name": "Soles gemelos",
+      "theme.hyperdrive.whisper":
+        "Hace mucho tiempo, en la primera página del borrador.",
+      "theme.marquee.badge": "TV y programas",
+      "theme.marquee.name": "Cincuenta y tres",
+      "theme.marquee.whisper":
+        "Bajo la cúpula: tarjetas listas en cinco minutos.",
+      "theme.newsdesk.badge": "Noticias",
+      "theme.newsdesk.name": "Titular",
+      "theme.newsdesk.whisper":
+        "Al toque de la hora: texto preciso y pulso firme.",
+      "theme.nightfreq.badge": "Pódcast",
+      "theme.nightfreq.name": "Frecuencia nocturna",
+      "theme.nightfreq.whisper":
+        "Pasada la medianoche: fósforo sereno en el dial.",
+      "theme.nightwire.badge": "Cine y videojuegos",
+      "theme.nightwire.name": "Ovejas eléctricas",
+      "theme.nightwire.whisper":
+        "Lluvia en el cristal, cian calibrado y sueños serenos.",
+      "theme.nocturne.badge": "Videojuegos",
+      "theme.nocturne.name": "Encrucijada",
+      "theme.nocturne.whisper":
+        "A la luz del farol y la bruma marina, cada senda perdura.",
+      "theme.proscenium.badge": "Obra de teatro",
+      "theme.proscenium.name": "Luz de escenario",
+      "theme.proscenium.whisper":
+        "La luz del escenario sigue encendida hasta el último telón.",
+      "theme.reeltoreel.badge": "Pódcast",
+      "theme.reeltoreel.name": "Cinta a cinta",
+      "theme.reeltoreel.whisper":
+        "Quince pulgadas por segundo: cinta cálida, agujas firmes.",
+      "theme.seaandink.badge": "Libros",
+      "theme.seaandink.name": "Mar y tinta",
+      "theme.seaandink.whisper":
+        "Solo en el silencio la palabra: traza el confín lejano.",
+      "theme.soundbooth.badge": "Pódcast",
+      "theme.soundbooth.name": "Cabina de voz",
+      "theme.soundbooth.whisper":
+        "Niveles estables en menos doce; silencio en cabina.",
+      "theme.starfleet.badge": "Cine",
+      "theme.starfleet.name": "Bitácora estelar",
+      "theme.starfleet.whisper": "Fecha estelar de hoy. Borrador en curso.",
+      "theme.studio.badge": "Predeterminado",
+      "theme.studio.name": "Estudio",
+      "theme.studio.whisper":
+        "Dos broches, tres perforaciones y un primer borrador limpio.",
+      "theme.sylvan.badge": "Libros",
+      "theme.sylvan.name": "Frontera del Oeste",
+      "theme.sylvan.whisper":
+        "La crónica fiel: luz ámbar, capítulo a capítulo.",
+      "theme.telegraph.badge": "Noticias",
+      "theme.telegraph.name": "Telégrafo",
+      "theme.telegraph.whisper":
+        "Repiqueteo del cable: hechos claros, párrafos limpios.",
+      "theme.velvetbox.badge": "Obra de teatro",
+      "theme.velvetbox.name": "Palco de terciopelo",
+      "theme.velvetbox.whisper":
+        "Obertura en dos tiempos: silencio en la platea.",
+      "theme.viridian.badge": "TV y programas",
+      "theme.viridian.name": "Puerto frío",
+      "theme.viridian.whisper": "Por favor, disfruta cada escena por igual.",
       "ui.copy.done": "Copiado",
       "ui.copy.selected": "Seleccionado: pulsa Ctrl+C o ⌘C para copiar",
       "ui.copy.unable": "No se pudo copiar",
@@ -843,498 +1689,6 @@
       "ui.watch.soundMuted": "Sonido silenciado",
       "ui.watch.soundOn": "Sonido activado",
       "ui.watch.timeOf": "{cur} de {dur}",
-
-      // Global Studio Workbench strings (lab-ui-keys.json)
-      "lab.applyLocale": "Ver este sitio en {autonym}",
-      "lab.calNote":
-        "Las fechas tabulares de Umm al-Qura pueden variar en un día según el avistamiento lunar local.",
-      "lab.mirror": "Espejo de cristal",
-      "lab.mirrored": "En espejo",
-      "lab.modePrompter": "Cristal del prónter",
-      "lab.modeSearch": "Búsqueda inteligente",
-      "lab.receiptFrench":
-        "Espaciado francés y Ÿ en PDF · 54 líneas/pág. · 0 px de desvío",
-      "lab.receiptLatin":
-        "Coincidencia PDF 1:1 · 54 líneas/pág. · 0 px de desvío",
-      "lab.receiptPrint":
-        "Interfaz RTL · Impresión LTR fija · 54 líneas/pág. · 0 px de desvío",
-      "lab.receiptReflow": "Redacción RTL · EPUB 3 RTL nativo y Word (.docx)",
-      "lab.searchEmpty":
-        "Escribe o elige una variante arriba para probar la normalización ortográfica.",
-      "lab.searchNoMatch":
-        "Ninguna línea del estudio coincidió — prueba una variante arriba.",
-      "lab.traceDefault":
-        "Normalizado: أ/إ/آ→ا · ک/ك · ی/ي · harakat · tatweel · ZWNJ · acentos",
-      "lab.traceMatched": "{count} coincidencia(s) · {rules}",
-      "lab.viewPrint": "Papel invariable",
-      "lab.viewReflow": "Flujo RTL",
-
-      // 24-Theme Prism category filters
-      "theme.cat.all": "Todos",
-      "theme.cat.books": "Libros",
-      "theme.cat.film": "Cine",
-      "theme.cat.games": "Videojuegos",
-      "theme.cat.news": "Noticias",
-      "theme.cat.podcast": "Pódcast",
-      "theme.cat.stage": "Teatro",
-      "theme.cat.tv": "TV",
-
-      // Landing widgets (landing-js-keys.json — 212 keys)
-      "js.action.reopen": "Reabrir",
-      "js.action.resolve": "Resolver",
-      "js.cal.beam": "PÁG. {page} · LÍNEA {lpp}",
-      "js.cal.pageNext": "Página {page}",
-      "js.cal.receipt.a454":
-        "Sam cambió el tamaño a A4 · 104 → 99 páginas · 0 px de desvío",
-      "js.cal.receipt.a455":
-        "A4 · 55 líneas/página · 104 → 97 páginas · 0 px de desvío",
-      "js.cal.receipt.letter54":
-        "US Letter · 54 líneas/página · 0 px de desvío entre pantalla y PDF",
-      "js.cal.receipt.letter55":
-        "Cambiado a 55 LPP · 104 → 102 páginas · 0 px de desvío",
-      "js.crdt.btnOffline": "1. Sin conexión",
-      "js.crdt.btnReconnect": "3. Reconectar y revisar",
-      "js.crdt.count.all": "200 / 200 · 0 perdidos",
-      "js.crdt.count.kill": "Corte {kills} / 200 · 0 perdidos",
-      "js.crdt.count.waiting": "2 pendientes en disco",
-      "js.crdt.count.zeroLost": "0 cambios perdidos",
-      "js.crdt.foot.initial":
-        "Disco local primero · Pulsa Sin conexión o 200 cortes de servidor",
-      "js.crdt.foot.offline":
-        "Sin conexión en disco local — pulsa Reconectar y revisar para ver Por revisar",
-      "js.crdt.foot.replayed":
-        "Prueba de resistencia completa: 0 cambios confirmados perdidos en 200 cortes",
-      "js.crdt.foot.resolved":
-        "Solapamiento resuelto con limpieza · Historial completo conservado",
-      "js.crdt.foot.review":
-        "Ambas versiones esperan en Por revisar — elige cuál conservar",
-      "js.crdt.status.offline": "Guardado · Sin conexión, 2 pendientes",
-      "js.crdt.status.overlap": "Guardado · Sincronizado (1 solapamiento)",
-      "js.crdt.status.replayed": "Reconectado · 0 perdidos",
-      "js.crdt.status.replaying": "Ejecutando prueba de 200 cortes…",
-      "js.crdt.tel.idle":
-        "Guardado en disco · 0 pendientes · sincroniza en 0,1 ms",
-      "js.crdt.tel.offline":
-        "Guardado local · Esc. 7 en cola en disco · Dana edita en remoto",
-      "js.crdt.tel.replayed":
-        "200 cortes bruscos · 0 cambios perdidos · sincroniza en 0,1 ms",
-      "js.crdt.tel.replaying":
-        "Prueba de resistencia · corte #{kills} → reconectado con limpieza",
-      "js.crdt.tel.review":
-        "Reconectado · Combinación carácter a carácter lista · 1 pasaje en Por revisar",
-      "js.film.btnCutRestore": "Restaurar golpe descartado",
-      "js.film.btnCutReturn": "Devolver golpe a Descartes",
-      "js.film.btnDraft": "Borrador: {name}",
-      "js.film.draftBlue": "Rodaje Azul",
-      "js.film.draftFirst": "Primero de guionista",
-      "js.film.foot.altsDefault":
-        "Alterna propuestas en Alternativas o recupera un golpe desde Descartes",
-      "js.film.foot.altsRestored":
-        "Golpe restaurado desde Descartes · Alternativas conservadas en su lugar",
-      "js.film.foot.sendClean":
-        "PDF limpio de {draft} listo para exportar sin conexión",
-      "js.film.foot.sendWm":
-        "Enlace con marca de agua · Historial: abierto por J. Reader (16:04)",
-      "js.film.foot.writeDual":
-        "Diálogo dual activo · Flujo Tab/Intro · Paridad 1:1 con PDF",
-      "js.film.foot.writeSingle":
-        "Guion · Flujo Tab/Intro · Paridad 1:1 con PDF",
-      "js.film.headClean": "{draft} · Escena 31",
-      "js.film.headWm": "Preparado para J. Reader · {draft}",
-      "js.games.titleGame": "Harbour Watch.game · Probar al lado unificado",
-      "js.games.titleInk": "The Keeper's Logbook.ink · 0 incidencias",
-      "js.hero.el.action": "Acción",
-      "js.hero.el.character": "Personaje",
-      "js.hero.el.dialogue": "Diálogo",
-      "js.hero.el.dual": "Diálogo dual",
-      "js.hero.el.heading": "Encabezado de escena",
-      "js.hero.el.parenthetical": "Acotación",
-      "js.hero.metrics": "Página 3 de 104 · Escena 2 · 3/8 pág. · {element}",
-      "js.hero.note.open":
-        "Mantén seca la réplica de Cal — deja que la pausa sostenga el golpe antes de la sirena de niebla.",
-      "js.hero.note.resolved":
-        "Resuelto · Guardado en el Historial para la Ronda de cadena.",
-      "js.hero.status.flushedMany": "Guardado · {count} cambios sincronizados",
-      "js.hero.status.flushedOne": "Guardado · 1 cambio sincronizado",
-      "js.hero.status.offline": "Guardado · Sin conexión",
-      "js.hero.status.offlineQueued":
-        "Guardado · Sin conexión, {count} pendientes",
-      "js.hero.status.synced": "Guardado · Sincronizado",
-      "js.hero.toast.flushedMany":
-        "{count} cambios locales sincronizados · 0 perdidos",
-      "js.hero.toast.flushedOne": "1 cambio local sincronizado · 0 perdidos",
-      "js.pal.anchor.books": "Formato: Libros y Motor 3",
-      "js.pal.anchor.film": "Formato: Cine y guion",
-      "js.pal.anchor.games": "Formato: Videojuegos e Ink",
-      "js.pal.anchor.history": "Historial de versiones y escaletas",
-      "js.pal.anchor.languages": "Cinco idiomas y tres calendarios",
-      "js.pal.anchor.news": "Formato: Noticias y escaletas",
-      "js.pal.anchor.stage": "Formato: Obras de teatro",
-      "js.pal.anchor.tv": "Formato: TV y multicámara",
-      "js.pal.book.caption": "Libro · Capítulo 12 · Motor 3",
-      "js.pal.book.checksHint": "Notas al pie y metas",
-      "js.pal.book.checksLabel": "Abrir Comprobaciones de libro",
-      "js.pal.book.checksToast":
-        "Comprobaciones de libro: 0 notas vacías, todos los capítulos en meta",
-      "js.pal.book.dropCapHint": "Barra de formato de libro",
-      "js.pal.book.dropCapLabel": "Alternar capitular en apertura",
-      "js.pal.book.exportHint": "Libro completo",
-      "js.pal.book.exportLabel": "Exportar pliegos enfrentados (PDF / EPUB 3)",
-      "js.pal.ctx.book": "Libro",
-      "js.pal.ctx.dialogue": "Diálogo",
-      "js.pal.ctx.locked": "Bloqueado",
-      "js.pal.ctx.rundown": "Escaleta",
-      "js.pal.dlg.caption": "Guion · Escena 4 · Diálogo",
-      "js.pal.dlg.dualLabel": "Diálogo dual",
-      "js.pal.dlg.dualToast": "Diálogo dual aplicado · Deshacer",
-      "js.pal.dlg.maraHint": "3 intervenciones más",
-      "js.pal.dlg.maraLabel": "Siguiente línea de MARA (pág. 7)",
-      "js.pal.dlg.maraToast":
-        "Salto directo a la siguiente línea de MARA en la página 7",
-      "js.pal.dlg.renameHint": "Un solo deshacer",
-      "js.pal.dlg.renameLabel": "Renombrar personaje…",
-      "js.pal.dlg.renameToast":
-        "Renombrar personaje actualiza personajes, diálogos y acción en un solo deshacer",
-      "js.pal.grp.inlinePrompt": "Ajuste rápido",
-      "js.pal.grp.jumpTo": "Ir a",
-      "js.pal.grp.pageTools": "Herramientas de página",
-      "js.pal.grp.settingsHere": "Ajustes aquí",
-      "js.pal.grp.suggested": "Sugerido aquí",
-      "js.pal.item.linesHint": "Prueba: lines 52",
-      "js.pal.item.linesLabel": "Líneas por página",
-      "js.pal.item.pagesShort": "{count} págs.",
-      "js.pal.item.scriptLongNight": "The Long Night (Largo · Rev. Azul)",
-      "js.pal.item.scriptSaltRoad": "The Salt Road (Libro · Motor 3)",
-      "js.pal.item.switchSiteHint": "Secciones y páginas",
-      "js.pal.item.switchSiteLabel": "Volver a la navegación del sitio",
-      "js.pal.item.targetHint": "Prueba: target 110",
-      "js.pal.item.targetLabel": "Extensión objetivo",
-      "js.pal.lock.caption": "Bloqueado · Revisión Azul",
-      "js.pal.lock.issueHint": "14 páginas revisadas",
-      "js.pal.lock.issueLabel": "Emitir Azul…",
-      "js.pal.lock.omitHint": "Conserva el número",
-      "js.pal.lock.omitLabel": "Omitir escena 18",
-      "js.pal.lock.omitToast":
-        "Escena 18 marcada como OMITIDA — número conservado",
-      "js.pal.lock.sidesHint": "Páginas bloqueadas",
-      "js.pal.lock.sidesLabel": "Exportar Separatas PDF…",
-      "js.pal.lock.sidesToast":
-        "Separatas PDF conserva los números bloqueados y tacha el resto de escenas",
-      "js.pal.q.enterUndo": "Intro · Reversible",
-      "js.pal.q.exactMatch": "Coincidencia exacta",
-      "js.pal.q.goPage": "Ir a la página {num}",
-      "js.pal.q.goScene": "Ir a la escena {num}",
-      "js.pal.q.jumpedPage": "Salto directo a la página {num}",
-      "js.pal.q.jumpedScene": "Salto directo a la escena {num}",
-      "js.pal.q.linesToast": "Líneas por página fijadas en {num} · Deshacer",
-      "js.pal.q.setLines": "Fijar líneas por página en {num}",
-      "js.pal.q.setTarget": "Fijar extensión objetivo en {num} páginas",
-      "js.pal.q.targetToast":
-        "Extensión objetivo fijada en {num} páginas · Deshacer",
-      "js.pal.rd.caption": "Escaleta de noticias · En ventana de emisión",
-      "js.pal.rd.ctrlHint": "Turno de operador",
-      "js.pal.rd.ctrlLabel": "Tomar el control del teleprónter",
-      "js.pal.rd.ctrlToast":
-        "Turno de operador activo · Reproducir / Pausa / Velocidad listos",
-      "js.pal.rd.histHint": "En la cuadrícula",
-      "js.pal.rd.histLabel": "Abrir Historial de escaleta",
-      "js.pal.rd.sendHint": "Ventana de emisión retenida",
-      "js.pal.rd.sendLabel": "Enviar noticia al teleprónter",
-      "js.pal.tool.demoHint": "Diálogo · Libro · Bloqueado · Escaleta",
-      "js.pal.tool.demoLabel": "Abrir vista previa interactiva de ⌘K",
-      "js.prism.whisperQuote": "«{text}»",
-      "js.rd.btnSend": "Enviar A3 al prónter",
-      "js.rd.btnSendPrev": "Enviar anterior",
-      "js.rd.btnStopCtrl": "Dejar de controlar",
-      "js.rd.btnTakeControl": "Tomar el control",
-      "js.rd.btnTakeOver": "Asumir el control",
-      "js.rd.foot.cut":
-        "Aviso de niebla en puerto recortado a 1:00 · Regresos ajustados +0:30",
-      "js.rd.foot.default":
-        "MOS 2.8.5 · Autoscript WinPlus-IP · Puente LAN MOS de escritorio · simulador MOS verificado",
-      "js.rd.foot.follow":
-        "Teleprónter sincronizado en Seguir al turno de operador",
-      "js.rd.foot.free":
-        "Teleprónter en Desplazamiento libre · Pausa ante corte de señal armada",
-      "js.rd.foot.sent":
-        "A3 enviado por MOS 2.8.5 / WinPlus-IP · Enviar anterior listo",
-      "js.rd.foot.uncut": "Duración restaurada a 1:30 · Programa excedido 0:10",
-      "js.rd.foot.unsent":
-        "Guion anterior restaurado en teleprónter · Ventana de emisión retenida",
-      "js.rd.leaseAna": "Teleprónter · Operadora al mando: Ana Costa",
-      "js.rd.leaseYou": "Teleprónter · Operador al mando: Tú",
-      "js.rd.over": "Excedido 0:10",
-      "js.rd.stateChanged": "Modificado — aún no en prónter",
-      "js.rd.stateOn": "En el teleprónter (18:04:59)",
-      "js.rd.under": "Margen 0:20",
-      "js.rev.btnOmit": "Omitir esc. 18",
-      "js.rev.btnRestore": "Recuperar esc. 18",
-      "js.rev.noteDefault": "La página 13 sigue siendo 13",
-      "js.rev.noteOmitted": "Escena 18 OMITIDA · Número conservado",
-      "js.rev.noteSides":
-        "Separatas PDF · Esc. 17 tachada, esc. 18 seleccionada",
-      "js.rhist.badge.match": "Igual",
-      "js.rhist.badge.movedUp2": "Subió ↑2",
-      "js.rhist.badge.pos5to3": "Pos. 5 → 3",
-      "js.rhist.badge.trimmed": "Recortado",
-      "js.rhist.badge.unchanged": "Sin cambios",
-      "js.rhist.safe.beforeRestore": "«Antes de restaurar» guardado",
-      "js.rhist.safe.guarded": "Protegido en ventana de emisión",
-      "js.rhist.safe.identical": "Idéntico",
-      "js.rhist.safe.readonly": "Instantánea de solo lectura",
-      "js.rhist.safe.reordered": "Reordenado",
-      "js.rhist.safe.singleRow": "Restauración por fila",
-      "js.rhist.seg.cup": "Resumen de la copa",
-      "js.rhist.seg.fog": "Aviso de niebla en el puerto",
-      "js.rhist.seg.headlines": "Titulares",
-      "js.room.alt": "Alt. {num}/2",
-      "js.room.commentOpen":
-        "Recorta el segundo golpe de Callum antes de la lectura de mesa.",
-      "js.room.commentResolved":
-        "Resuelto ✓ — conservado en el registro de Ronda de cadena.",
-      "js.room.driverDana": "Al mando: Dana Reyes",
-      "js.room.driverYou": "Al mando: Tú",
-      "js.room.ghost":
-        "Seguimiento discreto · Viendo esc. {scene} (cursor fijado en esc. 1)",
-      "js.room.keysRelease": "Soltar el control",
-      "js.room.keysTake": "Tomar el control",
-      "js.room.readoutAligned": "Cursor y vista alineados en esc. 1",
-      "js.room.readoutAway":
-        "Seguimiento discreto en esc. {scene} · Pulsa Volver a esc. 1 para regresar",
-      "js.stage.beside.foot":
-        "Novela original fijada Al lado — cero copiar y pegar",
-      "js.stage.beside.meta": "LIBRO AL LADO DE LA OBRA",
-      "js.stage.beside.title": "Adaptación · The Salt Road Al lado",
-      "js.stage.changes.foot":
-        "Mostrando páginas nuevas 14–15 desde el ensayo del martes",
-      "js.stage.changes.meta": "PÁGINAS NUEVAS DE HOY: 14, 15",
-      "js.stage.changes.title": "Jueves · Cambios desde el ensayo del martes",
-      "js.stage.full.foot":
-        "Libreto limpio de ensayo · Personajes centrados y paréntesis automáticos",
-      "js.stage.full.meta": "ACTO UNO · IMPRESIÓN LIMPIA",
-      "js.stage.full.title": "Jueves · Borrador teatral completo",
-      "js.tv.beat101a.body":
-        "INT. CAPITANÍA DEL PUERTO - DÍA — Ida desliza la escritura del amarre de 1998 sobre el mostrador. Nombres y datos ✓ («Ardle Slip»).",
-      "js.tv.beat101a.title": "Ep. 101 · Esc. 4 — Disputa del amarre (Trama A)",
-      "js.tv.beat101b.body":
-        "EXT. GALERÍA DEL FARO - OCASO — Cal recorta la mecha de latón mientras la niebla cubre la barra. Comprobaciones previas: 0 avisos.",
-      "js.tv.beat101b.title": "Ep. 101 · Esc. 11 — Señal de niebla (Trama B)",
-      "js.tv.beat102a.body":
-        "INT. OFICINA DE LA TERMINAL - MAÑANA — Maren descubre que faltan tres hojas del libro de registro del concejo. Esquema vinculado Al lado.",
-      "js.tv.beat102a.title":
-        "Ep. 102 · Esc. 8 — Auditoría de licencia (Trama A)",
-      "js.tv.beat102c.body":
-        "INT. SALA DE MÁQUINAS - NOCHE — El embrague patina a tres minutos del muelle. Nota del Registro de sala fijada por Sam Okafor.",
-      "js.tv.beat102c.title":
-        "Ep. 102 · Esc. 19 — Transbordador nocturno (Trama C)",
-      "js.tv.beat103b.body":
-        "INT. PUESTO DE GUARDACOSTAS - NOCHE — El radar queda en blanco al este del cabo. Ronda de cadena: 3 comentarios resueltos.",
-      "js.tv.beat103b.title": "Ep. 103 · Esc. 2 — Guardia del canal (Trama B)",
-      "js.tv.beat103c.body":
-        "INT. SALÓN DEL CONCEJO - TARDE — El empate en la votación envía el amarre cuatro a revisión urgente. Objetivo: 61 págs.",
-      "js.tv.beat103c.title":
-        "Ep. 103 · Esc. 27 — Votación del puerto (Trama C)",
-      "js.tv.btnPromote": "Nombrar borrador: Estudio (Ep. 105)",
-      "js.tv.btnRevert": "Devolver Ep. 105 a Primero de guionista",
-      "js.tv.ep101.body":
-        "Acto 1: Ida enfrenta a la junta portuaria por la escritura de 1998. Registro de sala: Sam fijó los horarios de marea. Comprobaciones previas: 0 avisos.",
-      "js.tv.ep101.title": "Ep. 101 Ardle Slip · Esquema al lado",
-      "js.tv.ep102.body":
-        "Acto 2: Maren halla tres folios arrancados en la carpeta de la terminal. Borrador Blanco bloqueado en 56 páginas (objetivo 58).",
-      "js.tv.ep102.title": "Ep. 102 Fog Bell · Registro de sala al lado",
-      "js.tv.ep103.body":
-        "3 páginas por encima del objetivo (61 / 58). Priya señaló el ritmo de la votación del Acto 3; alternativa Solo guionistas lista en la página 44.",
-      "js.tv.ep103.title": "Ep. 103 The Licence · Ronda de cadena (3 abiertos)",
-      "js.tv.ep105.body":
-        "Primero de guionista en 31 páginas. Pulsa «Nombrar borrador: Estudio» para fijar el hito de Estudio y registrarlo en el Historial.",
-      "js.tv.ep105.bodyPromoted":
-        "Borrador con nombre «Estudio» guardado en 44 páginas · Instantánea registrada en el Historial de versiones.",
-      "js.tv.ep105.title": "Ep. 105 Neap · Esquema al lado",
-      "js.tv.stageStudio": "Estudio",
-
-      // Interactive playgrounds (playgrounds-js-keys.json — 72 keys)
-      "pg.book.chapterOpening": "Apertura de capítulo",
-      "pg.book.trimLetter": "US Letter",
-      "pg.book.trim5x8": "Bolsillo 5×8″",
-      "pg.book.trim55x85": "Digest 5,5×8,5″",
-      "pg.book.trim6x9": "Trade 6×9″",
-      "pg.book.viewSpread": "Pliegos enfrentados",
-      "pg.book.viewSingle": "Página sencilla",
-      "pg.book.readoutV3": "Motor 3 · Source Serif 4 · {trim} · {view}",
-      "pg.book.readoutV2": "Motor 2 · Courier Prime · Manuscrito US Letter",
-      "pg.ink.linesVisitedOne": "1 línea visitada",
-      "pg.ink.linesVisited": "{count} líneas visitadas",
-      "pg.rev.color.white": "Blanco",
-      "pg.rev.color.blue": "Azul",
-      "pg.rev.color.pink": "Rosa",
-      "pg.rev.color.yellow": "Amarillo",
-      "pg.rev.color.green": "Verde",
-      "pg.rev.color.goldenrod": "Dorado",
-      "pg.rev.color.buff": "Crema",
-      "pg.rev.color.salmon": "Salmón",
-      "pg.rev.color.cherry": "Cereza",
-      "pg.rev.date": "28 nov 2026",
-      "pg.rev.stamp": "Rev. {color} ({date})",
-      "pg.rev.whiteDraft": "Borrador de producción Blanco",
-      "pg.rev.banner":
-        "The Long Night · Revisión {color} · {pages} páginas revisadas",
-      "pg.rev.btnAddLine": "Añadir línea → 12A",
-      "pg.rev.readoutOverflow": "Página 12 · {color} → desborde enviado a 12A",
-      "pg.rev.readoutUndone": "Deshecho · Asterisco retirado, 12A eliminada",
-      "pg.hist.mapLabel": "Mapa",
-      "pg.hist.snapWorkingTitle": "Borrador en curso",
-      "pg.hist.snapWorkingMeta": "Tú · Hoy 14:10",
-      "pg.hist.snap1140Title": "Hoy 11:40",
-      "pg.hist.snap1140Meta": "DR, SO · 1 cambio · 1 escena",
-      "pg.hist.snap0902Title": "Hoy 09:02",
-      "pg.hist.snap0902Meta": "SO · 2 cambios · 2 escenas",
-      "pg.hist.snapStudioTitle": "★ Estudio",
-      "pg.hist.snapStudioMeta": "Nombrado por Dana · lun 16 nov",
-      "pg.hist.beforeRestoreTitle": "Antes de restaurar",
-      "pg.hist.beforeRestoreMeta": "Guardado automático · 14:10",
-      "pg.hist.changesSince": "Cambios desde {title}",
-      "pg.hist.pageScene": "Página 12 · Escena 18",
-      "pg.hist.snapshot": "Instantánea",
-      "pg.hist.removedCount": "−{count} quitadas",
-      "pg.hist.addedCount": "+{count} añadidas",
-      "pg.hist.asWasReadOnly": "Tal como estaba · Solo lectura",
-      "pg.hist.btnRestore": "Restaurar {title}",
-      "pg.hist.btnUndoRestore": "Deshacer restauración («Antes de restaurar»)",
-      "pg.hist.readoutRestored":
-        "Se restauró «{title}» · Borrador anterior guardado como «Antes de restaurar»",
-      "pg.hist.readoutWorking":
-        "Viendo el borrador en curso · Elige cualquier instantánea para comparar",
-      "pg.hist.readoutCompareOne":
-        "Comparando con {title} · 1 cambio en todo el guion",
-      "pg.hist.readoutCompareTwo":
-        "Comparando con {title} · 2 cambios en todo el guion",
-      "pg.hist.readoutCompare":
-        "Comparando con {title} · {count} cambios en todo el guion",
-      "pg.files.fdx.c1": "Números de escena y diálogo dual",
-      "pg.files.fdx.c2": "Marcas de revisión y notas conservadas",
-      "pg.files.fdx.c3": "Recuento de páginas idéntico (58 págs.)",
-      "pg.files.fdx.receipt":
-        "Importadas 58 páginas, 41 escenas y 6 notas · Marcas de revisión intactas",
-      "pg.files.fountain.c1": "Portada y notas internas",
-      "pg.files.fountain.c2": "Ida y vuelta limpia en Fountain",
-      "pg.files.fountain.c3": "31 páginas · 22 escenas",
-      "pg.files.fountain.receipt":
-        "Importadas 31 páginas, 22 escenas y 2 notas · Sin conexión",
-      "pg.files.docx.c1": "Elementos de guion reconocidos",
-      "pg.files.docx.c2": "Énfasis y notas al pie conservados",
-      "pg.files.docx.c3": "Páginas: 47 págs. (45 págs. en Word)",
-      "pg.files.docx.receipt":
-        "Importadas 47 páginas y 33 escenas desde Word · Difiere en 2 páginas",
-      "pg.files.md.c1": "Capítulos, epígrafes y notas al pie",
-      "pg.files.md.c2": "Abierto como proyecto Libro (Motor 3)",
-      "pg.files.md.c3": "Ida y vuelta en .md sin pérdidas",
-      "pg.files.md.receipt":
-        "Importados 14 capítulos y 18 notas al pie en maquetación Libro · Sin conexión",
-      "pg.files.fdr.c1": "Formato binario antiguo de Final Draft",
-      "pg.files.fdr.c2":
-        "Reconocido al instante — nada se descarta en silencio",
-      "pg.files.fdr.receipt":
-        "Reconocido .fdr antiguo · Guárdalo como .fdx en Final Draft 8+ para importar limpio",
-      "pg.files.fdr.n1":
-        "Manent reconoce de inmediato los archivos antiguos de Final Draft (.fdr) en lugar de abrir texto ilegible.",
-      "pg.files.fdr.n2":
-        "En Final Draft 8 o posterior, elige Archivo → Guardar como → Guion de Final Draft (.fdx) y arrastra aquí el archivo .fdx para importar sin conexión cada escena, nota y marca de revisión.",
-
-      // 24 calibrated Manent studio themes (verbatim from packages/i18n/src/locales/es/palettes.ts)
-      "theme.studio.name": "Estudio",
-      "theme.studio.badge": "Predeterminado",
-      "theme.studio.whisper":
-        "Dos broches, tres perforaciones y un primer borrador limpio.",
-      "theme.hyperdrive.name": "Soles gemelos",
-      "theme.hyperdrive.badge": "Cine",
-      "theme.hyperdrive.whisper":
-        "Hace mucho tiempo, en la primera página del borrador.",
-      "theme.starfleet.name": "Bitácora estelar",
-      "theme.starfleet.badge": "Cine",
-      "theme.starfleet.whisper": "Fecha estelar de hoy. Borrador en curso.",
-      "theme.celluloid.name": "Celuloide",
-      "theme.celluloid.badge": "Cine",
-      "theme.celluloid.whisper":
-        "Sesenta y cinco milímetros, luz del desierto y un corte limpio antes del alba.",
-      "theme.nightwire.name": "Ovejas eléctricas",
-      "theme.nightwire.badge": "Cine y videojuegos",
-      "theme.nightwire.whisper":
-        "Lluvia en el cristal, cian calibrado y sueños serenos.",
-      "theme.viridian.name": "Puerto frío",
-      "theme.viridian.badge": "TV y programas",
-      "theme.viridian.whisper": "Por favor, disfruta cada escena por igual.",
-      "theme.marquee.name": "Cincuenta y tres",
-      "theme.marquee.badge": "TV y programas",
-      "theme.marquee.whisper":
-        "Bajo la cúpula: tarjetas listas en cinco minutos.",
-      "theme.newsdesk.name": "Titular",
-      "theme.newsdesk.badge": "Noticias",
-      "theme.newsdesk.whisper":
-        "Al toque de la hora: texto preciso y pulso firme.",
-      "theme.breakingdesk.name": "Mesa de última hora",
-      "theme.breakingdesk.badge": "Noticias",
-      "theme.breakingdesk.whisper":
-        "Boletín listo: texto claro y manos firmes.",
-      "theme.broadsheet.name": "Prensa clásica",
-      "theme.broadsheet.badge": "Noticias",
-      "theme.broadsheet.whisper":
-        "Prensa en el escritorio: verificar dos veces, imprimir una.",
-      "theme.telegraph.name": "Telégrafo",
-      "theme.telegraph.badge": "Noticias",
-      "theme.telegraph.whisper":
-        "Repiqueteo del cable: hechos claros, párrafos limpios.",
-      "theme.sylvan.name": "Frontera del Oeste",
-      "theme.sylvan.badge": "Libros",
-      "theme.sylvan.whisper":
-        "La crónica fiel: luz ámbar, capítulo a capítulo.",
-      "theme.clothbound.name": "Tela cosida",
-      "theme.clothbound.badge": "Libros",
-      "theme.clothbound.whisper":
-        "Encuadernación cosida, bordes sin cortar y escritorio sereno.",
-      "theme.ambercourt.name": "Corte de Ámbar",
-      "theme.ambercourt.badge": "Libros",
-      "theme.ambercourt.whisper":
-        "Recorre el Laberinto con paso firme, página a página.",
-      "theme.seaandink.name": "Mar y tinta",
-      "theme.seaandink.badge": "Libros",
-      "theme.seaandink.whisper":
-        "Solo en el silencio la palabra: traza el confín lejano.",
-      "theme.copperplate.name": "Calcografía",
-      "theme.copperplate.badge": "Libros",
-      "theme.copperplate.whisper":
-        "Líneas firmes trazadas en tinta de archivo.",
-      "theme.proscenium.name": "Luz de escenario",
-      "theme.proscenium.badge": "Obra de teatro",
-      "theme.proscenium.whisper":
-        "La luz del escenario sigue encendida hasta el último telón.",
-      "theme.globetimber.name": "Roble del Globo",
-      "theme.globetimber.badge": "Obra de teatro",
-      "theme.globetimber.whisper":
-        "Tinta de pluma y luz de tarde sobre las tablas.",
-      "theme.velvetbox.name": "Palco de terciopelo",
-      "theme.velvetbox.badge": "Obra de teatro",
-      "theme.velvetbox.whisper":
-        "Obertura en dos tiempos: silencio en la platea.",
-      "theme.soundbooth.name": "Cabina de voz",
-      "theme.soundbooth.badge": "Pódcast",
-      "theme.soundbooth.whisper":
-        "Niveles estables en menos doce; silencio en cabina.",
-      "theme.reeltoreel.name": "Cinta a cinta",
-      "theme.reeltoreel.badge": "Pódcast",
-      "theme.reeltoreel.whisper":
-        "Quince pulgadas por segundo: cinta cálida, agujas firmes.",
-      "theme.nightfreq.name": "Frecuencia nocturna",
-      "theme.nightfreq.badge": "Pódcast",
-      "theme.nightfreq.whisper":
-        "Pasada la medianoche: fósforo sereno en el dial.",
-      "theme.chiaroscuro.name": "Dado dorado",
-      "theme.chiaroscuro.badge": "Videojuegos",
-      "theme.chiaroscuro.whisper":
-        "Papel cuadriculado, veinte caras y tinta en oro.",
-      "theme.nocturne.name": "Encrucijada",
-      "theme.nocturne.badge": "Videojuegos",
-      "theme.nocturne.whisper":
-        "A la luz del farol y la bruma marina, cada senda perdura.",
     },
   });
 })();

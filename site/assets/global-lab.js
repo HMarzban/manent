@@ -28,6 +28,8 @@
       Object.hasOwn(vars, k) ? String(vars[k]) : `{${k}}`,
     );
   };
+  const fmtNum = (n) => win.ManentI18n?.formatNumber?.(n) ?? String(n);
+  const pageDir = () => win.ManentI18n?.getDir?.() || root.dir || "ltr";
 
   // ---------- 1. Authentic Five-Studio Folios & Broadcast Cues ----------
   const STUDIOS = {
@@ -49,6 +51,7 @@
       receiptKey: "lab.receiptLatin",
       receiptFallback: "1:1 PDF match · 54 lines/page · 0 px drift",
       cue: "Last tram left the city centre at twenty past twelve, and morning buses are diverting past Kell Street depot.",
+      airHour: 18,
       showTitle: "Lannick One News · 18:00",
     },
     ar: {
@@ -64,7 +67,7 @@
       sceneHead: "خارجي. رصيف خور دبي - فجر",
       char: "راشد",
       dialogue:
-        "أصغِ للخشب قبل أن تصل الحفارات — الدفتر ما زال في المخزن السفلي.",
+        "أصغِ للخشب قبل أن تصل الحفارات، الدفتر ما زال في المخزن السفلي.",
       note: "نورة: أبقِ وقفة الشريط الصوتي قبل دخول راشد.",
       printDocTitle: "The Long Night · 12A (LTR paper)",
       printSceneHead: "12A INT. HARBOUR OFFICE - NIGHT 12A",
@@ -74,7 +77,8 @@
       printNote:
         "54 lines/page · 0 px drift · Print sheets keep fixed left-to-right pagination.",
       cue: "انطلقت فجر اليوم التجارب التشغيلية لقطار الخليج بين الدوحة والرياض وفق الجدول المعلن.",
-      showTitle: "نشرة الخليج المسائية · 18:00",
+      airHour: 20,
+      showTitle: "نشرة الخليج المسائية · 20:00",
     },
     fa: {
       id: "fa",
@@ -99,7 +103,8 @@
       printNote:
         "54 lines/page · 0 px drift · Print sheets keep fixed left-to-right pagination.",
       cue: "حرکت آزمایشی قطار برقی حومهٔ تهران و کرج از بامداد امروز با حضور کارشناسان آغاز شد.",
-      showTitle: "بخش خبری ساعت ۲۱ · 18:00",
+      airHour: 21,
+      showTitle: "بخش خبری ساعت ۲۱ · 21:00",
     },
     fr: {
       id: "fr",
@@ -119,7 +124,8 @@
       receiptKey: "lab.receiptFrench",
       receiptFallback: "French spacing & Ÿ in PDF · 54 lines/page · 0 px drift",
       cue: "À l’heure pile — premiers essais nocturnes réussis entre Marseille et Nice sur la nouvelle ligne.",
-      showTitle: "Journal de 20 Heures · 18:00",
+      airHour: 20,
+      showTitle: "Journal de 20 Heures · 20:00",
     },
     es: {
       id: "es",
@@ -139,7 +145,8 @@
       receiptKey: "lab.receiptLatin",
       receiptFallback: "1:1 PDF match · 54 lines/page · 0 px drift",
       cue: "Al toque de la hora, comienzan las pruebas nocturnas del tren eléctrico hacia el puerto.",
-      showTitle: "Informativo Nocturno · 18:00",
+      airHour: 21,
+      showTitle: "Informativo Nocturno · 21:00",
     },
   };
 
@@ -330,15 +337,17 @@
 
   const detectFoldingRules = (raw) => {
     const rules = [];
-    if (/[أإآٱ]/.test(raw)) rules.push("أ/إ/آ→ا");
-    if (/[\u064B-\u065F\u0670]/.test(raw)) rules.push("harakat");
-    if (/\u0640/.test(raw)) rules.push("tatweel");
-    if (/[کك]/.test(raw)) rules.push("ک/ك");
-    if (/[یيئى]/.test(raw)) rules.push("ی/ي");
-    if (/\u200c/.test(raw) || /\s/.test(raw.trim())) rules.push("ZWNJ");
+    if (/[أإآٱ]/.test(raw)) rules.push("\u2066أ/إ/آ→ا\u2069");
+    if (/[\u064B-\u065F\u0670]/.test(raw))
+      rules.push(t("lab.fold.harakat", "harakat"));
+    if (/\u0640/.test(raw)) rules.push(t("lab.fold.tatweel", "tatweel"));
+    if (/[کك]/.test(raw)) rules.push("\u2066ک/ك\u2069");
+    if (/[یيئى]/.test(raw)) rules.push("\u2066ی/ي\u2069");
+    if (/\u200c/.test(raw) || /\s/.test(raw.trim()))
+      rules.push(t("lab.fold.zwnj", "ZWNJ"));
     if (/[éèêëàâçîïôùûüñáíóú]/i.test(raw) || /[a-z]/i.test(raw))
-      rules.push("NFD accents");
-    return rules.length ? rules.join(" · ") : "exact";
+      rules.push(t("lab.fold.accents", "accents"));
+    return rules.length ? rules.join(" · ") : t("lab.fold.exact", "exact");
   };
 
   const SEARCH_INDEX = [
@@ -401,6 +410,7 @@
   const prevDateBtn = qs("[data-gl-date-prev]");
   const nextDateBtn = qs("[data-gl-date-next]");
   const formattedDateEl = qs("[data-gl-date-formatted]");
+  const airClockEl = qs(".gl-air-clock");
   const weekEl = qs("[data-gl-week]");
   const calNoteEl = qs("[data-gl-cal-note]");
 
@@ -418,16 +428,34 @@
   const traceEl = qs("[data-gl-search-trace]");
   const applyLocaleBtn = qs("[data-gl-apply-locale]");
 
+  const STUDIO_SEARCH_SEEDS = {
+    en: "الأَرْشِيف",
+    ar: "الأَرْشِيف",
+    fa: "كتاب ها",
+    fr: "scenario",
+    es: "estacion",
+  };
+  const bootLocale = win.ManentI18n?.getLocale?.();
   let activeStudio =
-    STUDIOS[bench.dataset.glStudio] || STUDIOS[win.ManentI18n?.getLocale?.()]
-      ? bench.dataset.glStudio || "en"
-      : "en";
-  if (!STUDIOS[activeStudio]) activeStudio = "en";
-  let activeView = bench.dataset.glView === "print" ? "print" : "reflow";
-  let activeCal = bench.dataset.glCal || STUDIOS[activeStudio].defaultCal;
+    bootLocale && STUDIOS[bootLocale]
+      ? bootLocale
+      : STUDIOS[bench.dataset.glStudio]
+        ? bench.dataset.glStudio
+        : "en";
+  let activeView =
+    STUDIOS[activeStudio].dir === "rtl"
+      ? "reflow"
+      : bench.dataset.glView === "print"
+        ? "print"
+        : "reflow";
+  let activeCal =
+    bootLocale && STUDIOS[bootLocale]
+      ? STUDIOS[bootLocale].defaultCal
+      : bench.dataset.glCal || STUDIOS[activeStudio].defaultCal;
   let activeIsoMs = isoToUtcNoon(isoEl?.textContent?.trim() || "2026-12-08");
   let activeMode = bench.dataset.glMode === "search" ? "search" : "prompter";
   let mirrored = bench.dataset.glMirror === "on";
+  let searchDirty = false;
   let swapTimer = 0;
 
   // Ensure 7 clickable day buttons inside [data-gl-week]
@@ -512,8 +540,10 @@
         paperEl.dataset.script = isRtlStudio && !showPrintProof ? "rtl" : "ltr";
       }
       if (docTitleEl) {
+        docTitleEl.dir = showPrintProof ? pageDir() : st.dir;
+        docTitleEl.dataset.script = showPrintProof ? pageDir() : st.dir;
         docTitleEl.textContent = showPrintProof
-          ? st.printDocTitle
+          ? t("lab.printDocTitle", st.printDocTitle)
           : st.docTitle;
       }
       if (sceneHeadEl) {
@@ -527,7 +557,13 @@
           ? st.printDialogue
           : st.dialogue;
       }
-      if (noteEl) noteEl.textContent = showPrintProof ? st.printNote : st.note;
+      if (noteEl) {
+        noteEl.dir = showPrintProof ? pageDir() : st.dir;
+        noteEl.dataset.script = showPrintProof ? pageDir() : st.dir;
+        noteEl.textContent = showPrintProof
+          ? t("lab.printNote", st.printNote)
+          : st.note;
+      }
       if (receiptEl) {
         if (isRtlStudio) {
           receiptEl.textContent = showPrintProof
@@ -596,6 +632,9 @@
         calLocale,
         activeCal,
       );
+    }
+    if (airClockEl) {
+      airClockEl.textContent = `${pad2(st.airHour || 18)}:00 · T=2:30`;
     }
 
     const weekStart = weekStartFor(activeCal, calLocale);
@@ -708,7 +747,7 @@
       );
       resultsEl.append(li);
       if (traceEl) {
-        traceEl.textContent = `${raw} → ${normQ} (0)`;
+        traceEl.textContent = `${raw} → ${normQ} (${fmtNum(0)})`;
       }
       return;
     }
@@ -745,7 +784,7 @@
     if (traceEl) {
       const rules = detectFoldingRules(raw);
       traceEl.textContent = t("lab.traceMatched", "{count} matched · {rules}", {
-        count: hits.length,
+        count: fmtNum(hits.length),
         rules,
       });
     }
@@ -842,11 +881,15 @@
   });
 
   if (searchInput) {
-    searchInput.addEventListener("input", renderSearch);
+    searchInput.addEventListener("input", () => {
+      searchDirty = true;
+      renderSearch();
+    });
   }
   for (const chip of chipBtns) {
     chip.addEventListener("click", () => {
       if (!searchInput) return;
+      searchDirty = true;
       searchInput.value = chip.dataset.glChip || chip.textContent.trim();
       renderSearch();
     });
@@ -856,6 +899,16 @@
     win.ManentI18n?.setLocale?.(activeStudio);
   });
 
+  const seedSearchForStudio = (studioId) => {
+    if (!searchInput || searchDirty) return;
+    const firstChip = chipBtns[0];
+    searchInput.value =
+      STUDIO_SEARCH_SEEDS[studioId] ||
+      firstChip?.dataset.glChip ||
+      firstChip?.textContent?.trim() ||
+      "الأَرْشِيف";
+  };
+
   // Stay in sync when the visitor changes site language from masthead/drawer/⌘K
   win.addEventListener("manent:locale-change", (e) => {
     const nextLoc = e?.detail?.locale || win.ManentI18n?.getLocale?.();
@@ -863,17 +916,14 @@
       activeStudio = nextLoc;
       activeCal = STUDIOS[nextLoc].defaultCal;
       if (STUDIOS[nextLoc].dir === "rtl") activeView = "reflow";
+      seedSearchForStudio(activeStudio);
     }
     renderAll(false);
   });
 
-  // Initial seed for Smart Search matching the first chip authored in HTML
+  // Initial seed for Smart Search matching the active studio/page locale
   if (searchInput && !searchInput.value) {
-    const firstChip = chipBtns[0];
-    searchInput.value =
-      firstChip?.dataset.glChip ||
-      firstChip?.textContent?.trim() ||
-      "الأَرْشِيف";
+    seedSearchForStudio(activeStudio);
   }
 
   renderAll(false);

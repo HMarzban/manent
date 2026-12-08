@@ -1,15 +1,14 @@
-// Manent design-system French (fr) page pack.
+// Manent design-system page French (fr) page pack.
 // Pure CSP-clean IIFE: text-only locale registry for ManentI18n.
 (function () {
   "use strict";
 
-  window.ManentI18n?.registerPage("fr", "ds", {
+  window.ManentI18n?.registerPage("fr", "design-system", {
     meta: {
       title: "Système de design Manent — Marque, 24 thèmes et typographie",
       description:
-        "Le monogramme «\u202fM\u202f» relié de Manent, 24 thèmes de studio calibrés, typographie en cinq écritures, contrôles de studio, règles RTL et confort visuel.",
+        "Le monogramme « M » relié de Manent, 24 thèmes de studio calibrés, typographie en cinq écritures, contrôles de studio, règles RTL et confort visuel.",
     },
-
     text: {
       "ds.brand.bgAccent": "Accent",
       "ds.brand.bgDesk": "Bureau",
@@ -17,23 +16,23 @@
       "ds.brand.c1Body":
         "Des fûts appariés de 8,5 px séparés par une fente architecturale de 4 px entre le feuillet d’encre plié et la barre de focus vivante. Net de l’icône de favori 16 px aux Docks de bureau et aux tampons d’impression 1 bit.",
       "ds.brand.c1Pill": "Fût 8,5 px · fente 4 px",
-      "ds.brand.c1Title": "Monogramme «\u202fM\u202f» relié",
+      "ds.brand.c1Title": "Monogramme « M » relié",
       "ds.brand.c2Body":
-        "Logotype typographique autonome\u202f: un M optique dédié de 6,8 px doté d’une fine fente intérieure de 2,6 px, accordé à Inter SemiBold afin que la barre d’accent s’ancre sans équivoque dans le glyphe.",
+        "Logotype typographique autonome : un M optique dédié de 6,8 px doté d’une fine fente intérieure de 2,6 px, accordé à Inter SemiBold afin que la barre d’accent s’ancre sans équivoque dans le glyphe.",
       "ds.brand.c2Pill": "M optique 6,8 px · fente 2,6 px",
       "ds.brand.c2Title": "Ligature du monogramme",
       "ds.brand.c3Body":
-        "Associe le monogramme «\u202fM\u202f» relié au-dessus du nom Manent en encre d’archive et de la devise latine, évitant toute répétition de double barre sur les badges verticaux et les colophons de couverture.",
+        "Associe le monogramme « M » relié au-dessus du nom Manent en encre d’archive et de la devise latine, évitant toute répétition de double barre sur les badges verticaux et les colophons de couverture.",
       "ds.brand.c3Pill": "Composition verticale · Colophon",
       "ds.brand.c3Title": "Bloc superposé",
       "ds.brand.h2.a": "Relié à l’encre.",
       "ds.brand.h2.b": "Ancré par un curseur vivant.",
       "ds.brand.intro":
-        "Ancré dans scripta manent — des feuillets d’archive reliés, tenus par un curseur vertical vivant et un dos de révision. Dans l’application, le pilier s’adapte à votre palette de studio\u202f; les supports externes conservent le bleu Studio canonique.",
+        "Ancré dans scripta manent — des feuillets d’archive reliés, tenus par un curseur vertical vivant et un dos de révision. Dans l’application, le pilier s’adapte à votre palette de studio ; les supports externes conservent le bleu Studio canonique.",
       "ds.brand.kicker": "Identité de marque",
       "ds.brand.scaleBody":
         "Vérifié à chaque taille en pixels livrée — testez la lisibilité sur les fonds Bureau, Papier et Accent uni.",
-      "ds.brand.scaleTitle": "Échelle optique du «\u202fM\u202f» relié",
+      "ds.brand.scaleTitle": "Échelle optique du « M » relié",
       "ds.comp.btnBody":
         "Quatre niveaux visuels nets dotés d’anneaux de focus clavier très contrastés sur les 48 habillages et sous Couleurs forcées Windows.",
       "ds.comp.btnDanger": "Mettre à la corbeille",
@@ -114,8 +113,9 @@
         "Chaque palette se décline en mode clair et en mode sombre et respecte la même exigence d’ergonomie visuelle — vérifiée en direct à partir des jetons de votre thème actif.",
       "ds.eye.kicker": "Confort visuel",
       "ds.eye.printBtn": "Aperçu papier blanc Impression / PDF",
+      "ds.eye.proofHead": "47. EXT. QUAI 4, LYON PART-DIEU — JOUR",
       "ds.eye.proofNote":
-        "Marges, retours à la ligne et nombre de pages restent invariants dans les 24 thèmes\u202f; l’impression et le PDF s’affichent toujours sur papier blanc d’archive.",
+        "Marges, retours à la ligne et nombre de pages restent invariants dans les 24 thèmes ; l’impression et le PDF s’affichent toujours sur papier blanc d’archive.",
       "ds.eye.proofSub":
         "Calculé en temps réel depuis les jetons CSS actifs de votre palette de studio.",
       "ds.eye.proofTitle":
@@ -137,7 +137,7 @@
       "ds.hero.h1.a": "Conçu pour huit heures d’écriture,",
       "ds.hero.h1.b": "doux pour les yeux.",
       "ds.hero.lede":
-        "Chaque surface, proportion du logo, palette de studio et transition dans Manent obéit à une seule règle\u202f: protéger les yeux de l’auteur sur la durée sans jamais déplacer un seul retour à la ligne sur la page.",
+        "Chaque surface, proportion du logo, palette de studio et transition dans Manent obéit à une seule règle : protéger les yeux de l’auteur sur la durée sans jamais déplacer un seul retour à la ligne sur la page.",
       "ds.hero.matL": "APERÇU DU THÈME EN DIRECT",
       "ds.hero.matR":
         "CHANGEZ DE THÈME CI-DESSOUS — TOUTE CETTE PAGE S’ADAPTE EN DIRECT",
@@ -161,7 +161,7 @@
         "Passer en arabe ou en persan inverse la navigation, les panneaux latéraux, les marges logiques et les flèches directionnelles — tandis que les feuillets paginés, le monogramme, les raccourcis et les timecodes restent ancrés physiquement.",
       "ds.rtl.kicker": "Langues et RTL",
       "ds.rtl.lockedBody":
-        "Les feuillets de scénario paginés, la ligature du «\u202fM\u202f» relié, les raccourcis clavier, les codes hexadécimaux et les timecodes d’antenne restent strictement isolés en LTR.",
+        "Les feuillets de scénario paginés, la ligature du « M » relié, les raccourcis clavier, les codes hexadécimaux et les timecodes d’antenne restent strictement isolés en LTR.",
       "ds.rtl.lockedTitle": "Reste ancré physiquement",
       "ds.rtl.mirroredBody":
         "Barres latérales, marges et bordures logiques, listes en ordre de lecture, flèches de sous-menu et icônes directionnelles basculent proprement avec la langue active.",
@@ -175,8 +175,7 @@
       "ds.rtl.p3Body":
         "IBM Plex Sans Arabic et Vazirmatn Variable sont embarquées hors ligne et ne se chargent que lorsque leur écriture est active.",
       "ds.rtl.p3Head": "Polices d’écriture à la demande",
-      "ds.rtl.readoutLtr":
-        "Sens\u202f: gauche à droite · Début logique à gauche",
+      "ds.rtl.readoutLtr": "Sens : gauche à droite · Début logique à gauche",
       "ds.rtl.sbLibrary": "Bibliothèque",
       "ds.rtl.sbNotes": "Notes",
       "ds.rtl.sbScenes": "Scènes",
@@ -201,7 +200,7 @@
       "ds.rules.h2.b": "Attribution ouverte.",
       "ds.rules.kicker": "Architecture et crédits",
       "ds.scene.overview": "DS · APERÇU",
-      "ds.sheet.active": "Actif\u202f:",
+      "ds.sheet.active": "Actif :",
       "ds.sheet.stamp": "SYSTÈME DE DESIGN",
       "ds.surfaces.c1Body":
         "Barre de fenêtre native assortie au thème sous macOS, Windows et Linux, avec des commandes sobres et encastrées.",
@@ -229,7 +228,9 @@
       "ds.surfaces.notePrivateHead": "[[ Note réservée aux auteurs ]]",
       "ds.surfaces.notePublicBody":
         "Raccourcir le second temps avant la corne.",
-      "ds.surfaces.notePublicHead": "@sam · Retour studio",
+      "ds.surfaces.notePublicHead": "@julien · Retour studio",
+      "ds.surfaces.revChipInit": "Rév. Bleue · 12A",
+      "ds.surfaces.statusInit": "Hors ligne · Enregistré sur cet appareil",
       "ds.tel.activeTheme": "Thème actif",
       "ds.tel.contrast": "Contraste papier",
       "ds.tel.count24": "24 thèmes",
@@ -243,11 +244,14 @@
       "ds.tel.source": "Jetons ouverts · Apache 2.0",
       "ds.tel.winTitle": "Habillage de studio actif",
       "ds.themes.dualPolarity": "Double polarité",
+      "ds.themes.gemsInit": "Trésors cachés : activés",
       "ds.themes.h2.a": "Vingt-quatre salles.",
       "ds.themes.h2.b": "Quarante-huit habillages calibrés.",
       "ds.themes.intro":
-        "Essayez le sélecteur d’apparence de Manent directement sur cette page. Passer de Sombre à Clair déploie un iris radial de 420 ms depuis l’aperçu cliqué\u202f; essayer l’une des 24 palettes de studio déclenche un fondu tonal apaisé de 220 ms. Dans l’application, les 24 noms de palettes, slogans et devises de studio sont adaptés en English, العربية, فارسی, Français et Español.",
+        "Essayez le sélecteur d’apparence de Manent directement sur cette page. Passer de Sombre à Clair déploie un iris radial de 420 ms depuis l’aperçu cliqué ; essayer l’une des 24 palettes de studio déclenche un fondu tonal apaisé de 220 ms. Dans l’application, les 24 noms de palettes, slogans et devises de studio sont adaptés en English, العربية, فارسی, Français et Español.",
       "ds.themes.kicker": "24 thèmes de studio",
+      "ds.themes.proofBody": "La pluie tambourine sur la coupole vitrée.",
+      "ds.themes.proofHead": "14 INT. OBSERVATOIRE — NUIT",
       "ds.themes.surprise": "Surprenez-moi",
       "ds.typo.h2.a": "Cinq écritures,",
       "ds.typo.h2.b": "un même rythme apaisé.",
@@ -257,15 +261,20 @@
       "ds.typo.ladderTitle": "Échelle typographique et rôles de studio",
       "ds.typo.r1Role": "Titrage",
       "ds.typo.r1Sample": "Écrivez partout.",
+      "ds.typo.r1Spec": "Inter 650 · serré",
       "ds.typo.r2Role": "Titre de section",
       "ds.typo.r2Sample": "Quand le texte part en tournage.",
+      "ds.typo.r2Spec": "Inter 620",
       "ds.typo.r3Role": "Interface et notes",
       "ds.typo.r3Sample": "Raccourcir le second temps avant la corne.",
+      "ds.typo.r3Spec": "Inter / IBM Plex Arabic / Vazirmatn",
       "ds.typo.r4Role": "Scénario à chasse fixe",
+      "ds.typo.r4Sample": "18 EXT. VOIE DE TRIAGE EST - NUIT",
+      "ds.typo.r4Spec": "Courier Prime · 12 pt · 54 lignes/page",
       "ds.typo.r5Role": "Sérif de livre",
-      "ds.typo.r5Sample": "Le bac a largué ses amarres avant l’aube.",
+      "ds.typo.r5Sample": "La toue cabanée a quitté la berge avant l’aube.",
+      "ds.typo.r5Spec": "Source Serif 4 · optique",
     },
-
     attr: {
       "ds.brand.scaleBgAria": "Aperçu du fond d’échelle optique",
       "ds.brand.scaleStageAria": "Tailles optiques du M relié de 16 px à 64 px",
@@ -295,141 +304,140 @@
       "ds.themes.lightModeAria": "Mode clair",
       "ds.typo.scriptsAria": "Spécimen d’écriture",
     },
-
     ui: {
-      "dsjs.theme.studio.tagline":
-        "Papier d’archive chaleureux et bleu cobalt net.",
-      "dsjs.theme.hyperdrive.tagline":
-        "Indigo galactique profond, laiton doré de générique et parchemin de crépuscule double.",
-      "dsjs.theme.starfleet.tagline":
-        "Ivoire de passerelle, ambre de télémétrie chaleureux et liseré pervenche.",
-      "dsjs.theme.celluloid.tagline":
-        "Ocre du désert, ambre tungstène et charbon 70 mm.",
-      "dsjs.theme.viridian.tagline":
-        "Ardoise menthe architecturale et précision minuit glacée.",
-      "dsjs.theme.marquee.tagline":
-        "Indigo vitrail royal et or tungstène de plateau.",
-      "dsjs.theme.newsdesk.tagline":
-        "Clarté d’agence de presse et orange signal d’antenne maîtrisé.",
-      "dsjs.theme.breakingdesk.tagline":
-        "Bleu nuit de soirée électorale et bleu ciel d’antenne net.",
-      "dsjs.theme.broadsheet.tagline":
-        "Papier journal rosé doux, encre de presse profonde et charbon d’imprimerie.",
-      "dsjs.theme.telegraph.tagline":
-        "Ivoire télétype, vert forêt de dépêche et émeraude phosphore.",
-      "dsjs.theme.sylvan.tagline":
-        "Vélin enluminé, vert mousse émeraude et filigrane d’or patiné.",
-      "dsjs.theme.clothbound.tagline":
-        "Crème chiffon de lin, bleu de Prusse relié et argent doré d’archive.",
-      "dsjs.theme.ambercourt.tagline":
-        "Albâtre ensoleillé, héraldique ambre brûlé royal et grenat obsidienne.",
-      "dsjs.theme.seaandink.tagline":
-        "Parchemin sel marin, ardoise d’orage atlantique et or de sextant en laiton.",
-      "dsjs.theme.copperplate.tagline":
-        "Feuillet d’archive, encre ferro-gallique de brou de noix et vert-de-gris oxydé.",
-      "dsjs.theme.proscenium.tagline":
-        "Programme pur chiffon, velours sang-de-bœuf et expresso chaud de coulisses.",
-      "dsjs.theme.globetimber.tagline":
-        "Chêne anglais chauffé au soleil, papier chiffon et laiton à la bougie.",
-      "dsjs.theme.velvetbox.tagline":
-        "Soie champagne, prune royale d’opéra et or bruni.",
-      "dsjs.theme.soundbooth.tagline":
-        "Noyer acoustique, cuivre de VU-mètre et lin calme de studio.",
-      "dsjs.theme.reeltoreel.tagline":
-        "Aluminium brossé, charbon de bande magnétique et cuivre de VU-mètre.",
-      "dsjs.theme.nightfreq.tagline":
-        "Ardoise lavande crépusculaire, indigo de tour nocturne et menthe phosphore.",
-      "dsjs.theme.chiaroscuro.tagline":
-        "Encre obsidienne, or ancien bruni et parchemin d’albâtre.",
-      "dsjs.theme.nocturne.tagline":
-        "Indigo au clair de lune, sarcelle marine spectrale et parchemin patiné.",
-      "dsjs.theme.nightwire.tagline":
-        "Obsidienne luisante de pluie, cyan calibré et ambre au sodium.",
-      "dsjs.switchLight": "Passer en mode clair",
-      "dsjs.switchDark": "Passer en mode sombre",
-      "dsjs.gradeLarge": "AA Grand corps",
-      "dsjs.gradeCalibrated": "{grade} · Vérifié",
-      "dsjs.whisperQuote": "«\u202f{text}\u202f»",
-      "dsjs.gemsOn": "Trésors cachés\u202f: activés",
-      "dsjs.gemsOff": "Trésors cachés\u202f: masqués",
-      "dsjs.exploredTally": "{done} sur {total} explorés",
-      "dsjs.swatch.desk": "Bureau",
-      "dsjs.swatch.raised": "Relief",
-      "dsjs.swatch.paper": "Papier",
-      "dsjs.swatch.accent": "Accent",
-      "dsjs.copySwatchAria": "Copier {label} {hex}",
-      "dsjs.copiedSwatch": "{hex} copié ({label})",
-      "dsjs.contrast.paperInk": "Encre papier / Papier",
-      "dsjs.contrast.uiDesk": "Encre interface / Bureau",
-      "dsjs.contrast.accentPaper": "Accent / Papier",
-      "dsjs.contrast.onAccent": "Sur accent / Accent",
-      "dsjs.typo.meta.en":
-        "Anglais · LTR · Linéale variable 100–900 · SIL OFL 1.1",
-      "dsjs.typo.meta.fr":
-        "Français · LTR · Diacritiques complets (Œ, Ÿ, «\u202f\u202f») · SIL OFL 1.1",
-      "dsjs.typo.meta.es":
-        "Espagnol · LTR · Diacritiques complets (Ñ, ¿, ¡) · SIL OFL 1.1",
-      "dsjs.typo.meta.ar":
-        "Arabe · RTL · Quatre graisses calibrées · Chiffres 0–9 · SIL OFL 1.1",
-      "dsjs.typo.meta.fa":
-        "Persan · RTL · Variable 100–900 · Demi-espace natif et ۰–۹ · SIL OFL 1.1",
-      "dsjs.typo.metrics.en":
-        "Interligne 1,5 · Chiffres tabulaires · Inter + Source Serif 4",
-      "dsjs.typo.metrics.fr":
-        "Interligne 1,5 · Chasse haute pour capitales accentuées · Espace fine insécable",
-      "dsjs.typo.metrics.es":
-        "Interligne 1,5 · Chasse haute pour capitales accentuées · Ponctuation inversée",
-      "dsjs.typo.metrics.ar":
-        "Interligne 1,65 · Liaison cursive continue · Signes vocaliques complets",
-      "dsjs.typo.metrics.fa":
-        "Interligne 1,7 · Liaison cursive continue · Chiffres persans ۰–۹ près de 18:00 LTR",
-      "dsjs.seg.draft":
-        "Vue Brouillon · Page de scénario complète et focus sur le curseur",
-      "dsjs.seg.notes":
-        "Rail de notes · Les fils restent en marge sans décaler la pagination",
-      "dsjs.seg.history":
-        "Historique des versions · Chronologie en lecture seule et carte des scènes modifiées",
-      "dsjs.status.synced":
-        "Synchronisé · Enregistré sur votre appareil et à jour avec la salle",
-      "dsjs.status.offline":
-        "Hors ligne · Continuez d’écrire\u202f; vos retouches restent sur disque jusqu’au retour du réseau",
-      "dsjs.status.review":
-        "À revoir · Deux retouches qui se recoupent patientent côte à côte, rien n’est écarté",
-      "dsjs.specSynced": "Synchronisé · 2 auteurs",
-      "dsjs.specOffline": "Hors ligne · Enregistré sur cet appareil",
-      "dsjs.comp.matches": "{shown} sur {total} affichés",
-      "dsjs.comp.noMatch": "Aucun contrôle de studio correspondant",
-      "dsjs.bookActive": "Actif\u202f: {labels}",
+      "dsjs.bidi.readoutLtr":
+        "Interface du studio en LTR · Passez en RTL pour voir ce qui s’inverse et ce qui reste fixe",
+      "dsjs.bidi.readoutRtl":
+        "Interface inversée en RTL · Feuillet imprimé, ligature, ⁦⌘K⁩, hex et timecode restent en LTR fixe",
+      "dsjs.bookActive": "Actif : {labels}",
       "dsjs.bookNone": "Aucune surcharge de livre active",
-      "dsjs.revBadge": "Rév. {color} · 12A *",
-      "dsjs.revBadgeWhite": "Version Blanche · 12",
-      "dsjs.revReadoutWhite":
-        "Version de production Blanche · Pages maîtres verrouillées, sans marques de révision",
-      "dsjs.revReadout":
-        "Révision {color} ({order} sur 9) · L’astérisque marque les lignes modifiées en 12A",
-      "dsjs.cal.weekSat": "Semaine à partir du samedi",
-      "dsjs.cal.weekSun": "Semaine à partir du dimanche",
-      "dsjs.cal.weekMon": "Semaine à partir du lundi",
       "dsjs.cal.ummNote":
         "Les dates tabulaires Umm al-Qura peuvent différer d’un jour de l’observation locale du croissant.",
+      "dsjs.cal.weekMon": "Semaine à partir du lundi",
+      "dsjs.cal.weekSat": "Semaine à partir du samedi",
+      "dsjs.cal.weekSun": "Semaine à partir du dimanche",
+      "dsjs.comp.matches": "{shown} sur {total} affichés",
+      "dsjs.comp.noMatch": "Aucun contrôle de studio correspondant",
+      "dsjs.contrast.accentPaper": "Accent / Papier",
+      "dsjs.contrast.onAccent": "Sur accent / Accent",
+      "dsjs.contrast.paperInk": "Encre papier / Papier",
+      "dsjs.contrast.uiDesk": "Encre interface / Bureau",
+      "dsjs.copiedSwatch": "{hex} copié ({label})",
+      "dsjs.copySwatchAria": "Copier {label} {hex}",
+      "dsjs.exploredTally": "{done} sur {total} explorés",
+      "dsjs.gemsOff": "Trésors cachés : masqués",
+      "dsjs.gemsOn": "Trésors cachés : activés",
+      "dsjs.gradeCalibrated": "{grade} · Vérifié",
+      "dsjs.gradeLarge": "AA Grand corps",
+      "dsjs.palExploreAll": "Explorer les 24 thèmes",
+      "dsjs.palGroup": "Outils de la page",
+      "dsjs.palHiddenGems": "Trésors cachés",
+      "dsjs.palLanguageRtl": "Atelier langues et miroir RTL",
+      "dsjs.palSurprise": "Thème de studio surprise",
+      "dsjs.palTypography": "Atelier typographique 5 écritures",
       "dsjs.prompter.mirror": "Glace miroir",
       "dsjs.prompter.mirrored": "En miroir",
       "dsjs.prompter.readoutLtr":
         "Texte d’antenne LTR · Repère de lecture sur le bord gauche",
-      "dsjs.prompter.readoutRtl":
-        "Texte cursif RTL (interligne 1,55) · Repère de lecture sur le bord droit",
       "dsjs.prompter.readoutMirrored":
         "Miroir de glace sans tain actif · Le repère suit le bord de lecture réfléchi",
-      "dsjs.bidi.readoutLtr":
-        "Interface du studio en LTR · Passez en RTL pour voir ce qui s’inverse et ce qui reste fixe",
-      "dsjs.bidi.readoutRtl":
-        "Interface inversée en RTL · Feuillet imprimé, ligature, ⌘K, hex et timecode restent en LTR fixe",
-      "dsjs.palGroup": "Outils de la page",
-      "dsjs.palSurprise": "Thème de studio surprise",
-      "dsjs.palHiddenGems": "Trésors cachés",
-      "dsjs.palExploreAll": "Explorer les 24 thèmes",
-      "dsjs.palTypography": "Atelier typographique 5 écritures",
-      "dsjs.palLanguageRtl": "Atelier langues et miroir RTL",
+      "dsjs.prompter.readoutRtl":
+        "Texte cursif RTL (interligne 1,55) · Repère de lecture sur le bord droit",
+      "dsjs.revBadge": "Rév. {color} · 12A",
+      "dsjs.revBadgeWhite": "Version Blanche · 12",
+      "dsjs.revReadout":
+        "Révision {color} ({order} sur 9) · L’astérisque marque les lignes modifiées en 12A",
+      "dsjs.revReadoutWhite":
+        "Version de production Blanche · Pages maîtres verrouillées, sans marques de révision",
+      "dsjs.seg.draft":
+        "Vue Brouillon · Page de scénario complète et focus sur le curseur",
+      "dsjs.seg.history":
+        "Historique des versions · Chronologie en lecture seule et carte des scènes modifiées",
+      "dsjs.seg.notes":
+        "Rail de notes · Les fils restent en marge sans décaler la pagination",
+      "dsjs.specOffline": "Hors ligne · Enregistré sur cet appareil",
+      "dsjs.specSynced": "Synchronisé · 2 auteurs",
+      "dsjs.status.offline":
+        "Hors ligne · Continuez d’écrire ; vos retouches restent sur disque jusqu’au retour du réseau",
+      "dsjs.status.review":
+        "À revoir · Deux retouches qui se recoupent patientent côte à côte, rien n’est écarté",
+      "dsjs.status.synced":
+        "Synchronisé · Enregistré sur votre appareil et à jour avec la salle",
+      "dsjs.swatch.accent": "Accent",
+      "dsjs.swatch.desk": "Bureau",
+      "dsjs.swatch.paper": "Papier",
+      "dsjs.swatch.raised": "Relief",
+      "dsjs.switchDark": "Passer en mode sombre",
+      "dsjs.switchLight": "Passer en mode clair",
+      "dsjs.theme.ambercourt.tagline":
+        "Albâtre ensoleillé, héraldique ambre brûlé royal et grenat obsidienne.",
+      "dsjs.theme.breakingdesk.tagline":
+        "Bleu nuit de soirée électorale et bleu ciel d’antenne net.",
+      "dsjs.theme.broadsheet.tagline":
+        "Papier journal rosé doux, encre de presse profonde et charbon d’imprimerie.",
+      "dsjs.theme.celluloid.tagline":
+        "Ocre du désert, ambre tungstène et charbon 70 mm.",
+      "dsjs.theme.chiaroscuro.tagline":
+        "Encre obsidienne, or ancien bruni et parchemin d’albâtre.",
+      "dsjs.theme.clothbound.tagline":
+        "Crème chiffon de lin, bleu de Prusse relié et argent doré d’archive.",
+      "dsjs.theme.copperplate.tagline":
+        "Feuillet d’archive, encre ferro-gallique de brou de noix et vert-de-gris oxydé.",
+      "dsjs.theme.globetimber.tagline":
+        "Chêne anglais chauffé au soleil, papier chiffon et laiton à la bougie.",
+      "dsjs.theme.hyperdrive.tagline":
+        "Indigo galactique profond, laiton doré de générique et parchemin de crépuscule double.",
+      "dsjs.theme.marquee.tagline":
+        "Indigo vitrail royal et or tungstène de plateau.",
+      "dsjs.theme.newsdesk.tagline":
+        "Clarté d’agence de presse et orange signal d’antenne maîtrisé.",
+      "dsjs.theme.nightfreq.tagline":
+        "Ardoise lavande crépusculaire, indigo de tour nocturne et menthe phosphore.",
+      "dsjs.theme.nightwire.tagline":
+        "Obsidienne luisante de pluie, cyan calibré et ambre au sodium.",
+      "dsjs.theme.nocturne.tagline":
+        "Indigo au clair de lune, sarcelle marine spectrale et parchemin patiné.",
+      "dsjs.theme.proscenium.tagline":
+        "Programme pur chiffon, velours sang-de-bœuf et expresso chaud de coulisses.",
+      "dsjs.theme.reeltoreel.tagline":
+        "Aluminium brossé, charbon de bande magnétique et cuivre de VU-mètre.",
+      "dsjs.theme.seaandink.tagline":
+        "Parchemin sel marin, ardoise d’orage atlantique et or de sextant en laiton.",
+      "dsjs.theme.soundbooth.tagline":
+        "Noyer acoustique, cuivre de VU-mètre et lin calme de studio.",
+      "dsjs.theme.starfleet.tagline":
+        "Ivoire de passerelle, ambre de télémétrie chaleureux et liseré pervenche.",
+      "dsjs.theme.studio.tagline":
+        "Papier d’archive chaleureux et bleu cobalt net.",
+      "dsjs.theme.sylvan.tagline":
+        "Vélin enluminé, vert mousse émeraude et filigrane d’or patiné.",
+      "dsjs.theme.telegraph.tagline":
+        "Ivoire télétype, vert forêt de dépêche et émeraude phosphore.",
+      "dsjs.theme.velvetbox.tagline":
+        "Soie champagne, prune royale d’opéra et or bruni.",
+      "dsjs.theme.viridian.tagline":
+        "Ardoise menthe architecturale et précision minuit glacée.",
+      "dsjs.typo.meta.ar":
+        "Arabe · RTL · Quatre graisses calibrées · Chiffres ⁦0–9⁩ · ⁦SIL OFL 1.1⁩",
+      "dsjs.typo.meta.en":
+        "Anglais · LTR · Linéale variable 100–900 · SIL OFL 1.1",
+      "dsjs.typo.meta.es":
+        "Espagnol · LTR · Diacritiques complets (Ñ, ¿, ¡) · SIL OFL 1.1",
+      "dsjs.typo.meta.fa":
+        "Persan · RTL · Variable ⁦100–900⁩ · Demi-espace natif et ۰–۹ · ⁦SIL OFL 1.1⁩",
+      "dsjs.typo.meta.fr":
+        "Français · LTR · Diacritiques complets (Œ, Ÿ, «  ») · SIL OFL 1.1",
+      "dsjs.typo.metrics.ar":
+        "Interligne 1,65 · Liaison cursive continue · Signes vocaliques complets",
+      "dsjs.typo.metrics.en":
+        "Interligne 1,5 · Chiffres tabulaires · Inter + Source Serif 4",
+      "dsjs.typo.metrics.es":
+        "Interligne 1,5 · Chasse haute pour capitales accentuées · Ponctuation inversée",
+      "dsjs.typo.metrics.fa":
+        "Interligne 1,7 · Liaison cursive continue · Chiffres persans ۰–۹ près de ⁦18:00⁩ LTR",
+      "dsjs.typo.metrics.fr":
+        "Interligne 1,5 · Chasse haute pour capitales accentuées · Espace fine insécable",
+      "dsjs.whisperQuote": "« {text} »",
     },
   });
 })();

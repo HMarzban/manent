@@ -2,11 +2,19 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { runInNewContext } from "node:vm";
 import type { LocaleId } from "@manent/i18n";
+import { buildSiteLocales } from "../build-site-locales.ts";
 import { assertCspSafe } from "../build-site-vendor.ts";
 import { checkLabeledBannedWords } from "../i18n-banned-words.ts";
+import {
+  LOCALE_META,
+  SITE_LOCALES,
+  SITE_PAGES,
+  STATIC_LOCALES,
+  canonicalUrlFor,
+} from "../site/locale-seo.ts";
 import {
   SITE_BASE_PATH,
   hashFile,
@@ -123,10 +131,11 @@ test("every link from one page to another names a page of the site and an elemen
   for (const href of new Set(links)) {
     const [rawPath = "", id] = href.split("#");
     const path = stripStamp(rawPath);
+    const filePath = path.endsWith("/") ? `${path}index.html` : path;
     const target = PAGES[path === "./" ? "index.html" : path];
     const found = target
       ? id === undefined || valuesIn(target, "id").includes(id)
-      : id === undefined && (await Bun.file(join(site, path)).exists());
+      : id === undefined && (await Bun.file(join(site, filePath)).exists());
     if (!found) missing.push(href);
   }
   expect(links).toContain("compare.html");
@@ -315,12 +324,21 @@ test("robots.txt and sitemap.xml exist and point to the canonical pages", async 
   expect(robots).toContain(`Sitemap: ${SITE_ORIGIN}sitemap.xml`);
 
   const sitemap = await Bun.file(join(site, "sitemap.xml")).text();
+  expect(sitemap).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, u]) => u);
-  expect(locs).toEqual([
-    SITE_ORIGIN,
-    `${SITE_ORIGIN}compare.html`,
-    `${SITE_ORIGIN}design-system.html`,
-  ]);
+  const expectedLocs = SITE_PAGES.flatMap((spec) =>
+    SITE_LOCALES.map((loc) => canonicalUrlFor(spec.id, loc)),
+  );
+  expect(locs).toEqual(expectedLocs);
+  const altLinks = [
+    ...sitemap.matchAll(
+      new RegExp(
+        '<xhtml:link rel="alternate" hreflang="([^"]+)" href="([^"]+)"\\s*/>',
+        "g",
+      ),
+    ),
+  ];
+  expect(altLinks.length).toBe(expectedLocs.length * 6);
   expect(sitemap).not.toContain("404.html");
 });
 
@@ -1117,11 +1135,16 @@ test("all four site pages share unified navigation landmarks, masthead/sheet par
     } else {
       expect(
         currentPageLinks.length,
-        `${file} marks active page in primary nav, footer, and sheet`,
-      ).toBe(3);
+        `${file} marks active page in primary nav, footer, sheet, and footer langs`,
+      ).toBe(4);
       for (const link of currentPageLinks) {
+        const want = link.attributes.has("hreflang")
+          ? file === "index.html"
+            ? "./"
+            : expectedHref
+          : expectedHref;
         expect(link.attributes.get("href"), `${file} aria-current href`).toBe(
-          expectedHref,
+          want,
         );
       }
     }
@@ -1658,8 +1681,8 @@ const makeVmEl = (
     dispatchEvent: (ev: { type: string }) => {
       for (const fn of listeners.get(ev.type) ?? []) fn(ev);
     },
-    querySelector: () => null as unknown,
-    querySelectorAll: () => [] as unknown[],
+    querySelector: (_s: string) => null as unknown,
+    querySelectorAll: (_s: string) => [] as unknown[],
     focus: () => {},
     remove: () => {},
   };
@@ -1854,7 +1877,7 @@ test("site i18n runtime, all 12 locale packs, and interactive scripts are CSP-sa
     ["description", "description404", "title", "title404"],
     baseTextKeys,
     baseAttrKeys,
-    1077,
+    1365,
   );
   verifyPackGroup(
     "ds",
@@ -1862,15 +1885,26 @@ test("site i18n runtime, all 12 locale packs, and interactive scripts are CSP-sa
     ["description", "title"],
     dsOnlyTextKeys,
     dsOnlyAttrKeys,
-    319,
+    331,
   );
+  for (const loc of packLocales) {
+    const pack = dsPacks.get(loc)!;
+    expect(
+      pack.ui["dsjs.revBadge"],
+      `ds:${loc} revBadge omits duplicate trailing asterisk`,
+    ).not.toContain("*");
+    expect(
+      pack.text["ds.surfaces.revChipInit"],
+      `ds:${loc} revChipInit omits duplicate trailing asterisk`,
+    ).not.toContain("*");
+  }
   verifyPackGroup(
     "compare",
     cmpPacks,
     ["description", "title"],
     cmpOnlyTextKeys,
     cmpOnlyAttrKeys,
-    385,
+    386,
   );
 
   // Execute site/assets/i18n.js end-to-end with real i18n-ar.js + parallel i18n-fa.js & i18n-compare-fa.js in node:vm.
@@ -2039,4 +2073,600 @@ test("site i18n runtime, all 12 locale packs, and interactive scripts are CSP-sa
     { locale: "fa", dir: "rtl", bcp47: "fa-IR" },
     { locale: "en", dir: "ltr", bcp47: "en-GB" },
   ]);
+});
+
+test("footer scenes, native specimen containers, WGA revision chip, and global-lab.js cached-pack boot honour active locale without English snap-back", async () => {
+  for (const [file, read] of Object.entries(ALL_PAGES)) {
+    const footer = read.elements.find(
+      ({ tag, attributes }) =>
+        tag === "footer" && attributes.has("data-footer-scene"),
+    );
+    expect(footer, `${file} has footer[data-footer-scene]`).toBeDefined();
+    expect(
+      footer!.attributes.get("data-i18n-attr") ?? "",
+      `${file} localises data-footer-scene`,
+    ).toContain("data-footer-scene:scene.footer");
+
+    const horizon = read.elements.find(({ attributes }) =>
+      (attributes.get("class") ?? "")
+        .split(/\s+/)
+        .includes("lp-footer-horizon"),
+    );
+    expect(horizon, `${file} has .lp-footer-horizon`).toBeDefined();
+    expect(
+      horizon!.attributes.get("dir"),
+      `${file} .lp-footer-horizon drops hardcoded dir=ltr`,
+    ).toBeUndefined();
+    expect(
+      horizon!.attributes.get("translate"),
+      `${file} .lp-footer-horizon drops translate=no`,
+    ).toBeUndefined();
+  }
+
+  const indexNativeClasses = [
+    "lp-hero-sheet",
+    "lp-room-sheet",
+    "lp-caliper-stage",
+    "lp-film-sheet",
+    "lp-prompter-copy",
+    "lp-stage-split",
+    "inst-book-stage",
+    "lp-game-sheet",
+    "inst-rev-pages",
+    "inst-hist-desk",
+    "inst-files-desk",
+    "lp-prism-minisheet",
+    "lp-scene-meta",
+  ];
+  for (const cls of indexNativeClasses) {
+    const matches = PAGES["index.html"]!.elements.filter(({ attributes }) =>
+      (attributes.get("class") ?? "").split(/\s+/).includes(cls),
+    );
+    expect(matches.length, `index.html has .${cls}`).toBeGreaterThan(0);
+    for (const el of matches) {
+      expect(
+        el.attributes.get("dir"),
+        `index.html .${cls} omits hardcoded dir=ltr`,
+      ).toBeUndefined();
+    }
+  }
+  for (const el of PAGES["index.html"]!.elements.filter(
+    ({ attributes }) =>
+      (attributes.get("class") ?? "").split(/\s+/).includes("lp-sheet") ||
+      attributes.has("data-rd-foot"),
+  )) {
+    expect(
+      el.attributes.get("dir"),
+      "index.html .lp-sheet / [data-rd-foot] omits hardcoded dir=ltr",
+    ).toBeUndefined();
+  }
+
+  for (const cls of ["ds-proof-sheet", "ds-spec-title"]) {
+    const matches = PAGES["design-system.html"]!.elements.filter(
+      ({ attributes }) =>
+        (attributes.get("class") ?? "").split(/\s+/).includes(cls),
+    );
+    expect(matches.length, `design-system.html has .${cls}`).toBeGreaterThan(0);
+    for (const el of matches) {
+      expect(
+        el.attributes.get("dir"),
+        `design-system.html .${cls} omits hardcoded dir=ltr`,
+      ).toBeUndefined();
+    }
+  }
+  const dsScriptRow = PAGES["design-system.html"]!.elements.find(
+    ({ attributes }) => attributes.get("data-role") === "script",
+  );
+  expect(
+    dsScriptRow,
+    "design-system.html has [data-role=script]",
+  ).toBeDefined();
+  expect(
+    dsScriptRow!.attributes.get("dir"),
+    "design-system.html [data-role=script] omits hardcoded dir=ltr",
+  ).toBeUndefined();
+
+  const [revChipText = ""] = await textOf(
+    designSystem,
+    "[data-ds-rev-chip-label]",
+  );
+  expect(revChipText.trim()).toBe("Blue Rev. · 12A");
+  expect(revChipText).not.toContain("*");
+
+  // Cached-pack boot-race check: global-lab.js executes AFTER ManentI18n already resolved "fa".
+  const bench = makeVmEl("div", {
+    "data-gl-studio": "en",
+    "data-gl-view": "reflow",
+    "data-gl-cal": "gregory",
+    "data-gl-mode": "prompter",
+    "data-gl-mirror": "off",
+  });
+  const applyBtn = makeVmEl("button");
+  const searchInput = Object.assign(makeVmEl("input"), { value: "" });
+  const studioNameEl = makeVmEl("span");
+  const formattedDateEl = makeVmEl("strong");
+  const cueEl = makeVmEl("p");
+  const glElements: Record<string, ReturnType<typeof makeVmEl>> = {
+    "[data-gl-apply-locale]": applyBtn,
+    "[data-gl-search-input]": searchInput,
+    "[data-gl-studio-name]": studioNameEl,
+    "[data-gl-date-formatted]": formattedDateEl,
+    "[data-gl-cue]": cueEl,
+  };
+  bench.querySelector = (s: string) => glElements[s] ?? null;
+
+  const glRoot = makeVmEl("html", { lang: "fa-IR", dir: "rtl" });
+  const glSandbox: Record<string, unknown> = {
+    console,
+    Intl,
+    Date,
+    Object,
+    Array,
+    Number,
+    String,
+    Math,
+    RegExp,
+    setTimeout,
+    clearTimeout,
+    matchMedia: () => ({ matches: false }),
+    addEventListener: () => {},
+    ManentI18n: {
+      getLocale: () => "fa",
+      getDir: () => "rtl",
+      formatNumber: (n: number) =>
+        new Intl.NumberFormat("fa-IR-u-nu-arabext").format(n),
+      t: (_k: string, fb: string) => fb,
+    },
+    document: {
+      documentElement: glRoot,
+      querySelector: (s: string) => (s === "[data-inst-global]" ? bench : null),
+      createElement: (tag: string) => makeVmEl(tag),
+      createTextNode: (text: string) => text,
+    },
+  };
+  glSandbox.window = glSandbox;
+
+  runInNewContext(
+    await Bun.file(join(site, "assets", "global-lab.js")).text(),
+    glSandbox,
+  );
+  expect(bench.dataset.glStudio).toBe("fa");
+  expect(bench.dataset.glCal).toBe("persian");
+  expect(studioNameEl.textContent).toBe("استودیو نگارش");
+  expect(applyBtn.hidden).toBe(true);
+  expect(searchInput.value).toBe("كتاب ها");
+  expect(formattedDateEl.textContent).toContain("۱۴۰۵");
+  expect(cueEl.textContent.startsWith("حرکت")).toBe(true);
+});
+
+test("all 12 pre-rendered static locale pages, 5 dedicated OG PNGs, hreflang clusters, and static i18n navigation stay fresh and valid", async () => {
+  // 1. Generator determinism check: 0 stale generated files across 12 locale HTML pages + sitemap.xml.
+  const check = await buildSiteLocales({ siteDir: site, check: true });
+  expect(check.stale).toEqual([]);
+
+  // 2. All 7 OpenGraph PNGs exist with exact 1200x630 dimensions.
+  for (const ogFile of [
+    "og.png",
+    "og-compare.png",
+    "og-design-system.png",
+    "og-ar.png",
+    "og-fa.png",
+    "og-fr.png",
+    "og-es.png",
+  ]) {
+    const bytes = new Uint8Array(
+      await Bun.file(join(site, ogFile)).arrayBuffer(),
+    );
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    expect(bytes.slice(0, 8), `${ogFile} PNG signature`).toEqual(
+      new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
+    );
+    expect(view.getUint32(16), `${ogFile} width`).toBe(1200);
+    expect(view.getUint32(20), `${ogFile} height`).toBe(630);
+  }
+
+  // 3. Root English pages expose bidirectional 6-tag hreflang + 4 og:locale:alternate; 404.html omits them.
+  for (const spec of SITE_PAGES) {
+    const read = PAGES[spec.sourceFile]!;
+    const hreflangs = new Map(
+      read.elements
+        .filter(
+          ({ tag, attributes }) =>
+            tag === "link" &&
+            attributes.get("rel") === "alternate" &&
+            attributes.has("hreflang"),
+        )
+        .map(({ attributes }) => [
+          attributes.get("hreflang")!,
+          attributes.get("href")!,
+        ]),
+    );
+    expect(hreflangs.size, `${spec.sourceFile} hreflang count`).toBe(6);
+    for (const loc of SITE_LOCALES) {
+      expect(hreflangs.get(loc)).toBe(canonicalUrlFor(spec.id, loc));
+    }
+    expect(hreflangs.get("x-default")).toBe(canonicalUrlFor(spec.id, "en"));
+  }
+  expect(
+    ALL_PAGES["404.html"]!.elements.some(
+      ({ tag, attributes }) =>
+        tag === "link" && attributes.get("rel") === "alternate",
+    ),
+    "404.html omits hreflang",
+  ).toBe(false);
+
+  // 4. Exhaustive contract across all 12 static locale pages.
+  const hashMemo = new Map<string, string>();
+  const sha = async (rel: string): Promise<string> => {
+    const hit = hashMemo.get(rel);
+    if (hit) return hit;
+    const h = await hashFile(join(site, rel));
+    hashMemo.set(rel, h);
+    return h;
+  };
+  const assetRe =
+    /^(?:assets|fonts|media)\/|^(?:favicon\.svg|favicon-32\.png|apple-touch-icon\.png)(?:[?#]|$)/;
+
+  for (const loc of STATIC_LOCALES) {
+    const meta = LOCALE_META[loc];
+    for (const spec of SITE_PAGES) {
+      const relFile = `${loc}/${spec.sourceFile}`;
+      const html = await Bun.file(join(site, relFile)).text();
+      const read = await readPage(html);
+      const canonical = canonicalUrlFor(spec.id, loc);
+      const ogFile = spec.ogImageFor(loc);
+      const ogStamped = `${SITE_ORIGIN}${ogFile}?v=${await sha(ogFile)}`;
+
+      // <html lang dir data-site-lang data-static-locale>
+      const htmlEl = read.elements.find(({ tag }) => tag === "html")!;
+      expect(htmlEl.attributes.get("lang"), `${relFile} lang`).toBe(meta.bcp47);
+      expect(htmlEl.attributes.get("dir"), `${relFile} dir`).toBe(meta.dir);
+      expect(htmlEl.attributes.get("data-site-lang")).toBe(loc);
+      expect(htmlEl.attributes.get("data-static-locale")).toBe(loc);
+
+      // Strict CSP + zero inline scripts/styles/style attributes
+      const csp =
+        read.elements
+          .find(
+            ({ tag, attributes }) =>
+              tag === "meta" &&
+              attributes.get("http-equiv") === "Content-Security-Policy",
+          )
+          ?.attributes.get("content") ?? "";
+      expect(csp, `${relFile} CSP`).toContain("default-src 'none'");
+      expect(read.scripts, `${relFile} zero inline scripts`).toEqual([]);
+      expect(read.styles, `${relFile} zero inline styles`).toEqual([]);
+      expect(
+        read.elements.some(({ attributes }) => attributes.has("style")),
+        `${relFile} zero style=`,
+      ).toBe(false);
+
+      // Canonical + 6 bidirectional hreflang links
+      const canonicalHref = read.elements
+        .find(
+          ({ tag, attributes }) =>
+            tag === "link" && attributes.get("rel") === "canonical",
+        )
+        ?.attributes.get("href");
+      expect(canonicalHref, `${relFile} canonical`).toBe(canonical);
+
+      const hreflangs = new Map(
+        read.elements
+          .filter(
+            ({ tag, attributes }) =>
+              tag === "link" &&
+              attributes.get("rel") === "alternate" &&
+              attributes.has("hreflang"),
+          )
+          .map(({ attributes }) => [
+            attributes.get("hreflang")!,
+            attributes.get("href")!,
+          ]),
+      );
+      expect(hreflangs.size, `${relFile} hreflang count`).toBe(6);
+      for (const altLoc of SITE_LOCALES) {
+        expect(hreflangs.get(altLoc)).toBe(canonicalUrlFor(spec.id, altLoc));
+      }
+      expect(hreflangs.get("x-default")).toBe(canonicalUrlFor(spec.id, "en"));
+
+      // OpenGraph & Twitter cards + og:locale:alternate
+      expect(metaValue(read, "property", "og:locale")).toBe(meta.ogLocale);
+      const ogAlts = read.elements
+        .filter(
+          ({ tag, attributes }) =>
+            tag === "meta" &&
+            attributes.get("property") === "og:locale:alternate",
+        )
+        .map(({ attributes }) => attributes.get("content") ?? "");
+      expect(ogAlts).toEqual(
+        SITE_LOCALES.filter((id) => id !== loc).map(
+          (id) => LOCALE_META[id].ogLocale,
+        ),
+      );
+      expect(metaValue(read, "property", "og:url")).toBe(canonical);
+      expect(metaValue(read, "property", "og:image")).toBe(ogStamped);
+      expect(metaValue(read, "name", "twitter:image")).toBe(ogStamped);
+      expect(
+        (metaValue(read, "property", "og:image:alt") ?? "").length,
+      ).toBeGreaterThan(20);
+
+      // Native font preloads & pre-loaded deferred locale scripts
+      const preloads = read.elements
+        .filter(
+          ({ tag, attributes }) =>
+            tag === "link" &&
+            attributes.get("rel") === "preload" &&
+            attributes.get("as") === "font",
+        )
+        .map(({ attributes }) => attributes.get("href") ?? "");
+      expect(preloads, `${relFile} native font preloads`).toEqual(
+        await Promise.all(
+          meta.preloadFonts.map(async (f) => `../${f}?v=${await sha(f)}`),
+        ),
+      );
+
+      const scriptSrcs = read.elements
+        .filter(
+          ({ tag, attributes }) => tag === "script" && attributes.has("src"),
+        )
+        .map(({ attributes }) => attributes.get("src")!);
+      expect(scriptSrcs, `${relFile} preloads base pack`).toContain(
+        `../assets/i18n-${loc}.js?v=${await sha(`assets/i18n-${loc}.js`)}`,
+      );
+      if (spec.pagePackPrefix) {
+        const pageRel = `assets/${spec.pagePackPrefix}-${loc}.js`;
+        expect(scriptSrcs, `${relFile} preloads page pack`).toContain(
+          `../${pageRel}?v=${await sha(pageRel)}`,
+        );
+      }
+
+      // Landmarks, single h1, skip link, valid heading order, 4 aria-current="page" links
+      expect(
+        read.elements.filter(({ tag }) => tag === "h1").length,
+        `${relFile} h1`,
+      ).toBe(1);
+      expect(
+        read.elements.filter(
+          ({ tag, attributes }) =>
+            tag === "main" && attributes.get("id") === "main",
+        ).length,
+        `${relFile} main#main`,
+      ).toBe(1);
+      expect(
+        read.elements.filter(
+          ({ tag, attributes }) =>
+            tag === "a" &&
+            attributes.get("class") === "skip" &&
+            attributes.get("href") === "#main",
+        ).length,
+        `${relFile} skip link`,
+      ).toBe(1);
+      let prevH = 0;
+      for (const { tag } of read.elements) {
+        if (!/^h[1-6]$/.test(tag)) continue;
+        const level = Number(tag[1]);
+        if (prevH > 0) {
+          expect(level, `${relFile} heading order`).toBeLessThanOrEqual(
+            prevH + 1,
+          );
+        }
+        prevH = level;
+      }
+      const currentLinks = read.elements.filter(
+        ({ tag, attributes }) =>
+          tag === "a" && attributes.get("aria-current") === "page",
+      );
+      expect(currentLinks.length, `${relFile} aria-current=page`).toBe(4);
+      for (const link of currentLinks) {
+        const want = link.attributes.has("hreflang")
+          ? spec.slug || "./"
+          : spec.slug || "#top";
+        expect(
+          link.attributes.get("href"),
+          `${relFile} aria-current href`,
+        ).toBe(want);
+      }
+
+      // Localised JSON-LD graph
+      const graph = graphOf(readJsonLd(html));
+      const webPage = graph.find((n) => n["@type"] === "WebPage")!;
+      expect(webPage.inLanguage, `${relFile} WebPage.inLanguage`).toBe(
+        meta.bcp47,
+      );
+      expect(webPage.url, `${relFile} WebPage.url`).toBe(canonical);
+      expect(
+        (webPage.primaryImageOfPage as { url?: string })?.url,
+        `${relFile} WebPage.primaryImageOfPage`,
+      ).toBe(ogStamped);
+
+      const crumb = graph.find((n) => n["@type"] === "BreadcrumbList")!;
+      const crumbItems = crumb.itemListElement as { item: string }[];
+      expect(crumbItems[0]?.item).toBe(`${SITE_ORIGIN}${loc}/`);
+      if (spec.id !== "index") {
+        expect(crumbItems[1]?.item).toBe(canonical);
+      }
+
+      const appNode = graph.find((n) => n["@type"] === "SoftwareApplication")!;
+      expect(appNode.inLanguage).toEqual([
+        "en-GB",
+        "ar",
+        "fa-IR",
+        "fr-FR",
+        "es-ES",
+      ]);
+
+      if (spec.id === "index") {
+        const faqNode = graph.find((n) => n["@type"] === "FAQPage")!;
+        expect(faqNode.inLanguage).toBe(meta.bcp47);
+        const jsonQs = (faqNode.mainEntity as { name: string }[]).map(
+          (q) => q.name,
+        );
+        expect(jsonQs.length).toBe(10);
+        const visibleQs = await Promise.all(
+          Array.from({ length: 10 }, async (_, i) => {
+            const [qText = ""] = await textOf(
+              html,
+              `summary [data-i18n="faq.q${i + 1}"]`,
+            );
+            return qText
+              .replace(/[\u2066-\u2069]/g, "")
+              .replace(/\s+/g, " ")
+              .trim();
+          }),
+        );
+        expect(jsonQs, `${relFile} FAQPage matches visible #faq`).toEqual(
+          visibleQs,
+        );
+        const howTo = graph.find((n) => n["@type"] === "HowTo")!;
+        expect(howTo.inLanguage).toBe(meta.bcp47);
+        const video = graph.find((n) => n["@type"] === "VideoObject")!;
+        expect(video.inLanguage).toBe("en-GB");
+      } else if (spec.id === "design-system") {
+        const list = graph.find((n) => n["@type"] === "ItemList")!;
+        expect((list.itemListElement as unknown[]).length).toBe(24);
+      } else if (spec.id === "compare") {
+        const list = graph.find((n) => n["@type"] === "ItemList")!;
+        expect((list.itemListElement as unknown[]).length).toBe(11);
+      }
+
+      // Every ../ local asset ref and internal link resolves to an existing file with exact stamp
+      const locDir = join(site, loc);
+      for (const { tag, attributes } of read.elements) {
+        const refAttrs =
+          tag === "html"
+            ? [...attributes.entries()].filter(
+                ([k]) => k === "data-m-sprite" || k.startsWith("data-i18n-"),
+              )
+            : (["href", "src", "poster"] as const)
+                .filter((k) => attributes.has(k))
+                .map((k): [string, string] => [k, attributes.get(k)!]);
+        for (const [attr, rawVal] of refAttrs) {
+          if (
+            !rawVal ||
+            rawVal.startsWith("#") ||
+            /^(?:https?:|mailto:|data:)/i.test(rawVal)
+          )
+            continue;
+          const clean = stripStamp(rawVal.split("#")[0] ?? "");
+          const targetRel = clean.endsWith("/") ? `${clean}index.html` : clean;
+          const resolvedPath = resolve(locDir, targetRel);
+          expect(
+            await Bun.file(resolvedPath).exists(),
+            `${relFile} ${tag}[${attr}]="${rawVal}" exists`,
+          ).toBe(true);
+          if (rawVal.startsWith("../") && assetRe.test(clean.slice(3))) {
+            expect(stampOf(rawVal), `${relFile} ${tag}[${attr}] stamp`).toBe(
+              await sha(clean.slice(3)),
+            );
+          }
+        }
+      }
+
+      // ADR 0032 banned-word hygiene (English + target locale)
+      const [titleText = ""] = await textOf(html, "title");
+      const [mainText = ""] = await textOf(html, "main");
+      const descText = metaValue(read, "name", "description") ?? "";
+      const altText = metaValue(read, "property", "og:image:alt") ?? "";
+      for (const [i, line] of html.split(/\r?\n/).entries()) {
+        const banned = BANNED_WORDS.exec(line)?.[0];
+        expect(banned, `${relFile}:${i + 1} EN banned word`).toBeUndefined();
+      }
+      const locHits = checkLabeledBannedWords(loc, [
+        { path: `${relFile}:title`, text: titleText },
+        { path: `${relFile}:description`, text: descText },
+        { path: `${relFile}:og:image:alt`, text: altText },
+        { path: `${relFile}:main`, text: mainText },
+        { path: `${relFile}:json-ld`, text: JSON.stringify(graph) },
+      ]);
+      expect(locHits, `${relFile} ${loc} ADR 0032 banned words`).toEqual([]);
+    }
+  }
+
+  // 5. Static-locale i18n.js boot & siblingUrlFor navigation check in node:vm.
+  const navigated: string[] = [];
+  const staticEvents: { locale: string; dir: string; bcp47: string }[] = [];
+  const storedLang: Record<string, string> = {};
+  const dclCbs: (() => void)[] = [];
+  const staticRoot = makeVmEl("html", {
+    lang: "fa-IR",
+    dir: "rtl",
+    "data-static-locale": "fa",
+    "data-m-sprite": "../assets/icons.svg?v=1",
+    "data-i18n-fa": "../assets/i18n-fa.js?v=1",
+  });
+  const staticSandbox: Record<string, unknown> = {
+    console,
+    URL,
+    URLSearchParams,
+    Intl,
+    queueMicrotask,
+    CustomEvent: class CustomEvent {
+      type: string;
+      detail: { locale: string; dir: string; bcp47: string };
+      constructor(
+        type: string,
+        init: { detail: { locale: string; dir: string; bcp47: string } },
+      ) {
+        this.type = type;
+        this.detail = init.detail;
+      }
+    },
+    location: {
+      href: `${SITE_ORIGIN}fa/compare.html#named-desktop`,
+      protocol: "https:",
+      search: "",
+      assign: (url: string) => navigated.push(url),
+    },
+    history: { replaceState: () => {} },
+    localStorage: {
+      getItem: (k: string) => storedLang[k] ?? null,
+      setItem: (k: string, v: string) => {
+        storedLang[k] = v;
+      },
+    },
+    addEventListener: () => {},
+    dispatchEvent: (ev: {
+      detail?: { locale: string; dir: string; bcp47: string };
+    }) => {
+      if (ev.detail) staticEvents.push(ev.detail);
+    },
+    document: {
+      readyState: "interactive",
+      title: "FA Compare",
+      documentElement: staticRoot,
+      getElementById: () => null,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener: (t: string, fn: () => void) => {
+        if (t === "DOMContentLoaded") dclCbs.push(fn);
+      },
+    },
+  };
+  staticSandbox.window = staticSandbox;
+  staticSandbox.globalThis = staticSandbox;
+  runInNewContext(
+    await Bun.file(join(site, "assets", "i18n.js")).text(),
+    staticSandbox,
+  );
+  const staticApi = staticSandbox.ManentI18n as {
+    getLocale: () => string;
+    siblingUrlFor: (loc: string) => string;
+    register: (loc: string, pack: unknown) => void;
+    setLocale: (loc: string) => Promise<string>;
+  };
+  expect(staticApi.getLocale()).toBe("fa");
+  expect(staticApi.siblingUrlFor("en")).toBe(
+    "/manent/compare.html#named-desktop",
+  );
+  expect(staticApi.siblingUrlFor("ar")).toBe(
+    "/manent/ar/compare.html#named-desktop",
+  );
+  staticApi.register("fa", { meta: {}, text: {}, attr: {}, ui: {} });
+  for (const fn of dclCbs) fn();
+  await new Promise((r) => setTimeout(r, 5));
+  expect(storedLang["manent.site.lang"]).toBe("fa");
+  expect(staticEvents).toEqual([{ locale: "fa", dir: "rtl", bcp47: "fa-IR" }]);
+  await staticApi.setLocale("en");
+  expect(navigated).toEqual(["/manent/compare.html#named-desktop"]);
+  expect(storedLang["manent.site.lang"]).toBe("en");
 });
