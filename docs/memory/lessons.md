@@ -30,7 +30,7 @@ Scope screen-specific custom properties (such as `--choose-*`) strictly to their
 
 ### What happened
 
-Playtesting Persian (`فانوس بندر انزلی`) and Arabic interactive Ink stories exposed five RTL directionality defects in the live Ink and Game Script players: (1) authoring RTL `takenChoice` prefixes with `‹` (`U+2039`) caused Unicode BiDi to mirror the glyph a second time into a backwards `›`; (2) collapsed disclosure chevrons on the Variables and Flags toggles lacked `.mn-dir-icon` and pointed right in RTL; (3) `snap.place` (`knot · stitch`), variable names and numeric inputs lacked explicit `dir="ltr"`, reversing Latin identifiers and numbers in RTL, while string variable inputs lacked `dir="auto"`; and (4) choice badges rendered ASCII digits instead of locale numerals while keyboard shortcuts accepted only ASCII `1–9` rather than Persian `۱–۹` and Arabic-Indic `١–٩`.
+Live playtesting of the Persian Ink story (`فانوس بندر انزلی`) alongside auditing `packages/ui/src/locales/ar/ink-palette.ts` exposed five RTL directionality defects in the live Ink and Game Script players: (1) authoring RTL `takenChoice` prefixes with `‹` (`U+2039`) caused Unicode BiDi to mirror the glyph a second time into a backwards `›`; (2) collapsed disclosure chevrons on the Variables and Flags toggles lacked `.mn-dir-icon` and pointed right in RTL; (3) `snap.place` (`knot · stitch`), variable names and numeric inputs lacked explicit `dir="ltr"`, reversing Latin identifiers and numbers in RTL, while string variable inputs lacked `dir="auto"`; (4) visible choice badges rendered ASCII digits instead of locale numerals; and (5) keyboard choice shortcuts accepted only ASCII `1–9` rather than Persian `۱–۹` and Arabic-Indic `١–٩`.
 
 ### How it was caught
 
