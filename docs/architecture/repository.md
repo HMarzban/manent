@@ -24,7 +24,7 @@ manent/
 ├── SECURITY.md             how to report a vulnerability
 ├── CODE_OF_CONDUCT.md      how people treat each other here
 ├── CHANGELOG.md            what changed, newest first
-├── docs/                   these documents and docs/images/ dual-theme studio captures & brand plates (see docs/README.md)
+├── docs/                   these documents (including development/internationalisation.md) and docs/images/ dual-theme studio captures & brand plates (see docs/README.md)
 ├── packages/               libraries
 ├── apps/                   entry points; nothing imports an app
 ├── bench/                  the benchmark suite
@@ -43,6 +43,7 @@ packages/
 ├── settings/        settings registry, store, and every personal, project and script setting (src/definitions/)
 ├── sync-protocol/   binary frames, messages, codec, chunking, version gating, refusal codes, desktop shell and HTTP bodies
 ├── perf/            timing marks, off by default
+├── i18n/            locale registry (en, ar, fr, es, fa), BCP-47 negotiation, UTC-noon ICU multi-calendar engine, 6-form plurals, cached Intl formatters, desktop words, 24-palette transcreations and lazy locales/
 ├── pagination/      versioned page engines (src/engines/v1/, v2/, v3/), timing/, running headers, book TOC, generated Unicode & serif font tables
 ├── revisions/       compare/, merge/, restore/, checks/ (script & manuscript Book checks), numbers/, and production/
 ├── crdt/            the only importer of Yjs: documents, bookMatter, rundowns, index maps, templates, awareness, undo scope
@@ -51,12 +52,12 @@ packages/
 ├── client-web/      browser drivers: IndexedDB store, offline asset cache, Web Locks leader, socket & fetch transport, production cache
 ├── storage/         storage ports, sqlite/ (schema v13, FTS5 search/, assets, outbox), and in-memory driver in testing/
 ├── server-core/     http/, auth/, net/, socket/, sync/, limits/, view/, rebuild/, history/, production/, sharing/, comments/, drafts/, private-copy/, driver/, project/, rundown/, prompter/, mos/, assets/, search/, library/, workspace/, permissions/, public-api/, notifications/, suggestions/
-├── local-node/      desktop loopback service: node/ (cloud status, clean-workspace records v2, reseed), store/, search/, prompter-files/, relay/, upstream/, handoff/, lock/, http/, auth/
+├── local-node/      desktop loopback service: node/ (cloud status, clean-workspace records v2, locale-seed forwarding, reseed), store/, search/, prompter-files/, relay/, upstream/, handoff/, lock/, http/, auth/
 ├── crdt-binding/    y-prosemirror binding/, history/ (undo, composition) and presence/
 ├── editor/          ProseMirror editor: script-editor/, elements/, keys/, actions/, picker/, complete/, find/, page/, pagination/, front-pages/, footnotes/, graphics/, annotations/, changes/, revisions/, cursors/, margin-marks/, margin-people/, material/, names/, room-log/, suggest/, timing/, ink/, bridge/, scroll/
 ├── commands/        command registry, contextual recommendation & frecency engine, menu model and definitions (src/definitions/)
-├── ui/              components/ (brand, stock, grid, row, sortable, surface-state), palette/, settings-react/, surfaces/, theme.css and words/
-├── demo/            people, workspaces, sign-in, Tour manifest & 7 tracks (tour/), seed/ (content/, generate/), simulated writers (writers/)
+├── ui/              components/ (brand, stock, stock-rtl, grid, row, sortable, surface-state), i18n-react/, locales/ (ar, fa, fr, es), palette/, settings-react/, surfaces/, theme.css and words/
+├── demo/            people, workspaces, sign-in, locales/ (ar, fa, fr, es declarative studios & seeder), Tour manifest, 11-chapter live behavioural engine & 7 tracks (tour/), seed/ (content/, generate/), simulated writers (writers/)
 └── testkit/         temporary trees, DOM setup, test server, bots, sync/, production/ and mock MOS simulations
 ```
 
@@ -98,6 +99,7 @@ bench/
 e2e/
 ├── playwright.config.ts    Chromium, Firefox and WebKit against one isolated demo
 ├── smoke/ editor/ interface/ sync/ offline/ typesetting/ rundown/ series/   functional and WCAG 2.2 AA suites
+├── i18n/                   five-locale RTL, multi-calendar, WCAG 2.2 AA axe and lazy multilingual demo studio suites
 ├── tour/                   one test per Tour scenario (93 scenarios across web and desktop)
 ├── clone/                  clones the repository and starts the demo from the clone
 └── support/                shared helpers
@@ -108,6 +110,7 @@ tools/
 ├── demo/                   the launcher behind make demo, seed-check and supervisor
 ├── check-*.ts              the gate's checks: tracked files, boundaries, records, Tour, UI rules, colours, glossary, stock
 ├── glossary/               domain vocabulary modules (paired with plain-words.ts)
+├── i18n-banned-words.ts    proclitic-aware ADR 0032 banned-word hygiene checker across all five locales
 ├── e2e-parallel.ts         runs Chromium, Firefox and WebKit Playwright suites concurrently on isolated ports
 ├── build-server-release.ts compiles all six release server binaries and archives apps/web/dist concurrently
 ├── boundaries.config.ts    which workspace may import which

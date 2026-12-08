@@ -4,13 +4,13 @@ Start with the section that matches what you want to do. Every page states what 
 
 ## Use Manent
 
-- [Getting started](guide/getting-started.md): run the demo, choose a person or start in a clean workspace, launch the desktop app, and what to try first.
+- [Getting started](guide/getting-started.md): run the demo, pick from five languages with lazy native studios, choose a person or start in a clean workspace, launch the desktop app, and what to try first.
 - [Writing a script](guide/writing.md): all eight formats, Tab and Enter flow, element picker, Book studio (floating format bar, cover & front/back matter, footnotes and Engine 3 book layout), inline graphics and chyrons, Show/News templates and writing tools.
 - [Saving and syncing](guide/saving-and-syncing.md): what "Saved", "Synced" and "waiting" mean, offline work, merging after time apart, and Version history.
 - [Working together](guide/working-together.md): live cursors, Following, sharing, comments and rounds, suggestions, private copies, the Room window, production revisions, rundowns, Rundown History, live prompter and external MOS.
 - [Export, print and import](guide/export-and-print.md): PDF, facing spreads, EPUB 3, Word (`.docx`), Markdown (`.md`), Multi-part Book Compile, Sides, FDX, Fountain, Game Script, Ink, rundown exports, Project archives and importing files.
 - [Keyboard shortcuts](guide/keyboard-shortcuts.md): default keys and the smart command palette (`Ctrl+K` / `⌘K`).
-- [Preferences and accessibility](guide/preferences-and-accessibility.md): personal and device settings, 24 studio themes, Clean workspace restore, desktop Connection/About controls, and keyboard and screen-reader support.
+- [Preferences and accessibility](guide/preferences-and-accessibility.md): personal and device settings, five interface languages (LTR & RTL) and three calendars (`Gregorian`, `Solar Hijri`, `Lunar Hijri`), 24 studio themes, Clean workspace restore, desktop Connection/About controls, and keyboard and screen-reader support.
 - [Public API and notifications](guide/api.md): workspace API keys, read-only `/api/v1/` HTTP endpoints, rate limits, webhooks, Slack and Resend email delivery.
 
 ## Work on Manent
@@ -21,6 +21,7 @@ Start with the section that matches what you want to do. Every page states what 
 - [Desktop app](development/desktop.md): building and running the Electrobun shell, custom studio chrome, local-node offline behaviour, updates and installers.
 - [Coding standards](development/standards.md): review conventions that complement [AGENTS.md](../AGENTS.md).
 - [Design system](development/design-system.md): Bound "M" brand kit, 24 studio themes, eye-health standard, tokens, surfaces, motion, dialogs, Present, History, Book studio, Command Palette, desktop chrome and public site (`site/`).
+- [Internationalisation](development/internationalisation.md): five-locale architecture, RTL chrome and typography rules, multi-calendar engine, lazy native demo studios and the checklist for adding a language.
 - [Contributing](../CONTRIBUTING.md): proposing changes, commit format and review process.
 
 ## Understand Manent

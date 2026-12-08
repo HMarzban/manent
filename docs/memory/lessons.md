@@ -4,6 +4,106 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Pin ICU calendar, numbering and month tables explicitly in Bun
+
+- Date: 2026-12-08
+
+### What happened
+
+Building the five-locale formatter and UTC-noon multi-calendar engine (`gregory`, `persian`, `islamic-umalqura`) surfaced six Bun/CLDR ICU pitfalls: (1) bare `ar-SA` defaulted to the Hijri calendar and Arabic percent sign (`100٪`) rather than unified GCC Gregorian with Western `0–9` numerals; (2) CLDR's Arabic Solar Hijri table misnamed six Persian months; (3) Persian `month: "long"` flipped month/year ordering in month headings, while Latin non-Gregorian `Intl.DateTimeFormat` emitted literal quotes and abbreviated months unless formatted with `month: "long"` and quote-cleaned; (4) unbounded binary search in civil-to-ISO date inversion looped past ISO limits or mishandled `BH`/`Before Hijra`/`BC`/`BCE` eras; (5) local-midnight calendar arithmetic shifted dates across negative/positive UTC offsets (`America/Los_Angeles` and `Asia/Tehran`); and (6) `CalendarGrid` reset the user's stepped month back to the selected/current month whenever its parent re-rendered on a `nowMs` tick.
+
+### How it was caught
+
+Directly while writing and running multi-calendar and locale-formatter unit tests across `TZ=UTC`, `America/Los_Angeles` and `Asia/Tehran`, and during cross-browser date-picker DOM verification.
+
+### Rule
+
+Pin Arabic Gregorian formatting explicitly to `ar-u-ca-gregory-nu-latn`; override CLDR's six Arabic-Persian month names through `AR_PERSIAN_MONTHS`; use `month: "short"` for Persian month-year headings and `month: "long"` with `cleanCldrQuote` for non-Gregorian Latin months; bound civil-to-ISO inversion strictly to canonical ISO `0001-01-01..9999-12-31` while handling `BH`/`Before Hijra`/`BC`/`BCE` eras cleanly; run calendar conversions on UTC-noon (`12:00:00Z`) timestamps; and preserve user-stepped month state inside `CalendarGrid` across parent `nowMs` re-renders.
+
+### Enforced by
+
+`packages/i18n/src/registry.ts`, `packages/i18n/src/format.ts`, `packages/i18n/src/calendar.ts`, `packages/i18n/test/calendar.test.ts`, `packages/i18n/test/i18n.test.ts`, `apps/web/src/rundown/calendar-grid.tsx`, and `apps/web/test/date-picker-multi-calendar.dom.test.tsx`.
+
+## Keep RTL web fonts off Latin cold boot and page layout rules off theme selectors
+
+- Date: 2026-12-08
+
+### What happened
+
+Adding `IBM Plex Sans Arabic` (`ar`) and `Vazirmatn Variable` (`fa`) plus RTL autonym pills on `ChooseScreen` and Arabic/Persian Ink editing risked two silent regressions: (1) any selector pairing `[data-` or `@media` with `.mn-page-view` layout or font properties (or unitless `--lh-ui`) trips the theme pagination-invariance gate (`layoutRulesOnPage`); and (2) referencing RTL web-font names on Latin roots — including `.mn-choose-lang-opt[data-script="rtl"]` autonym buttons or `.mn-plain` Ink editors — or leaving `font-ar-*.woff2` / `font-fa-*.woff2` in Tier-1 service-worker precache causes English, French and Spanish cold loads to download Arabic/Persian `.woff2` bytes.
+
+### How it was caught
+
+Caught by `tools/test/theme.test.ts` (`layoutRulesOnPage` and token checks), `apps/web/test/sw-manifest.test.ts`, and network-request font assertions in `e2e/i18n/multilingual-demo-seed.e2e.ts`.
+
+### Rule
+
+Never write layout or font rules matching both `[data-` (or `@media`) and `.mn-page-view`, and keep `--lh-ui` as a `rem` token (`1.25rem`). Use OS fallback fonts (`"Geeza Pro", "Noto Sans Arabic", ...`) on `.mn-choose-lang-opt[data-script="rtl"]` and `.mn-plain` on Latin roots, upgrading to `IBM Plex Sans Arabic` / `Vazirmatn Variable` strictly under `:lang(ar)` / `:lang(fa)`, and keep `font-ar-*.woff2`, `font-fa-*.woff2` and non-English locale chunks excluded from Tier-1 precache at the head of Tier-2 `self.__WARM_MANIFEST`.
+
+### Enforced by
+
+`packages/ui/src/theme.css`, `packages/editor/src/script-editor/plain-css.ts`, `apps/web/src/sw/manifest.ts`, `tools/test/theme.test.ts`, `apps/web/test/sw-manifest.test.ts`, `apps/web/test/choose-language.dom.test.tsx`, and `e2e/i18n/multilingual-demo-seed.e2e.ts`.
+
+## Ban static UI copy imports, keep i18n at Layer 0 and honour format settings
+
+- Date: 2026-12-08
+
+### What happened
+
+After landing initial multilingual support, three architectural leaks surfaced: (1) 236 secondary React components and helpers still imported static English `*_WORDS` tables or static formatters directly, leaving untranslated strings on live language switches; (2) importing `@manent/i18n` from lower layers or `@manent/demo` would widen copy-change blast radius across server/storage workspaces and violate boundary rules; and (3) naive denylist matching flagged legitimate bare Persian `تولید` (Production), while seeding `script.direction` / `script.paper` onto `format: "ink"` documents or `drop_cap` onto RTL manuscripts violated `appliesToFormat` and broke Arabic/Persian cursive joins.
+
+### How it was caught
+
+By the post-i18n audit that drove the zero-allowlist static-words sweep, `tools/check-boundaries.ts`, Persian catalogue review in `tools/test/i18n.test.ts`, and declarative bundle validation in `packages/demo/test/locale-seeds.test.ts`.
+
+### Rule
+
+Keep `@manent/i18n` strictly Layer-0 pure (`internal: []`, `external: []`, imported only by `commands`, `ui`, `web` and `desktop`, with `apps/desktop` passing `LocaleWorkspaceDescriptor[]` into `@manent/local-node` by dependency injection). Read all UI copy and formatters reactively through `useWords()` / `useI18n()` with zero static `*_WORDS` allowlist entries. Enforce proclitic-aware ADR 0032 banned-word checks across all five locales in `tools/i18n-banned-words.ts` while preserving bare Persian `تولید`. Honour `appliesToFormat` in demo and seed builders (`ink` accepts only `script.format`, and RTL books omit `drop_cap`).
+
+### Enforced by
+
+`tools/boundaries.config.ts`, `tools/check-boundaries.ts`, `tools/i18n-banned-words.ts`, `tools/test/i18n.test.ts`, `apps/web/test/no-static-words-leak.test.ts`, `packages/demo/src/locales/seeder.ts`, and `packages/demo/test/locale-seeds.test.ts`.
+
+## Decouple locale auto-ensure lifecycles from refetch flags and prevent multi-tab language ping-pong
+
+- Date: 2026-12-08
+
+### What happened
+
+Three asynchronous demo-locale lifecycles raced under live switching and multi-tab sessions: (1) tying `useShownWorkspace`'s auto-ensure cleanup flag to effect dependencies (`me.isFetching`, workspace list changes or React `<StrictMode>` double-mounts) cancelled in-flight `ensureDemoLocaleSeed` completions and left `preparingStudio` stuck or re-triggered on window focus; (2) clicking `<Back>` on `ChooseScreen` while a newly selected locale chunk was still loading navigated before the language transition settled; and (3) mirroring remote CRDT `appearance.language` updates back out in `demo-appearance.ts` caused two tabs of the same demo person viewing different languages to oscillate back and forth.
+
+### How it was caught
+
+Through React `<StrictMode>` and mid-seed refetch unit tests (`library-locale-workspace.dom.test.tsx`), `ChooseScreen` loading-state tests (`choose-language.dom.test.tsx`), and multi-tab demo appearance tests (`demo-appearance.dom.test.tsx`).
+
+### Rule
+
+Track mount lifetime in `useShownWorkspace` with a mount-only `mountedRef` paired with `currentKeyRef` and `ensuringKey` rather than resetting cancellation flags on refetch dependency changes, and clear `preparingStudio` in every non-success branch. Disable persona cards and `<Back disabled={busy}>` on `ChooseScreen` while a locale bundle loads. Isolate per-tab demo locale in `sessionStorage` and never echo remote CRDT `appearance.language` updates back out of `apps/web/src/boot/demo-appearance.ts`.
+
+### Enforced by
+
+`apps/web/src/screens/library/use-shown-workspace.ts`, `apps/web/src/screens/choose.tsx`, `apps/web/src/boot/demo-appearance.ts`, `apps/web/test/library-locale-workspace.dom.test.tsx`, `apps/web/test/choose-language.dom.test.tsx`, and `apps/web/test/demo-appearance.dom.test.tsx`.
+
+## Pin Playwright browser locale, isolate per-engine output dirs and guard first-install service workers
+
+- Date: 2026-12-08
+
+### What happened
+
+Running parallel three-browser Playwright suites exposed three environment-dependent flakes: (1) unpinned host browser locale let `"system"` resolve to a non-English locale or shifted default paper size away from US Letter (`54` lines/page) depending on the developer's or CI runner's OS locale; (2) concurrent `test:e2e:parallel` browser runs shared `e2e/test-results`, causing Firefox `EPERM` cleanup races; and (3) `startSwLifecycle` treated a brand-new first-install `waiting` service worker (when no prior active or controlling worker existed) as a ready app update and surfaced a false update notice, while live LTR→RTL flips on Preferences triggered a Gecko `axe-core` crash unless audited in a fresh tab or reloaded document.
+
+### How it was caught
+
+From parallel three-browser Playwright runs across Chromium, Firefox and WebKit, followed by targeted unit tests for parallel runner arguments and service-worker install lifecycles.
+
+### Rule
+
+Pin `e2e/playwright.config.ts` to `locale: "en-US"` so `"system"` resolves deterministically to English with US Letter default paper. Assign distinct `--output=test-results-<engine>` / `--output=test-results-<engine>-shard-<n>` output directories in `tools/e2e-parallel.ts` (matching `.gitignore`'s `e2e/test-results*/`). Guard `startSwLifecycle` with `hasPriorWorker` so first-install `waiting` workers never announce a ready update, and isolate Firefox RTL Preferences `axe-core` audits in a fresh tab or reloaded document.
+
+### Enforced by
+
+`e2e/playwright.config.ts`, `tools/e2e-parallel.ts`, `tools/test/parallel-runners.test.ts`, `apps/web/src/boot/sw-lifecycle.ts`, `apps/web/test/sw-lifecycle.test.ts`, and `e2e/i18n/rtl-and-locales.e2e.ts`.
+
 ## Normalise all cross-locale studio targets on ChooseScreen, wait for live `/api/me` over stale pre-seed caches, and enable Arabic/Persian shaping in plain Ink views
 
 - Date: 2026-12-08

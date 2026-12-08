@@ -12,7 +12,7 @@ Rules for everyone who changes this repository, human or AI agent.
 
 - Libraries live in `packages/`, thin entry points in `apps/`. Apps import packages; nothing imports an app, `bench`, `e2e` or `tools`.
 - A package imports only what `tools/boundaries.config.ts` allows and its own `package.json` declares, by name (`@manent/<name>`), never a file inside another package.
-- Pure packages (`schema`, `settings`, `sync-protocol`, `perf`, `pagination`, `revisions`, `crdt`, `sync-client`, `commands`) use nothing from the DOM, Bun or Node, and name nothing after a DOM global such as `document`. Packages that run in a browser import no `bun:` or `node:` module; elsewhere a Node built-in is `node:fs`, never `fs`.
+- Pure packages (`schema`, `settings`, `sync-protocol`, `perf`, `pagination`, `revisions`, `crdt`, `sync-client`, `commands`, `formats`, `i18n`) use nothing from the DOM, Bun or Node, and name nothing after a DOM global such as `document`. Browser packages import no `bun:` or `node:` module; elsewhere a Node built-in is `node:fs`, never `fs`.
 - Only `crdt` imports `yjs`, only `crdt-binding` imports `y-prosemirror`, only `apps/desktop` imports `electrobun`.
 - A type is imported in its own `import type { X }` statement; the inline `import { type X }` counts as a value import.
 - External versions live in the root catalog (`catalog:`); internal ones are `workspace:*`.
@@ -29,8 +29,8 @@ Review also checks:
 - Stored shapes and wire formats only gain members: nothing is renamed, removed or reordered.
 - One concept has one name. Identifiers use American spelling (`normalizeDoc`); prose is British.
 - A pattern holding a quote, a backtick or `/*` is built with `new RegExp("…")`; the boundary scanner cannot read such a literal.
-- Text shown to a person (interface, terminal, README) never uses the words "generation", "rebuild", "conflict", "error" or "failed".
-- Brand and 24 studio themes follow [ADR 0078](docs/decisions/0078-brand-identity-and-studio-themes.md) and [the design system](docs/development/design-system.md): colours stay in `theme.css`, pagination and print paper stay invariant.
+- Person-facing text never uses "generation", "rebuild", "conflict", "error" or "failed" (or localised equivalents in `tools/i18n-banned-words.ts`); UI copy flows through `useWords()`/`useI18n()`.
+- Themes and 5-locale RTL/calendars follow [ADR 0078](docs/decisions/0078-brand-identity-and-studio-themes.md), [the design system](docs/development/design-system.md) and [internationalisation](docs/development/internationalisation.md): colours stay in `theme.css`, print paper stays invariant.
 - A commit is `<type>(<scope>): <summary>`: type `feat`, `fix` or `chore`, the workspace as scope, present tense.
 
 ## Records

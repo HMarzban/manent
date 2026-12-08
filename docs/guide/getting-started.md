@@ -38,14 +38,16 @@ To try the Electrobun desktop app against the running demo, open a second termin
 
 The demo has no passwords. You choose a person with one click:
 
-| Person     | As the chooser shows it                                | Workspaces                          |
-| ---------- | ------------------------------------------------------ | ----------------------------------- |
-| Dana Reyes | Showrunner, workspace owner                            | Writers' room, Lanternfield Studios |
-| Sam Okafor | Staff writer, editor                                   | Sam's desk, Writers' room           |
-| Priya Nair | Script coordinator, editor with production permissions | Writers' room, Lanternfield Studios |
-| Leo Marsh  | Executive, reader and commenter                        | Writers' room                       |
-| Ana Costa  | News producer, editor of rundowns                      | Writers' room                       |
-| You        | A new person with an empty workspace                   | Your desk                           |
+| Person     | As the chooser shows it                                | Workspaces                                                 |
+| ---------- | ------------------------------------------------------ | ---------------------------------------------------------- |
+| Dana Reyes | Showrunner, workspace owner                            | Writers' room, Lanternfield Studios, active native studio¹ |
+| Sam Okafor | Staff writer, editor                                   | Sam's desk, Writers' room, active native studio¹           |
+| Priya Nair | Script coordinator, editor with production permissions | Writers' room, Lanternfield Studios, active native studio¹ |
+| Leo Marsh  | Executive, reader and commenter                        | Writers' room, active native studio¹                       |
+| Ana Costa  | News producer, editor of rundowns                      | Writers' room, active native studio¹                       |
+| You        | A new person with an empty workspace                   | Your desk                                                  |
+
+¹ When you pick **العربية**, **فارسی**, **Français** or **Español** in Step 1, Manent seeds and opens that language's five-project native studio (**استوديو الخليج**, **استودیو نگارش**, **Atelier Scénario** or **Estudio Guion**) on demand while keeping English workspaces available in the grouped workspace switcher. **You** always opens an empty local **Your desk** in your chosen language.
 
 **You** is not signed in, so nothing You writes is sent to the server; choose anyone else to see syncing.
 
