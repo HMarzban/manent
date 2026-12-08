@@ -45,21 +45,27 @@ const WITHOUT_LIST = {
   no_access: nothing,
 } satisfies Omit<SurfaceRenderers, "ready" | "loading">;
 
-function Back(props: { next: string }): ReactNode {
+function Back(props: { next: string; disabled?: boolean }): ReactNode {
+  const { next, disabled = false } = props;
   const navigate = useNavigate();
   const text = useWebText();
   const hasLeadingChevron = text.back.startsWith("‹ ");
   const visible = hasLeadingChevron ? text.back.slice(2) : text.back;
   return (
     <a
-      href={props.next}
+      href={disabled ? undefined : next}
+      aria-disabled={disabled || undefined}
+      tabIndex={disabled ? -1 : undefined}
       onClick={(event) => {
         event.preventDefault();
-        void navigate({ href: props.next });
+        if (disabled) return;
+        void navigate({ href: next });
       }}
       className={buttonVariants({
         variant: "ghost",
-        className: "gap-1 self-start text-fg-muted hover:text-fg",
+        className: disabled
+          ? "pointer-events-none gap-1 self-start text-fg-muted opacity-50"
+          : "gap-1 self-start text-fg-muted hover:text-fg",
       })}
     >
       <ChevronLeftIcon
@@ -261,7 +267,7 @@ export function ChooseScreen(props: {
           </div>
           <div className="flex items-center gap-2">
             {showStudio && <ThemeToggle />}
-            {person && <Back next={resolvedNext} />}
+            {person && <Back next={resolvedNext} disabled={busy} />}
           </div>
         </div>
 

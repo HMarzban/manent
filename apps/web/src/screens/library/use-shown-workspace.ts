@@ -58,19 +58,37 @@ export function useShownWorkspace(
   const known = signedIn
     ? (me.data ?? (cached !== null && cached.length > 0 ? cached : null))
     : null;
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const expectedLocaleWs =
     signedIn && demo ? demoWorkspaceIdForLocale(locale) : null;
   const ensureKey = `${userId}:${locale}`;
+  const currentKeyRef = useRef(ensureKey);
+  currentKeyRef.current = ensureKey;
   const startedKeyRef = useRef<string | null>(null);
+  const [ensuringKey, setEnsuringKey] = useState<string | null>(null);
   const [settledKey, setSettledKey] = useState<string | null>(null);
   const hasExpectedLocaleWs =
     expectedLocaleWs !== null &&
     known !== null &&
     known.some((ws) => ws.id === expectedLocaleWs);
+  const isEnsuring =
+    w === null &&
+    expectedLocaleWs !== null &&
+    !hasExpectedLocaleWs &&
+    ensuringKey === ensureKey &&
+    settledKey !== ensureKey;
   const waitingForFreshLocaleMe =
     w === null &&
     expectedLocaleWs !== null &&
     !hasExpectedLocaleWs &&
+    settledKey !== ensureKey &&
     me.isFetching;
   const missingLocaleWs =
     w === null &&
@@ -88,35 +106,38 @@ export function useShownWorkspace(
     if (!canAutoEnsure || api.ensureDemoLocaleSeed === undefined) return;
     if (startedKeyRef.current === ensureKey) return;
     startedKeyRef.current = ensureKey;
-    let active = true;
+    setEnsuringKey(ensureKey);
     void (async () => {
       try {
         const res = await api.ensureDemoLocaleSeed!(locale);
-        if (active && res.ok) {
+        if (mountedRef.current && res.ok) {
           await queryClient.refetchQueries({ queryKey: ["me", userId] });
         }
       } catch {
         // leave settled so fallback opens cleanly when locale seeding is unavailable
       } finally {
-        if (active) setSettledKey(ensureKey);
+        if (mountedRef.current) {
+          if (currentKeyRef.current === ensureKey) setSettledKey(ensureKey);
+          setEnsuringKey((cur) => (cur === ensureKey ? null : cur));
+        }
       }
     })();
-    return () => {
-      active = false;
-    };
   }, [canAutoEnsure, api, ensureKey, locale, queryClient, userId]);
 
   const answered = !signedIn || known !== null || me.isError;
+  const holdForLocaleStudio =
+    waitingForFreshLocaleMe || canAutoEnsure || isEnsuring;
   const fallback =
-    answered && !waitingForFreshLocaleMe && !canAutoEnsure
+    answered && !holdForLocaleStudio
       ? defaultWorkspaceForLocale(known, locale, userId)
       : null;
   return {
     workspaceId: w ?? fallback,
     workspaces: known,
     serverProblem: signedIn && me.isError,
-    preparingStudio: canAutoEnsure
-      ? (demoWorkspaceMetaForLocale(locale)?.name ?? null)
-      : null,
+    preparingStudio:
+      canAutoEnsure || isEnsuring
+        ? (demoWorkspaceMetaForLocale(locale)?.name ?? null)
+        : null,
   };
 }

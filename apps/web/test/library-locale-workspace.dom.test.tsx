@@ -24,7 +24,7 @@ import {
   createRouter,
 } from "@tanstack/react-router";
 import type { AnyRouter } from "@tanstack/react-router";
-import { act } from "react";
+import { StrictMode, act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import type { Api } from "../src/api.ts";
@@ -61,7 +61,7 @@ import {
   testEnvironment,
   testServices,
 } from "./services.fixtures.ts";
-import { until } from "./sync.fixtures.ts";
+import { turn, until } from "./sync.fixtures.ts";
 
 withDom();
 notifyManager.setScheduler(queueMicrotask);
@@ -139,6 +139,7 @@ async function renderLocaleLibrary(options: {
   initialEntry?: string;
   api: Api;
   demo?: boolean;
+  strictMode?: boolean;
   storage?: MemoryStorage;
   projectsByWs?: Readonly<Record<string, readonly ProjectItem[]>>;
 }) {
@@ -233,16 +234,19 @@ async function renderLocaleLibrary(options: {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  const tree = (
+    <EnvironmentProvider environment={environment}>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </EnvironmentProvider>
+  );
   await act(async () => {
     mounted?.render(
-      <EnvironmentProvider environment={environment}>
-        <QueryClientProvider client={queryClient}>
-          <RouterProvider router={router} />
-        </QueryClientProvider>
-      </EnvironmentProvider>,
+      options.strictMode === true ? <StrictMode>{tree}</StrictMode> : tree,
     );
   });
-  return { container, router, services, storage };
+  return { container, router, services, storage, queryClient };
 }
 
 test("resolveChooseNext and defaultWorkspaceForLocale enforce locale studio routing and preserve deep links", () => {
@@ -545,4 +549,97 @@ test("Explicit cross-locale ?w=demo-ws-fa in Spanish UI keeps WorkspaceSwitcher 
     container.querySelector("[data-locale-studio-banner]")?.textContent,
   ).toContain("Estudio Guion");
   services.dispose();
+});
+
+test("Auto-ensure survives StrictMode and mid-seed /api/me refetches, and settles cleanly if post-seed refetch still omits the studio", async () => {
+  // 1. StrictMode + mid-seed window-focus /api/me refetch must NOT cancel refetchQueries or deadlock preparingStudio
+  {
+    let seeded = false;
+    const seedGate = Promise.withResolvers<void>();
+    let seedCalls = 0;
+    const api = fakeApi({
+      me: async () => ({
+        ok: true,
+        me: {
+          userId: "dana",
+          name: "Dana Reyes",
+          workspaces: seeded ? [AR_STUDIO, ROOM] : [ROOM],
+        },
+      }),
+      ensureDemoLocaleSeed: async () => {
+        seedCalls += 1;
+        await seedGate.promise;
+        seeded = true;
+        return { ok: true, workspaceId: "demo-ws-ar", ready: true };
+      },
+    });
+    const { container, services, queryClient } = await renderLocaleLibrary({
+      locale: "ar",
+      initialEntry: "/?view=projects",
+      api,
+      strictMode: true,
+      projectsByWs: {
+        medium: [EN_PROJECT],
+        "demo-ws-ar": [AR_PROJECT],
+      },
+    });
+    await until(
+      () => seedCalls === 1,
+      () => act(turn),
+    );
+    // Trigger a mid-seed /api/me refetch (e.g. window focus) while ensureDemoLocaleSeed is in flight
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ["me", "dana"] });
+    });
+    expect(container.textContent).not.toContain("English Flash Trap");
+
+    seedGate.resolve();
+    await until(
+      () => container.textContent?.includes("رياح الخور") ?? false,
+      () => act(turn),
+    );
+    expect(seedCalls).toBe(1);
+    expect(
+      container.querySelector('[data-tour="workspace_switcher"]')?.textContent,
+    ).toContain("استوديو الخليج");
+    services.dispose();
+  }
+
+  // 2. If post-seed refetch fails or still omits expectedLocaleWs, auto-ensure settles and falls back cleanly instead of deadlocking
+  act(() => mounted?.unmount());
+  mounted = null;
+  document.body.replaceChildren();
+  {
+    let meCalls = 0;
+    const api = fakeApi({
+      me: async () => {
+        meCalls += 1;
+        if (meCalls > 1) return { ok: false, reason: "unreachable" };
+        return {
+          ok: true,
+          me: { userId: "dana", name: "Dana Reyes", workspaces: [ROOM] },
+        };
+      },
+      ensureDemoLocaleSeed: async () => ({
+        ok: true,
+        workspaceId: "demo-ws-ar",
+        ready: true,
+      }),
+    });
+    const { container, services } = await renderLocaleLibrary({
+      locale: "ar",
+      initialEntry: "/?view=projects",
+      api,
+      projectsByWs: { medium: [EN_PROJECT] },
+    });
+    await until(
+      () =>
+        container
+          .querySelector('[data-tour="workspace_switcher"]')
+          ?.textContent?.includes("Writers' room") ?? false,
+      () => act(turn),
+    );
+    expect(container.textContent).toContain("English Flash Trap");
+    services.dispose();
+  }
 });

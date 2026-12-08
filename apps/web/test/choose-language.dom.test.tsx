@@ -415,6 +415,58 @@ test("Switching from Farsi to Spanish on ChooseScreen from an open Farsi Ink doc
     });
     expect(router.state.location.href).toBe("/");
   }
+
+  // 3. While Spanish chunk is still loading, Back is disabled and cannot navigate to stale /s/<fa-ink-doc-id>
+  act(() => mounted?.unmount());
+  mounted = null;
+  document.body.replaceChildren();
+  {
+    const esGate = Promise.withResolvers<LoadedLocaleBundle>();
+    const { container, router } = await renderChooseWithI18n({
+      api,
+      person: priya,
+      initialLocale: "fa",
+      next: `/s/${faInkDocId}`,
+      loadLocale: async (loc) => {
+        if (loc === "es") return esGate.promise;
+        return {
+          ok: true,
+          locale: loc,
+          core: EMPTY_CORE_OVERLAY,
+          ui: loc === "en" ? {} : await loadUiLocale(loc),
+        };
+      },
+    });
+    await act(() =>
+      until(() => container.textContent?.includes("Priya Nair") ?? false),
+    );
+    const esRadio = container.querySelector<HTMLInputElement>(
+      '.mn-choose-lang-strip input[value="es"]',
+    )!;
+    await act(async () => {
+      esRadio.click();
+    });
+    const backAnchor =
+      container.querySelector<HTMLAnchorElement>(".mn-choose-shell a")!;
+    expect(backAnchor.getAttribute("aria-disabled")).toBe("true");
+    await act(async () => {
+      backAnchor.click();
+    });
+    expect(router.state.location.pathname).toBe("/choose");
+
+    esGate.resolve({
+      ok: true,
+      locale: "es",
+      core: EMPTY_CORE_OVERLAY,
+      ui: await loadUiLocale("es"),
+    });
+    await act(() =>
+      until(() => document.documentElement.getAttribute("lang") === "es"),
+    );
+    const enabledBack = container.querySelector<HTMLAnchorElement>("a[href]")!;
+    expect(enabledBack.getAttribute("aria-disabled")).toBeNull();
+    expect(enabledBack.getAttribute("href")).toBe("/");
+  }
 });
 
 test("Pre-sign-in LanguageStrip never leaves html[dir=rtl] set or writes pin when chunk load fails offline", async () => {
