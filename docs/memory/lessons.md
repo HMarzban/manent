@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Scope screen tokens off `:root`, isolate `color-mix()` declarations in `@supports`, and mirror nested RTL stacks inside `.mn-pages`
+
+- Date: 2026-12-08
+
+### What happened
+
+Redesigning `ChooseScreen` as the Editorial Studio Desk exposed three styling pitfalls: (1) adding screen-specific `--choose-*` custom properties onto `:root` (or overriding them on `:root` inside `@media (prefers-contrast: more)`) breaks `tools/test/theme.test.ts`'s exact 26-key `:root` `chromeColours` and demo-scope coverage invariant; (2) placing multiple `color-mix()` custom-property declarations inside the same selector block caused Bun 1.4.5's CSS bundler to emit at most one `color-mix()` declaration per selector inside `@supports`, silently dropping the rest; and (3) because `.mn-pages` enforces `direction: ltr; unicode-bidi: isolate` to preserve paginated sheet geometry, nested revision back-sheets (`.mn-choose-sheet-back-1` and `.mn-choose-sheet-back-2`) inherited left-to-right direction and drew `border-inline-start` on the physical left edge in Arabic and Persian until `.mn-choose-stack` carried an explicit `dir={dir}`.
+
+### How it was caught
+
+Caught by `tools/test/theme.test.ts` on the `:root` contrast matrix, live Light and Dark computed-style inspection of the bundled stylesheet in Chromium, and `1440×900` Arabic and Persian screenshot review paired with `apps/web/test/choose-language.dom.test.tsx`.
+
+### Rule
+
+Scope screen-specific custom properties (such as `--choose-*`) strictly to their screen container (`.mn-choose-stage`), never onto `:root`, so the 26-key `chromeColours` high-contrast contract stays exact. Place each `color-mix()` custom-property declaration in its own selector rule block in `packages/ui/src/theme.css` so Bun 1.4.5's `@supports` lowering retains every token. Whenever an RTL sub-stack (such as `.mn-choose-stack`) renders inside an LTR-isolated `.mn-pages` host, pass `dir={dir}` explicitly on the stack wrapper so logical edges mirror to the reading edge.
+
+### Enforced by
+
+`packages/ui/src/theme.css`, `tools/test/theme.test.ts`, `apps/web/src/screens/choose/persona-spotlight.tsx`, `apps/web/test/choose-language.dom.test.tsx`, and `apps/web/test/choose-screen.dom.test.tsx`.
+
+## Avoid BiDi double-mirroring in RTL Ink catalogues and isolate LTR knot and variable chrome
+
+- Date: 2026-12-08
+
+### What happened
+
+Playtesting Persian (`فانوس بندر انزلی`) and Arabic interactive Ink stories exposed five RTL directionality defects in the live Ink and Game Script players: (1) authoring RTL `takenChoice` prefixes with `‹` (`U+2039`) caused Unicode BiDi to mirror the glyph a second time into a backwards `›`; (2) collapsed disclosure chevrons on the Variables and Flags toggles lacked `.mn-dir-icon` and pointed right in RTL; (3) `snap.place` (`knot · stitch`), variable names and numeric inputs lacked explicit `dir="ltr"`, reversing Latin identifiers and numbers in RTL, while string variable inputs lacked `dir="auto"`; and (4) choice badges rendered ASCII digits instead of locale numerals while keyboard shortcuts accepted only ASCII `1–9` rather than Persian `۱–۹` and Arabic-Indic `١–٩`.
+
+### How it was caught
+
+Found by live RTL Ink playtesting in Persian and pinned across unit, DOM and end-to-end suites in `packages/ui/test/locales-{ar,fa}.test.ts`, `apps/web/test/ink-player.dom.test.tsx` and `e2e/i18n/multilingual-demo-seed.e2e.ts`.
+
+### Rule
+
+Author RTL `takenChoice` prefixes in `packages/ui/src/locales/{ar,fa}/ink-palette.ts` with `›` (`U+203A`) so Unicode BiDi mirrors the cue once into `‹`. Add `.mn-dir-icon` to every collapsed disclosure chevron in the Ink and Game Script player toolbars. Isolate `snap.place`, variable identifiers and numeric variable inputs with `dir="ltr"` and set `dir="auto"` on string variable inputs. Format visible choice badges through `useI18n().formatters.formatNumber` and route digit hotkeys through shared `choiceDigitIndex` so ASCII `1–9`, Persian `۱–۹` and Arabic-Indic `١–٩` all select choices cleanly.
+
+### Enforced by
+
+`packages/ui/src/locales/ar/ink-palette.ts`, `packages/ui/src/locales/fa/ink-palette.ts`, `packages/ui/test/locales-ar.test.ts`, `packages/ui/test/locales-fa.test.ts`, `apps/web/src/ink/player/ink-player.tsx`, `apps/web/src/ink/player/player-parts.tsx`, `apps/web/src/ink/player/variables-drawer.tsx`, `apps/web/src/game/player/game-player.tsx`, `apps/web/src/game/player/player-toolbar.tsx`, `apps/web/src/screens/reader/reader-ink-parts.tsx`, `apps/web/test/ink-player.dom.test.tsx`, and `e2e/i18n/multilingual-demo-seed.e2e.ts`.
+
 ## Pin ICU calendar, numbering and month tables explicitly in Bun
 
 - Date: 2026-12-08
