@@ -25,6 +25,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   demoWorkspaceIdForLocale,
+  demoWorkspaceMetaForLocale,
   localeForDemoWorkspace,
 } from "../../demo/demo-bridge.ts";
 import { useEnvironment, useServices } from "../../services/context.tsx";
@@ -124,10 +125,14 @@ export function WorkspaceSwitcher(props: {
   const libraryWords = useWords("library");
   const workspaceWords = useWords("workspace");
   const navigate = useNavigate();
+  const currentLocale = localeForDemoWorkspace(current);
   const name =
     workspaces === null
       ? libraryWords.yourDesk
-      : workspaces.find((workspace) => workspace.id === current)?.name;
+      : (workspaces.find((workspace) => workspace.id === current)?.name ??
+        (currentLocale !== null
+          ? demoWorkspaceMetaForLocale(currentLocale)?.name
+          : undefined));
   if (name === undefined) return null;
   const choose = (id: string) => () =>
     void navigate({ href: `/?w=${encodeURIComponent(id)}` });

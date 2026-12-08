@@ -1,6 +1,11 @@
 import { withDom } from "@manent/testkit/dom";
 import { afterEach, expect, test } from "bun:test";
-import { DEMO_SHOWCASE_CHAPTERS } from "@manent/demo";
+import {
+  DEMO_SHOWCASE_CHAPTERS,
+  localeDocId,
+  localeFolderId,
+  localeProjectId,
+} from "@manent/demo";
 import { EMPTY_CORE_OVERLAY } from "@manent/i18n";
 import type { LocaleId } from "@manent/i18n";
 import type { WorkspaceRef } from "@manent/sync-protocol";
@@ -134,9 +139,10 @@ async function renderLocaleLibrary(options: {
   initialEntry?: string;
   api: Api;
   demo?: boolean;
+  storage?: MemoryStorage;
   projectsByWs?: Readonly<Record<string, readonly ProjectItem[]>>;
 }) {
-  const storage = new MemoryStorage();
+  const storage = options.storage ?? new MemoryStorage();
   const tabStorage = new MemoryStorage();
   const clock = createClock(NOW);
   const i18n = createWebI18nRuntime({
@@ -240,11 +246,45 @@ async function renderLocaleLibrary(options: {
 }
 
 test("resolveChooseNext and defaultWorkspaceForLocale enforce locale studio routing and preserve deep links", () => {
+  const faInkDocId = localeDocId("fa", "fanus-e-anzali", "script");
+  const faSeriesProjId = localeProjectId("fa", "kuche-badgirha");
+  const faBooksFolderId = localeFolderId("fa", "books");
+
   expect(resolveChooseNext("/?w=medium&folder=f1", "ar")).toBe("/");
   expect(resolveChooseNext("/?w=demo-ws-ar&folder=f1", "en")).toBe("/");
   expect(resolveChooseNext("/?w=demo-ws-ar", "ar")).toBe("/?w=demo-ws-ar");
   expect(resolveChooseNext("/?w=heavy", "en")).toBe("/?w=heavy");
   expect(resolveChooseNext("/s/doc-205", "ar")).toBe("/s/doc-205");
+
+  // Cross-locale demo documents, projects, folders, workspace settings and stale folder/search queries reset to "/"
+  expect(resolveChooseNext(`/s/${faInkDocId}`, "es")).toBe("/");
+  expect(resolveChooseNext(`/s/${faInkDocId}/history`, "es")).toBe("/");
+  expect(resolveChooseNext(`/s/${faInkDocId}`, "fa")).toBe(`/s/${faInkDocId}`);
+  expect(resolveChooseNext(`/p/${faSeriesProjId}/board`, "es")).toBe("/");
+  expect(resolveChooseNext(`/p/${faSeriesProjId}/settings`, "es")).toBe("/");
+  expect(resolveChooseNext("/w/demo-ws-fa/settings/people", "es")).toBe("/");
+  expect(
+    resolveChooseNext(
+      `/?w=demo-ws-fa&view=folder&folder=${faBooksFolderId}`,
+      "es",
+    ),
+  ).toBe("/");
+  expect(
+    resolveChooseNext(`/?view=folder&folder=${faBooksFolderId}`, "es"),
+  ).toBe("/");
+  expect(
+    resolveChooseNext("/?w=demo-ws-fa&q=%D9%81%D8%A7%D9%86%D9%88%D8%B3", "es"),
+  ).toBe("/");
+  // Explicit locale switch resets custom/user-created docs too, while preserving external /join and /r share links
+  expect(
+    resolveChooseNext("/s/custom-doc-in-fa", "es", { localeChanged: true }),
+  ).toBe("/");
+  expect(
+    resolveChooseNext("/join/invite-tok", "es", { localeChanged: true }),
+  ).toBe("/join/invite-tok");
+  expect(resolveChooseNext("/r/share-tok", "es", { localeChanged: true })).toBe(
+    "/r/share-tok",
+  );
 
   expect(defaultWorkspaceForLocale([ROOM, AR_STUDIO], "ar", "dana")).toBe(
     "demo-ws-ar",
@@ -421,5 +461,88 @@ test("Live Tour Chapter 02 resolves '/' to '/?w=medium' so Organise a whole stud
   });
   expect(res).toEqual({ useFallback: false });
   expect(navigated).toEqual(["/?w=medium"]);
+  services.dispose();
+});
+
+test("Library holds skeleton without flashing English or re-seeding when stale pre-seed cache lacks demo-ws-ar while live /api/me resolves", async () => {
+  const storage = new MemoryStorage();
+  createDeviceMemory({ local: storage, session: null }).setWorkspaces(
+    "dana",
+    [ROOM],
+    "ar",
+  );
+  const meGate = Promise.withResolvers<void>();
+  const seedCalls: string[] = [];
+  const api = fakeApi({
+    me: async () => {
+      await meGate.promise;
+      return {
+        ok: true,
+        me: {
+          userId: "dana",
+          name: "Dana Reyes",
+          workspaces: [AR_STUDIO, ROOM],
+        },
+      };
+    },
+    ensureDemoLocaleSeed: async (locale) => {
+      seedCalls.push(locale);
+      return { ok: true, workspaceId: "demo-ws-ar", ready: true };
+    },
+  });
+
+  const { container, services } = await renderLocaleLibrary({
+    locale: "ar",
+    api,
+    storage,
+    projectsByWs: {
+      medium: [EN_PROJECT],
+      "demo-ws-ar": [AR_PROJECT],
+    },
+  });
+
+  expect(container.textContent).not.toContain("English Flash Trap");
+  expect(seedCalls).toEqual([]);
+
+  meGate.resolve();
+  await act(() =>
+    until(() => container.textContent?.includes("رياح الخور") ?? false),
+  );
+  expect(seedCalls).toEqual([]);
+  expect(
+    container.querySelector('[data-tour="workspace_switcher"]')?.textContent,
+  ).toContain("استوديو الخليج");
+  services.dispose();
+});
+
+test("Explicit cross-locale ?w=demo-ws-fa in Spanish UI keeps WorkspaceSwitcher visible beside LocaleStudioBanner", async () => {
+  const api = fakeApi({
+    me: async () => ({
+      ok: true,
+      me: {
+        userId: "dana",
+        name: "Dana Reyes",
+        workspaces: [ROOM],
+      },
+    }),
+  });
+
+  const { container, services } = await renderLocaleLibrary({
+    locale: "es",
+    initialEntry: "/?w=demo-ws-fa",
+    api,
+  });
+
+  await act(() =>
+    until(
+      () => container.querySelector("[data-locale-studio-banner]") !== null,
+    ),
+  );
+  expect(
+    container.querySelector('[data-tour="workspace_switcher"]')?.textContent,
+  ).toContain("استودیو نگارش");
+  expect(
+    container.querySelector("[data-locale-studio-banner]")?.textContent,
+  ).toContain("Estudio Guion");
   services.dispose();
 });

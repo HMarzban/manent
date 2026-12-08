@@ -11,9 +11,12 @@ import { blockText, blocksOf } from "@manent/schema";
 import { indexDocId } from "@manent/sync-protocol";
 import { expect, test } from "bun:test";
 import {
+  DEMO_LOCALE_IDS,
+  loadLocaleSeedBundle,
   localeBlockToJSON,
   localeDocId,
   localeFolderId,
+  localeForDemoEntityId,
   localeProjectId,
   localeWorkspaceMeta,
   seedDoc,
@@ -571,4 +574,36 @@ test("writerLines keeps English SEED_DOCS working unchanged", async () => {
     seedDoc("small/every-key-but-one/script").docId,
   );
   expect(lines.length).toBeGreaterThan(0);
+});
+
+test("localeForDemoEntityId maps every seeded project, doc and folder across ar, fa, fr and es and returns null for English/unknown ids", async () => {
+  for (const locale of DEMO_LOCALE_IDS) {
+    const bundle = await loadLocaleSeedBundle(locale);
+    for (const folder of bundle.folders) {
+      expect(localeForDemoEntityId(localeFolderId(locale, folder.slug))).toBe(
+        locale,
+      );
+    }
+    for (const project of bundle.projects) {
+      expect(localeForDemoEntityId(localeProjectId(locale, project.slug))).toBe(
+        locale,
+      );
+      for (const doc of project.docs) {
+        expect(
+          localeForDemoEntityId(localeDocId(locale, project.slug, doc.suffix)),
+        ).toBe(locale);
+      }
+      if (project.rundown !== undefined) {
+        expect(
+          localeForDemoEntityId(
+            localeDocId(locale, project.slug, project.rundown.docSuffix),
+          ),
+        ).toBe(locale);
+      }
+    }
+  }
+  expect(
+    localeForDemoEntityId(seedDoc("small/every-key-but-one/script").docId),
+  ).toBeNull();
+  expect(localeForDemoEntityId("doc-205")).toBeNull();
 });

@@ -23,6 +23,7 @@ interface TokenBucket<T> {
 }
 
 const routeMeByApi = new WeakMap<Api, Map<string, RouteHandoff>>();
+const localeSeededByApi = new WeakMap<Api, Set<(locale: string) => void>>();
 const tokenClearers = new Set<(key: string) => void>();
 const metaByServices = new WeakMap<
   PersonServices,
@@ -104,7 +105,7 @@ export function createCachedApi(
   const roleInFlight = new Map<string, Promise<DocRole | null>>();
   const roleCached = new Map<string, CacheEntry<DocRole>>();
 
-  return {
+  const cachedApi: Api = {
     ...api,
     me(reqOptions) {
       const effectiveLocale =
@@ -171,6 +172,10 @@ export function createCachedApi(
             if (result.ok) {
               meCached.clear();
               invalidateApiCache({ api, token });
+              const listeners = localeSeededByApi.get(cachedApi);
+              if (listeners !== undefined) {
+                for (const listener of listeners) listener(locale);
+              }
             }
             return result;
           },
@@ -200,6 +205,23 @@ export function createCachedApi(
       roleInFlight.set(docId, pending);
       return pending;
     },
+  };
+  return cachedApi;
+}
+
+/** Subscribes to successful `ensureDemoLocaleSeed(locale)` calls made through a cached `api`. */
+export function subscribeLocaleSeeded(
+  api: Api,
+  listener: (locale: string) => void,
+): () => void {
+  let listeners = localeSeededByApi.get(api);
+  if (listeners === undefined) {
+    listeners = new Set();
+    localeSeededByApi.set(api, listeners);
+  }
+  listeners.add(listener);
+  return () => {
+    listeners?.delete(listener);
   };
 }
 

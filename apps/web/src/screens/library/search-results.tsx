@@ -116,7 +116,7 @@ export function SearchResults(props: LibraryViewProps): ReactNode {
   const services = useServices();
   const environment = useEnvironment();
   const navigate = useNavigate();
-  const { formatters } = useI18n();
+  const { locale, formatters } = useI18n();
   const libraryWords = useWords("library");
   const searchWords = useWords("search");
   const address = useLibraryAddress();
@@ -141,6 +141,7 @@ export function SearchResults(props: LibraryViewProps): ReactNode {
     services.api,
     services.userId,
     token !== null,
+    { locale },
   ).data;
   const workspaceName =
     workspaces?.find((ref) => ref.id === workspaceId)?.name ??

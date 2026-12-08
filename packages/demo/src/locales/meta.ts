@@ -198,3 +198,104 @@ export function localeFolderId(
 ): string {
   return seedDocId(`folder:${localeWorkspaceId(locale)}/${folderSlug}`);
 }
+
+interface LocaleEntityManifest {
+  readonly folders: readonly string[];
+  readonly projects: readonly (readonly [string, readonly string[]])[];
+}
+
+// Compact slug index for O(1) reverse lookup of seeded non-English entity IDs without importing prose bundles.
+const LOCALE_ENTITY_MANIFEST: Readonly<
+  Record<DemoLocaleId, LocaleEntityManifest>
+> = Object.freeze({
+  ar: {
+    folders: [
+      "scripted",
+      "scripted/cinema-series",
+      "scripted/books-stage",
+      "broadcast",
+    ],
+    projects: [
+      ["rimal-al-khor", ["script"]],
+      ["sahil-al-doha", ["101", "102-outline"]],
+      [
+        "nashrat-al-khaleej",
+        ["stories/01", "stories/02", "stories/03", "rundowns/day"],
+      ],
+      ["daftar-al-lulu", ["manuscript"]],
+      ["qahwa-ala-al-corniche", ["script"]],
+    ],
+  },
+  fa: {
+    folders: [
+      "cinema-and-series",
+      "cinema-and-series/film",
+      "cinema-and-series/series",
+      "broadcast",
+      "books",
+    ],
+    projects: [
+      ["istgah-e-baran", ["script"]],
+      ["kuche-badgirha", ["101", "102-outline"]],
+      ["khabar-21", ["rundowns/day", "stories/01", "stories/02", "stories/03"]],
+      ["joghrafiya-ye-sokut", ["manuscript"]],
+      ["fanus-e-anzali", ["script"]],
+    ],
+  },
+  fr: {
+    folders: ["fiction", "cinema-et-serie", "livre-et-theatre", "antenne"],
+    projects: [
+      ["dernier-train-lyon", ["script"]],
+      ["phares-saint-malo", ["101", "102-outline"]],
+      [
+        "journal-20h",
+        ["rundowns/day", "stories/01", "stories/02", "stories/03"],
+      ],
+      ["carnets-de-la-loire", ["manuscript"]],
+      ["loge-du-souffleur", ["script"]],
+    ],
+  },
+  es: {
+    folders: [
+      "ficcion",
+      "ficcion/cine-y-series",
+      "ficcion/editorial",
+      "informativos",
+    ],
+    projects: [
+      ["niebla-en-el-mirador", ["script"]],
+      ["estacion-sur", ["101", "102-outline"]],
+      [
+        "informativo-nocturno",
+        ["rundowns/day", "stories/01", "stories/02", "stories/03"],
+      ],
+      ["cuaderno-cordillera", ["manuscript"]],
+      ["faro-punta-bruma", ["script"]],
+    ],
+  },
+});
+
+let entityLocaleIndex: ReadonlyMap<string, DemoLocaleId> | null = null;
+
+function buildEntityLocaleIndex(): ReadonlyMap<string, DemoLocaleId> {
+  const index = new Map<string, DemoLocaleId>();
+  for (const locale of DEMO_LOCALE_IDS) {
+    const manifest = LOCALE_ENTITY_MANIFEST[locale];
+    for (const folderSlug of manifest.folders) {
+      index.set(localeFolderId(locale, folderSlug), locale);
+    }
+    for (const [projectSlug, suffixes] of manifest.projects) {
+      index.set(localeProjectId(locale, projectSlug), locale);
+      for (const suffix of suffixes) {
+        index.set(localeDocId(locale, projectSlug, suffix), locale);
+      }
+    }
+  }
+  return index;
+}
+
+/** Returns the owning non-English demo locale for a seeded doc, project or folder id, or null otherwise. */
+export function localeForDemoEntityId(entityId: string): DemoLocaleId | null {
+  entityLocaleIndex ??= buildEntityLocaleIndex();
+  return entityLocaleIndex.get(entityId) ?? null;
+}

@@ -16,7 +16,7 @@ import { ChooseRoutePending } from "../screens/choose/choose-skeleton.tsx";
 import { CONTINUE_VIEW_ID } from "../screens/library/library-address.ts";
 import { isLibraryViewId } from "../screens/library/view-ids.ts";
 import { routeConfirmMe } from "../services/api-cache.ts";
-import { useServices } from "../services/context.tsx";
+import { useOptionalServices, useServices } from "../services/context.tsx";
 import type { PersonServices } from "../services/ports.ts";
 import { chooseUrl, confirmPerson, safeNext } from "../session.ts";
 import type { AppRouterDeps } from "./index.ts";
@@ -147,6 +147,7 @@ export function libraryRoutes(
     },
     component: function Library() {
       const person = usePerson((s) => s.person);
+      const services = useOptionalServices();
       const cleanWorkspace = useCleanWorkspace();
       const desktop = deps.desktop === true;
       return createElement(
@@ -159,7 +160,7 @@ export function libraryRoutes(
               token: person.token,
             })
           : null,
-        createElement(LibraryScreen, { api, person }),
+        createElement(LibraryScreen, { api: services?.api ?? api, person }),
       );
     },
     errorComponent: ScreenProblem,

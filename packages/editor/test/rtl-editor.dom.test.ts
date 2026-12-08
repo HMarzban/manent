@@ -136,6 +136,11 @@ test("CSS isolates .mn-pages, .pb, .mn-front and .mn-plain from html[dir=rtl] an
   );
   expect(FRONT_CSS).toContain("direction: ltr;\n  unicode-bidi: isolate;");
   expect(PLAIN_CSS).toContain("direction: ltr;\n  unicode-bidi: isolate;");
+  expect(PLAIN_CSS).toContain(":lang(fa) .mn-plain");
+  expect(PLAIN_CSS).toContain("Vazirmatn Variable");
+  expect(PLAIN_CSS).toContain(":lang(ar) .mn-plain");
+  expect(PLAIN_CSS).toContain("IBM Plex Sans Arabic");
+  expect(PLAIN_CSS).toContain('"calt" 1');
 });
 
 test("script.direction syncs data-script-dir, O(1) dir=rtl on .mn-page-view, auto per-block dir, and zero engine runs", () => {

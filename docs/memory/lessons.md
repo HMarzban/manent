@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Normalise all cross-locale studio targets on ChooseScreen, wait for live `/api/me` over stale pre-seed caches, and enable Arabic/Persian shaping in plain Ink views
+
+- Date: 2026-12-08
+
+### What happened
+
+Switching from Farsi (`fa`) to Spanish (`es`) on `ChooseScreen` after opening a Farsi Ink script (`فانوس بندر انزلی`) landed the writer straight back inside `/s/<fa-ink-doc-id>` under Spanish chrome with the title bar showing `Guion sin título` (Untitled script): (1) `resolveChooseNext` only stripped `?w=` on `/`, leaving `/s/$docId`, `/p/$projectId/*`, `/w/$workspaceId/settings/*`, `/?view=folder&folder=…` and `/?q=…` untouched, while `<Back>` bypassed `resolveChooseNext` altogether; because `GET /api/me?locale=es` intentionally omits `demo-ws-fa`, the new `PersonServices` had no index entry for the Farsi doc and fell back to `untitledScript` while Sync still opened the Farsi CRDT doc directly; (2) switching language on `ChooseScreen` while already signed in caused `person-indexes` to fetch `/api/me?locale=es` before `demo-ws-es` was seeded and cache `[medium, heavy]`, which made `useShownWorkspace` treat stale `initialData` as settled while live `/api/me` was still in flight; and (3) `.mn-plain` (Ink editor) used `"Courier Prime", "Courier", monospace` with `font-variant-ligatures: none`, falling back to monospaced macOS Courier with broken shaping for Persian prose.
+
+### How it was caught
+
+Reported from live testing with a screenshot showing Spanish chrome, `Guion sin título`, and spaced-out Farsi Ink prose, then reproduced in unit tests and Playwright E2E across Switch person, Back link and Browser Back flows before fixing.
+
+### Rule
+
+Normalise every in-app workspace, folder, project, document and settings `next` target (and `<Back>`) in `resolveChooseNext` whenever the writer switches language on `ChooseScreen` or the target entity belongs to another seeded demo studio (`localeForDemoEntityId`), while preserving `/join`, `/r`, same-language persona switches and neutral deep links. Invalidate `api-cache` and React Query `["me", userId]` on chooser sign-in, share the person's cached API with `LibraryScreen` so `ensureDemoLocaleSeed` notifies `person-indexes`, and hold skeleton in `useShownWorkspace` while `!hasExpectedLocaleWs && me.isFetching`. Keep `.mn-plain` free of RTL `.woff2` font names on Latin while applying `Vazirmatn Variable` (`:lang(fa)`) and `IBM Plex Sans Arabic` (`:lang(ar)`) with Arabic/Persian shaping (`clig`/`calt`/`liga`) enabled.
+
+### Enforced by
+
+`packages/demo/src/locales/meta.ts`, `packages/demo/test/locale-seeder.test.ts`, `apps/web/src/screens/choose/choose-next.ts`, `apps/web/src/screens/choose/use-chooser.ts`, `apps/web/src/screens/choose.tsx`, `apps/web/src/services/api-cache.ts`, `apps/web/src/services/person-indexes.ts`, `apps/web/src/routes/library.ts`, `apps/web/src/screens/library/use-shown-workspace.ts`, `apps/web/test/choose-language.dom.test.tsx`, `apps/web/test/library-locale-workspace.dom.test.tsx`, `packages/editor/src/script-editor/plain-css.ts`, `packages/editor/test/rtl-editor.dom.test.ts`, and `e2e/i18n/multilingual-demo-seed.e2e.ts`.
+
 ## Match exact Automatic calendar labels on reset, wait for hidden Base UI listboxes, and reload before Firefox axe audits after live RTL flips
 
 - Date: 2026-12-07

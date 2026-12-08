@@ -139,6 +139,7 @@ export {
   localeDocId,
   localeDocKey,
   localeFolderId,
+  localeForDemoEntityId,
   localeForWorkspaceId,
   localeProjectId,
   localeProjectKey,

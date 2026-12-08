@@ -590,6 +590,239 @@ test("switching language in Preferences shows inline LocaleStudioBanner without 
   }
 });
 
+test("switching from Farsi to Spanish via Switch person, Back link or Browser Back opens Spanish studio and Spanish Ink doc (never Farsi or Untitled)", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const faSpec = LOCALE_STUDIOS.fa;
+  const esSpec = LOCALE_STUDIOS.es;
+
+  // Path 1: Enter in Farsi as Priya -> open Farsi Ink doc -> Demo bar All people -> switch to Español -> click Priya -> open Spanish Ink doc
+  await test.step("Switch person from open Farsi Ink doc to Spanish lands in Estudio Guion", async () => {
+    const context = await browser.newContext({
+      locale: "en-GB",
+      colorScheme: "light",
+      viewport: { width: 1440, height: 900 },
+    });
+    const page = await context.newPage();
+    try {
+      await page.goto("/choose", { waitUntil: "domcontentloaded" });
+      await pickChooseLocale(page, "fa");
+      await expect(page.locator("html")).toHaveAttribute("lang", faSpec.lang);
+      await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+
+      await page
+        .locator(".mn-choose-stage button")
+        .filter({ hasText: "Priya Nair" })
+        .first()
+        .click();
+      await page.waitForURL((url) => url.pathname === "/", {
+        waitUntil: "domcontentloaded",
+        timeout: 15_000,
+      });
+      await expect(
+        page.locator("[data-tour='workspace_switcher']"),
+      ).toContainText(faSpec.studioName, { timeout: 15_000 });
+
+      // Open Farsi Ink story directly from the Library
+      await page
+        .locator(`[data-demo-project="${faSpec.projectTitles[4]}"]`)
+        .first()
+        .click();
+      await page.waitForURL(
+        (url) => url.pathname === `/s/${faSpec.extraDocId}`,
+        { waitUntil: "domcontentloaded", timeout: 15_000 },
+      );
+      await expect(
+        page.locator("[data-tour='page'] .ProseMirror"),
+      ).toContainText(faSpec.extraDocSnippet!, { timeout: 15_000 });
+      if (SHOT_DIR !== "") {
+        await closeSidePanelIfOpen(page);
+        await maybeShot(page, "fa-ink-fixed.png");
+      }
+
+      // Return to ChooseScreen via Demo bar person popover -> All demo people…
+      await page.locator("[data-tour='demo:person']").click();
+      await page
+        .getByRole("button", { name: "همهٔ افراد نمایش آزمایشی…" })
+        .click();
+      await page.waitForURL((url) => url.pathname === "/choose", {
+        waitUntil: "domcontentloaded",
+        timeout: 15_000,
+      });
+
+      // Switch to Spanish and click Priya Nair again
+      await pickChooseLocale(page, "es");
+      await expect(page.locator("html")).toHaveAttribute("lang", esSpec.lang);
+      await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+
+      await page
+        .locator(".mn-choose-stage button")
+        .filter({ hasText: "Priya Nair" })
+        .first()
+        .click();
+
+      // Must land in Spanish Library (Estudio Guion), NEVER back on the Farsi Ink doc
+      await page.waitForURL((url) => url.pathname === "/", {
+        waitUntil: "domcontentloaded",
+        timeout: 15_000,
+      });
+      await expect(
+        page.locator("[data-tour='workspace_switcher']"),
+      ).toContainText(esSpec.studioName, { timeout: 15_000 });
+      for (const title of esSpec.projectTitles) {
+        await expect(page.locator("body")).toContainText(title, {
+          timeout: 15_000,
+        });
+      }
+      await expect(
+        page.getByRole("region", { name: "Proyectos" }),
+      ).not.toContainText(faSpec.projectTitles[4]!);
+      await expect(
+        page.locator("[data-region='left_panel']"),
+      ).not.toContainText(faSpec.projectTitles[4]!);
+
+      // Open Spanish Ink story ("El faro de Punta Bruma") -> must show genuine Spanish title & content
+      await page
+        .locator(`[data-demo-project="${esSpec.projectTitles[4]}"]`)
+        .first()
+        .click();
+      await page.waitForURL(
+        (url) => url.pathname === `/s/${esSpec.extraDocId}`,
+        { waitUntil: "domcontentloaded", timeout: 15_000 },
+      );
+      await expect(page.locator("[data-region='title_bar'] h1")).toContainText(
+        "El faro de Punta Bruma",
+        { timeout: 15_000 },
+      );
+      await expect(
+        page.locator("[data-region='title_bar'] h1"),
+      ).not.toContainText("Guion sin título");
+      const editor = page.locator("[data-tour='page'] .ProseMirror");
+      await expect(editor).toContainText("VAR confianza = 0", {
+        timeout: 15_000,
+      });
+      await expect(editor).toContainText("Faro de Punta Bruma");
+      await expect(editor).not.toContainText("بندر انزلی");
+
+      if (SHOT_DIR !== "") {
+        await closeSidePanelIfOpen(page);
+        await committedOnDevice(page, "priya");
+        await maybeShot(page, "es-ink-after-fa-switch.png");
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
+  // Path 2: Enter in Farsi as Priya -> Library -> Browser Back to ChooseScreen -> switch to Español -> click Priya
+  await test.step("Browser Back from Farsi Library to ChooseScreen and switching to Spanish opens Estudio Guion", async () => {
+    const context = await browser.newContext({
+      locale: "en-GB",
+      colorScheme: "light",
+      viewport: { width: 1440, height: 900 },
+    });
+    const page = await context.newPage();
+    try {
+      await page.goto("/choose", { waitUntil: "domcontentloaded" });
+      await pickChooseLocale(page, "fa");
+      await page
+        .locator(".mn-choose-stage button")
+        .filter({ hasText: "Priya Nair" })
+        .first()
+        .click();
+      await page.waitForURL((url) => url.pathname === "/", {
+        waitUntil: "domcontentloaded",
+        timeout: 15_000,
+      });
+      await expect(
+        page.locator("[data-tour='workspace_switcher']"),
+      ).toContainText(faSpec.studioName, { timeout: 15_000 });
+
+      await page.goBack({ waitUntil: "domcontentloaded" });
+      await page.waitForURL((url) => url.pathname === "/choose", {
+        waitUntil: "domcontentloaded",
+        timeout: 15_000,
+      });
+
+      await pickChooseLocale(page, "es");
+      await page
+        .locator(".mn-choose-stage button")
+        .filter({ hasText: "Priya Nair" })
+        .first()
+        .click();
+      await page.waitForURL((url) => url.pathname === "/", {
+        waitUntil: "domcontentloaded",
+        timeout: 15_000,
+      });
+      await expect(
+        page.locator("[data-tour='workspace_switcher']"),
+      ).toContainText(esSpec.studioName, { timeout: 15_000 });
+      await expect(page.locator("body")).toContainText(
+        "El faro de Punta Bruma",
+        { timeout: 15_000 },
+      );
+      await expect(page.locator("body")).not.toContainText("فانوس بندر انزلی");
+    } finally {
+      await context.close();
+    }
+  });
+
+  // Path 3: From open Farsi Ink doc -> All people -> switch to Español -> click Back ("Volver") -> lands in Estudio Guion
+  await test.step("Back link on ChooseScreen after switching Farsi to Spanish from open Farsi Ink doc lands in Estudio Guion", async () => {
+    const context = await browser.newContext({
+      locale: "en-GB",
+      colorScheme: "light",
+      viewport: { width: 1440, height: 900 },
+    });
+    const page = await context.newPage();
+    try {
+      await page.goto("/choose", { waitUntil: "domcontentloaded" });
+      await pickChooseLocale(page, "fa");
+      await page
+        .locator(".mn-choose-stage button")
+        .filter({ hasText: "Priya Nair" })
+        .first()
+        .click();
+      await page.waitForURL((url) => url.pathname === "/", {
+        waitUntil: "domcontentloaded",
+        timeout: 15_000,
+      });
+      await page.goto(`/s/${faSpec.extraDocId}?panels=closed`, {
+        waitUntil: "domcontentloaded",
+      });
+      await expect(
+        page.locator("[data-tour='page'] .ProseMirror"),
+      ).toContainText(faSpec.extraDocSnippet!, { timeout: 15_000 });
+
+      await page.locator("[data-tour='demo:person']").click();
+      await page
+        .getByRole("button", { name: "همهٔ افراد نمایش آزمایشی…" })
+        .click();
+      await page.waitForURL((url) => url.pathname === "/choose", {
+        waitUntil: "domcontentloaded",
+        timeout: 15_000,
+      });
+
+      await pickChooseLocale(page, "es");
+      await page.locator(".mn-choose-stage a[href]").first().click();
+      await page.waitForURL((url) => url.pathname === "/", {
+        waitUntil: "domcontentloaded",
+        timeout: 15_000,
+      });
+      await expect(
+        page.locator("[data-tour='workspace_switcher']"),
+      ).toContainText(esSpec.studioName, { timeout: 15_000 });
+      await expect(page.locator("body")).toContainText(
+        "El faro de Punta Bruma",
+        { timeout: 15_000 },
+      );
+    } finally {
+      await context.close();
+    }
+  });
+});
+
 test("Clean workspace preserves non-EN locale with zero English flash, Live Tour starts Ch02 on /?w=medium, and POST /reset re-seeds cleanly on demand", async ({
   browser,
   request,

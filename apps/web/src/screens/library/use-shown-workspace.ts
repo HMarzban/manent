@@ -63,12 +63,22 @@ export function useShownWorkspace(
   const ensureKey = `${userId}:${locale}`;
   const startedKeyRef = useRef<string | null>(null);
   const [settledKey, setSettledKey] = useState<string | null>(null);
+  const hasExpectedLocaleWs =
+    expectedLocaleWs !== null &&
+    known !== null &&
+    known.some((ws) => ws.id === expectedLocaleWs);
+  const waitingForFreshLocaleMe =
+    w === null &&
+    expectedLocaleWs !== null &&
+    !hasExpectedLocaleWs &&
+    me.isFetching;
   const missingLocaleWs =
     w === null &&
     expectedLocaleWs !== null &&
     me.isSuccess &&
+    !me.isFetching &&
     known !== null &&
-    !known.some((ws) => ws.id === expectedLocaleWs);
+    !hasExpectedLocaleWs;
   const canAutoEnsure =
     missingLocaleWs &&
     api.ensureDemoLocaleSeed !== undefined &&
@@ -98,7 +108,7 @@ export function useShownWorkspace(
 
   const answered = !signedIn || known !== null || me.isError;
   const fallback =
-    answered && !canAutoEnsure
+    answered && !waitingForFreshLocaleMe && !canAutoEnsure
       ? defaultWorkspaceForLocale(known, locale, userId)
       : null;
   return {

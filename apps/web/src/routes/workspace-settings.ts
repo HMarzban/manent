@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 import type { AnyRoute } from "@tanstack/react-router";
 import { createElement } from "react";
+import { localeForDemoWorkspace } from "../demo/demo-bridge.ts";
 import { loadScreen } from "../router.tsx";
 import { WORKSPACE_SETTINGS_GROUPS } from "../screens/workspace-settings/groups.ts";
 import { routeConfirmMe } from "../services/api-cache.ts";
@@ -68,7 +69,19 @@ export function workspaceSettingsRoutes(
       if (person.token === null) {
         throw redirect({ href: "/", replace: true });
       }
-      const me = await routeConfirmMe(api, person.token);
+      const domLang =
+        typeof document !== "undefined"
+          ? document.documentElement.getAttribute("lang")
+          : null;
+      const bootLocale =
+        domLang !== null && domLang !== "" && !domLang.startsWith("en")
+          ? domLang.split("-")[0]
+          : undefined;
+      const me = await routeConfirmMe(
+        api,
+        person.token,
+        localeForDemoWorkspace(params.workspaceId) ?? bootLocale,
+      );
       if (!me.ok && me.reason === "unauthenticated") {
         setPerson(null);
         throw redirect({ href: chooseUrl(location.href), replace: true });

@@ -4,6 +4,7 @@ import { createValue } from "@manent/ui";
 import type { MessageQueue } from "@manent/ui";
 import { POLL_MS } from "../demo/use-demo.ts";
 import type { TabPerson } from "../session.ts";
+import { subscribeLocaleSeeded } from "./api-cache.ts";
 import type { CommandsOptions } from "./person-commands.ts";
 import type { PersonSync } from "./sync/create-sync.ts";
 import type { SyncLibrary, onOwnChange } from "./sync/library-index.ts";
@@ -60,11 +61,18 @@ function askWorkspaces(
     onLocaleChange(nextLocale);
     ask(nextLocale);
   });
+  const stopSeeded = subscribeLocaleSeeded(options.api, (seededLocale) => {
+    if (stopped || seededLocale !== getLocale()) return;
+    cancel?.();
+    cancel = null;
+    ask(seededLocale);
+  });
   ask(lastLocale);
   return () => {
     stopped = true;
     cancel?.();
     stopLocale?.();
+    stopSeeded();
   };
 }
 

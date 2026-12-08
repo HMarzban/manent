@@ -9,7 +9,7 @@ export const PLAIN_CSS = `
 .mn-plain {
   direction: ltr;
   unicode-bidi: isolate;
-  font: 12pt/1.5 var(--face-page);
+  font: 12pt/1.5 "Courier Prime", "Geeza Pro", "Noto Sans Arabic", "Courier", monospace;
   font-synthesis: none;
   font-kerning: none;
   font-variant-ligatures: none;
@@ -18,6 +18,18 @@ export const PLAIN_CSS = `
   counter-reset: mn-line;
   padding-left: 6ch;
   outline: none;
+}
+:lang(fa) .mn-plain {
+  font-family: "Courier Prime", "Vazirmatn Variable", "Geeza Pro", "Noto Sans Arabic", "Courier", monospace;
+  font-variant-ligatures: normal;
+  font-feature-settings: "kern" 0, "liga" 1, "clig" 1, "calt" 1;
+  line-height: 1.75;
+}
+:lang(ar) .mn-plain {
+  font-family: "Courier Prime", "IBM Plex Sans Arabic", "Geeza Pro", "Noto Sans Arabic", "Courier", monospace;
+  font-variant-ligatures: normal;
+  font-feature-settings: "kern" 0, "liga" 1, "clig" 1, "calt" 1;
+  line-height: 1.75;
 }
 .mn-plain .el {
   position: relative;

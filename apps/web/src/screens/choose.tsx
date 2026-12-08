@@ -7,24 +7,18 @@ import {
   useWords,
 } from "@manent/ui";
 import type { SurfaceRenderers, SurfaceStateValue } from "@manent/ui";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import type { SignInChoice } from "@manent/sync-protocol";
 import { ChevronLeftIcon, CloudExclamationPointIcon } from "lucide-react";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import type { Api } from "../api.ts";
 import { AiPledge } from "../account/ai-pledge.tsx";
-import { writeDemoAppearance } from "../boot/demo-appearance.ts";
-import { enterCleanWorkspace, restoreDemoMode } from "../demo/demo-mode.ts";
 import { focusHeading } from "../focus.ts";
 import { useEnvironment, useServices } from "../services/context.tsx";
 import type { CloseGuard } from "../services/sync/close-guard.ts";
 import { CloseQuestion } from "../services/sync/close-question.tsx";
-import { choosePerson } from "../session.ts";
-import { FactsContext } from "../state/bridge-contexts.ts";
-import { showcaseActions } from "../state/showcase.store.ts";
 import type { TabPerson } from "../session.ts";
+import { FactsContext } from "../state/bridge-contexts.ts";
 import { usePageTitle } from "../shell/use-page-title.ts";
 import { chooseHintFor, useWebText } from "../text.ts";
 import { resolveChooseNext } from "./choose/choose-next.ts";
@@ -39,8 +33,7 @@ import {
 import { StartLiveTourCta } from "./choose/start-live-tour-cta.tsx";
 import { StudioFooter } from "./choose/studio-footer.tsx";
 import { ThemeToggle } from "./choose/theme-toggle.tsx";
-
-const RETRY_CHOICES_MS = 2000;
+import { useChooser } from "./choose/use-chooser.ts";
 
 // with no list to draw, the alert above it says why when there is a reason
 const nothing = (): ReactNode => null;
@@ -102,93 +95,6 @@ function PersonSwitchGuard(props: {
   return <CloseQuestion />;
 }
 
-/** Goes on unless a document this device cannot save is open and the person keeps it. */
-async function mayLeave(guard: CloseGuard | null): Promise<boolean> {
-  return guard === null || (await guard.ask()) === "leave";
-}
-
-/**
- * The people to choose from, and choosing one: on success the tab has that person and goes on to `next`. In the desktop
- * app every person, You included, signs in at the node, which keeps the person's work and keeps You off the cloud.
- */
-function useChooser(
-  api: Api,
-  setPerson: (person: TabPerson) => void,
-  next: string,
-  guard: RefObject<CloseGuard | null>,
-) {
-  const navigate = useNavigate();
-  const { where, desktop, tabStorage } = useEnvironment();
-  const { locale } = useI18n();
-  const [unreachable, setUnreachable] = useState(false);
-  const signInLocale = locale !== "en" ? locale : undefined;
-
-  const choices = useQuery({
-    queryKey: ["choices"],
-    queryFn: api.choices,
-    refetchInterval: (query) =>
-      query.state.status === "error" ? RETRY_CHOICES_MS : false,
-  });
-
-  const choose = useMutation({
-    mutationFn: (choice: SignInChoice) =>
-      where.shell === "desktop" || choice.registered
-        ? api.signIn(choice.userId, signInLocale)
-        : choosePerson(choice, api),
-    onSuccess: async (result, choice) => {
-      setUnreachable(!result.ok && result.reason === "unreachable");
-      if (!result.ok) {
-        if (result.reason === "unknown_user") await choices.refetch();
-        return;
-      }
-      if (!(await mayLeave(guard.current))) return;
-      if (choice.registered) {
-        restoreDemoMode(desktop);
-        writeDemoAppearance(tabStorage, { language: locale });
-      }
-      setPerson(result.person);
-      await navigate({ href: resolveChooseNext(next, locale) });
-    },
-  });
-
-  const clean = useMutation({
-    mutationFn: (choice: SignInChoice) =>
-      enterCleanWorkspace({
-        choice,
-        api,
-        desktop: where.shell === "desktop" ? desktop : null,
-        mayLeave: () => mayLeave(guard.current),
-        setPerson,
-        navigateHome: () => navigate({ href: "/", replace: true }),
-      }),
-    onSuccess: async (result) => {
-      setUnreachable(!result.ok && result.reason === "unreachable");
-      if (!result.ok && result.reason === "unknown_user")
-        await choices.refetch();
-    },
-  });
-
-  const startTour = useMutation({
-    mutationFn: (choice: SignInChoice) =>
-      api.signIn(choice.userId, signInLocale),
-    onSuccess: async (result) => {
-      setUnreachable(!result.ok && result.reason === "unreachable");
-      if (!result.ok) {
-        if (result.reason === "unknown_user") await choices.refetch();
-        return;
-      }
-      if (!(await mayLeave(guard.current))) return;
-      restoreDemoMode(desktop);
-      writeDemoAppearance(tabStorage, { language: locale });
-      setPerson(result.person);
-      await navigate({ href: "/", replace: true });
-      showcaseActions.requestLaunch(0);
-    },
-  });
-
-  return { choices, choose, clean, startTour, unreachable };
-}
-
 export function ChooseScreen(props: {
   api: Api;
   person: TabPerson | null;
@@ -204,15 +110,19 @@ export function ChooseScreen(props: {
   const [loadingSince] = useState(now);
   const [hoveredUserId, setHoveredUserId] = useState<string | null>(null);
   const [cleanSpotlight, setCleanSpotlight] = useState(false);
+  const { locale, formatters, loading: localeLoading } = useI18n();
+  const [initialLocale] = useState(locale);
+  const localeChanged = locale !== initialLocale;
+  const resolvedNext = resolveChooseNext(next, locale, { localeChanged });
   const guard = useRef<CloseGuard | null>(null);
-  const { choices, choose, clean, startTour, unreachable } = useChooser(
+  const { choices, choose, clean, startTour, unreachable } = useChooser({
     api,
+    person,
     setPerson,
-    next,
+    resolvedNext,
     guard,
-  );
+  });
 
-  const { formatters } = useI18n();
   const brandWords = useWords("brand");
   const chooseWords = useWords("choose");
   const text = useWebText();
@@ -238,7 +148,8 @@ export function ChooseScreen(props: {
   const pendingUserId = choose.isPending
     ? (choose.variables?.userId ?? null)
     : null;
-  const busy = choose.isPending || clean.isPending || startTour.isPending;
+  const busy =
+    choose.isPending || clean.isPending || startTour.isPending || localeLoading;
   const showStudio =
     !compact && state.kind === "ready" && activeChoice !== null;
 
@@ -350,7 +261,7 @@ export function ChooseScreen(props: {
           </div>
           <div className="flex items-center gap-2">
             {showStudio && <ThemeToggle />}
-            {person && <Back next={next} />}
+            {person && <Back next={resolvedNext} />}
           </div>
         </div>
 

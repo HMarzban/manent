@@ -1,5 +1,6 @@
 import { withDom } from "@manent/testkit/dom";
 import { afterEach, expect, test } from "bun:test";
+import { localeDocId } from "@manent/demo";
 import { EMPTY_CORE_OVERLAY } from "@manent/i18n";
 import type { LocaleId } from "@manent/i18n";
 import type { SignInChoice } from "@manent/sync-protocol";
@@ -74,6 +75,8 @@ async function renderChooseWithI18n(options: {
   api: Api;
   storage?: Storage;
   tabStorage?: Storage;
+  person?: TabPerson | null;
+  initialLocale?: LocaleId;
   next?: string;
   desktop?: boolean;
   onPerson?: (person: TabPerson) => void;
@@ -96,6 +99,9 @@ async function renderChooseWithI18n(options: {
       }),
   });
   i18n.preloadInitial();
+  if (options.initialLocale !== undefined && options.initialLocale !== "en") {
+    await i18n.switchLocale(options.initialLocale);
+  }
   const baseEnv = testEnvironment({ storage, tabStorage, i18n });
   const environment =
     options.desktop === true
@@ -115,11 +121,16 @@ async function renderChooseWithI18n(options: {
       }),
       createRoute({
         getParentRoute: () => rootRoute,
+        path: "/s/$docId",
+        component: () => <div data-landed="document" />,
+      }),
+      createRoute({
+        getParentRoute: () => rootRoute,
         path: "/choose",
         component: () => (
           <ChooseScreen
             api={options.api}
-            person={null}
+            person={options.person ?? null}
             setPerson={options.onPerson ?? (() => {})}
             next={options.next ?? "/"}
             compact={false}
@@ -319,6 +330,91 @@ test("Choosing a persona after picking Arabic sends locale to signIn, pins tab l
   expect(signInCalls).toEqual([{ userId: "dana", locale: "ar" }]);
   expect(readDemoAppearance(tabStorage)).toEqual({ language: "ar" });
   expect(router.state.location.href).toBe("/");
+});
+
+test("Switching from Farsi to Spanish on ChooseScreen from an open Farsi Ink doc lands on Spanish Library for both persona click and Back link", async () => {
+  const faInkDocId = localeDocId("fa", "fanus-e-anzali", "script");
+  const priya: TabPerson = {
+    token: "tok-priya-fa",
+    userId: "priya",
+    name: "Priya Nair",
+  };
+  const signInCalls: Array<{ userId: string; locale?: string }> = [];
+  const chosen: TabPerson[] = [];
+  const api = fakeApi({
+    choices: async () => ROSTER,
+    signIn: async (userId, locale) => {
+      signInCalls.push({ userId, locale });
+      return {
+        ok: true,
+        person: {
+          token: `tok-${userId}-${locale ?? "en"}`,
+          userId,
+          name: "Priya Nair",
+        },
+      };
+    },
+  });
+
+  // 1. Clicking Priya after switching fa -> es routes to "/" instead of returning to /s/<fa-ink-doc-id>
+  {
+    const { container, router } = await renderChooseWithI18n({
+      api,
+      person: priya,
+      initialLocale: "fa",
+      next: `/s/${faInkDocId}`,
+      onPerson: (p) => chosen.push(p),
+    });
+    await act(() =>
+      until(() => container.textContent?.includes("Priya Nair") ?? false),
+    );
+    const esRadio = container.querySelector<HTMLInputElement>(
+      '.mn-choose-lang-strip input[value="es"]',
+    )!;
+    await act(async () => {
+      esRadio.click();
+      await until(() => document.documentElement.getAttribute("lang") === "es");
+    });
+    const priyaBtn = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Priya Nair"),
+    )!;
+    await act(async () => {
+      priyaBtn.click();
+      await until(() => chosen.length === 1);
+    });
+    expect(signInCalls).toEqual([{ userId: "priya", locale: "es" }]);
+    expect(router.state.location.href).toBe("/");
+  }
+
+  // 2. Clicking Back ("Volver") after switching fa -> es ALSO routes to "/" instead of /s/<fa-ink-doc-id>
+  act(() => mounted?.unmount());
+  mounted = null;
+  document.body.replaceChildren();
+  {
+    const { container, router } = await renderChooseWithI18n({
+      api,
+      person: priya,
+      initialLocale: "fa",
+      next: `/s/${faInkDocId}`,
+    });
+    await act(() =>
+      until(() => container.textContent?.includes("Priya Nair") ?? false),
+    );
+    const esRadio = container.querySelector<HTMLInputElement>(
+      '.mn-choose-lang-strip input[value="es"]',
+    )!;
+    await act(async () => {
+      esRadio.click();
+      await until(() => document.documentElement.getAttribute("lang") === "es");
+    });
+    const backLink = container.querySelector<HTMLAnchorElement>("a[href]")!;
+    expect(backLink.getAttribute("href")).toBe("/");
+    await act(async () => {
+      backLink.click();
+      await until(() => router.state.location.href === "/");
+    });
+    expect(router.state.location.href).toBe("/");
+  }
 });
 
 test("Pre-sign-in LanguageStrip never leaves html[dir=rtl] set or writes pin when chunk load fails offline", async () => {

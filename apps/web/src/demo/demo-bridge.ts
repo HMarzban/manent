@@ -6,6 +6,7 @@ import {
   isDemoLocaleId,
   isShown,
   loadLocaleSeedBundle,
+  localeForDemoEntityId,
   localeForWorkspaceId,
   localeWorkspaceId,
   localeWorkspaceMeta,
@@ -67,6 +68,11 @@ export function localeForDemoWorkspace(
   workspaceId: string,
 ): DemoLocaleId | null {
   return localeForWorkspaceId(workspaceId);
+}
+
+/** The non-English demo locale owning a seeded doc, project or folder id, or null otherwise. */
+export function localeForDemoEntity(entityId: string): DemoLocaleId | null {
+  return localeForDemoEntityId(entityId);
 }
 
 /** Static metadata for a non-English demo locale workspace, or null for English / unknown locales. */
