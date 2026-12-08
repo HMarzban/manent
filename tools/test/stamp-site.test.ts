@@ -42,6 +42,12 @@ test("stampSite stamps CSS fonts, HTML pages, /manent/ prefixes, SVG sprite frag
   await withTempSite(async (dir) => {
     const fontBytes = new TextEncoder().encode("fake-woff2-bytes");
     const jsBytes = new TextEncoder().encode("console.log('hi');\n");
+    const arPackBytes = new TextEncoder().encode(
+      "ManentI18n?.register('ar',{});\n",
+    );
+    const faPackBytes = new TextEncoder().encode(
+      "ManentI18n?.register('fa',{});\n",
+    );
     const iconBytes = new TextEncoder().encode(
       '<svg><symbol id="i-play"></symbol></svg>\n',
     );
@@ -61,6 +67,8 @@ test("stampSite stamps CSS fonts, HTML pages, /manent/ prefixes, SVG sprite frag
       `.grain { background-image: url("data:image/svg+xml,%3Csvg%3E%3Crect filter='url(%23n)'/%3E%3C/svg%3E"); }\n`,
     );
     await Bun.write(join(dir, "assets/site.js"), jsBytes);
+    await Bun.write(join(dir, "assets/i18n-ar.js"), arPackBytes);
+    await Bun.write(join(dir, "assets/i18n-fa.js"), faPackBytes);
     await Bun.write(join(dir, "assets/icons.svg"), iconBytes);
     await Bun.write(join(dir, "favicon-32.png"), pngBytes);
     await Bun.write(join(dir, "apple-touch-icon.png"), pngBytes);
@@ -73,7 +81,7 @@ test("stampSite stamps CSS fonts, HTML pages, /manent/ prefixes, SVG sprite frag
     await Bun.write(
       join(dir, "index.html"),
       `<!doctype html>
-<html lang="en-GB" data-m-sprite="assets/icons.svg">
+<html lang="en-GB" data-m-sprite="assets/icons.svg" data-i18n-ar="assets/i18n-ar.js" data-i18n-fa="assets/i18n-fa.js">
   <head>
     <link rel="canonical" href="${SITE_ORIGIN}" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg/%3E" />
@@ -128,7 +136,7 @@ test("stampSite stamps CSS fonts, HTML pages, /manent/ prefixes, SVG sprite frag
     await Bun.write(
       join(dir, "404.html"),
       `<!doctype html>
-<html lang="en-GB" data-m-sprite="/manent/assets/icons.svg">
+<html lang="en-GB" data-m-sprite="/manent/assets/icons.svg" data-i18n-ar="/manent/assets/i18n-ar.js">
   <head>
     <link rel="preload" href="/manent/fonts/courier-prime-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/manent/assets/site.css" />
@@ -165,6 +173,8 @@ test("stampSite stamps CSS fonts, HTML pages, /manent/ prefixes, SVG sprite frag
     const fontHash = hashBytes(fontBytes);
     const cssHash = await hashFile(join(dir, "assets/site.css"));
     const jsHash = hashBytes(jsBytes);
+    const arPackHash = hashBytes(arPackBytes);
+    const faPackHash = hashBytes(faPackBytes);
     const iconHash = hashBytes(iconBytes);
     const pngHash = hashBytes(pngBytes);
     const mp4Hash = hashBytes(videoBytes);
@@ -180,6 +190,12 @@ test("stampSite stamps CSS fonts, HTML pages, /manent/ prefixes, SVG sprite frag
     const stampedIndex = await Bun.file(join(dir, "index.html")).text();
     expect(stampedIndex).toContain(
       `data-m-sprite="assets/icons.svg?v=${iconHash}"`,
+    );
+    expect(stampedIndex).toContain(
+      `data-i18n-ar="assets/i18n-ar.js?v=${arPackHash}"`,
+    );
+    expect(stampedIndex).toContain(
+      `data-i18n-fa="assets/i18n-fa.js?v=${faPackHash}"`,
     );
     expect(stampedIndex).toContain(
       `href="assets/icons.svg?v=${iconHash}#i-play"`,
@@ -236,6 +252,9 @@ test("stampSite stamps CSS fonts, HTML pages, /manent/ prefixes, SVG sprite frag
       `data-m-sprite="/manent/assets/icons.svg?v=${iconHash}"`,
     );
     expect(stamped404).toContain(
+      `data-i18n-ar="/manent/assets/i18n-ar.js?v=${arPackHash}"`,
+    );
+    expect(stamped404).toContain(
       `href="/manent/fonts/courier-prime-400.woff2?v=${fontHash}"`,
     );
     expect(stamped404).toContain(`href="/manent/assets/site.css?v=${cssHash}"`);
@@ -265,6 +284,23 @@ test("stampSite stamps CSS fonts, HTML pages, /manent/ prefixes, SVG sprite frag
     expect(newJsHash).not.toBe(jsHash);
     expect(await Bun.file(join(dir, "index.html")).text()).toContain(
       `src="assets/site.js?v=${newJsHash}"`,
+    );
+
+    // Modifying a lazy locale pack updates its html[data-i18n-*] stamp.
+    await Bun.write(
+      join(dir, "assets/i18n-ar.js"),
+      "ManentI18n?.register('ar',{text:{a:'b'}});\n",
+    );
+    const fifth = await stampSite(dir, { check: true });
+    expect(fifth.changed).toEqual(["404.html", "index.html"]);
+    await stampSite(dir);
+    const newArHash = await hashFile(join(dir, "assets/i18n-ar.js"));
+    expect(newArHash).not.toBe(arPackHash);
+    expect(await Bun.file(join(dir, "index.html")).text()).toContain(
+      `data-i18n-ar="assets/i18n-ar.js?v=${newArHash}"`,
+    );
+    expect(await Bun.file(join(dir, "404.html")).text()).toContain(
+      `data-i18n-ar="/manent/assets/i18n-ar.js?v=${newArHash}"`,
     );
   });
 });

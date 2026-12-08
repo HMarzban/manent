@@ -9,6 +9,7 @@
   // no loops: the visitor paused them, or motion is reduced and they have not asked to play
   const still = () => root.dataset.motion !== "play";
   const all = (selector) => doc.querySelectorAll(selector);
+  const tr = (key, fallback) => window.ManentI18n?.t(key, fallback) ?? fallback;
   const make = (tag, className) =>
     Object.assign(doc.createElement(tag), { className });
   const on = (type, handler, capture) =>
@@ -105,6 +106,10 @@
     }).observe(list, { subtree: true, attributeFilter: ["aria-selected"] });
     new ResizeObserver(place).observe(list);
     doc.fonts?.ready.then(place);
+    window.addEventListener("manent:locale-change", () => {
+      requestAnimationFrame(place);
+      doc.fonts?.ready.then(place);
+    });
   };
 
   // ---------- top bar: data-scrolled once the page has left its top ----------
@@ -165,13 +170,15 @@
       const text = copyText ?? source?.textContent.trim();
       if (!text) throw Error("nothing to copy");
       await navigator.clipboard.writeText(text);
-      tell("done", "Copied", 2500);
+      tell("done", tr("ui.copy.done", "Copied"), 2500);
     } catch {
       // no clipboard access (blocked, or an insecure page): select the words so a key press copies them
       if (source) getSelection().selectAllChildren(source);
       tell(
         "problem",
-        source ? "Selected: press Ctrl+C or ⌘C to copy" : "Could not copy",
+        source
+          ? tr("ui.copy.selected", "Selected: press Ctrl+C or ⌘C to copy")
+          : tr("ui.copy.unable", "Could not copy"),
         6000,
       );
     }

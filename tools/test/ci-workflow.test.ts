@@ -474,12 +474,10 @@ test("pages deploys site/ on pushes to main touching site/** and manual dispatch
   });
 
   const steps = pages.jobs.deploy!.steps;
-  expect(steps[0]!.uses).toBe("actions/checkout@v5");
-  expect(steps[0]!.with).toEqual({ "persist-credentials": false });
+  expectSetupSteps(steps);
 
-  const bunIdx = steps.findIndex(
-    (s) =>
-      s.uses === "oven-sh/setup-bun@v2" && s.with?.["bun-version"] === "1.4.5",
+  const installIdx = steps.findIndex(
+    (s) => s.run === "bun install --frozen-lockfile",
   );
   const testIdx = steps.findIndex(
     (s) => s.run === "bun test tools/test/site.test.ts",
@@ -487,8 +485,8 @@ test("pages deploys site/ on pushes to main touching site/** and manual dispatch
   const uploadIdx = steps.findIndex(
     (s) => s.uses === "actions/upload-pages-artifact@v4",
   );
-  expect(bunIdx).toBeGreaterThan(0);
-  expect(testIdx).toBeGreaterThan(bunIdx);
+  expect(installIdx).toBe(3);
+  expect(testIdx).toBeGreaterThan(installIdx);
   expect(uploadIdx).toBeGreaterThan(testIdx);
 });
 

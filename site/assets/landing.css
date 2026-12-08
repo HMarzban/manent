@@ -53,6 +53,57 @@
   font-display: swap;
 }
 
+/* Arabic & Persian self-hosted subsets (0 KB on Latin loads: referenced only under html:lang(ar) / html:lang(fa)) */
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  src: url("../fonts/ibm-plex-sans-arabic-400.woff2?v=6010e7fd") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  src: url("../fonts/ibm-plex-sans-arabic-500.woff2?v=90aef64f") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  src: url("../fonts/ibm-plex-sans-arabic-600.woff2?v=16734a5a") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  src: url("../fonts/ibm-plex-sans-arabic-700.woff2?v=04c730b4") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "Vazirmatn Variable";
+  src: url("../fonts/vazirmatn-arabic-var.woff2?v=84a382e4") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C, U+FB50-FDFF, U+FE70-FEFC;
+}
+
 /* ---------- 2. Core tokens: Dateline Dark default + Light parity ---------- */
 
 :root {
@@ -120,6 +171,9 @@
   --sans:
     "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans",
     sans-serif;
+  --sans-os-rtl:
+    system-ui, -apple-system, "Segoe UI", Tahoma, "Geeza Pro",
+    "Noto Sans Arabic", sans-serif;
   --script: "Courier Prime", "Courier New", Courier, monospace;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
@@ -231,6 +285,172 @@ html[data-ds-theme="dark"] {
   --win-sheet: var(--paper);
   --win-border: color-mix(in srgb, var(--line-strong) 62%, var(--line));
   --sketch-bolt-2: #5fd0e0;
+}
+
+/* ---------- 2b. Multilingual RTL typography & 0 KB Latin font guard ---------- */
+
+html:lang(ar) {
+  --sans:
+    "Inter", "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --serif:
+    "IBM Plex Sans Arabic", "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --script:
+    "Courier Prime", "IBM Plex Sans Arabic", "Courier New", Courier, monospace;
+  --mono:
+    ui-monospace, "SF Mono", Menlo, Consolas, "IBM Plex Sans Arabic", monospace;
+  --sans-os-rtl: var(--sans);
+}
+
+html:lang(fa) {
+  --sans:
+    "Inter", "Vazirmatn Variable", system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --serif:
+    "Vazirmatn Variable", "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --script:
+    "Courier Prime", "Vazirmatn Variable", "Courier New", Courier, monospace;
+  --mono:
+    ui-monospace, "SF Mono", Menlo, Consolas, "Vazirmatn Variable", monospace;
+  --sans-os-rtl: var(--sans);
+}
+
+[data-inst-global][data-gl-studio="ar"] {
+  --sans-os-rtl:
+    "Inter", "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --mono:
+    ui-monospace, "SF Mono", Menlo, Consolas, "IBM Plex Sans Arabic", monospace;
+}
+
+[data-inst-global][data-gl-studio="fa"] {
+  --sans-os-rtl:
+    "Inter", "Vazirmatn Variable", system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --mono:
+    ui-monospace, "SF Mono", Menlo, Consolas, "Vazirmatn Variable", monospace;
+}
+
+[data-script="rtl"] {
+  font-family: var(--sans-os-rtl);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html:not(:lang(ar)):not(:lang(fa))
+  :is([data-lang-opt], [data-gl-studio-btn])[data-script="rtl"] {
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Tahoma,
+    "Geeza Pro",
+    "Noto Sans Arabic",
+    sans-serif;
+}
+
+html:is(:lang(ar), :lang(fa)) body {
+  line-height: 1.72;
+}
+
+html:is(:lang(ar), :lang(fa)) :is(.lp-lede, .lp-sub, .lp-panel-copy li) {
+  line-height: 1.72;
+}
+
+html:is(:lang(ar), :lang(fa)) .lp-display {
+  line-height: 1.24;
+  letter-spacing: 0;
+}
+
+html:is(:lang(ar), :lang(fa)) .lp-h2 {
+  line-height: 1.28;
+  letter-spacing: 0;
+}
+
+html:is(:lang(ar), :lang(fa)) .lp-h3 {
+  line-height: 1.38;
+  letter-spacing: 0;
+}
+
+html:is(:lang(ar), :lang(fa)) .lp-mask {
+  padding-top: 0.18em;
+  margin-top: -0.18em;
+  padding-bottom: 0.3em;
+  margin-bottom: -0.3em;
+}
+
+html:is(:lang(ar), :lang(fa))
+  :is(
+    .lp-slug,
+    .lp-eyebrow,
+    .lp-mat-meta,
+    .lp-nav-scene,
+    .lp-rail a,
+    .foot-col-head,
+    .lp-horizon-stamp,
+    .lp-rd-table th,
+    .m-sheet-stamp,
+    .m-sheet-group-label,
+    .m-sheet-badge,
+    .lp-faq-kicker,
+    .lp-faq-tag,
+    .lp-back-top,
+    .lp-trust-strip,
+    .lp-el-label,
+    .lp-step-slug,
+    .lp-for,
+    .lp-spec-chips li,
+    .lp-caliper-pill,
+    .lp-dl-deck-head,
+    .lp-dl-term-label,
+    .lp-dl-sum-tag,
+    .lp-missing-slug,
+    .watch-meta-pill,
+    .watch-transcript > summary,
+    .pledge-head,
+    .gl-pane-label,
+    .gl-bar-meta,
+    .gl-receipt,
+    .gl-cast-meta,
+    .lp-api-chip,
+    .lp-api-chips,
+    .lp-win-foot,
+    .lp-mos-bar
+  ):not([dir="ltr"]) {
+  font-family: var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html:is(:lang(ar), :lang(fa)) .lp-prism-minisheet p:not([dir="ltr"]) {
+  font-family: var(--sans);
+  letter-spacing: 0;
+  line-height: 1.7;
+  text-align: start;
+  direction: rtl;
+}
+
+html:is(:lang(ar), :lang(fa)) :is(.lp-prism-whisper, .lp-beside-tag) {
+  font-style: normal;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html[dir="rtl"] .m-dir-icon {
+  scale: -1 1;
+}
+
+.brand-ligature,
+[dir="ltr"] {
+  unicode-bidi: isolate;
+}
+
+button,
+a.button,
+summary,
+[role="tab"],
+[role="radio"] {
+  touch-action: manipulation;
 }
 
 /* ---------- 3. Base resets & document rhythm ---------- */
@@ -378,7 +598,7 @@ img {
 .skip {
   position: fixed;
   z-index: 90;
-  left: 1rem;
+  inset-inline-start: 1rem;
   top: 1rem;
   padding: 0.65rem 1rem;
   border-radius: 8px;
@@ -466,6 +686,7 @@ html[data-subrail-stuck="true"] .masthead[data-scrolled]::before {
   display: inline-flex;
   align-items: center;
   gap: 0.08rem;
+  min-height: 2.75rem;
   color: var(--fg);
   text-decoration: none;
   font-family: var(--sans);
@@ -474,6 +695,12 @@ html[data-subrail-stuck="true"] .masthead[data-scrolled]::before {
   letter-spacing: -0.03em;
   line-height: 1;
   flex: none;
+}
+
+@media (min-width: 48rem) {
+  .brand {
+    min-height: auto;
+  }
 }
 
 .brand svg {
@@ -510,7 +737,7 @@ html[data-subrail-stuck="true"] .masthead[data-scrolled]::before {
   flex: none;
 }
 
-@media (min-width: 75rem) {
+@media (min-width: 84rem) {
   .lp-nav-scene {
     display: inline-flex;
   }
@@ -586,7 +813,7 @@ html[data-nav-ready="1"] .m-nav-primary {
 @media (min-width: 84rem) {
   .masthead .m-topbar-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 1rem;
   }
@@ -664,15 +891,197 @@ html[data-nav-ready="1"] .m-nav-primary {
 }
 
 .m-nav-utils > :first-child,
-.m-nav-utils > :first-child > .m-nav-util {
+.m-nav-utils > :first-child > .m-nav-util,
+.m-nav-utils > :first-child > .pg-lang-btn {
   border-start-start-radius: 7px;
   border-end-start-radius: 7px;
 }
 
 .m-nav-utils > :last-child,
-.m-nav-utils > :last-child > .m-nav-util {
+.m-nav-utils > :last-child > .m-nav-util,
+.m-nav-utils > :last-child > .pg-lang-btn {
   border-start-end-radius: 7px;
   border-end-end-radius: 7px;
+}
+
+/* Compact 5-language switcher inside .m-nav-utils & popover */
+.pg-lang-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.pg-lang-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  height: calc(var(--nav-ctl-h) - 2px);
+  min-width: var(--nav-ctl-h);
+  padding-inline: 0.52rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg-muted);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.pg-lang-btn:hover,
+.pg-lang-btn[aria-expanded="true"] {
+  background: var(--paper);
+  color: var(--fg);
+}
+
+.pg-lang-btn:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.pg-lang-btn .m-ic,
+.pg-lang-btn .m-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.pg-lang-pop {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 0.55rem);
+  z-index: 32;
+  width: min(13.5rem, calc(100vw - 2rem));
+  padding: 0.375rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--fg);
+  box-shadow: var(--m-elev-2);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-family: var(--sans);
+}
+
+.pg-lang-pop [data-lang-opt] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  width: 100%;
+  min-height: 2.2rem;
+  padding: 0.38rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.pg-lang-pop [data-lang-opt]:hover {
+  background: var(--raised);
+  border-color: var(--line);
+}
+
+.pg-lang-pop [data-lang-opt][aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.pg-lang-dir {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--fg-muted);
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.pg-lang-pop [data-lang-opt][aria-checked="true"] .pg-lang-dir {
+  color: var(--accent);
+}
+
+/* Mobile drawer top 5-language autonym strip */
+.m-sheet-lang {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.m-sheet-lang-opt {
+  width: 100%;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.m-sheet-lang-opt:hover {
+  border-color: var(--line-strong);
+  color: var(--fg);
+}
+
+.m-sheet-lang-opt[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--fg);
+  font-weight: 620;
+}
+
+/* Calm 1-line secondary-page language notice (compare.html & design-system.html) */
+.lp-lang-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem var(--gutter);
+  border-bottom: 1px solid var(--line);
+  background: var(--raised);
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.lp-lang-note a {
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .m-nav-util:hover,
@@ -876,9 +1285,28 @@ html[data-nav-ready="1"] .m-nav-primary {
   );
 }
 
+html[dir="rtl"] [data-strip][data-more="end"] {
+  mask-image: linear-gradient(270deg, black calc(100% - 2.75rem), transparent);
+}
+
+html[dir="rtl"] [data-strip][data-more="start"] {
+  mask-image: linear-gradient(270deg, transparent, black 2.75rem);
+}
+
+html[dir="rtl"] [data-strip][data-more="start end"] {
+  mask-image: linear-gradient(
+    270deg,
+    transparent,
+    black 2.75rem,
+    black calc(100% - 2.75rem),
+    transparent
+  );
+}
+
 /* Top-layer mobile & tablet navigation sheet */
 dialog.m-nav-sheet {
-  margin: 0 0 0 auto;
+  margin-block: 0;
+  margin-inline: auto 0;
   padding: 0;
   width: min(23rem, calc(100vw - 2.25rem));
   height: 100dvh;
@@ -1170,12 +1598,28 @@ dialog.m-nav-sheet::backdrop {
     dialog.m-nav-sheet[open] {
     animation: m-sheet-in 220ms var(--lp-ease-expo) both;
   }
+
+  html[dir="rtl"]:not([data-motion="reduce"]):not([data-motion="paused"])
+    dialog.m-nav-sheet[open] {
+    animation: m-sheet-in-rtl 220ms var(--lp-ease-expo) both;
+  }
 }
 
 @keyframes m-sheet-in {
   from {
     opacity: 0;
     transform: translateX(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes m-sheet-in-rtl {
+  from {
+    opacity: 0;
+    transform: translateX(-1.5rem);
   }
   to {
     opacity: 1;
@@ -1344,7 +1788,7 @@ dialog.m-nav-sheet::backdrop {
 
 .lp-rail {
   position: fixed;
-  right: 0.85rem;
+  inset-inline-end: 0.85rem;
   top: 50%;
   transform: translateY(-50%);
   z-index: 32;
@@ -1443,18 +1887,34 @@ dialog.m-nav-sheet::backdrop {
 
 .lp-slug {
   display: inline-flex;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.3rem 0.72rem;
-  border-radius: 999px;
+  justify-content: center;
+  gap: 0.45rem;
+  max-width: 100%;
+  padding: 0.3rem 0.68rem;
+  border-radius: 10px;
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--raised) 86%, transparent);
   color: var(--fg-muted);
   font-family: var(--script);
-  font-size: 0.72rem;
-  letter-spacing: 0.07em;
+  font-size: 0.65rem;
+  letter-spacing: 0.04em;
+  line-height: 1.45;
+  text-align: start;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 40rem) {
+  .lp-slug {
+    gap: 0.55rem;
+    padding: 0.32rem 0.78rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    letter-spacing: 0.07em;
+    text-align: center;
+  }
 }
 
 .lp-slug-dot {
@@ -1463,6 +1923,7 @@ dialog.m-nav-sheet::backdrop {
   border-radius: 999px;
   background: var(--accent);
   flex: none;
+  flex-shrink: 0;
 }
 
 .lp-eyebrow {
@@ -1658,17 +2119,17 @@ dialog.m-nav-sheet::backdrop {
 }
 
 .lp-float-tag-tl {
-  left: 1.5rem;
+  inset-inline-start: 1.5rem;
   top: -1.05rem;
 }
 
 .lp-float-tag-tr {
-  right: 1.5rem;
+  inset-inline-end: 1.5rem;
   top: -1.05rem;
 }
 
 .lp-float-tag-bl {
-  left: 1.5rem;
+  inset-inline-start: 1.5rem;
   bottom: -1rem;
 }
 
@@ -1735,7 +2196,7 @@ dialog.m-nav-sheet::backdrop {
   color: var(--fg);
   box-shadow: var(--frame-shadow);
   overflow: hidden;
-  text-align: left;
+  text-align: start;
   transform: translate3d(0, var(--py, 0px), 0);
 }
 
@@ -1885,6 +2346,13 @@ dialog.m-nav-sheet::backdrop {
   font-size: 0.73rem;
   font-weight: 500;
   cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .lp-chip-btn {
+    min-height: 2.125rem;
+    padding-inline: 0.68rem;
+  }
 }
 
 .lp-chip-btn:hover:not(:disabled) {
@@ -2077,7 +2545,7 @@ dialog.m-nav-sheet::backdrop {
 .lp-caret-tag::after {
   content: attr(data-name);
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   bottom: 100%;
   padding: 0.05rem 0.35rem;
   border-radius: 3px 3px 3px 0;
@@ -2384,13 +2852,24 @@ dialog.m-nav-sheet::backdrop {
   font-family: var(--script);
   font-size: 10px;
   letter-spacing: 0.04em;
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 .lp-hero-caliper {
   margin-bottom: 0.6rem;
   color: var(--mat-ink);
   opacity: 0.72;
+  direction: ltr;
+  unicode-bidi: isolate;
   transform: translate3d(0, var(--py, 0px), 0);
+}
+
+@media (max-width: 39.99rem) {
+  .lp-svg.lp-hero-caliper,
+  .lp-hero-caliper {
+    display: none;
+  }
 }
 
 /* Card 01: Local-First Sync Telemetry Strip & Real Inline Diff Review Box */
@@ -2556,7 +3035,7 @@ dialog.m-nav-sheet::backdrop {
   color: var(--fg-muted);
   font-family: var(--sans);
   font-size: 0.73rem;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -3093,7 +3572,7 @@ dialog.m-nav-sheet::backdrop {
   color: var(--fg);
   font-family: var(--sans);
   font-size: 0.72rem;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -3167,7 +3646,7 @@ dialog.m-nav-sheet::backdrop {
 .lp-rd-table td {
   padding: 0.45rem 0.6rem;
   border-bottom: 1px solid var(--line);
-  text-align: left;
+  text-align: start;
 }
 
 .lp-rd-table th {
@@ -3284,7 +3763,7 @@ dialog.m-nav-sheet::backdrop {
 }
 
 .lp-rev-ast-col {
-  text-align: right;
+  text-align: end;
   font-weight: 700;
   color: var(--accent);
 }
@@ -3636,6 +4115,672 @@ html[data-site-theme="light"] .lp-rev-script {
   color: var(--fg);
 }
 
+/* ---------- 12b. Act 5 — Global Studio Workbench (#languages) ---------- */
+
+.lp-languages {
+  position: relative;
+}
+
+.gl-bench {
+  display: flex;
+  flex-direction: column;
+}
+
+.gl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.85rem;
+  min-height: 2.85rem;
+  padding: 0.5rem 0.95rem;
+  background: var(--win-chrome);
+  border-bottom: 1px solid var(--line);
+}
+
+.gl-studio-strip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--desk);
+  max-width: 100%;
+}
+
+@media (max-width: 35.99rem) {
+  .gl-studio-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+}
+
+.gl-studio-strip [data-gl-studio-btn] {
+  flex: 0 1 auto;
+  min-height: 1.95rem;
+  padding: 0.24rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 0.79rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gl-studio-strip [data-gl-studio-btn]:hover {
+  color: var(--fg);
+}
+
+.gl-studio-strip [data-gl-studio-btn][aria-checked="true"] {
+  background: var(--paper);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  color: var(--fg);
+  font-weight: 620;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
+}
+
+.gl-bar-meta {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.gl-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--win-bg);
+}
+
+.gl-studio-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.gl-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+@media (min-width: 60rem) {
+  .gl-grid {
+    grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+  }
+
+  .gl-grid > .gl-studio-pane {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    border-bottom: 0;
+    border-inline-end: 1px solid var(--line);
+  }
+
+  .gl-grid > .gl-side {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .gl-grid > .gl-cal-pane {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .gl-grid > .gl-cast-pane {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
+/* Pane 1: Live 5-Studio & RTL Chrome / Paper Proof */
+.gl-studio-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.95rem;
+  background: color-mix(in srgb, var(--win-chrome) 56%, var(--win-bg));
+  border-bottom: 1px solid var(--line);
+}
+
+.gl-studio-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.gl-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 999px;
+  background: var(--collab-2);
+  color: var(--collab-ink, #0c0d0f);
+  font-size: 0.68rem;
+  font-weight: 700;
+  flex: none;
+}
+
+.gl-studio-titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.gl-studio-name {
+  font-size: 0.84rem;
+  font-weight: 620;
+  color: var(--fg);
+}
+
+.gl-breadcrumb {
+  font-size: 0.71rem;
+  color: var(--fg-muted);
+}
+
+.gl-paper-wrap {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(0.85rem, 2vw, 1.3rem);
+  background: var(--win-bg);
+}
+
+.gl-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-height: 14.25rem;
+  padding: clamp(0.95rem, 1.8vw, 1.3rem) clamp(1rem, 2.2vw, 1.55rem);
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  background: var(--win-sheet);
+  color: var(--fg);
+  font-family: var(--script);
+  font-size: 0.82rem;
+  line-height: 1.56;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.14);
+  transition:
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gl-paper.is-swapping {
+  opacity: 0.55;
+  transform: translateY(3px);
+}
+
+.gl-paper[data-paper-mode="reflow"] {
+  font-family: var(--sans-os-rtl);
+  font-size: 0.93rem;
+  line-height: 1.76;
+  letter-spacing: 0;
+}
+
+.gl-paper-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.45rem;
+  margin-bottom: 0.15rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+  font-size: 0.72rem;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.gl-doc-title {
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.gl-scene-head {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.gl-paper[data-paper-mode="reflow"] .gl-scene-head {
+  letter-spacing: 0;
+}
+
+.gl-char {
+  text-align: center;
+  font-weight: 700;
+  margin-top: 0.2rem;
+}
+
+.gl-dialogue {
+  max-width: 36ch;
+  margin-inline: auto;
+  text-align: start;
+}
+
+.gl-paper[data-paper-mode="reflow"] .gl-dialogue {
+  max-width: 44ch;
+}
+
+.gl-note {
+  margin-top: auto;
+  padding: 0.38rem 0.65rem;
+  border-inline-start: 2px solid var(--accent);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  line-height: 1.48;
+  color: var(--fg-muted);
+}
+
+.gl-paper[data-paper-mode="reflow"] .gl-note {
+  font-family: var(--sans-os-rtl);
+}
+
+.gl-receipt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.85rem;
+  padding: 0.5rem 0.95rem;
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--win-chrome) 46%, var(--win-bg));
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pane 2: Tactile Multi-Calendar Air-Date Strip */
+.gl-cal-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--win-bg);
+}
+
+.gl-pane-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.65rem;
+}
+
+.gl-pane-label {
+  font-family: var(--script);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+.gl-iso-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.gl-step-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: var(--win-sheet);
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.gl-step-btn:hover {
+  border-color: var(--line-strong);
+  background: var(--raised);
+}
+
+.gl-iso-code {
+  padding: 0.16rem 0.48rem;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: var(--win-chrome);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.gl-cal-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+}
+
+.gl-date-formatted {
+  font-size: 1.06rem;
+  font-weight: 620;
+  line-height: 1.42;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gl-air-clock {
+  font-family: var(--mono);
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.gl-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.gl-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.12rem;
+  min-height: 2.75rem;
+  padding: 0.24rem 0.12rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--win-sheet);
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gl-day:hover:not([aria-pressed="true"]) {
+  border-color: var(--line-strong);
+  background: var(--raised);
+}
+
+.gl-day[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.gl-day-wk {
+  font-size: 0.63rem;
+  line-height: 1.2;
+  color: var(--fg-muted);
+}
+
+.gl-day[aria-pressed="true"] .gl-day-wk {
+  color: var(--on-accent);
+  opacity: 0.85;
+}
+
+.gl-day-num {
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.gl-cal-note {
+  font-size: 0.72rem;
+  line-height: 1.48;
+  color: var(--fg-muted);
+}
+
+/* Pane 3: Live RTL Prompter Glass & Orthographic Search Lab */
+.gl-cast-pane {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  background: var(--win-bg);
+}
+
+.gl-cast-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  flex: 1 1 auto;
+}
+
+.gl-glass {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 6.4rem;
+  padding-block: 0.95rem;
+  padding-inline: 1.9rem 1.05rem;
+  border-radius: 6px;
+  border: 1px solid var(--code-line);
+  background: var(--code-bg);
+  color: var(--code-fg);
+  overflow: hidden;
+}
+
+.gl-glass::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 1px;
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  pointer-events: none;
+}
+
+.gl-bench[data-gl-mirror="on"] .gl-glass,
+.gl-glass[data-mirrored="true"] {
+  padding-inline: 1.05rem 1.9rem;
+}
+
+.gl-chevron {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 0.55rem;
+  transform: translateY(-50%);
+  width: 0.9rem;
+  height: 0.9rem;
+  display: inline-grid;
+  place-items: center;
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gl-bench[data-gl-mirror="on"] .gl-chevron,
+.gl-glass[data-mirrored="true"] .gl-chevron {
+  inset-inline-start: auto;
+  inset-inline-end: 0.55rem;
+  transform: translateY(-50%) scaleX(-1);
+}
+
+.gl-cue {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  font-size: 0.98rem;
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: 0;
+  text-transform: none;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gl-bench[data-gl-mirror="on"] .gl-cue,
+.gl-glass[data-mirrored="true"] .gl-cue {
+  transform: scaleX(-1);
+}
+
+.gl-cast-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.69rem;
+  color: var(--fg-muted);
+}
+
+.gl-search-input {
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.38rem 0.7rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--win-sheet);
+  color: var(--fg);
+  font-family: "Inter", var(--sans-os-rtl);
+  font-size: 0.84rem;
+}
+
+.gl-search-input:focus {
+  border-color: var(--accent);
+}
+
+.gl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+}
+
+.gl-results {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.gl-result-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.34rem 0.6rem;
+  border: 1px solid var(--line);
+  border-inline-start: 2px solid var(--accent);
+  border-radius: 0;
+  background: var(--win-sheet);
+  color: var(--fg);
+  font-size: 0.79rem;
+  line-height: 1.5;
+}
+
+.gl-result-studio {
+  font-size: 0.69rem;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.gl-hit {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-bottom: 1.5px solid var(--accent);
+  border-radius: 2px;
+  padding-inline: 0.1em;
+  font-weight: 600;
+}
+
+.gl-trace {
+  font-family: var(--mono);
+  font-size: 0.69rem;
+  color: var(--fg-muted);
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: start;
+}
+
+.gl-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  min-height: 2.5rem;
+  padding: 0.48rem 0.95rem;
+  background: var(--win-chrome);
+  border-top: 1px solid var(--line);
+  font-size: 0.75rem;
+  color: var(--fg-muted);
+}
+
+.gl-apply-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: "Inter", var(--sans-os-rtl);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.gl-apply-btn:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+@media (pointer: coarse) {
+  .gl-studio-strip [data-gl-studio-btn],
+  .gl-step-btn,
+  .gl-apply-btn {
+    min-height: 2.25rem;
+  }
+}
+
 /* ---------- 13. Act 5 — 2×2 Architectural Studio Craft Bento ---------- */
 
 .lp-bento-arch {
@@ -3972,7 +5117,7 @@ html[data-site-theme="light"] .lp-shot-light {
   font-family: var(--sans);
   font-size: 0.72rem;
   font-weight: 500;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -4201,7 +5346,7 @@ html[data-site-theme="light"] .lp-shot-light {
 }
 
 .compare-marks tbody th {
-  text-align: left;
+  text-align: start;
   font-weight: 600;
   color: var(--fg);
 }
@@ -4474,10 +5619,18 @@ html[data-site-theme="light"] .lp-shot-light {
     transform: rotate(-90deg) translateY(2px);
   }
 
+  html[dir="rtl"] .faq summary .lp-faq-arrow {
+    transform: rotate(90deg);
+  }
+
+  html[dir="rtl"] .faq details[open] > summary .lp-faq-arrow {
+    transform: rotate(90deg) translateY(2px);
+  }
+
   .lp-faq-body {
     position: absolute;
     top: 0;
-    right: 0;
+    inset-inline-end: 0;
     bottom: 0;
     width: 54%;
     padding: clamp(1.45rem, 2.5vw, 2.2rem);
@@ -4533,7 +5686,7 @@ html[data-site-theme="light"] .lp-shot-light {
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
-  text-align: left;
+  text-align: start;
   gap: 1.05rem;
 }
 
@@ -6059,7 +7212,18 @@ dialog.watch::backdrop {
   .watch-chap,
   .watch-chap::after,
   .watch-transcript > summary,
-  .watch-transcript > summary svg {
+  .watch-transcript > summary svg,
+  .pg-lang-btn,
+  .pg-lang-pop [data-lang-opt],
+  .m-sheet-lang-opt,
+  .gl-studio-strip [data-gl-studio-btn],
+  .gl-paper,
+  .gl-date-formatted,
+  .gl-day,
+  .gl-chevron,
+  .gl-cue,
+  .gl-step-btn,
+  .gl-apply-btn {
     transition: none !important;
     animation: none !important;
   }
@@ -6099,7 +7263,15 @@ html[data-motion="reduce"] .watch-chap::after,
 html[data-motion="paused"] .lp-rail-label,
 html[data-motion="reduce"] .lp-rail-label,
 html[data-motion="paused"] .lp-rail-tick,
-html[data-motion="reduce"] .lp-rail-tick {
+html[data-motion="reduce"] .lp-rail-tick,
+html[data-motion="paused"] .gl-paper,
+html[data-motion="reduce"] .gl-paper,
+html[data-motion="paused"] .gl-cue,
+html[data-motion="reduce"] .gl-cue,
+html[data-motion="paused"] .gl-chevron,
+html[data-motion="reduce"] .gl-chevron,
+html[data-motion="paused"] .gl-day,
+html[data-motion="reduce"] .gl-day {
   transition: none !important;
   animation: none !important;
 }
@@ -6133,6 +7305,12 @@ html[data-motion="reduce"] [data-kinetic-head] .lp-mask {
 
   .m-nav-utils,
   .m-nav-menu-btn,
+  .pg-lang-pop,
+  .m-sheet-lang-opt,
+  .lp-lang-note,
+  .gl-paper,
+  .gl-glass,
+  .gl-day,
   dialog.m-nav-sheet,
   dialog.watch,
   .watch-video,
@@ -6198,10 +7376,23 @@ html[data-motion="reduce"] [data-kinetic-head] .lp-mask {
   .watch-chapters,
   .watch-foot,
   .m-nav-utils,
-  .m-nav-menu-btn {
+  .m-nav-menu-btn,
+  .pg-lang-pop,
+  .lp-lang-note,
+  .gl-glass {
     background: Canvas;
     color: CanvasText;
     border-color: CanvasText;
+  }
+
+  .gl-day[aria-pressed="true"],
+  .m-sheet-lang-opt[aria-checked="true"],
+  .pg-lang-pop [data-lang-opt][aria-checked="true"],
+  .gl-studio-strip [data-gl-studio-btn][aria-checked="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
   }
 
   dialog.watch::backdrop {
@@ -6317,6 +7508,7 @@ html[data-motion="reduce"] [data-kinetic-head] .lp-mask {
   .m-subrail,
   .m-nav-utils,
   .m-nav-menu-btn,
+  .pg-lang-pop,
   dialog.m-nav-sheet,
   dialog.watch,
   .lp-rail,

@@ -202,6 +202,7 @@
         ["Format: Games & Ink", "#write-games"],
         ["Format: News & rundowns", "#write-news"],
         ["Version History & Rundown diff", "#history"],
+        ["Five languages & three calendars", "#languages"],
       ].map(([label, hash]) => ({
         group: "On this page",
         scope: "page",
@@ -1283,8 +1284,11 @@
     }
 
     const selectEp = (id) => {
-      for (const r of epRows)
-        r.dataset.selected = String(r.dataset.tvEp === id);
+      for (const r of epRows) {
+        const selected = r.dataset.tvEp === id;
+        r.dataset.selected = String(selected);
+        r.setAttribute("aria-selected", String(selected));
+      }
       const info = EPISODES[id];
       if (!info) return;
       epTitle.textContent = info.title;
@@ -1545,15 +1549,32 @@
     const prodTabs = all("[data-prod-tab]", prodTabList);
     const prodPanels = all("[data-prod-panel]");
 
-    activateProdTab = (which) => {
-      for (const t of prodTabs)
-        t.setAttribute("aria-selected", String(t.dataset.prodTab === which));
+    activateProdTab = (which, focusTab = false) => {
+      for (const t of prodTabs) {
+        const active = t.dataset.prodTab === which;
+        t.setAttribute("aria-selected", String(active));
+        t.tabIndex = active ? 0 : -1;
+        if (active && focusTab) t.focus();
+      }
       for (const p of prodPanels) p.hidden = p.dataset.prodPanel !== which;
     };
 
-    for (const t of prodTabs) {
+    prodTabs.forEach((t, idx) => {
+      t.tabIndex = t.getAttribute("aria-selected") === "true" ? 0 : -1;
       t.addEventListener("click", () => activateProdTab(t.dataset.prodTab));
-    }
+      t.addEventListener("keydown", (e) => {
+        const rtl = root.dir === "rtl";
+        let next = -1;
+        if (e.key === "ArrowRight") next = rtl ? idx - 1 : idx + 1;
+        else if (e.key === "ArrowLeft") next = rtl ? idx + 1 : idx - 1;
+        else if (e.key === "Home") next = 0;
+        else if (e.key === "End") next = prodTabs.length - 1;
+        if (next === -1) return;
+        e.preventDefault();
+        const target = prodTabs[(next + prodTabs.length) % prodTabs.length];
+        if (target) activateProdTab(target.dataset.prodTab, true);
+      });
+    });
   }
 
   // Omit Sc. 18 & Sides PDF controls inside [data-inst-rev]
@@ -2485,15 +2506,30 @@
       syncPrismUI();
     };
 
+    const i18nT = (key, fallback, vars) =>
+      win.ManentI18n && typeof win.ManentI18n.t === "function"
+        ? win.ManentI18n.t(key, fallback, vars)
+        : fallback;
+
     const syncPrismUI = () => {
       const theme = THEMES_24.find((t) => t.id === paletteId) || THEMES_24[7];
-      if (nameEl) nameEl.textContent = `${theme.name} · ${theme.badge}`;
-      if (whisperEl) whisperEl.textContent = `“${theme.whisper}”`;
+      const themeName = i18nT(`theme.${theme.id}.name`, theme.name);
+      const themeBadge = i18nT(`theme.${theme.id}.badge`, theme.badge);
+      const themeWhisper = i18nT(`theme.${theme.id}.whisper`, theme.whisper);
+      if (nameEl) nameEl.textContent = `${themeName} · ${themeBadge}`;
+      if (whisperEl) whisperEl.textContent = `“${themeWhisper}”`;
       for (const b of schemeBtns)
         b.setAttribute(
           "aria-pressed",
           String(b.dataset.prismScheme === scheme),
         );
+      if (catsEl) {
+        for (const c of all(".lp-prism-cat-btn", catsEl)) {
+          const id = c.dataset.prismCat;
+          const pair = CATEGORIES.find(([cid]) => cid === id);
+          if (pair) c.textContent = i18nT(`theme.cat.${id}`, pair[1]);
+        }
+      }
       for (const btn of all("[data-prism-id]", gridEl)) {
         const t = THEMES_24.find((x) => x.id === btn.dataset.prismId);
         btn.setAttribute(
@@ -2508,6 +2544,8 @@
             dot.style.setProperty("--p-bg", tok.p);
             dot.style.setProperty("--p-ac", tok.a);
           }
+          const lbl = btn.querySelector("[data-prism-label]");
+          if (lbl) lbl.textContent = i18nT(`theme.${t.id}.name`, t.name);
         }
       }
     };
@@ -2517,8 +2555,9 @@
         const btn = doc.createElement("button");
         btn.type = "button";
         btn.className = "lp-prism-cat-btn";
+        btn.dataset.prismCat = id;
         btn.setAttribute("aria-pressed", String(id === activeCat));
-        btn.textContent = label;
+        btn.textContent = i18nT(`theme.cat.${id}`, label);
         btn.addEventListener("click", () => {
           activeCat = id;
           for (const c of all(".lp-prism-cat-btn", catsEl))
@@ -2539,7 +2578,8 @@
       dot.className = "lp-prism-dot";
       dot.setAttribute("aria-hidden", "true");
       const lbl = doc.createElement("span");
-      lbl.textContent = t.name;
+      lbl.dataset.prismLabel = "";
+      lbl.textContent = i18nT(`theme.${t.id}.name`, t.name);
       btn.append(dot, lbl);
       btn.addEventListener("click", () => {
         if (MASTHEAD_PALETTES.has(t.id) && window.ManentTheme?.setPalette)
@@ -2548,6 +2588,8 @@
       });
       gridEl.append(btn);
     }
+
+    win.addEventListener("manent:locale-change", syncPrismUI);
 
     for (const b of schemeBtns) {
       b.addEventListener("click", () => {

@@ -241,19 +241,25 @@ function parseAttrs(raw: string, baseOffset: number): Map<string, ParsedAttr> {
   return attrs;
 }
 
-function targetAttr(
+function targetAttrs(
   tag: string,
   attrs: ReadonlyMap<string, ParsedAttr>,
-): { attr: ParsedAttr; allowOrigin: boolean } | null {
+): { attr: ParsedAttr; allowOrigin: boolean }[] {
   const pick = (name: string, allowOrigin = false) => {
     const attr = attrs.get(name);
-    return attr && attr.start >= 0 ? { attr, allowOrigin } : null;
+    return attr && attr.start >= 0 ? [{ attr, allowOrigin }] : [];
   };
-  if (tag === "html") return pick("data-m-sprite");
+  if (tag === "html")
+    return [...attrs]
+      .filter(
+        ([k, a]) =>
+          a.start >= 0 && (k === "data-m-sprite" || k.startsWith("data-i18n-")),
+      )
+      .map(([, attr]) => ({ attr, allowOrigin: false }));
   if (tag === "link")
     return LINK_RELS.has(attrs.get("rel")?.value.toLowerCase() ?? "")
       ? pick("href")
-      : null;
+      : [];
   if (tag === "script" || tag === "source" || tag === "track" || tag === "img")
     return pick("src");
   if (tag === "use") return pick("href");
@@ -264,9 +270,9 @@ function targetAttr(
       attrs.get("name")?.value.toLowerCase();
     return k === "og:image" || k === "twitter:image"
       ? pick("content", true)
-      : null;
+      : [];
   }
-  return tag === "a" && attrs.has("data-watch") ? pick("href") : null;
+  return tag === "a" && attrs.has("data-watch") ? pick("href") : [];
 }
 
 /** Stamps all mutable local asset URLs inside an HTML document. */
@@ -284,25 +290,23 @@ export async function stampHtml(
     if (!m[1]) continue;
     const tag = m[1].toLowerCase();
     const attrs = parseAttrs(m[2] ?? "", m.index + 1 + m[1].length);
-    const target = targetAttr(tag, attrs);
-    if (target) {
+    for (const target of targetAttrs(tag, attrs)) {
       const resolved = resolveHtmlAsset(
         target.attr.value,
         root,
         target.allowOrigin,
       );
-      if (resolved) {
-        const stamped = applyStamp(
-          target.attr.value,
-          await cachedHash(resolved, cache, overrides),
-        );
-        if (stamped !== target.attr.value)
-          edits.push({
-            start: target.attr.start,
-            end: target.attr.end,
-            text: stamped,
-          });
-      }
+      if (!resolved) continue;
+      const stamped = applyStamp(
+        target.attr.value,
+        await cachedHash(resolved, cache, overrides),
+      );
+      if (stamped !== target.attr.value)
+        edits.push({
+          start: target.attr.start,
+          end: target.attr.end,
+          text: stamped,
+        });
     }
     if (tag === "script" || tag === "style") {
       const start = TAG_RE.lastIndex;

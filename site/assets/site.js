@@ -50,22 +50,31 @@
     ? undefined
     : SYSTEMS.find(({ pattern }) => pattern.test(platform));
   const all = (selector) => document.querySelectorAll(selector);
+  const tr = (key, fallback, vars) =>
+    window.ManentI18n?.t(key, fallback, vars) ?? fallback;
   // the landing page's Download section, as the bar's Download names it from this page
   const downloads =
     document.querySelector(".masthead [data-get]")?.getAttribute("href") ||
     "#download";
 
+  let lastArch = undefined;
   const applyDownloads = (arch) => {
+    lastArch = arch;
     for (const button of all("[data-get]")) {
       const label = button.querySelector("[data-get-label]");
       const system = button.querySelector("[data-system]");
       if (handheld) {
         button.href = downloads;
-        if (label) label.textContent = label.dataset.handheld;
-        if (system) system.textContent = system.dataset.handheld;
+        if (label)
+          label.textContent = tr("ui.dl.getHandheld", label.dataset.handheld);
+        if (system)
+          system.textContent = tr("ui.dl.phoneNote", system.dataset.handheld);
       } else if (found) {
         button.href = fileFor(found, arch);
-        if (system) system.textContent = `for ${found.name}`;
+        if (system)
+          system.textContent = tr("ui.dl.forSystem", "for {name}", {
+            name: found.name,
+          });
       } else button.href = downloads;
     }
 
@@ -103,7 +112,7 @@
       }
       try {
         await navigator.clipboard.writeText(url);
-        said.textContent = "Link copied";
+        said.textContent = tr("ui.share.copied", "Link copied");
       } catch {
         // no clipboard access: the address is shown to copy by hand
         said.textContent = url;
@@ -116,14 +125,21 @@
     for (const key of all("[data-shortcut]"))
       key.textContent = key.dataset.shortcut;
 
-  if (found) {
+  const applyAlso = () => {
+    if (!found) return;
     const others = SYSTEMS.filter((system) => system !== found).map(
       ({ name }) => name,
     );
     for (const line of all("[data-also]")) {
-      line.textContent = `Also for ${others.join(" and ")}`;
+      line.textContent = tr("ui.dl.alsoFor", "Also for {others}", {
+        others: others.join(tr("ui.dl.and", " and ")),
+      });
       line.hidden = false;
     }
+  };
+
+  if (found) {
+    applyAlso();
     for (const list of all("[data-downloads]")) {
       const mine = list.querySelector(`[data-download="${found.key}"]`);
       mine.classList.remove("button-quiet");
@@ -140,9 +156,11 @@
   // so the page itself does not move
   const edges = (strip) => {
     const end = strip.scrollWidth - strip.clientWidth;
+    const rtl = getComputedStyle(strip).direction === "rtl";
+    const pos = rtl ? Math.abs(strip.scrollLeft) : strip.scrollLeft;
     const more = [];
-    if (strip.scrollLeft > 1) more.push("start");
-    if (strip.scrollLeft < end - 1) more.push("end");
+    if (pos > 1) more.push("start");
+    if (pos < end - 1) more.push("end");
     if (more.length) strip.dataset.more = more.join(" ");
     else delete strip.dataset.more;
   };
@@ -154,10 +172,18 @@
   const reach = (item) => {
     const strip = item?.closest?.("[data-strip]");
     if (!strip || strip.scrollWidth <= strip.clientWidth) return;
-    strip.scrollTo({
-      left: item.offsetLeft - (strip.clientWidth - item.offsetWidth) / 2,
+    const sr = strip.getBoundingClientRect();
+    const ir = item.getBoundingClientRect();
+    strip.scrollBy({
+      left: ir.left + ir.width / 2 - (sr.left + sr.width / 2),
     });
   };
+
+  window.addEventListener("manent:locale-change", () => {
+    applyDownloads(lastArch);
+    applyAlso();
+    for (const strip of all("[data-strip]")) edges(strip);
+  });
 
   // ---------- the recording, in a dialog ----------
   // [data-watch] names the dialog; without this script the link opens the recording itself
@@ -222,7 +248,9 @@
       const soundOn = !video.muted && video.volume > 0;
       audioBtn.setAttribute("aria-pressed", String(soundOn));
       if (audioLabel)
-        audioLabel.textContent = soundOn ? "Sound on" : "Sound muted";
+        audioLabel.textContent = soundOn
+          ? tr("ui.watch.soundOn", "Sound on")
+          : tr("ui.watch.soundMuted", "Sound muted");
     };
 
     const syncPlayUI = () => {
@@ -231,7 +259,9 @@
       playBtn.dataset.state = playing ? "playing" : "paused";
       playBtn.setAttribute(
         "aria-label",
-        playing ? "Pause recording" : "Play recording",
+        playing
+          ? tr("ui.watch.pause", "Pause recording")
+          : tr("ui.watch.play", "Play recording"),
       );
     };
 
@@ -371,7 +401,10 @@
         rangeEl.style.setProperty("--range-p", `${pct.toFixed(2)}%`);
         rangeEl.setAttribute(
           "aria-valuetext",
-          `${fmtTime(cur)} of ${fmtTime(dur)}`,
+          tr("ui.watch.timeOf", "{cur} of {dur}", {
+            cur: fmtTime(cur),
+            dur: fmtTime(dur),
+          }),
         );
       }
       syncChapters(cur, forceEnd);
@@ -409,7 +442,9 @@
       if (fsBtn)
         fsBtn.setAttribute(
           "aria-label",
-          fs ? "Exit full screen" : "Enter full screen",
+          fs
+            ? tr("ui.watch.exitFs", "Exit full screen")
+            : tr("ui.watch.enterFs", "Enter full screen"),
         );
       hideTrack();
     };
@@ -487,6 +522,12 @@
     video.addEventListener("ended", () => {
       syncPlayUI();
       syncTransport(getDur(), true);
+    });
+    window.addEventListener("manent:locale-change", () => {
+      syncAudioUI();
+      syncPlayUI();
+      onFsChange();
+      syncTransport(video.currentTime || 0);
     });
 
     return {
@@ -614,9 +655,12 @@
     });
     tab.addEventListener("keydown", (event) => {
       const last = list.length - 1;
+      const rtl = document.documentElement.dir === "rtl";
+      const fwd = i === last ? 0 : i + 1;
+      const bwd = i === 0 ? last : i - 1;
       const next = {
-        ArrowRight: i === last ? 0 : i + 1,
-        ArrowLeft: i === 0 ? last : i - 1,
+        ArrowRight: rtl ? bwd : fwd,
+        ArrowLeft: rtl ? fwd : bwd,
         Home: 0,
         End: last,
       }[event.key];

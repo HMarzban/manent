@@ -334,6 +334,10 @@ html[data-ds-theme="dark"] {
   -webkit-box-decoration-break: clone;
 }
 
+html[dir="rtl"] .m-link {
+  background-position: right bottom;
+}
+
 .m-link:hover,
 .m-link:focus-visible,
 .m-link[aria-current] {
@@ -461,7 +465,7 @@ html[data-ds-theme="dark"] {
   font-size: 0.8125rem;
   font-weight: 400;
   line-height: 1.45;
-  text-align: left;
+  text-align: start;
   box-shadow: var(--m-elev-1);
   translate: -50% -0.5rem;
   opacity: 0;
@@ -529,7 +533,7 @@ html[data-ds-theme="dark"] {
   .m-note-card {
     position: absolute;
     z-index: 3;
-    left: 0;
+    inset-inline-start: 0;
     top: 100%;
     width: max-content;
     max-width: 20rem;
@@ -584,7 +588,7 @@ html[data-ds-theme="dark"] {
   width: 0.06em;
   min-width: 2px;
   height: 0.9em;
-  margin-left: 0.06em;
+  margin-inline-start: 0.06em;
   vertical-align: -0.08em;
   background: var(--accent);
   border-radius: 1px;
@@ -604,7 +608,7 @@ html[data-ds-theme="dark"] {
 .m-presence::after {
   content: attr(data-name);
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   bottom: 100%;
   padding: 0 0.3rem;
   border-radius: 3px 3px 3px 0;
@@ -722,6 +726,10 @@ html[data-ds-theme="dark"] {
         transform: translateX(var(--m-nudge));
       }
 
+      html[dir="rtl"] .m-btn:hover .m-nudge-x {
+        transform: translateX(calc(-1 * var(--m-nudge)));
+      }
+
       .m-btn:hover .m-nudge-y {
         transform: translateY(var(--m-nudge));
       }
@@ -770,6 +778,10 @@ html[data-ds-theme="dark"] {
 
       .m-card:hover .m-nudge-x {
         transform: translateX(var(--m-nudge));
+      }
+
+      html[dir="rtl"] .m-card:hover .m-nudge-x {
+        transform: translateX(calc(-1 * var(--m-nudge)));
       }
     }
 

@@ -5,6 +5,7 @@
   const doc = document;
   const root = doc.documentElement;
   const all = (sel, ctx = doc) => [...ctx.querySelectorAll(sel)];
+  const tr = (k, fb, vars) => window.ManentI18n?.t(k, fb, vars) ?? fb;
   const reduced = () =>
     root.dataset.motion === "reduce" ||
     matchMedia("(prefers-reduced-motion: reduce)").matches ||
@@ -317,10 +318,23 @@
   let themePop = null;
   let themeTrigger = null;
 
+  const paletteLabel = (p) => (p ? tr(`theme.${p.id}.name`, p.name) : "Studio");
+
   const syncThemeUI = () => {
     if (!themePop || !themeTrigger) return;
     const pal = PALETTES.find((p) => p.id === activePalette) || PALETTES[0];
-    themeTrigger.title = `Theme: ${pal.name} (${activeScheme})`;
+    const schemeName =
+      activeScheme === "dark"
+        ? tr("ui.scheme.dark", "dark")
+        : tr("ui.scheme.light", "light");
+    themeTrigger.title = tr(
+      "ui.theme.triggerTitle",
+      "Theme: {name} ({scheme})",
+      {
+        name: paletteLabel(pal),
+        scheme: schemeName,
+      },
+    );
     for (const btn of all("[data-pg-scheme]", themePop))
       btn.setAttribute(
         "aria-pressed",
@@ -333,6 +347,8 @@
         String(sw.dataset.pgPalette === activePalette),
       );
       if (p) {
+        const lbl = sw.querySelector("[data-pg-palette-label]");
+        if (lbl) lbl.textContent = paletteLabel(p);
         const tok = activeScheme === "dark" ? p.k : p.l;
         const chip = sw.querySelector(".pg-swatch-chip");
         if (chip) {
@@ -359,7 +375,8 @@
       chip.className = "pg-swatch-chip";
       chip.setAttribute("aria-hidden", "true");
       const txt = doc.createElement("span");
-      txt.textContent = p.name;
+      txt.dataset.pgPaletteLabel = "";
+      txt.textContent = paletteLabel(p);
       btn.append(chip, txt);
       btn.addEventListener("click", () => setSiteTheme(null, p.id, btn));
       grid.append(btn);
@@ -395,8 +412,12 @@
       getPalette: () => activePalette,
       setPalette: (id, originEl) => setSiteTheme(null, id, originEl),
       getPalettes: () => PALETTES,
+      getPaletteLabel: (id) =>
+        paletteLabel(PALETTES.find((p) => p.id === id) || PALETTES[0]),
       getPaletteName: () =>
-        PALETTES.find((p) => p.id === activePalette)?.name || "Studio",
+        paletteLabel(
+          PALETTES.find((p) => p.id === activePalette) || PALETTES[0],
+        ),
       cyclePalette: (originEl) => {
         const idx = PALETTES.findIndex((p) => p.id === activePalette);
         const next = PALETTES[(idx + 1) % PALETTES.length];
@@ -412,6 +433,7 @@
       syncThemeUI();
       window.dispatchEvent(new Event("manent:theme-change"));
     }
+    window.addEventListener("manent:locale-change", syncThemeUI);
   }
 
   // ---------- 3. Instrument 1: Book Engine 3 Studio (replaces static vignette in #write-books) ----------

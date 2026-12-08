@@ -1,5 +1,5 @@
 // Shared site navigation runtime: sticky clearance, single Lenis scroll, unified scroll-spy,
-// top-layer mobile sheet, and cross-page ⌘K palette. Strict CSP, zero setAttribute("style").
+// top-layer mobile sheet, and cross-page ⌘K palette. Strict CSP, zero inline style attributes.
 (() => {
   "use strict";
   const win = window;
@@ -7,6 +7,7 @@
   const root = doc.documentElement;
   const qs = (sel, ctx = doc) => ctx.querySelector(sel);
   const all = (sel, ctx = doc) => [...ctx.querySelectorAll(sel)];
+  const tr = (k, fb, vars) => win.ManentI18n?.t(k, fb, vars) ?? fb;
   const SPRITE = root.dataset.mSprite || "assets/icons.svg";
   const BASE = SPRITE.startsWith("/manent/") ? "/manent/" : "./";
   const IS_MAC = /mac|iphone|ipad/i.test(
@@ -225,10 +226,13 @@
   // 3. Unified scroll-spy, scene readout & strip focus
   const reachStrip = (item) => {
     const strip = item?.closest?.("[data-strip]");
-    if (strip && strip.scrollWidth > strip.clientWidth)
-      strip.scrollTo({
-        left: item.offsetLeft - (strip.clientWidth - item.offsetWidth) / 2,
+    if (strip && strip.scrollWidth > strip.clientWidth) {
+      const sr = strip.getBoundingClientRect();
+      const ir = item.getBoundingClientRect();
+      strip.scrollBy({
+        left: ir.left + ir.width / 2 - (sr.left + sr.width / 2),
       });
+    }
   };
   for (const st of all("[data-strip]"))
     st.addEventListener("focusin", (e) =>
@@ -247,10 +251,17 @@
   const readout = qs("[data-scene-readout]");
   const footerEl = qs("[data-footer-scene]");
   const lpRail = qs("[data-lp-rail]");
+  let refreshReadout = () => {};
   if (scenes.length && "IntersectionObserver" in win) {
     const vis = new Set();
     let last = scenes[0];
     let inFoot = false;
+    refreshReadout = () => {
+      if (!readout) return;
+      readout.textContent = inFoot
+        ? footerEl?.dataset.footerScene || ""
+        : last?.dataset.scene || "";
+    };
     const paintScene = (active) => {
       if (!active) return;
       last = active;
@@ -312,7 +323,7 @@
           box.innerHTML = pals
             .map(
               (p) =>
-                `<button type="button" class="pg-swatch m-sheet-swatch" role="radio" data-sheet-palette="${p.id}"><span class="pg-swatch-chip" aria-hidden="true"></span><span>${p.name}</span></button>`,
+                `<button type="button" class="pg-swatch m-sheet-swatch" role="radio" data-sheet-palette="${p.id}"><span class="pg-swatch-chip" aria-hidden="true"></span><span data-sheet-palette-label>${th.getPaletteLabel?.(p.id) || p.name}</span></button>`,
             )
             .join("");
           for (const b of all("[data-sheet-palette]", box))
@@ -327,6 +338,8 @@
             "aria-checked",
             String(sw.dataset.sheetPalette === cur),
           );
+          const lbl = qs("[data-sheet-palette-label]", sw);
+          if (p && lbl) lbl.textContent = th.getPaletteLabel?.(p.id) || p.name;
           const ch = qs(".pg-swatch-chip", sw);
           if (p && ch) {
             const tk = sc === "dark" ? p.k : p.l;
@@ -337,10 +350,15 @@
       }
     }
     const mb = qs("[data-sheet-motion-state]", sheet);
-    if (mb) mb.textContent = root.dataset.motion === "play" ? "On" : "Paused";
+    if (mb)
+      mb.textContent =
+        root.dataset.motion === "play"
+          ? tr("ui.state.on", "On")
+          : tr("ui.state.paused", "Paused");
   };
   const closeOverlays = (keep) => {
     if (keep !== "theme") win.ManentTheme?.closePopover?.();
+    if (keep !== "lang") win.ManentI18n?.closePopover?.();
     if (keep !== "sheet" && sheet?.open) {
       sheetNoFocus = true;
       sheet.close();
@@ -411,36 +429,43 @@
     `<div class="pg-pal-head"><svg class="m-icon" aria-hidden="true"><use href="${SPRITE}#i-search"/></svg>` +
     `<label class="m-sr" id="pg-pal-title" for="pg-pal-input">Command and navigation palette</label>` +
     `<input id="pg-pal-input" class="pg-pal-input" type="text" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="pg-pal-list" aria-autocomplete="list" data-pal-input/>` +
-    `<button type="button" class="pg-pal-close" data-pal-close><span class="m-sr">Close palette </span><kbd>Esc</kbd></button></div>` +
+    `<button type="button" class="pg-pal-close" data-pal-close><span class="m-sr" data-pal-close-sr>Close palette </span><kbd>Esc</kbd></button></div>` +
     `<div class="pg-pal-strip"><div class="pg-pal-scopes" role="tablist" aria-label="Palette scope" data-pal-scopes></div>` +
     `<div class="pg-pal-contexts" role="group" aria-label="Simulated editor context" data-pal-contexts hidden></div></div>` +
     `<ul id="pg-pal-list" class="pg-pal-list" role="listbox" aria-label="Matching items" data-pal-list></ul>` +
     `<div class="pg-pal-foot"><span data-pal-status aria-live="polite"></span>` +
-    `<span class="pg-pal-keys"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>←</kbd><kbd>→</kbd> scope</span><span><kbd>↵</kbd> run</span></span></div>`;
+    `<span class="pg-pal-keys"><span><kbd>↑</kbd><kbd>↓</kbd> <span data-pal-hint-move>move</span></span><span><kbd>←</kbd><kbd>→</kbd> <span data-pal-hint-scope>scope</span></span><span><kbd>↵</kbd> <span data-pal-hint-run>run</span></span></span></div>`;
   doc.body.append(palDlg);
   watchDialog(palDlg);
 
+  const palTitle = qs("#pg-pal-title", palDlg);
+  const palCloseSr = qs("[data-pal-close-sr]", palDlg);
+  const palHintMove = qs("[data-pal-hint-move]", palDlg);
+  const palHintScope = qs("[data-pal-hint-scope]", palDlg);
+  const palHintRun = qs("[data-pal-hint-run]", palDlg);
   const palInput = qs("[data-pal-input]", palDlg);
   const palScopes = qs("[data-pal-scopes]", palDlg);
   const palCtxEl = qs("[data-pal-contexts]", palDlg);
   const palList = qs("[data-pal-list]", palDlg);
   const palStatus = qs("[data-pal-status]", palDlg);
-  const SCOPES = {
-    site: [
-      ["all", "", "All"],
-      ...(!is404 ? [["page", "#", "On this page"]] : []),
-      ["pages", "/", "Pages"],
-      ["tools", ">", "Tools"],
-      ["theme", ",", "Appearance"],
-    ],
-    demo: [
-      ["all", "", "All"],
-      ["commands", ">", "Commands"],
-      ["settings", ",", "Settings"],
-      ["goto", "#", "Go to"],
-      ["scripts", "/", "Scripts"],
-    ],
-  };
+  const getScopes = (mode) =>
+    mode === "demo"
+      ? [
+          ["all", "", tr("ui.pal.scopeAll", "All")],
+          ["commands", ">", tr("ui.pal.scopeCommands", "Commands")],
+          ["settings", ",", tr("ui.pal.scopeSettings", "Settings")],
+          ["goto", "#", tr("ui.pal.scopeGoto", "Go to")],
+          ["scripts", "/", tr("ui.pal.scopeScripts", "Scripts")],
+        ]
+      : [
+          ["all", "", tr("ui.pal.scopeAll", "All")],
+          ...(!is404
+            ? [["page", "#", tr("ui.pal.scopePage", "On this page")]]
+            : []),
+          ["pages", "/", tr("ui.pal.scopePages", "Pages")],
+          ["tools", ">", tr("ui.pal.scopeTools", "Tools")],
+          ["theme", ",", tr("ui.pal.scopeAppearance", "Appearance")],
+        ];
   const jumpPal = (h) => {
     palNoFocus = true;
     palDlg.close();
@@ -460,6 +485,12 @@
     const out = [];
     const add = (group, scope, label, run, extra) =>
       out.push({ group, scope, label, run, ...extra });
+    const grpPage = tr("ui.pal.groupPage", "On this page");
+    const grpPages = tr("ui.pal.groupPages", "Pages");
+    const grpAppear = tr("ui.pal.groupAppearance", "Appearance & motion");
+    const grpLang = tr("ui.pal.groupLanguage", "Language");
+    const grpActions = tr("ui.pal.groupActions", "Actions");
+    const curLabel = tr("ui.pal.current", "Current");
     if (!is404) {
       for (const a of all(
         '.lp-rail a[href^="#"], .cmp-jump-list a[href^="#"], .ds-jump-list a[href^="#"]',
@@ -468,107 +499,143 @@
         const l = (a.textContent || "").replace(/\s+/g, " ").trim();
         if (h && l && !seen.has(h)) {
           seen.add(h);
-          add("On this page", "page", l, () => jumpPal(h), { hint: h });
+          add(grpPage, "page", l, () => jumpPal(h), { hint: h });
         }
       }
     }
     if (palProv?.getAnchors) out.push(...palProv.getAnchors(api));
     for (const [label, here, url, hint] of [
-      ["Overview", isHome, BASE, "Home"],
-      ["Compare 11 tools", isCmp, `${BASE}compare.html`, "compare.html"],
       [
-        "Design system & 24 themes",
+        tr("ui.pal.overview", "Overview"),
+        isHome,
+        BASE,
+        tr("ui.pal.home", "Home"),
+      ],
+      [
+        tr("ui.pal.compare", "Compare 11 tools"),
+        isCmp,
+        `${BASE}compare.html`,
+        "compare.html",
+      ],
+      [
+        tr("ui.pal.designSystem", "Design system & 24 themes"),
         isDS,
         `${BASE}design-system.html`,
         "design-system.html",
       ],
     ])
       add(
-        "Pages",
+        grpPages,
         "pages",
         label,
         () => (here ? jumpPal("#top") : (location.href = url)),
-        { hint: here ? "Current" : hint },
+        { hint: here ? curLabel : hint },
       );
     if (palProv?.getTools) out.push(...palProv.getTools(api));
     add(
-      "Appearance & motion",
+      grpAppear,
       "theme",
-      "Dark mode",
+      tr("ui.pal.darkMode", "Dark mode"),
       () => {
         th?.setScheme(dark ? "light" : "dark", palDlg);
         renderPal();
       },
-      { toggle: dark },
+      { toggle: dark, keywords: "dark light theme scheme" },
     );
     if (th?.cyclePalette)
       add(
-        "Appearance & motion",
+        grpAppear,
         "theme",
-        "Cycle studio palette",
+        tr("ui.pal.cyclePalette", "Cycle studio palette"),
         () => {
           th.cyclePalette(palDlg);
           renderPal();
         },
-        { hint: th.getPaletteName() },
+        { hint: th.getPaletteName(), keywords: "theme palette colour color" },
       );
     add(
-      "Appearance & motion",
+      grpAppear,
       "theme",
-      "Pause animations",
+      tr("ui.pal.pauseMotion", "Pause animations"),
       () => {
         win.ManentMotion?.toggle?.();
         renderPal();
       },
-      { toggle: paused },
+      { toggle: paused, keywords: "motion animation reduce pause" },
     );
+    const i18n = win.ManentI18n;
+    if (i18n?.getLocales) {
+      const curLoc = i18n.getLocale();
+      for (const loc of i18n.getLocales()) {
+        add(
+          grpLang,
+          "theme",
+          loc.native,
+          () => {
+            void i18n.setLocale(loc.id).then(() => {
+              if (palDlg.open) renderPal();
+            });
+          },
+          {
+            hint: loc.id === curLoc ? curLabel : loc.code,
+            script: loc.script,
+            keywords: `language lang locale ${loc.id} ${loc.code} ${loc.label} ${loc.native} ${loc.dir}`,
+          },
+        );
+      }
+    }
     add(
-      "Actions",
+      grpActions,
       "tools",
-      "Download Manent",
+      tr("ui.pal.download", "Download Manent"),
       () =>
         getHref.startsWith("#") ? jumpPal(getHref) : (location.href = getHref),
-      { hint: "Mac, Windows, Linux" },
+      { hint: tr("ui.pal.platforms", "Mac, Windows, Linux") },
     );
     add(
-      "Actions",
+      grpActions,
       "tools",
-      "Copy bun run demo",
+      tr("ui.pal.copyDemo", "Copy bun run demo"),
       async () => {
         palDlg.close();
         try {
           await navigator.clipboard.writeText("bun run demo");
-          win.ManentMotion?.toast("Copied bun run demo", { tone: "ok" });
+          win.ManentMotion?.toast(
+            tr("ui.pal.copiedDemo", "Copied bun run demo"),
+            { tone: "ok" },
+          );
         } catch {
-          win.ManentMotion?.toast("Run: bun run demo", { tone: "info" });
+          win.ManentMotion?.toast(tr("ui.pal.runDemo", "Run: bun run demo"), {
+            tone: "info",
+          });
         }
       },
-      { hint: "Quickstart" },
+      { hint: tr("ui.pal.quickstart", "Quickstart") },
     );
     if (watch)
       add(
-        "Actions",
+        grpActions,
         "tools",
-        "Watch in 105 seconds",
+        tr("ui.pal.watch", "Watch in 105 seconds"),
         () => {
           const returnEl = palOpener;
           api.close();
           if (win.ManentWatch) win.ManentWatch.open(returnEl);
           else watch.click();
         },
-        { hint: "Recording" },
+        { hint: tr("ui.pal.recording", "Recording") },
       );
     add(
-      "Actions",
+      grpActions,
       "tools",
-      "Star on GitHub",
+      tr("ui.pal.star", "Star on GitHub"),
       () => (location.href = "https://github.com/HMarzban/manent"),
       { hint: "github.com" },
     );
     add(
-      "Actions",
+      grpActions,
       "tools",
-      "Documentation",
+      tr("ui.pal.docs", "Documentation"),
       () =>
         (location.href =
           "https://github.com/HMarzban/manent/blob/main/docs/README.md"),
@@ -588,19 +655,50 @@
     } else palInput.removeAttribute("aria-activedescendant");
   };
 
-  let builtScopeMode = "";
+  let builtScopeKey = "";
   let builtCtxList = null;
 
   const renderPal = () => {
+    const locId = win.ManentI18n?.getLocale?.() || "en";
+    if (palTitle)
+      palTitle.textContent = tr(
+        "ui.pal.title",
+        "Command and navigation palette",
+      );
+    if (palCloseSr)
+      palCloseSr.textContent = tr("ui.pal.close", "Close palette ");
+    if (palHintMove) palHintMove.textContent = tr("ui.pal.hintMove", "move");
+    if (palHintScope)
+      palHintScope.textContent = tr("ui.pal.hintScope", "scope");
+    if (palHintRun) palHintRun.textContent = tr("ui.pal.hintRun", "run");
+    palScopes.setAttribute(
+      "aria-label",
+      tr("ui.pal.scopeAria", "Palette scope"),
+    );
+    palCtxEl.setAttribute(
+      "aria-label",
+      tr("ui.pal.ctxAria", "Simulated editor context"),
+    );
+    palList.setAttribute("aria-label", tr("ui.pal.listAria", "Matching items"));
     palInput.placeholder =
       palMode === "demo"
-        ? "Type a command, setting (lines 52), or jump (page 12)…"
+        ? tr(
+            "ui.pal.placeholderDemo",
+            "Type a command, setting (lines 52), or jump (page 12)…",
+          )
         : is404
-          ? "Jump to a page, change theme, or run an action…"
-          : "Jump to a section, page, theme, or tool…";
-    if (builtScopeMode !== palMode) {
-      builtScopeMode = palMode;
-      palScopes.innerHTML = SCOPES[palMode]
+          ? tr(
+              "ui.pal.placeholder404",
+              "Jump to a page, change theme, or run an action…",
+            )
+          : tr(
+              "ui.pal.placeholderSite",
+              "Jump to a section, page, theme, or tool…",
+            );
+    const scopeKey = `${palMode}:${locId}`;
+    if (builtScopeKey !== scopeKey) {
+      builtScopeKey = scopeKey;
+      palScopes.innerHTML = getScopes(palMode)
         .map(
           ([id, pre, lbl]) =>
             `<button type="button" class="pg-pal-scope" role="tab" data-pal-scope="${id}">${pre ? `<span class="pg-pal-prefix" aria-hidden="true">${pre}</span>` : ""}${lbl}</button>`,
@@ -715,11 +813,12 @@
       li.setAttribute("aria-selected", String(i === palIdx));
       const left = doc.createElement("span");
       left.className = "pg-pal-label";
+      if (r.script) left.dataset.script = r.script;
       left.textContent = r.label;
       const meta = doc.createElement("span");
       meta.className = "pg-pal-meta";
       if (typeof r.toggle === "boolean")
-        meta.innerHTML = `<span class="pg-pal-switch" data-on="${r.toggle}"><span>${r.toggle ? "On" : "Off"}</span><span class="pg-pal-track" aria-hidden="true"></span></span>`;
+        meta.innerHTML = `<span class="pg-pal-switch" data-on="${r.toggle}"><span>${r.toggle ? tr("ui.state.on", "On") : tr("ui.state.off", "Off")}</span><span class="pg-pal-track" aria-hidden="true"></span></span>`;
       else if (r.hint) {
         if (/^(⌘|Ctrl|Enter\b|\/$)/i.test(r.hint)) {
           const k = doc.createElement("kbd");
@@ -740,15 +839,28 @@
       em.className = "pg-pal-group";
       em.textContent =
         palMode === "demo"
-          ? "No matching commands — try 'lines 52', 'page 12', or 'dark'"
-          : "No matches — try a section name, 'compare', 'themes', or 'dark'";
+          ? tr(
+              "ui.pal.emptyDemo",
+              "No matching commands — try 'lines 52', 'page 12', or 'dark'",
+            )
+          : tr(
+              "ui.pal.emptySite",
+              "No matches — try a section name, 'compare', 'themes', or 'dark'",
+            );
       palList.append(em);
     }
     updateSel();
     palStatus.textContent =
       palMode === "demo" && palProv?.getDemoStatus
-        ? `${palProv.getDemoStatus(palCtx)} · ${palRows.length} shown`
-        : `${palRows.length} ${palRows.length === 1 ? "result" : "results"}`;
+        ? tr("ui.pal.statusDemo", "{status} · {count} shown", {
+            status: palProv.getDemoStatus(palCtx),
+            count: palRows.length,
+          })
+        : palRows.length === 1
+          ? tr("ui.pal.statusOne", "{count} result", { count: palRows.length })
+          : tr("ui.pal.statusMany", "{count} results", {
+              count: palRows.length,
+            });
   };
 
   const openPalette = (mode = "site", opener = null) => {
@@ -779,9 +891,12 @@
     const tabs = all('[role="tab"]', palScopes);
     const i = tabs.indexOf(e.target);
     if (i < 0) return;
+    const rtl = root.dir === "rtl";
+    const fwd = (i + 1) % tabs.length;
+    const bwd = (i - 1 + tabs.length) % tabs.length;
     const next = {
-      ArrowRight: (i + 1) % tabs.length,
-      ArrowLeft: (i - 1 + tabs.length) % tabs.length,
+      ArrowRight: rtl ? bwd : fwd,
+      ArrowLeft: rtl ? fwd : bwd,
       Home: 0,
       End: tabs.length - 1,
     }[e.key];
@@ -863,6 +978,12 @@
   });
   win.addEventListener("hashchange", () => applyHash(isStill()));
   win.addEventListener("manent:theme-change", () => {
+    syncSheet();
+    if (palDlg.open) renderPal();
+    measureSticky();
+  });
+  win.addEventListener("manent:locale-change", () => {
+    refreshReadout();
     syncSheet();
     if (palDlg.open) renderPal();
     measureSticky();
