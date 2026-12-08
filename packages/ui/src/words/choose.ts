@@ -68,6 +68,7 @@ export const CHOOSE_WORDS = Object.freeze({
   footerGithubTitle: "GitHub",
   footerGithubBody: "Public source and builds",
   pillarsLabel: "What is inside",
+  studioSpecs: ["8 formats", "5 languages", "3 calendars", "24 themes"],
   pillars: [
     {
       title: "Pages as they print",

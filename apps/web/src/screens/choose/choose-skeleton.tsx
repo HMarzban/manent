@@ -1,9 +1,10 @@
-// Layout-matched Studio Desk skeletons for /choose route loading and ChooseScreen's people-list loading state.
+// Layout-matched Editorial Studio Desk skeletons for /choose route loading and ChooseScreen's loading state.
 import { Skeleton } from "@manent/ui";
 import type { ReactNode } from "react";
 
 const PLACEHOLDER_CARDS = 6;
-export const CHOOSE_GRID_SPLIT = "grid grid-cols-1 gap-3 sm:grid-cols-2";
+const LANGUAGE_SLOTS = 5;
+export const CHOOSE_GRID_SPLIT = "grid grid-cols-1 gap-2.5 sm:grid-cols-2";
 export const CHOOSE_GRID_COMPACT =
   "grid grid-cols-1 gap-3 sm:grid-cols-2 min-[68.75rem]:grid-cols-3";
 
@@ -17,28 +18,40 @@ const CARD_WIDTHS: readonly { readonly name: string; readonly role: string }[] =
     { name: "w-14", role: "w-40" },
   ];
 
-/** Zero-text miniature Studio Desk script folio skeleton matching PersonaSpotlight's exact proportions. */
-function FolioSkeleton(): ReactNode {
+/** Zero-text right-column Studio Desk folio + archival capability ledger skeleton matching PersonaSpotlight. */
+function FolioSkeleton(props: { readonly showPillars: boolean }): ReactNode {
+  const { showPillars } = props;
   return (
-    <div aria-hidden="true" className="mn-choose-folio-wrap">
-      <div className="mn-choose-desk">
-        <div className="mn-choose-desk-bar">
+    <div
+      aria-hidden="true"
+      className="mn-choose-folio-wrap flex min-w-0 flex-col"
+    >
+      <div className="mn-choose-step-head mb-2">
+        <span className="flex items-center gap-1.5">
+          <Skeleton className="size-1.5 rounded-full" />
+          <Skeleton className="h-3 w-12 rounded-micro" />
+        </span>
+        <Skeleton className="h-5 w-36 rounded-full" />
+      </div>
+
+      <div className="mn-choose-folio">
+        <div className="flex items-center justify-between gap-2 border-b border-line bg-chrome px-3.5 py-2">
           <span className="flex items-center gap-2">
-            <span className="mn-choose-dots">
-              <span className="mn-choose-dot" />
-              <span className="mn-choose-dot" />
-              <span className="mn-choose-dot" />
+            <span className="flex shrink-0 gap-1">
+              <span className="size-1.5 rounded-full bg-control" />
+              <span className="size-1.5 rounded-full bg-control" />
+              <span className="size-1.5 rounded-full bg-control" />
             </span>
             <Skeleton className="h-3 w-36 rounded-micro" />
           </span>
-          <Skeleton className="h-3 w-16 rounded-micro" />
+          <Skeleton className="h-4 w-20 rounded-full" />
         </div>
 
-        <div className="mn-choose-folio-stage">
-          <div className="mn-choose-sheet-stack">
-            <div className="mn-choose-sheet-back-2" />
-            <div className="mn-choose-sheet-back-1" />
-            <div className="mn-pages">
+        <div className="mn-choose-desk">
+          <div className="mn-pages">
+            <div className="mn-choose-stack">
+              <div className="mn-choose-sheet-back-2" />
+              <div className="mn-choose-sheet-back-1" />
               <div className="mn-choose-sheet flex flex-col gap-3">
                 <div className="mn-choose-sheet-top">
                   <span className="flex items-center gap-1.5">
@@ -62,16 +75,16 @@ function FolioSkeleton(): ReactNode {
           </div>
         </div>
 
-        <div className="mn-choose-desk-foot">
+        <div className="flex flex-col gap-1.5 border-t border-line bg-raised px-3.5 py-2.5">
           <div className="flex items-baseline justify-between gap-2">
             <Skeleton className="h-4 w-24 rounded-micro" />
-            <Skeleton className="h-3 w-28 rounded-micro" />
+            <Skeleton className="h-3 w-24 rounded-micro" />
           </div>
           <div className="flex flex-col gap-1.5">
             <Skeleton className="h-3 w-full rounded-micro" />
             <Skeleton className="h-3 w-4/5 rounded-micro" />
           </div>
-          <div className="mt-1 flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 pt-0.5">
             <span className="flex gap-1.5">
               <Skeleton className="h-5 w-20 rounded-micro" />
               <Skeleton className="h-5 w-20 rounded-micro" />
@@ -81,6 +94,37 @@ function FolioSkeleton(): ReactNode {
           </div>
         </div>
       </div>
+
+      {showPillars ? (
+        <div className="mt-2.5 flex flex-col gap-2">
+          <div className="mn-choose-pillars-panel">
+            <div className="divide-y divide-line">
+              {Array.from({ length: 3 }, (_, i) => (
+                <div
+                  key={i}
+                  className="mn-choose-pillar flex items-start gap-2.5 px-3 py-2"
+                >
+                  <Skeleton className="mt-0.5 size-7 shrink-0 rounded-control" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <Skeleton className="h-3.5 w-28 rounded-micro" />
+                    <Skeleton className="h-3 w-full rounded-micro" />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mn-choose-spec-strip flex items-center justify-between gap-2">
+              <Skeleton className="h-3 w-16 rounded-micro" />
+              <Skeleton className="h-3 w-20 rounded-micro" />
+              <Skeleton className="h-3 w-20 rounded-micro" />
+              <Skeleton className="h-3 w-16 rounded-micro" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2 px-0.5">
+            <Skeleton className="size-icon shrink-0 rounded-full" />
+            <Skeleton className="h-3 w-72 max-w-full rounded-micro" />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -102,6 +146,30 @@ export function ChooseBodySkeleton(props: {
       data-choose-skeleton=""
     >
       <div className="flex min-w-0 flex-col">
+        {!compact ? (
+          <div aria-hidden="true" className="mb-3.5 flex flex-col gap-2">
+            <div className="flex items-center gap-2">
+              <Skeleton className="size-4.5 rounded-full" />
+              <Skeleton className="h-3 w-20 rounded-micro" />
+            </div>
+            <div className="mn-choose-lang-strip">
+              {Array.from({ length: LANGUAGE_SLOTS }, (_, i) => (
+                <div
+                  key={i}
+                  className="flex min-h-9 items-center justify-center px-2"
+                >
+                  <Skeleton className="h-3.5 w-12 rounded-micro" />
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        {!compact ? (
+          <div aria-hidden="true" className="mb-2 flex items-center gap-2">
+            <Skeleton className="size-4.5 rounded-full" />
+            <Skeleton className="h-3 w-24 rounded-micro" />
+          </div>
+        ) : null}
         <ul className={compact ? CHOOSE_GRID_COMPACT : CHOOSE_GRID_SPLIT}>
           {Array.from({ length: PLACEHOLDER_CARDS }, (_, i) => {
             const widths = CARD_WIDTHS[i] ?? { name: "w-24", role: "w-36" };
@@ -113,8 +181,8 @@ export function ChooseBodySkeleton(props: {
                 data-placeholder={markPlaceholders ? "" : undefined}
                 className={
                   isLast
-                    ? "flex min-h-[5.5rem] items-start gap-3.5 rounded-surface border border-dashed border-line-strong bg-desk p-4"
-                    : "flex min-h-[5.5rem] items-start gap-3.5 rounded-surface border border-line bg-raised p-4"
+                    ? "flex min-h-[5rem] items-start gap-3 rounded-surface border border-dashed border-line-strong bg-desk p-3.5"
+                    : "flex min-h-[5rem] items-start gap-3 rounded-surface border border-line bg-raised p-3.5"
                 }
               >
                 <Skeleton className="size-avatar-lg shrink-0 rounded-full" />
@@ -133,28 +201,26 @@ export function ChooseBodySkeleton(props: {
             );
           })}
         </ul>
-        {!compact && showPillars ? (
-          <div aria-hidden="true" className="mt-5 flex flex-col gap-3">
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              {Array.from({ length: 3 }, (_, i) => (
-                <div
-                  key={i}
-                  className="mn-choose-pillar flex flex-col gap-2 rounded-surface p-3"
-                >
-                  <Skeleton className="h-3.5 w-24 rounded-micro" />
-                  <Skeleton className="h-3 w-full rounded-micro" />
-                  <Skeleton className="h-3 w-4/5 rounded-micro" />
-                </div>
-              ))}
+        {!compact ? (
+          <div aria-hidden="true" className="mt-3.5 flex flex-col gap-2.5">
+            <div className="flex min-h-[4.5rem] items-center gap-3.5 rounded-surface border border-line bg-raised px-4 py-3">
+              <Skeleton className="size-9 shrink-0 rounded-control" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <Skeleton className="h-4 w-32 rounded-micro" />
+                <Skeleton className="h-3 w-64 max-w-full rounded-micro" />
+              </div>
             </div>
-            <div className="flex items-center gap-2 px-1">
-              <Skeleton className="size-icon shrink-0 rounded-full" />
-              <Skeleton className="h-3 w-72 max-w-full rounded-micro" />
+            <div className="flex min-h-[3.75rem] items-center gap-3.5 rounded-surface border border-line bg-raised px-4 py-3">
+              <Skeleton className="size-9 shrink-0 rounded-control" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <Skeleton className="h-3.5 w-44 rounded-micro" />
+                <Skeleton className="h-3 w-56 max-w-full rounded-micro" />
+              </div>
             </div>
           </div>
         ) : null}
       </div>
-      {!compact ? <FolioSkeleton /> : null}
+      {!compact ? <FolioSkeleton showPillars={showPillars} /> : null}
     </div>
   );
 }
@@ -168,9 +234,9 @@ export function ChooseRoutePending(): ReactNode {
     >
       <div
         aria-hidden="true"
-        className="mn-choose-shell mx-auto flex w-full max-w-[68rem] flex-col px-6 py-10 sm:py-12"
+        className="mn-choose-shell mx-auto flex w-full max-w-[68rem] flex-col px-6 py-5 sm:py-6"
       >
-        <div className="mb-7 flex items-center justify-between gap-4 border-b border-line pb-4">
+        <div className="mb-4 flex items-center justify-between gap-4 border-b border-line pb-3">
           <div className="flex items-center gap-3">
             <Skeleton className="size-9 shrink-0 rounded-surface" />
             <Skeleton className="h-4 w-20 rounded-micro" />
@@ -180,9 +246,9 @@ export function ChooseRoutePending(): ReactNode {
         </div>
 
         <Skeleton className="h-7 w-56 max-w-full rounded-micro" />
-        <Skeleton className="mt-2.5 h-4 w-96 max-w-full rounded-micro" />
+        <Skeleton className="mt-2 h-4 w-96 max-w-full rounded-micro" />
 
-        <div className="mt-6">
+        <div className="mt-4">
           <ChooseBodySkeleton
             compact={false}
             showPillars
@@ -190,7 +256,7 @@ export function ChooseRoutePending(): ReactNode {
           />
         </div>
 
-        <div className="mt-8 flex flex-col gap-5 border-t border-line pt-6">
+        <div className="mt-6 flex flex-col gap-4 border-t border-line pt-5">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {Array.from({ length: 3 }, (_, i) => (
               <div

@@ -546,3 +546,57 @@ test("ReaderChooser keeps compact LanguageToggle in its header bar beside option
   expect(container.querySelector(".mn-choose-lang select")).not.toBeNull();
   expect(container.textContent).toContain("Cancel");
 });
+
+test("LanguageStrip names its radiogroup via aria-labelledby, mirrors ArrowLeft/ArrowRight in RTL, and syncs .mn-choose-stack dir", async () => {
+  const api = fakeApi({ choices: async () => ROSTER });
+  const { container } = await renderChooseWithI18n({ api });
+  await act(() =>
+    until(() => container.textContent?.includes("Dana Reyes") ?? false),
+  );
+
+  const group = container.querySelector<HTMLDivElement>(
+    '.mn-choose-lang-strip[role="radiogroup"]',
+  )!;
+  const labelId = group.getAttribute("aria-labelledby");
+  expect(labelId).toBeTruthy();
+  expect(
+    container.querySelector(`#${CSS.escape(labelId!)}`)?.textContent,
+  ).toContain("Language");
+
+  // LTR: ArrowRight advances from en (index 0) -> ar (index 1)
+  await act(async () => {
+    group.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+    );
+    await until(() => document.documentElement.getAttribute("lang") === "ar");
+  });
+  expect(document.documentElement.getAttribute("dir")).toBe("rtl");
+  expect(container.querySelector(".mn-choose-stack")?.getAttribute("dir")).toBe(
+    "rtl",
+  );
+
+  // RTL: ArrowLeft moves visually left (DOM +1) from ar (index 1) -> fa (index 2)
+  await act(async () => {
+    group.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }),
+    );
+    await until(
+      () => document.documentElement.getAttribute("lang") === "fa-IR",
+    );
+  });
+  expect(document.documentElement.getAttribute("dir")).toBe("rtl");
+  expect(container.querySelector(".mn-choose-stack")?.getAttribute("dir")).toBe(
+    "rtl",
+  );
+  expect(
+    container.querySelector(".mn-choose-spec-strip")?.textContent,
+  ).toContain("۲۴ پوسته");
+
+  // RTL: ArrowRight moves visually right (DOM -1) from fa (index 2) -> ar (index 1)
+  await act(async () => {
+    group.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+    );
+    await until(() => document.documentElement.getAttribute("lang") === "ar");
+  });
+});

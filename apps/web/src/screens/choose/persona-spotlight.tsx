@@ -1,13 +1,7 @@
-// Live Studio Desk folio preview and archival craft pillars for Choose who you are.
+// Live Studio Desk folio preview for Choose who you are.
 import type { SignInChoice } from "@manent/sync-protocol";
 import { ActivePaletteGem, useI18n, useWords } from "@manent/ui";
 import type { ChooseSpotlightCopy } from "@manent/ui";
-import {
-  CompassIcon,
-  FileTextIcon,
-  LayersIcon,
-  WifiOffIcon,
-} from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { loadDemoLocaleFolio } from "../../demo/demo-bridge.ts";
@@ -18,8 +12,14 @@ import type {
 } from "../../demo/demo-bridge.ts";
 import { initialsOf } from "../../initials.ts";
 import { useEnvironment } from "../../services/context.tsx";
+import { StudioPillars } from "./studio-pillars.tsx";
 
 const ASCII_LABEL = /^[A-Za-z0-9.\s:-]+$/;
+const BIDI_ISOLATES = /[\u2066-\u2069]/g;
+
+function stripBidi(text: string): string {
+  return text.replace(BIDI_ISOLATES, "").trim();
+}
 
 function pickNonEmpty(preferred: string | undefined, fallback: string): string {
   return preferred !== undefined && preferred !== "" ? preferred : fallback;
@@ -125,7 +125,12 @@ function MiniatureSheet(props: {
       <div className="mn-choose-sheet" dir={dir} lang={resolved.bcp47}>
         <div className="mn-choose-sheet-top">
           <span>{copy.sheetHeading}</span>
-          <span dir={pageDir}>{copy.sheetPage}</span>
+          <span
+            dir={pageDir}
+            className={pageDir === "ltr" ? "mn-choose-bidi-ltr" : undefined}
+          >
+            {copy.sheetPage}
+          </span>
         </div>
         <div className="mn-choose-rundown">
           {rundownRows.map((row, index) => (
@@ -136,12 +141,16 @@ function MiniatureSheet(props: {
             >
               <span>{row.code}</span>
               <span>{row.label}</span>
-              <span>{row.time}</span>
+              <span dir="ltr" className="mn-choose-bidi-ltr">
+                {row.time}
+              </span>
             </div>
           ))}
           <div className="mn-choose-rundown-foot">
             <span>{rundownBadge}</span>
-            <span>{rundownTotal}</span>
+            <span dir="ltr" className="mn-choose-bidi-ltr">
+              {rundownTotal}
+            </span>
           </div>
         </div>
       </div>
@@ -158,7 +167,12 @@ function MiniatureSheet(props: {
       >
         <div className="mn-choose-sheet-top">
           <span />
-          <span dir={pageDir}>{copy.sheetPage}</span>
+          <span
+            dir={pageDir}
+            className={pageDir === "ltr" ? "mn-choose-bidi-ltr" : undefined}
+          >
+            {copy.sheetPage}
+          </span>
         </div>
         <div className="mn-choose-slug">
           {blankOpening}
@@ -192,7 +206,12 @@ function MiniatureSheet(props: {
         ) : (
           <span />
         )}
-        <span dir={pageDir}>{copy.sheetPage}</span>
+        <span
+          dir={pageDir}
+          className={pageDir === "ltr" ? "mn-choose-bidi-ltr" : undefined}
+        >
+          {copy.sheetPage}
+        </span>
       </div>
       <div className="mn-choose-slug">{copy.sheetHeading}</div>
       <div className="mn-choose-action">
@@ -208,7 +227,10 @@ function MiniatureSheet(props: {
       {copy.sheetDialogue !== "" && (
         <div className="mn-choose-dial">
           {id === "dana" ? (
-            <span className="mn-proof-sel">{copy.sheetDialogue}</span>
+            <>
+              <span className="mn-proof-sel">{copy.sheetDialogue}</span>
+              <span className="mn-choose-remote-caret" />
+            </>
           ) : id === "sam" || id === "priya" ? (
             <>
               <span className="mn-proof-added">{copy.sheetDialogue}</span>
@@ -228,13 +250,14 @@ function MiniatureSheet(props: {
   );
 }
 
-/** Reactive right-column archival Studio Desk folio synced to whichever person card and language are active. */
+/** Reactive right-column Editorial Studio Desk showcase: eyebrow, canonical studio badge, live folio and ledger. */
 export function PersonaSpotlight(props: {
   choice: SignInChoice;
   choices: readonly SignInChoice[];
+  studioSummary: string;
   cleanSpotlight?: boolean;
 }): ReactNode {
-  const { choice, choices, cleanSpotlight = false } = props;
+  const { choice, choices, studioSummary, cleanSpotlight = false } = props;
   const onDesktop = useEnvironment().where.shell === "desktop";
   const { locale, dir } = useI18n();
   const words = useWords("choose");
@@ -252,6 +275,9 @@ export function PersonaSpotlight(props: {
     : choice.userId === "you"
       ? words.youName
       : choice.name;
+  const showWorkspaceSummary =
+    copy.workspaceSummary !== "" &&
+    stripBidi(copy.workspaceSummary) !== stripBidi(studioSummary);
   const coWriters = choices
     .filter((c) => c.registered)
     .slice(0, 2)
@@ -265,9 +291,22 @@ export function PersonaSpotlight(props: {
   const blankOpening = pickNonEmpty(folio?.blankOpening, words.blankOpening);
 
   return (
-    <aside aria-label={words.deskRegion} className="mn-choose-folio-wrap">
+    <aside
+      aria-label={words.deskRegion}
+      className="mn-choose-folio-wrap flex min-w-0 flex-col"
+    >
+      <div className="mn-choose-step-head mb-2">
+        <span className="mn-choose-step-label">
+          <span aria-hidden="true" className="mn-choose-live-dot" />
+          <span>{words.deskRegion}</span>
+        </span>
+        <span className="mn-choose-studio-badge" data-studio-badge="">
+          {studioSummary}
+        </span>
+      </div>
+
       <div className="mn-choose-folio">
-        <div className="flex items-center justify-between gap-2 border-b border-line bg-chrome px-3.5 py-2.5">
+        <div className="flex items-center justify-between gap-2 border-b border-line bg-chrome px-3.5 py-2">
           <div className="flex min-w-0 items-center gap-2">
             <span aria-hidden="true" className="flex shrink-0 gap-1">
               <span className="size-1.5 rounded-full bg-control" />
@@ -278,7 +317,7 @@ export function PersonaSpotlight(props: {
               {copy.deskTitle}
             </span>
           </div>
-          <span className="flex shrink-0 items-center gap-1.5 text-micro text-fg-muted">
+          <span className="flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-raised px-2 py-0.5 text-micro text-fg-muted">
             <span
               aria-hidden="true"
               className="mn-choose-rev-chip"
@@ -292,6 +331,7 @@ export function PersonaSpotlight(props: {
           <div className="mn-pages">
             <div
               key={spotlightKey}
+              dir={dir}
               className="mn-choose-stack animate-in fade-in-0 slide-in-from-bottom-1 duration-(--dur-fast) ease-out"
             >
               <div className="mn-choose-sheet-back-2" />
@@ -312,18 +352,20 @@ export function PersonaSpotlight(props: {
 
         <div
           key={spotlightKey}
-          className="flex flex-col gap-2.5 border-t border-line bg-raised px-4 py-3.5 animate-in fade-in-0 duration-(--dur-fast) ease-out"
+          className="flex flex-col gap-1.5 border-t border-line bg-raised px-3.5 py-2.5 animate-in fade-in-0 duration-(--dur-fast) ease-out"
         >
-          <div className="flex items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
             <span className="truncate text-ui font-semibold text-fg">
               {spotlightName}
             </span>
-            <span className="shrink-0 text-micro text-fg-muted">
-              {copy.workspaceSummary}
-            </span>
+            {showWorkspaceSummary ? (
+              <span className="min-w-0 text-micro text-fg-muted">
+                {copy.workspaceSummary}
+              </span>
+            ) : null}
           </div>
           <p className="text-meta text-fg-muted">{copy.craftLine}</p>
-          <div className="flex items-center justify-between gap-2 pt-0.5">
+          <div className="flex items-end justify-between gap-2 pt-0.5">
             <ul className="flex flex-wrap gap-1.5">
               {copy.tags.map((tag) => (
                 <li key={tag} className="mn-tag">
@@ -331,54 +373,14 @@ export function PersonaSpotlight(props: {
                 </li>
               ))}
             </ul>
-            <ActivePaletteGem />
+            <span className="shrink-0 self-end">
+              <ActivePaletteGem />
+            </span>
           </div>
         </div>
       </div>
+
+      <StudioPillars />
     </aside>
-  );
-}
-
-const PILLAR_ICONS = [FileTextIcon, WifiOffIcon, LayersIcon] as const;
-
-/** Scannable archival capability pillars + quiet Tour cue shown on first visit. */
-export function StudioPillars(): ReactNode {
-  const onDesktop = useEnvironment().where.shell === "desktop";
-  const words = useWords("choose");
-  const pillars = onDesktop ? words.pillarsDesktop : words.pillars;
-  const tourTip = onDesktop ? words.tourTipDesktop : words.tourTip;
-  return (
-    <div className="mt-6 flex flex-col gap-3 animate-in fade-in-0 duration-(--dur-fast) ease-out">
-      <ul
-        aria-label={words.pillarsLabel}
-        className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
-      >
-        {pillars.map((pillar, index) => {
-          const Icon = PILLAR_ICONS[index] ?? FileTextIcon;
-          return (
-            <li
-              key={pillar.title}
-              className="flex flex-col gap-1 rounded-surface border border-line bg-raised px-3.5 py-3"
-            >
-              <span className="flex items-center gap-1.5 text-meta font-semibold text-fg">
-                <Icon
-                  aria-hidden="true"
-                  className="size-icon shrink-0 text-fg-accent"
-                />
-                <span>{pillar.title}</span>
-              </span>
-              <span className="text-meta text-fg-muted">{pillar.body}</span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="flex items-center gap-2 text-meta text-fg-muted">
-        <CompassIcon
-          aria-hidden="true"
-          className="size-icon shrink-0 text-fg-accent"
-        />
-        <span>{tourTip}</span>
-      </p>
-    </div>
   );
 }

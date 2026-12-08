@@ -1,4 +1,4 @@
-// Primary live-tour launch CTA on the /choose screen.
+// Primary live-tour launch CTA on the /choose screen: Editorial Ink / Espresso-Slate surface with Studio Brass medallion.
 import { useWords } from "@manent/ui";
 import { ArrowRightIcon, LoaderCircleIcon, PlayIcon } from "lucide-react";
 import { useId } from "react";
@@ -16,48 +16,49 @@ export function StartLiveTourCta(props: {
   const chapterCount = Object.keys(showcaseWords.chapters).length;
   const subtitleId = useId();
   return (
-    <div data-surface="demo" className="mt-4">
-      <button
-        type="button"
-        disabled={disabled}
-        aria-describedby={subtitleId}
-        aria-busy={pending ? "true" : undefined}
-        data-pending={pending ? "true" : undefined}
-        data-dimmed={dimmed ? "true" : undefined}
-        title={showcaseWords.startLiveTourLabel(chapterCount)}
-        onClick={onStart}
-        onMouseEnter={() => onSpotlight(true)}
-        onMouseLeave={() => onSpotlight(false)}
-        onFocus={() => onSpotlight(true)}
-        onBlur={() => onSpotlight(false)}
-        className="mn-choose-tour-cta flex w-full cursor-pointer items-center gap-3.5 rounded-surface border border-line bg-accent-solid p-4 text-start text-fg-on-accent focus-visible:outline-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
+    <button
+      type="button"
+      disabled={disabled}
+      aria-describedby={subtitleId}
+      aria-busy={pending ? "true" : undefined}
+      data-pending={pending ? "true" : undefined}
+      data-dimmed={dimmed ? "true" : undefined}
+      title={showcaseWords.startLiveTourLabel(chapterCount)}
+      onClick={onStart}
+      onMouseEnter={() => onSpotlight(true)}
+      onMouseLeave={() => onSpotlight(false)}
+      onFocus={() => onSpotlight(true)}
+      onBlur={() => onSpotlight(false)}
+      className="mn-choose-tour-cta flex w-full items-center gap-3.5 px-4 py-3 text-start disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      <span
+        aria-hidden="true"
+        className="mn-choose-tour-icon flex size-9 shrink-0 items-center justify-center rounded-control"
       >
+        <PlayIcon className="size-4 shrink-0 fill-current" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-title font-semibold">
+          {showcaseWords.startLiveTour}
+        </span>
         <span
-          aria-hidden="true"
-          className="mn-choose-clean-cta-icon flex size-10 shrink-0 items-center justify-center rounded-control"
+          id={subtitleId}
+          className="mn-choose-tour-sub text-meta font-normal"
         >
-          <PlayIcon className="size-5 shrink-0" />
+          {showcaseWords.startLiveTourSubtitle}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-title font-semibold">
-            {showcaseWords.startLiveTour}
-          </span>
-          <span id={subtitleId} className="text-meta font-normal">
-            {showcaseWords.startLiveTourSubtitle}
-          </span>
-        </span>
-        {pending ? (
-          <LoaderCircleIcon
-            aria-hidden="true"
-            className="size-icon-lg shrink-0 animate-spin"
-          />
-        ) : (
-          <ArrowRightIcon
-            aria-hidden="true"
-            className="mn-choose-clean-cta-arrow size-icon-lg shrink-0"
-          />
-        )}
-      </button>
-    </div>
+      </span>
+      {pending ? (
+        <LoaderCircleIcon
+          aria-hidden="true"
+          className="size-icon-lg shrink-0 animate-spin"
+        />
+      ) : (
+        <ArrowRightIcon
+          aria-hidden="true"
+          className="mn-dir-icon mn-choose-tour-arrow size-icon-lg shrink-0"
+        />
+      )}
+    </button>
   );
 }

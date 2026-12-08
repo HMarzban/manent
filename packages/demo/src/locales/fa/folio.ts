@@ -5,18 +5,18 @@ export const FA_FOLIO: LocaleFolioSpec = Object.freeze({
   studioSummaryBadge: "استودیو نگارش · ۵ پروژه",
   blankOpening: "داخلی. میز استودیو - روز",
   rundownRows: Object.freeze([
-    { code: "01", label: "قطار برقی حومهٔ تهران و کرج", time: "01:45" },
-    { code: "02", label: "نمایشگاه نسخ خطی کتابخانهٔ ملی", time: "01:50" },
-    { code: "03", label: "تنظیم ساعت آفتابی بازار اصفهان", time: "00:55" },
+    { code: "۰۱", label: "قطار برقی حومهٔ تهران و کرج", time: "۰۱:۴۵" },
+    { code: "۰۲", label: "نمایشگاه نسخ خطی کتابخانهٔ ملی", time: "۰۱:۵۰" },
+    { code: "۰۳", label: "تنظیم ساعت آفتابی بازار اصفهان", time: "۰۰:۵۵" },
   ]),
-  rundownTotal: "04:30",
+  rundownTotal: "۰۴:۳۰",
   rundownBadge: "روی پرامپتر",
   personas: Object.freeze({
     dana: Object.freeze({
       deskTitle: "استودیو نگارش · ایستگاه آخر باران",
       revisionLabel: "پیش‌نویس سفید",
       workspaceSummary: "استودیو نگارش · ۵ پروژه",
-      sheetPage: "14.",
+      sheetPage: "۱۴.",
       sheetHeading: "داخلی. آپاراتخانهٔ سینما خورشید - شب",
       sheetLine:
         "صدای باران از نورگیر سقفی می‌پیچد. فرهاد حلقهٔ ۳۵ میلی‌متری را زیر نور می‌گیرد.",
@@ -29,7 +29,7 @@ export const FA_FOLIO: LocaleFolioSpec = Object.freeze({
       deskTitle: "استودیو نگارش · کوچهٔ بادگیرها",
       revisionLabel: "نسخهٔ کاری",
       workspaceSummary: "استودیو نگارش · سریال و کتاب",
-      sheetPage: "1.",
+      sheetPage: "۱.",
       sheetHeading: "خارجی. حیاط کارگاه کاشی، یزد - صبح",
       sheetLine:
         "سایهٔ بادگیر روی حوض فیروزه‌ای می‌افتد. سهراب دفترچهٔ تقسیم آب را ورق می‌زند.",
@@ -42,8 +42,8 @@ export const FA_FOLIO: LocaleFolioSpec = Object.freeze({
       deskTitle: "ایستگاه آخر باران · صفحه‌های آبی",
       revisionLabel: "بازنگری آبی",
       workspaceSummary: "استودیو نگارش · ۵ پروژه",
-      sheetPage: "42A.",
-      sheetHeading: "12A  خارجی. خیابان لاله‌زار - شب  12A",
+      sheetPage: "۴۲الف.",
+      sheetHeading: "۱۲الف  خارجی. خیابان لاله‌زار - شب  ۱۲الف",
       sheetLine: "چراغ‌های سردر سینما روی آسفالت خیس می‌لرزند.",
       sheetSpeaker: "مهتاب",
       sheetDialogue:
@@ -54,7 +54,7 @@ export const FA_FOLIO: LocaleFolioSpec = Object.freeze({
       deskTitle: "استودیو نگارش · دور دیدگاه‌ها",
       revisionLabel: "مجاز به دیدگاه",
       workspaceSummary: "استودیو نگارش · خواندن و دیدگاه",
-      sheetPage: "28.",
+      sheetPage: "۲۸.",
       sheetHeading: "داخلی. سکوی چهار راه‌آهن - سپیده‌دم",
       sheetLine:
         "بخار چای در هوای سرد می‌پیچد. قطار شمال آهسته وارد سکو می‌شود.",
@@ -66,19 +66,19 @@ export const FA_FOLIO: LocaleFolioSpec = Object.freeze({
       deskTitle: "بخش خبری ساعت ۲۱ · جدول پخش زنده",
       revisionLabel: "جدول پخش زنده",
       workspaceSummary: "استودیو نگارش · اخبار",
-      sheetPage: "LIVE",
+      sheetPage: "زنده",
       sheetHeading: "بخش خبری ساعت ۲۱",
       sheetLine: "زمان‌سنجی زنده و ارسال فوری به پرامپتر.",
       sheetSpeaker: "آرش",
       sheetDialogue:
         "حرکت آزمایشی قطار برقی حومهٔ تهران و کرج از بامداد امروز آغاز شد.",
-      sheetNote: "04:30",
+      sheetNote: "۰۴:۳۰",
     }),
     you: Object.freeze({
       deskTitle: "میز شما · فضای کار پاکیزه",
       revisionLabel: "فضای کار خالی",
       workspaceSummary: "میز شما · خالی",
-      sheetPage: "1.",
+      sheetPage: "۱.",
       sheetHeading: "داخلی. میز استودیو - روز",
       sheetLine:
         "برگهٔ پاکیزه‌ای روی میز خودتان. هیچ‌چیز از این دستگاه خارج نمی‌شود.",

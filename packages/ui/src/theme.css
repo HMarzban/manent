@@ -2388,12 +2388,16 @@ html:where([data-palette="nightwire"])[data-white-page] .mn-pages {
     .mn-demo-tag,
     .mn-avatar,
     .mn-choose-slug,
-    .mn-choose-char
+    .mn-choose-char,
+    .mn-choose-step-label,
+    .mn-choose-spec-strip
   ):not(.mn-page-view *) {
   letter-spacing: 0;
 }
 :is(:lang(ar), :lang(fa))
-  :is(.mn-group-label, .mn-table-head, .uppercase):not(.mn-page-view *) {
+  :is(.mn-group-label, .mn-table-head, .mn-choose-step-label, .uppercase):not(
+    .mn-page-view *
+  ) {
   text-transform: none;
 }
 :is(:lang(ar), :lang(fa)) :is(.mn-gem-whisper, .italic):not(.mn-page-view *) {
@@ -2417,6 +2421,7 @@ html:where([data-palette="nightwire"])[data-white-page] .mn-pages {
     .mn-back-icon,
     .mn-choose-link-arrow,
     .mn-choose-arrow,
+    .mn-choose-tour-arrow,
     .mn-choose-clean-cta-arrow,
     .mn-palette-chevron,
     [data-slot$="menu-sub-trigger"] > svg:last-child
@@ -3535,18 +3540,6 @@ body:has([data-editor-host]:focus-within)
   line-height: var(--lh-micro);
   font-weight: 400;
   color: var(--fg-muted);
-}
-[data-surface="demo"] .mn-choose-tour-cta {
-  transition:
-    background-color var(--dur-fast) var(--curve-enter),
-    border-color var(--dur-fast) var(--curve-enter),
-    color var(--dur-fast) var(--curve-enter),
-    transform var(--dur-fast) var(--curve-enter),
-    opacity var(--dur-fast) var(--curve-enter);
-}
-[data-surface="demo"]
-  .mn-choose-tour-cta:is(:hover, :focus-visible):not(:disabled) {
-  transform: translateY(-1px);
 }
 @container mn-bar (width < 84rem) {
   .mn-bar .mn-demo-writers-quick {
@@ -5176,10 +5169,104 @@ html[data-gems="off"] .mn-gem-only {
    Motion transitions use only opacity, transform and colours with --dur-* tokens.
    -------------------------------------------------------------------------- */
 .mn-choose-stage {
+  /* Scoped Editorial Studio Desk tokens (never on :root so contrast-matrix keys stay exact).
+     Each color-mix() custom property stays in its own rule block below because Bun's CSS bundler
+     emits at most one color-mix() declaration per selector inside @supports. */
+  --choose-tray-bg: light-dark(var(--bg-well), var(--bg-chrome));
+  --choose-pill-bg: light-dark(var(--bg-raised), var(--bg-overlay));
+  --choose-card-hover-bg: light-dark(
+    var(--bg-raised),
+    var(--choose-card-hover-dark)
+  );
+  --choose-dot-color: light-dark(
+    var(--choose-dot-light),
+    var(--choose-dot-dark)
+  );
+
+  /* Primary Tour CTA: Editorial Ink (Light) / Warm Espresso-Slate (Dark) + Studio Brass jewel */
+  --choose-tour-bg: light-dark(var(--fg), var(--choose-tour-bg-dark));
+  --choose-tour-hover-bg: light-dark(
+    var(--choose-tour-hover-light),
+    var(--choose-tour-hover-dark)
+  );
+  --choose-tour-border: light-dark(var(--fg), var(--choose-tour-border-dark));
+  --choose-tour-fg: light-dark(var(--bg-raised), var(--fg));
+  --choose-tour-sub: light-dark(
+    var(--choose-tour-sub-light),
+    var(--choose-tour-sub-dark)
+  );
+  --choose-tour-badge-bg: var(--p-demo-ochre-300);
+  --choose-tour-badge-fg: var(--p-demo-dark-bg);
+
+  /* Grounded paper and card shadows (never transitioned) */
+  --choose-card-shadow:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.04)),
+    0 1px 2px light-dark(rgb(31 29 26 / 0.05), rgb(0 0 0 / 0.3));
+  --choose-pill-shadow:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.06)),
+    0 1px 2px light-dark(rgb(31 29 26 / 0.08), rgb(0 0 0 / 0.34));
+  --choose-sheet-shadow:
+    0 1px 3px light-dark(rgb(31 29 26 / 0.08), rgb(0 0 0 / 0.42)),
+    0 8px 20px light-dark(rgb(31 29 26 / 0.08), rgb(0 0 0 / 0.36));
+  --choose-tour-shadow:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.07)),
+    0 2px 6px light-dark(rgb(31 29 26 / 0.14), rgb(0 0 0 / 0.38)),
+    0 10px 24px light-dark(rgb(31 29 26 / 0.12), rgb(0 0 0 / 0.32));
+
   position: relative;
   isolation: isolate;
   overflow-x: clip;
   background-color: var(--bg-desk);
+  color: var(--fg);
+}
+.mn-choose-stage {
+  --choose-card-hover-dark: color-mix(
+    in srgb,
+    var(--bg-overlay) 48%,
+    var(--bg-raised)
+  );
+}
+.mn-choose-stage {
+  --choose-dot-light: color-mix(in srgb, var(--fg) 10%, transparent);
+}
+.mn-choose-stage {
+  --choose-dot-dark: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+.mn-choose-stage {
+  --choose-tour-bg-dark: color-mix(
+    in srgb,
+    var(--bg-overlay) 94%,
+    var(--p-demo-ochre-300)
+  );
+}
+.mn-choose-stage {
+  --choose-tour-hover-light: color-mix(
+    in srgb,
+    var(--fg) 90%,
+    var(--p-demo-ochre-300)
+  );
+}
+.mn-choose-stage {
+  --choose-tour-hover-dark: color-mix(
+    in srgb,
+    var(--bg-overlay) 88%,
+    var(--p-demo-ochre-300)
+  );
+}
+.mn-choose-stage {
+  --choose-tour-border-dark: color-mix(
+    in srgb,
+    var(--p-demo-ochre-300) 46%,
+    var(--line-strong)
+  );
+}
+.mn-choose-stage {
+  --choose-tour-sub-light: color-mix(in srgb, var(--bg-raised) 78%, var(--fg));
+}
+.mn-choose-stage {
+  --choose-tour-sub-dark: color-mix(in srgb, var(--fg) 40%, var(--fg-muted));
+}
+.mn-choose-stage {
   background-image:
     radial-gradient(
       ellipse 64% 54% at 76% 24%,
@@ -5203,7 +5290,31 @@ html[data-gems="off"] .mn-gem-only {
       transparent 78%,
       color-mix(in srgb, var(--fg) 3.5%, transparent) 100%
     );
-  color: var(--fg);
+}
+[dir="rtl"] .mn-choose-stage {
+  background-image:
+    radial-gradient(
+      ellipse 64% 54% at 24% 24%,
+      color-mix(in srgb, var(--bg-accent) 13%, transparent) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 52% 44% at 84% 6%,
+      color-mix(in srgb, var(--bg-raised) 76%, transparent) 0%,
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 48% 40% at 80% 88%,
+      color-mix(in srgb, var(--bg-accent) 6%, transparent) 0%,
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--bg-raised) 22%, transparent) 0%,
+      transparent 24%,
+      transparent 78%,
+      color-mix(in srgb, var(--fg) 3.5%, transparent) 100%
+    );
 }
 /* Editorial drafting-mat dot matrix, vignetted gently into the studio desk */
 .mn-choose-stage::before {
@@ -5214,21 +5325,21 @@ html[data-gems="off"] .mn-gem-only {
   pointer-events: none;
   background-image: radial-gradient(
     circle,
-    color-mix(in srgb, var(--fg) 11%, transparent) 1px,
+    var(--choose-dot-color) 1px,
     transparent 1.15px
   );
   background-size: 24px 24px;
   background-position: center top;
   -webkit-mask-image: radial-gradient(
     ellipse 84% 78% at 52% 38%,
-    var(--fg) 20%,
-    color-mix(in srgb, var(--fg) 45%, transparent) 60%,
+    rgb(0 0 0 / 1) 20%,
+    rgb(0 0 0 / 0.45) 60%,
     transparent 94%
   );
   mask-image: radial-gradient(
     ellipse 84% 78% at 52% 38%,
-    var(--fg) 20%,
-    color-mix(in srgb, var(--fg) 45%, transparent) 60%,
+    rgb(0 0 0 / 1) 20%,
+    rgb(0 0 0 / 0.45) 60%,
     transparent 94%
   );
 }
@@ -5281,12 +5392,12 @@ html[data-gems="off"] .mn-gem-only {
 }
 @container (min-width: 58rem) {
   .mn-choose-split[data-split="two"] {
-    grid-template-columns: minmax(0, 1.25fr) minmax(20rem, 0.95fr);
-    gap: 2.5rem;
+    grid-template-columns: minmax(0, 1.12fr) minmax(23rem, 0.95fr);
+    gap: 2rem;
   }
   .mn-choose-folio-wrap {
     position: sticky;
-    top: 2rem;
+    top: 1.5rem;
   }
 }
 .mn-choose-brand-badge {
@@ -5309,7 +5420,7 @@ html[data-gems="off"] .mn-gem-only {
   padding: 0.1875rem;
   border-radius: 9999px;
   border: 1px solid var(--line);
-  background-color: var(--bg-well);
+  background-color: var(--choose-tray-bg);
 }
 .mn-choose-theme-opt {
   position: relative;
@@ -5338,10 +5449,10 @@ html[data-gems="off"] .mn-gem-only {
   transform: scale(0.97);
 }
 .mn-choose-theme-opt[data-active="true"] {
-  background-color: var(--bg-raised);
-  border-color: var(--line);
+  background-color: var(--choose-pill-bg);
+  border-color: var(--line-strong);
   color: var(--fg);
-  box-shadow: var(--elev-page);
+  box-shadow: var(--choose-pill-shadow);
 }
 .mn-choose-theme-opt:has(:focus-visible) {
   outline: var(--focus-w) solid var(--focus);
@@ -5456,24 +5567,30 @@ html[data-gems="off"] .mn-gem-only {
   font-variant-numeric: tabular-nums;
 }
 .mn-choose-lang-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
   gap: 0.25rem;
   padding: 0.25rem;
   border-radius: var(--shape-surface);
   border: 1px solid var(--line);
-  background-color: var(--bg-well);
+  background-color: var(--choose-tray-bg);
+}
+@container (max-width: 28rem) {
+  .mn-choose-lang-strip {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr));
+  }
 }
 .mn-choose-lang-opt {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.125rem;
-  padding: 0.3125rem 0.8125rem;
+  min-height: 2.25rem;
+  padding: 0.3125rem 0.5rem;
   border-radius: var(--shape-control);
   border: 1px solid transparent;
+  white-space: nowrap;
   font-size: var(--type-meta);
   line-height: var(--lh-meta);
   font-weight: 500;
@@ -5507,14 +5624,27 @@ html[data-gems="off"] .mn-gem-only {
   transform: scale(0.98);
 }
 .mn-choose-lang-opt[data-active="true"] {
-  background-color: var(--bg-raised);
+  background-color: var(--choose-pill-bg);
   border-color: var(--line-strong);
   color: var(--fg);
-  box-shadow: var(--elev-page);
+  font-weight: 600;
+  box-shadow: var(--choose-pill-shadow);
 }
 .mn-choose-lang-opt:has(:focus-visible) {
   outline: var(--focus-w) solid var(--focus);
   outline-offset: 2px;
+}
+.mn-choose-lang-opt[data-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.mn-choose-live-dot {
+  display: inline-block;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  background-color: var(--fg-accent);
+  flex-shrink: 0;
 }
 .mn-choose-studio-badge {
   display: inline-flex;
@@ -5524,6 +5654,7 @@ html[data-gems="off"] .mn-gem-only {
   border-radius: 9999px;
   border: 1px solid var(--line);
   background-color: var(--bg-raised);
+  box-shadow: var(--choose-card-shadow);
   font-size: var(--type-micro);
   line-height: var(--lh-micro);
   font-weight: 500;
@@ -5565,7 +5696,8 @@ html[data-gems="off"] .mn-gem-only {
 .mn-choose-card {
   position: relative;
   overflow: hidden;
-  min-height: 5.5rem;
+  min-height: 5rem;
+  box-shadow: var(--choose-card-shadow);
   cursor: pointer;
   transition:
     transform var(--dur-fast) var(--curve-enter),
@@ -5607,20 +5739,41 @@ html[data-gems="off"] .mn-gem-only {
 .mn-choose-card[data-new] .mn-choose-rail {
   display: none;
 }
+.mn-choose-card[data-spotlight="true"]:not([aria-current="true"]):not(
+    [data-new]
+  ):not(:disabled) {
+  border-color: color-mix(in srgb, var(--bg-accent) 36%, var(--line));
+}
 .mn-choose-card:is(:hover, :focus-visible):not(:disabled) {
+  background-color: var(--choose-card-hover-bg);
   border-color: var(--line-strong);
   transform: translateY(-2px);
 }
 .mn-choose-card[aria-current="true"]:is(:hover, :focus-visible):not(:disabled) {
+  background-color: var(--bg-selected);
   border-color: var(--focus);
 }
 .mn-choose-card:not(:disabled):active {
   background-color: var(--bg-subtle);
   transform: translateY(0) scale(0.99);
 }
+.mn-choose-card[data-new] {
+  background-color: color-mix(in srgb, var(--bg-raised) 32%, transparent);
+  border-style: dashed;
+  border-color: var(--line-strong);
+  box-shadow: none;
+}
+.mn-choose-card[data-new] .mn-choose-name {
+  color: var(--fg-muted);
+}
 .mn-choose-card[data-new]:is(:hover, :focus-visible):not(:disabled) {
   background-color: var(--bg-raised);
+  border-style: solid;
   border-color: var(--bg-accent);
+}
+.mn-choose-card[data-new]:is(:hover, :focus-visible):not(:disabled)
+  .mn-choose-name {
+  color: var(--fg);
 }
 .mn-choose-card[data-pending="true"] {
   background-color: var(--bg-selected);
@@ -5650,7 +5803,7 @@ html[data-gems="off"] .mn-gem-only {
     0 0 0 3px var(--focus);
 }
 .mn-choose-card:is(:hover, :focus-visible):not(:disabled) .mn-avatar {
-  transform: scale(1.06);
+  transform: scale(1.05);
   border-color: var(--line-strong);
 }
 .mn-choose-card[data-new]:is(:hover, :focus-visible):not(:disabled) .mn-avatar {
@@ -5667,7 +5820,7 @@ html[data-gems="off"] .mn-gem-only {
 }
 .mn-choose-role-icon {
   color: var(--fg-muted);
-  opacity: 0.7;
+  opacity: 0.65;
   transition:
     color var(--dur-fast) var(--curve-enter),
     opacity var(--dur-fast) var(--curve-enter);
@@ -5686,12 +5839,13 @@ html[data-gems="off"] .mn-gem-only {
     color var(--dur-fast) var(--curve-enter),
     transform var(--dur-base) var(--curve-enter);
 }
-.mn-choose-card:is(
-    :hover,
-    :focus-visible,
-    [data-spotlight="true"],
-    [aria-current="true"]
-  ):not(:disabled)
+.mn-choose-card[data-spotlight="true"]:not([aria-current="true"]):not(:disabled)
+  .mn-choose-arrow {
+  opacity: 0.65;
+  color: var(--fg-accent);
+  transform: translateX(0);
+}
+.mn-choose-card:is(:hover, :focus-visible, [aria-current="true"]):not(:disabled)
   .mn-choose-arrow {
   opacity: 1;
   color: var(--fg-accent);
@@ -5705,20 +5859,84 @@ html[data-gems="off"] .mn-gem-only {
 }
 .mn-choose-role {
   color: var(--fg-muted);
+  overflow-wrap: break-word;
 }
 .mn-choose-card[aria-current="true"] .mn-choose-role,
 .mn-choose-card[data-pending="true"] .mn-choose-role {
   color: var(--fg);
 }
 
-/* Primary Clean Workspace CTA on Choose who you are */
+/* Primary Live Tour CTA (Editorial Ink / Espresso-Slate + Studio Brass medallion) */
+.mn-choose-tour-cta {
+  position: relative;
+  min-height: 4.5rem;
+  border-radius: var(--shape-surface);
+  border: 1px solid var(--choose-tour-border);
+  background-color: var(--choose-tour-bg);
+  color: var(--choose-tour-fg);
+  box-shadow: var(--choose-tour-shadow);
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--curve-enter),
+    background-color var(--dur-fast) var(--curve-enter),
+    border-color var(--dur-fast) var(--curve-enter),
+    color var(--dur-fast) var(--curve-enter),
+    opacity var(--dur-fast) var(--curve-enter);
+}
+.mn-choose-tour-cta:is(:hover, :focus-visible):not(:disabled) {
+  background-color: var(--choose-tour-hover-bg);
+  border-color: var(--choose-tour-badge-bg);
+  transform: translateY(-1px);
+}
+.mn-choose-tour-cta:focus-visible {
+  outline: var(--focus-w) solid var(--focus);
+  outline-offset: var(--focus-gap);
+}
+.mn-choose-tour-cta:not(:disabled):active {
+  transform: translateY(0) scale(0.995);
+}
+.mn-choose-tour-cta[data-dimmed="true"] {
+  opacity: 0.55;
+}
+.mn-choose-tour-icon {
+  background-color: var(--choose-tour-badge-bg);
+  color: var(--choose-tour-badge-fg);
+  transition: transform var(--dur-fast) var(--curve-enter);
+}
+.mn-choose-tour-cta:is(:hover, :focus-visible):not(:disabled)
+  .mn-choose-tour-icon {
+  transform: scale(1.04);
+}
+.mn-choose-tour-sub {
+  color: var(--choose-tour-sub);
+}
+.mn-choose-tour-arrow {
+  color: var(--choose-tour-sub);
+  transform: translateX(0);
+  transition:
+    transform var(--dur-base) var(--curve-enter),
+    color var(--dur-fast) var(--curve-enter);
+}
+.mn-choose-tour-cta:is(:hover, :focus-visible):not(:disabled)
+  .mn-choose-tour-arrow {
+  color: var(--choose-tour-badge-bg);
+  transform: translateX(3px);
+}
+@media (hover: none) {
+  .mn-choose-tour-arrow {
+    transform: none;
+  }
+}
+
+/* Subordinate Secondary Clean Workspace CTA (Quiet archival paper strip) */
 .mn-choose-clean-cta {
   position: relative;
-  min-height: 5.25rem;
+  min-height: 3.75rem;
   border-radius: var(--shape-surface);
-  border: 1px solid var(--bg-accent);
-  background-color: var(--bg-accent);
-  color: var(--fg-on-accent);
+  border: 1px solid var(--line-strong);
+  background-color: var(--bg-raised);
+  color: var(--fg);
+  box-shadow: var(--choose-card-shadow);
   cursor: pointer;
   transition:
     transform var(--dur-fast) var(--curve-enter),
@@ -5728,23 +5946,35 @@ html[data-gems="off"] .mn-gem-only {
     opacity var(--dur-fast) var(--curve-enter);
 }
 .mn-choose-clean-cta:is(:hover, :focus-visible):not(:disabled) {
-  background-color: color-mix(in srgb, var(--bg-accent) 90%, var(--fg));
-  border-color: color-mix(in srgb, var(--bg-accent) 90%, var(--fg));
-  transform: translateY(-2px);
+  background-color: color-mix(
+    in srgb,
+    var(--bg-selected) 32%,
+    var(--bg-raised)
+  );
+  border-color: var(--bg-accent);
+  transform: translateY(-1px);
+}
+.mn-choose-clean-cta:focus-visible {
+  outline: var(--focus-w) solid var(--focus);
+  outline-offset: var(--focus-gap);
 }
 .mn-choose-clean-cta:not(:disabled):active {
-  transform: translateY(0) scale(0.99);
+  transform: translateY(0) scale(0.995);
+}
+.mn-choose-clean-cta[data-pending="true"] {
+  background-color: var(--bg-selected);
+  border-color: var(--bg-accent);
 }
 .mn-choose-clean-cta[data-dimmed="true"] {
   opacity: 0.55;
 }
 .mn-choose-clean-cta-icon {
-  background-color: color-mix(in srgb, var(--fg-on-accent) 16%, transparent);
-  border: 1px solid color-mix(in srgb, var(--fg-on-accent) 28%, transparent);
-  color: var(--fg-on-accent);
+  background-color: var(--bg-selected);
+  border: 1px solid color-mix(in srgb, var(--bg-accent) 22%, var(--line));
+  color: var(--fg-accent);
 }
 .mn-choose-clean-cta-arrow {
-  color: var(--fg-on-accent);
+  color: var(--fg-muted);
   transform: translateX(0);
   transition:
     transform var(--dur-base) var(--curve-enter),
@@ -5752,6 +5982,7 @@ html[data-gems="off"] .mn-gem-only {
 }
 .mn-choose-clean-cta:is(:hover, :focus-visible):not(:disabled)
   .mn-choose-clean-cta-arrow {
+  color: var(--fg-accent);
   transform: translateX(3px);
 }
 @media (hover: none) {
@@ -5771,7 +6002,12 @@ html[data-gems="off"] .mn-gem-only {
 .mn-choose-desk {
   position: relative;
   background-color: var(--bg-desk);
-  padding: 1.25rem 1.375rem;
+  background-image: radial-gradient(
+    ellipse 84% 72% at 50% 40%,
+    color-mix(in srgb, var(--bg-raised) 44%, transparent) 0%,
+    transparent 78%
+  );
+  padding: 0.875rem 1.125rem;
 }
 .mn-choose-stack {
   position: relative;
@@ -5798,6 +6034,20 @@ html[data-gems="off"] .mn-gem-only {
   transform: translate(9px, 8px) rotate(2.1deg);
   opacity: 0.45;
 }
+[data-theme="dark"] .mn-choose-sheet-back-1 {
+  opacity: 0.56;
+}
+[data-theme="dark"] .mn-choose-sheet-back-2 {
+  opacity: 0.32;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .mn-choose-sheet-back-1 {
+    opacity: 0.56;
+  }
+  :root:not([data-theme="light"]) .mn-choose-sheet-back-2 {
+    opacity: 0.32;
+  }
+}
 [dir="rtl"] .mn-choose-sheet-back-1 {
   transform: translate(-5px, 4px) rotate(-1.1deg);
 }
@@ -5822,12 +6072,12 @@ html[data-gems="off"] .mn-gem-only {
   border: var(--page-edge-w) solid var(--page-edge);
   background-color: var(--page-paper);
   color: var(--page-ink);
-  box-shadow: var(--elev-page);
+  box-shadow: var(--choose-sheet-shadow);
   font-family: var(--face-page);
   font-size: var(--type-meta);
   line-height: 1.45;
-  padding: 1rem 1.125rem;
-  min-height: 12.25rem;
+  padding: 0.875rem 1.0625rem;
+  min-height: 9.75rem;
   transition:
     transform var(--dur-base) var(--curve-enter),
     border-color var(--dur-fast) var(--curve-enter),
@@ -5894,6 +6144,17 @@ html[data-gems="off"] .mn-gem-only {
   vertical-align: text-bottom;
   margin-inline-start: 2px;
   background-color: var(--page-caret);
+}
+.mn-choose-remote-caret {
+  display: inline-block;
+  width: 2px;
+  height: 0.95em;
+  vertical-align: text-bottom;
+  margin-inline-start: 2px;
+  background-color: var(--collab-2);
+}
+.mn-choose-bidi-ltr {
+  unicode-bidi: isolate;
 }
 .mn-choose-comment-card {
   margin-top: 0.625rem;
@@ -5981,6 +6242,37 @@ html[data-gems="off"] .mn-gem-only {
 .mn-choose-rev-chip[data-rev="green"] {
   border-color: var(--rev-green-edge);
   background-color: var(--rev-green-fill);
+}
+
+/* Relocated Right-Column Archival Studio Capabilities Ledger */
+.mn-choose-pillars-panel {
+  border-radius: var(--shape-surface);
+  border: 1px solid var(--line);
+  background-color: var(--bg-raised);
+  overflow: hidden;
+  box-shadow: var(--choose-card-shadow);
+}
+.mn-choose-pillar-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+  border-radius: var(--shape-control);
+  border: 1px solid var(--line);
+  background-color: var(--bg-chrome);
+  color: var(--fg-accent);
+}
+.mn-choose-spec-strip {
+  border-top: 1px solid var(--line);
+  background-color: var(--bg-chrome);
+  padding: 0.4375rem 0.75rem;
+  font-size: var(--type-micro);
+  line-height: var(--lh-micro);
+  font-weight: 500;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* AI Pledge disclosure chevron */
@@ -6587,12 +6879,30 @@ html[data-gems="off"] .mn-gem-only {
   }
   .mn-choose-stage {
     background-image: none;
+    --choose-tour-bg: var(--fg);
+    --choose-tour-hover-bg: var(--fg);
+    --choose-tour-border: var(--fg);
+    --choose-tour-fg: var(--bg-raised);
+    --choose-tour-sub: var(--bg-raised);
+    --choose-tour-badge-bg: var(--bg-raised);
+    --choose-tour-badge-fg: var(--fg);
+    --choose-card-shadow: none;
+    --choose-pill-shadow: none;
+    --choose-sheet-shadow: none;
+    --choose-tour-shadow: none;
   }
   .mn-choose-stage::before,
   .mn-choose-stage::after,
   .mn-choose-sheet-back-1,
   .mn-choose-sheet-back-2 {
     display: none;
+  }
+  .mn-choose-theme-opt[data-active="true"],
+  .mn-choose-lang-opt[data-active="true"] {
+    border: 2px solid var(--fg);
+  }
+  .mn-choose-tour-cta {
+    border-width: 2px;
   }
   .mn-choose-card:is(:hover, :focus-visible):not(:disabled),
   .mn-choose-clean-cta:is(:hover, :focus-visible):not(:disabled),
@@ -6601,10 +6911,12 @@ html[data-gems="off"] .mn-gem-only {
     border-color: var(--fg);
   }
   .mn-choose-card[data-dimmed="true"],
+  .mn-choose-tour-cta[data-dimmed="true"],
   .mn-choose-clean-cta[data-dimmed="true"] {
     opacity: 0.72;
   }
   .mn-choose-desk {
+    background-image: none;
     border-color: var(--line-strong);
   }
   [data-demo-pointer] {
@@ -6630,7 +6942,9 @@ html[data-gems="off"] .mn-gem-only {
 
 @media (prefers-reduced-motion: reduce) {
   [data-surface="demo"] .mn-demo-rail-btn,
-  [data-surface="demo"] .mn-choose-tour-cta,
+  .mn-choose-tour-cta,
+  .mn-choose-tour-icon,
+  .mn-choose-tour-arrow,
   .mn-book-pill,
   .mn-scheme-squircle,
   .mn-mini-win,
@@ -6646,6 +6960,7 @@ html[data-gems="off"] .mn-gem-only {
   .mn-choose-theme-opt,
   .mn-choose-theme-icon,
   .mn-choose-lang,
+  .mn-choose-lang-opt,
   .mn-choose-link,
   .mn-choose-link-arrow,
   .mn-choose-card,
@@ -6696,15 +7011,20 @@ html[data-gems="off"] .mn-gem-only {
   .mn-choose-brand-badge:hover,
   .mn-choose-theme-opt:active,
   .mn-choose-theme-opt[data-active="true"] .mn-choose-theme-icon,
+  .mn-choose-lang-opt:active,
   .mn-choose-link:is(:hover, :focus-visible),
   .mn-choose-link:active,
   .mn-choose-link:is(:hover, :focus-visible) .mn-choose-link-arrow,
   .mn-choose-card:is(:hover, :focus-visible):not(:disabled),
   .mn-choose-card:not(:disabled):active,
+  .mn-choose-tour-cta:is(:hover, :focus-visible):not(:disabled),
+  .mn-choose-tour-cta:not(:disabled):active,
+  .mn-choose-tour-cta:is(:hover, :focus-visible):not(:disabled)
+    .mn-choose-tour-icon,
+  .mn-choose-tour-cta:is(:hover, :focus-visible):not(:disabled)
+    .mn-choose-tour-arrow,
   .mn-choose-clean-cta:is(:hover, :focus-visible):not(:disabled),
   .mn-choose-clean-cta:not(:disabled):active,
-  [data-surface="demo"]
-    .mn-choose-tour-cta:is(:hover, :focus-visible):not(:disabled),
   .mn-choose-clean-cta:is(:hover, :focus-visible):not(:disabled)
     .mn-choose-clean-cta-arrow,
   .mn-choose-card:is(:hover, :focus-visible):not(:disabled) .mn-avatar,
@@ -7011,6 +7331,10 @@ html[data-gems="off"] .mn-gem-only {
   }
   .mn-choose-stage {
     background-image: none;
+    --choose-card-shadow: none;
+    --choose-pill-shadow: none;
+    --choose-sheet-shadow: none;
+    --choose-tour-shadow: none;
   }
   .mn-choose-stage::before,
   .mn-choose-stage::after,
@@ -7019,6 +7343,21 @@ html[data-gems="off"] .mn-gem-only {
   .mn-choose-sheet-back-1,
   .mn-choose-sheet-back-2 {
     display: none;
+  }
+  .mn-choose-desk {
+    background-image: none;
+  }
+  .mn-choose-live-dot,
+  .mn-choose-remote-caret {
+    forced-color-adjust: none;
+    background-color: Highlight;
+  }
+  .mn-choose-pillars-panel,
+  .mn-choose-spec-strip {
+    background-color: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+    box-shadow: none;
   }
   .mn-gem-popover,
   .mn-gem-hero,
@@ -7035,7 +7374,8 @@ html[data-gems="off"] .mn-gem-only {
   .mn-gem-whisper {
     border-inline-start-color: Highlight;
   }
-  .mn-choose-theme-opt[data-active="true"] {
+  .mn-choose-theme-opt[data-active="true"],
+  .mn-choose-lang-opt[data-active="true"] {
     forced-color-adjust: none;
     background-color: Highlight;
     color: HighlightText;
@@ -7056,11 +7396,28 @@ html[data-gems="off"] .mn-gem-only {
     border-color: Highlight;
     outline: 2px solid Highlight;
   }
+  .mn-choose-tour-cta {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+    border: 2px solid Highlight;
+    box-shadow: none;
+  }
+  .mn-choose-tour-cta :is(.mn-choose-tour-sub, .mn-choose-tour-arrow) {
+    color: HighlightText;
+  }
+  .mn-choose-tour-icon {
+    forced-color-adjust: none;
+    background-color: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+  }
   .mn-choose-clean-cta {
     forced-color-adjust: none;
     background-color: ButtonFace;
     color: ButtonText;
-    border: 2px solid Highlight;
+    border: 2px solid CanvasText;
+    box-shadow: none;
   }
   .mn-choose-clean-cta:is(:hover, :focus-visible, [data-pending="true"]):not(
       :disabled

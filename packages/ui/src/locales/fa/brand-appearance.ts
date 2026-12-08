@@ -128,6 +128,7 @@ export const FA_CHOOSE: UiWordTables["choose"] = Object.freeze({
   footerGithubTitle: "GitHub",
   footerGithubBody: "کد منبع و نسخه‌های عمومی",
   pillarsLabel: "درون Manent",
+  studioSpecs: ["۸ قالب", "۵ زبان", "۳ تقویم", "۲۴ پوسته"],
   pillars: [
     {
       title: "صفحه‌ها همان‌گونه که چاپ می‌شوند",
@@ -298,8 +299,8 @@ export const FA_CHOOSE: UiWordTables["choose"] = Object.freeze({
       workspaceSummary: "میز شما · خالی",
       craftLine:
         "متنی تازه آغاز کنید یا فایل FDX، Fountain، Word یا متن ساده را روی میزی آرام وارد کنید.",
-      tags: ["فضای کار خالی", "ورودی فایل", "روی این دستگاه"],
-      sheetPage: "1.",
+      tags: ["فضای کار خالی", "وارد کردن فایل", "روی این دستگاه"],
+      sheetPage: "۱.",
       sheetHeading: "داخلی. میز استودیو - روز",
       sheetLine:
         "برگهٔ پاکیزه‌ای روی میز خودتان. هیچ‌چیز از این دستگاه خارج نمی‌شود.",

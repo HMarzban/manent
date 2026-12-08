@@ -114,7 +114,7 @@ export const AR_FOLIO: LocaleFolioSpec = Object.freeze({
     you: Object.freeze({
       deskTitle: "مكتبك · مساحة عمل نظيفة",
       revisionLabel: "مساحة عمل فارغة",
-      workspaceSummary: "مكتبك · فارغة",
+      workspaceSummary: "مكتبك · فارغ",
       sheetPage: "1.",
       sheetHeading: "داخلي. مكتب الاستوديو - نهار",
       sheetLine: "صفحة نظيفة على مكتبك الخاص. لا شيء يغادر هذا الجهاز.",

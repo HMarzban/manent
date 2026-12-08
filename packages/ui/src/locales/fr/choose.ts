@@ -39,6 +39,7 @@ export const FR_CHOOSE: UiWordTables["choose"] = Object.freeze({
   footerGithubTitle: "GitHub",
   footerGithubBody: "Code source public et versions",
   pillarsLabel: "Ce qui est inclus",
+  studioSpecs: ["8 formats", "5 langues", "3 calendriers", "24 thèmes"],
   pillars: [
     {
       title: "Des pages fidèles à l’impression",

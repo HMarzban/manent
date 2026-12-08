@@ -148,7 +148,7 @@ export const AR_SHOWCASE: UiWordTables["showcase"] = Object.freeze({
   startLiveTourLabel: (total: number): string =>
     `ابدأ الجولة المباشرة من ${arCount(total)} فصلاً`,
   startLiveTourSubtitle:
-    "شاهد الكتابة المباشرة ومجلدات الأستوديو وتعاون الغرفة والتخطيطات والبث وInk و24 مظهراً.",
+    "شاهد الكتابة المباشرة ومجلدات الاستوديو وتعاون الغرفة والتخطيطات والبث وInk و24 مظهراً.",
   idlePill: (total: number): string => `الجولة · 0/${arCount(total)}`,
   startTour: "ابدأ الجولة",
   startTourLabel: "ابدأ الجولة المباشرة من الفصل 1",

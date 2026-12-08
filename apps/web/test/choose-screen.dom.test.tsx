@@ -297,3 +297,39 @@ test("Studio Desk body and route skeletons match two-column layout with exact si
   ).not.toBeNull();
   expect(host.querySelector(".mn-choose-desk")).not.toBeNull();
 });
+
+test("Editorial Studio Desk renders one canonical studio badge without duplicating Dana's summary and keeps the right-column ledger on signed-in return", async () => {
+  const container = await renderChoose({
+    api: fakeApi({ choices: async () => ROSTER }),
+    person: { token: "tok", userId: "dana", name: "Dana Reyes" },
+  });
+  const aside = container.querySelector("aside");
+  expect(aside).not.toBeNull();
+  expect(container.querySelectorAll("[data-studio-badge]").length).toBe(1);
+  expect(aside?.querySelector("[data-studio-badge]")?.textContent).toBe(
+    "Writers' room · 46 projects",
+  );
+  // Dana's folio footer suppresses duplicate workspaceSummary while distinct personas still show theirs.
+  const folio = aside?.querySelector(".mn-choose-folio");
+  expect(folio?.textContent).not.toContain("Writers' room · 46 projects");
+  expect(aside?.querySelector(".mn-choose-remote-caret")).not.toBeNull();
+
+  // Relocated capabilities ledger & spec micro-bar remain visible in the right column even when signed in, with zero <button>s.
+  expect(aside?.querySelectorAll(".mn-choose-pillar").length).toBe(3);
+  expect(aside?.querySelector(".mn-choose-spec-strip")?.textContent).toContain(
+    "8 formats",
+  );
+  expect(aside?.querySelector(".mn-choose-spec-strip")?.textContent).toContain(
+    "24 themes",
+  );
+  expect(aside?.querySelectorAll("button").length).toBe(0);
+
+  // Focusing Ana restores her distinct workspaceSummary inside the folio footer.
+  const ana = [
+    ...container.querySelectorAll<HTMLButtonElement>("button.mn-choose-card"),
+  ].find((c) => c.textContent?.includes("Ana Costa"))!;
+  act(() => {
+    ana.focus();
+  });
+  expect(folio?.textContent).toContain("Writers' room · News");
+});

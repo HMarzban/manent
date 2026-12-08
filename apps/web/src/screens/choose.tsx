@@ -13,6 +13,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import type { Api } from "../api.ts";
 import { AiPledge } from "../account/ai-pledge.tsx";
+import { demoWorkspaceMetaForLocale } from "../demo/demo-bridge.ts";
 import { focusHeading } from "../focus.ts";
 import { useEnvironment, useServices } from "../services/context.tsx";
 import type { CloseGuard } from "../services/sync/close-guard.ts";
@@ -26,14 +27,13 @@ import { ChooseBodySkeleton } from "./choose/choose-skeleton.tsx";
 import { CleanWorkspaceCta } from "./choose/clean-workspace-cta.tsx";
 import { LanguageStrip } from "./choose/language-strip.tsx";
 import { PeopleGrid } from "./choose/people-grid.tsx";
-import {
-  PersonaSpotlight,
-  StudioPillars,
-} from "./choose/persona-spotlight.tsx";
+import { PersonaSpotlight } from "./choose/persona-spotlight.tsx";
 import { StartLiveTourCta } from "./choose/start-live-tour-cta.tsx";
 import { StudioFooter } from "./choose/studio-footer.tsx";
 import { ThemeToggle } from "./choose/theme-toggle.tsx";
 import { useChooser } from "./choose/use-chooser.ts";
+
+const LOCALE_STUDIO_PROJECTS = 5;
 
 // with no list to draw, the alert above it says why when there is a reason
 const nothing = (): ReactNode => null;
@@ -154,15 +154,23 @@ export function ChooseScreen(props: {
   const pendingUserId = choose.isPending
     ? (choose.variables?.userId ?? null)
     : null;
-  const busy =
-    choose.isPending || clean.isPending || startTour.isPending || localeLoading;
+  const signingIn = choose.isPending || clean.isPending || startTour.isPending;
+  const busy = signingIn || localeLoading;
   const showStudio =
     !compact && state.kind === "ready" && activeChoice !== null;
+  const studioMeta = demoWorkspaceMetaForLocale(locale);
+  const studioSummary =
+    studioMeta !== null
+      ? chooseWords.studioSeedSummary(studioMeta.name, LOCALE_STUDIO_PROJECTS)
+      : (chooseWords.personas.dana?.workspaceSummary ??
+        chooseWords.fallback.workspaceSummary);
+  const hasActionPair =
+    !compact && (tourChoice !== undefined || youChoice !== undefined);
 
   const render: SurfaceRenderers = {
     ...WITHOUT_LIST,
     loading: () => (
-      <ChooseBodySkeleton compact={compact} showPillars={person === null} />
+      <ChooseBodySkeleton compact={compact} showPillars={!compact} />
     ),
     ready: () => (
       <div
@@ -170,7 +178,7 @@ export function ChooseScreen(props: {
         data-split={showStudio ? "two" : undefined}
       >
         <div className="flex min-w-0 flex-col">
-          {showStudio && <LanguageStrip />}
+          {showStudio && <LanguageStrip disabled={signingIn} />}
           {showStudio && (
             <div className="mn-choose-step-head mb-2">
               <span className="mn-choose-step-label">
@@ -184,7 +192,9 @@ export function ChooseScreen(props: {
           <PeopleGrid
             choices={list}
             chosenUserId={person?.userId ?? null}
-            spotlightUserId={hoveredUserId}
+            spotlightUserId={
+              cleanSpotlight ? null : (activeChoice?.userId ?? null)
+            }
             pendingUserId={pendingUserId}
             dimAll={clean.isPending || startTour.isPending}
             disabled={busy}
@@ -195,37 +205,41 @@ export function ChooseScreen(props: {
               if (userId !== null) setCleanSpotlight(false);
             }}
           />
-          {!compact && tourChoice !== undefined && (
-            <StartLiveTourCta
-              pending={startTour.isPending}
-              dimmed={choose.isPending || clean.isPending}
-              disabled={busy}
-              onStart={() => startTour.mutate(tourChoice)}
-              onSpotlight={(active) => {
-                setCleanSpotlight(false);
-                setHoveredUserId(active ? tourChoice.userId : null);
-              }}
-            />
+          {hasActionPair && (
+            <div className="mt-3.5 flex flex-col gap-2.5">
+              {tourChoice !== undefined && (
+                <StartLiveTourCta
+                  pending={startTour.isPending}
+                  dimmed={choose.isPending || clean.isPending}
+                  disabled={busy}
+                  onStart={() => startTour.mutate(tourChoice)}
+                  onSpotlight={(active) => {
+                    setCleanSpotlight(false);
+                    setHoveredUserId(active ? tourChoice.userId : null);
+                  }}
+                />
+              )}
+              {youChoice !== undefined && (
+                <CleanWorkspaceCta
+                  onDesktop={onDesktop}
+                  pending={clean.isPending}
+                  dimmed={choose.isPending || startTour.isPending}
+                  disabled={busy}
+                  onEnter={() => clean.mutate(youChoice)}
+                  onSpotlight={(active) => {
+                    setCleanSpotlight(active);
+                    if (active) setHoveredUserId(null);
+                  }}
+                />
+              )}
+            </div>
           )}
-          {!compact && youChoice !== undefined && (
-            <CleanWorkspaceCta
-              onDesktop={onDesktop}
-              pending={clean.isPending}
-              dimmed={choose.isPending || startTour.isPending}
-              disabled={busy}
-              onEnter={() => clean.mutate(youChoice)}
-              onSpotlight={(active) => {
-                setCleanSpotlight(active);
-                if (active) setHoveredUserId(null);
-              }}
-            />
-          )}
-          {!compact && person === null && <StudioPillars />}
         </div>
         {showStudio && (
           <PersonaSpotlight
             choice={activeChoice}
             choices={list}
+            studioSummary={studioSummary}
             cleanSpotlight={cleanSpotlight}
           />
         )}
@@ -242,17 +256,20 @@ export function ChooseScreen(props: {
         className={
           compact
             ? "mn-choose-shell mx-auto flex w-full max-w-content-wide flex-col px-6 py-8"
-            : "mn-choose-shell mx-auto flex w-full max-w-[68rem] flex-col px-6 py-6 sm:py-8"
+            : "mn-choose-shell mx-auto flex w-full max-w-[68rem] flex-col px-6 py-5 sm:py-6"
         }
       >
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-line pb-3.5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-4 border-b border-line pb-3">
           <div className="flex min-w-0 items-center gap-3">
             <span className="mn-choose-brand-badge inline-flex size-9 shrink-0 items-center justify-center rounded-surface">
               <ManentMark className="size-6 text-fg" decorative />
             </span>
             {showStudio && (
               <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5 animate-in fade-in-0 duration-(--dur-fast) ease-out">
-                <span className="text-heading tracking-tight text-fg">
+                <span
+                  dir="ltr"
+                  className="mn-choose-bidi-ltr text-heading tracking-tight text-fg"
+                >
                   {brandWords.name}
                 </span>
                 <span
@@ -281,7 +298,7 @@ export function ChooseScreen(props: {
         {(choices.isError || unreachable) && (
           <p
             role="alert"
-            className="mt-5 flex items-center gap-2.5 rounded-surface border border-line bg-raised px-3.5 py-2.5 text-ui text-attention"
+            className="mt-4 flex items-center gap-2.5 rounded-surface border border-line bg-raised px-3.5 py-2.5 text-ui text-attention"
           >
             <CloudExclamationPointIcon
               aria-hidden="true"
@@ -291,13 +308,13 @@ export function ChooseScreen(props: {
           </p>
         )}
 
-        <div className="mt-5">
+        <div className="mt-4">
           <TimingProvider timing={timing}>
             <SurfaceState surface="choose" state={state} render={render} />
           </TimingProvider>
         </div>
 
-        <div className="mt-8 flex flex-col gap-5 border-t border-line pt-6">
+        <div className="mt-6 flex flex-col gap-4 border-t border-line pt-5">
           {showStudio && <StudioFooter />}
           <AiPledge />
         </div>

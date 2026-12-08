@@ -1,4 +1,4 @@
-// Prominent primary Clean Workspace CTA on Choose who you are: removes Demo and Tour for an empty personal desk.
+// Subordinate archival paper Clean Workspace CTA on Choose who you are: exits Demo and Tour into an empty personal desk.
 import { useWords } from "@manent/ui";
 import { ArrowRightIcon, LoaderCircleIcon, SquarePenIcon } from "lucide-react";
 import { useId } from "react";
@@ -16,7 +16,7 @@ export function CleanWorkspaceCta(props: {
   const chooseWords = useWords("choose");
   const subtitleId = useId();
   return (
-    <div className="mt-4">
+    <div>
       <button
         type="button"
         disabled={disabled}
@@ -29,19 +29,19 @@ export function CleanWorkspaceCta(props: {
         onMouseLeave={() => onSpotlight(false)}
         onFocus={() => onSpotlight(true)}
         onBlur={() => onSpotlight(false)}
-        className="mn-choose-clean-cta flex w-full items-center gap-3.5 p-4 text-start"
+        className="mn-choose-clean-cta flex w-full items-center gap-3.5 px-4 py-3 text-start disabled:cursor-not-allowed disabled:opacity-50"
       >
         <span
           aria-hidden="true"
-          className="mn-choose-clean-cta-icon flex size-10 shrink-0 items-center justify-center rounded-control"
+          className="mn-choose-clean-cta-icon flex size-9 shrink-0 items-center justify-center rounded-control"
         >
-          <SquarePenIcon className="size-5 shrink-0" />
+          <SquarePenIcon className="size-icon-lg shrink-0" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-title font-semibold">
+          <span className="text-ui font-semibold text-fg">
             {chooseWords.cleanWorkspaceTitle}
           </span>
-          <span id={subtitleId} className="text-meta font-normal">
+          <span id={subtitleId} className="text-meta font-normal text-fg-muted">
             {onDesktop
               ? chooseWords.cleanWorkspaceBodyDesktop
               : chooseWords.cleanWorkspaceBodyWeb}
@@ -50,7 +50,7 @@ export function CleanWorkspaceCta(props: {
         {pending ? (
           <LoaderCircleIcon
             aria-hidden="true"
-            className="size-icon-lg shrink-0 animate-spin"
+            className="size-icon-lg shrink-0 animate-spin text-fg-accent"
           />
         ) : (
           <ArrowRightIcon

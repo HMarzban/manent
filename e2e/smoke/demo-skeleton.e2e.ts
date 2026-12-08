@@ -60,12 +60,16 @@ test("a tester chooses a person and reaches the Library", async ({
     await expect(
       page.getByRole("button", { name: `${p.name} ${p.title}`, exact: true }),
     ).toBeVisible();
-  // the first Tab reaches a person, not the demo bar; WebKit on macOS, as Safari does, tabs to a button only with Option held
-  await page.keyboard.press(
+  // the first Tab reaches Step 1's active LanguageStrip radio (not the demo bar), and the second Tab reaches Dana Reyes; WebKit on macOS, as Safari does, tabs to a button only with Option held
+  const tabKey =
     browserName === "webkit" && process.platform === "darwin"
       ? "Alt+Tab"
-      : "Tab",
-  );
+      : "Tab";
+  await page.keyboard.press(tabKey);
+  await expect(
+    page.locator('.mn-choose-lang-strip input[type="radio"]:checked'),
+  ).toBeFocused();
+  await page.keyboard.press(tabKey);
   await expect(page.getByRole("button", { name: /^Dana Reyes/ })).toBeFocused();
   await page.getByRole("button", { name: leo() }).click();
   // focused after a navigation

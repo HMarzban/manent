@@ -97,7 +97,7 @@ export function PeopleGrid(props: {
               data-spotlight={spotlight ? "true" : undefined}
               data-pending={pending ? "true" : undefined}
               data-dimmed={dimmed ? "true" : undefined}
-              className="mn-card mn-choose-card flex w-full items-start gap-3.5 p-4 text-start"
+              className="mn-card mn-choose-card flex w-full items-start gap-3 p-3.5 text-start"
             >
               <span aria-hidden="true" className="mn-choose-rail" />
               <Avatar
@@ -109,7 +109,7 @@ export function PeopleGrid(props: {
               />
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="flex items-center justify-between gap-2">
-                  <span className="truncate text-title text-fg">
+                  <span className="mn-choose-name truncate text-title text-fg">
                     {displayName}
                   </span>
                   <span className="flex shrink-0 items-center gap-1.5">
