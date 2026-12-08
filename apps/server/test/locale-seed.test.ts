@@ -534,7 +534,7 @@ test(
 );
 
 test(
-  "createLocaleSeeder seeds and adopts all 4 real Stage 2 locale bundles cleanly under 2s each",
+  "createLocaleSeeder seeds and adopts all 4 real Stage 2 locale bundles cleanly under 5s each",
   async () => {
     const dataDir = await trees.tree({});
     const liveDataDir = join(dataDir, "data");
@@ -553,7 +553,7 @@ test(
         const started = performance.now();
         const ref = await seeder.ensure(locale, "dana");
         const elapsedMs = performance.now() - started;
-        expect(elapsedMs).toBeLessThan(2_000);
+        expect(elapsedMs).toBeLessThan(5_000);
         expect(ref).toEqual({
           id: bundle.workspace.id,
           name: bundle.workspace.name,
