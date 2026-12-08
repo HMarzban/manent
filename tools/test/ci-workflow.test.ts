@@ -459,9 +459,12 @@ test("e2e workflow is manual on-demand with single web build, balanced 6-way ci:
   });
 });
 
-test("pages deploys site/ on pushes to main touching site/** and manual dispatch, verifying site tests before upload", async () => {
+test("pages deploys site/ via separate build and deploy jobs on pushes to main and manual dispatch, verifying site tests before upload", async () => {
   const pages = await parseWorkflow("pages.yml");
-  expect(pages.on.push).toEqual({ branches: ["main"], paths: ["site/**"] });
+  expect(pages.on.push).toEqual({
+    branches: ["main"],
+    paths: ["site/**", ".github/workflows/pages.yml"],
+  });
   expect("workflow_dispatch" in pages.on).toBe(true);
   expect(pages.permissions).toEqual({
     contents: "read",
@@ -472,22 +475,31 @@ test("pages deploys site/ on pushes to main touching site/** and manual dispatch
     group: "pages",
     "cancel-in-progress": false,
   });
+  expect(Object.keys(pages.jobs)).toEqual(["build", "deploy"]);
 
-  const steps = pages.jobs.deploy!.steps;
-  expectSetupSteps(steps);
+  const build = pages.jobs.build!;
+  expect(build["runs-on"]).toBe("ubuntu-24.04");
+  expectSetupSteps(build.steps);
 
-  const installIdx = steps.findIndex(
+  const installIdx = build.steps.findIndex(
     (s) => s.run === "bun install --frozen-lockfile",
   );
-  const testIdx = steps.findIndex(
+  const testIdx = build.steps.findIndex(
     (s) => s.run === "bun test tools/test/site.test.ts",
   );
-  const uploadIdx = steps.findIndex(
+  const uploadIdx = build.steps.findIndex(
     (s) => s.uses === "actions/upload-pages-artifact@v4",
   );
   expect(installIdx).toBe(3);
   expect(testIdx).toBeGreaterThan(installIdx);
   expect(uploadIdx).toBeGreaterThan(testIdx);
+
+  const deploy = pages.jobs.deploy!;
+  expect(deploy.needs).toBe("build");
+  expect(deploy["runs-on"]).toBe("ubuntu-24.04");
+  expect(deploy.steps).toEqual([
+    { id: "deployment", uses: "actions/deploy-pages@v4" },
+  ]);
 });
 
 test("desktop workflow runs a shared Linux prepare job with desktop:check and portable SQLite seed before reusing assets in 0.0.1 and 0.0.2", async () => {
