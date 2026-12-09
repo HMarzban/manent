@@ -26,6 +26,7 @@ import {
 } from "@manent/ui";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
+import { useOptionalEnvironment } from "../../services/context.tsx";
 import { SettingsCard } from "../../settings-shell/settings-card.tsx";
 
 // 17 November 2026 at 14:10 local time — unambiguous day > 12 and afternoon 24-hour clock.
@@ -44,6 +45,7 @@ function browserLanguages(): readonly string[] {
 }
 
 export function LanguagePane(): ReactNode {
+  const env = useOptionalEnvironment();
   const store = useSettingsStore();
   const value = useSetting("appearance.language");
   const calendarValue = useSetting("appearance.calendar");
@@ -79,8 +81,11 @@ export function LanguagePane(): ReactNode {
     pref === "system" ? systemLabel : LOCALE_META[pref].autonym;
 
   const choose = (next: LocalePreference): void => {
+    const same = store.get("appearance.language") === next;
     store.set("appearance.language", next);
-    void switchLocale(next);
+    if (env === null || env.personServices.get() === null || same) {
+      void switchLocale(next);
+    }
     setAnnouncement(words.languageSwitched(labelFor(next)));
   };
 
@@ -115,8 +120,11 @@ export function LanguagePane(): ReactNode {
   };
 
   const chooseCalendar = (next: CalendarPreference): void => {
+    const same = store.get("appearance.calendar") === next;
     store.set("appearance.calendar", next);
-    setCalendarPreference(next);
+    if (env === null || env.personServices.get() === null || same) {
+      setCalendarPreference(next);
+    }
     setAnnouncement(words.calendarSwitched(calChoiceLabel(next)));
   };
 

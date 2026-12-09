@@ -24,6 +24,12 @@ const descriptorRef = (desc: LocaleWorkspaceDescriptor): WorkspaceRef => ({
   seeding: null,
 });
 
+function readSeededWorkspaceId(body: unknown): string | null {
+  if (typeof body !== "object" || body === null || !("workspaceId" in body))
+    return null;
+  return typeof body.workspaceId === "string" ? body.workspaceId : null;
+}
+
 /**
  * Forwards `POST /api/demo/locale-seed` to the cloud on demand and exposes activated or
  * locally mirrored locale workspaces through `/api/me?locale=` and `/api/search`.
@@ -34,37 +40,64 @@ export function createNodeLocaleSeed(options: {
   records: Pick<NodeRecords, "demoDismissed">;
   cloud: Pick<CloudApi, "forward">;
   waitToken: (userId: string) => Promise<string | null>;
+  reauthenticate?: (userId: string) => Promise<string | null>;
   waitReseed: () => Promise<void>;
 }): NodeLocaleSeed {
-  const { descriptors, storage, records, cloud, waitToken, waitReseed } =
-    options;
+  const {
+    descriptors,
+    storage,
+    records,
+    cloud,
+    waitToken,
+    reauthenticate,
+    waitReseed,
+  } = options;
   const byLocale = new Map(descriptors.map((d) => [d.locale, d]));
   const activated = new Set<string>();
   const inFlight = new Map<string, Promise<WorkspaceRef | null>>();
+  let generation = 0;
 
   const isMirrored = (workspaceId: string): boolean =>
     storage.directory.placeOf(indexDocId("workspace", workspaceId)) !== null;
 
+  const isStale = (started: number): boolean =>
+    started !== generation || records.demoDismissed();
+
   async function forwardEnsure(
     desc: LocaleWorkspaceDescriptor,
     userId: string,
+    started: number,
   ): Promise<WorkspaceRef | null> {
     await waitReseed();
-    if (records.demoDismissed()) return null;
+    if (isStale(started)) return null;
     if (activated.has(desc.locale) || isMirrored(desc.id))
       return descriptorRef(desc);
     const token = await waitToken(userId);
-    if (token === null) return null;
-    try {
-      const response = await cloud.forward(
-        token,
+    if (token === null || isStale(started)) return null;
+    const post = (bearer: string): Promise<Response> =>
+      cloud.forward(
+        bearer,
         new Request(LOCALE_SEED_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ locale: desc.locale }),
         }),
       );
-      if (!response.ok) return null;
+    try {
+      let response = await post(token);
+      if (
+        response.status === 401 &&
+        reauthenticate !== undefined &&
+        !isStale(started)
+      ) {
+        const fresh = await reauthenticate(userId);
+        if (fresh === null || isStale(started)) return null;
+        response = await post(fresh);
+      }
+      if (response.status !== 200 || isStale(started)) return null;
+      const body: unknown = await response.json();
+      if (isStale(started) || readSeededWorkspaceId(body) !== desc.id)
+        return null;
       activated.add(desc.locale);
       return descriptorRef(desc);
     } catch {
@@ -82,8 +115,10 @@ export function createNodeLocaleSeed(options: {
         return descriptorRef(desc);
       const existing = inFlight.get(locale);
       if (existing !== undefined) return existing;
-      const pending = forwardEnsure(desc, userId).finally(() => {
-        inFlight.delete(locale);
+      const started = generation;
+      let pending!: Promise<WorkspaceRef | null>;
+      pending = forwardEnsure(desc, userId, started).finally(() => {
+        if (inFlight.get(locale) === pending) inFlight.delete(locale);
       });
       inFlight.set(locale, pending);
       return pending;
@@ -107,7 +142,9 @@ export function createNodeLocaleSeed(options: {
         .map((desc) => desc.id);
     },
     clear() {
+      generation += 1;
       activated.clear();
+      inFlight.clear();
     },
   };
 }

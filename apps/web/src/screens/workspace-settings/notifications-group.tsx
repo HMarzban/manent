@@ -7,6 +7,7 @@ import type {
 import {
   Skeleton,
   TooltipProvider,
+  useI18n,
   useSubscribable,
   useWords,
 } from "@manent/ui";
@@ -21,6 +22,7 @@ import {
   useState,
 } from "react";
 import type { ReactNode } from "react";
+import { localeForDemoWorkspace } from "../../demo/demo-bridge.ts";
 import { EmptyHeroCard } from "../../empty-hero-card.tsx";
 import {
   createNotificationsApi,
@@ -90,7 +92,10 @@ export function NotificationsGroup(
   const headingId = useId();
   const services = useServices();
   const environment = useEnvironment();
-  const workspaces = useWorkspaces(services.api, services.userId, true).data;
+  const { locale: activeLocale } = useI18n();
+  const workspaces = useWorkspaces(services.api, services.userId, true, {
+    locale: localeForDemoWorkspace(workspaceId) ?? activeLocale,
+  }).data;
   const workspaceName =
     workspaces?.find((ws) => ws.id === workspaceId)?.name ?? workspaceId;
 

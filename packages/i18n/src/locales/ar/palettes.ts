@@ -4,7 +4,7 @@ import type { CorePaletteId, PaletteCopy } from "../../types.ts";
 export const AR_PALETTES: Readonly<Record<CorePaletteId, PaletteCopy>> =
   Object.freeze({
     studio: Object.freeze({
-      name: "الأستوديو",
+      name: "الاستوديو",
       badge: "الافتراضي",
       tagline: "ورق أرشيفي دافئ وتركيز كوبالتي",
       whisper: "دبّوسان، ثلاث ثقوب، ومسودة أولى نقية.",
@@ -120,7 +120,7 @@ export const AR_PALETTES: Readonly<Record<CorePaletteId, PaletteCopy>> =
     soundbooth: Object.freeze({
       name: "غرفة الصوت",
       badge: "بودكاست",
-      tagline: "دفء العازل الصوتي وكهرمان الأستوديو",
+      tagline: "دفء العازل الصوتي وكهرمان الاستوديو",
       whisper: "المستويات ثابتة عند سالب اثني عشر؛ هدوء في المقصورة.",
     }),
     reeltoreel: Object.freeze({

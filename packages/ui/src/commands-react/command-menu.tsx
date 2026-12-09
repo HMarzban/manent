@@ -8,6 +8,7 @@ import type {
 import type { MenuId, Platform } from "@manent/settings";
 import { Fragment, useEffect, useReducer } from "react";
 import type { ReactNode } from "react";
+import { DropdownMenuSubContent } from "../components/stock-rtl/index.ts";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -16,7 +17,6 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSub,
-  DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "../components/stock/dropdown-menu.tsx";
@@ -30,6 +30,7 @@ import { useI18n, useWords } from "../i18n-react/index.ts";
 import {
   CommandMenuIcon,
   isDestructiveCommand,
+  isDirectionalIcon,
   submenuIconFor,
 } from "./command-icons.tsx";
 import { useCommands } from "./commands-context.tsx";
@@ -181,7 +182,11 @@ export function CommandMenu(props: {
                         return SubIcon === null ? null : (
                           <SubIcon
                             aria-hidden="true"
-                            className="size-icon shrink-0"
+                            className={
+                              isDirectionalIcon(SubIcon)
+                                ? "mn-dir-icon size-icon shrink-0"
+                                : "size-icon shrink-0"
+                            }
                           />
                         );
                       })()}

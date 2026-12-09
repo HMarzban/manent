@@ -215,3 +215,286 @@ test("createNodeCore forwards POST /api/demo/locale-seed, scopes /api/me?locale=
   });
   expect(dismissed.status).toBe(404);
 });
+
+test("createNodeLocaleSeed ignores in-flight completions after clear() so reset/dismissal never poisons activated", async () => {
+  const storage = createMemoryStorage({ now: () => 0 });
+  const records = createMemoryRecords();
+  const gates: (() => void)[] = [];
+  let forwardEntered!: () => void;
+  const firstEntered = new Promise<void>((resolve) => {
+    forwardEntered = resolve;
+  });
+
+  const localeSeed = createNodeLocaleSeed({
+    descriptors: DESCRIPTORS,
+    storage,
+    records,
+    cloud: {
+      async forward(_token, request) {
+        await request.json();
+        if (gates.length === 0) forwardEntered();
+        await new Promise<void>((resolve) => {
+          gates.push(resolve);
+        });
+        return Response.json({
+          ok: true,
+          ready: true,
+          workspaceId: "demo-ws-ar",
+        });
+      },
+    },
+    waitToken: async () => "cloud-dana",
+    waitReseed: async () => {},
+  });
+
+  // Start an in-flight seed, then clear() before the cloud responds
+  const stale = localeSeed.ensure("ar", "dana");
+  await firstEntered;
+  localeSeed.clear();
+
+  // Release the stale pre-clear response: it must NOT mark ar activated
+  gates[0]!();
+  expect(await stale).toBeNull();
+  expect(localeSeed.workspaceOf("dana", "ar")).toBeNull();
+  expect(localeSeed.seededWorkspaceIds("dana")).toEqual([]);
+
+  // A new seed started after clear() while an earlier pre-clear request is still open succeeds independently
+  let staleFirstEntered!: () => void;
+  const firstPreClearEntered = new Promise<void>((resolve) => {
+    staleFirstEntered = resolve;
+  });
+  let postClearEntered!: () => void;
+  const secondPostClearEntered = new Promise<void>((resolve) => {
+    postClearEntered = resolve;
+  });
+  let callIndex = 0;
+  const staleGates: (() => void)[] = [];
+  const localeSeed2 = createNodeLocaleSeed({
+    descriptors: DESCRIPTORS,
+    storage,
+    records,
+    cloud: {
+      async forward(_token, request) {
+        const idx = ++callIndex;
+        await request.json();
+        await new Promise<void>((resolve) => {
+          staleGates.push(resolve);
+          if (idx === 1) staleFirstEntered();
+          if (idx === 2) postClearEntered();
+        });
+        return Response.json({
+          ok: true,
+          ready: true,
+          workspaceId: "demo-ws-ar",
+        });
+      },
+    },
+    waitToken: async () => "cloud-dana",
+    waitReseed: async () => {},
+  });
+
+  const preClear = localeSeed2.ensure("ar", "dana");
+  await firstPreClearEntered;
+  localeSeed2.clear();
+  const postClear = localeSeed2.ensure("ar", "dana");
+  await secondPostClearEntered;
+  expect(staleGates).toHaveLength(2);
+  staleGates[1]!();
+  expect(await postClear).toEqual({
+    id: "demo-ws-ar",
+    name: "استوديو الخليج",
+    seeding: null,
+  });
+  staleGates[0]!();
+  expect(await preClear).toBeNull();
+  expect(localeSeed2.workspaceOf("dana", "ar")).toEqual({
+    id: "demo-ws-ar",
+    name: "استوديو الخليج",
+    seeding: null,
+  });
+});
+
+test("createNodeLocaleSeed verifies body.workspaceId === desc.id on 200 OK before marking activated", async () => {
+  const storage = createMemoryStorage({ now: () => 0 });
+  const records = createMemoryRecords();
+  const responses: Response[] = [
+    Response.json({
+      ok: true,
+      ready: true,
+      workspaceId: null,
+      workspace: null,
+    }),
+    Response.json({
+      ok: true,
+      ready: true,
+      workspaceId: "demo-ws-fa",
+      workspace: null,
+    }),
+    new Response("not-json", { status: 200 }),
+    Response.json({
+      ok: true,
+      ready: true,
+      workspaceId: "demo-ws-ar",
+      workspace: { id: "demo-ws-ar", name: "استوديو الخليج", seeding: null },
+    }),
+  ];
+  let idx = 0;
+
+  const localeSeed = createNodeLocaleSeed({
+    descriptors: DESCRIPTORS,
+    storage,
+    records,
+    cloud: {
+      async forward() {
+        return responses[idx++]!;
+      },
+    },
+    waitToken: async () => "cloud-dana",
+    waitReseed: async () => {},
+  });
+
+  // 200 OK with workspaceId: null must NOT mark activated
+  expect(await localeSeed.ensure("ar", "dana")).toBeNull();
+  expect(localeSeed.workspaceOf("dana", "ar")).toBeNull();
+  expect(localeSeed.seededWorkspaceIds("dana")).toEqual([]);
+
+  // 200 OK with mismatched workspaceId must NOT mark activated
+  expect(await localeSeed.ensure("ar", "dana")).toBeNull();
+  expect(localeSeed.workspaceOf("dana", "ar")).toBeNull();
+
+  // 200 OK with malformed JSON must NOT mark activated
+  expect(await localeSeed.ensure("ar", "dana")).toBeNull();
+  expect(localeSeed.workspaceOf("dana", "ar")).toBeNull();
+
+  // 200 OK with matching workspaceId activates cleanly
+  expect(await localeSeed.ensure("ar", "dana")).toEqual({
+    id: "demo-ws-ar",
+    name: "استوديو الخليج",
+    seeding: null,
+  });
+  expect(localeSeed.seededWorkspaceIds("dana")).toEqual(["demo-ws-ar"]);
+});
+
+test("createNodeLocaleSeed retries once after 401 via reauthenticate and wires reseed.reauthenticate in createNodeCore", async () => {
+  const storage = createMemoryStorage({ now: () => 0 });
+  const records = createMemoryRecords();
+  const calls: { token: string; body: unknown }[] = [];
+  const reauthUsers: string[] = [];
+
+  const localeSeed = createNodeLocaleSeed({
+    descriptors: DESCRIPTORS,
+    storage,
+    records,
+    cloud: {
+      async forward(token, request) {
+        const body = await request.json();
+        calls.push({ token, body });
+        if (token === "stale-token") {
+          return Response.json({ error: "unauthenticated" }, { status: 401 });
+        }
+        return Response.json({
+          ok: true,
+          ready: true,
+          workspaceId: "demo-ws-ar",
+        });
+      },
+    },
+    waitToken: async () => "stale-token",
+    reauthenticate: async (userId) => {
+      reauthUsers.push(userId);
+      return "fresh-token";
+    },
+    waitReseed: async () => {},
+  });
+
+  expect(await localeSeed.ensure("ar", "dana")).toEqual({
+    id: "demo-ws-ar",
+    name: "استوديو الخليج",
+    seeding: null,
+  });
+  expect(reauthUsers).toEqual(["dana"]);
+  expect(calls).toEqual([
+    { token: "stale-token", body: { locale: "ar" } },
+    { token: "fresh-token", body: { locale: "ar" } },
+  ]);
+  expect(localeSeed.workspaceOf("dana", "ar")).toEqual({
+    id: "demo-ws-ar",
+    name: "استوديو الخليج",
+    seeding: null,
+  });
+
+  // When reauthenticate returns null or the retry still fails with 401, does not loop or activate
+  let retryCalls = 0;
+  let reauthAttempts = 0;
+  const failingReauth = createNodeLocaleSeed({
+    descriptors: DESCRIPTORS,
+    storage: createMemoryStorage({ now: () => 0 }),
+    records: createMemoryRecords(),
+    cloud: {
+      async forward() {
+        retryCalls += 1;
+        return Response.json({ error: "unauthenticated" }, { status: 401 });
+      },
+    },
+    waitToken: async () => "stale-token",
+    reauthenticate: async () => {
+      reauthAttempts += 1;
+      return "still-bad-token";
+    },
+    waitReseed: async () => {},
+  });
+  expect(await failingReauth.ensure("ar", "dana")).toBeNull();
+  expect(retryCalls).toBe(2);
+  expect(reauthAttempts).toBe(1);
+  expect(failingReauth.workspaceOf("dana", "ar")).toBeNull();
+
+  // End-to-end via createNodeCore: stale cloud token receives 401, triggers reauth and retries cleanly
+  let rejectedToken: string | null = null;
+  const seenTokens: string[] = [];
+  const w = nodeWorld({
+    localeWorkspaces: DESCRIPTORS,
+    onForward(token, request) {
+      if (new URL(request.url).pathname !== "/api/demo/locale-seed")
+        return null;
+      seenTokens.push(token);
+      if (rejectedToken === null) {
+        rejectedToken = token;
+        return Promise.resolve(
+          Response.json({ error: "unauthenticated" }, { status: 401 }),
+        );
+      }
+      if (token === rejectedToken) {
+        return Promise.resolve(
+          Response.json({ error: "unauthenticated" }, { status: 401 }),
+        );
+      }
+      return request.json().then(() =>
+        Response.json({
+          ok: true,
+          ready: true,
+          workspaceId: "demo-ws-ar",
+        }),
+      );
+    },
+  });
+  w.records.setSeedId("seed-1");
+  w.cloud.seedId = "seed-1";
+  const nodeToken = await w.chooses("dana");
+  // Advance clock so cloud re-sign-in issues a strictly distinct timestamped token
+  w.clock.advance(1_000);
+
+  const seedRes = await w.request("POST", "/api/demo/locale-seed", {
+    token: nodeToken,
+    body: { locale: "ar" },
+  });
+  expect(seedRes.status).toBe(200);
+  expect((await seedRes.json()) as LocaleSeedResponse).toEqual({
+    ok: true,
+    ready: true,
+    workspaceId: "demo-ws-ar",
+    workspace: { id: "demo-ws-ar", name: "استوديو الخليج", seeding: null },
+  });
+  expect(seenTokens).toHaveLength(2);
+  expect(seenTokens[0]).toBe(rejectedToken!);
+  expect(seenTokens[1]).not.toBe(rejectedToken);
+});

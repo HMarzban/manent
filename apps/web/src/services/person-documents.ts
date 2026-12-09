@@ -1,8 +1,8 @@
 // The person's sync and what it opens: their private index, the Library read from index documents, and their documents.
 import type { KeyValueMap } from "@manent/settings";
 import type { DocHandle, DocStatus, SyncClient } from "@manent/sync-client";
-import { LIBRARY_WORDS, createValue } from "@manent/ui";
-import type { MessageQueue, Subscribable } from "@manent/ui";
+import { EMPTY_UI_CATALOG, createValue, resolveWordDomain } from "@manent/ui";
+import type { MessageQueue, Subscribable, UiLocaleCatalog } from "@manent/ui";
 import type { ConnectionControl } from "../demo/connection-transport.ts";
 import { watchHandoffRefusals } from "../desktop/handoff-message.ts";
 import { openIndexes } from "./person-indexes.ts";
@@ -70,21 +70,20 @@ function openedHook(hook: {
   deviceId: string;
   messages: MessageQueue;
   now: () => number;
+  uiCatalog: () => UiLocaleCatalog | undefined;
 }): (docId: string, handle: DocHandle) => () => void {
-  const { handles, deviceId, now } = hook;
+  const { handles, deviceId, now, uiCatalog } = hook;
   return (docId, handle) => {
     handles.set([...handles.get(), handle]);
     const started = hook.started();
+    const mark = started?.trust.markOpen(started.sync, {
+      docId,
+      messages: hook.messages,
+      uiCatalog,
+    });
     const stops = [
       hook.library.follow(docId, handle),
-      ...(started === null
-        ? []
-        : [
-            started.trust.markOpen(started.sync, {
-              docId,
-              messages: hook.messages,
-            }),
-          ]),
+      ...(mark === undefined ? [] : [mark]),
       () => handles.set(handles.get().filter((each) => each !== handle)),
     ];
     let stopped = false;
@@ -152,14 +151,18 @@ function openDocuments(
 } {
   const { sync, library, messages } = parts;
   const handles = createValue<readonly DocHandle[]>([]);
+  const uiCatalog = (): UiLocaleCatalog =>
+    options.i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG;
   const titles = (docId: string): string =>
-    library.documentTitle(docId).get() ?? LIBRARY_WORDS.untitledScript;
+    library.documentTitle(docId).get() ??
+    resolveWordDomain(uiCatalog(), "library").untitledScript;
   // only the desktop app's node sends an upstream status: on the web this says nothing
   const stopRefusals = watchHandoffRefusals({
     handles: handles.get,
     handlesChanged: handles.subscribe,
     title: titles,
     queue: messages,
+    readWords: () => resolveWordDomain(uiCatalog(), "desktop"),
   });
   const source = createSyncDocumentSource({
     sync,
@@ -172,8 +175,9 @@ function openDocuments(
     schedule: options.schedule,
     removedInfo: async (docId) =>
       (await sync).throughConnection(() => options.api.removedDoc(docId)),
-    opened: openedHook({ ...parts, handles, now: options.now }),
+    opened: openedHook({ ...parts, handles, now: options.now, uiCatalog }),
     formatters: () => options.i18n?.store.getSnapshot().formatters,
+    uiCatalog,
   });
   return { documents: continuedSource(source, library), handles, stopRefusals };
 }
@@ -201,18 +205,14 @@ function laterMaps(indexes: Promise<Indexes | null>): {
 
 const BOOT_SEED_TIMEOUT_MS = 2_500;
 
-function withBootSeedTimeout(options: PersonOptions): PersonOptions {
-  return {
-    ...options,
-    api: {
-      ...options.api,
-      demo: (reqOptions) =>
-        options.api.demo({
-          timeoutMs: reqOptions?.timeoutMs ?? BOOT_SEED_TIMEOUT_MS,
-        }),
-    },
-  };
-}
+const withBootSeedTimeout = (options: PersonOptions): PersonOptions => ({
+  ...options,
+  api: {
+    ...options.api,
+    demo: (req) =>
+      options.api.demo({ timeoutMs: req?.timeoutMs ?? BOOT_SEED_TIMEOUT_MS }),
+  },
+});
 
 /** The person's sync, started once the demo's seed has been followed, and their indexes opened over it. */
 function startPersonSync(
@@ -245,11 +245,10 @@ function startPersonSync(
     sync = options.startSync(options.person, deviceId);
     void trust.then((t) =>
       t.trust.followSeed(seedOptions, async () => {
+        // sync never started: nothing to dispose before clearing
         await sync.then(
           (s) => s.dispose(),
-          () => {
-            // sync never started: nothing to dispose before clearing
-          },
+          () => {},
         );
       }),
     );
@@ -279,7 +278,11 @@ function startPersonSync(
         openIndexes(s, options, messages),
         trust,
       ]);
-      return t.trust.tellCleared(s, opened, { deviceId, messages });
+      return t.trust.tellCleared(s, opened, {
+        deviceId,
+        messages,
+        uiCatalog: () => options.i18n?.uiCatalog.get(),
+      });
     })
     .catch(() => {
       // the maps hold what is written for this session, and the Library stays empty
@@ -388,9 +391,8 @@ export function createPersonDocuments(
       void indexes.then((opened) => opened?.stopAsking());
       void sync.then(
         (s) => s.dispose(),
-        () => {
-          // a sync that never started holds nothing to dispose
-        },
+        // a sync that never started holds nothing to dispose
+        () => {},
       );
     },
   };

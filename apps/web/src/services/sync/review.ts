@@ -1,6 +1,7 @@
 // To review: what the device filed, moved into the person's private index, listed per script, with its choices and undo.
 import { observeScript } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
+import type { I18nFormatters } from "@manent/i18n";
 import type { DocHandle } from "@manent/sync-client";
 import { createValue, resolveWordDomain, statusText } from "@manent/ui";
 import type {
@@ -10,10 +11,13 @@ import type {
   UiLocaleCatalog,
 } from "@manent/ui";
 
-interface ReviewI18n {
+export interface ReviewI18n {
   readonly uiCatalog: Subscribable<UiLocaleCatalog>;
   readonly store: {
-    getSnapshot(): { readonly formatters: StatusFormatters };
+    getSnapshot(): {
+      readonly formatters: StatusFormatters &
+        Partial<Pick<I18nFormatters, "joinNames">>;
+    };
   };
 }
 import { cached } from "./cached.ts";

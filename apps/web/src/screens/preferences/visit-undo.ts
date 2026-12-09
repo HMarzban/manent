@@ -7,7 +7,7 @@ import type {
   SettingsStore,
 } from "@manent/settings";
 import { createValue, messageFor } from "@manent/ui";
-import type { Subscribable } from "@manent/ui";
+import type { Subscribable, UiLocaleCatalog } from "@manent/ui";
 import type { PersonServices } from "../../services/ports.ts";
 import { readCustomShortcuts } from "./keyboard-pane.tsx";
 import type { ShortcutChange } from "./keyboard-pane.tsx";
@@ -167,6 +167,7 @@ export function createVisit(options: {
   deviceId: string;
   deviceName: string;
   now: () => number;
+  uiCatalog?: () => UiLocaleCatalog | undefined;
 }): Visit {
   const { services, deviceId, deviceName, now } = options;
   const { settings, keys, messages, reverses } = services;
@@ -179,7 +180,10 @@ export function createVisit(options: {
     },
   });
   const offerBack = (count: number, reverse: () => void): void => {
-    const message = messageFor({ kind: "preferences_reset", count });
+    const message = messageFor(
+      { kind: "preferences_reset", count },
+      { words: options.uiCatalog?.() },
+    );
     reverses.set(message.id, reverse);
     messages.push(message);
   };

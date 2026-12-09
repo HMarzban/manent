@@ -5,7 +5,12 @@ import { FR_COMMANDS_STUDIO } from "./commands-studio.ts";
 import { FR_PALETTES } from "./palettes.ts";
 import { FR_POINTERS } from "./pointers.ts";
 import { FR_SETTINGS } from "./settings.ts";
-import { FR_KEY_LABELS, FR_SUBMENUS, FR_WHY_NOT } from "./why-not.ts";
+import {
+  FR_KEY_LABELS,
+  FR_SUBMENUS,
+  FR_WHY_NOT,
+  FR_WHY_NOT_DYNAMIC,
+} from "./why-not.ts";
 
 export const CORE_OVERLAY: CoreLocaleOverlay = Object.freeze({
   settings: FR_SETTINGS,
@@ -15,6 +20,7 @@ export const CORE_OVERLAY: CoreLocaleOverlay = Object.freeze({
     ...FR_COMMANDS_STUDIO,
   }),
   whyNot: FR_WHY_NOT,
+  whyNotDynamic: FR_WHY_NOT_DYNAMIC,
   submenus: FR_SUBMENUS,
   palettes: FR_PALETTES,
   keyLabels: FR_KEY_LABELS,

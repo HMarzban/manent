@@ -24,6 +24,8 @@ import { FRONT_CSS } from "./front-css.ts";
 export interface FrontPages {
   setProfile(profile: PageProfile): void;
   setEditable(editable: boolean): void;
+  /** Re-reads localised field and book-matter labels after a UI language change. */
+  refreshWords(): void;
   /** Scrolls the title page into view and puts the caret at the end of its title. */
   show(): void;
   /** The pages as print and PDF draw them. */
@@ -146,7 +148,7 @@ function layOut(drawn: Drawn): number {
       });
     }
     const height = drawn.bookSheet.render(profile, drawn.editable, view);
-    drawn.labels = ["Title"];
+    drawn.labels = [titlePage.words.title];
     return view === "page" ? height + PAGE_GAP_PX : 0;
   }
   if (drawn.bookSheet !== null) {
@@ -168,6 +170,7 @@ function layOut(drawn: Drawn): number {
     drawNumber(sheet, page, profile, view);
     for (const at of page.fields) {
       const box = boxOf(drawn, at.field);
+      box.setWord(titlePage.words[at.field]);
       placeBox(box, at, profile, view);
       box.show(fields[at.field]);
       if (box.element.parentElement !== sheet) sheet.append(box.element);
@@ -202,6 +205,7 @@ function labelAt(drawn: Drawn, top: number): string | null {
   const { sheets, labels } = drawn;
   if (top >= drawn.options.scaffold.pages.getBoundingClientRect().top)
     return null;
+  if (drawn.bookSheet !== null) return labels[0] ?? null;
   // a gap belongs to the sheet above it
   const k = sheets.findIndex(
     (_sheet, i) =>
@@ -237,6 +241,9 @@ export function createFrontPages(options: FrontPagesOptions): FrontPages {
       drawn.editable = next;
       for (const box of drawn.boxes.values()) box.setEditable(next);
       if (drawn.bookSheet !== null) draw(drawn);
+    },
+    refreshWords() {
+      draw(drawn);
     },
     show() {
       if (drawn.bookSheet !== null) {

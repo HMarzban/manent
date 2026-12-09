@@ -167,9 +167,10 @@ export function StyleElementRow(props: {
           <span className="flex min-w-0 items-center gap-2">
             <ChevronRightIcon
               aria-hidden="true"
+              data-open={open ? "true" : undefined}
               className={cn(
-                "size-icon shrink-0 text-fg-muted duration-(--dur-fast) ease-out motion-safe:transition-transform",
-                open && "rotate-90 text-fg",
+                "mn-tree-chevron size-icon shrink-0 text-fg-muted motion-reduce:transition-none",
+                open && "text-fg",
               )}
             />
             <span className="truncate text-ui font-medium text-fg">

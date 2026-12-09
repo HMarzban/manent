@@ -1,4 +1,21 @@
 // French command whyNot reason clauses, submenu titles and localized keyboard key labels.
+import { createFormatters } from "../../format.ts";
+import { resolveLocale } from "../../negotiate.ts";
+import { selectPlural } from "../../plural.ts";
+import type { I18nFormatters, WhyNotDynamicOverlay } from "../../types.ts";
+
+let frFmt: I18nFormatters | null = null;
+const frCount = (n: number): string => {
+  if (frFmt === null) frFmt = createFormatters(resolveLocale("fr", ["fr-FR"]));
+  return frFmt.formatCount(n);
+};
+
+const FR_VOWEL_START =
+  /^(?:[aeiouàâäæéèêëîïôöœùûü]|y(?![aeiouàâäæéèêëîïôöœùûü]))/i;
+const deFr = (name: string): string => {
+  const trimmed = name.trim();
+  return FR_VOWEL_START.test(trimmed) ? `d’${trimmed}` : `de ${trimmed}`;
+};
 
 export const FR_WHY_NOT: Readonly<Record<string, string>> = Object.freeze({
   "needs a connection": "nécessite une connexion",
@@ -49,6 +66,23 @@ export const FR_WHY_NOT: Readonly<Record<string, string>> = Object.freeze({
   "isn't available on the last row": "indisponible sur la dernière ligne",
   "isn't available at 50\u00a0%": "indisponible à 50\u00a0%",
   "isn't available at 300\u00a0%": "indisponible à 300\u00a0%",
+});
+
+export const FR_WHY_NOT_DYNAMIC: WhyNotDynamicOverlay = Object.freeze({
+  waitingChanges: (count: number): string =>
+    selectPlural(
+      "fr",
+      count,
+      {
+        one: (c) =>
+          `nécessite d’abord la synchronisation de ${c} modification en attente sur cet appareil`,
+        other: (c) =>
+          `nécessite d’abord la synchronisation des ${c} modifications en attente sur cet appareil`,
+      },
+      frCount,
+    ),
+  driverCaretInSpeech: (name: string): string =>
+    `nécessite le curseur ${deFr(name)} dans une réplique`,
 });
 
 export const FR_SUBMENUS: Readonly<Record<string, string>> = Object.freeze({

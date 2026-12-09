@@ -1,4 +1,5 @@
 import type { CommandHandlers } from "@manent/commands";
+import { EMPTY_UI_CATALOG, resolveWordDomain } from "@manent/ui";
 import { panelsActions } from "../state/panels.store.ts";
 import { writingActions } from "../state/writing.store.ts";
 import { writePrivately, writePublicly } from "../writing/choose.ts";
@@ -22,9 +23,12 @@ export function writingHandlers(
 ): Pick<CommandHandlers, WritingCommandId> {
   const { services, now } = deps;
   const shown = (): string | null => deps.shellState().docId;
+  const catalog = () => deps.i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG;
+  const writingWords = () => resolveWordDomain(catalog(), "writing");
   const write = (position: "everyone" | "suggestions") => (): void => {
     const docId = shown();
-    if (docId !== null) writePublicly(services, docId, { position, at: now() });
+    if (docId !== null)
+      writePublicly(services, docId, { position, at: now() }, writingWords());
   };
   return {
     "writing.forEveryone": write("everyone"),
@@ -34,7 +38,14 @@ export function writingHandlers(
       const docId = shown();
       if (docId === null || writingActions.get(docId).position === "private")
         return;
-      void writePrivately(services, docId, now);
+      const activeCatalog = catalog();
+      void writePrivately(
+        services,
+        docId,
+        now,
+        resolveWordDomain(activeCatalog, "writing"),
+        activeCatalog,
+      );
     },
     "writing.handIn"() {
       const docId = shown();
@@ -46,7 +57,10 @@ export function writingHandlers(
       const docId = shown();
       if (docId !== null)
         void loadActions().then((actions) =>
-          actions.restoreBeforeHandIn(services, docId),
+          actions.restoreBeforeHandIn(services, docId, {
+            catalog: catalog(),
+            formatters: deps.i18n?.store.getSnapshot().formatters,
+          }),
         );
     },
     "writing.seeHandedIn"() {
@@ -56,6 +70,7 @@ export function writingHandlers(
           actions.showHandedIn(
             docId,
             deps.i18n?.store.getSnapshot().formatters,
+            writingWords(),
           ),
         );
     },

@@ -6,8 +6,8 @@ import {
   scriptBody,
 } from "@manent/crdt";
 import { blockText, blocksOf } from "@manent/schema";
-import { WRITING_TOOLS_WORDS, messageFor } from "@manent/ui";
-import type { MessageQueue } from "@manent/ui";
+import { EMPTY_UI_CATALOG, messageFor, resolveWordDomain } from "@manent/ui";
+import type { MessageQueue, UiLocaleCatalog } from "@manent/ui";
 import {
   liveEditor,
   livePagination,
@@ -98,6 +98,7 @@ export function startReadAloud(deps: HandlerDeps): void {
   const editor = docId === null ? null : liveEditor(docId);
   runReadAloud({
     messages: deps.services.messages,
+    uiCatalog: deps.i18n?.uiCatalog.get(),
     docId,
     editor,
     readerMode,
@@ -118,9 +119,13 @@ export function startReadAloud(deps: HandlerDeps): void {
 }
 
 /** Starts reading the mounted `/r/$token` reader frame aloud, even when viewing anonymously (`services === null`). */
-export function startReaderReadAloud(messages: MessageQueue): void {
+export function startReaderReadAloud(
+  messages: MessageQueue,
+  uiCatalog?: UiLocaleCatalog,
+): void {
   runReadAloud({
     messages,
+    uiCatalog,
     docId: null,
     editor: null,
     readerMode: true,
@@ -133,14 +138,22 @@ export function startReaderReadAloud(messages: MessageQueue): void {
 
 function runReadAloud(options: {
   readonly messages: MessageQueue;
+  readonly uiCatalog?: UiLocaleCatalog;
   readonly docId: string | null;
   readonly editor: LiveEditor | null;
   readonly readerMode: boolean;
   readonly stillActive: () => boolean;
   readonly goToBlock: (blockId: string) => void;
 }): void {
-  const { messages, docId, editor, readerMode, stillActive, goToBlock } =
-    options;
+  const {
+    messages,
+    uiCatalog,
+    docId,
+    editor,
+    readerMode,
+    stillActive,
+    goToBlock,
+  } = options;
   stopReadAloud();
 
   const synth = globalThis.speechSynthesis;
@@ -152,12 +165,17 @@ function runReadAloud(options: {
     typeof SpeechSynthesisUtterance === "undefined" ||
     voices.length === 0
   ) {
+    const catalog = uiCatalog ?? EMPTY_UI_CATALOG;
+    const toolsWords = resolveWordDomain(catalog, "writingTools");
     messages.push(
-      messageFor({
-        kind: "command_unavailable",
-        label: WRITING_TOOLS_WORDS.readAloud,
-        reason: WRITING_TOOLS_WORDS.readAloudNoVoice,
-      }),
+      messageFor(
+        {
+          kind: "command_unavailable",
+          label: toolsWords.readAloud,
+          reason: toolsWords.readAloudNoVoice,
+        },
+        { words: catalog },
+      ),
     );
     return;
   }

@@ -1,5 +1,7 @@
 // What keeps the Writing switch current while a script is open: who has access to it, its position once page
 // numbers are locked, someone else's hand-in, and an episode the person writes opening privately.
+import { EMPTY_UI_CATALOG, resolveWordDomain } from "@manent/ui";
+import type { UiLocaleCatalog } from "@manent/ui";
 import type { PersonServices } from "../services/ports.ts";
 import { nameOf } from "../services/sync/index-entries.ts";
 import { productionContextActions } from "../state/production-context.store.ts";
@@ -24,6 +26,7 @@ interface Followed {
   docId: string;
   now: () => number;
   online: () => boolean;
+  uiCatalog?: () => UiLocaleCatalog | undefined;
 }
 
 const NOTHING = (): void => {};
@@ -186,9 +189,15 @@ export function followScript(
     followLock(services, docId, followed.now),
     followOwnEpisode(services, followed),
     // a copy chosen on another device or tab that this one cannot open is said, as one chosen here is
-    writingActions.onGivenUp(docId, (outcome) =>
-      sayNotStarted(services, outcome),
-    ),
+    writingActions.onGivenUp(docId, (outcome) => {
+      const catalog = followed.uiCatalog?.() ?? EMPTY_UI_CATALOG;
+      sayNotStarted(
+        services,
+        outcome,
+        resolveWordDomain(catalog, "writing"),
+        catalog,
+      );
+    }),
   ];
   return () => {
     for (const stop of stops) stop();

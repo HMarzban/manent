@@ -70,7 +70,7 @@ function LanguageSelectControl(props: {
 
 /** Inside the shell (switching person), reads and writes the signed-in person's appearance.language setting. */
 function SignedInLanguageToggle(): ReactNode {
-  const { tabStorage } = useEnvironment();
+  const { personServices, tabStorage } = useEnvironment();
   const { settings } = useServices();
   const { switchLocale } = useI18n();
   const value = useSyncExternalStore(
@@ -83,8 +83,9 @@ function SignedInLanguageToggle(): ReactNode {
   );
 
   const onSelect = (next: LocalePreference): void => {
-    settings.set("appearance.language", next);
     clearPendingTabLocale(tabStorage);
+    if (personServices.get() === null)
+      settings.set("appearance.language", next);
     void switchLocale(next);
   };
 

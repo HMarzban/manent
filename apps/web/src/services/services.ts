@@ -165,6 +165,7 @@ function wirePerson(options: Options) {
     dialog,
     run: (commandId) => void commands.run(commandId, "control"),
     now: options.now,
+    i18n: options.i18n,
   });
   const { settings, scripts } = createStores(
     options,

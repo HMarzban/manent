@@ -221,7 +221,10 @@ export function HistoryRundownChanges(props: {
                   />
                 }
               >
-                <ChevronLeftIcon aria-hidden="true" className="size-3.5" />
+                <ChevronLeftIcon
+                  aria-hidden="true"
+                  className="mn-dir-icon size-3.5"
+                />
                 <span className="sr-only">{historyWords.previousChange}</span>
               </TooltipTrigger>
               <TooltipContent>{historyWords.previousChange}</TooltipContent>
@@ -245,7 +248,10 @@ export function HistoryRundownChanges(props: {
                   />
                 }
               >
-                <ChevronRightIcon aria-hidden="true" className="size-3.5" />
+                <ChevronRightIcon
+                  aria-hidden="true"
+                  className="mn-dir-icon size-3.5"
+                />
                 <span className="sr-only">{historyWords.nextChange}</span>
               </TooltipTrigger>
               <TooltipContent>{historyWords.nextChange}</TooltipContent>

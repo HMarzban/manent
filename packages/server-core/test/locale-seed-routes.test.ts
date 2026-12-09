@@ -20,6 +20,7 @@ const VERSIONS = {
 
 function makeServer(options: {
   localeSeed?: DemoLocaleSeed | null;
+  onLocaleSeedError?: (error: unknown) => void;
   onSearch?: (knownWorkspaces: readonly string[]) => void;
 }) {
   const secret = new Uint8Array(32).fill(7);
@@ -69,6 +70,7 @@ function makeServer(options: {
       control: null,
       controls: null,
       localeSeed: options.localeSeed ?? null,
+      onLocaleSeedError: options.onLocaleSeedError,
     },
     socket: {
       tickets: createTicketStore({ now: () => 1_000 }),
@@ -210,4 +212,48 @@ test("POST /api/demo/locale-seed returns 404 when localeSeed is absent", async (
     { remoteAddress: "127.0.0.1", upgrade: () => false },
   );
   expect(res?.status).toBe(404);
+});
+
+test("POST /api/sign-in degrades cleanly to 200 OK when localeSeed.ensure() rejects", async () => {
+  const seedFailure = new Error("staging_disk_full");
+  const logged: unknown[] = [];
+  const failingSeed: DemoLocaleSeed = {
+    async ensure() {
+      throw seedFailure;
+    },
+    workspaceOf: () => null,
+    seededWorkspaceIds: () => [],
+  };
+
+  const server = makeServer({
+    localeSeed: failingSeed,
+    onLocaleSeedError: (err) => logged.push(err),
+  });
+  const signInRes = await server.fetch(
+    new Request("http://localhost:4747/api/sign-in", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: "dana", locale: "ar" }),
+    }),
+    { remoteAddress: "127.0.0.1", upgrade: () => false },
+  );
+  expect(signInRes?.status).toBe(200);
+  const body = (await signInRes!.json()) as SignInResponse;
+  expect(body.user).toEqual({ userId: "dana", name: "Dana Reyes" });
+  expect(typeof body.token).toBe("string");
+  expect(body.token.length).toBeGreaterThan(0);
+  expect(logged).toEqual([seedFailure]);
+
+  // Token issued after degraded locale seed still authenticates /api/me cleanly
+  const meRes = await server.fetch(
+    new Request("http://localhost:4747/api/me?locale=ar", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${body.token}` },
+    }),
+    { remoteAddress: "127.0.0.1", upgrade: () => false },
+  );
+  expect(meRes?.status).toBe(200);
+  expect(
+    ((await meRes!.json()) as MeResponse).workspaces.map((w) => w.id),
+  ).toEqual(["medium", "heavy"]);
 });

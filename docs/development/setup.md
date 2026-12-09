@@ -37,6 +37,7 @@ make demo            # or: bun run demo
 | `bun run build:web`                   | Build the web app only                                                                                                                |
 | `bun run demo:gems`                   | Open the standalone 24-gem Museum showcase (`--out <file>` exports HTML)                                                              |
 | `bun tools/build-site-vendor.ts`      | Bundle self-hosted MIT `animejs` + `lenis` into `site/assets/landing-vendor.js` and notices                                           |
+| `bun tools/build-site-locales.ts`     | Pre-render 12 native-language static pages under `site/{ar,fa,fr,es}/` and 15-URL multilingual `sitemap.xml` (`--check` verifies)     |
 | `bun tools/stamp-site.ts`             | Stamp `?v=<sha256>` hashes across `site/` (`--check` verifies)                                                                        |
 | `python3 -m http.server 4780 -d site` | Preview static `site/` pages at `http://localhost:4780/` (use an `Accept-Ranges: bytes` static server to test `#watch` video seeking) |
 | `make` (no target)                    | List the targets                                                                                                                      |

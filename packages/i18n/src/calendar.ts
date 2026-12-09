@@ -21,12 +21,48 @@ const MAX_DAY_INDEX = Math.floor(MAX_ISO_UTC / DAY_MS);
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const CALENDAR_SET: ReadonlySet<string> = new Set(CALENDAR_IDS);
 const PARTS_FORMATTERS = new Map<CalendarId, Intl.DateTimeFormat>();
+const MAX_MONTH_CACHE = new Map<
+  CalendarId,
+  { readonly year: number; readonly month: number }
+>();
 
 const pad2 = (n: number): string => String(n).padStart(2, "0");
 const pad4 = (n: number): string => String(n).padStart(4, "0");
 const toNoon = (dayIndex: number): number => dayIndex * DAY_MS + NOON_MS;
 const clampDayIndex = (dayIndex: number): number =>
   Math.min(MAX_DAY_INDEX, Math.max(MIN_DAY_INDEX, dayIndex));
+
+function maxCalendarMonth(calendar: CalendarId): {
+  readonly year: number;
+  readonly month: number;
+} {
+  let cached = MAX_MONTH_CACHE.get(calendar);
+  if (cached === undefined) {
+    const parts = utcNoonToCalendar(calendar, MAX_ISO_UTC);
+    cached = { year: parts.year, month: parts.month };
+    MAX_MONTH_CACHE.set(calendar, cached);
+  }
+  return cached;
+}
+
+/** Clamps a 1-based `{ year, month }` pair to `calendar`'s valid ISO `0001-01-01..9999-12-31` bounds. */
+export function clampCalendarMonth(
+  calendar: CalendarId,
+  year: number,
+  month: number,
+): { readonly year: number; readonly month: number } {
+  const max = maxCalendarMonth(calendar);
+  if (!Number.isFinite(year) || !Number.isFinite(month)) {
+    return year === Number.POSITIVE_INFINITY
+      ? max
+      : { year: MIN_YEAR, month: 1 };
+  }
+  const y = Math.trunc(year);
+  const m = Math.min(12, Math.max(1, Math.trunc(month)));
+  if (y < MIN_YEAR) return { year: MIN_YEAR, month: 1 };
+  if (y > max.year || (y === max.year && m > max.month)) return max;
+  return { year: y, month: m };
+}
 
 function gregorianUtcNoon(
   year: number,
@@ -96,9 +132,10 @@ export function isoToUtcNoon(iso: string): number | null {
   return gregorianUtcNoon(Number(match[1]), Number(match[2]), Number(match[3]));
 }
 
-/** Formats a UTC-noon epoch instant as canonical Gregorian `YYYY-MM-DD`. */
+/** Formats a UTC-noon epoch instant as canonical Gregorian `YYYY-MM-DD`, clamped to `0001-01-01..9999-12-31`. */
 export function utcNoonToIso(utcNoonMs: number): string {
-  const date = new Date(utcNoonMs);
+  const clamped = Math.min(MAX_ISO_UTC, Math.max(MIN_ISO_UTC, utcNoonMs));
+  const date = new Date(clamped);
   return `${pad4(date.getUTCFullYear())}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`;
 }
 
@@ -240,15 +277,23 @@ export function calendarDateToIso(
   return utcNoonToIso(utc);
 }
 
-/** Shifts a 1-based `{ year, month }` pair by `deltaMonths` across any 12-month calendar. */
+/** Shifts a 1-based `{ year, month }` pair by `deltaMonths` across any 12-month calendar, clamped to `0001–9999` (or `calendar`'s ISO bounds). */
 export function shiftCalendarMonth(
   year: number,
   month: number,
   deltaMonths: number,
+  calendar?: CalendarId,
 ): { readonly year: number; readonly month: number } {
   const zero = year * 12 + (month - 1) + deltaMonths;
-  const nextYear = Math.floor(zero / 12);
-  const nextMonth = zero - nextYear * 12 + 1;
+  const minZero = MIN_YEAR * 12;
+  const max =
+    calendar === undefined
+      ? { year: MAX_YEAR, month: 12 }
+      : maxCalendarMonth(calendar);
+  const maxZero = max.year * 12 + (max.month - 1);
+  const clamped = Math.min(maxZero, Math.max(minZero, zero));
+  const nextYear = Math.floor(clamped / 12);
+  const nextMonth = clamped - nextYear * 12 + 1;
   return { year: nextYear, month: nextMonth };
 }
 
@@ -308,28 +353,30 @@ export function calendarYearStartIso(
   );
 }
 
-/** Six calendar rows (42 cells) starting on `weekStart` (0 = Sun, 1 = Mon, 6 = Sat) for 1-based `{ year, month }` in `calendar`. */
+/** Up to six calendar rows (42 cells) starting on `weekStart` (0 = Sun, 1 = Mon, 6 = Sat) for 1-based `{ year, month }` in `calendar`, clamped to ISO `0001-01-01..9999-12-31`. */
 export function monthCalendarCells(
   calendar: CalendarId,
   year: number,
   month: number,
   weekStart: WeekStartDay = 1,
 ): readonly CalendarGridCell[] {
-  const firstUtc =
-    calendarToUtcNoon(calendar, year, month, 1) ??
-    Date.UTC(year, month - 1, 1, 12, 0, 0);
+  const clamped = clampCalendarMonth(calendar, year, month);
+  const firstUtc = calendarToUtcNoon(calendar, clamped.year, clamped.month, 1);
+  if (firstUtc === null) return [];
   const firstWeekday = new Date(firstUtc).getUTCDay();
   const leadingOffset = (firstWeekday - weekStart + 7) % 7;
   const cells: CalendarGridCell[] = [];
   for (let index = 0; index < GRID_CELLS; index += 1) {
     const cellUtc = firstUtc + (index - leadingOffset) * DAY_MS;
+    if (cellUtc < MIN_ISO_UTC || cellUtc > MAX_ISO_UTC) continue;
     const parts = utcNoonToCalendar(calendar, cellUtc);
+    if (parts.year < MIN_YEAR) continue;
     cells.push({
       iso: utcNoonToIso(cellUtc),
       year: parts.year,
       month: parts.month,
       day: parts.day,
-      inMonth: parts.year === year && parts.month === month,
+      inMonth: parts.year === clamped.year && parts.month === clamped.month,
     });
   }
   return cells;

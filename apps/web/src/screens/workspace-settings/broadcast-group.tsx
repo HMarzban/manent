@@ -336,7 +336,10 @@ export function BroadcastGroup(props: WorkspaceSettingsGroupProps): ReactNode {
               {ui.advancedOpen ? (
                 <ChevronDownIcon aria-hidden="true" className="size-icon" />
               ) : (
-                <ChevronRightIcon aria-hidden="true" className="size-icon" />
+                <ChevronRightIcon
+                  aria-hidden="true"
+                  className="mn-dir-icon size-icon"
+                />
               )}
               {w.advancedToggle}
             </button>

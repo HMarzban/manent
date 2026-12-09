@@ -7,6 +7,7 @@ import {
   AR_KEY_LABELS,
   AR_SUBMENUS,
   AR_WHY_NOT,
+  AR_WHY_NOT_DYNAMIC,
 } from "./commands-production.ts";
 import { AR_PALETTES } from "./palettes.ts";
 import { AR_POINTERS } from "./pointers.ts";
@@ -21,6 +22,7 @@ export const CORE_OVERLAY: CoreLocaleOverlay = Object.freeze({
     ...AR_COMMANDS_PRODUCTION,
   }),
   whyNot: AR_WHY_NOT,
+  whyNotDynamic: AR_WHY_NOT_DYNAMIC,
   submenus: AR_SUBMENUS,
   palettes: AR_PALETTES,
   keyLabels: AR_KEY_LABELS,

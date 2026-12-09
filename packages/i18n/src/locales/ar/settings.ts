@@ -65,7 +65,7 @@ export const AR_SETTINGS: Readonly<Record<string, SettingOverlay>> =
       description:
         "معايرة لجلسات الكتابة الطويلة: أسطح مريحة للعين وتباين ثابت.",
       noun: "سمة التطبيق",
-      keywords: ["سمة", "ألوان", "لوحة ألوان", "أستوديو"],
+      keywords: ["سمة", "ألوان", "لوحة ألوان", "استوديو"],
     },
     "appearance.whitePage": {
       label: "صفحة بيضاء في المظهر الداكن",

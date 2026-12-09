@@ -27,12 +27,12 @@ import {
 import { Switch } from "../components/stock/switch.tsx";
 import { useI18n, useWords } from "../i18n-react/index.ts";
 import {
-  NUMBER_WORDS,
   choiceLabel,
   defaultLine,
   formatSettingValue,
   selectChoicesFor,
   setFrom,
+  settingPlaceholder,
 } from "./setting-format.ts";
 import { useSettingsStore } from "./settings-context.tsx";
 import { useSetting } from "./use-setting.ts";
@@ -233,6 +233,7 @@ const NUMBER_FIELD: Field = Object.freeze({
 function FieldControl(props: ControlProps & { field: Field }): ReactNode {
   const { settingKey, value, labelId, describedBy, disabled, field } = props;
   const store = useSettingsStore();
+  const projectWords = useWords("project");
   // null while the field shows the stored value
   const [typed, setTyped] = useState<string | null>(null);
   const commit = (): void => {
@@ -250,7 +251,7 @@ function FieldControl(props: ControlProps & { field: Field }): ReactNode {
       className={field.className}
       value={typed ?? (value === null ? "" : String(value))}
       // an empty number field is the setting's null, named as its row names it
-      placeholder={NUMBER_WORDS[settingKey]?.none}
+      placeholder={settingPlaceholder(settingKey, projectWords)}
       onChange={(event) => setTyped(event.target.value)}
       onBlur={commit}
       onKeyDown={onKeyDown}
@@ -301,6 +302,7 @@ export function SettingRow(props: {
   const prefsWords = useWords("preferences");
   const readoutWords = useWords("readout");
   const timingWords = useWords("timing");
+  const projectWords = useWords("project");
   const value = useSetting(settingKey);
   // read in each render that the value causes: who set it and the default line change with it
   const explained = store.explain(settingKey);
@@ -317,6 +319,7 @@ export function SettingRow(props: {
     readoutWords,
     prefsWords,
     timingWords,
+    projectWords,
   };
   const id = useId();
   const ids = { label: `${id}-label`, help: `${id}-help`, line: `${id}-line` };

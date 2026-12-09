@@ -10,6 +10,7 @@ import type {
   StateFact,
   StatusFacts,
   Subscribable,
+  UiLocaleCatalog,
 } from "@manent/ui";
 import { historyEvents } from "../../history/history-events.ts";
 import { watchTrashHandle } from "../../library/trash-api.ts";
@@ -37,6 +38,7 @@ export interface Following {
   /** Told each document once its handle has opened here; the returned function stops what it started. */
   opened: (docId: string, handle: DocHandle) => () => void;
   formatters?: () => I18nFormatters | undefined;
+  uiCatalog?: () => UiLocaleCatalog | undefined;
 }
 
 type Value<T> = Subscribable<T> & { set(value: T): void };
@@ -197,7 +199,10 @@ export function followHandle(options: Following, open: Opened): () => void {
       removedInfo: options.removedInfo,
       lastSyncedAt: async () =>
         (await sync.store.load(docId))?.meta.lastSyncedAt ?? null,
-      push: (event) => options.messages.push(messageFor(event)),
+      push: (event) =>
+        options.messages.push(
+          messageFor(event, { words: options.uiCatalog?.() }),
+        ),
       formatters: options.formatters,
     }),
     historyEvents({
@@ -205,6 +210,8 @@ export function followHandle(options: Following, open: Opened): () => void {
       messages: options.messages,
       nameOf,
       viewerUserId: sync.userId,
+      uiCatalog: options.uiCatalog,
+      formatters: options.formatters,
     }),
     watchTrashHandle({
       docId,

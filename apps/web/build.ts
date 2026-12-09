@@ -45,6 +45,7 @@ export const LOCALE_INPUTS = [
 export const ON_DEMAND_INPUTS = [
   "pdfjs-dist/",
   "packages/formats/",
+  "packages/demo/src/locales/",
   ...LOCALE_INPUTS,
 ] as const;
 

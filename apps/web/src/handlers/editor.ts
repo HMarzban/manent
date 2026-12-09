@@ -3,8 +3,8 @@
 import { EDITOR_COMMANDS } from "@manent/commands";
 import type { EditorCommandId } from "@manent/commands";
 import type { ActionResult, ZoomSetting } from "@manent/editor";
-import { EDITOR_WORDS, messageFor } from "@manent/ui";
-import type { MessageQueue } from "@manent/ui";
+import { EMPTY_UI_CATALOG, messageFor, resolveWordDomain } from "@manent/ui";
+import type { MessageQueue, UiLocaleCatalog, UiWordTables } from "@manent/ui";
 import type { PageCommandId } from "../editor-host/command-actions.ts";
 import type { EditorControl } from "../editor-host/control.ts";
 import { zoomStep } from "../editor-host/zoom.ts";
@@ -35,16 +35,17 @@ const hasEveryPage = (
 function reasonOf(
   refusal: Refusal,
   formatLabel: () => string | null,
+  editorWords: UiWordTables["editor"],
 ): string | null {
   switch (refusal) {
     case "needs_two_speeches":
-      return EDITOR_WORDS.reasons.needsTwoSpeeches;
+      return editorWords.reasons.needsTwoSpeeches;
     case "not_in_format": {
       const format = formatLabel();
-      return format === null ? null : EDITOR_WORDS.reasons.notInFormat(format);
+      return format === null ? null : editorWords.reasons.notInFormat(format);
     }
     case "read_only":
-      return EDITOR_WORDS.reasons.readOnly;
+      return editorWords.reasons.readOnly;
     case "nothing_to_do":
       return null;
   }
@@ -66,20 +67,27 @@ export function createEditorHandlers(deps: {
   formatLabel: () => string | null;
   docId: () => string | null;
   navigate: (path: string) => void;
+  labelOf?: (id: EditorCommandId) => string;
+  uiCatalog?: () => UiLocaleCatalog | undefined;
 }): Readonly<Record<EditorCommandId, () => void>> {
   const { control, messages, formatLabel, docId, navigate } = deps;
   const page = (id: PageCommandId) => () => {
     const result = control.run(id);
     // null: no editor is open
     if (result === null || result.ok) return;
-    const reason = reasonOf(result.reason, formatLabel);
+    const catalog = deps.uiCatalog?.() ?? EMPTY_UI_CATALOG;
+    const editorWords = resolveWordDomain(catalog, "editor");
+    const reason = reasonOf(result.reason, formatLabel, editorWords);
     if (reason !== null)
       messages.push(
-        messageFor({
-          kind: "command_unavailable",
-          label: commandLabel(id),
-          reason,
-        }),
+        messageFor(
+          {
+            kind: "command_unavailable",
+            label: deps.labelOf?.(id) ?? commandLabel(id),
+            reason,
+          },
+          { words: catalog },
+        ),
       );
   };
   const send = (form: "export" | "print") => () => {

@@ -19,6 +19,7 @@ import {
   PROMPTER_LINE_HEIGHT,
 } from "../src/screens/present/prompter/prompter-reading-states.tsx";
 import { PrompterReading } from "../src/screens/present/prompter/prompter-reading.tsx";
+import type { PrompterTextSize } from "../src/screens/present/prompter/prompter-storage.ts";
 import { createClock } from "./services.fixtures.ts";
 
 withDom();
@@ -441,6 +442,51 @@ test("Arabic/RTL prompter helpers follow UAX #9 P2/P3 (ignoring Arabic/Persian d
         ],
       },
     ]),
+    isRtlStories([
+      {
+        rowId: "r-1",
+        blocks: [
+          { key: "r-1:0", rowId: "r-1", kind: "character", text: "VO" },
+          { key: "r-1:1", rowId: "r-1", kind: "parenthetical", text: "(V.O.)" },
+          {
+            key: "r-1:2",
+            rowId: "r-1",
+            kind: "dialogue",
+            text: "شب بخیر از تهران",
+          },
+        ],
+      },
+    ]),
+    isRtlStories([
+      {
+        rowId: "r-1",
+        blocks: [
+          { key: "r-1:0", rowId: "r-1", kind: "character", text: "المذيع" },
+          {
+            key: "r-1:1",
+            rowId: "r-1",
+            kind: "dialogue",
+            text: "Good evening from London.",
+          },
+        ],
+      },
+    ]),
+    isRtlStories([
+      {
+        rowId: "r-1",
+        blocks: [
+          { key: "r-1:0", rowId: "r-1", kind: "character", text: "المذيع" },
+        ],
+      },
+    ]),
+    isRtlStories([
+      {
+        rowId: "r-1",
+        blocks: [
+          { key: "r-1:0", rowId: "r-1", kind: "character", text: "ANCHOR" },
+        ],
+      },
+    ]),
   ]).toEqual([
     false,
     true,
@@ -455,6 +501,10 @@ test("Arabic/RTL prompter helpers follow UAX #9 P2/P3 (ignoring Arabic/Persian d
     false,
     false,
     false,
+    false,
+    true,
+    true,
+    true,
     false,
     true,
     false,
@@ -660,4 +710,150 @@ test("PrompterReading uses 1.55 line height for Arabic remote scroll and ArrowDo
     remoteScrollTop: Math.round(10 * 48 * 1.55 - 300),
     arrowStep: Math.round(48 * 1.55),
   });
+});
+
+test("PrompterReading keeps RTL direction when a Latin speaker cue precedes Arabic dialogue and re-measures paused Follow layout on textSize or lineHeight changes", () => {
+  const nowMs = 1_700_000_000_000;
+  const frames: Array<() => void> = [];
+  const modes: PrompterFollowMode[] = [];
+  const clock = {
+    now: () => nowMs,
+    frame: (cb: () => void) => {
+      frames.push(cb);
+      return () => {
+        const idx = frames.indexOf(cb);
+        if (idx >= 0) frames.splice(idx, 1);
+      };
+    },
+  };
+  const pausedScroll = {
+    state: {
+      seq: 1,
+      playing: false,
+      linesPerSecond: 2,
+      rowId: "row-1",
+      lineOffset: 10,
+      updatedAt: nowMs,
+      operatorUserId: "ana",
+      operatorDeviceId: "dev-1",
+    },
+    clockOffsetMs: 0,
+  };
+  const latinStory = [
+    {
+      rowId: "row-1",
+      blocks: [
+        {
+          key: "row-1:0",
+          rowId: "row-1",
+          kind: "character" as const,
+          text: "ANCHOR",
+        },
+        {
+          key: "row-1:1",
+          rowId: "row-1",
+          kind: "dialogue" as const,
+          text: "Good evening.",
+        },
+      ],
+    },
+  ];
+  const arabicWithLatinCue = [
+    {
+      rowId: "row-1",
+      blocks: [
+        {
+          key: "row-1:0",
+          rowId: "row-1",
+          kind: "character" as const,
+          text: "ANCHOR",
+        },
+        {
+          key: "row-1:1",
+          rowId: "row-1",
+          kind: "dialogue" as const,
+          text: "مساء الخير وأهلاً بكم.",
+        },
+      ],
+    },
+  ];
+
+  const container = document.createElement("div");
+  document.body.replaceChildren(container);
+  mounted = createRoot(container);
+
+  const renderPrompter = (
+    stories: typeof latinStory | typeof arabicWithLatinCue,
+    textSize: PrompterTextSize,
+  ) => {
+    act(() =>
+      mounted?.render(
+        <TimingProvider timing={{ now: clock.now, schedule: () => () => {} }}>
+          <PrompterReading
+            surfaceState={{ kind: "ready" }}
+            stories={stories}
+            textSize={textSize}
+            mirror={false}
+            remoteScroll={pausedScroll}
+            followMode="follow"
+            onFollowModeChange={(m) => modes.push(m)}
+            clock={clock}
+          />
+        </TimingProvider>,
+      ),
+    );
+  };
+
+  renderPrompter(latinStory, 48);
+  const main = container.querySelector<HTMLElement>("main")!;
+  Object.defineProperty(main, "scrollHeight", {
+    value: 4000,
+    configurable: true,
+  });
+  Object.defineProperty(main, "clientHeight", {
+    value: 1000,
+    configurable: true,
+  });
+
+  // Initial paused Follow frame settles at 10 * 48 * 1.35 - 300 = 348, then stops queueing frames.
+  expect(frames).toHaveLength(1);
+  frames.shift()?.();
+  expect(Math.round(main.scrollTop)).toBe(Math.round(10 * 48 * 1.35 - 300));
+  expect(frames).toHaveLength(0);
+
+  // Changing textSize (48 -> 64) while paused in Follow re-measures on next rAF.
+  renderPrompter(latinStory, 64);
+  expect(frames).toHaveLength(1);
+  frames.shift()?.();
+  expect(Math.round(main.scrollTop)).toBe(Math.round(10 * 64 * 1.35 - 300));
+  expect(frames).toHaveLength(0);
+  expect(modes).toEqual([]);
+
+  // Switching stories to Arabic (with Latin ANCHOR cue) keeps RTL dir, updates lineHeight (1.35 -> 1.55), and re-measures paused Follow.
+  renderPrompter(arabicWithLatinCue, 64);
+  const mirrorWrap = container.querySelector<HTMLElement>(
+    "[data-prompter-mirror]",
+  )!;
+  expect(mirrorWrap.getAttribute("data-prompter-dir")).toBe("rtl");
+  expect(
+    container
+      .querySelector<HTMLElement>(".mn-prompter-guide")
+      ?.getAttribute("data-guide-side"),
+  ).toBe("right");
+  expect(frames).toHaveLength(1);
+  frames.shift()?.();
+  expect(Math.round(main.scrollTop)).toBe(Math.round(10 * 64 * 1.55 - 300));
+  expect(frames).toHaveLength(0);
+  expect(modes).toEqual([]);
+
+  // Entering Free scroll locally and changing textSize must NOT snap back to Follow mode.
+  act(() => {
+    main.dispatchEvent(new Event("wheel", { bubbles: true }));
+  });
+  expect(modes).toEqual(["free"]);
+  const freeScrollTop = 900;
+  main.scrollTop = freeScrollTop;
+  renderPrompter(arabicWithLatinCue, 80);
+  expect(frames).toHaveLength(0);
+  expect(main.scrollTop).toBe(freeScrollTop);
 });

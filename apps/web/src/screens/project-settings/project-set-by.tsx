@@ -64,6 +64,7 @@ export function ProjectSetBy(props: {
   const { now } = useEnvironment();
   const { overlay, formatters } = useI18n();
   const documentWords = useWords("document");
+  const projectWords = useWords("project");
   const readoutWords = useWords("readout");
   const timingWords = useWords("timing");
   const store = useSettingsStore();
@@ -78,6 +79,7 @@ export function ProjectSetBy(props: {
     formatters,
     readoutWords,
     timingWords,
+    projectWords,
   });
   if (wasLabel === "") return null;
   return (

@@ -36,6 +36,7 @@ import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { BOOT_KEY } from "../src/boot/boot-cache.ts";
+import { createWebI18nRuntime } from "../src/boot/i18n-runtime.ts";
 import {
   DEMO_APPEARANCE_KEY,
   beginDemoAppearanceSuspend,
@@ -1647,4 +1648,133 @@ test("two tabs signed into the same demo persona with different language pins ne
   expect(server.relayedUpdates() - relayedBefore).toBeLessThanOrEqual(1);
   expect(readDemoAppearance(tab1Storage)).toEqual({ language: "ar" });
   expect(readDemoAppearance(tab2Storage)).toEqual({ language: "fr" });
+});
+
+test("remote CRDT appearance.calendar update never clobbers a pinned demo tab's i18n calendar while local writes and unpinned tabs still update", async () => {
+  const clock = createClock(1_000);
+  const network = createMemoryNetwork({ random: () => 0 });
+  const server = relayingServer(network);
+  const sharedRandom = fixedRandom();
+  const tab1Storage = new MemoryStorage();
+  const tab2Storage = new MemoryStorage();
+  writeDemoAppearance(tab1Storage, { calendar: "persian" });
+
+  const i18n1 = createWebI18nRuntime({
+    languages: () => ["en-GB"],
+    root: document.documentElement,
+    tabStorage: tab1Storage,
+    deviceStorage: new MemoryStorage(),
+  });
+  const i18n2 = createWebI18nRuntime({
+    languages: () => ["en-GB"],
+    root: document.documentElement,
+    tabStorage: tab2Storage,
+    deviceStorage: new MemoryStorage(),
+  });
+  const env1: Environment = {
+    ...createSyncedEnvironment({
+      clock,
+      stores: createMemoryStoreSpace(),
+      network,
+      tabStorage: tab1Storage,
+      random: sharedRandom,
+    }),
+    i18n: i18n1,
+  };
+  const env2: Environment = {
+    ...createSyncedEnvironment({
+      clock,
+      stores: createMemoryStoreSpace(),
+      network,
+      tabStorage: tab2Storage,
+      random: sharedRandom,
+    }),
+    i18n: i18n2,
+  };
+  bindGuard(env1.guard);
+
+  let dana1: PersonServices | null = null;
+  let dana2: PersonServices | null = null;
+  const r1 = mountNode();
+  const r2 = mountNode();
+
+  await act(async () => {
+    r1.root.render(
+      <EnvironmentProvider environment={env1}>
+        <ServicesHarness
+          person={{ token: "tok-dana-1", userId: "dana", name: "Dana Reyes" }}
+          demo
+          onServices={(s) => {
+            dana1 = s;
+          }}
+        />
+      </EnvironmentProvider>,
+    );
+    r2.root.render(
+      <EnvironmentProvider environment={env2}>
+        <ServicesHarness
+          person={{ token: "tok-dana-2", userId: "dana", name: "Dana Reyes" }}
+          demo
+          onServices={(s) => {
+            dana2 = s;
+          }}
+        />
+      </EnvironmentProvider>,
+    );
+  });
+
+  const tick = async (): Promise<void> => {
+    clock.advance(50);
+    await settle(network);
+    await turn();
+  };
+
+  await act(async () => {
+    await Promise.all([dana1!.ready, dana2!.ready]);
+    await until(
+      () =>
+        dana1!.privateIndexSynced().get() && dana2!.privateIndexSynced().get(),
+      tick,
+    );
+  });
+
+  // Tab 1's i18n is pinned to Solar Hijri ("persian").
+  expect(env1.i18n?.store.getSnapshot().calendarPreference).toBe("persian");
+
+  // A remote CRDT update with a future timestamp flips settings.get("appearance.calendar") remotely to "gregory".
+  const peerDoc = createDoc({ clientId: 777 });
+  jsonMap(peerDoc, "prefs").set("appearance.calendar|peer-device", {
+    v: "gregory",
+    at: clock.now() + 10_000,
+    on: "Other Mac",
+    unset: false,
+  });
+  const update = peerDoc.encodeState();
+
+  await act(async () => {
+    server.broadcastUpdate(indexDocId("user", "dana"), update);
+    await until(
+      () =>
+        dana1!.settings.get("appearance.calendar") === "gregory" &&
+        dana2!.settings.get("appearance.calendar") === "gregory",
+      tick,
+    );
+  });
+
+  // Pinned Tab 1 keeps its i18n calendar on "persian"; unpinned Tab 2 adopts the remote "gregory" update.
+  expect(env1.i18n?.store.getSnapshot().calendarPreference).toBe("persian");
+  expect(readDemoAppearance(tab1Storage)).toEqual({ calendar: "persian" });
+  expect(env2.i18n?.store.getSnapshot().calendarPreference).toBe("gregory");
+
+  // Local calendar change in Tab 1 still updates both i18n and the tab pin cleanly.
+  clock.advance(20_000);
+  act(() => {
+    dana1!.settings.set("appearance.calendar", "islamic-umalqura");
+  });
+  expect(env1.i18n?.store.getSnapshot().calendarPreference).toBe(
+    "islamic-umalqura",
+  );
+  expect(readDemoAppearance(tab1Storage)).toEqual({
+    calendar: "islamic-umalqura",
+  });
 });

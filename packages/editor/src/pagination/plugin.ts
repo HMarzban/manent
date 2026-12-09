@@ -55,6 +55,8 @@ export interface PaginationState {
   readonly decorations: DecorationSet;
   /** A composition is under way: the index and the pages are those from before it. */
   readonly frozen: boolean;
+  /** Whether a direction or locale refresh arrived while frozen and must rebuild decorations on thaw. */
+  readonly pendingRefresh: boolean;
   /** Engine runs since the state was created. */
   readonly engineRuns: number;
   /** The blocks the transaction that made this state replaced; null when none did, while frozen, and at first. */
@@ -150,6 +152,7 @@ function fullRun(
     pagination,
     ...decorated(null, index, pagination, null, options, []),
     frozen: false,
+    pendingRefresh: false,
     engineRuns: prev.engineRuns + 1,
     change: { first: 0, oldEnd: prev.index.blocks.length, newEnd: count },
     shown: prev.shown,
@@ -163,21 +166,43 @@ function incrementalRun(
   doc: Node,
   options: DecorationOptions,
   kept: readonly number[],
+  refreshAll = false,
 ): PaginationState {
   const { index, change } = updateIndex(prev.index, doc, settings.layout);
   if (change === null)
-    return { ...prev, settings, index, frozen: false, change };
+    return refreshAll
+      ? {
+          ...prev,
+          settings,
+          index,
+          ...decorated(null, index, prev.pagination, null, options, []),
+          frozen: false,
+          pendingRefresh: false,
+          change,
+        }
+      : {
+          ...prev,
+          settings,
+          index,
+          frozen: false,
+          pendingRefresh: false,
+          change,
+        };
   const pagination = mark("pagination.engine", () =>
     settings.engine.repaginate(prev.pagination, index.blocks, change),
   );
   const shown = rangesAfter(prev.shown, change);
   const drawn = joinRanges(shown, sectionBlocks(index, kept));
+  const decs = refreshAll
+    ? decorated(null, index, pagination, null, options, [])
+    : decorated(prev, index, pagination, change, options, drawn);
   return {
     settings,
     index,
     pagination,
-    ...decorated(prev, index, pagination, change, options, drawn),
+    ...decs,
     frozen: false,
+    pendingRefresh: false,
     engineRuns: prev.engineRuns + 1,
     change,
     shown,
@@ -206,6 +231,7 @@ function initialState(
     pagination,
     ...decorated(null, index, pagination, null, opts, []),
     frozen: false,
+    pendingRefresh: false,
     engineRuns: 0,
     change: null,
     shown: [],
@@ -232,12 +258,20 @@ function settledRun(
   state: EditorState,
   tr: Transaction,
   options: DecorationOptions,
+  refreshAll = false,
 ): PaginationState {
   const kept = keptSections(state, 0);
   if (!prev.frozen || !tr.docChanged)
-    return incrementalRun(prev, settings, tr.doc, options, kept);
+    return incrementalRun(prev, settings, tr.doc, options, kept, refreshAll);
   const caught = incrementalRun(prev, prev.settings, tr.before, options, []);
-  const next = incrementalRun(caught, settings, tr.doc, options, kept);
+  const next = incrementalRun(
+    caught,
+    settings,
+    tr.doc,
+    options,
+    kept,
+    refreshAll,
+  );
   return { ...next, change: followedBy(caught.change, next.change) };
 }
 
@@ -251,10 +285,16 @@ function applyTransaction(
   const i18nRefresh = tr.getMeta(I18N_REFRESH_META) === true;
   if (patch === null && !tr.docChanged) {
     const opts = { ...options, direction: prev.settings.direction };
-    if (i18nRefresh && !prev.frozen) {
+    if (i18nRefresh) {
+      if (prev.frozen) {
+        return prev.pendingRefresh && prev.change === null
+          ? prev
+          : { ...prev, pendingRefresh: true, change: null };
+      }
       return {
         ...prev,
         ...decorated(null, prev.index, prev.pagination, null, opts, []),
+        pendingRefresh: false,
         change: null,
       };
     }
@@ -265,26 +305,49 @@ function applyTransaction(
       ...prev,
       decorations: prev.decorations.map(tr.mapping, tr.doc),
       frozen: true,
+      pendingRefresh: prev.pendingRefresh || i18nRefresh,
       change: null,
     };
   if (patch === null)
-    return settledRun(prev, prev.settings, state, tr, {
-      ...options,
-      direction: prev.settings.direction,
-    });
+    return settledRun(
+      prev,
+      prev.settings,
+      state,
+      tr,
+      { ...options, direction: prev.settings.direction },
+      prev.pendingRefresh || i18nRefresh,
+    );
   const settings = withPatch(prev.settings, patch);
   const opts = { ...options, direction: settings.direction };
   if (needsFullRun(prev, patch)) return fullRun(prev, settings, state, opts);
   const dirChanged = settings.direction !== prev.settings.direction;
-  if ((dirChanged || i18nRefresh) && !tr.docChanged && !prev.frozen) {
-    return {
-      ...prev,
-      settings,
-      ...decorated(null, prev.index, prev.pagination, null, opts, []),
-      change: null,
-    };
+  if (!tr.docChanged && patch.repaginate !== true) {
+    if (prev.frozen) {
+      const pendingRefresh = prev.pendingRefresh || dirChanged || i18nRefresh;
+      return !dirChanged &&
+        pendingRefresh === prev.pendingRefresh &&
+        prev.change === null
+        ? prev
+        : { ...prev, settings, pendingRefresh, change: null };
+    }
+    if (dirChanged || i18nRefresh) {
+      return {
+        ...prev,
+        settings,
+        ...decorated(null, prev.index, prev.pagination, null, opts, []),
+        pendingRefresh: false,
+        change: null,
+      };
+    }
   }
-  return settledRun(prev, settings, state, tr, opts);
+  return settledRun(
+    prev,
+    settings,
+    state,
+    tr,
+    opts,
+    prev.pendingRefresh || dirChanged || i18nRefresh,
+  );
 }
 
 /** Pagination as plugin state: the profile's pages of the document, updated in every transaction that changes it. */

@@ -24,10 +24,13 @@ import {
   writerLines,
 } from "../src/index.ts";
 import type {
+  DemoLocaleId,
   LocaleSeedBundle,
   SeedDriver,
   SeedSession,
 } from "../src/index.ts";
+import { createLocaleBundleRegistry } from "../src/locales/registry.ts";
+import { writerLinesFor } from "../src/seed/writer-lines.ts";
 
 function makeFakeDriver() {
   const docs = new Map<string, CrdtDoc>();
@@ -606,4 +609,56 @@ test("localeForDemoEntityId maps every seeded project, doc and folder across ar,
     localeForDemoEntityId(seedDoc("small/every-key-but-one/script").docId),
   ).toBeNull();
   expect(localeForDemoEntityId("doc-205")).toBeNull();
+});
+
+test("writerLines and locale registry load only the owning locale bundle and evict rejected promises", async () => {
+  const realFa = await loadLocaleSeedBundle("fa");
+  const realAr = await loadLocaleSeedBundle("ar");
+  const faDocId = localeDocId("fa", "istgah-e-baran", "script");
+  const arDocId = localeDocId("ar", "rimal-al-khor", "script");
+
+  const loaded: DemoLocaleId[] = [];
+  let failArOnce = true;
+  const loader = async (locale: DemoLocaleId): Promise<LocaleSeedBundle> => {
+    loaded.push(locale);
+    if (locale === "ar" && failArOnce) {
+      failArOnce = false;
+      throw new Error("transient bundle load failure");
+    }
+    if (locale === "fa") return realFa;
+    if (locale === "ar") return realAr;
+    throw new Error(`unexpected eager load of ${locale}`);
+  };
+
+  const registry = createLocaleBundleRegistry(loader);
+
+  // Unknown/English doc loads zero locale bundles
+  expect(await registry.findLocaleSeedDoc("doc-custom-unknown")).toBeNull();
+  expect(loaded).toEqual([]);
+  const fallback = await writerLinesFor(
+    "doc-custom-unknown",
+    registry.loadLocaleSeedBundle,
+  );
+  expect(fallback.length).toBeGreaterThan(0);
+  expect(loaded).toEqual([]);
+
+  // Seeded Persian doc loads ONLY "fa" (never ar/fr/es) and caches subsequent lookups
+  const faLines = await writerLinesFor(faDocId, registry.loadLocaleSeedBundle);
+  expect(faLines).toBe(realFa.writerLines);
+  expect(loaded).toEqual(["fa"]);
+  const faMatch = await registry.findLocaleSeedDoc(faDocId);
+  expect(faMatch?.locale).toBe("fa");
+  expect(loaded).toEqual(["fa"]);
+
+  // Rejected promise is evicted so retry succeeds cleanly
+  await expect(registry.findLocaleSeedDoc(arDocId)).rejects.toThrow(
+    "transient bundle load failure",
+  );
+  expect(loaded).toEqual(["fa", "ar"]);
+  const arMatch = await registry.findLocaleSeedDoc(arDocId);
+  expect(arMatch?.locale).toBe("ar");
+  expect(loaded).toEqual(["fa", "ar", "ar"]);
+  const arLines = await writerLinesFor(arDocId, registry.loadLocaleSeedBundle);
+  expect(arLines).toBe(realAr.writerLines);
+  expect(loaded).toEqual(["fa", "ar", "ar"]);
 });

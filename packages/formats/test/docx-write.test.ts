@@ -471,3 +471,117 @@ test("writeDocx emits w:lang w:bidi=fa-IR for Persian RTL books and readDocx map
     "body",
   ]);
 });
+
+test("readDocx pre-scans section-level <w:sectPr><w:bidi/></w:sectPr> so start/end/epigraph alignment is not inverted", () => {
+  // Single-section RTL document where only trailing <w:body>/<w:sectPr> carries <w:bidi/>
+  const sectOnlyRtl = new Uint8Array(
+    zipSync({
+      "word/document.xml": strToU8(
+        '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+          '<w:p><w:pPr><w:pStyle w:val="Normal"/><w:jc w:val="start"/></w:pPr><w:r><w:t>فقرة البداية</w:t></w:r></w:p>' +
+          '<w:p><w:pPr><w:pStyle w:val="Normal"/><w:jc w:val="end"/></w:pPr><w:r><w:t>فقرة النهاية</w:t></w:r></w:p>' +
+          '<w:p><w:pPr><w:pStyle w:val="Epigraph"/><w:jc w:val="left"/></w:pPr><w:r><w:t>مفتتح افتراضي</w:t></w:r></w:p>' +
+          '<w:p><w:pPr><w:pStyle w:val="Epigraph"/><w:jc w:val="right"/></w:pPr><w:r><w:t>مفتتح يمين</w:t></w:r></w:p>' +
+          '<w:p><w:pPr><w:pStyle w:val="Normal"/><w:bidi w:val="0"/><w:jc w:val="start"/></w:pPr><w:r><w:t>LTR override</w:t></w:r></w:p>' +
+          "<w:sectPr><w:bidi/></w:sectPr></w:body></w:document>",
+      ),
+      "word/styles.xml": strToU8(
+        '<?xml version="1.0" encoding="UTF-8"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+          '<w:style w:type="paragraph" w:styleId="Normal"><w:name w:val="Normal"/></w:style>' +
+          '<w:style w:type="paragraph" w:styleId="Epigraph"><w:name w:val="Epigraph"/></w:style>' +
+          "</w:styles>",
+      ),
+    }),
+  );
+  let seq = 1;
+  const imported = readDocx(sectOnlyRtl, {
+    parseXml: bunXml,
+    ids: () => `sec_${seq++}`,
+  });
+  expect(imported.direction).toBe("rtl");
+  expect(imported.blocks.map((b) => [b.attrs?.type, b.attrs?.align])).toEqual([
+    ["body", "right"],
+    ["body", "left"],
+    ["epigraph", undefined],
+    ["epigraph", "right"],
+    ["body", "left"],
+  ]);
+
+  // Multi-section document: section 1 carries <w:pPr><w:sectPr><w:bidi/></w:sectPr></w:pPr>, section 2 is LTR
+  const multiSect = new Uint8Array(
+    zipSync({
+      "word/document.xml": strToU8(
+        '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+          '<w:p><w:pPr><w:pStyle w:val="Normal"/><w:jc w:val="start"/></w:pPr><w:r><w:t>أول فقرة</w:t></w:r></w:p>' +
+          '<w:p><w:pPr><w:pStyle w:val="Normal"/><w:jc w:val="end"/><w:sectPr><w:bidi/></w:sectPr></w:pPr><w:r><w:t>آخر فقرة في القسم الأول</w:t></w:r></w:p>' +
+          '<w:p><w:pPr><w:pStyle w:val="Normal"/><w:jc w:val="start"/></w:pPr><w:r><w:t>Second section LTR</w:t></w:r></w:p>' +
+          "<w:sectPr/></w:body></w:document>",
+      ),
+      "word/styles.xml": strToU8(
+        '<?xml version="1.0" encoding="UTF-8"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+          '<w:style w:type="paragraph" w:styleId="Normal"><w:name w:val="Normal"/></w:style>' +
+          "</w:styles>",
+      ),
+    }),
+  );
+  const importedMulti = readDocx(multiSect, {
+    parseXml: bunXml,
+    ids: () => `ms_${seq++}`,
+  });
+  expect(importedMulti.blocks.map((b) => b.attrs?.align)).toEqual([
+    "right",
+    "left",
+    "left",
+  ]);
+});
+
+test("writeDocx emits <w:bCs/> and <w:iCs/> for bold/italic Arabic and Persian runs inside LTR exports", () => {
+  const mixedBook: ScriptForExport = {
+    title: "Bilingual Notes",
+    format: "manuscript",
+    blocks: [
+      {
+        type: "block",
+        attrs: { id: "b1", type: "body" },
+        content: [
+          {
+            type: "text",
+            text: "Latin ",
+            marks: [{ type: "bold" }, { type: "italic" }],
+          },
+          {
+            type: "text",
+            text: "مرحبا",
+            marks: [{ type: "bold" }, { type: "italic" }],
+          },
+          { type: "text", text: " و " },
+          { type: "text", text: "تهران", marks: [{ type: "bold" }] },
+          { type: "text", text: " " },
+          { type: "text", text: "پاییز", marks: [{ type: "italic" }] },
+        ],
+      },
+    ],
+    notes: [],
+    record: null,
+    production: null,
+  };
+
+  const bytes = writeDocx(mixedBook, { paper: "a4", direction: "ltr" });
+  const docXml = strFromU8(unzipSync(bytes)["word/document.xml"]!);
+
+  // Latin run in LTR stays without bCs/iCs/rtl
+  expect(docXml).toContain(
+    '<w:r><w:rPr><w:b/><w:i/></w:rPr><w:t xml:space="preserve">Latin </w:t></w:r>',
+  );
+  // Arabic bold+italic run in LTR emits bCs + iCs + rtl
+  expect(docXml).toContain(
+    '<w:r><w:rPr><w:b/><w:bCs/><w:i/><w:iCs/><w:rtl/></w:rPr><w:t xml:space="preserve">مرحبا</w:t></w:r>',
+  );
+  // Persian bold-only and italic-only runs in LTR emit bCs / iCs alongside rtl
+  expect(docXml).toContain(
+    '<w:r><w:rPr><w:b/><w:bCs/><w:rtl/></w:rPr><w:t xml:space="preserve">تهران</w:t></w:r>',
+  );
+  expect(docXml).toContain(
+    '<w:r><w:rPr><w:i/><w:iCs/><w:rtl/></w:rPr><w:t xml:space="preserve">پاییز</w:t></w:r>',
+  );
+});

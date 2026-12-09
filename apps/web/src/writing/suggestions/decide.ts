@@ -7,8 +7,12 @@ import {
 } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
 import type { BlockJSON, BlockOp, TextJSON } from "@manent/schema";
-import { suggestionDecidedMessage } from "@manent/ui";
-import type { MessageQueue } from "@manent/ui";
+import {
+  EMPTY_UI_CATALOG,
+  resolveWordDomain,
+  suggestionDecidedMessage,
+} from "@manent/ui";
+import type { MessageQueue, UiWordTables } from "@manent/ui";
 import { nameOf } from "../../services/sync/index-entries.ts";
 import { sceneWords } from "../../services/sync/review-actions.ts";
 import type { Suggestion } from "./suggestion-index.ts";
@@ -119,21 +123,36 @@ export function wordingOf(suggestion: Suggestion, decision: Decision): string {
     .join("\n");
 }
 
+export interface DecideWords {
+  readonly suggestions?: UiWordTables["suggestions"];
+  readonly review?: UiWordTables["review"];
+}
+
 /** Writes `decision` on `suggestion` in `doc` as one step of undo, then says what it did, with Undo. */
 export function decide(
   doc: CrdtDoc,
   suggestion: Suggestion,
   decision: Decision,
   messages: MessageQueue,
+  words?: DecideWords,
 ): void {
+  const reviewWords =
+    words?.review ?? resolveWordDomain(EMPTY_UI_CATALOG, "review");
+  const suggestionsWords =
+    words?.suggestions ?? resolveWordDomain(EMPTY_UI_CATALOG, "suggestions");
   // read first: the write may delete the block the scene is read from
-  const scene = sceneWords(doc, String(suggestion.blocks[0]?.attrs?.id));
+  const scene = sceneWords(
+    doc,
+    String(suggestion.blocks[0]?.attrs?.id),
+    reviewWords,
+  );
   applyBlockOpsAsOne(doc, opsOf(doc, suggestion, decision), ORIGIN_REVIEW);
   messages.push(
     suggestionDecidedMessage(
       decision === "use"
         ? { choice: "used", name: nameOf(suggestion.authorUserId), scene }
         : { choice: "kept", scene },
+      suggestionsWords,
     ),
   );
 }

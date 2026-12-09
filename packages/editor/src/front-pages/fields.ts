@@ -15,6 +15,7 @@ export interface FieldBox {
   /** Shows `text`, keeping the caret's offset, clamped to it, while the field is being edited. */
   show(text: string): void;
   setEditable(editable: boolean): void;
+  setWord(word: string): void;
   focus(): void;
 }
 
@@ -79,13 +80,15 @@ export function createFieldBox(options: {
   keys: FieldKeys;
 }): FieldBox {
   const { field, keys } = options;
+  let currentWord = options.word;
+  let currentEditable = options.editable;
   const element = options.doc.createElement("div");
   element.className = "mn-front-field";
   element.dataset["field"] = field;
-  element.setAttribute("aria-label", options.word);
+  element.setAttribute("aria-label", currentWord);
   element.setAttribute("role", "textbox");
   element.setAttribute("aria-multiline", "true");
-  applyEditable(element, options.word, options.editable);
+  applyEditable(element, currentWord, currentEditable);
   element.addEventListener("input", () => {
     const text = element.textContent ?? "";
     // an emptied box may keep a line break element, which would hide its placeholder
@@ -115,7 +118,14 @@ export function createFieldBox(options: {
       if (offset !== null) placeCaret(element, offset);
     },
     setEditable(next) {
-      applyEditable(element, options.word, next);
+      currentEditable = next;
+      applyEditable(element, currentWord, next);
+    },
+    setWord(next) {
+      if (next === currentWord) return;
+      currentWord = next;
+      element.setAttribute("aria-label", next);
+      if (currentEditable) element.dataset["placeholder"] = next;
     },
     focus() {
       element.focus();

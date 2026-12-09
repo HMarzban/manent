@@ -1,7 +1,7 @@
 // Runs Start script from outline: copies the outline's beats into an empty script in one undoable transaction.
 import { randomBlockId } from "@manent/schema";
-import { OUTLINE_WORDS, messageFor } from "@manent/ui";
-import type { UiWordTables } from "@manent/ui";
+import { EMPTY_UI_CATALOG, messageFor, resolveWordDomain } from "@manent/ui";
+import type { UiLocaleCatalog, UiWordTables } from "@manent/ui";
 import { liveEditor } from "../editor-host/live-editor.ts";
 import type { PersonServices } from "../services/ports.ts";
 import { outlineStartActions } from "../state/outline-start.store.ts";
@@ -15,13 +15,17 @@ import { resolveOutlineDocId } from "./outline-link.ts";
 function unavailable(
   services: PersonServices,
   words: UiWordTables["outline"],
+  catalog?: UiLocaleCatalog,
 ): void {
   services.messages.push(
-    messageFor({
-      kind: "command_unavailable",
-      label: words.startScript,
-      reason: words.startReason,
-    }),
+    messageFor(
+      {
+        kind: "command_unavailable",
+        label: words.startScript,
+        reason: words.startReason,
+      },
+      { words: catalog },
+    ),
   );
 }
 
@@ -53,22 +57,25 @@ async function canWriteScript(
 export async function startScriptFromOutline(
   services: PersonServices,
   docId: string,
-  words: UiWordTables["outline"] = OUTLINE_WORDS,
+  words?: UiWordTables["outline"],
+  catalog?: UiLocaleCatalog,
 ): Promise<number> {
+  const activeCatalog = catalog ?? EMPTY_UI_CATALOG;
+  const activeWords = words ?? resolveWordDomain(activeCatalog, "outline");
   const docKind = services.library.docKindOf(docId).get();
   if (docKind !== null && docKind !== "script") {
-    unavailable(services, words);
+    unavailable(services, activeWords, activeCatalog);
     return 0;
   }
   if (!(await canWriteScript(services, docId))) {
-    unavailable(services, words);
+    unavailable(services, activeWords, activeCatalog);
     return 0;
   }
   const outlineDocId =
     outlineStartActions.entryOf(docId)?.outlineDocId ??
     (await resolveOutlineDocId(services, docId));
   if (outlineDocId === null) {
-    unavailable(services, words);
+    unavailable(services, activeWords, activeCatalog);
     return 0;
   }
   let scriptDoc = liveEditor(docId)?.doc ?? null;
@@ -77,7 +84,7 @@ export async function startScriptFromOutline(
       scriptDoc = (await services.openHandle(docId)).doc();
     } catch {
       // script handle unavailable
-      unavailable(services, words);
+      unavailable(services, activeWords, activeCatalog);
       return 0;
     }
   }
@@ -87,23 +94,23 @@ export async function startScriptFromOutline(
       outlineDoc = (await services.openHandle(outlineDocId)).doc();
     } catch {
       // outline handle unavailable
-      unavailable(services, words);
+      unavailable(services, activeWords, activeCatalog);
       return 0;
     }
   }
   if (!isDocEmpty(scriptDoc) || extractOutlineBeats(outlineDoc).length === 0) {
-    unavailable(services, words);
+    unavailable(services, activeWords, activeCatalog);
     return 0;
   }
   const count = applyOutlineToScript(scriptDoc, outlineDoc, randomBlockId);
   if (count === 0) {
-    unavailable(services, words);
+    unavailable(services, activeWords, activeCatalog);
     return 0;
   }
   services.messages.push({
     id: "outline_started",
-    text: words.started(count),
-    actions: [{ label: words.undo, commandId: "edit.undo" }],
+    text: activeWords.started(count),
+    actions: [{ label: activeWords.undo, commandId: "edit.undo" }],
     lifetime: "reverse",
     ownWork: false,
   });

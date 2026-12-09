@@ -79,10 +79,27 @@ export function allWorkspaceIndexIds(storage: Storage): string[] {
   return ids;
 }
 
-const foldFolderName = (name: string): string =>
-  normalizeArabicSearch(name).toLowerCase();
+const COMBINING_MARKS = new RegExp("\\p{M}+", "gu");
+const WHITESPACE_RUN = new RegExp("\\s+", "g");
+const WHITESPACE_OR_ZWNJ_RUN = new RegExp("[\\s\\u200c]+", "g");
+const ZWNJ_RUN = new RegExp("\\u200c+", "g");
 
-/** Resolves folder names (case- and Arabic/Persian-variant-insensitive) to matching folder ids plus all nested descendant folder ids. */
+const foldFolderBase = (name: string): string =>
+  normalizeArabicSearch(name)
+    .normalize("NFD")
+    .replace(COMBINING_MARKS, "")
+    .toLowerCase();
+
+const foldFolderSpaced = (name: string): string =>
+  foldFolderBase(name).replace(WHITESPACE_OR_ZWNJ_RUN, " ").trim();
+
+const foldFolderCompact = (name: string): string =>
+  foldFolderBase(name)
+    .replace(ZWNJ_RUN, "")
+    .replace(WHITESPACE_RUN, " ")
+    .trim();
+
+/** Resolves folder names (case-, Latin-diacritic-, Arabic/Persian-variant- and ZWNJ-insensitive) to matching folder ids plus all nested descendant folder ids. */
 export function resolveFolderIds(
   folderNames: readonly string[],
   folderMaps: readonly ReadonlyMap<string, FolderInfo>[],
@@ -90,13 +107,18 @@ export function resolveFolderIds(
   if (folderNames.length === 0) return [];
   let intersection: Set<string> | null = null;
   for (const name of folderNames) {
-    const needle = foldFolderName(name);
+    const spacedNeedle = foldFolderSpaced(name);
+    const compactNeedle = foldFolderCompact(name);
     const matched = new Set<string>();
     for (const folders of folderMaps) {
       const children = new Map<string, string[]>();
       const seeds: string[] = [];
       for (const folder of folders.values()) {
-        if (foldFolderName(folder.name) === needle) seeds.push(folder.id);
+        if (
+          foldFolderSpaced(folder.name) === spacedNeedle ||
+          foldFolderCompact(folder.name) === compactNeedle
+        )
+          seeds.push(folder.id);
         if (folder.parentId !== null) {
           const list = children.get(folder.parentId) ?? [];
           list.push(folder.id);

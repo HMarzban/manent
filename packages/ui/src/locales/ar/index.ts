@@ -51,6 +51,7 @@ import {
   AR_OUTLINE,
   AR_PLACE,
 } from "./names-checks.ts";
+import { AR_MESSAGES } from "./messages.ts";
 import { AR_PREFERENCES } from "./preferences.ts";
 import { AR_PRODUCTION, AR_PRODUCTION_OUTPUTS } from "./production.ts";
 import { AR_PROJECT } from "./project.ts";
@@ -130,6 +131,7 @@ export const UI_LOCALE: FullUiLocaleCatalog = Object.freeze({
   links: AR_LINKS,
   material: AR_MATERIAL,
   menu: AR_MENU,
+  messages: AR_MESSAGES,
   names: AR_NAMES,
   newProjectCards: AR_NEW_PROJECT_CARDS,
   notifications: AR_NOTIFICATIONS,

@@ -197,6 +197,7 @@ export const ES_SUGGESTIONS: UiWordTables["suggestions"] = Object.freeze({
   keepAsItWas: "Dejar como estaba",
   beforeLabel: "Antes",
   suggestedLabel: "Sugerencia",
+  undo: "Deshacer",
   suggested: (scene: string | null, name: string | null): string => {
     const body = name === null ? "Sugeriste esto" : `${name} sugirió esto`;
     return scene === null ? body : `${scene} · ${body}`;

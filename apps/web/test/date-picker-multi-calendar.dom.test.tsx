@@ -432,3 +432,159 @@ test("Zero Franken-date surfaces: formatAirDate, formatAirDateFull, history day 
   );
   expect(printedDate).not.toMatch(/\b20\d\d\b/);
 });
+
+test("CalendarGrid uses WAI-ARIA roving tabIndex (single Tab stop across 42 cells) and disables navigation at year bounds 0001 and 9999", async () => {
+  const store = makeStore("en", "gregory");
+  const container = document.createElement("div");
+  document.body.append(container);
+  mounted = createRoot(container);
+
+  await act(async () =>
+    mounted?.render(
+      <I18nProvider store={store}>
+        <CalendarGrid
+          value="2026-11-10"
+          label="Air date"
+          nowMs={Date.UTC(2026, 10, 10, 12, 0, 0)}
+          onSelect={() => {}}
+        />
+      </I18nProvider>,
+    ),
+  );
+
+  const dayButtons = () => [
+    ...container.querySelectorAll<HTMLButtonElement>(
+      '[role="grid"] button[data-date]',
+    ),
+  ];
+  expect(dayButtons().length).toBe(42);
+  expect(
+    dayButtons()
+      .filter((b) => b.tabIndex === 0)
+      .map((b) => b.dataset.date),
+  ).toEqual(["2026-11-10"]);
+  expect(dayButtons().filter((b) => b.tabIndex === -1).length).toBe(41);
+
+  // ArrowRight moves both DOM focus and roving tabIndex to 2026-11-11
+  const nov10 = container.querySelector<HTMLButtonElement>(
+    'button[data-date="2026-11-10"]',
+  )!;
+  await act(async () => {
+    nov10.focus();
+    nov10.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+    );
+  });
+  expect(document.activeElement?.getAttribute("data-date")).toBe("2026-11-11");
+  expect(
+    dayButtons()
+      .filter((b) => b.tabIndex === 0)
+      .map((b) => b.dataset.date),
+  ).toEqual(["2026-11-11"]);
+  expect(dayButtons().filter((b) => b.tabIndex === -1).length).toBe(41);
+
+  // Stepping to next month (without selected date) retains exactly 1 tabbable day (1st of month)
+  const nextMonth = container.querySelector<HTMLButtonElement>(
+    '[data-calendar-nav="next-month"]',
+  )!;
+  await act(async () => nextMonth.click());
+  expect(
+    dayButtons()
+      .filter((b) => b.tabIndex === 0)
+      .map((b) => b.dataset.date),
+  ).toEqual(["2026-12-01"]);
+
+  // Lower bound: 0001-01 disables prev-year and prev-month while keeping next-month and next-year enabled
+  await act(async () =>
+    mounted?.render(
+      <I18nProvider store={store}>
+        <CalendarGrid
+          value="0001-01-01"
+          label="Air date"
+          nowMs={Date.UTC(2026, 10, 10, 12, 0, 0)}
+          onSelect={() => {}}
+        />
+      </I18nProvider>,
+    ),
+  );
+  const prevYear = () =>
+    container.querySelector<HTMLButtonElement>(
+      '[data-calendar-nav="prev-year"]',
+    )!;
+  const prevMonth = () =>
+    container.querySelector<HTMLButtonElement>(
+      '[data-calendar-nav="prev-month"]',
+    )!;
+  const nextMonthBtn = () =>
+    container.querySelector<HTMLButtonElement>(
+      '[data-calendar-nav="next-month"]',
+    )!;
+  const nextYear = () =>
+    container.querySelector<HTMLButtonElement>(
+      '[data-calendar-nav="next-year"]',
+    )!;
+
+  expect([
+    prevYear().disabled,
+    prevMonth().disabled,
+    nextMonthBtn().disabled,
+    nextYear().disabled,
+  ]).toEqual([true, true, false, false]);
+
+  // ArrowLeft from 0001-01-01 stays inside valid bounds and never steps into year 0000
+  const jan1 = container.querySelector<HTMLButtonElement>(
+    'button[data-date="0001-01-01"]',
+  )!;
+  const jan1Header = container.querySelector(
+    "[data-calendar-month]",
+  )?.textContent;
+  await act(async () => {
+    jan1.focus();
+    jan1.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }),
+    );
+  });
+  expect(container.querySelector("[data-calendar-month]")?.textContent).toBe(
+    jan1Header,
+  );
+
+  // Mid-year 0001-06 disables only prev-year
+  await act(async () =>
+    mounted?.render(
+      <I18nProvider store={store}>
+        <CalendarGrid
+          value="0001-06-15"
+          label="Air date"
+          nowMs={Date.UTC(2026, 10, 10, 12, 0, 0)}
+          onSelect={() => {}}
+        />
+      </I18nProvider>,
+    ),
+  );
+  expect([
+    prevYear().disabled,
+    prevMonth().disabled,
+    nextMonthBtn().disabled,
+    nextYear().disabled,
+  ]).toEqual([true, false, false, false]);
+
+  // Upper bound: 9999-12 disables next-month and next-year while keeping prev-year and prev-month enabled
+  await act(async () =>
+    mounted?.render(
+      <I18nProvider store={store}>
+        <CalendarGrid
+          value="9999-12-31"
+          label="Air date"
+          nowMs={Date.UTC(2026, 10, 10, 12, 0, 0)}
+          onSelect={() => {}}
+        />
+      </I18nProvider>,
+    ),
+  );
+  expect([
+    prevYear().disabled,
+    prevMonth().disabled,
+    nextMonthBtn().disabled,
+    nextYear().disabled,
+  ]).toEqual([false, false, true, true]);
+});

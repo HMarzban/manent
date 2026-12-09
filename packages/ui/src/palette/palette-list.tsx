@@ -26,6 +26,7 @@ import type { ReactNode, RefObject } from "react";
 import {
   commandIconFor,
   isDestructiveCommand,
+  isDirectionalIcon,
 } from "../commands-react/command-icons.tsx";
 import { Kbd } from "../components/stock/kbd.tsx";
 import { useWords } from "../i18n-react/index.ts";
@@ -97,7 +98,13 @@ function RowContent(props: { row: PaletteRow; drawing: Drawing }): ReactNode {
         aria-hidden="true"
         className="mn-palette-icon flex w-4 shrink-0 items-center justify-center"
       >
-        <Icon className="size-icon shrink-0" />
+        <Icon
+          className={
+            isDirectionalIcon(Icon)
+              ? "mn-dir-icon size-icon shrink-0"
+              : "size-icon shrink-0"
+          }
+        />
       </span>
       <span className="min-w-0 flex-1 truncate">
         {matchedRuns(drawing.query, row.label).map((run, index) =>
@@ -187,7 +194,7 @@ function EntryItem(props: {
           <span className="min-w-0 flex-1 truncate">{entry.label}</span>
           <ChevronRightIcon
             aria-hidden="true"
-            className="mn-palette-chevron size-icon shrink-0 text-fg-muted rtl:rotate-180"
+            className="mn-dir-icon mn-palette-chevron size-icon shrink-0 text-fg-muted"
           />
         </>
       )}

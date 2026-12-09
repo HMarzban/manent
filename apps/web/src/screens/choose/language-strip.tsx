@@ -61,7 +61,7 @@ export function LanguageStrip(props: {
   };
 
   return (
-    <fieldset className="mb-3.5 min-w-0 border-0 p-0">
+    <fieldset disabled={disabled} className="mb-3.5 min-w-0 border-0 p-0">
       <legend className="sr-only">{chooseWords.languageSwitchLabel}</legend>
       <div className="mn-choose-step-head mb-2">
         <span id={labelId} className="mn-choose-step-label">
@@ -77,6 +77,7 @@ export function LanguageStrip(props: {
         className="mn-choose-lang-strip"
         role="radiogroup"
         aria-labelledby={labelId}
+        aria-disabled={disabled || undefined}
         onKeyDown={handleKeyDown}
       >
         {STRIP_LOCALES.map((id) => {
@@ -91,6 +92,9 @@ export function LanguageStrip(props: {
               data-disabled={disabled ? "true" : undefined}
               data-script={item.dir === "rtl" ? "rtl" : undefined}
               className="mn-choose-lang-opt"
+              onClick={(event) => {
+                if (disabled) event.preventDefault();
+              }}
             >
               <input
                 type="radio"

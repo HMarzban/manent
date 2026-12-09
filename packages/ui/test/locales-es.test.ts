@@ -227,7 +227,7 @@ test("Spanish core overlay covers 100% of live SETTINGS, POINTERS, COMMANDS and 
   }
 });
 
-test("loadUiLocale('es') covers 100% of all 82 UI_WORDS_EN domains with exact key, type and arity parity", async () => {
+test("loadUiLocale('es') covers 100% of all 83 UI_WORDS_EN domains with exact key, type and arity parity", async () => {
   const loaded = await loadUiLocale("es");
   expect(loaded).toBe(UI_LOCALE);
   expect(Object.keys(UI_LOCALE).length).toBe(Object.keys(UI_WORDS_EN).length);
@@ -359,7 +359,7 @@ test("Spanish template functions handle singular/plural, grammatical gender and 
   }
 });
 
-test("all static strings across the 82 Spanish UI domains pass ADR 0032, RAE 2010 and neutral register checks", () => {
+test("all static strings across the 83 Spanish UI domains pass ADR 0032, RAE 2010 and neutral register checks", () => {
   const entries: Array<{ path: string; text: string }> = [];
   collectStaticStrings(UI_LOCALE, "UI_LOCALE", entries);
   expect(entries.length).toBeGreaterThan(1200);

@@ -51,6 +51,7 @@ import {
   FA_OUTLINE,
   FA_PLACE,
 } from "./names-checks.ts";
+import { FA_MESSAGES } from "./messages.ts";
 import { FA_PREFERENCES } from "./preferences.ts";
 import { FA_PRODUCTION, FA_PRODUCTION_OUTPUTS } from "./production.ts";
 import { FA_PROJECT } from "./project.ts";
@@ -130,6 +131,7 @@ export const UI_LOCALE: FullUiLocaleCatalog = Object.freeze({
   links: FA_LINKS,
   material: FA_MATERIAL,
   menu: FA_MENU,
+  messages: FA_MESSAGES,
   names: FA_NAMES,
   newProjectCards: FA_NEW_PROJECT_CARDS,
   notifications: FA_NOTIFICATIONS,

@@ -86,7 +86,11 @@ function resolveMenuSubmenu(
       return resolveSettingLabel(overlay, "appearance.theme", englishSubmenu);
     }
     if (submenuId === "interface_size") {
-      return resolveSettingLabel(overlay, "device.uiSize", englishSubmenu);
+      return resolveSettingLabel(
+        overlay,
+        "device.interfaceSize",
+        englishSubmenu,
+      );
     }
     return resolveSubmenuLabel(overlay, submenuId, englishSubmenu);
   }

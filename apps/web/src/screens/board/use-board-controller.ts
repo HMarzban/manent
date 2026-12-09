@@ -1,5 +1,5 @@
 // Registers the Board screen's keyboard/palette command controller (add storyline, add card, link scene, move card).
-import { isRtlElement, messageFor, useWords } from "@manent/ui";
+import { isRtlElement, messageFor, useI18n, useWords } from "@manent/ui";
 import type { SortableListsHandle } from "@manent/ui";
 import { useEffect } from "react";
 import type { RefObject } from "react";
@@ -37,6 +37,7 @@ export function useBoardController(args: {
     onPrint,
   } = args;
 
+  const { uiCatalog } = useI18n();
   const boardWords = useWords("board");
 
   useEffect(() => {
@@ -66,11 +67,14 @@ export function useBoardController(args: {
         if (card === undefined || episode === undefined) return;
         if (episode.docIds.script === null) {
           messages.push(
-            messageFor({
-              kind: "command_unavailable",
-              label: boardWords.linkToScene,
-              reason: boardWords.needsScript(episode.number),
-            }),
+            messageFor(
+              {
+                kind: "command_unavailable",
+                label: boardWords.linkToScene,
+                reason: boardWords.needsScript(episode.number),
+              },
+              { words: uiCatalog },
+            ),
           );
           return;
         }
@@ -135,6 +139,7 @@ export function useBoardController(args: {
   }, [
     data,
     boardWords,
+    uiCatalog,
     visibleStorylines,
     visibleCards,
     selectedCardId,

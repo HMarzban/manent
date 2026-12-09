@@ -148,6 +148,7 @@ export const AR_SUGGESTIONS: UiWordTables["suggestions"] = Object.freeze({
   keepAsItWas: "الإبقاء كما كان",
   beforeLabel: "قبل",
   suggestedLabel: "مقترح",
+  undo: "تراجع",
   suggested: (scene: string | null, name: string | null): string =>
     inScene(scene, name === null ? "اقترحت هذا" : `اقترح ${iso(name)} هذا`),
   used: (name: string, scene: string | null): string =>

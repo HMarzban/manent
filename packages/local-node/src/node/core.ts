@@ -115,6 +115,7 @@ export function createNodeCore(options: NodeCoreOptions): NodeCore {
           records,
           cloud,
           waitToken: cloudSessions.waitToken,
+          reauthenticate: (userId) => reseed.reauthenticate(userId),
           waitReseed: () => reseed.wait(),
         })
       : null;

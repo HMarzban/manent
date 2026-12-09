@@ -1,6 +1,6 @@
 // Moving the person's writing in a script from one position to another.
-import { WRITING_WORDS, messageFor } from "@manent/ui";
-import type { UiWordTables } from "@manent/ui";
+import { EMPTY_UI_CATALOG, messageFor, resolveWordDomain } from "@manent/ui";
+import type { UiLocaleCatalog, UiWordTables } from "@manent/ui";
 import type { PersonServices } from "../services/ports.ts";
 import { writingActions } from "../state/writing.store.ts";
 import { compareCopy } from "./compare-copy.ts";
@@ -39,7 +39,10 @@ export function writePublicly(
   services: ChoiceServices,
   docId: string,
   move: { position: "everyone" | "suggestions"; at: number },
-  words: UiWordTables["writing"] = WRITING_WORDS,
+  words: UiWordTables["writing"] = resolveWordDomain(
+    EMPTY_UI_CATALOG,
+    "writing",
+  ),
 ): void {
   const left = writingActions.openTarget(docId);
   writingActions.keep(docId, { ...move, privateDocId: null });
@@ -83,13 +86,19 @@ export async function startPrivately(
 export function sayNotStarted(
   services: Pick<ChoiceServices, "messages" | "commands">,
   why: NotStarted,
-  words: UiWordTables["writing"] = WRITING_WORDS,
+  words?: UiWordTables["writing"],
+  catalog?: UiLocaleCatalog,
 ): void {
-  const reason = whyNotText(why, words);
+  const activeCatalog = catalog ?? EMPTY_UI_CATALOG;
+  const activeWords = words ?? resolveWordDomain(activeCatalog, "writing");
+  const reason = whyNotText(why, activeWords);
   if (reason === null) return;
   const { label } = services.commands.state("writing.privately");
   services.messages.push(
-    messageFor({ kind: "command_unavailable", label, reason }),
+    messageFor(
+      { kind: "command_unavailable", label, reason },
+      { words: activeCatalog },
+    ),
   );
 }
 
@@ -98,8 +107,9 @@ export async function writePrivately(
   services: ChoiceServices,
   docId: string,
   now: () => number,
-  words: UiWordTables["writing"] = WRITING_WORDS,
+  words?: UiWordTables["writing"],
+  catalog?: UiLocaleCatalog,
 ): Promise<void> {
   const started = await startPrivately(services, docId, now);
-  if (!started.ok) sayNotStarted(services, started.reason, words);
+  if (!started.ok) sayNotStarted(services, started.reason, words, catalog);
 }

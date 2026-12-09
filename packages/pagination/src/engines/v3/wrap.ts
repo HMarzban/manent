@@ -17,7 +17,10 @@ export interface WrapSerifOptions {
   readonly forced?: readonly number[];
 }
 
-const HELD_AFTER_SPACE = new Set([0xbb, 0x203a]); // » ›
+/** What never begins a line after a space (matches `v1/break-rules.ts`). */
+const HELD_AFTER_SPACE = new Set(
+  Array.from("!?,.:;)]}/»›", (char) => char.charCodeAt(0)),
+);
 
 function ptToFUnits(pt: number, fontSizePt: number): number {
   return Math.max(

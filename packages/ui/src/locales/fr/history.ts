@@ -133,6 +133,9 @@ export const FR_HISTORY: UiWordTables["history"] = Object.freeze({
     "Dixième brouillon",
   ],
   draftNumber: (n: number): string => `Brouillon ${frCount(n)}`,
+  versionFrom: (timestamp: string): string => `la version du ${timestamp}`,
+  quoteRef: (label: string): string => frQuote(label),
+  seeWhatChanged: "Voir les modifications",
   seriesLadder: SERIES_LADDER,
   animationLadder: [
     ...SERIES_LADDER,

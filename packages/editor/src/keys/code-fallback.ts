@@ -34,14 +34,16 @@ const CODE_TO_LETTER: Readonly<Record<string, string>> = Object.freeze({
 
 /**
  * Maps physical `event.code` (`KeyA`–`KeyZ`) to its ASCII letter only when the active keyboard layout produced a
- * non-ASCII character (e.g. Arabic `ش`/`ئ`) or `keyCode === 0`, leaving Latin remappings (AZERTY/QWERTZ) intact.
+ * non-ASCII character (e.g. Arabic `ش`/`ئ` or ligature `لا`), `keyCode === 0`, or Arabic PC `Shift+KeyZ` (`~`),
+ * leaving Latin remappings (AZERTY/QWERTZ/Dvorak) intact.
  */
 export function fallbackLatinKey(event: KeyboardEvent): string | null {
   const mapped = CODE_TO_LETTER[event.code];
   if (mapped === undefined) return null;
   if (
     event.keyCode === 0 ||
-    (event.key.length === 1 && event.key.charCodeAt(0) > 0x7f)
+    (event.key.length > 0 && event.key.charCodeAt(0) > 0x7f) ||
+    (event.code === "KeyZ" && event.shiftKey && event.key === "~")
   ) {
     return mapped;
   }

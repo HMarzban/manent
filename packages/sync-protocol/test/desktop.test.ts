@@ -383,12 +383,19 @@ test("the shell channel's messages are pinned", () => {
     { v: 1, t: "window_action", action: "minimize" },
     { v: 1, t: "window_action", action: "toggle_maximize" },
     { v: 1, t: "window_action", action: "close", windowKey: "room:doc-1" },
+    { v: 1, t: "window_action", action: "close", windowKey: "about" },
     { v: 1, t: "window_title", title: "The Salt Almanac — Manent" },
     {
       v: 1,
       t: "window_title",
       title: "The Long Night — Room",
       windowKey: "room:doc-1",
+    },
+    {
+      v: 1,
+      t: "window_title",
+      title: "About Manent",
+      windowKey: "about",
     },
     { v: 1, t: "restart_to_update" },
   ];
@@ -573,6 +580,24 @@ test("anything that is not a message of this version is refused whole", () => {
   expect(
     parsePageMessage({ v: 1, t: "window_action", action: "shade" }),
   ).toBeNull();
+  for (const key of ["about:foo", "about:", "settings", "", "room:"]) {
+    expect(
+      parsePageMessage({
+        v: 1,
+        t: "window_action",
+        action: "close",
+        windowKey: key,
+      }),
+    ).toBeNull();
+    expect(
+      parsePageMessage({
+        v: 1,
+        t: "window_title",
+        title: "About Manent",
+        windowKey: key,
+      }),
+    ).toBeNull();
+  }
   expect(
     parseShellMessage({
       v: 1,

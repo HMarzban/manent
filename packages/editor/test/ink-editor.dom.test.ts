@@ -6,12 +6,14 @@ import {
   blockPos,
   bridgePlugin,
   completePlugin,
+  dispatchI18nRefresh,
   inkMarksPlugin,
   inkOutlineOf,
   toIndex,
 } from "../src/index.ts";
 import type {
   EditorWords,
+  FactsShape,
   Frames,
   HistoryPort,
   InkMarkSource,
@@ -216,6 +218,53 @@ test("bridgePlugin publishes Ink outline without pages and throttles updates", (
   timers.advance(250);
   expect(outlines.length).toBe(3);
   expect(outlines[2]![0]!.heading).toBe("stairs ===!");
+});
+
+test("bridgePlugin propagates i18n_refresh to Ink facts without paginationPlugin", () => {
+  const doc = docOfBlocks(INK_LINES);
+  const timers = fakeTimers();
+  const frames = fakeFrames();
+  const publishedFacts: Partial<FactsShape>[] = [];
+  let elementLabel = "Ink line";
+  const dynamicWords: EditorWords = {
+    element: () => elementLabel,
+    placeholder: () => null,
+    picker: "Element",
+    offFontNote: "note",
+  };
+  const place = document.createElement("div");
+  document.body.append(place);
+  const view = new EditorView(place, {
+    state: EditorState.create({
+      doc,
+      plugins: [
+        bridgePlugin({
+          facts: { publish: (changed) => publishedFacts.push(changed) },
+          outline: { publish: () => {} },
+          history: noHistory,
+          words: dynamicWords,
+          format: () => "ink",
+          frames,
+          timers,
+        }),
+      ],
+    }),
+  });
+  views.push(view);
+  frames.fire();
+  expect(publishedFacts).toHaveLength(1);
+  expect(publishedFacts[0]?.element).toBe("Ink line");
+
+  elementLabel = "سطر Ink";
+  dispatchI18nRefresh(view);
+  frames.fire();
+  expect(publishedFacts).toHaveLength(2);
+  expect(publishedFacts[1]).toEqual({ element: "سطر Ink" });
+
+  // No-op refresh when label did not change publishes nothing extra
+  dispatchI18nRefresh(view);
+  frames.fire();
+  expect(publishedFacts).toHaveLength(2);
 });
 
 test("Ink autocomplete offers diverts (knots, bare stitches in current knot, knot.stitch) and variables/functions inside braces", () => {

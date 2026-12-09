@@ -1,6 +1,6 @@
 // The Board screen: sticky 2D writers' room board with filter toolbar, episode jump, density switch, keyboard moves and Undo.
 import type { EpisodeEntry } from "@manent/crdt";
-import { messageFor, useWords } from "@manent/ui";
+import { messageFor, useI18n, useWords } from "@manent/ui";
 import type { SortableListsHandle } from "@manent/ui";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useCallback, useRef, useState } from "react";
@@ -41,6 +41,7 @@ export function BoardScreen(): ReactNode {
   }: { season: string | null; ep: string | null } = route.useSearch();
   const navigate = useNavigate();
   const { userId, messages } = useServices();
+  const { uiCatalog } = useI18n();
   const boardWords = useWords("board");
   const data = useBoardData(projectId, seasonParam, epParam);
   const scenesByScript = useEpisodeScenes(data.episodes);
@@ -135,14 +136,17 @@ export function BoardScreen(): ReactNode {
       if (href !== null) void navigate({ href });
       else
         messages.push(
-          messageFor({
-            kind: "command_unavailable",
-            label: boardWords.openScript,
-            reason: boardWords.needsScript(ep.number),
-          }),
+          messageFor(
+            {
+              kind: "command_unavailable",
+              label: boardWords.openScript,
+              reason: boardWords.needsScript(ep.number),
+            },
+            { words: uiCatalog },
+          ),
         );
     },
-    [navigate, messages, boardWords],
+    [navigate, messages, boardWords, uiCatalog],
   );
 
   const handleRemoveCard = useCallback(

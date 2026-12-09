@@ -154,6 +154,7 @@ export const FR_SUGGESTIONS: UiWordTables["suggestions"] = Object.freeze({
   keepAsItWas: "Conserver tel quel",
   beforeLabel: "Avant",
   suggestedLabel: "Proposé",
+  undo: "Annuler",
   suggested: (scene: string | null, name: string | null): string =>
     inScene(
       scene,

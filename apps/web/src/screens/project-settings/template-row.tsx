@@ -32,7 +32,7 @@ const EPISODE_KINDS: ReadonlySet<string> = new Set(["series", "podcast"]);
 /** Custom row for `project.template` in Project settings → Format and style. */
 export function TemplateRow(props: ProjectSettingRowProps): ReactNode {
   const { settingKey, projectId } = props;
-  const { overlay } = useI18n();
+  const { overlay, uiCatalog } = useI18n();
   const prefsWords = useWords("preferences");
   const projectWords = useWords("project");
   const services = useServices();
@@ -86,17 +86,20 @@ export function TemplateRow(props: ProjectSettingRowProps): ReactNode {
   const applyWithUndo = (next: ProjectTemplate): void => {
     const snapshot = captureTemplateSnapshot(store);
     if (!applyTemplateSwitch(store, next)) return;
-    const message = messageFor({
-      kind: "setting_changed",
-      byName: null,
-      noun:
-        def.noun !== null
-          ? (overlay.settings["project.template"]?.label ?? def.noun)
-          : settingLabel,
-      valueLabel: choiceLabelOf(next),
-      pagesBefore: null,
-      pagesAfter: null,
-    });
+    const message = messageFor(
+      {
+        kind: "setting_changed",
+        byName: null,
+        noun:
+          def.noun !== null
+            ? (overlay.settings["project.template"]?.label ?? def.noun)
+            : settingLabel,
+        valueLabel: choiceLabelOf(next),
+        pagesBefore: null,
+        pagesAfter: null,
+      },
+      { words: uiCatalog },
+    );
     services.messages.withdraw(message.id);
     services.reverses.set(message.id, () => {
       restoreTemplateSnapshot(store, snapshot);

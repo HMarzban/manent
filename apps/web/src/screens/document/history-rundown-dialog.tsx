@@ -263,6 +263,7 @@ export function RundownRestoreDialog(props: {
             historyMessage(
               { kind: "restored_you", ref: target.ref },
               "history.restored_you",
+              historyWords,
             ),
           );
           return;

@@ -4,10 +4,7 @@ import { useCommandState, useI18n } from "@manent/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Api } from "../../api.ts";
-import {
-  demoWorkspaceIdForLocale,
-  demoWorkspaceMetaForLocale,
-} from "../../demo/demo-bridge.ts";
+import { demoWorkspaceMetaForLocale } from "../../demo/demo-bridge.ts";
 import { storageOfServices } from "../../services/api-cache.ts";
 import { useEnvironment, useServices } from "../../services/context.tsx";
 import { createDeviceMemory } from "../../services/sync/device-memory.ts";
@@ -66,14 +63,24 @@ export function useShownWorkspace(
     };
   }, []);
 
+  const localeMeta =
+    signedIn && demo ? demoWorkspaceMetaForLocale(locale) : null;
   const expectedLocaleWs =
-    signedIn && demo ? demoWorkspaceIdForLocale(locale) : null;
+    localeMeta !== null && localeMeta.memberUserIds.some((id) => id === userId)
+      ? localeMeta.id
+      : null;
   const ensureKey = `${userId}:${locale}`;
   const currentKeyRef = useRef(ensureKey);
   currentKeyRef.current = ensureKey;
   const startedKeyRef = useRef<string | null>(null);
+  const runSeqRef = useRef(0);
+  const activeRunIdRef = useRef(0);
   const [ensuringKey, setEnsuringKey] = useState<string | null>(null);
   const [settledKey, setSettledKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSettledKey((cur) => (cur === null || cur === ensureKey ? cur : null));
+  }, [ensureKey]);
   const hasExpectedLocaleWs =
     expectedLocaleWs !== null &&
     known !== null &&
@@ -105,18 +112,32 @@ export function useShownWorkspace(
   useEffect(() => {
     if (!canAutoEnsure || api.ensureDemoLocaleSeed === undefined) return;
     if (startedKeyRef.current === ensureKey) return;
+    const runId = ++runSeqRef.current;
+    activeRunIdRef.current = runId;
     startedKeyRef.current = ensureKey;
     setEnsuringKey(ensureKey);
     void (async () => {
       try {
         const res = await api.ensureDemoLocaleSeed!(locale);
-        if (mountedRef.current && res.ok) {
+        if (
+          mountedRef.current &&
+          currentKeyRef.current === ensureKey &&
+          activeRunIdRef.current === runId &&
+          res.ok &&
+          res.workspaceId !== null
+        ) {
           await queryClient.refetchQueries({ queryKey: ["me", userId] });
         }
       } catch {
         // leave settled so fallback opens cleanly when locale seeding is unavailable
       } finally {
-        if (mountedRef.current) {
+        if (
+          startedKeyRef.current === ensureKey &&
+          activeRunIdRef.current === runId
+        ) {
+          startedKeyRef.current = null;
+        }
+        if (mountedRef.current && activeRunIdRef.current === runId) {
           if (currentKeyRef.current === ensureKey) setSettledKey(ensureKey);
           setEnsuringKey((cur) => (cur === ensureKey ? null : cur));
         }

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
+import { rm } from "node:fs/promises";
 import { scriptBody } from "@manent/crdt";
 import { blockText, blocksOf } from "@manent/schema";
 import { serveWithBun } from "@manent/server-core";
@@ -41,13 +42,52 @@ const DOC_OFFLINE = "01a1e81d-c6f2-7301-a0f6-5c345eb6c7ce";
 const DOC_SYNC = "01a1e81d-c6f2-7301-a0f6-5c345eb6c7cf";
 
 const trees = createTempTrees("manent-offline-");
+const tempDirs: string[] = [];
 let liveCloud: TestServer;
 let webDir: string;
 const running: { node: DesktopNode; listener: Listener }[] = [];
 
+const TRANSIENT_RM_CODES: ReadonlySet<string> = new Set([
+  "EBUSY",
+  "EPERM",
+  "ENOTEMPTY",
+]);
+
+async function makeTree(
+  files: Readonly<Record<string, string>>,
+): Promise<string> {
+  const dir = await trees.tree(files);
+  tempDirs.push(dir);
+  return dir;
+}
+
+/** Retries `rm` on transient Windows NTFS handle-release races (`EBUSY`, `EPERM`, `ENOTEMPTY`). */
+async function removeDirWithRetry(dir: string): Promise<void> {
+  const maxAttempts = 20;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await rm(dir, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      const code =
+        typeof error === "object" && error !== null
+          ? Reflect.get(error, "code")
+          : undefined;
+      if (
+        attempt >= maxAttempts ||
+        typeof code !== "string" ||
+        !TRANSIENT_RM_CODES.has(code)
+      ) {
+        throw error;
+      }
+      await Bun.sleep(Math.min(500, 50 * attempt));
+    }
+  }
+}
+
 beforeAll(async () => {
-  liveCloud = await startTestServer({ dataDir: await trees.tree({}) });
-  webDir = await trees.tree({ "index.html": "<!doctype html><html></html>" });
+  liveCloud = await startTestServer({ dataDir: await makeTree({}) });
+  webDir = await makeTree({ "index.html": "<!doctype html><html></html>" });
 }, 30_000);
 
 afterAll(async () => {
@@ -56,8 +96,11 @@ afterAll(async () => {
     await entry.node.close();
   }
   await liveCloud.stop();
+  for (const dir of tempDirs.splice(0)) {
+    await removeDirWithRetry(dir);
+  }
   await trees.removeAll();
-});
+}, 30_000);
 
 function deadPort(): number {
   const probe = Bun.listen({
@@ -220,7 +263,7 @@ test(
   "cold launch against unreachable cloud serves auth, demo, me, local status, and cloud_state SSE",
   async () => {
     const launched = await launchNode(
-      await trees.tree({}),
+      await makeTree({}),
       `http://127.0.0.1:${deadPort()}`,
     );
     const h = { "X-Manent-Launch": launched.launchToken };
@@ -296,7 +339,7 @@ test(
 test(
   "creating and editing a script offline persists in SQLite across node close and offline reopen",
   async () => {
-    const root = await trees.tree({});
+    const root = await makeTree({});
     const closedUrl = `http://127.0.0.1:${deadPort()}`;
 
     const first = await launchNode(root, closedUrl);
@@ -382,7 +425,7 @@ test(
 test(
   "POST /api/local/connection offline/online toggles cloud_state SSE, gates HTTP, and syncs queued edits cleanly",
   async () => {
-    const launched = await launchNode(await trees.tree({}), liveCloud.url);
+    const launched = await launchNode(await makeTree({}), liveCloud.url);
     const h = { "X-Manent-Launch": launched.launchToken };
     const sse = sseReader(
       await fetch(`${launched.nodeUrl}/api/local/shell/events`, { headers: h }),

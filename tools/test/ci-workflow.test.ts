@@ -420,14 +420,23 @@ test("e2e workflow is manual on-demand with single web build, balanced 6-way ci:
     MANENT_DEMO_SKIP_BUILD: "1",
     MANENT_SKIP_BACKGROUND_SEED: "1",
   });
-  const i18nSpec = await Bun.file(
-    join(repoRoot, "e2e/i18n/rtl-and-locales.e2e.ts"),
-  ).text();
-  expect(i18nSpec).not.toContain("@frame-budget");
+  for (const rel of [
+    "e2e/i18n/rtl-and-locales.e2e.ts",
+    "e2e/i18n/multilingual-demo-seed.e2e.ts",
+  ]) {
+    const file = Bun.file(join(repoRoot, rel));
+    expect(await file.exists(), `Missing E2E i18n spec: ${rel}`).toBe(true);
+    const i18nSpec = await file.text();
+    expect(i18nSpec).not.toContain("@frame-budget");
+    expect(i18nSpec).toContain("test(");
+  }
   const pwConfig = await Bun.file(
     join(repoRoot, "e2e/playwright.config.ts"),
   ).text();
+  expect(pwConfig).toContain('testMatch: "**/*.e2e.ts"');
   expect(pwConfig).not.toContain("e2e/i18n");
+  expect(pwConfig).not.toContain("rtl-and-locales");
+  expect(pwConfig).not.toContain("multilingual-demo-seed");
 
   const seedCheck = e2e.jobs["seed-check"]!;
   expect(seedCheck.needs).toBe("plan");

@@ -614,9 +614,16 @@ test("folio previews cover all 6 personas and native writerLines are structurall
   expect(folio.studioSummaryBadge).toBe("استودیو نگارش · ۵ پروژه");
   expect(folio.blankOpening).toBe("داخلی. میز استودیو - روز");
   expect(folio.rundownRows).toHaveLength(3);
-  expect(folio.rundownTotal).toBe("۰۴:۳۰");
+  expect(folio.rundownRows.map((row) => row.time)).toEqual([
+    "01:45",
+    "01:50",
+    "00:55",
+  ]);
+  expect(folio.rundownTotal).toBe("04:30");
   expect(folio.rundownBadge).toBe("روی پرامپتر");
   expect(folio.personas.ana.sheetPage).toBe("زنده");
+  expect(folio.personas.ana.sheetNote).toBe("04:30");
+  expect(folio.personas.you.sheetPage).toBe("۱.");
 
   const personaIds = ["dana", "sam", "priya", "leo", "ana", "you"] as const;
   for (const id of personaIds) {

@@ -26,15 +26,20 @@ import { searchPreferences } from "../src/screens/preferences/search-index.ts";
 import {
   EnvironmentProvider,
   ServicesProvider,
+  usePersonServices,
 } from "../src/services/context.tsx";
 import { AppShell, ScreenArea } from "../src/shell/app-shell.tsx";
 import { createShellDom } from "../src/shell/regions.tsx";
 import { bindGuard } from "../src/state/guard.ts";
+import { createPersonStore } from "../src/state/person.store.ts";
 import {
+  MemoryStorage,
   createNavigation,
+  fakeApi,
   testEnvironment,
   testServices,
 } from "./services.fixtures.ts";
+import { until } from "./sync.fixtures.ts";
 
 withDom();
 
@@ -314,4 +319,119 @@ test("Language pane Calendar selector switches Gregorian/Solar Hijri/Lunar Hijri
   } finally {
     cleanup();
   }
+});
+
+test("LanguagePane switches locale with a single i18n.switchLocale call under signed-in usePersonServices", async () => {
+  let switchCalls = 0;
+  let loadCalls = 0;
+  const tabStorage = new MemoryStorage();
+  const baseI18n = createWebI18nRuntime({
+    languages: () => ["en-GB"],
+    root: document.documentElement,
+    tabStorage,
+    deviceStorage: null,
+    loadLocale: async (locale) => {
+      loadCalls += 1;
+      return { ok: true, locale, core: EMPTY_CORE_OVERLAY, ui: {} };
+    },
+  });
+  baseI18n.preloadInitial();
+  const i18n = {
+    ...baseI18n,
+    switchLocale: (
+      pref: LocalePreference,
+      opts?: Parameters<typeof baseI18n.switchLocale>[1],
+    ) => {
+      switchCalls += 1;
+      return baseI18n.switchLocale(pref, opts);
+    },
+  };
+  const dom = createShellDom(document);
+  const environment = testEnvironment({ dom, i18n, tabStorage });
+  bindGuard(environment.guard);
+  const href = "/preferences/language?from=%2F";
+  const nav = createNavigation({
+    routeId: "/preferences/$pane",
+    href,
+    search: { from: "/" },
+  }).navigation;
+  const usePerson = createPersonStore(tabStorage);
+  const person = { token: "tok-dana", userId: "dana", name: "Dana Reyes" };
+  usePerson.getState().setPerson(person);
+  const api = fakeApi();
+
+  const rootRoute = createRootRoute({
+    component: () => (
+      <AppShell>
+        <ScreenArea>
+          <Outlet />
+        </ScreenArea>
+      </AppShell>
+    ),
+  });
+  const prefsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/preferences/$pane",
+    validateSearch: (search: Record<string, unknown>): { from: string } => ({
+      from: typeof search.from === "string" ? search.from : "/",
+    }),
+    component: PreferencesScreen,
+  });
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([prefsRoute]),
+    history: createMemoryHistory({ initialEntries: [href] }),
+  });
+  await router.load();
+
+  function SignedInHarness() {
+    const services = usePersonServices({
+      person,
+      demo: false,
+      api,
+      usePerson,
+      router: nav,
+    });
+    if (services === null) return null;
+    return (
+      <ServicesProvider services={services}>
+        <RouterProvider router={router} />
+      </ServicesProvider>
+    );
+  }
+
+  const container = document.createElement("div");
+  document.body.append(container);
+  mounted = createRoot(container);
+  await act(async () => {
+    mounted?.render(
+      <EnvironmentProvider environment={environment}>
+        <SignedInHarness />
+      </EnvironmentProvider>,
+    );
+  });
+  await act(() => until(() => environment.personServices.get() !== null));
+  await act(async () => {
+    await environment.personServices.get()!.ready;
+  });
+  switchCalls = 0;
+  loadCalls = 0;
+
+  const langTrigger = container.querySelector<HTMLElement>(
+    'main [role="combobox"]',
+  )!;
+  await act(async () => {
+    langTrigger.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  const arOption = [
+    ...document.querySelectorAll<HTMLElement>('[role="option"]'),
+  ].find((el) => el.textContent?.trim() === "العربية")!;
+  expect(arOption).toBeDefined();
+  await act(async () => {
+    arOption.click();
+    await until(() => document.documentElement.getAttribute("lang") === "ar");
+  });
+
+  expect(switchCalls).toBe(1);
+  expect(loadCalls).toBe(1);
 });

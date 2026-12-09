@@ -65,12 +65,23 @@ export function storiesHavePersian(
   return false;
 }
 
-/** Whether the first block with a strong directional letter across `stories` is right-to-left (UAX #9 P2/P3). */
+/**
+ * Whether the rundown's spoken copy is right-to-left (UAX #9 P2/P3): checks dialogue blocks before
+ * speaker cues so Latin cues like `ANCHOR` or `VO` never flip Arabic/Persian copy to LTR, falling back to all blocks.
+ */
 export function isRtlStories(
   stories: readonly PrompterReadingStory[],
 ): boolean {
   for (const story of stories) {
     for (const block of story.blocks) {
+      if (block.kind !== "dialogue") continue;
+      const match = STRONG_DIR.exec(block.text);
+      if (match !== null) return match[1] !== undefined;
+    }
+  }
+  for (const story of stories) {
+    for (const block of story.blocks) {
+      if (block.kind === "dialogue") continue;
       const match = STRONG_DIR.exec(block.text);
       if (match !== null) return match[1] !== undefined;
     }

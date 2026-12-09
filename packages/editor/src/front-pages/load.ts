@@ -7,6 +7,7 @@ export interface FrontPagesHandle {
   /** Lays them out again with the profile as it is now. */
   relayout(): void;
   setEditable(editable: boolean): void;
+  refreshWords(): void;
   show(): void;
   /** Null until they have loaded. */
   printed(): FrontPage[] | null;
@@ -37,6 +38,9 @@ export function loadFrontPages(
     setEditable(next) {
       editable = next;
       front?.setEditable(next);
+    },
+    refreshWords() {
+      front?.refreshWords();
     },
     show: () => front?.show(),
     printed: () => front?.printed() ?? null,

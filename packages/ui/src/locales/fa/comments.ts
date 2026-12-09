@@ -132,6 +132,7 @@ export const FA_SUGGESTIONS: UiWordTables["suggestions"] = Object.freeze({
   keepAsItWas: "حفظ متن قبلی",
   beforeLabel: "پیش از تغییر",
   suggestedLabel: "پیشنهادی",
+  undo: "واگرد",
   suggested: (scene: string | null, name: string | null): string =>
     inScene(
       scene,

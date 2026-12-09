@@ -1,7 +1,12 @@
 // Workspace resolution and live on-device place tracking for a series's episodes.
 import type { EpisodeEntry } from "@manent/crdt";
 import type { DocSummary } from "@manent/sync-client";
+import { useI18n } from "@manent/ui";
 import { useEffect, useMemo, useState } from "react";
+import {
+  localeForDemoEntity,
+  localeForDemoWorkspace,
+} from "../../../demo/demo-bridge.ts";
 import {
   storageOfServices,
   summariesOfServices,
@@ -32,21 +37,31 @@ function placeFromSummary(
 export function useProjectWorkspace(projectId: string): string | null {
   const services = useServices();
   const { api, library, userId } = services;
-  const { tabStorage } = useEnvironment();
+  const { storage, tabStorage } = useEnvironment();
+  const { locale: activeLocale } = useI18n();
   const address = useLibraryAddress();
   const person = readPerson(tabStorage);
   const signedIn = person?.userId === userId && person.token !== null;
+  const workspaceLocale =
+    (address.workspaceId !== null
+      ? localeForDemoWorkspace(address.workspaceId)
+      : null) ??
+    localeForDemoEntity(projectId) ??
+    activeLocale;
   const cached = useMemo(
     () =>
       signedIn
         ? createDeviceMemory({
-            local: storageOfServices(services),
+            local: storageOfServices(services) ?? storage,
             session: null,
-          }).workspaces(userId)
+          }).workspaces(userId, workspaceLocale)
         : null,
-    [services, userId, signedIn],
+    [services, storage, userId, signedIn, workspaceLocale],
   );
-  const me = useWorkspaces(api, userId, signedIn, { cached });
+  const me = useWorkspaces(api, userId, signedIn, {
+    locale: workspaceLocale,
+    cached,
+  });
   const candidateKey = useMemo(() => {
     const ids = (me.data ?? []).map((w) => w.id);
     const list =

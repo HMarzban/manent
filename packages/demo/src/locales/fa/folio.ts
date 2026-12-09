@@ -5,11 +5,11 @@ export const FA_FOLIO: LocaleFolioSpec = Object.freeze({
   studioSummaryBadge: "استودیو نگارش · ۵ پروژه",
   blankOpening: "داخلی. میز استودیو - روز",
   rundownRows: Object.freeze([
-    { code: "۰۱", label: "قطار برقی حومهٔ تهران و کرج", time: "۰۱:۴۵" },
-    { code: "۰۲", label: "نمایشگاه نسخ خطی کتابخانهٔ ملی", time: "۰۱:۵۰" },
-    { code: "۰۳", label: "تنظیم ساعت آفتابی بازار اصفهان", time: "۰۰:۵۵" },
+    { code: "۰۱", label: "قطار برقی حومهٔ تهران و کرج", time: "01:45" },
+    { code: "۰۲", label: "نمایشگاه نسخ خطی کتابخانهٔ ملی", time: "01:50" },
+    { code: "۰۳", label: "تنظیم ساعت آفتابی بازار اصفهان", time: "00:55" },
   ]),
-  rundownTotal: "۰۴:۳۰",
+  rundownTotal: "04:30",
   rundownBadge: "روی پرامپتر",
   personas: Object.freeze({
     dana: Object.freeze({
@@ -72,7 +72,7 @@ export const FA_FOLIO: LocaleFolioSpec = Object.freeze({
       sheetSpeaker: "آرش",
       sheetDialogue:
         "حرکت آزمایشی قطار برقی حومهٔ تهران و کرج از بامداد امروز آغاز شد.",
-      sheetNote: "۰۴:۳۰",
+      sheetNote: "04:30",
     }),
     you: Object.freeze({
       deskTitle: "میز شما · فضای کار پاکیزه",

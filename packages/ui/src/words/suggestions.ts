@@ -11,6 +11,7 @@ export const SUGGESTIONS_WORDS = {
   keepAsItWas: "Keep as it was",
   beforeLabel: "Before",
   suggestedLabel: "Suggested",
+  undo: "Undo",
   /** The entry's line; `name` is null for the person's own suggestion. */
   suggested: (scene: string | null, name: string | null): string =>
     inScene(
@@ -30,15 +31,26 @@ export type SuggestionDecided =
   | { choice: "used"; name: string; scene: string | null }
   | { choice: "kept"; scene: string | null };
 
+export interface SuggestionDecidedWords {
+  readonly used: (name: string, scene: string | null) => string;
+  readonly kept: (scene: string | null) => string;
+  readonly undo?: string;
+}
+
 /** The message after a suggestion is decided: its Undo is the script's, as each decision is one step of it. */
-export function suggestionDecidedMessage(event: SuggestionDecided): Message {
+export function suggestionDecidedMessage(
+  event: SuggestionDecided,
+  words: SuggestionDecidedWords = SUGGESTIONS_WORDS,
+): Message {
   return {
     id: "suggestion_decided",
     text:
       event.choice === "used"
-        ? SUGGESTIONS_WORDS.used(event.name, event.scene)
-        : SUGGESTIONS_WORDS.kept(event.scene),
-    actions: [{ label: "Undo", commandId: "edit.undo" }],
+        ? words.used(event.name, event.scene)
+        : words.kept(event.scene),
+    actions: [
+      { label: words.undo ?? SUGGESTIONS_WORDS.undo, commandId: "edit.undo" },
+    ],
     lifetime: "reverse",
     ownWork: false,
   };

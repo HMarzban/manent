@@ -1,11 +1,19 @@
 import { withDom } from "@manent/testkit/dom";
 import { expect, test } from "bun:test";
 import { ENGINE_VERSION, engineFor, profileFor } from "@manent/pagination";
+import type { BookMatterField, TitlePageField } from "@manent/schema";
 import { AllSelection, EditorState } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
+import {
+  findArabicMatches,
+  normalizeArabicQuery,
+} from "../src/find/arabic-search.ts";
 import { findCount, findPlugin } from "../src/find/find-plugin.ts";
 import { runFind } from "../src/find/find-commands.ts";
 import { FRONT_CSS } from "../src/front-pages/front-css.ts";
+import { createFrontPages } from "../src/front-pages/sheets.ts";
+import { fallbackLatinKey } from "../src/keys/code-fallback.ts";
+import { createPageScaffold } from "../src/page/scaffold.ts";
 import { PLAIN_CSS } from "../src/script-editor/plain-css.ts";
 import {
   NO_PASTED_TEXT,
@@ -16,9 +24,15 @@ import {
   isDriftCandidate,
   paginationKey,
   paginationPlugin,
+  setPagination,
   staticBinding,
 } from "../src/index.ts";
-import type { HistoryPort, SettingsReader } from "../src/index.ts";
+import type {
+  BookMatterWords,
+  HistoryPort,
+  SettingsReader,
+  TitlePageSource,
+} from "../src/index.ts";
 import { counter, docOf } from "./docs.ts";
 
 withDom();
@@ -52,6 +66,7 @@ function mountEditorForTest(
     script?: Record<string, unknown>;
     view?: "page" | "reflow";
     words?: { offFontNote: string; placeholder: string };
+    defer?: (run: () => void) => void;
   } = {},
 ) {
   const place = document.body.appendChild(document.createElement("div"));
@@ -89,7 +104,7 @@ function mountEditorForTest(
         load: () => Promise.resolve(),
       }),
       wait: () => Promise.resolve(),
-      defer: (fn) => fn(),
+      defer: options.defer ?? ((fn) => fn()),
       whenIdle: () => {},
       userAgent: "Chrome/130",
     },
@@ -281,6 +296,103 @@ test("Arabic keyboard layouts trigger Mod-z/Shift-Mod-z/Ctrl-y and Mod-a via eve
   } finally {
     macView.destroy();
   }
+
+  // Arabic PC (101) Shift+KeyZ emits key: "~" with non-zero keyCode (e.g. 192 on Firefox/X11, 90 on Chromium)
+  const winHistory: HistoryPort & { undos: number; redos: number } = {
+    undos: 0,
+    redos: 0,
+    undo: () => {
+      winHistory.undos++;
+      return true;
+    },
+    redo: () => {
+      winHistory.redos++;
+      return true;
+    },
+    canUndo: () => true,
+    canRedo: () => true,
+    closeStep: () => {},
+    onStep: () => () => {},
+  };
+  const winView = new EditorView(document.createElement("div"), {
+    state: EditorState.create({
+      doc: docOf([["مرحبا"]]),
+      plugins: [
+        historyKeysPlugin({ history: winHistory, platform: "windows" }),
+      ],
+    }),
+  });
+  try {
+    winView.dom.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "~",
+        code: "KeyZ",
+        keyCode: 192,
+        ctrlKey: true,
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    expect(winHistory.redos).toBe(1);
+    expect([
+      fallbackLatinKey(
+        new KeyboardEvent("keydown", {
+          key: "~",
+          code: "KeyZ",
+          keyCode: 90,
+          ctrlKey: true,
+          shiftKey: true,
+        }),
+      ),
+      fallbackLatinKey(
+        new KeyboardEvent("keydown", {
+          key: "~",
+          code: "KeyZ",
+          keyCode: 192,
+          metaKey: true,
+          shiftKey: true,
+        }),
+      ),
+      fallbackLatinKey(
+        new KeyboardEvent("keydown", {
+          key: "لا",
+          code: "KeyB",
+          keyCode: 66,
+          ctrlKey: true,
+        }),
+      ),
+      // Latin layouts (AZERTY, QWERTZ, Dvorak) must remain untouched
+      fallbackLatinKey(
+        new KeyboardEvent("keydown", {
+          key: "W",
+          code: "KeyZ",
+          keyCode: 87,
+          metaKey: true,
+          shiftKey: true,
+        }),
+      ),
+      fallbackLatinKey(
+        new KeyboardEvent("keydown", {
+          key: "Y",
+          code: "KeyZ",
+          keyCode: 89,
+          ctrlKey: true,
+          shiftKey: true,
+        }),
+      ),
+      fallbackLatinKey(
+        new KeyboardEvent("keydown", {
+          key: ",",
+          code: "KeyM",
+          keyCode: 188,
+          metaKey: true,
+        }),
+      ),
+    ]).toEqual(["z", "z", "b", null, null, null]);
+  } finally {
+    winView.destroy();
+  }
 });
 
 test("Find & Replace normalises Arabic orthographic variants and harakat with exact range replacement", () => {
@@ -357,5 +469,409 @@ test("i18n_refresh refreshes plain-DOM placeholder and mn-offfont title in one n
     );
   } finally {
     ctx.cleanup();
+  }
+});
+
+test("Arabic Find & Replace preserves exact spans across toLowerCase() code-unit expansions such as Turkish İ", () => {
+  const line = "İstanbul أَحْمَد و İzmir كتابِ فارسی و أَحْمَد İ";
+  const tailLine = "İstanbul أَحْمَد";
+  const view = new EditorView(document.createElement("div"), {
+    state: EditorState.create({
+      doc: docOf([[line, tailLine]]),
+      plugins: [findPlugin()],
+    }),
+  });
+  try {
+    // Direct matcher positions: no NaN (even at block end after İ) and exact UTF-16 slices
+    const ahmadMatches = findArabicMatches(
+      view.state,
+      normalizeArabicQuery("احمد"),
+      0,
+      view.state.doc.content.size,
+    );
+    expect(
+      ahmadMatches.map((m) => [
+        m.from,
+        m.to,
+        view.state.doc.textBetween(m.from, m.to),
+      ]),
+    ).toEqual([
+      [11, 18, "أَحْمَد"],
+      [41, 48, "أَحْمَد"],
+      [61, 68, "أَحْمَد"],
+    ]);
+
+    const bookMatches = findArabicMatches(
+      view.state,
+      normalizeArabicQuery("كتاب فارسي"),
+      0,
+      view.state.doc.content.size,
+    );
+    expect(
+      bookMatches.map((m) => [
+        m.from,
+        m.to,
+        view.state.doc.textBetween(m.from, m.to),
+      ]),
+    ).toEqual([[27, 38, "كتابِ فارسی"]]);
+
+    // Match starting on İ and match ending on İ both resolve exact source spans
+    const startWithIMatches = findArabicMatches(
+      view.state,
+      normalizeArabicQuery("İstanbul احمد"),
+      0,
+      view.state.doc.content.size,
+    );
+    expect(
+      startWithIMatches.map((m) => [
+        m.from,
+        m.to,
+        view.state.doc.textBetween(m.from, m.to),
+      ]),
+    ).toEqual([
+      [2, 18, "İstanbul أَحْمَد"],
+      [52, 68, "İstanbul أَحْمَد"],
+    ]);
+
+    const endWithIMatches = findArabicMatches(
+      view.state,
+      normalizeArabicQuery("احمد İ"),
+      0,
+      view.state.doc.content.size,
+    );
+    expect(
+      endWithIMatches.map((m) => [
+        m.from,
+        m.to,
+        view.state.doc.textBetween(m.from, m.to),
+      ]),
+    ).toEqual([[41, 50, "أَحْمَد İ"]]);
+
+    // Replace All replaces all three Arabic occurrences cleanly without shifting around İ
+    runFind(view, { kind: "find", search: "احمد" });
+    expect(findCount(view.state)).toEqual({ count: 3, current: 1 });
+    expect(
+      view.state.doc.textBetween(
+        view.state.selection.from,
+        view.state.selection.to,
+      ),
+    ).toBe("أَحْمَد");
+
+    runFind(view, { kind: "replace_all", text: "سالم" });
+    expect(view.state.doc.child(0).child(0).textContent).toBe(
+      "İstanbul سالم و İzmir كتابِ فارسی و سالم İ",
+    );
+    expect(view.state.doc.child(0).child(1).textContent).toBe("İstanbul سالم");
+  } finally {
+    view.destroy();
+  }
+});
+
+test("mid-IME script.direction patch and i18n_refresh stay frozen and refresh all blocks on thaw", () => {
+  const deferred: (() => void)[] = [];
+  const ctx = mountEditorForTest(["Hello world", "عربي"], {
+    defer: (run) => deferred.push(run),
+  });
+  try {
+    const { editor, script, dynamicWords } = ctx;
+    const runsBefore = paginationKey.getState(editor.view.state)!.engineRuns;
+
+    // Enter IME composition freeze on block 0 (leaving block 1 untouched)
+    editor.view.dispatch(
+      editor.view.state.tr.insertText("!", 7).setMeta("composition", 1),
+    );
+    expect(paginationKey.getState(editor.view.state)!.frozen).toBe(true);
+    expect(paginationKey.getState(editor.view.state)!.engineRuns).toBe(
+      runsBefore,
+    );
+
+    // Direction patch and i18n_refresh mid-composition must NOT unfreeze or repaginate
+    script.set("script.direction", "auto");
+    dynamicWords.offFontNote = "خارج الخط";
+    editor.refreshWords();
+
+    const duringIme = paginationKey.getState(editor.view.state)!;
+    expect(duringIme.frozen).toBe(true);
+    expect(duringIme.settings.direction).toBe("auto");
+    expect(duringIme.engineRuns).toBe(runsBefore);
+    expect(editor.view.dom.querySelectorAll('p.el[dir="auto"]').length).toBe(0);
+    expect(
+      editor.view.dom.querySelector("mn-offfont")?.getAttribute("title"),
+    ).toBe("Outside font (EN)");
+
+    // Thaw via explicit repaginate: unfreezes and refreshes decorations on BOTH blocks (including untouched block 1)
+    editor.view.dispatch(
+      setPagination(editor.view.state.tr, { repaginate: true }),
+    );
+    const thawed = paginationKey.getState(editor.view.state)!;
+    expect(thawed.frozen).toBe(false);
+    expect(thawed.settings.direction).toBe("auto");
+    expect(editor.view.dom.querySelectorAll('p.el[dir="auto"]').length).toBe(2);
+    expect(
+      editor.view.dom.querySelector("mn-offfont")?.getAttribute("title"),
+    ).toBe("خارج الخط");
+
+    // i18n_refresh alone while frozen is NOT dropped and refreshes untouched blocks on thaw
+    const runsAfterFirstThaw = paginationKey.getState(
+      editor.view.state,
+    )!.engineRuns;
+    editor.view.dispatch(
+      editor.view.state.tr.insertText("?", 8).setMeta("composition", 2),
+    );
+    dynamicWords.offFontNote = "خارج از قلم";
+    editor.refreshWords();
+    expect(paginationKey.getState(editor.view.state)!.frozen).toBe(true);
+    expect(paginationKey.getState(editor.view.state)!.pendingRefresh).toBe(
+      true,
+    );
+    expect(paginationKey.getState(editor.view.state)!.engineRuns).toBe(
+      runsAfterFirstThaw,
+    );
+    expect(
+      editor.view.dom.querySelector("mn-offfont")?.getAttribute("title"),
+    ).toBe("خارج الخط");
+
+    editor.view.dispatch(
+      setPagination(editor.view.state.tr, { repaginate: true }),
+    );
+    expect(paginationKey.getState(editor.view.state)!.frozen).toBe(false);
+    expect(paginationKey.getState(editor.view.state)!.pendingRefresh).toBe(
+      false,
+    );
+    expect(
+      editor.view.dom.querySelector("mn-offfont")?.getAttribute("title"),
+    ).toBe("خارج از قلم");
+  } finally {
+    ctx.cleanup();
+  }
+});
+
+test("front-pages Title Page and Book Front Sheet refresh localised labels live on refreshWords", () => {
+  const EN_TP: Readonly<Record<TitlePageField, string>> = {
+    title: "Title",
+    credit: "Credit",
+    authors: "Authors",
+    source: "Source",
+    contact: "Contact",
+    draft: "Draft",
+    cast: "Cast of characters",
+    setting: "Setting",
+    summary: "Summary",
+  };
+  const FA_TP: Readonly<Record<TitlePageField, string>> = {
+    title: "عنوان",
+    credit: "نویسندگی",
+    authors: "نویسندگان",
+    source: "برگرفته از",
+    contact: "تماس",
+    draft: "پیش‌نویس",
+    cast: "فهرست شخصیت‌ها",
+    setting: "زمان و مکان",
+    summary: "خلاصه",
+  };
+  const EN_MATTER: BookMatterWords = {
+    subtitle: "Subtitle",
+    isbn: "ISBN",
+    copyright: "Copyright",
+    dedication: "Dedication",
+    acknowledgments: "Acknowledgements",
+    aboutAuthor: "About the author",
+    addCover: "Add cover image",
+    replaceCover: "Replace cover",
+    removeCover: "Remove cover",
+    addMatter: (label) => `+ ${label}`,
+  };
+  const FA_MATTER: BookMatterWords = {
+    subtitle: "زیرعنوان",
+    isbn: "شابک",
+    copyright: "حق نشر",
+    dedication: "تقدیم",
+    acknowledgments: "سپاس‌گزاری",
+    aboutAuthor: "دربارهٔ نویسنده",
+    addCover: "افزودن تصویر جلد",
+    replaceCover: "جایگزینی جلد",
+    removeCover: "حذف جلد",
+    addMatter: (label) => `+ ${label}`,
+  };
+
+  let currentTp = EN_TP;
+  let currentMatter = EN_MATTER;
+  const tpValues: Record<TitlePageField, string> = {
+    title: "",
+    credit: "",
+    authors: "",
+    source: "",
+    contact: "",
+    draft: "",
+    cast: "",
+    setting: "",
+    summary: "",
+  };
+  const bmValues: Record<BookMatterField, string> = {
+    subtitle: "",
+    copyright: "© 2026",
+    isbn: "978-600-01-4747-2",
+    dedication: "",
+    acknowledgments: "",
+    aboutAuthor: "",
+    coverAssetId: "cover-1",
+  };
+  const source: TitlePageSource = {
+    port: {
+      get: () => ({ ...tpValues }),
+      set: (field, value) => {
+        tpValues[field] = value;
+      },
+      subscribe: () => () => {},
+    },
+    get words() {
+      return currentTp;
+    },
+    bookMatter: {
+      port: {
+        get: () => ({ ...bmValues }),
+        set: (field, value) => {
+          bmValues[field] = value;
+        },
+        subscribe: () => () => {},
+        pickCover: async () => null,
+      },
+      get words() {
+        return currentMatter;
+      },
+    },
+  };
+
+  // 1. Screenplay Title Page FieldBox labels refresh live and survive setEditable toggles
+  const hostSp = document.createElement("div");
+  document.body.append(hostSp);
+  const scaffoldSp = createPageScaffold({
+    place: hostSp,
+    profile: profileFor("screenplay")!,
+    engine: "chromium",
+  });
+  const spFront = createFrontPages({
+    scaffold: scaffoldSp,
+    titlePage: source,
+    profile: profileFor("screenplay")!,
+    editable: true,
+    view: "page",
+    keys: { platform: "mac", history: () => {} },
+    scroller: () => hostSp,
+  });
+  try {
+    const titleBox = scaffoldSp.front.querySelector<HTMLElement>(
+      '[data-field="title"]',
+    )!;
+    expect([
+      titleBox.getAttribute("aria-label"),
+      titleBox.dataset["placeholder"],
+    ]).toEqual(["Title", "Title"]);
+
+    currentTp = FA_TP;
+    spFront.refreshWords();
+    expect([
+      titleBox.getAttribute("aria-label"),
+      titleBox.dataset["placeholder"],
+    ]).toEqual(["عنوان", "عنوان"]);
+
+    spFront.setEditable(false);
+    spFront.setEditable(true);
+    expect([
+      titleBox.getAttribute("aria-label"),
+      titleBox.dataset["placeholder"],
+    ]).toEqual(["عنوان", "عنوان"]);
+  } finally {
+    spFront.destroy();
+    hostSp.remove();
+  }
+
+  // 2. Book Front Sheet headings, cover buttons, chips, field aria-labels/placeholders and front-page label refresh live
+  currentTp = EN_TP;
+  currentMatter = EN_MATTER;
+  const hostBook = document.createElement("div");
+  document.body.append(hostBook);
+  const bookProfile = profileFor("manuscript")!;
+  const scaffoldBook = createPageScaffold({
+    place: hostBook,
+    profile: bookProfile,
+    engine: "chromium",
+  });
+  scaffoldBook.pages.getBoundingClientRect = () =>
+    ({ top: 1000 }) as unknown as DOMRect;
+  const bookFront = createFrontPages({
+    scaffold: scaffoldBook,
+    titlePage: source,
+    profile: bookProfile,
+    editable: true,
+    view: "page",
+    keys: { platform: "mac", history: () => {} },
+    scroller: () => hostBook,
+  });
+  try {
+    const titleEl =
+      scaffoldBook.front.querySelector<HTMLElement>(".mn-book-title")!;
+    const subtitleEl =
+      scaffoldBook.front.querySelector<HTMLElement>(".mn-book-subtitle")!;
+    const removeBtn = scaffoldBook.front.querySelector<HTMLElement>(
+      ".mn-book-chip-muted",
+    )!;
+    const copyrightHeading = scaffoldBook.front.querySelector<HTMLElement>(
+      '[data-matter="copyright"] .mn-book-matter-label',
+    )!;
+    const isbnHeading = scaffoldBook.front.querySelector<HTMLElement>(
+      ".mn-book-isbn-label",
+    )!;
+    const chips = () =>
+      [
+        ...scaffoldBook.front.querySelectorAll<HTMLElement>(
+          ".mn-book-chips button",
+        ),
+      ].map((b) => b.textContent);
+
+    expect([
+      titleEl.getAttribute("aria-label"),
+      subtitleEl.getAttribute("aria-label"),
+      removeBtn.textContent,
+      copyrightHeading.textContent,
+      isbnHeading.textContent,
+      chips()[1],
+      bookFront.labelAt(0),
+    ]).toEqual([
+      "Title",
+      "Subtitle",
+      "Remove cover",
+      "Copyright",
+      "ISBN",
+      "+ Dedication",
+      "Title",
+    ]);
+
+    currentTp = FA_TP;
+    currentMatter = FA_MATTER;
+    bookFront.refreshWords();
+
+    expect([
+      titleEl.getAttribute("aria-label"),
+      titleEl.dataset["placeholder"],
+      subtitleEl.getAttribute("aria-label"),
+      removeBtn.textContent,
+      copyrightHeading.textContent,
+      isbnHeading.textContent,
+      chips()[1],
+      bookFront.labelAt(0),
+    ]).toEqual([
+      "عنوان",
+      "عنوان",
+      "زیرعنوان",
+      "حذف جلد",
+      "حق نشر",
+      "شابک",
+      "+ تقدیم",
+      "عنوان",
+    ]);
+  } finally {
+    bookFront.destroy();
+    hostBook.remove();
   }
 });

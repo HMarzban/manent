@@ -4,7 +4,7 @@ import { Button, useCommandState, useI18n, useWords } from "@manent/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { GlobeIcon, XIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Api } from "../../api.ts";
 import {
@@ -40,6 +40,7 @@ interface StudioOffer {
 
 function resolveStudioOffer(
   locale: string,
+  userId: string,
   workspaceId: string,
   workspaces: readonly WorkspaceRef[],
 ): StudioOffer | null {
@@ -48,6 +49,10 @@ function resolveStudioOffer(
     if (workspaceId === expectedLocaleWs) return null;
     const existing = workspaces.find((ws) => ws.id === expectedLocaleWs);
     const meta = demoWorkspaceMetaForLocale(locale);
+    const isMember =
+      existing !== undefined ||
+      (meta?.memberUserIds.some((id) => id === userId) ?? false);
+    if (!isMember) return null;
     return {
       targetId: expectedLocaleWs,
       studioName: existing?.name ?? meta?.name ?? expectedLocaleWs,
@@ -85,27 +90,43 @@ export function LocaleStudioBanner(props: {
   const queryClient = useQueryClient();
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   if (!demo || workspaceId === null || workspaces === null) return null;
   const bannerKey = `${locale}:${workspaceId}`;
   if (dismissedKey === bannerKey) return null;
-  const offer = resolveStudioOffer(locale, workspaceId, workspaces);
+  const offer = resolveStudioOffer(locale, userId, workspaceId, workspaces);
   if (offer === null) return null;
 
   const handleOpen = async (): Promise<void> => {
     if (opening) return;
-    if (offer.needsSeed && api.ensureDemoLocaleSeed !== undefined) {
-      setOpening(true);
-      try {
-        const res = await api.ensureDemoLocaleSeed(locale);
-        if (res.ok) {
-          await queryClient.refetchQueries({ queryKey: ["me", userId] });
-        }
-      } finally {
-        setOpening(false);
-      }
+    if (!offer.needsSeed) {
+      await navigate({ href: `/?w=${encodeURIComponent(offer.targetId)}` });
+      return;
     }
-    await navigate({ href: `/?w=${encodeURIComponent(offer.targetId)}` });
+    if (api.ensureDemoLocaleSeed === undefined) return;
+    setOpening(true);
+    let targetId: string | null = null;
+    try {
+      const res = await api.ensureDemoLocaleSeed(locale);
+      if (res.ok && res.workspaceId !== null) {
+        await queryClient.refetchQueries({ queryKey: ["me", userId] });
+        targetId = res.workspaceId;
+      }
+    } catch {
+      // stay on the current workspace when seeding cannot complete
+    } finally {
+      if (mountedRef.current) setOpening(false);
+    }
+    if (targetId !== null && mountedRef.current) {
+      await navigate({ href: `/?w=${encodeURIComponent(targetId)}` });
+    }
   };
 
   return (

@@ -1,5 +1,28 @@
 // GCC Arabic overlays for production, rundown, prompter, Ink, writing tools, submenus, whyNot clauses and key labels.
-import type { CommandOverlay } from "../../types.ts";
+import { createFormatters } from "../../format.ts";
+import { resolveLocale } from "../../negotiate.ts";
+import { selectPlural } from "../../plural.ts";
+import type {
+  ArabicPluralForms,
+  CommandOverlay,
+  I18nFormatters,
+  WhyNotDynamicOverlay,
+} from "../../types.ts";
+
+let arFmt: I18nFormatters | null = null;
+const arCount = (n: number): string => {
+  if (arFmt === null) arFmt = createFormatters(resolveLocale("ar"));
+  return arFmt.formatCount(n);
+};
+
+const AR_WAITING_CHANGES: ArabicPluralForms = Object.freeze({
+  zero: "0 تغييرات",
+  one: "تغيير واحد",
+  two: "تغييرين",
+  few: (c: string) => `${c} تغييرات`,
+  many: (c: string) => `${c} تغييراً`,
+  other: (c: string) => `${c} تغيير`,
+});
 
 export const AR_COMMANDS_PRODUCTION: Readonly<Record<string, CommandOverlay>> =
   Object.freeze({
@@ -230,8 +253,15 @@ export const AR_WHY_NOT: Readonly<Record<string, string>> = Object.freeze({
   "isn't available while a sprint is on": "غير متاح أثناء سير جلسة كتابة",
   "isn't available on the first row": "غير متاح في الصف الأول",
   "isn't available on the last row": "غير متاح في الصف الأخير",
-  "isn't available at 50 %": "غير متاح عند 50%",
-  "isn't available at 300 %": "غير متاح عند 300%",
+  "isn't available at 50\u00a0%": "غير متاح عند 50%",
+  "isn't available at 300\u00a0%": "غير متاح عند 300%",
+});
+
+export const AR_WHY_NOT_DYNAMIC: WhyNotDynamicOverlay = Object.freeze({
+  waitingChanges: (count: number): string =>
+    `يتطلب مزامنة ${selectPlural("ar", count, AR_WAITING_CHANGES, arCount)} قيد الانتظار على هذا الجهاز أولاً`,
+  driverCaretInSpeech: (name: string): string =>
+    `يتطلب وجود مؤشر \u2068${name}\u2069 داخل حوار`,
 });
 
 export const AR_KEY_LABELS: Readonly<Record<string, string>> = Object.freeze({

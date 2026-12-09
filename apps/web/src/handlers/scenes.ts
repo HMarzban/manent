@@ -1,5 +1,5 @@
 import type { CommandHandlers } from "@manent/commands";
-import { SCENE_MOVE_WORDS, messageFor } from "@manent/ui";
+import { EMPTY_UI_CATALOG, messageFor, resolveWordDomain } from "@manent/ui";
 import { moveFocusedScene } from "../scenes/moves.ts";
 import type { HandlerDeps } from "./index.ts";
 
@@ -12,12 +12,17 @@ export function scenesHandlers(
   const move = (id: MoveCommandId, by: number) => (): void => {
     if (moveFocusedScene(by)) return;
     const { commands, messages } = deps.services;
+    const catalog = deps.i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG;
+    const sceneMoveWords = resolveWordDomain(catalog, "sceneMove");
     messages.push(
-      messageFor({
-        kind: "command_unavailable",
-        label: commands.state(id).label,
-        reason: SCENE_MOVE_WORDS.noScene,
-      }),
+      messageFor(
+        {
+          kind: "command_unavailable",
+          label: commands.state(id).label,
+          reason: sceneMoveWords.noScene,
+        },
+        { words: catalog },
+      ),
     );
   };
   return {

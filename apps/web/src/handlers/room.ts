@@ -1,6 +1,6 @@
 // The handlers of working in one room: Follow, Present to the room, Take keys, and Pitch.
 import type { CommandHandlers } from "@manent/commands";
-import { ROOM_WORDS, messageFor } from "@manent/ui";
+import { EMPTY_UI_CATALOG, messageFor, resolveWordDomain } from "@manent/ui";
 import type { HandlerDeps } from "./index.ts";
 
 const follow = () => import("../room/follow.ts");
@@ -52,14 +52,19 @@ export function roomHandlers(
           if (!pitchMod.canPitchInEditor(docId)) return;
           const blockId = pitchMod.driverSpeechBlockId(docId, current.userId);
           if (blockId === null) {
+            const catalog = deps.i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG;
+            const roomWords = resolveWordDomain(catalog, "room");
             deps.services.messages.push(
-              messageFor({
-                kind: "command_unavailable",
-                label: ROOM_WORDS.pitchAction,
-                reason: ROOM_WORDS.pitchNeedsSpeech(
-                  driverMod.firstNameOf(current.name),
-                ),
-              }),
+              messageFor(
+                {
+                  kind: "command_unavailable",
+                  label: roomWords.pitchAction,
+                  reason: roomWords.pitchNeedsSpeech(
+                    driverMod.firstNameOf(current.name),
+                  ),
+                },
+                { words: catalog },
+              ),
             );
             return;
           }

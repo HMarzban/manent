@@ -63,7 +63,8 @@ export function ChecksSection(props: { docId: string }): ReactNode {
         <CollapsibleTrigger className="group/disclosure -ms-2 flex min-h-row min-w-0 flex-1 items-center gap-1 rounded-control px-1 text-start text-ui font-semibold transition-colors hover:bg-subtle active:bg-control">
           <ChevronRightIcon
             aria-hidden="true"
-            className="size-icon shrink-0 text-fg-muted duration-(--dur-fast) ease-out group-hover/disclosure:text-fg group-data-panel-open/disclosure:rotate-90 motion-safe:transition-transform"
+            data-open={open ? "true" : undefined}
+            className="mn-tree-chevron size-icon shrink-0 text-fg-muted group-hover/disclosure:text-fg motion-reduce:transition-none"
           />
           <span className="truncate">{checksWords.heading(checks.length)}</span>
           {checks.length > 0 ? (

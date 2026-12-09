@@ -17,7 +17,7 @@ const SHOWCASE_CHAPTERS = {
       "شاهد Sam يكتب المشهد 14 بينما تتحدث فواصل الصفحات وإشارات الشخصيات لحظياً.",
   },
   "showcase-organise-studio": {
-    title: "نظّم الأستوديو الخاص بك",
+    title: "نظّم الاستوديو الخاص بك",
     caption:
       "نظّم المجلدات وابحث في المشاريع واستكشف المفضلة والخاص وسلة المهملات.",
   },
@@ -41,7 +41,7 @@ const SHOWCASE_CHAPTERS = {
     caption: "قارن المسودات جنباً إلى جنب وتتبّع من كتب كل سطر متغيّر.",
   },
   "showcase-book-studio": {
-    title: "أستوديو نشر الكتب",
+    title: "استوديو نشر الكتب",
     caption:
       "بدّل مقاسات الكتاب واستعرض الصفحات المتقابلة وانتقل مباشرةً إلى الحواشي الأرشيفية.",
   },
@@ -61,7 +61,7 @@ const SHOWCASE_CHAPTERS = {
   },
   "showcase-commands-themes": {
     title: "الأوامر و24 مظهراً",
-    caption: "جرّب مظاهر الأستوديو والأوامر دون إزاحة فاصل سطر واحد.",
+    caption: "جرّب مظاهر الاستوديو والأوامر دون إزاحة فاصل سطر واحد.",
   },
 } as const;
 
@@ -179,7 +179,7 @@ export const AR_SHOWCASE: UiWordTables["showcase"] = Object.freeze({
   acts: {
     craft: "الكتابة والغرفة",
     formats: "التنسيقات والبث",
-    scale: "النطاق والأستوديو",
+    scale: "النطاق والاستوديو",
   },
   roles: {
     sam: { name: "Sam", role: "كاتب", chip: "Sam · كاتب" },
@@ -224,7 +224,7 @@ export const AR_SHOWCASE: UiWordTables["showcase"] = Object.freeze({
     themeHeading: "المظهر والوضع",
     themeLight: "فاتح",
     themeDark: "داكن",
-    paletteStudio: "الأستوديو",
+    paletteStudio: "الاستوديو",
     paletteClothbound: "مجلّد بالقماش",
     paletteNightfreq: "تردد الليل",
     allPalettes: "الكل (24)…",

@@ -1,9 +1,20 @@
 // Traducciones al español de motivos de deshabilitación (`whyNot`), submenús y etiquetas de teclas.
+import { createFormatters } from "../../format.ts";
+import { resolveLocale } from "../../negotiate.ts";
+import type { I18nFormatters, WhyNotDynamicOverlay } from "../../types.ts";
+
+let esFmt: I18nFormatters | null = null;
+const esCount = (n: number): string => {
+  if (esFmt === null) esFmt = createFormatters(resolveLocale("es"));
+  return esFmt.formatCount(n);
+};
 
 export const ES_WHY_NOT: Readonly<Record<string, string>> = Object.freeze({
   "can't change while page numbers are locked":
     "no se puede cambiar mientras los números de página estén bloqueados",
   "is already running": "ya está en marcha",
+  "isn't available at 50\u00a0%": "no está disponible al 50\u00a0%",
+  "isn't available at 300\u00a0%": "no está disponible al 300\u00a0%",
   "isn't available on the first row": "no está disponible en la primera fila",
   "isn't available on the last row": "no está disponible en la última fila",
   "isn't available while a sprint is on":
@@ -46,6 +57,13 @@ export const ES_WHY_NOT: Readonly<Record<string, string>> = Object.freeze({
   "works on a manuscript": "funciona en un manuscrito",
   "works on a script": "funciona en un guion",
   "works when someone else is driving": "funciona cuando guía otra persona",
+});
+
+export const ES_WHY_NOT_DYNAMIC: WhyNotDynamicOverlay = Object.freeze({
+  waitingChanges: (count: number): string =>
+    `requiere sincronizar primero ${count === 1 ? "1 cambio pendiente" : `${esCount(count)} cambios pendientes`} de este dispositivo`,
+  driverCaretInSpeech: (name: string): string =>
+    `requiere el cursor de ${name} en una intervención`,
 });
 
 export const ES_SUBMENUS: Readonly<Record<string, string>> = Object.freeze({

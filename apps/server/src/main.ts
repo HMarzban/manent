@@ -301,8 +301,10 @@ export async function startServer(
             ...config.demo,
             seedId,
             controls,
-            isHomeReady: heavy.isHomeReady,
+            isHomeReady: (home) =>
+              heavy.isHomeReady(home) && localeSeed.isHomeReady(home),
             localeSeed,
+            onLocaleSeedError: onLog,
           },
     sync: {
       ...sync,
@@ -362,6 +364,7 @@ export async function startServer(
       stopComposedServices(composed.config);
       await serving.sync?.shutdown();
       await stopListening();
+      await localeSeed.drain();
       sync.close();
     })();
     return stopped;

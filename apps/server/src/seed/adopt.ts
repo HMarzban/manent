@@ -17,7 +17,7 @@ import {
   updateMeta,
 } from "@manent/crdt";
 import { openSqliteStorage, parseHome } from "@manent/storage";
-import type { DocDirectory, Home, Storage } from "@manent/storage";
+import type { Home, Storage } from "@manent/storage";
 import { indexDocId } from "@manent/sync-protocol";
 import { probeSeedCapabilities } from "./capabilities.ts";
 import { createSeedDriver } from "./driver.ts";
@@ -158,28 +158,37 @@ interface AdoptOptions {
 }
 
 /** A home's file and its checkpoints, beside the SQLite files that may still hold their tail. */
-const filesOf = (home: string): string[] => {
+export const filesOf = (home: string): string[] => {
   const base = home.replace(":", "-");
   return [".sqlite", ".checkpoints.sqlite"].flatMap((end) =>
     ["", "-wal", "-shm"].map((side) => `${base}${end}${side}`),
   );
 };
 
-/** `docId` placed in `live` as `staged` placed it, with each role it holds there that `live` lacks. */
-function placeAs(
-  staged: DocDirectory,
-  live: DocDirectory,
+/** `docId` placed in `live` as `staged` placed it, with each role and non-own grant source `live` lacks. */
+export function placeAs(
+  staged: Pick<Storage, "directory" | "shareLinks">,
+  live: Pick<Storage, "directory" | "shareLinks">,
   docId: string,
   home: Home,
 ): void {
-  const place = staged.placeOf(docId);
+  const place = staged.directory.placeOf(docId);
   if (place === null) return;
-  const roles = staged.rolesOf(docId);
+  const roles = staged.directory.rolesOf(docId);
+  const grants = new Map(
+    staged.shareLinks
+      .grantsOf(docId)
+      .map(({ userId, source }) => [userId, source]),
+  );
   const owner = roles.find((r) => r.role === "owner")?.userId ?? "";
-  live.place(docId, home, place.kind, owner);
-  for (const { userId, role, capabilities } of roles)
-    if (live.roleOf(docId, userId) === null)
-      live.setRole(docId, userId, role, capabilities);
+  live.directory.place(docId, home, place.kind, owner);
+  for (const { userId, role, capabilities } of roles) {
+    if (live.directory.roleOf(docId, userId) !== null) continue;
+    live.directory.setRole(docId, userId, role, capabilities);
+    const source = grants.get(userId);
+    if (source !== undefined && source !== "own")
+      live.shareLinks.grant(docId, userId, role, source);
+  }
 }
 
 /** Reads Dana's seeded favourites from `staged` before staging is removed; null when empty or absent. */
@@ -303,18 +312,16 @@ export async function adoptStaging(
         const home = parseHome(key);
         if (home === null) continue;
         for (const docId of staged.directory.documentsIn(home))
-          if (docId !== index)
-            placeAs(staged.directory, live.directory, docId, home);
+          if (docId !== index) placeAs(staged, live, docId, home);
       }
       if (adoptDana && staged.directory.placeOf(danaIndex) !== null)
-        placeAs(staged.directory, live.directory, danaIndex, danaHome);
+        placeAs(staged, live, danaIndex, danaHome);
       else if (!adoptDana && staged.directory.placeOf(danaIndex) !== null)
         stagedFavourites = readStagedFavourites(staged, danaIndex, danaHome);
       for (const row of staged.trash.listByWorkspace(index))
         live.trash.put(row);
       const indexPlace = staged.directory.placeOf(index);
-      if (indexPlace !== null)
-        placeAs(staged.directory, live.directory, index, indexPlace.home);
+      if (indexPlace !== null) placeAs(staged, live, index, indexPlace.home);
     });
   } finally {
     staged.close();

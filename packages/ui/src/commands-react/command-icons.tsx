@@ -342,7 +342,6 @@ export function isDestructiveCommand(id: string): boolean {
 
 const DIRECTIONAL_ICONS: ReadonlySet<LucideIcon> = new Set([
   ExternalLinkIcon,
-  ListOrderedIcon,
   ListTreeIcon,
   LogOutIcon,
   PanelLeftIcon,
@@ -352,6 +351,11 @@ const DIRECTIONAL_ICONS: ReadonlySet<LucideIcon> = new Set([
   Undo2Icon,
 ]);
 
+/** Whether a Lucide icon carries horizontal directionality that should mirror in RTL (never digit-bearing icons). */
+export function isDirectionalIcon(icon: LucideIcon): boolean {
+  return DIRECTIONAL_ICONS.has(icon);
+}
+
 /** Renders the leading menu icon for a command id (or null when unmapped). */
 export function CommandMenuIcon(props: { readonly id: string }): ReactNode {
   const Icon = commandIconFor(props.id);
@@ -360,7 +364,7 @@ export function CommandMenuIcon(props: { readonly id: string }): ReactNode {
     <Icon
       aria-hidden="true"
       className={
-        DIRECTIONAL_ICONS.has(Icon)
+        isDirectionalIcon(Icon)
           ? "mn-dir-icon size-icon shrink-0"
           : "size-icon shrink-0"
       }

@@ -93,6 +93,7 @@ function useVisit(deviceName: string | null): Visit {
         deviceId: readDeviceId(environment.storage, environment.randomId),
         deviceName: deviceName ?? "",
         now: environment.now,
+        uiCatalog: () => environment.i18n?.uiCatalog.get(),
       }),
     [services, environment, deviceName],
   );

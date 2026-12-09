@@ -221,14 +221,20 @@ export function ReaderScreen(props: {
       } else if (commandId === "history.hideChanges") {
         hideComparison();
       } else if (commandId === "readAloud.start" && services === null) {
-        startReaderReadAloud(messageQueue);
+        startReaderReadAloud(messageQueue, environment.i18n?.uiCatalog.get());
       } else if (commandId === "readAloud.stop" && services === null) {
         stopReadAloud();
       } else {
         services?.commands.run(commandId, "control");
       }
     },
-    [services, runSinceLastRead, hideComparison, messageQueue],
+    [
+      services,
+      runSinceLastRead,
+      hideComparison,
+      messageQueue,
+      environment.i18n,
+    ],
   );
 
   const handleTapLine = useCallback(

@@ -220,13 +220,14 @@ export function mergeLocaleBootWrites(
   options: {
     readonly preserveExisting?: boolean;
     readonly storage?: TabStorage | null;
+    readonly fallback?: TabStorage | null;
   } = {},
 ): readonly BootWrite[] {
   const filtered = writes.filter(
     ([, name]) => name !== "lang" && name !== "dir",
   );
   if (options.preserveExisting) {
-    const existing = readBootWrites(options.storage ?? null);
+    const existing = readBootWrites(options.storage ?? null, options.fallback);
     const saved = existing.filter(
       ([, name]) => name === "lang" || name === "dir",
     );

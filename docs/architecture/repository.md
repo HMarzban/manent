@@ -16,7 +16,7 @@ manent/
 ├── .prettierignore         files the formatter skips
 ├── .gitattributes          LF line endings everywhere; the record files merge by keeping both sides
 ├── .github/                CI, desktop, release, benchmark and Pages workflows, issue and PR templates
-├── site/                   public landing, comparison, design-system and 404 pages on a unified three-zone nav stack, 105-second `#watch` theatre and self-hosted MIT motion runtime (published via pages.yml)
+├── site/                   five-language pre-rendered public site (`index`, `compare`, `design-system` across `en`, `ar`, `fa`, `fr`, `es` plus `404`), 15-URL `hreflang` `sitemap.xml`, 12 lazy locale packs, 7-section Design System, 105-second `#watch` theatre and self-hosted MIT motion runtime (published via two-job pages.yml)
 ├── LICENSE, NOTICE         the licence terms and the copyright line
 ├── README.md               dual-theme studio showcase, quick start, truthful status, architecture diagram and documentation map
 ├── AGENTS.md               the rules for anyone who changes the repository
@@ -115,8 +115,9 @@ tools/
 ├── build-server-release.ts compiles all six release server binaries and archives apps/web/dist concurrently
 ├── boundaries.config.ts    which workspace may import which
 ├── records.config.ts       the rules of the public documents
+├── build-site-locales.ts   deterministically pre-renders 12 static locale HTML pages (`site/{ar,fa,fr,es}/`) and 15-URL multilingual `sitemap.xml` (`--check` verifies)
 ├── build-site-vendor.ts    bundles tree-shaken MIT animejs + lenis into site/assets/landing-vendor.js and vendor-LICENSE.txt
-├── site/                   entry point (landing-vendor-entry.ts) for the self-hosted public-site motion runtime
+├── site/                   landing-vendor-entry.ts plus locale SEO/HTML pre-rendering modules (`locale-*.ts`) for `site/`
 ├── stamp-site.ts           stamps `?v=<sha256>` cache-busting hashes across site/
 ├── unicode/                generates Courier Prime, Source Serif 4 and Unicode tables from vendored data
 ├── theme/                  theme token parser, contrast verifier and standalone 24-gem Museum showcase

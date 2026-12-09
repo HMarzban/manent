@@ -115,5 +115,9 @@ test("ar CoreLocaleOverlay includes all Slice 2 seam keys, bilingual GCC synonym
       NON_GCC_MONTH.test(text),
       `Non-GCC month name in ${path}: ${text}`,
     ).toBe(false);
+    expect(
+      text.includes("أستوديو"),
+      `Ununified «أستوديو» spelling (use «استوديو») in ${path}: ${text}`,
+    ).toBe(false);
   }
 });

@@ -12,6 +12,7 @@ import {
   Skeleton,
   createValue,
   messageFor,
+  useI18n,
   useWords,
 } from "@manent/ui";
 import type { GridCellCoord, StatusFacts, Subscribable } from "@manent/ui";
@@ -123,12 +124,12 @@ export function RundownNoAccess(props: {
   readonly title: string;
   readonly notSent: number;
 }): ReactNode {
+  const { uiCatalog } = useI18n();
   const documentWords = useWords("document");
-  const { actions } = messageFor({
-    kind: "access_removed",
-    title: props.title,
-    notSent: props.notSent,
-  });
+  const { actions } = messageFor(
+    { kind: "access_removed", title: props.title, notSent: props.notSent },
+    { words: uiCatalog },
+  );
   return (
     <CentredCard>
       <EmptyHeroCard

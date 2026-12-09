@@ -156,6 +156,14 @@ function whyNotHere(
   // defineCommands refused every when without a whyNot before the service held it
   const english = def.whyNot!(ctx);
   if (overlay === EMPTY_CORE_OVERLAY) return english;
+  if (
+    def.id === "room.pitch" &&
+    ctx.driver?.name &&
+    english === `needs ${ctx.driver.name}'s caret in a speech` &&
+    overlay.whyNotDynamic?.driverCaretInSpeech !== undefined
+  ) {
+    return overlay.whyNotDynamic.driverCaretInSpeech(ctx.driver.name);
+  }
   return resolveWhyNot(overlay, english);
 }
 

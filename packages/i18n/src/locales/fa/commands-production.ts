@@ -1,5 +1,17 @@
 // Native Persian (fa) overlays for production, rundown, prompter, Ink, writing tools, submenus, whyNot clauses and key labels.
-import type { CommandOverlay } from "../../types.ts";
+import { createFormatters } from "../../format.ts";
+import { resolveLocale } from "../../negotiate.ts";
+import type {
+  CommandOverlay,
+  I18nFormatters,
+  WhyNotDynamicOverlay,
+} from "../../types.ts";
+
+let faFmt: I18nFormatters | null = null;
+const faCount = (n: number): string => {
+  if (faFmt === null) faFmt = createFormatters(resolveLocale("fa"));
+  return faFmt.formatNumber(n);
+};
 
 export const FA_COMMANDS_PRODUCTION: Readonly<Record<string, CommandOverlay>> =
   Object.freeze({
@@ -241,8 +253,15 @@ export const FA_WHY_NOT: Readonly<Record<string, string>> = Object.freeze({
   "isn't available while a sprint is on": "در میانهٔ نشست نگارش در دسترس نیست",
   "isn't available on the first row": "در ردیف اول در دسترس نیست",
   "isn't available on the last row": "در ردیف آخر در دسترس نیست",
-  "isn't available at 50 %": "در بزرگ‌نمایی ۵۰٪ در دسترس نیست",
-  "isn't available at 300 %": "در بزرگ‌نمایی ۳۰۰٪ در دسترس نیست",
+  "isn't available at 50\u00a0%": "در بزرگ‌نمایی ۵۰٪ در دسترس نیست",
+  "isn't available at 300\u00a0%": "در بزرگ‌نمایی ۳۰۰٪ در دسترس نیست",
+});
+
+export const FA_WHY_NOT_DYNAMIC: WhyNotDynamicOverlay = Object.freeze({
+  waitingChanges: (count: number): string =>
+    `نیازمند همگام‌سازی ${faCount(count)} تغییر در انتظار روی این دستگاه است`,
+  driverCaretInSpeech: (name: string): string =>
+    `نیازمند قرار گرفتن مکان‌نمای \u2068${name}\u2069 در یک دیالوگ است`,
 });
 
 export const FA_KEY_LABELS: Readonly<Record<string, string>> = Object.freeze({

@@ -162,11 +162,11 @@ export const FA_CHOOSE: UiWordTables["choose"] = Object.freeze({
   tourTipDesktop:
     "پس از ورود، تور راهنما را از پانل کناری باز کنید یا Manent را در مرورگر باز کنید تا مکان‌نماهای زنده را کنار هم ببینید.",
   rundownRows: [
-    { code: "۰۱", label: "سرخط خبرهای شامگاهی", time: "۰۱:۳۰" },
-    { code: "۰۲", label: "گزارش زنده از تئاتر شهر", time: "۰۲:۱۵" },
-    { code: "۰۳", label: "هواشناسی و پایان‌بندی", time: "۰۰:۴۵" },
+    { code: "۰۱", label: "سرخط خبرهای شامگاهی", time: "01:30" },
+    { code: "۰۲", label: "گزارش زنده از تئاتر شهر", time: "02:15" },
+    { code: "۰۳", label: "هواشناسی و پایان‌بندی", time: "00:45" },
   ],
-  rundownTotal: "۰۴:۳۰",
+  rundownTotal: "04:30",
   rundownBadge: "روی پرامپتر",
   blankOpening: "داخلی. میز استودیو - روز",
   cleanWorkspaceTitle: "شروع با فضای کار پاکیزه",
@@ -181,7 +181,7 @@ export const FA_CHOOSE: UiWordTables["choose"] = Object.freeze({
     revisionLabel: "فضای کار خالی",
     workspaceSummary: "خالی · بدون نوار آزمایشی و تور",
     craftLine:
-      "میزی آرام بدون نوار آزمایشی، تور راهنما و متن‌های نمونه. هر زمان خواستید می‌توانید آن‌ها را در تنظیمات دوباره روشن کنید.",
+      "میزی آرام بدون نوار آزمایشی، تور راهنما و متن‌های نمونه. هر زمان خواستید می‌توانید آن‌ها را در ترجیحات دوباره روشن کنید.",
     tags: ["بدون نوار آزمایشی", "بدون تور", "در این مرورگر"],
     sheetPage: "۱.",
     sheetHeading: "داخلی. میز استودیو - روز",
@@ -195,7 +195,7 @@ export const FA_CHOOSE: UiWordTables["choose"] = Object.freeze({
     revisionLabel: "فضای کار خالی",
     workspaceSummary: "خالی · بدون نوار آزمایشی و تور",
     craftLine:
-      "میزی آرام بدون نوار آزمایشی، تور راهنما و متن‌های نمونه. هر زمان خواستید می‌توانید آن‌ها را در تنظیمات دوباره روشن کنید.",
+      "میزی آرام بدون نوار آزمایشی، تور راهنما و متن‌های نمونه. هر زمان خواستید می‌توانید آن‌ها را در ترجیحات دوباره روشن کنید.",
     tags: ["بدون نوار آزمایشی", "بدون تور", "روی این دستگاه"],
     sheetPage: "۱.",
     sheetHeading: "داخلی. میز استودیو - روز",
@@ -291,7 +291,7 @@ export const FA_CHOOSE: UiWordTables["choose"] = Object.freeze({
       sheetSpeaker: "آنا",
       sheetDialogue:
         "درود و شب خوش؛ با گزارش ویژهٔ هواشناسی و فناوری آغاز می‌کنیم.",
-      sheetNote: "۰۴:۳۰",
+      sheetNote: "04:30",
     },
     you: {
       deskTitle: "میز شما · صفحهٔ سفید",

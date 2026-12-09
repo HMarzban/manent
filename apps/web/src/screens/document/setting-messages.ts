@@ -1,15 +1,17 @@
 // What the message slot says of a script setting's change: made here, with its Undo, or arriving from another person.
+import { EMPTY_CORE_OVERLAY, resolveSettingLabel } from "@manent/i18n";
+import type { CoreLocaleOverlay } from "@manent/i18n";
 import { SETTINGS } from "@manent/settings";
 import type { SettingKey, SettingValue, SettingsStore } from "@manent/settings";
 import {
-  DOCUMENT_WORDS,
-  LAYOUT_SETTINGS_WORDS,
+  EMPTY_UI_CATALOG,
   formatSettingValue,
   messageFor,
+  resolveWordDomain,
   useI18n,
   useWords,
 } from "@manent/ui";
-import type { Message, UiWordTables } from "@manent/ui";
+import type { Message, UiLocaleCatalog, UiWordTables } from "@manent/ui";
 import { useContext, useEffect } from "react";
 import { useEnvironment, useServices } from "../../services/context.tsx";
 import type { DocumentServices, PersonServices } from "../../services/ports.ts";
@@ -32,9 +34,15 @@ const isSaidHere = (key: SettingKey): boolean => {
   );
 };
 
-const nounOf = (key: SettingKey): string => {
+const nounOf = (
+  key: SettingKey,
+  overlay: CoreLocaleOverlay = EMPTY_CORE_OVERLAY,
+): string => {
   const def = SETTINGS.get(key);
-  return def.noun ?? def.label;
+  const fallback = def.noun ?? def.label;
+  return def.noun !== null
+    ? (overlay.settings[key]?.label ?? fallback)
+    : resolveSettingLabel(overlay, key, def.label);
 };
 
 interface EnginePageDelta {
@@ -54,6 +62,7 @@ export function recordEnginePageDelta(
 }
 
 export interface SettingMessageWords {
+  readonly catalog?: UiLocaleCatalog;
   readonly document?: UiWordTables["document"];
   readonly layoutSettings?: UiWordTables["layoutSettings"];
   readonly settingContext?: Parameters<typeof formatSettingValue>[2];
@@ -66,8 +75,10 @@ export function valueLabel(
   inMessage: "row" | "message",
   words?: SettingMessageWords,
 ): string {
-  const docWords = words?.document ?? DOCUMENT_WORDS;
-  const layoutWords = words?.layoutSettings ?? LAYOUT_SETTINGS_WORDS;
+  const catalog = words?.catalog ?? EMPTY_UI_CATALOG;
+  const docWords = words?.document ?? resolveWordDomain(catalog, "document");
+  const layoutWords =
+    words?.layoutSettings ?? resolveWordDomain(catalog, "layoutSettings");
   if (inMessage === "message" && SETTINGS.get(key).type.kind === "boolean")
     return value === true ? docWords.switchOn : docWords.switchOff;
   if (key === "script.linesPerPage" && value === null)
@@ -88,7 +99,9 @@ function localSettingMessage(
   delta: EnginePageDelta | undefined,
   words?: SettingMessageWords,
 ): Message {
-  const layoutWords = words?.layoutSettings ?? LAYOUT_SETTINGS_WORDS;
+  const catalog = words?.catalog ?? EMPTY_UI_CATALOG;
+  const layoutWords =
+    words?.layoutSettings ?? resolveWordDomain(catalog, "layoutSettings");
   const label = valueLabel(key, after, "message", words);
   if (key === "script.sceneNumbers") {
     return {
@@ -99,14 +112,17 @@ function localSettingMessage(
       ownWork: false,
     };
   }
-  return messageFor({
-    kind: "setting_changed",
-    byName: null,
-    noun: nounOf(key),
-    valueLabel: label,
-    pagesBefore: delta?.pagesBefore ?? null,
-    pagesAfter: delta?.pagesAfter ?? null,
-  });
+  return messageFor(
+    {
+      kind: "setting_changed",
+      byName: null,
+      noun: nounOf(key, words?.settingContext?.overlay),
+      valueLabel: label,
+      pagesBefore: delta?.pagesBefore ?? null,
+      pagesAfter: delta?.pagesAfter ?? null,
+    },
+    { words: catalog },
+  );
 }
 
 /** The script's store, saying each change or reset of one key made through it, with an Undo that sets the value it replaced back. */
@@ -166,7 +182,7 @@ const firstNameOf = (name: string): string => name.split(" ")[0] ?? name;
 export function useRemoteSettingMessages(doc: DocumentServices): void {
   const { messages, userId } = useServices();
   const { schedule } = useEnvironment();
-  const { overlay, formatters } = useI18n();
+  const { overlay, formatters, uiCatalog } = useI18n();
   const docWords = useWords("document");
   const layoutWords = useWords("layoutSettings");
   const readoutWords = useWords("readout");
@@ -174,6 +190,7 @@ export function useRemoteSettingMessages(doc: DocumentServices): void {
   const facts = useContext(FactsContext);
   useEffect(() => {
     const words: SettingMessageWords = {
+      catalog: uiCatalog,
       document: docWords,
       layoutSettings: layoutWords,
       settingContext: { overlay, formatters, readoutWords, timingWords },
@@ -188,19 +205,22 @@ export function useRemoteSettingMessages(doc: DocumentServices): void {
         // a person not present here cannot be named, and a value this build cannot read cannot be said
         if (fullName === null || !parsed.ok) continue;
         const byName = firstNameOf(fullName);
-        const noun = nounOf(key);
+        const noun = nounOf(key, overlay);
         const label = valueLabel(key, parsed.value, "message", words);
         const pagesBefore = facts?.get("pageCount") ?? null;
         const push = (before: number | null, after: number | null): void => {
           messages.push(
-            messageFor({
-              kind: "setting_changed",
-              byName,
-              noun,
-              valueLabel: label,
-              pagesBefore: before,
-              pagesAfter: after,
-            }),
+            messageFor(
+              {
+                kind: "setting_changed",
+                byName,
+                noun,
+                valueLabel: label,
+                pagesBefore: before,
+                pagesAfter: after,
+              },
+              { words: uiCatalog },
+            ),
           );
         };
         push(null, null);
@@ -238,6 +258,7 @@ export function useRemoteSettingMessages(doc: DocumentServices): void {
     userId,
     overlay,
     formatters,
+    uiCatalog,
     docWords,
     layoutWords,
     readoutWords,

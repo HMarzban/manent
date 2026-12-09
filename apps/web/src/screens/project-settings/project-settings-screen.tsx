@@ -1,7 +1,7 @@
 // Project settings: unified left-rail settings shell across Format and style, Names and facts, People, Drafts, and Templates.
 import { readEpisodes } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
-import { SettingsProvider, useWords } from "@manent/ui";
+import { SettingsProvider, useI18n, useWords } from "@manent/ui";
 import type { UiWordTables } from "@manent/ui";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import {
@@ -158,6 +158,14 @@ export function ProjectSettingsScreen(): ReactNode {
   const locks = useIndexRead(index, "episodes", lockCount);
   const owner = access?.owner ?? true;
   const editor = access?.editor ?? true;
+  const { overlay, formatters, uiCatalog } = useI18n();
+  const docWords = useWords("document");
+  const layoutWords = useWords("layoutSettings");
+  const readoutWords = useWords("readout");
+  const timingWords = useWords("timing");
+  const projectWords = useWords("project");
+  const sendWords = useWords("send");
+  const showTemplateWords = useWords("showTemplate");
   const bag = useMemo(
     () => createProjectSettingsBag({ index, userId: services.userId, now }),
     [index, services.userId, now],
@@ -167,8 +175,33 @@ export function ProjectSettingsScreen(): ReactNode {
       announcing(
         createProjectStore({ bag, canChange: owner, guard }),
         services,
+        {
+          catalog: uiCatalog,
+          document: docWords,
+          layoutSettings: layoutWords,
+          settingContext: {
+            overlay,
+            formatters,
+            readoutWords,
+            timingWords,
+            projectWords,
+          },
+        },
       ),
-    [bag, owner, guard, services],
+    [
+      bag,
+      owner,
+      guard,
+      services,
+      overlay,
+      formatters,
+      uiCatalog,
+      docWords,
+      layoutWords,
+      readoutWords,
+      timingWords,
+      projectWords,
+    ],
   );
   useRemoteProjectSettingMessages({
     bag,
@@ -178,9 +211,6 @@ export function ProjectSettingsScreen(): ReactNode {
     userId: services.userId,
     messages: services.messages,
   });
-  const projectWords = useWords("project");
-  const sendWords = useWords("send");
-  const showTemplateWords = useWords("showTemplate");
   const showTemplates = project !== null && isTemplateProjectKind(project.kind);
   const activeSection: ProjectSection =
     section === "templates" && !showTemplates ? "format_style" : section;

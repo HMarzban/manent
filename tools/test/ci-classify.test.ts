@@ -88,6 +88,31 @@ describe("workspace mapping and reverse-dependency closure", () => {
         exists: true,
       });
     }
+
+    const normalizedRoots = OS_TARGETED_ROOTS.map((r) =>
+      r.replace(/^\.\//, ""),
+    );
+    const isCoveredByOsTargeted = (relPath: string): boolean =>
+      normalizedRoots.some(
+        (root) => relPath === root || relPath.startsWith(`${root}/`),
+      );
+
+    const requiredLocaleTests = [
+      ...new Bun.Glob("packages/i18n/test/*.test.ts").scanSync({
+        cwd: repoRoot,
+      }),
+      ...new Bun.Glob("packages/*/test/locale-*.test.ts").scanSync({
+        cwd: repoRoot,
+      }),
+      ...new Bun.Glob("apps/*/test/locale-*.test.ts").scanSync({
+        cwd: repoRoot,
+      }),
+    ].toSorted();
+    expect(requiredLocaleTests.length).toBeGreaterThanOrEqual(17);
+    const uncovered = requiredLocaleTests.filter(
+      (file) => !isCoveredByOsTargeted(file),
+    );
+    expect(uncovered).toEqual([]);
   });
 
   test("workspaceOfPath resolves packages, apps, tooling, and ignores non-workspace paths", () => {
@@ -102,6 +127,9 @@ describe("workspace mapping and reverse-dependency closure", () => {
     expect(workspaceOfPath("packages/ui/src/locales/fa/common.ts")).toBe("ui");
     expect(workspaceOfPath("e2e/clone/fresh-clone.test.ts")).toBe("e2e");
     expect(workspaceOfPath("e2e/i18n/rtl-and-locales.e2e.ts")).toBe("e2e");
+    expect(workspaceOfPath("e2e/i18n/multilingual-demo-seed.e2e.ts")).toBe(
+      "e2e",
+    );
     expect(workspaceOfPath("packages/unknown/src/x.ts")).toBeNull();
     expect(workspaceOfPath("docs/README.md")).toBeNull();
     expect(workspaceOfPath("package.json")).toBeNull();
@@ -122,6 +150,9 @@ describe("workspace mapping and reverse-dependency closure", () => {
     expect(affectedWorkspacesFor(["e2e/i18n/rtl-and-locales.e2e.ts"])).toEqual([
       "e2e",
     ]);
+    expect(
+      affectedWorkspacesFor(["e2e/i18n/multilingual-demo-seed.e2e.ts"]),
+    ).toEqual(["e2e"]);
     expect(affectedWorkspacesFor(["packages/commands/src/index.ts"])).toEqual([
       "commands",
       "ui",
@@ -438,9 +469,42 @@ describe("classifyChangedFiles routing", () => {
       crossOsShards: [1, 2],
       crossOsShardTotal: 2,
     });
+
+    expect(
+      classifyChangedFiles(["packages/i18n/src/desktop-words.ts"], {
+        event: "push",
+      }),
+    ).toEqual({
+      runCode: true,
+      runSite: false,
+      runClone: false,
+      verifyScope: "os-targeted",
+      osTargets: [...ALL_OS_TARGETS],
+      cloneOsTargets: [],
+      crossOsRoots: [...OS_TARGETED_ROOTS],
+      crossOsShards: [1, 2],
+      crossOsShardTotal: 2,
+      affectedWorkspaces: ["commands", "desktop", "i18n", "ui", "web"],
+    });
   });
 
   test("OS-sensitive pull requests stay linux-full unless fullMatrix is requested", () => {
+    expect(
+      classifyChangedFiles(["packages/i18n/src/desktop-words.ts"], {
+        event: "pull_request",
+      }),
+    ).toEqual({
+      runCode: true,
+      runSite: false,
+      runClone: false,
+      verifyScope: "linux-full",
+      osTargets: [...LINUX_OS_TARGETS],
+      cloneOsTargets: [],
+      crossOsRoots: [],
+      crossOsShards: [],
+      crossOsShardTotal: 0,
+      affectedWorkspaces: ["commands", "desktop", "i18n", "ui", "web"],
+    });
     expect(
       classifyChangedFiles(
         ["apps/server/src/main.ts", "tools/desktop/build.ts"],
@@ -962,6 +1026,13 @@ describe("verify-affected planning and local diff collection", () => {
     expect(localeCopyPlan.roots).toEqual(["./apps/web", "./packages/ui"]);
 
     expect(planAffectedRun(["e2e/i18n/rtl-and-locales.e2e.ts"])).toMatchObject({
+      mode: "full",
+      roots: [...ALL_UNIT_ROOTS],
+    });
+
+    expect(
+      planAffectedRun(["e2e/i18n/multilingual-demo-seed.e2e.ts"]),
+    ).toMatchObject({
       mode: "full",
       roots: [...ALL_UNIT_ROOTS],
     });

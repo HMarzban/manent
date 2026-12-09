@@ -23,6 +23,9 @@ class FakeTarget {
   removeEventListener(type: string, listener: (event: unknown) => void): void {
     this.#listeners.get(type)?.delete(listener);
   }
+  listenerCount(type: string): number {
+    return this.#listeners.get(type)?.size ?? 0;
+  }
   dispatch(type: string, event: unknown = {}): void {
     const handlers = this.#listeners.get(type);
     if (handlers === undefined) return;
@@ -675,4 +678,52 @@ test("first install never reports an update ready even when waiting is transient
   nextWorker.dispatch("statechange");
   expect(updateStateB.get()).toBe("ready");
   handleB.dispose();
+});
+
+test("hard refresh (controller === null with existing reg.active) still surfaces update toast and deduplicates worker listeners", async () => {
+  const container = new FakeContainer(null);
+  container.registration.active = new FakeWorker("activated");
+  const installing = new FakeWorker("installing");
+  container.registration.installing = installing;
+  const updateState = createValue<UpdateState | null>(null);
+  const phases: string[] = [];
+  const clock = createClock(100_000);
+
+  const handle = startSwLifecycle({
+    container: container as unknown as ServiceWorkerContainer,
+    updateState,
+    now: clock.now,
+    schedule: clock.schedule,
+    online: () => true,
+    lastKeyAt: () => null,
+    onInstallPhase: (phase) => phases.push(phase),
+    win: new FakeTarget() as unknown as Window,
+    doc: Object.assign(new FakeTarget(), {
+      visibilityState: "visible" as DocumentVisibilityState,
+    }) as unknown as Document,
+    createChannel: createChannelBus(),
+  });
+  await handle.ready;
+
+  // Duplicate updatefound and manual check while the same installing worker is active must attach only one listener
+  container.registration.dispatch("updatefound");
+  await handle.controller.check();
+  expect(installing.listenerCount("statechange")).toBe(1);
+  expect(phases).toEqual(["installing"]);
+
+  // Finishing install marks update ready even though hard refresh had controller === null
+  installing.state = "installed";
+  installing.dispatch("statechange");
+  expect(updateState.get()).toBe("ready");
+
+  // Calling apply() twice on the same waiting worker attaches statechange once and posts SKIP_WAITING once
+  container.registration.installing = null;
+  container.registration.waiting = installing;
+  await handle.controller.apply();
+  await handle.controller.apply();
+  expect(installing.posted).toEqual([{ type: "SKIP_WAITING" }]);
+  expect(installing.listenerCount("statechange")).toBe(2);
+
+  handle.dispose();
+  expect(installing.listenerCount("statechange")).toBe(0);
 });

@@ -1,5 +1,6 @@
 // One handler per command, each thin: it moves focus, opens a surface, navigates or writes a store.
 import type { CommandHandlers } from "@manent/commands";
+import { EMPTY_CORE_OVERLAY, resolveSettingChoiceLabel } from "@manent/i18n";
 import { SETTINGS } from "@manent/settings";
 import type { Api } from "../api.ts";
 import type { DesktopHost } from "../desktop/host.ts";
@@ -97,7 +98,11 @@ export function createHandlers(deps: HandlerDeps): CommandHandlers {
     if (shown === null) return null;
     const format = deps.services.openScriptStore(shown).get("script.format");
     const { choices } = SETTINGS.get("script.format").type;
-    return choices?.find((choice) => choice.value === format)?.label ?? null;
+    const english = choices?.find((choice) => choice.value === format)?.label;
+    if (english === undefined) return null;
+    const overlay =
+      deps.i18n?.store.getSnapshot().overlay ?? EMPTY_CORE_OVERLAY;
+    return resolveSettingChoiceLabel(overlay, "script.format", format, english);
   };
   return {
     ...appHandlers(deps),
@@ -109,6 +114,8 @@ export function createHandlers(deps: HandlerDeps): CommandHandlers {
       formatLabel,
       docId,
       navigate: (path) => deps.router.navigate(path),
+      labelOf: (id) => deps.services.commands.state(id).label,
+      uiCatalog: () => deps.i18n?.uiCatalog.get(),
     }),
     ...navigationHandlers(deps),
     ...libraryHandlers(deps),

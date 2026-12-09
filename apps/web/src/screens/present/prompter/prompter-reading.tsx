@@ -181,12 +181,29 @@ export function PrompterReading(props: PrompterReadingProps): ReactNode {
     const ctrl = controllerRef.current;
     if (ctrl === null) return;
     ctrl.setFeedLive(feedLive);
+  }, [feedLive, now, frame]);
+
+  useEffect(() => {
+    const ctrl = controllerRef.current;
+    if (ctrl === null) return;
     ctrl.setMode(followMode);
+  }, [followMode, now, frame]);
+
+  useEffect(() => {
+    const ctrl = controllerRef.current;
+    if (ctrl === null) return;
     ctrl.setAnchor(
       remoteScroll?.state ?? null,
       remoteScroll?.clockOffsetMs ?? 0,
     );
-  }, [feedLive, followMode, remoteScroll?.state, remoteScroll?.clockOffsetMs]);
+  }, [
+    remoteScroll?.state,
+    remoteScroll?.clockOffsetMs,
+    textSize,
+    lineHeight,
+    now,
+    frame,
+  ]);
 
   useEffect(() => {
     const container = scrollRef.current;

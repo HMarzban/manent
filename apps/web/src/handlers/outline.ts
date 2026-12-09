@@ -10,7 +10,12 @@ export function outlineHandlers(
       const { docId } = deps.shellState();
       if (docId === null) return;
       void import("../outline-doc/start-script.ts").then((module) =>
-        module.startScriptFromOutline(deps.services, docId),
+        module.startScriptFromOutline(
+          deps.services,
+          docId,
+          undefined,
+          deps.i18n?.uiCatalog.get(),
+        ),
       );
     },
   };

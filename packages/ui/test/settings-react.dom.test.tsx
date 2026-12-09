@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, expect, test } from "bun:test";
+import { createI18nStore, loadCoreLocale, resolveLocale } from "@manent/i18n";
 import {
   SETTINGS,
   createMemoryBag,
@@ -12,10 +13,12 @@ import {
 } from "@manent/settings";
 import type { Bag, KeyValueMap, SettingsStore } from "@manent/settings";
 import {
+  I18nProvider,
   SettingRow,
   SettingsProvider,
   applyAppearance,
   formatSettingValue,
+  loadUiLocale,
   useSetting,
 } from "../src/index.ts";
 import type { BootWrite } from "../src/index.ts";
@@ -430,4 +433,49 @@ test("Read rate formats with its characters a second unit", () => {
     formatSettingValue("project.readRate", 12),
     formatSettingValue("project.readRate", 11.25),
   ]).toEqual(["12 characters a second", "11.25 characters a second"]);
+});
+
+test("SettingRow renders localised targetPages placeholder and default line in Persian", async () => {
+  const [overlay, uiCatalog] = await Promise.all([
+    loadCoreLocale("fa"),
+    loadUiLocale("fa"),
+  ]);
+  const i18nStore = createI18nStore({
+    preference: "fa",
+    resolved: resolveLocale("fa"),
+    overlay,
+  });
+  const projectBag = createMemoryBag({
+    initial: { "project.targetPages": 120 },
+    writable: () => true,
+  });
+  const store = createSettingsStore({
+    registry: SETTINGS,
+    bags: {
+      personal: memoryBag(),
+      device: memoryBag(),
+      script: memoryBag(),
+      project: projectBag,
+    },
+    beforeWrite: noop,
+    deferRemote: (apply) => apply(),
+    locked: () => false,
+  });
+  const host = render(
+    <I18nProvider store={i18nStore} uiCatalog={uiCatalog}>
+      <SettingsProvider store={store}>
+        <SettingRow
+          settingKey="project.targetPages"
+          deviceName={null}
+          persisted
+        />
+      </SettingsProvider>
+    </I18nProvider>,
+  );
+  const input = host.querySelector<HTMLInputElement>("input[type='number']");
+  expect(input).not.toBeNull();
+  expect(input?.placeholder).toBe("بدون هدف");
+  expect(describedBy(input!)).toContain("بدون هدف");
+  expect(describedBy(input!)).not.toContain("No target");
+  expect(describedBy(input!)).not.toContain(" pages");
 });

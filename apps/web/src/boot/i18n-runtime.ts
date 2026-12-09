@@ -130,6 +130,7 @@ export function createWebI18nRuntime(
   const uiCatalog = createValue<UiLocaleCatalog>(EMPTY_UI_CATALOG);
   let switchSeq = 0;
   let mountedOnce = false;
+  let pendingPreference: LocalePreference | null = null;
 
   const writeRootAttributes = (bcp47: string, dir: "ltr" | "rtl"): void => {
     if (root.getAttribute("lang") !== bcp47) root.setAttribute("lang", bcp47);
@@ -172,6 +173,7 @@ export function createWebI18nRuntime(
     switchOptions: SwitchLocaleOptions = {},
   ): Promise<boolean> => {
     const ticket = ++switchSeq;
+    pendingPreference = null;
     const target = resolveLocale(preference, languages());
     const persistBootFlag = switchOptions.persistBoot !== false;
     const persistDeviceFlag = switchOptions.persistDevice !== false;
@@ -208,6 +210,7 @@ export function createWebI18nRuntime(
       onChunkUnavailable();
     }
 
+    pendingPreference = preference;
     if (switchOptions.isColdBoot === true || !mountedOnce) {
       // Cold boot offline/timeout miss: mount English synchronously, align html[lang dir] to English,
       // preserve saved lang/dir in manent.boot, and retain pendingLocale for automatic retry.
@@ -227,6 +230,7 @@ export function createWebI18nRuntime(
     const preference = initialPreference();
     const target = resolveLocale(preference, languages());
     if (target.id === "en") {
+      pendingPreference = null;
       writeRootAttributes(target.bcp47, target.dir);
       uiCatalog.set(EMPTY_UI_CATALOG);
       store.applyLocale(preference, target, EMPTY_CORE_OVERLAY);
@@ -298,7 +302,8 @@ export function createWebI18nRuntime(
         if (retriedOfflineReady) return;
         retriedOfflineReady = true;
       }
-      void switchLocale(snap.preference, {
+      const nextPreference = pendingPreference ?? snap.pendingLocale;
+      void switchLocale(nextPreference, {
         isColdBoot: false,
         persistBoot: true,
         persistDevice: false,

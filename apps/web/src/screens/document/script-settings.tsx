@@ -135,7 +135,7 @@ function Summary(): ReactNode {
 export function ScriptSettings(props: { docId: string }): ReactNode {
   const { docId } = props;
   const services = useServices();
-  const { overlay, formatters } = useI18n();
+  const { overlay, formatters, uiCatalog } = useI18n();
   const docWords = useWords("document");
   const libraryWords = useWords("library");
   const layoutWords = useWords("layoutSettings");
@@ -155,6 +155,7 @@ export function ScriptSettings(props: { docId: string }): ReactNode {
   const store = useMemo(
     () =>
       announcing(services.openScriptStore(docId), services, {
+        catalog: uiCatalog,
         document: docWords,
         layoutSettings: layoutWords,
         settingContext: { overlay, formatters, readoutWords, timingWords },
@@ -164,6 +165,7 @@ export function ScriptSettings(props: { docId: string }): ReactNode {
       docId,
       overlay,
       formatters,
+      uiCatalog,
       docWords,
       layoutWords,
       readoutWords,
@@ -183,7 +185,8 @@ export function ScriptSettings(props: { docId: string }): ReactNode {
         <CollapsibleTrigger className="group/disclosure -mx-2 flex min-h-row items-center gap-1 rounded-control px-1 text-start text-ui font-semibold transition-colors hover:bg-subtle active:bg-control">
           <ChevronRightIcon
             aria-hidden="true"
-            className="size-icon shrink-0 text-fg-muted duration-(--dur-fast) ease-out group-hover/disclosure:text-fg group-data-panel-open/disclosure:rotate-90 motion-safe:transition-transform"
+            data-open={open ? "true" : undefined}
+            className="mn-tree-chevron size-icon shrink-0 text-fg-muted group-hover/disclosure:text-fg motion-reduce:transition-none"
           />
           <SettingsHeading />
         </CollapsibleTrigger>

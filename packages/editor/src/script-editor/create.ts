@@ -349,7 +349,10 @@ export function createScriptEditor(options: ScriptEditorOptions): ScriptEditor {
     frontPageAt: (top) => front?.labelAt(top) ?? null,
     pageAt: (top) => pageAtHeight(view, top),
     furniture: () => furnitureSync.read(view.state),
-    refreshWords: () => dispatchI18nRefresh(view),
+    refreshWords() {
+      dispatchI18nRefresh(view);
+      front?.refreshWords();
+    },
     destroy() {
       subscriptions.forEach((fn) => fn());
       front?.destroy();

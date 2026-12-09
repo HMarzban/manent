@@ -5,6 +5,7 @@ import { localeDocId } from "@manent/demo";
 import type { DemoLocaleId } from "@manent/demo";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { E2E_PORT } from "../support/ports.ts";
 import { committedOnDevice, reseedDemo, signedInAs } from "../support/tour.ts";
 
 const SHOT_DIR = process.env.MANENT_MULTILINGUAL_SHOT_DIR ?? "";
@@ -607,8 +608,20 @@ test("multi-tab isolation keeps Tab A in Arabic studio and Tab B in English stud
       tabB.locator("[data-tour='workspace_switcher']"),
     ).toContainText("Writers' room", { timeout: 15_000 });
 
-    // Wait for any CRDT sync flush and reload both tabs: each must keep its own locale and studio
-    await tabA.waitForTimeout(1_200);
+    // Wait for both Libraries to load and commit local IDB state before reloading both tabs: each must keep its own locale and studio
+    await Promise.all([
+      expect(tabA.locator("body")).toContainText(
+        LOCALE_STUDIOS.ar.folioExcerpt,
+        { timeout: 15_000 },
+      ),
+      expect(tabB.locator("body")).toContainText("Harbour Lights", {
+        timeout: 15_000,
+      }),
+    ]);
+    await Promise.all([
+      committedOnDevice(tabA, "dana"),
+      committedOnDevice(tabB, "dana"),
+    ]);
     await expect(tabA.locator("html")).toHaveAttribute("lang", "ar");
     await expect(tabA.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(tabB.locator("html")).toHaveAttribute("lang", "en-GB");
@@ -1042,4 +1055,16 @@ test("Clean workspace preserves non-EN locale with zero English flash, Live Tour
     ready: true,
     workspaceId: "demo-ws-ar",
   });
+});
+
+test.afterAll(async ({ playwright }, testInfo) => {
+  testInfo.setTimeout(120_000);
+  const api = await playwright.request.newContext({
+    baseURL: testInfo.project.use.baseURL ?? `http://localhost:${E2E_PORT}`,
+  });
+  try {
+    await reseedDemo(api);
+  } finally {
+    await api.dispose();
+  }
 });

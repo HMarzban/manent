@@ -61,6 +61,7 @@ function setFieldEditable(
   label: string,
   editable: boolean,
 ): void {
+  el.setAttribute("aria-label", label);
   if (editable) {
     el.contentEditable = "plaintext-only";
     el.dataset["placeholder"] = label;
@@ -163,7 +164,13 @@ export function createBookFrontSheet(options: {
   sectionsWrap.className = "mn-book-sections";
   const sectionEls = new Map<
     MatterKey,
-    { wrap: HTMLDivElement; input: HTMLDivElement; isbnInput?: HTMLDivElement }
+    {
+      wrap: HTMLDivElement;
+      heading: HTMLDivElement;
+      input: HTMLDivElement;
+      isbnLabel?: HTMLDivElement;
+      isbnInput?: HTMLDivElement;
+    }
   >();
 
   for (const key of MATTER_KEYS) {
@@ -181,9 +188,10 @@ export function createBookFrontSheet(options: {
       writeMatterField(key),
     );
     wrap.append(heading, input);
+    let isbnLabel: HTMLDivElement | undefined;
     let isbnInput: HTMLDivElement | undefined;
     if (key === "copyright") {
-      const isbnLabel = doc.createElement("div");
+      isbnLabel = doc.createElement("div");
       isbnLabel.className = "mn-book-matter-label mn-book-isbn-label";
       isbnLabel.textContent = matter.words.isbn;
       isbnInput = makeEditableField(
@@ -196,7 +204,7 @@ export function createBookFrontSheet(options: {
       wrap.append(isbnLabel, isbnInput);
     }
     sectionsWrap.append(wrap);
-    sectionEls.set(key, { wrap, input, isbnInput });
+    sectionEls.set(key, { wrap, heading, input, isbnLabel, isbnInput });
   }
 
   const chipBar = doc.createElement("div");
@@ -250,13 +258,16 @@ export function createBookFrontSheet(options: {
           });
         }
       }
+      const tpWords = titlePage.words;
+      const matterWords = (titlePage.bookMatter ?? matter).words;
       const hasCover = coverId !== "";
       coverImg.style.display = hasCover && coverUrl !== "" ? "block" : "none";
       pickBtn.textContent = hasCover
-        ? matter.words.replaceCover
-        : matter.words.addCover;
+        ? matterWords.replaceCover
+        : matterWords.addCover;
       pickBtn.style.display =
         editable && matter.port.pickCover !== undefined ? "" : "none";
+      removeCoverBtn.textContent = matterWords.removeCover;
       removeCoverBtn.style.display = editable && hasCover ? "" : "none";
       coverBand.style.display =
         hasCover || (editable && matter.port.pickCover !== undefined)
@@ -264,9 +275,9 @@ export function createBookFrontSheet(options: {
           : "none";
 
       // Core fields
-      setFieldEditable(titleEl, titlePage.words.title, editable);
-      setFieldEditable(subtitleEl, matter.words.subtitle, editable);
-      setFieldEditable(authorEl, titlePage.words.authors, editable);
+      setFieldEditable(titleEl, tpWords.title, editable);
+      setFieldEditable(subtitleEl, matterWords.subtitle, editable);
+      setFieldEditable(authorEl, tpWords.authors, editable);
       syncFieldText(titleEl, tp.title);
       syncFieldText(subtitleEl, bm.subtitle);
       syncFieldText(authorEl, tp.authors);
@@ -275,18 +286,24 @@ export function createBookFrontSheet(options: {
       let anyChipVisible = false;
       for (const key of MATTER_KEYS) {
         const entry = sectionEls.get(key)!;
+        const label = matterWords[key];
         const value = bm[key];
         const hasValue =
           value.trim() !== "" || (key === "copyright" && bm.isbn.trim() !== "");
         const visible = hasValue || openKeys.has(key);
         entry.wrap.style.display = visible ? "" : "none";
-        setFieldEditable(entry.input, matter.words[key], editable);
+        entry.heading.textContent = label;
+        setFieldEditable(entry.input, label, editable);
         syncFieldText(entry.input, value);
+        if (entry.isbnLabel !== undefined) {
+          entry.isbnLabel.textContent = matterWords.isbn;
+        }
         if (entry.isbnInput !== undefined) {
-          setFieldEditable(entry.isbnInput, matter.words.isbn, editable);
+          setFieldEditable(entry.isbnInput, matterWords.isbn, editable);
           syncFieldText(entry.isbnInput, bm.isbn);
         }
         const chip = chipBtns.get(key)!;
+        chip.textContent = matterWords.addMatter(label);
         const showChip = editable && !visible;
         chip.style.display = showChip ? "" : "none";
         if (showChip) anyChipVisible = true;

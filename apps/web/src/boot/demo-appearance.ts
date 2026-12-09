@@ -290,21 +290,10 @@ export function bindDemoAppearancePin(
           settings.set("appearance.palette", pinned);
         });
       }
-    } else if (kind === "language") {
-      // Never write back over a remote CRDT language update: two tabs signed into the same demo
-      // persona in different languages would otherwise ping-pong forever; context.tsx keeps this
-      // tab's i18n steady on its own demo language pin.
+    } else if (kind === "language" || kind === "calendar") {
+      // Never write back over a remote CRDT language or calendar update: two tabs signed into the same demo
+      // persona with different pins would otherwise ping-pong forever; context.tsx keeps this tab's i18n steady.
       return;
-    } else {
-      const pinned = pin.calendar;
-      if (
-        pinned !== undefined &&
-        settings.get("appearance.calendar") !== pinned
-      ) {
-        withReassert(() => {
-          settings.set("appearance.calendar", pinned);
-        });
-      }
     }
   };
 

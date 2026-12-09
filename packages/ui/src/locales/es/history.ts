@@ -132,6 +132,9 @@ export const ES_HISTORY: UiWordTables["history"] = Object.freeze({
     "Décimo borrador",
   ] as const,
   draftNumber: (n: number): string => `Borrador ${fmtCount(n)}`,
+  versionFrom: (timestamp: string): string => `la versión del ${timestamp}`,
+  quoteRef: (label: string): string => quotedEs(label),
+  seeWhatChanged: "Ver qué cambió",
   seriesLadder: SERIES_LADDER_ES,
   animationLadder: [
     ...SERIES_LADDER_ES,

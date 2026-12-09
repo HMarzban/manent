@@ -55,9 +55,11 @@ interface DocxReader {
   readonly footnotes: ReadonlyMap<string, string>;
   readonly normalFirstLineIndent: boolean;
   readonly normalBidi: boolean;
+  readonly sectionBidis: readonly boolean[];
   readonly blocks: BlockJSON[];
   readonly unread: Set<string>;
   paper: "letter" | "a4" | null;
+  sectionIndex: number;
   sectBidi: boolean;
   bidiParagraphs: number;
   nonEmptyParagraphs: number;
@@ -78,6 +80,23 @@ function paperFromSectPr(sectPr: XmlNode): "letter" | "a4" | null {
         Math.abs(entry.height - height) <= PAPER_TOLERANCE,
     )?.paper ?? null
   );
+}
+
+/** Pre-scans section-level `<w:bidi/>` flags in document order before paragraphs are read. */
+function scanSectionBidi(container: XmlNode, out: boolean[]): void {
+  for (const child of childElements(container)) {
+    const tag = localName(child.name);
+    if (tag === "p") {
+      const pPr = firstChild(child, "pPr");
+      const sectPr = pPr === null ? null : firstChild(pPr, "sectPr");
+      if (sectPr !== null) out.push(readBidiToggle(sectPr) === true);
+    } else if (tag === "sectPr") {
+      out.push(readBidiToggle(child) === true);
+    } else if (tag === "sdt") {
+      const content = firstChild(child, "sdtContent");
+      if (content !== null) scanSectionBidi(content, out);
+    }
+  }
 }
 
 function readSectPr(reader: DocxReader, sectPr: XmlNode): void {
@@ -155,10 +174,14 @@ function flushDanglingDropCap(reader: DocxReader): void {
 }
 
 function readParagraph(reader: DocxReader, paragraph: XmlNode): void {
+  const sectBidi = reader.sectionBidis[reader.sectionIndex] ?? false;
   const pPr = firstChild(paragraph, "pPr");
   if (pPr !== null) {
     const sectPr = firstChild(pPr, "sectPr");
-    if (sectPr !== null) readSectPr(reader, sectPr);
+    if (sectPr !== null) {
+      readSectPr(reader, sectPr);
+      reader.sectionIndex++;
+    }
   }
   const styleNode = pPr === null ? null : firstChild(pPr, "pStyle");
   const styleId = styleNode === null ? null : wordAttr(styleNode, "val");
@@ -238,7 +261,7 @@ function readParagraph(reader: DocxReader, paragraph: XmlNode): void {
   const pBidi = readBidiToggle(pPr);
   reader.nonEmptyParagraphs++;
   if (pBidi === true) reader.bidiParagraphs++;
-  const isBidi = pBidi ?? (reader.normalBidi || reader.sectBidi);
+  const isBidi = pBidi ?? (reader.normalBidi || sectBidi);
   const align = readAlignment(pPr, matched.type, isBidi);
   const content =
     matched.type === "break" && SCENE_BREAK_TEXT.test(plain)
@@ -271,6 +294,7 @@ function readContainer(reader: DocxReader, container: XmlNode): void {
         break;
       case "sectPr":
         readSectPr(reader, child);
+        reader.sectionIndex++;
         break;
       case "commentRangeStart":
       case "commentRangeEnd":
@@ -324,6 +348,8 @@ export function readDocx(
       : parseXmlChecked(decodeText(parts.footnotes), options.parseXml);
   const styleNames = readStyleNames(stylesRoot);
   const format = detectDocxFormat(body, stylesRoot, styleNames);
+  const sectionBidis: boolean[] = [];
+  scanSectionBidi(body, sectionBidis);
   const reader: DocxReader = {
     ids: options.ids,
     format,
@@ -332,9 +358,11 @@ export function readDocx(
     footnotes: readFootnotesPart(footnotesRoot),
     normalFirstLineIndent: hasNormalFirstLineIndent(stylesRoot),
     normalBidi: hasNormalBidi(stylesRoot),
+    sectionBidis,
     blocks: [],
     unread: new Set(),
     paper: null,
+    sectionIndex: 0,
     sectBidi: false,
     bidiParagraphs: 0,
     nonEmptyParagraphs: 0,

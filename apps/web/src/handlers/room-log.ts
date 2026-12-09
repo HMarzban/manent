@@ -1,7 +1,6 @@
 // Room log command handlers: Link to beat or scene (asks in place) and Remove link.
-import { COMMANDS } from "@manent/commands";
 import type { CommandHandlers, CommandId } from "@manent/commands";
-import { ROOM_LOG_WORDS, messageFor } from "@manent/ui";
+import { EMPTY_UI_CATALOG, messageFor, resolveWordDomain } from "@manent/ui";
 import {
   activeRoomLogDocId,
   canEditRoomLogLine,
@@ -15,14 +14,19 @@ import type { HandlerDeps } from "./index.ts";
 type RoomLogCommandId = Extract<CommandId, `roomLog.${string}`>;
 
 function sayNeedsLine(deps: HandlerDeps, id: RoomLogCommandId): void {
-  const label = COMMANDS.find((c) => c.id === id)?.label;
+  const label = deps.services.commands.state(id).label;
   if (typeof label === "string") {
+    const catalog = deps.i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG;
+    const roomLogWords = resolveWordDomain(catalog, "roomLog");
     deps.services.messages.push(
-      messageFor({
-        kind: "command_unavailable",
-        label,
-        reason: ROOM_LOG_WORDS.needsLine,
-      }),
+      messageFor(
+        {
+          kind: "command_unavailable",
+          label,
+          reason: roomLogWords.needsLine,
+        },
+        { words: catalog },
+      ),
     );
   }
 }

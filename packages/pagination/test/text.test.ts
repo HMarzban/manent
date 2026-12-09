@@ -243,6 +243,23 @@ test("French guillemets, U+202F narrow NBSP and Arabic harakat timing rules", ()
   const starts = [...wrapSerif(text, { widthPt: lineW, fontSizePt: 11 })];
   expect(starts).not.toContain(14);
 
+  // v3 wrapSerif holds French ! ? : ; with the preceding word after both regular space and U+202F narrow NBSP
+  for (const mark of ["!", "?", ":", ";", "»", "›"]) {
+    const withSpace = `Parole longue ${mark}`;
+    const spaceWLimit =
+      (measureSerifFUnits("Parole longue ", 0, 14) * 11) / 1000;
+    expect([
+      ...wrapSerif(withSpace, { widthPt: spaceWLimit, fontSizePt: 11 }),
+    ]).toEqual([0, 7]);
+
+    const withNarrow = `Parole longue\u202f${mark}`;
+    const narrowWLimit =
+      (measureSerifFUnits("Parole longue\u202f", 0, 14) * 11) / 1000;
+    expect([
+      ...wrapSerif(withNarrow, { widthPt: narrowWLimit, fontSizePt: 11 }),
+    ]).toEqual([0, 7]);
+  }
+
   // sanitizeText keeps U+202F intact
   expect(sanitizeText("Oui\u202f!")).toBe("Oui\u202f!");
 

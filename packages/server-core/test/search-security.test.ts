@@ -28,6 +28,8 @@ import {
   createSignedSessionStore,
   createTicketStore,
 } from "../src/index.ts";
+import { resolveFolderIds } from "../src/search/metadata.ts";
+import type { FolderInfo } from "../src/search/metadata.ts";
 import type {
   Directory,
   ManentServer,
@@ -762,6 +764,89 @@ test("folder: operator matches Arabic and Persian orthographic variants online v
       .map((r) => r.docId)
       .toSorted(),
   ).toEqual([DOC_PUBLIC, DOC_OUTLINE].toSorted());
+
+  h.search.stop();
+});
+
+test("folder: operator strips Latin NFD diacritics and collapses Persian ZWNJ consistently with offline search", async () => {
+  const h = createHarness();
+  await seedCorpus(h);
+
+  const commit = h.sync.authorityWrite(WS_MAIN_INDEX, {
+    userId: "dana",
+    origin: "system",
+    edit(doc) {
+      const folders = jsonMap(doc, "folders");
+      folders.set("f-fr-scenario", {
+        name: "Scénario",
+        parentId: null,
+        createdAt: Date.UTC(2026, 10, 14, 15, 0, 0),
+        createdByUserId: "dana",
+      });
+      folders.set("f-fa-zwnj", {
+        name: "فیلم\u200cنامه",
+        parentId: "f-fr-scenario",
+        createdAt: Date.UTC(2026, 10, 14, 15, 0, 0),
+        createdByUserId: "dana",
+      });
+      jsonMap(doc, "projects").set(PROJ_FILM, {
+        title: "The Founding Road",
+        kind: "film",
+        createdAt: Date.UTC(2026, 10, 14, 15, 0, 0),
+        createdByUserId: "dana",
+        folderId: "f-fa-zwnj",
+      });
+      return { ok: true };
+    },
+    inTransaction() {},
+  });
+  await h.flush();
+  await commit;
+
+  // Accented Latin folder "Scénario" matches unaccented "Scenario" and uppercase "SCÉNARIO"
+  for (const query of [
+    "Tamsin folder:Scenario",
+    "Tamsin folder:SCÉNARIO",
+    "Tamsin folder:scenario",
+  ]) {
+    const res = await h.get(
+      `?q=${encodeURIComponent(query)}&workspaceId=${WS_MAIN}`,
+      "ana",
+    );
+    expect(
+      (res.body as SearchResponse).results.map((r) => r.docId).toSorted(),
+    ).toEqual([DOC_PUBLIC, DOC_OUTLINE].toSorted());
+  }
+
+  // Persian ZWNJ folder "فیلم‌نامه" matches compact "فیلمنامه", spaced "فیلم نامه" and exact "فیلم‌نامه"
+  for (const query of [
+    "Tamsin folder:فیلمنامه",
+    'Tamsin folder:"فیلم نامه"',
+    "Tamsin folder:فیلم\u200cنامه",
+  ]) {
+    const res = await h.get(
+      `?q=${encodeURIComponent(query)}&workspaceId=${WS_MAIN}`,
+      "ana",
+    );
+    expect(
+      (res.body as SearchResponse).results.map((r) => r.docId).toSorted(),
+    ).toEqual([DOC_PUBLIC, DOC_OUTLINE].toSorted());
+  }
+
+  // Direct reverse-direction checks: accented query matches unaccented folder; ZWNJ query matches compact folder
+  const folderMap = new Map<string, FolderInfo>([
+    ["f-plain-lat", { id: "f-plain-lat", name: "Scenario", parentId: null }],
+    ["f-plain-fa", { id: "f-plain-fa", name: "فیلمنامه", parentId: null }],
+    [
+      "f-two-words",
+      { id: "f-two-words", name: "Film Development", parentId: null },
+    ],
+  ]);
+  expect(resolveFolderIds(["Scénario"], [folderMap])).toEqual(["f-plain-lat"]);
+  expect(resolveFolderIds(["فیلم\u200cنامه"], [folderMap])).toEqual([
+    "f-plain-fa",
+  ]);
+  expect(resolveFolderIds(["FilmDevelopment"], [folderMap])).toBeNull();
 
   h.search.stop();
 });

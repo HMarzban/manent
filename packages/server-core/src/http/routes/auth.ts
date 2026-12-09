@@ -38,8 +38,14 @@ export const AUTH_ROUTES: readonly Route[] = [
         read.body.locale.length > 0
           ? read.body.locale
           : null;
-      if (locale !== null && config.demo?.localeSeed != null)
-        await config.demo.localeSeed.ensure(locale, attempt.identity.userId);
+      if (locale !== null && config.demo?.localeSeed != null) {
+        try {
+          await config.demo.localeSeed.ensure(locale, attempt.identity.userId);
+        } catch (error) {
+          // Locale seeding is best-effort on sign-in so an adoption fault never blocks authentication.
+          config.demo.onLocaleSeedError?.(error);
+        }
+      }
       return json<SignInResponse>({
         token: config.auth.sessions.issue(attempt.identity.userId),
         user: attempt.identity,

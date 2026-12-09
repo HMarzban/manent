@@ -11,6 +11,7 @@ import {
 import type { ReactNode } from "react";
 import {
   collectRootBootWrites,
+  mergeLocaleBootWrites,
   writeBootCache,
 } from "../../boot/boot-cache.ts";
 import { writeDemoAppearance } from "../../boot/demo-appearance.ts";
@@ -148,7 +149,7 @@ function SignedInThemeToggle(): ReactNode {
 
 /** Before sign-in, updates html[data-theme] and boot cache directly with the radial iris transition. */
 function PreSignInThemeToggle(): ReactNode {
-  const { storage, tabStorage } = useEnvironment();
+  const { i18n, storage, tabStorage } = useEnvironment();
   const systemDark = useSystemDark();
   const [picked, setPicked] = useState<Scheme | null>(() => {
     if (typeof document === "undefined") return null;
@@ -165,7 +166,16 @@ function PreSignInThemeToggle(): ReactNode {
     const apply = (): void => {
       const root = document.documentElement;
       root.setAttribute("data-theme", next);
-      writeBootCache(tabStorage, collectRootBootWrites(root), storage);
+      const writes = mergeLocaleBootWrites(
+        collectRootBootWrites(root, { includeLocale: false }),
+        root,
+        {
+          preserveExisting: i18n?.shouldPreserveBootLocale() ?? false,
+          storage: tabStorage,
+          fallback: storage,
+        },
+      );
+      writeBootCache(tabStorage, writes, storage);
       setPicked(next);
     };
     if (scheme === next) {

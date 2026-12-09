@@ -5,6 +5,7 @@ import {
   Button,
   createValue,
   messageFor,
+  useI18n,
   useSubscribable,
   useWords,
 } from "@manent/ui";
@@ -186,6 +187,7 @@ function NoAccess(props: {
   status: Subscribable<StatusFacts>;
 }): ReactNode {
   const { docId } = props;
+  const { uiCatalog } = useI18n();
   const docWords = useWords("document");
   const libraryWords = useWords("library");
   const writingWords = useWords("writing");
@@ -267,11 +269,10 @@ function NoAccess(props: {
     );
   }
 
-  const { actions } = messageFor({
-    kind: "access_removed",
-    title,
-    notSent: facts.notSent,
-  });
+  const { actions } = messageFor(
+    { kind: "access_removed", title, notSent: facts.notSent },
+    { words: uiCatalog },
+  );
   return (
     <div
       className="z-10 flex min-h-0 flex-1 overflow-y-auto bg-desk p-6 text-ui"

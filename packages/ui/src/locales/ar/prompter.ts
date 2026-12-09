@@ -167,7 +167,7 @@ export const AR_BROADCAST_MOS: UiWordTables["broadcastMos"] = Object.freeze({
   mosStandard: "MOS 2.8.5",
   addressLabel: "عنوان الملقّن",
   addressHint:
-    "عنوان IP أو الاسم على شبكة الأستوديو. يُستخدم المنفذان 10540 و10541 تلقائياً.",
+    "عنوان IP أو الاسم على شبكة الاستوديو. يُستخدم المنفذان 10540 و10541 تلقائياً.",
   save: "حفظ",
   saving: "جارٍ الحفظ…",
   check: "فحص الملقّن",
@@ -175,13 +175,13 @@ export const AR_BROADCAST_MOS: UiWordTables["broadcastMos"] = Object.freeze({
   remove: "إزالة",
   removeConfirmTitle: "إزالة إعداد الملقّن؟",
   cancel: "إلغاء",
-  advancedToggle: "تفاصيل الأستوديو المتقدمة",
+  advancedToggle: "تفاصيل الاستوديو المتقدمة",
   lowerPortLabel: "المنفذ الأدنى",
   upperPortLabel: "المنفذ الأعلى",
   ncsIdLabel: "معرّف NCS",
   mosIdLabel: "معرّف MOS",
-  allowedNetworksLabel: "شبكات الأستوديو المسموح بها",
-  allowedNetworksHint: "يُسمح بشبكات الأستوديو الخاصة افتراضياً.",
+  allowedNetworksLabel: "شبكات الاستوديو المسموح بها",
+  allowedNetworksHint: "يُسمح بشبكات الاستوديو الخاصة افتراضياً.",
   statusLive: "مباشر",
   statusWaiting: "بانتظار الملقّن",
   statusLost: "انقطع البث",
@@ -192,9 +192,9 @@ export const AR_BROADCAST_MOS: UiWordTables["broadcastMos"] = Object.freeze({
   airWindowNote: "يتبع نافذة البث: لا يُرسل نص الملقّن إلا عند إرساله.",
   notSetUp: "لم يُضبط أي ملقّن خارجي",
   unreachable:
-    "تعذّر الوصول إلى الملقّن. تحقق من العنوان ومن وجوده على شبكة الأستوديو هذه.",
+    "تعذّر الوصول إلى الملقّن. تحقق من العنوان ومن وجوده على شبكة الاستوديو هذه.",
   outsideStudioNetwork: (host: string): string =>
-    `العنوان ${iso(host)} خارج شبكة الأستوديو. استخدم عنواناً داخلياً أو أضف شبكته ضمن «تفاصيل الأستوديو المتقدمة».`,
+    `العنوان ${iso(host)} خارج شبكة الاستوديو. استخدم عنواناً داخلياً أو أضف شبكته ضمن «تفاصيل الاستوديو المتقدمة».`,
   couldNotLoad: "تعذّر تحميل إعدادات البث.",
   couldNotLoadCached:
     "تعذّر تحميل إعدادات البث. يتم عرض آخر ما رآه هذا الجهاز.",

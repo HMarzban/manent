@@ -7,6 +7,7 @@ import {
   FA_KEY_LABELS,
   FA_SUBMENUS,
   FA_WHY_NOT,
+  FA_WHY_NOT_DYNAMIC,
 } from "./commands-production.ts";
 import { FA_PALETTES } from "./palettes.ts";
 import { FA_POINTERS } from "./pointers.ts";
@@ -21,6 +22,7 @@ export const CORE_OVERLAY: CoreLocaleOverlay = Object.freeze({
     ...FA_COMMANDS_PRODUCTION,
   }),
   whyNot: FA_WHY_NOT,
+  whyNotDynamic: FA_WHY_NOT_DYNAMIC,
   submenus: FA_SUBMENUS,
   palettes: FA_PALETTES,
   keyLabels: FA_KEY_LABELS,

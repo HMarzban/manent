@@ -1,15 +1,17 @@
 // Lazy staged seeding for non-English demo studios (ADR 0098): staged createSeedServer + atomic adoption,
 // single-flight per-locale deduplication and stale staging cleanup on startup.
 import { randomUUID } from "node:crypto";
-import { existsSync, renameSync } from "node:fs";
+import { existsSync, renameSync, rmSync } from "node:fs";
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  DEMO_LOCALE_IDS,
   LOCALE_DEMO_WORKSPACES,
   createRng,
   createSeedTime,
   isDemoLocaleId,
   loadLocaleSeedBundle,
+  localeForDemoEntityId,
   localeProjectId,
   localeWorkspaceId,
   localeWorkspaceMeta,
@@ -22,10 +24,10 @@ import type {
 } from "@manent/demo";
 import type { DemoLocaleSeed, RenderPdf } from "@manent/server-core";
 import { openSqliteStorage, parseHome } from "@manent/storage";
-import type { DocDirectory, Home, Storage } from "@manent/storage";
+import type { Storage } from "@manent/storage";
 import { indexDocId, projectHome, workspaceHome } from "@manent/sync-protocol";
 import type { WorkspaceRef } from "@manent/sync-protocol";
-import { retryTransientFs } from "./adopt.ts";
+import { filesOf, placeAs, retryTransientFs } from "./adopt.ts";
 import { createSeedDriver } from "./driver.ts";
 import { createSeedServer } from "./server.ts";
 
@@ -40,30 +42,32 @@ export interface LocaleSeederOptions {
   readonly onAdopted?: (workspaceId: LocaleWorkspaceId) => void;
   /** Optional bundle loader override for tests. */
   readonly loadBundle?: (locale: DemoLocaleId) => Promise<LocaleSeedBundle>;
+  /** Optional post-commit staging cleanup override for tests. */
+  readonly removeStaging?: (dir: string) => void | Promise<void>;
 }
 
-/** A home's SQLite files (main log + checkpoints, plus WAL/SHM tails). */
-const filesOf = (home: string): string[] => {
-  const base = home.replace(":", "-");
-  return [".sqlite", ".checkpoints.sqlite"].flatMap((end) =>
-    ["", "-wal", "-shm"].map((side) => `${base}${end}${side}`),
-  );
-};
+export interface LocaleSeeder extends DemoLocaleSeed {
+  /** False for any reserved locale studio home until that studio has been genuinely adopted. */
+  isHomeReady(home: string): boolean;
+  /** Awaits all active in-flight locale seed operations without rejecting, for graceful shutdown. */
+  drain(): Promise<void>;
+}
 
-function placeAs(
-  staged: DocDirectory,
-  live: DocDirectory,
-  docId: string,
-  home: Home,
-): void {
-  const place = staged.placeOf(docId);
-  if (place === null) return;
-  const roles = staged.rolesOf(docId);
-  const owner = roles.find((r) => r.role === "owner")?.userId ?? "";
-  live.place(docId, home, place.kind, owner);
-  for (const { userId, role, capabilities } of roles)
-    if (live.roleOf(docId, userId) === null)
-      live.setRole(docId, userId, role, capabilities);
+const LOCALE_WORKSPACE_INDEX_IDS: ReadonlyMap<string, DemoLocaleId> = new Map(
+  DEMO_LOCALE_IDS.map((locale) => [
+    indexDocId("workspace", localeWorkspaceId(locale)),
+    locale,
+  ]),
+);
+
+/** Returns the reserved non-English demo locale owning `home`, or null for any other home. */
+function localeForReservedHome(home: string): DemoLocaleId | null {
+  const parsed = parseHome(home);
+  if (parsed === null || parsed.kind !== "project") return null;
+  return (
+    LOCALE_WORKSPACE_INDEX_IDS.get(parsed.id) ??
+    localeForDemoEntityId(parsed.id)
+  );
 }
 
 /** Removes any orphaned `<dataDir>/data/staging/locale-*` folders left by a prior crash without touching `heavy`. */
@@ -78,20 +82,31 @@ export async function sweepStaleLocaleStaging(dataDir: string): Promise<void> {
   }
 }
 
+const isWalSidecar = (name: string): boolean =>
+  name.endsWith("-wal") || name.endsWith("-shm");
+
 /**
  * Moves a staged locale studio into `<dataDir>/data` and registers its directory entries in one live transaction,
  * placing the workspace index last as the atomic visibility marker. Never touches `user:*` files.
  */
-async function adoptLocaleStaging(options: {
+export function adoptLocaleStaging(options: {
   live: Storage;
   stagingDir: string;
   liveDataDir: string;
   workspaceId: LocaleWorkspaceId;
   homes: ReadonlySet<string>;
-}): Promise<void> {
+}): void {
   const { live, stagingDir, liveDataDir, workspaceId, homes } = options;
   for (const home of homes) {
-    for (const name of filesOf(home)) {
+    const names = filesOf(home);
+    // Unlink stale live WAL/SHM residuals first so re-adoption never replays an older WAL onto a newly renamed DB.
+    for (const name of names) {
+      if (!isWalSidecar(name)) continue;
+      const stale = join(liveDataDir, name);
+      if (existsSync(stale))
+        retryTransientFs(() => rmSync(stale, { force: true }));
+    }
+    for (const name of names) {
       const from = join(stagingDir, name);
       if (existsSync(from))
         retryTransientFs(() => renameSync(from, join(liveDataDir, name)));
@@ -104,20 +119,25 @@ async function adoptLocaleStaging(options: {
       for (const key of homes) {
         const home = parseHome(key);
         if (home === null) continue;
-        for (const docId of staged.directory.documentsIn(home))
-          if (docId !== wsIndexId)
-            placeAs(staged.directory, live.directory, docId, home);
+        for (const docId of staged.directory.documentsIn(home)) {
+          if (docId === wsIndexId) continue;
+          for (const existing of live.directory.rolesOf(docId))
+            live.directory.removeRole(docId, existing.userId);
+          placeAs(staged, live, docId, home);
+        }
       }
       for (const row of staged.trash.listByWorkspace(wsIndexId))
         live.trash.put(row);
       const indexPlace = staged.directory.placeOf(wsIndexId);
-      if (indexPlace !== null)
-        placeAs(staged.directory, live.directory, wsIndexId, indexPlace.home);
+      if (indexPlace !== null) {
+        for (const existing of live.directory.rolesOf(wsIndexId))
+          live.directory.removeRole(wsIndexId, existing.userId);
+        placeAs(staged, live, wsIndexId, indexPlace.home);
+      }
     });
   } finally {
     staged.close();
   }
-  await rm(stagingDir, { recursive: true, force: true });
 }
 
 /** The seed's clock at `at`, in this machine's local timezone offset at that moment. */
@@ -136,20 +156,49 @@ const localeWorkspaceRef = (locale: DemoLocaleId): WorkspaceRef => {
 };
 
 /** Lazy staged seeder for `demo-ws-{ar,fa,fr,es}` with O(1) ready checks and per-locale in-flight dedupe. */
-export function createLocaleSeeder(
-  options: LocaleSeederOptions,
-): DemoLocaleSeed {
+export function createLocaleSeeder(options: LocaleSeederOptions): LocaleSeeder {
   const { dataDir, storage, renderPdf, seedAt, onAdopted } = options;
   const loadBundle = options.loadBundle ?? loadLocaleSeedBundle;
+  const removeStaging =
+    options.removeStaging ??
+    ((dir: string) => rmSync(dir, { recursive: true, force: true }));
   const inFlight = new Map<DemoLocaleId, Promise<WorkspaceRef>>();
+  const activeRuns = new Set<Promise<unknown>>();
+
+  const isAdopted = (locale: DemoLocaleId): boolean => {
+    const meta = localeWorkspaceMeta(locale);
+    const wsIndexId = indexDocId("workspace", meta.id);
+    const place = storage.directory.placeOf(wsIndexId);
+    if (
+      place === null ||
+      place.kind !== "index" ||
+      place.home.kind !== "project" ||
+      place.home.id !== wsIndexId
+    )
+      return false;
+    if (storage.directory.tombstoneOf(wsIndexId) !== null) return false;
+    const roles = storage.directory.rolesOf(wsIndexId);
+    const holders = new Set(roles.map((r) => r.userId));
+    return (
+      meta.memberUserIds.every((id) => holders.has(id)) &&
+      roles.some((r) => r.role === "owner")
+    );
+  };
 
   const isSeeded = (locale: DemoLocaleId): boolean =>
-    storage.directory.placeOf(
-      indexDocId("workspace", localeWorkspaceId(locale)),
-    ) !== null;
+    !inFlight.has(locale) && isAdopted(locale);
 
-  async function runStageAndAdopt(locale: DemoLocaleId): Promise<WorkspaceRef> {
-    if (isSeeded(locale)) return localeWorkspaceRef(locale);
+  async function runStageAndAdopt(locale: DemoLocaleId): Promise<{
+    ref: WorkspaceRef;
+    adopted: boolean;
+    stagingDir: string | null;
+  }> {
+    if (isAdopted(locale))
+      return {
+        ref: localeWorkspaceRef(locale),
+        adopted: false,
+        stagingDir: null,
+      };
     const meta = localeWorkspaceMeta(locale);
     const bundle = await loadBundle(locale);
     const liveDataDir = join(dataDir, "data");
@@ -182,15 +231,14 @@ export function createLocaleSeeder(
           projectHome(localeProjectId(locale, p.slug)),
         ),
       ]);
-      await adoptLocaleStaging({
+      adoptLocaleStaging({
         live: storage,
         stagingDir,
         liveDataDir,
         workspaceId: meta.id,
         homes,
       });
-      onAdopted?.(meta.id);
-      return localeWorkspaceRef(locale);
+      return { ref: localeWorkspaceRef(locale), adopted: true, stagingDir };
     } catch (error) {
       if (seedServer !== null) {
         await seedServer.close().catch(() => {});
@@ -207,12 +255,38 @@ export function createLocaleSeeder(
       if (isSeeded(locale)) return localeWorkspaceRef(locale);
       let pending = inFlight.get(locale);
       if (pending === undefined) {
-        pending = runStageAndAdopt(locale).finally(() => {
-          inFlight.delete(locale);
-        });
-        inFlight.set(locale, pending);
+        let run: Promise<WorkspaceRef> | null = null;
+        run = (async (): Promise<WorkspaceRef> => {
+          try {
+            const { ref, adopted, stagingDir } = await runStageAndAdopt(locale);
+            if (inFlight.get(locale) === run) inFlight.delete(locale);
+            try {
+              if (adopted) onAdopted?.(localeWorkspaceId(locale));
+            } finally {
+              if (stagingDir !== null) {
+                await Promise.resolve()
+                  .then(() => retryTransientFs(() => removeStaging(stagingDir)))
+                  .catch(() => {});
+              }
+            }
+            return ref;
+          } finally {
+            if (inFlight.get(locale) === run) inFlight.delete(locale);
+            if (run !== null) activeRuns.delete(run);
+          }
+        })();
+        inFlight.set(locale, run);
+        activeRuns.add(run);
+        pending = run;
       }
       return pending;
+    },
+    async drain() {
+      while (activeRuns.size > 0) await Promise.allSettled(activeRuns);
+    },
+    isHomeReady(home) {
+      const locale = localeForReservedHome(home);
+      return locale === null || isSeeded(locale);
     },
     workspaceOf(userId, locale) {
       if (!isDemoLocaleId(locale) || !isLocaleMember(locale, userId))
@@ -222,8 +296,7 @@ export function createLocaleSeeder(
     seededWorkspaceIds(userId) {
       return LOCALE_DEMO_WORKSPACES.filter(
         (ws) =>
-          ws.memberUserIds.some((id) => id === userId) &&
-          storage.directory.placeOf(indexDocId("workspace", ws.id)) !== null,
+          ws.memberUserIds.some((id) => id === userId) && isSeeded(ws.locale),
       ).map((ws) => ws.id);
     },
   };

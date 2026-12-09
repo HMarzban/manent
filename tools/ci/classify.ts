@@ -16,7 +16,7 @@ export const ALL_OS_TARGETS = words(
 ) as readonly OsTarget[];
 export const LINUX_OS_TARGETS: readonly OsTarget[] = ["ubuntu-24.04"];
 export const OS_TARGETED_ROOTS: readonly string[] = words(
-  "./tools ./apps/server ./apps/desktop ./packages/storage ./packages/local-node ./packages/server-core ./bench ./apps/web/test/build.test.ts ./packages/demo/test/coverage.test.ts",
+  "./tools ./apps/server ./apps/desktop ./packages/i18n ./packages/storage ./packages/local-node ./packages/server-core ./bench ./apps/web/test/build.test.ts ./packages/demo/test/coverage.test.ts ./packages/demo/test/locale-ar.test.ts ./packages/demo/test/locale-es.test.ts ./packages/demo/test/locale-fa.test.ts ./packages/demo/test/locale-fr.test.ts ./packages/demo/test/locale-meta.test.ts ./packages/demo/test/locale-seeder.test.ts ./packages/demo/test/locale-seeds.test.ts",
 );
 export const ALL_UNIT_ROOTS: readonly string[] = words(
   "./bench ./tools ./packages ./apps",
@@ -66,7 +66,7 @@ const isRootInfra = makeRule(
   "package.json bun.lock bunfig.toml tsconfig.json tsconfig.base.json .oxlintrc.json .gitattributes Makefile .github/workflows/ci.yml tools/boundaries.config.ts types/ tools/ci/ packages/testkit/",
 );
 const isOsSensitive = makeRule(
-  "apps/web/build.ts apps/web/test/build.test.ts tools/ apps/server/ apps/desktop/ packages/storage/ packages/local-node/ packages/server-core/ bench/ e2e/clone/ packages/demo/",
+  "apps/web/build.ts apps/web/test/build.test.ts tools/ apps/server/ apps/desktop/ packages/i18n/src/desktop-words.ts packages/storage/ packages/local-node/ packages/server-core/ bench/ e2e/clone/ packages/demo/",
 );
 
 export const normalizePath = (raw: string): string => {

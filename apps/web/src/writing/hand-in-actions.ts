@@ -1,8 +1,8 @@
 // What the actions of the messages after a hand-in do: restore the script as it was, or show what changed.
 import { enFormatters } from "@manent/i18n";
 import type { I18nFormatters } from "@manent/i18n";
-import { WRITING_WORDS, versionRef } from "@manent/ui";
-import type { UiWordTables } from "@manent/ui";
+import { EMPTY_UI_CATALOG, resolveWordDomain, versionRef } from "@manent/ui";
+import type { UiLocaleCatalog, UiWordTables } from "@manent/ui";
 import type { HistoryRow } from "../history/history-rows.ts";
 import { historyView } from "../history/history-view.ts";
 import { createRestoreFlow } from "../history/restore-flow.ts";
@@ -55,15 +55,30 @@ function beforeHandIn(
 export async function restoreBeforeHandIn(
   services: ActionServices,
   docId: string,
+  locale?: {
+    readonly catalog?: UiLocaleCatalog;
+    readonly formatters?: I18nFormatters;
+  },
 ): Promise<void> {
   openHistory(docId);
   const row = await beforeHandIn(services, docId);
   if (row === null) return;
+  const catalog = locale?.catalog ?? EMPTY_UI_CATALOG;
+  const historyWords = resolveWordDomain(catalog, "history");
+  const writingWords = resolveWordDomain(catalog, "writing");
+  const formatters = locale?.formatters ?? enFormatters();
   const flow = createRestoreFlow({
     source: services.history,
     messages: services.messages,
     confirm: askRestore,
-    versionRef: (item) => versionRef(item, nameOf),
+    versionRef: (item) =>
+      versionRef(item, nameOf, {
+        words: historyWords,
+        formatters,
+        beforeHandIn: writingWords.beforeHandIn,
+      }),
+    words: () => historyWords,
+    seeWhatChanged: () => writingWords.seeWhatChanged,
     // the whole script is restored, never a scene
     sceneNumber: () => "",
   });
@@ -74,7 +89,10 @@ export async function restoreBeforeHandIn(
 export function showHandedIn(
   docId: string,
   fmt: I18nFormatters = enFormatters(),
-  words: UiWordTables["writing"] = WRITING_WORDS,
+  words: UiWordTables["writing"] = resolveWordDomain(
+    EMPTY_UI_CATALOG,
+    "writing",
+  ),
 ): void {
   const handIn = othersHandIns.get(docId);
   if (handIn === undefined) return;

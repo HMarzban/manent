@@ -1,12 +1,16 @@
 // Workspace settings screen: unified left-rail settings shell across People, Notifications, API keys and Broadcast.
 import { DOC_ROLES, indexDocId } from "@manent/sync-protocol";
 import type { DocRole } from "@manent/sync-protocol";
-import { useSubscribable, useWords } from "@manent/ui";
+import { useI18n, useSubscribable, useWords } from "@manent/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { BellIcon, KeyRoundIcon, RadioIcon, UsersIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { demoPersonName, personTitleName } from "../../demo/demo-bridge.ts";
+import {
+  demoPersonName,
+  localeForDemoWorkspace,
+  personTitleName,
+} from "../../demo/demo-bridge.ts";
 import { focusHeading } from "../../focus.ts";
 import { useEnvironment, useServices } from "../../services/context.tsx";
 import { useWorkspaces } from "../../services/use-workspaces.ts";
@@ -121,7 +125,11 @@ export function WorkspaceSettingsScreen(props: {
   const navigate = useNavigate();
   const online = useWorkspaceOnline();
   const placeName = usePlaceName(from ?? "/");
-  const workspacesQuery = useWorkspaces(services.api, services.userId, true);
+  const { locale: activeLocale } = useI18n();
+  const workspacesLocale = localeForDemoWorkspace(workspaceId) ?? activeLocale;
+  const workspacesQuery = useWorkspaces(services.api, services.userId, true, {
+    locale: workspacesLocale,
+  });
   const workspaces = workspacesQuery.data ?? null;
   const workspaceRef = workspaces?.find((ws) => ws.id === workspaceId) ?? null;
   const workspaceName = workspaceRef?.name ?? workspaceId;
@@ -165,12 +173,16 @@ export function WorkspaceSettingsScreen(props: {
     }
   }, [api, holder, navigate, workspaceId]);
 
-  // Redirect to Library when workspaces loaded and this workspace is not among them
+  // Redirect to Library once live workspaces settle and this workspace is not among them
   useEffect(() => {
-    if (workspaces !== null && workspaceRef === null) {
+    if (
+      !workspacesQuery.isFetching &&
+      workspaces !== null &&
+      workspaceRef === null
+    ) {
       void navigate({ href: "/", replace: true });
     }
-  }, [workspaces, workspaceRef, navigate]);
+  }, [workspacesQuery.isFetching, workspaces, workspaceRef, navigate]);
 
   // Fetch people whenever online or workspace changes
   useEffect(() => {

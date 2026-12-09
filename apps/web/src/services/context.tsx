@@ -30,6 +30,7 @@ import {
   readDemoAppearance,
 } from "../boot/demo-appearance.ts";
 import { createWebI18nRuntime } from "../boot/i18n-runtime.ts";
+import type { WebI18nRuntime } from "../boot/i18n-runtime.ts";
 import type { Navigation } from "../handlers/index.ts";
 import type { TabPerson } from "../session.ts";
 import type { PersonStore } from "../state/person.store.ts";
@@ -40,6 +41,8 @@ import { createPersonServices } from "./services.ts";
 
 const EnvironmentContext = createContext<Environment | null>(null);
 const ServicesContext = createContext<PersonServices | null>(null);
+const switchingRuntimes = new WeakSet<WebI18nRuntime>();
+const settingCalendarRuntimes = new WeakSet<WebI18nRuntime>();
 
 export function EnvironmentProvider(props: {
   environment: Environment;
@@ -82,7 +85,14 @@ export function EnvironmentProvider(props: {
     (preference: LocalePreference): Promise<boolean> => {
       const active = resolvedEnvironment.personServices.get();
       if (active !== null) {
-        active.settings.set("appearance.language", preference);
+        if (active.settings.get("appearance.language") !== preference) {
+          switchingRuntimes.add(fallbackI18n);
+          try {
+            active.settings.set("appearance.language", preference);
+          } finally {
+            switchingRuntimes.delete(fallbackI18n);
+          }
+        }
         return fallbackI18n.switchLocale(preference);
       }
       return fallbackI18n.switchLocale(preference, { recordPendingTab: true });
@@ -93,8 +103,16 @@ export function EnvironmentProvider(props: {
   const setCalendarPreference = useCallback(
     (preference: CalendarPreference): void => {
       const active = resolvedEnvironment.personServices.get();
-      if (active !== null) {
-        active.settings.set("appearance.calendar", preference);
+      if (
+        active !== null &&
+        active.settings.get("appearance.calendar") !== preference
+      ) {
+        settingCalendarRuntimes.add(fallbackI18n);
+        try {
+          active.settings.set("appearance.calendar", preference);
+        } finally {
+          settingCalendarRuntimes.delete(fallbackI18n);
+        }
       }
       fallbackI18n.setCalendarPreference(preference);
     },
@@ -248,6 +266,7 @@ export function usePersonServices(options: {
           preserveExisting:
             !settled || (i18n?.shouldPreserveBootLocale() ?? false),
           storage: tabStorage,
+          fallback: environment.storage,
         });
         writeBootCache(tabStorage, merged);
         environment.desktop?.firstPaint(merged);
@@ -255,12 +274,17 @@ export function usePersonServices(options: {
     });
 
     // Hold active locale until LaterMap attaches (`services.ready`), avoiding premature `"system"` flash
-    // or clobbering `manent.boot`. Once settled: Demo tab pin -> synced `"own"` -> adopt pending tab pick -> `"system"`.
+    // or clobbering `manent.boot`. Once settled: Demo tab pin -> synced `"own"` -> adopt pending tab pick (or active tab locale for `"you"`) -> `"system"`.
     const stopLanguage =
       i18n === undefined
         ? null
         : services.settings.subscribe("appearance.language", (origin) => {
-            if (disposed || (!settled && origin !== "local")) return;
+            if (
+              disposed ||
+              switchingRuntimes.has(i18n) ||
+              (!settled && origin !== "local")
+            )
+              return;
             if (
               origin !== "local" &&
               demoValue.get() &&
@@ -277,7 +301,19 @@ export function usePersonServices(options: {
       i18n === undefined
         ? null
         : services.settings.subscribe("appearance.calendar", (origin) => {
-            if (disposed || (!settled && origin !== "local")) return;
+            if (
+              disposed ||
+              settingCalendarRuntimes.has(i18n) ||
+              (!settled && origin !== "local")
+            )
+              return;
+            if (
+              origin !== "local" &&
+              demoValue.get() &&
+              readDemoAppearance(tabStorage)?.calendar !== undefined
+            ) {
+              return;
+            }
             const raw = services.settings.get("appearance.calendar");
             if (isCalendarPreference(raw)) {
               i18n.setCalendarPreference(raw);
@@ -319,10 +355,22 @@ export function usePersonServices(options: {
         }
         const pending = readPendingTabLocale(tabStorage);
         if (pending !== null) {
-          services.settings.set("appearance.language", pending);
+          switchingRuntimes.add(i18n);
+          try {
+            services.settings.set("appearance.language", pending);
+          } finally {
+            switchingRuntimes.delete(i18n);
+          }
           clearPendingTabLocale(tabStorage);
           void i18n.switchLocale(pending);
           return;
+        }
+        if (services.userId === "you") {
+          const active = i18n.store.getSnapshot().preference;
+          if (active !== "system") {
+            services.settings.set("appearance.language", active);
+            return;
+          }
         }
         void i18n.switchLocale("system");
       });

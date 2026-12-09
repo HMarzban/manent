@@ -133,7 +133,8 @@ function TourGroupSection(props: {
             >
               <ChevronRightIcon
                 aria-hidden="true"
-                className={`size-3.5 shrink-0 transition-transform motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`}
+                data-open={expanded ? "true" : undefined}
+                className="mn-tree-chevron size-3.5 shrink-0 motion-reduce:transition-none"
               />
               <span className="truncate">{group}</span>
             </button>
@@ -299,7 +300,10 @@ export function TourHub(props: {
             onClick={() => onSelect(activeScenario.id)}
           >
             {tourWords.continueAction}
-            <ChevronRightIcon aria-hidden="true" className="size-icon" />
+            <ChevronRightIcon
+              aria-hidden="true"
+              className="mn-dir-icon size-icon"
+            />
           </Button>
         </div>
       ) : null}

@@ -4,6 +4,66 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Gate unseeded locale homes, replay adopted share grants, target live stock slots in RTL CSS, and test UI copy helpers reflectively
+
+- Date: 2026-12-09
+
+### What happened
+
+A cross-layer audit of multilingual seeding, RTL chrome, formats and guardrails surfaced five systemic gaps: (1) reserved unseeded locale workspace and project homes could be addressed before seeding completed, and `adoptLocaleSeed` bypassed `shareLinks.grantsOf()` replay so later role revocations missed adopted documents; (2) RTL overrides in `packages/ui/src/theme.css` targeted legacy Radix selectors instead of live Base UI `[data-slot="select-item"]` and `[data-slot="tooltip-content"]` nodes (while `command-menu.tsx` bypassed `stock-rtl` for `DropdownMenuSubContent`); (3) static English strings still leaked through plain `.ts` helpers (`messageFor`, `receiptText`, `historyMessage`, `writing-announcer.ts`, `titlePageSource`) because `apps/web/test/no-static-words-leak.test.ts` scanned only `.tsx` files and `tools/test/i18n.test.ts` did not invoke every `UiWordTables` function across all locales; (4) `packages/demo/src/locales/` chunks entered Tier-1 service-worker precache while `useShownWorkspace` deadlocked on mid-flight `ar → en → ar` flips; and (5) parallel Windows CI hit transient NTFS `EBUSY` locks during SQLite temporary-directory teardown in `offline-resilience.test.ts`.
+
+### How it was caught
+
+Caught by a multi-engineer codebase audit across `apps/`, `packages/`, `e2e/` and `tools/`, plus a live Windows CI teardown failure in `packages/local-node/test/offline-resilience.test.ts`, then pinned with dedicated unit, DOM and static guardrail tests.
+
+### Rule
+
+Gate every reserved unseeded locale workspace and project home behind `isHomeReady()`, route both `heavy` and locale studio adoption through shared `placeAs()` so share grants replay identically, and await `localeSeed.drain()` before `sync.close()`. Verify RTL overrides in `packages/ui/src/theme.css` against live Base UI `[data-slot="…"]` markup (never editing hash-locked `stock/` primitives) and import `DropdownMenuSubContent` from `stock-rtl`. Keep `packages/demo/src/locales/` in `ON_DEMAND_INPUTS` off Tier-1 service-worker precache, scan both `.ts` and `.tsx` runtime modules in `no-static-words-leak.test.ts`, reflectively invoke every `UiWordTables` function and `whyNot` resolver across all five locales in `tools/test/i18n.test.ts`, and retry transient `EBUSY`/`EPERM`/`ENOTEMPTY` directory removals in Windows SQLite test teardown.
+
+### Enforced by
+
+`apps/server/src/main.ts`, `apps/server/src/seed/adopt.ts`, `apps/server/src/seed/locale-seed.ts`, `packages/ui/src/theme.css`, `packages/ui/src/commands-react/command-menu.tsx`, `apps/web/build.ts`, `apps/web/src/screens/library/use-shown-workspace.ts`, `tools/test/i18n.test.ts`, `apps/web/test/no-static-words-leak.test.ts`, `tools/ci/classify.ts`, and `packages/local-node/test/offline-resilience.test.ts`.
+
+## Pre-render multilingual static pages deterministically and guard upgraded DOM and SVG specimens against async locale swaps
+
+- Date: 2026-12-09
+
+### What happened
+
+Expanding the public `site/` pages to five full languages (`en`, `ar`, `fa`, `fr`, `es`) revealed five recurring static-site pitfalls: (1) leaving `data-i18n` on static container nodes upgraded by scripts (such as `#revisions` `<li>` wrappers turned into `<button class="inst-rev-chip">`) wiped the interactive buttons when async locale packs resolved; (2) `global-lab.js` initialised from static English HTML defaults whenever a cached locale pack emitted `manent:locale-change` before the workbench bound its listener; (3) RTL direction scrambled SVG `<text>` coordinates while stray `dir="ltr"` locks left translated specimens aligned left; (4) Arabic Eastern Indic numerals slipped into GCC copy where Western `0–9` are pinned; and (5) client-side `?lang=` hydration alone hid non-English copy from crawlers until 12 standalone native HTML pages (`site/{ar,fa,fr,es}/{index,compare,design-system}.html`), a 15-URL `hreflang` `sitemap.xml` and per-locale OpenGraph PNGs were pre-rendered deterministically.
+
+### How it was caught
+
+Caught by full-page Persian screenshot review across every interactive specimen, live Chromium and WebKit verification, and automated checks in `tools/test/site.test.ts` and `tools/build-site-locales.ts --check`.
+
+### Rule
+
+Remove `data-i18n` from any container whose children are upgraded dynamically by `site/assets/*.js` and re-sync child labels on `manent:locale-change`. Resolve initial studio, calendar and view defaults in site workbenches from `ManentI18n.getLocale()` ahead of static HTML attributes. Restrict `dir="ltr"` on public pages strictly to SVG calipers, code, brand marks and timecodes — never translated script specimens — and keep `Inter Latin-Ext`, `IBM Plex Sans Arabic` and `Vazirmatn Variable` scoped off English cold boot (`0 KB` overhead). After any `site/` HTML, locale pack or SEO change, run `bun tools/build-site-locales.ts && bun tools/stamp-site.ts` so all 12 pre-rendered locale pages, the 15-URL multilingual `sitemap.xml` and `?v=<sha256>` asset stamps stay deterministic.
+
+### Enforced by
+
+`tools/build-site-locales.ts`, `tools/stamp-site.ts`, `site/assets/i18n.js`, `site/assets/global-lab.js`, `site/assets/playgrounds.js`, `site/assets/design-system.js`, `tools/test/site.test.ts`, and `tools/test/stamp-site.test.ts`.
+
+## Split GitHub Pages build and deploy into separate jobs to avoid artifact-indexing races
+
+- Date: 2026-12-09
+
+### What happened
+
+Running `actions/upload-pages-artifact@v4` and `actions/deploy-pages@v4` back-to-back in a single job inside `.github/workflows/pages.yml` raced GitHub's artifact index (`Found 0 artifact(s)` within half a second of upload completing), and rerunning that single failed job uploaded a second `github-pages` artifact into the same run (`Artifact count is 2`).
+
+### How it was caught
+
+Observed on two live GitHub Pages runs on `main` right after a `site/` push, then confirmed fixed on subsequent pushes once the workflow was split into separate `build` and `deploy` (`needs: build`) jobs.
+
+### Rule
+
+Keep `.github/workflows/pages.yml` split into a `build` job (test, verify stamps/locales, `upload-pages-artifact`) and a separate `deploy` job (`needs: build`, `deploy-pages`), and include `.github/workflows/pages.yml` itself in the workflow's push path filters so workflow edits run on push.
+
+### Enforced by
+
+`.github/workflows/pages.yml` and `tools/test/ci-workflow.test.ts`.
+
 ## Scope screen tokens off `:root`, isolate `color-mix()` declarations in `@supports`, and mirror nested RTL stacks inside `.mn-pages`
 
 - Date: 2026-12-08

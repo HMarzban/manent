@@ -3,7 +3,12 @@
 import type { CommandService, Resolved } from "@manent/commands";
 import { randomBlockId } from "@manent/schema";
 import { createKeyResolver } from "@manent/ui";
-import type { MessageQueue, StatusFacts, Subscribable } from "@manent/ui";
+import type {
+  MessageQueue,
+  StatusFacts,
+  Subscribable,
+  UiLocaleCatalog,
+} from "@manent/ui";
 import {
   EDITOR_FIXED_KEYS,
   createEditorMount,
@@ -21,6 +26,7 @@ function editorKeys(
   commands: CommandService,
   messages: MessageQueue,
   resolved: Subscribable<Resolved>,
+  uiCatalog: () => UiLocaleCatalog | undefined,
 ) {
   return {
     resolve: createKeyResolver({ table: () => resolved.get().editorTable }),
@@ -28,6 +34,7 @@ function editorKeys(
       commands,
       messages,
       labelOf: (id) => commands.state(id).label,
+      uiCatalog,
     }),
   };
 }
@@ -76,7 +83,9 @@ export async function loadEditor(
           ? parts.services
           : () => hooks.withRecordedAccess(parts.services(), access),
       control,
-      keys: editorKeys(parts.commands, parts.messages, parts.resolved),
+      keys: editorKeys(parts.commands, parts.messages, parts.resolved, () =>
+        environment.i18n?.uiCatalog.get(),
+      ),
       ports: parts.services().pagePorts,
       frames,
       timers,

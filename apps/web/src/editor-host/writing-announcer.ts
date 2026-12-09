@@ -1,6 +1,7 @@
 // What is said while writing as the caret moves and people come and go, by the person's choice of what to hear.
 import type { PresentPerson } from "@manent/editor";
-import { EDITOR_WORDS } from "@manent/ui";
+import { EMPTY_UI_CATALOG, resolveWordDomain } from "@manent/ui";
+import type { UiWordTables } from "@manent/ui";
 
 export type AnnounceSetting =
   "elements" | "elements_pages" | "elements_pages_people";
@@ -11,11 +12,15 @@ export interface WritingFacts {
   readonly page: string | null;
 }
 
+const defaultEditorWords = (): UiWordTables["editor"] =>
+  resolveWordDomain(EMPTY_UI_CATALOG, "editor");
+
 /** The element's label when it changed, then the page's start when it changed and the person hears pages; nothing from the first facts a script gives. */
 export function announcementsFor(
   setting: AnnounceSetting,
   before: WritingFacts,
   after: WritingFacts,
+  words: Pick<UiWordTables["editor"], "pageStart"> = defaultEditorWords(),
 ): readonly string[] {
   if (before.element === null && before.page === null) return [];
   const said: string[] = [];
@@ -26,7 +31,7 @@ export function announcementsFor(
     after.page !== null &&
     after.page !== before.page
   )
-    said.push(EDITOR_WORDS.pageStart(after.page));
+    said.push(words.pageStart(after.page));
   return said;
 }
 
@@ -41,12 +46,16 @@ export function peopleAnnouncements(
   setting: AnnounceSetting,
   before: readonly PresentPerson[],
   after: readonly PresentPerson[],
+  words: Pick<
+    UiWordTables["editor"],
+    "personArrived" | "personLeft"
+  > = defaultEditorWords(),
 ): readonly string[] {
   if (setting !== "elements_pages_people") return [];
   const arrived = after.filter((person) => !isAmong(before, person));
   const left = before.filter((person) => !isAmong(after, person));
   return [
-    ...arrived.toSorted(byName).map((p) => EDITOR_WORDS.personArrived(p.name)),
-    ...left.toSorted(byName).map((p) => EDITOR_WORDS.personLeft(p.name)),
+    ...arrived.toSorted(byName).map((p) => words.personArrived(p.name)),
+    ...left.toSorted(byName).map((p) => words.personLeft(p.name)),
   ];
 }

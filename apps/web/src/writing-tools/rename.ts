@@ -1,5 +1,5 @@
 // Two-step palette ask flow for Rename character.
-import { WRITING_TOOLS_WORDS, messageFor } from "@manent/ui";
+import { EMPTY_UI_CATALOG, messageFor, resolveWordDomain } from "@manent/ui";
 import type { HandlerDeps } from "../handlers/index.ts";
 import { paletteActions } from "../state/palette.store.ts";
 
@@ -10,19 +10,24 @@ export function startRenameCharacter(deps: HandlerDeps): void {
   void import("../editor-host/character-names.ts").then(
     ({ characterNamesOf, countCharacterCues }) => {
       if (deps.shellState().docId !== docId) return;
+      const catalog = deps.i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG;
+      const words = resolveWordDomain(catalog, "writingTools");
       const names = characterNamesOf(docId);
       if (names.length === 0) {
         deps.services.messages.push(
-          messageFor({
-            kind: "command_unavailable",
-            label: WRITING_TOOLS_WORDS.renameCharacter,
-            reason: WRITING_TOOLS_WORDS.needsCharacter,
-          }),
+          messageFor(
+            {
+              kind: "command_unavailable",
+              label: words.renameCharacter,
+              reason: words.needsCharacter,
+            },
+            { words: catalog },
+          ),
         );
         return;
       }
       paletteActions.ask({
-        prompt: WRITING_TOOLS_WORDS.renameWhich,
+        prompt: words.renameWhich,
         choices: names,
         initial: "",
         submit(from) {
@@ -30,7 +35,7 @@ export function startRenameCharacter(deps: HandlerDeps): void {
           const picked = from.trim();
           if (picked === "") return;
           paletteActions.ask({
-            prompt: WRITING_TOOLS_WORDS.renameNewName(picked),
+            prompt: words.renameNewName(picked),
             choices: null,
             initial: picked,
             submit(to) {
@@ -46,10 +51,10 @@ export function startRenameCharacter(deps: HandlerDeps): void {
               if (result?.ok) {
                 deps.services.messages.push({
                   id: "character_renamed",
-                  text: WRITING_TOOLS_WORDS.renamed(picked, next, count),
+                  text: words.renamed(picked, next, count),
                   actions: [
                     {
-                      label: WRITING_TOOLS_WORDS.undo,
+                      label: words.undo,
                       commandId: "edit.undo",
                     },
                   ],

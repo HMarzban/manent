@@ -3,7 +3,12 @@ import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ORIGIN_LOAD, createDoc, jsonMap, updateMeta } from "@manent/crdt";
-import { createRng } from "@manent/demo";
+import { createDemoDirectory, createRng } from "@manent/demo";
+import {
+  OWNER_CAPABILITIES,
+  createWorkspaceService,
+} from "@manent/server-core";
+import type { SyncService } from "@manent/server-core";
 import { openSqliteStorage } from "@manent/storage";
 import { indexDocId } from "@manent/sync-protocol";
 import { createTempTrees } from "@manent/testkit";
@@ -40,6 +45,7 @@ test("adopting staged files commits all directory entries in one control transac
     staged.directory.place(id, home, "script", "dana");
     staged.directory.setRole(id, "dana", "owner", []);
     staged.directory.setRole(id, "sam", "edit", []);
+    staged.shareLinks.grant(id, "sam", "edit", "workspace");
   }
   staged.directory.place(heavyIndex, heavyHome, "index", "dana");
   staged.directory.setRole(heavyIndex, "dana", "owner", []);
@@ -60,6 +66,13 @@ test("adopting staged files commits all directory entries in one control transac
       setRole: (...args: Parameters<typeof inner.directory.setRole>) => {
         if (!inTx) writesOutsideTx += 1;
         return inner.directory.setRole(...args);
+      },
+    },
+    shareLinks: {
+      ...inner.shareLinks,
+      grant: (...args: Parameters<typeof inner.shareLinks.grant>) => {
+        if (!inTx) writesOutsideTx += 1;
+        return inner.shareLinks.grant(...args);
       },
     },
     transaction<T>(fn: () => T): T {
@@ -370,4 +383,158 @@ test("checkPassage preserves first-occurrence page label matching across many pa
       "b0",
     ),
   ).toEqual(["page 2 does not start at block 3"]);
+});
+
+test("adoptStaging preserves non-own grant sources and capabilities so workspace demotion propagates to adopted heavy docs", async () => {
+  const root = await trees.tree({});
+  const dataDir = join(root, "data");
+  const stagingDir = join(root, "staging");
+  await mkdir(dataDir, { recursive: true });
+  await mkdir(stagingDir, { recursive: true });
+
+  const projectId = "33333333-3333-7333-8333-333333333333";
+  const scriptId = "44444444-4444-7444-8444-444444444444";
+  const projectHomeObj = { kind: "project", id: projectId } as const;
+  const heavyIndex = indexDocId("workspace", "heavy");
+  const heavyHome = { kind: "project", id: heavyIndex } as const;
+
+  const staged = openSqliteStorage({ dir: stagingDir, now: () => 1_000 });
+  const wsDoc = createDoc({ clientId: 21 });
+  jsonMap(wsDoc, "projects").set(projectId, {
+    title: "Heavy Pilot",
+    kind: "film",
+    createdAt: 1_000,
+    createdByUserId: "dana",
+  });
+  jsonMap(wsDoc, "documents").set(scriptId, {
+    projectId,
+    title: "Heavy Pilot",
+    kind: "script",
+    createdAt: 1_000,
+    editedAt: null,
+    editedByUserId: null,
+    airDate: null,
+    rundownId: null,
+  });
+  const wsUpdate = wsDoc.encodeState();
+  wsDoc.destroy();
+
+  staged.directory.place(heavyIndex, heavyHome, "index", "dana");
+  staged.directory.setRole(heavyIndex, "dana", "owner", OWNER_CAPABILITIES);
+  staged.directory.setRole(heavyIndex, "sam", "edit", []);
+  staged.directory.setRole(heavyIndex, "priya", "edit", [
+    "issue_revisions",
+    "lock_page_numbers",
+  ]);
+  staged.open(heavyHome).log.create({
+    id: heavyIndex,
+    kind: "index",
+    ownerUserId: null,
+    schemaVersion: 1,
+    engineVersion: null,
+  });
+  staged.open(heavyHome).log.append({
+    docId: heavyIndex,
+    generation: 1,
+    update: wsUpdate,
+    userId: "dana",
+    origin: "edit",
+    clocks: updateMeta(wsUpdate).map(({ clientId, toClock }) => ({
+      clientId,
+      clock: toClock,
+    })),
+  });
+
+  staged.directory.place(scriptId, projectHomeObj, "script", "dana");
+  staged.directory.setRole(scriptId, "dana", "owner", OWNER_CAPABILITIES);
+  staged.directory.setRole(scriptId, "sam", "edit", []);
+  staged.shareLinks.grant(scriptId, "sam", "edit", "workspace");
+  staged.directory.setRole(scriptId, "priya", "edit", [
+    "issue_revisions",
+    "lock_page_numbers",
+  ]);
+  staged.shareLinks.grant(scriptId, "priya", "edit", "workspace");
+  staged.directory.setRole(scriptId, "leo", "comment", []);
+  staged.shareLinks.grant(scriptId, "leo", "comment", "group:readers");
+  staged.open(projectHomeObj).log.create({
+    id: scriptId,
+    kind: "script",
+    ownerUserId: null,
+    schemaVersion: 1,
+    engineVersion: 1,
+  });
+  staged.close();
+
+  const live = openSqliteStorage({ dir: dataDir, now: () => 2_000 });
+  try {
+    await adoptStaging({
+      live,
+      stagingDir,
+      dataDir,
+      homes: new Set([`project:${projectId}`, `project:${heavyIndex}`]),
+    });
+
+    expect(live.shareLinks.grantsOf(scriptId)).toEqual([
+      { userId: "dana", role: "owner", source: "own" },
+      { userId: "leo", role: "comment", source: "group:readers" },
+      { userId: "priya", role: "edit", source: "workspace" },
+      { userId: "sam", role: "edit", source: "workspace" },
+    ]);
+    expect(live.directory.roleOf(scriptId, "priya")).toEqual({
+      role: "edit",
+      capabilities: ["issue_revisions", "lock_page_numbers"],
+    });
+
+    const notified: {
+      docId: string;
+      userId: string;
+      role: string | null;
+      byUserId: string;
+    }[] = [];
+    const fakeSync = {
+      membershipChanged(
+        docId: string,
+        userId: string,
+        role: string | null,
+        byUserId: string,
+      ) {
+        notified.push({ docId, userId, role, byUserId });
+      },
+    } as unknown as SyncService;
+    const workspaceService = createWorkspaceService({
+      storage: live,
+      users: createDemoDirectory(),
+      sync: () => fakeSync,
+    });
+
+    expect(workspaceService.changeRole("dana", "heavy", "sam", "view")).toEqual(
+      { ok: true, value: { ok: true } },
+    );
+    expect(
+      workspaceService.changeRole("dana", "heavy", "priya", "comment"),
+    ).toEqual({ ok: true, value: { ok: true } });
+
+    expect(live.directory.roleOf(scriptId, "sam")).toEqual({
+      role: "view",
+      capabilities: [],
+    });
+    expect(live.directory.roleOf(scriptId, "priya")).toEqual({
+      role: "comment",
+      capabilities: [],
+    });
+    expect(live.shareLinks.grantsOf(scriptId)).toEqual([
+      { userId: "dana", role: "owner", source: "own" },
+      { userId: "leo", role: "comment", source: "group:readers" },
+      { userId: "priya", role: "comment", source: "workspace" },
+      { userId: "sam", role: "view", source: "workspace" },
+    ]);
+    expect(notified).toEqual([
+      { docId: heavyIndex, userId: "sam", role: "view", byUserId: "dana" },
+      { docId: scriptId, userId: "sam", role: "view", byUserId: "dana" },
+      { docId: heavyIndex, userId: "priya", role: "comment", byUserId: "dana" },
+      { docId: scriptId, userId: "priya", role: "comment", byUserId: "dana" },
+    ]);
+  } finally {
+    live.close();
+  }
 });

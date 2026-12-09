@@ -442,6 +442,11 @@ test("CommandPalette supports Arabic comma `،` settings scope, localized AskFoo
       </CommandsProvider>
     </I18nProvider>,
   );
+  // Palette menu chevron carries mn-dir-icon without conflicting rtl:rotate-180 double-mirroring
+  const menuChevron = palHost.querySelector("svg.mn-palette-chevron");
+  expect(menuChevron?.classList.contains("mn-dir-icon")).toBe(true);
+  expect(menuChevron?.classList.contains("rtl:rotate-180")).toBe(false);
+
   const input = palHost.querySelector<HTMLInputElement>(
     '[data-demo-target="palette-input"]',
   )!;
@@ -477,4 +482,25 @@ test("CommandPalette supports Arabic comma `،` settings scope, localized AskFoo
   );
   expect(rowHost.textContent).toContain("اللغة");
   expect(rowHost.textContent).toContain("النظام (الآن العربية)");
+
+  // interface_size submenu fallback resolves device.interfaceSize when submenus.interface_size is absent
+  const partialOverlay: CoreLocaleOverlay = {
+    ...EMPTY_CORE_OVERLAY,
+    settings: {
+      "device.interfaceSize": { label: "حجم الواجهة" },
+    },
+  };
+  const uiSizeCmd = COMMANDS.find(
+    (c) => c.id === "setting.device.interfaceSize.100",
+  )!;
+  const menuBackedCmd = { ...uiSizeCmd, setting: null, home: null };
+  const partialCmdSource = createCommandSource({
+    commands: [menuBackedCmd],
+    service,
+    platform: "windows",
+    shell: "web",
+    overlay: partialOverlay,
+    uiCatalog: AR_UI,
+  });
+  expect(partialCmdSource.rows("")[0]?.home).toContain("حجم الواجهة");
 });

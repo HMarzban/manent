@@ -91,7 +91,10 @@ export function loadDemoLocaleFolio(
   if (existing !== undefined) return existing;
   const pending = loadLocaleSeedBundle(locale)
     .then((bundle) => bundle.folio)
-    .catch(() => null);
+    .catch(() => {
+      if (folioCache.get(locale) === pending) folioCache.delete(locale);
+      return null;
+    });
   folioCache.set(locale, pending);
   return pending;
 }

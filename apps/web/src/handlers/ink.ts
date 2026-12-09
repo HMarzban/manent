@@ -1,6 +1,6 @@
 // Command handlers for the interactive player Beside on Ink and Game Scripts: Play, Play from here, Back, and Restart.
 import type { CommandHandlers } from "@manent/commands";
-import { INK_WORDS, messageFor } from "@manent/ui";
+import { EMPTY_UI_CATALOG, messageFor, resolveWordDomain } from "@manent/ui";
 import { openBeside } from "../beside/open-beside.ts";
 import {
   triggerGameBack,
@@ -47,15 +47,20 @@ export function inkHandlers(
     "ink.playFromHere"() {
       const { docId } = deps.shellState();
       if (docId === null) return;
+      const catalog = deps.i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG;
+      const inkWords = resolveWordDomain(catalog, "ink");
       if (openFormatOf(deps, docId) === "game") {
         void caretSceneIdOf(docId).then((sceneId) => {
           if (sceneId === null) {
             deps.services.messages.push(
-              messageFor({
-                kind: "command_unavailable",
-                label: INK_WORDS.playFromHere,
-                reason: INK_WORDS.needsCaretInScene,
-              }),
+              messageFor(
+                {
+                  kind: "command_unavailable",
+                  label: inkWords.playFromHere,
+                  reason: inkWords.needsCaretInScene,
+                },
+                { words: catalog },
+              ),
             );
             return;
           }
@@ -67,11 +72,14 @@ export function inkHandlers(
       void caretKnotOf(docId).then((knot) => {
         if (knot === null) {
           deps.services.messages.push(
-            messageFor({
-              kind: "command_unavailable",
-              label: INK_WORDS.playFromHere,
-              reason: INK_WORDS.needsCaretInKnot,
-            }),
+            messageFor(
+              {
+                kind: "command_unavailable",
+                label: inkWords.playFromHere,
+                reason: inkWords.needsCaretInKnot,
+              },
+              { words: catalog },
+            ),
           );
           return;
         }

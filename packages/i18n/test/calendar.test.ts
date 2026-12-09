@@ -8,6 +8,7 @@ import {
   calendarYearStartIso,
   createFormatters,
   createI18nStore,
+  dayNumber,
   daysInCalendarMonth,
   isCalendarId,
   isCalendarPreference,
@@ -344,4 +345,184 @@ test("I18nStore.setCalendarPreference synchronously rebuilds formatters and resp
   expect(store.getSnapshot().calendarPreference).toBe("persian");
   expect(store.getSnapshot().calendar).toBe("persian");
   unsub();
+});
+
+test("years 0001, 0050 and 9999 format without 1900-promotion and clamp out-of-bounds cleanly across all 3 calendars", () => {
+  const isoRe = /^\d{4}-\d{2}-\d{2}$/;
+  const assertValidCells = (
+    calendar: CalendarId,
+    cells: ReturnType<typeof monthCalendarCells>,
+  ) => {
+    expect(cells.length).toBeGreaterThan(0);
+    for (let i = 0; i < cells.length; i += 1) {
+      const cell = cells[i]!;
+      expect(isoRe.test(cell.iso), `Non-4-digit ISO: ${cell.iso}`).toBe(true);
+      expect(cell.iso >= "0001-01-01" && cell.iso <= "9999-12-31").toBe(true);
+      expect(cell.year).toBeGreaterThanOrEqual(1);
+      expect(cell.year).toBeLessThanOrEqual(9999);
+      expect(calendarDateToIso(calendar, cell.year, cell.month, cell.day)).toBe(
+        cell.iso,
+      );
+      if (i > 0) {
+        const prev = isoToUtcNoon(cells[i - 1]!.iso)!;
+        const curr = isoToUtcNoon(cell.iso)!;
+        expect(curr - prev).toBe(86_400_000);
+      }
+    }
+  };
+
+  // Boundary months emit zero 0000/10000 spillover ISOs and keep year 0050 exact (never 1950)
+  const greg0001Sun = monthCalendarCells("gregory", 1, 1, 0);
+  assertValidCells("gregory", greg0001Sun);
+  expect(greg0001Sun[0]).toEqual({
+    iso: "0001-01-01",
+    year: 1,
+    month: 1,
+    day: 1,
+    inMonth: true,
+  });
+
+  const greg0050 = monthCalendarCells("gregory", 50, 6, 1);
+  assertValidCells("gregory", greg0050);
+  expect(greg0050).toHaveLength(42);
+  expect(greg0050.filter((c) => c.inMonth)).toHaveLength(30);
+  expect(greg0050.find((c) => c.inMonth)?.iso).toBe("0050-06-01");
+
+  const greg9999 = monthCalendarCells("gregory", 9999, 12, 1);
+  assertValidCells("gregory", greg9999);
+  expect(greg9999.at(-1)).toEqual({
+    iso: "9999-12-31",
+    year: 9999,
+    month: 12,
+    day: 31,
+    inMonth: true,
+  });
+
+  const persian0001 = monthCalendarCells("persian", 1, 1, 6);
+  assertValidCells("persian", persian0001);
+  expect(persian0001[0]).toEqual({
+    iso: "0622-03-21",
+    year: 1,
+    month: 1,
+    day: 1,
+    inMonth: true,
+  });
+
+  const persian0050 = monthCalendarCells("persian", 50, 6, 6);
+  assertValidCells("persian", persian0050);
+  expect(persian0050).toHaveLength(42);
+  expect(persian0050.filter((c) => c.inMonth)).toHaveLength(31);
+
+  const persianMax = monthCalendarCells("persian", 9378, 10, 6);
+  assertValidCells("persian", persianMax);
+  expect(persianMax.at(-1)).toEqual({
+    iso: "9999-12-31",
+    year: 9378,
+    month: 10,
+    day: 10,
+    inMonth: true,
+  });
+
+  const hijri0001 = monthCalendarCells("islamic-umalqura", 1, 1, 0);
+  assertValidCells("islamic-umalqura", hijri0001);
+  expect(hijri0001[0]).toEqual({
+    iso: "0622-07-19",
+    year: 1,
+    month: 1,
+    day: 1,
+    inMonth: true,
+  });
+
+  const hijri0050 = monthCalendarCells("islamic-umalqura", 50, 6, 0);
+  assertValidCells("islamic-umalqura", hijri0050);
+  expect(hijri0050).toHaveLength(42);
+
+  const hijriMax = monthCalendarCells("islamic-umalqura", 9666, 4, 0);
+  assertValidCells("islamic-umalqura", hijriMax);
+  expect(hijriMax.at(-1)).toEqual({
+    iso: "9999-12-31",
+    year: 9666,
+    month: 4,
+    day: 2,
+    inMonth: true,
+  });
+
+  // Out-of-bounds months clamp to exact min/max boundaries instead of falling back to Date.UTC
+  expect(monthCalendarCells("gregory", 0, 12, 0)).toEqual(greg0001Sun);
+  expect(monthCalendarCells("gregory", -5, 6, 0)).toEqual(greg0001Sun);
+  expect(monthCalendarCells("gregory", 10_000, 1, 1)).toEqual(greg9999);
+  expect(monthCalendarCells("persian", 0, 12, 6)).toEqual(persian0001);
+  expect(monthCalendarCells("persian", 9500, 1, 6)).toEqual(persianMax);
+  expect(monthCalendarCells("islamic-umalqura", 0, 12, 0)).toEqual(hijri0001);
+  expect(monthCalendarCells("islamic-umalqura", 9999, 1, 0)).toEqual(hijriMax);
+
+  // shiftCalendarMonth and utcNoonToIso clamp cleanly to 0001..9999 and calendar upper bounds
+  expect([
+    shiftCalendarMonth(1, 1, -1),
+    shiftCalendarMonth(1, 5, -12),
+    shiftCalendarMonth(9999, 12, 1),
+    shiftCalendarMonth(9378, 10, 1, "persian"),
+    shiftCalendarMonth(9666, 4, 1, "islamic-umalqura"),
+  ]).toEqual([
+    { year: 1, month: 1 },
+    { year: 1, month: 1 },
+    { year: 9999, month: 12 },
+    { year: 9378, month: 10 },
+    { year: 9666, month: 4 },
+  ]);
+  expect(utcNoonToIso(isoToUtcNoon("0001-01-01")! - 86_400_000)).toBe(
+    "0001-01-01",
+  );
+  expect(utcNoonToIso(isoToUtcNoon("9999-12-31")! + 86_400_000)).toBe(
+    "9999-12-31",
+  );
+
+  // formatMonthYear clamps out-of-bounds cleanly without Date.UTC misinterpretation across all 3 calendars
+  const enGreg = createFormatters(resolveLocale("en"));
+  const faSolar = createFormatters(resolveLocale("fa"));
+  const arSolar = createFormatters(resolveLocale("ar", ["ar-SA"], "persian"));
+  const arHijri = createFormatters(
+    resolveLocale("ar", ["ar-SA"], "islamic-umalqura"),
+  );
+  expect([
+    enGreg.formatMonthYear(1, 1),
+    enGreg.formatMonthYear(0, 12),
+    enGreg.formatMonthYear(50, 6),
+    enGreg.formatMonthYear(9999, 12),
+    enGreg.formatMonthYear(10_000, 1),
+  ]).toEqual(["Jan 1", "Jan 1", "Jun 50", "Dec 9999", "Dec 9999"]);
+  expect([
+    faSolar.formatMonthYear(1, 1),
+    faSolar.formatMonthYear(0, 12),
+    faSolar.formatMonthYear(50, 6),
+    faSolar.formatMonthYear(9500, 1),
+  ]).toEqual(["فروردین ۱", "فروردین ۱", "شهریور ۵۰", "دی ۹۳۷۸"]);
+  expect([
+    arSolar.formatMonthYear(1, 1),
+    arSolar.formatMonthYear(0, 12),
+    arSolar.formatMonthYear(50, 6),
+    arSolar.formatMonthYear(9500, 1),
+  ]).toEqual(["فروردين 1", "فروردين 1", "شهريور 50", "دي 9378"]);
+  expect(arHijri.formatMonthYear(0, 12)).toBe(arHijri.formatMonthYear(1, 1));
+  expect(arHijri.formatMonthYear(9999, 1)).toBe(
+    arHijri.formatMonthYear(9666, 4),
+  );
+
+  // localNoonFromIso and dayNumber preserve years 0001..0099 without promoting to 1901..1999
+  expect(enGreg.formatAirDateFull("0001-01-01")).toBe("Mon 1 Jan 1");
+  expect(enGreg.formatAirDateFull("0050-06-15")).toBe("Wed 15 Jun 50");
+  expect(enGreg.formatAirDateFull("9999-12-31")).toBe("Fri 31 Dec 9999");
+  expect(enGreg.formatAirDateFull("0000-12-31")).toBe("0000-12-31");
+  expect(enGreg.formatAirDate("0050-06-15", TUE_17_NOV_2026_14_10)).toBe(
+    "Wed 15 Jun 50",
+  );
+  expect(enGreg.formatAirDate("0000-12-31", TUE_17_NOV_2026_14_10)).toBe("");
+  const y50 = new Date(0);
+  y50.setFullYear(50, 5, 15);
+  y50.setHours(12, 0, 0, 0);
+  const y50Next = new Date(0);
+  y50Next.setFullYear(50, 5, 16);
+  y50Next.setHours(12, 0, 0, 0);
+  expect(dayNumber(y50Next.getTime()) - dayNumber(y50.getTime())).toBe(1);
+  expect(dayNumber(y50.getTime())).toBeLessThan(0);
 });

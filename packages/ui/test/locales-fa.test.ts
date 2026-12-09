@@ -126,12 +126,12 @@ function checkStructure(
   }
 }
 
-test("fa UI catalog covers 100% of all 82 UI_WORDS_EN domains with zero leaks or Arabic contamination", async () => {
+test("fa UI catalog covers 100% of all 83 UI_WORDS_EN domains with zero leaks or Arabic contamination", async () => {
   const fa = (await loadUiLocale("fa")) as FullUiLocaleCatalog;
   const enDomains = Object.keys(UI_WORDS_EN).toSorted();
   const faDomains = Object.keys(fa).toSorted();
   expect(faDomains).toEqual(enDomains);
-  expect(faDomains).toHaveLength(82);
+  expect(faDomains).toHaveLength(83);
 
   const staticStrings: [string, string][] = [];
   const identicalLeaks: string[] = [];
@@ -264,4 +264,17 @@ test("fa UI catalog enforces Persian singular counted nouns, 0-guard, 10 WGA col
   expect(fa.scenes.length(7)).toBe("\u20667/8\u2069");
   expect(fa.scenes.length(8)).toBe("1");
   expect(fa.appearanceStudio.gemEdition(1, 24)).toBe("\u206601 / 24\u2069");
+
+  // ADR 0097: ChooseScreen rundown durations use Western 0-9 digits, and Preferences references use «ترجیحات»
+  expect(fa.choose.rundownRows.map((row) => row.time)).toEqual([
+    "01:30",
+    "02:15",
+    "00:45",
+  ]);
+  expect(fa.choose.rundownTotal).toBe("04:30");
+  expect(fa.choose.personas["ana"]?.sheetNote).toBe("04:30");
+  expect(fa.choose.cleanSpotlightWeb.craftLine).toContain("ترجیحات");
+  expect(fa.choose.cleanSpotlightWeb.craftLine).not.toContain("تنظیمات");
+  expect(fa.choose.cleanSpotlightDesktop.craftLine).toContain("ترجیحات");
+  expect(fa.choose.cleanSpotlightDesktop.craftLine).not.toContain("تنظیمات");
 });

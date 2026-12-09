@@ -17,8 +17,8 @@ import type {
 } from "@manent/settings";
 import type { UiWordTables } from "../i18n-react/catalog.ts";
 import { READOUT_WORDS } from "../words/document.ts";
-import { formatCount } from "../words/format.ts";
 import { PREFERENCES_WORDS } from "../words/preferences.ts";
+import { PROJECT_WORDS } from "../words/project.ts";
 import { TIMING_WORDS } from "../words/timing.ts";
 
 /** Optional locale context for formatting setting values and provenance lines. */
@@ -28,6 +28,7 @@ export interface SettingFormatContext {
   readonly readoutWords?: UiWordTables["readout"];
   readonly prefsWords?: UiWordTables["preferences"];
   readonly timingWords?: UiWordTables["timing"];
+  readonly projectWords?: UiWordTables["project"];
 }
 
 /** How a number setting with a unit names its value, and its null. */
@@ -39,11 +40,20 @@ export interface NumberWords {
 export const NUMBER_WORDS: Readonly<Record<string, NumberWords>> =
   Object.freeze({
     "project.targetPages": {
-      none: "No target",
-      count: (n: number) => `${formatCount(n)} pages`,
+      none: PROJECT_WORDS.targetNone,
+      count: PROJECT_WORDS.targetPages,
     },
     "project.readRate": { none: "", count: TIMING_WORDS.readRateValue },
   });
+
+/** The placeholder shown when a nullable number setting holds no value. */
+export function settingPlaceholder(
+  key: SettingKey,
+  projectWords: UiWordTables["project"] = PROJECT_WORDS,
+): string | undefined {
+  if (key === "project.targetPages") return projectWords.targetNone;
+  return NUMBER_WORDS[key]?.none;
+}
 
 export function choiceLabel(
   choices: readonly Choice<string>[],
@@ -117,6 +127,7 @@ export function formatSettingValue(
   const formatters = context.formatters ?? enFormatters();
   const readoutWords = context.readoutWords ?? READOUT_WORDS;
   const timingWords = context.timingWords ?? TIMING_WORDS;
+  const projectWords = context.projectWords ?? PROJECT_WORDS;
   const { kind, choices } = SETTINGS.get(key).type;
   if (choices !== null) return choiceLabel(choices, value, key, overlay);
   if (kind === "boolean")
@@ -124,11 +135,13 @@ export function formatSettingValue(
   if (key === "project.readRate") {
     return typeof value === "number" ? timingWords.readRateValue(value) : "";
   }
+  if (key === "project.targetPages") {
+    return typeof value === "number"
+      ? projectWords.targetPages(value)
+      : projectWords.targetNone;
+  }
   const words = NUMBER_WORDS[key];
   if (kind === "number" && words !== undefined) {
-    if (key === "project.targetPages" && typeof value === "number") {
-      return `${formatters.formatCount(value)} pages`;
-    }
     return typeof value === "number" ? words.count(value) : words.none;
   }
   if (typeof value === "number") return formatters.formatCount(value);

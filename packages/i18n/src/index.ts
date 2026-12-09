@@ -87,4 +87,5 @@ export type {
   SettingOverlay,
   TextDirection,
   WeekStartDay,
+  WhyNotDynamicOverlay,
 } from "./types.ts";

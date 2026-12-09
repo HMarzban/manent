@@ -22,6 +22,7 @@ import {
   LOCALE_KEY,
   LOCALE_PENDING_KEY,
   readBootWrites,
+  writeBootCache,
 } from "../src/boot/boot-cache.ts";
 import { readDemoAppearance } from "../src/boot/demo-appearance.ts";
 import { createWebI18nRuntime } from "../src/boot/i18n-runtime.ts";
@@ -599,4 +600,150 @@ test("LanguageStrip names its radiogroup via aria-labelledby, mirrors ArrowLeft/
     );
     await until(() => document.documentElement.getAttribute("lang") === "ar");
   });
+});
+
+test("LanguageStrip disables fieldset, radiogroup and inputs during active sign-in and ignores clicks and arrow keys", async () => {
+  const signInGate =
+    Promise.withResolvers<Awaited<ReturnType<Api["signIn"]>>>();
+  let signInStarted = false;
+  const api = fakeApi({
+    choices: async () => ROSTER,
+    signIn: () => {
+      signInStarted = true;
+      return signInGate.promise;
+    },
+  });
+  const { container, switched } = await renderChooseWithI18n({ api });
+  await act(() =>
+    until(() => container.textContent?.includes("Dana Reyes") ?? false),
+  );
+
+  const danaButton = container.querySelectorAll("button")[0]!;
+  await act(async () => {
+    danaButton.click();
+    await until(() => signInStarted && danaButton.disabled);
+  });
+
+  const fieldset = container.querySelector<HTMLFieldSetElement>(
+    "fieldset:has(.mn-choose-lang-strip)",
+  )!;
+  const group = container.querySelector<HTMLDivElement>(
+    '.mn-choose-lang-strip[role="radiogroup"]',
+  )!;
+  const radios = [
+    ...group.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
+  ];
+  expect(fieldset.disabled).toBe(true);
+  expect(group.getAttribute("aria-disabled")).toBe("true");
+  expect(radios.every((input) => input.disabled)).toBe(true);
+
+  const arLabel = group.querySelector<HTMLLabelElement>(
+    'label.mn-choose-lang-opt:has(input[value="ar"])',
+  )!;
+  const clickEvent = new MouseEvent("click", {
+    bubbles: true,
+    cancelable: true,
+  });
+  await act(async () => {
+    arLabel.dispatchEvent(clickEvent);
+    group.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+    );
+    await Promise.resolve();
+  });
+  expect(clickEvent.defaultPrevented).toBe(true);
+  expect(switched).toEqual([]);
+  expect(document.documentElement.getAttribute("lang")).toBe("en-GB");
+
+  signInGate.resolve({
+    ok: true,
+    person: { token: "tok-dana", userId: "dana", name: "Dana Reyes" },
+  });
+  await act(async () => {
+    await Promise.resolve();
+  });
+});
+
+test("PreSignInThemeToggle preserves saved boot lang and dir when offline cold-boot fallback is active", async () => {
+  const storage = new MemoryStorage();
+  const tabStorage = new MemoryStorage();
+  writeBootCache(
+    tabStorage,
+    [
+      ["a", "lang", "ar"],
+      ["a", "dir", "rtl"],
+    ],
+    storage,
+  );
+  const api = fakeApi({ choices: async () => ROSTER });
+  const i18n = createWebI18nRuntime({
+    languages: () => ["en-GB"],
+    root: document.documentElement,
+    tabStorage,
+    deviceStorage: storage,
+    loadLocale: async (locale) => ({
+      ok: false,
+      locale,
+      reason: "unavailable",
+      cause: new Error("offline"),
+    }),
+  });
+  await i18n.preloadInitial();
+  expect(i18n.shouldPreserveBootLocale()).toBe(true);
+  expect(document.documentElement.getAttribute("lang")).toBe("en-GB");
+  expect(document.documentElement.getAttribute("dir")).toBe("ltr");
+
+  const environment = testEnvironment({ storage, tabStorage, i18n });
+  const rootRoute = createRootRoute();
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path: "/choose",
+        component: () => (
+          <ChooseScreen
+            api={api}
+            person={null}
+            setPerson={() => {}}
+            next="/"
+            compact={false}
+          />
+        ),
+      }),
+    ]),
+    history: createMemoryHistory({ initialEntries: ["/choose"] }),
+  });
+  await router.load();
+  const container = document.createElement("div");
+  document.body.append(container);
+  mounted = createRoot(container);
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  await act(async () => {
+    mounted?.render(
+      <EnvironmentProvider environment={environment}>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </EnvironmentProvider>,
+    );
+  });
+  await act(() =>
+    until(() => container.textContent?.includes("Dana Reyes") ?? false),
+  );
+
+  const darkRadio = container.querySelector<HTMLInputElement>(
+    '.mn-choose-theme input[value="dark"]',
+  )!;
+  await act(async () => {
+    darkRadio.click();
+  });
+
+  const bootAfter = new Map(
+    readBootWrites(tabStorage, storage).map(([, name, val]) => [name, val]),
+  );
+  expect(bootAfter.get("data-theme")).toBe("dark");
+  expect(bootAfter.get("lang")).toBe("ar");
+  expect(bootAfter.get("dir")).toBe("rtl");
 });

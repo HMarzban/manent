@@ -1,6 +1,7 @@
 // Cached Intl formatters for counts, percentages, days, multi-calendar dates, times, durations, lists and collation.
 import {
   calendarToUtcNoon,
+  clampCalendarMonth,
   isoToCalendarDate,
   localInstantToIso,
   sameCalendarYear,
@@ -68,7 +69,9 @@ export function formatDuration(ms: number): string {
 /** The local calendar day of `at`, as a number that is one apart for consecutive days. */
 export function dayNumber(at: number): number {
   const date = new Date(at);
-  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS;
+  const utc = new Date(0);
+  utc.setUTCFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+  return utc.getTime() / DAY_MS;
 }
 
 function localNoonFromIso(isoDate: string): number | null {
@@ -77,8 +80,12 @@ function localNoonFromIso(isoDate: string): number | null {
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
-  const local = new Date(year, month - 1, day, 12, 0, 0);
+  if (year < 1 || year > 9999) return null;
+  const local = new Date(0);
+  local.setFullYear(year, month - 1, day);
+  local.setHours(12, 0, 0, 0);
   if (
+    !Number.isFinite(local.getTime()) ||
     local.getFullYear() !== year ||
     local.getMonth() !== month - 1 ||
     local.getDate() !== day
@@ -249,13 +256,13 @@ export function createFormatters(
   };
 
   const formatMonthYear = (year: number, month: number): string => {
+    const clamped = clampCalendarMonth(calendar, year, month);
     if (arPersianOverride) {
-      const monthName = AR_PERSIAN_MONTHS[month - 1] ?? "";
-      return `${monthName} ${year}`;
+      const monthName = AR_PERSIAN_MONTHS[clamped.month - 1] ?? "";
+      return `${monthName} ${clamped.year}`;
     }
-    const utcNoon =
-      calendarToUtcNoon(calendar, year, month, 1) ??
-      Date.UTC(year, month - 1, 1, 12, 0, 0);
+    const utcNoon = calendarToUtcNoon(calendar, clamped.year, clamped.month, 1);
+    if (utcNoon === null) return "";
     return cleanCldrQuote(monthYearFmt.format(utcNoon));
   };
 

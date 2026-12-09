@@ -50,6 +50,7 @@ import {
   FR_NEW_PROJECT_CARDS,
   FR_SEARCH,
 } from "./library.ts";
+import { FR_MESSAGES } from "./messages.ts";
 import { FR_CHECKS, FR_FACTS, FR_NAMES } from "./names-checks.ts";
 import {
   FR_ASSIGNMENT,
@@ -124,6 +125,7 @@ export const UI_LOCALE: FullUiLocaleCatalog = Object.freeze({
   links: FR_LINKS,
   material: FR_MATERIAL,
   menu: FR_MENU,
+  messages: FR_MESSAGES,
   names: FR_NAMES,
   newProjectCards: FR_NEW_PROJECT_CARDS,
   notifications: FR_NOTIFICATIONS,

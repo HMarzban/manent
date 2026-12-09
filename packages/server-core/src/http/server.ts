@@ -86,6 +86,8 @@ export interface ServerConfig {
     isHomeReady?: (home: string) => boolean;
     /** Optional lazy non-English demo studio seeder; absent disables locale studio hooks. */
     localeSeed?: DemoLocaleSeed | null;
+    /** Optional sink for non-fatal locale seeding rejections during sign-in; omitted stays quiet. */
+    onLocaleSeedError?: (error: unknown) => void;
   } | null;
   socket: {
     tickets: TicketStore;

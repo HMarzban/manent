@@ -6,6 +6,7 @@ import {
   ConsequenceDialog,
   Skeleton,
   messageFor,
+  useI18n,
   useSubscribable,
   useWords,
 } from "@manent/ui";
@@ -164,6 +165,7 @@ function HandIn(props: { docId: string }): ReactNode {
   const { docId } = props;
   const { editor, messages } = useServices();
   const { dom } = useEnvironment();
+  const { uiCatalog } = useI18n();
   const writingWords = useWords("writing");
   const [attempt, setAttempt] = useState(0);
   const copyState = useCopyChanges(docId, attempt);
@@ -187,11 +189,14 @@ function HandIn(props: { docId: string }): ReactNode {
     if (scenes.length > 0) setAsking(true);
     else
       messages.push(
-        messageFor({
-          kind: "command_unavailable",
-          label: writingWords.handIn,
-          reason: writingWords.needsChange,
-        }),
+        messageFor(
+          {
+            kind: "command_unavailable",
+            label: writingWords.handIn,
+            reason: writingWords.needsChange,
+          },
+          { words: uiCatalog },
+        ),
       );
   };
   const closeDialog = (): void => {

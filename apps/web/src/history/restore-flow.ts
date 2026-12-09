@@ -2,7 +2,11 @@
 // and the message that offers the restore's reverse.
 import type { RestoreScope } from "@manent/revisions";
 import type { VersionItem } from "@manent/sync-protocol";
-import { HISTORY_WORDS, historyMessage } from "@manent/ui";
+import {
+  EMPTY_UI_CATALOG,
+  historyMessage,
+  resolveWordDomain,
+} from "@manent/ui";
 import type { HistoryMessage, MessageQueue, UiWordTables } from "@manent/ui";
 import type { RestoreRequest } from "./restore-question.ts";
 import type { HistorySource } from "./source.ts";
@@ -65,7 +69,8 @@ export function createRestoreFlow(options: {
   restore(docId: string, item: VersionItem, scope: RestoreScope): Promise<void>;
 } {
   const { source, messages } = options;
-  const getWords = (): HistoryWords => options.words?.() ?? HISTORY_WORDS;
+  const getWords = (): HistoryWords =>
+    options.words?.() ?? resolveWordDomain(EMPTY_UI_CATALOG, "history");
   return {
     async restore(docId, item, scope) {
       const words = getWords();

@@ -1,6 +1,16 @@
 import { withDom } from "@manent/testkit/dom";
 import { afterEach, expect, test } from "bun:test";
-import { SettingsProvider } from "@manent/ui";
+import {
+  EMPTY_CORE_OVERLAY,
+  createI18nStore,
+  resolveLocale,
+} from "@manent/i18n";
+import {
+  I18nProvider,
+  SettingsProvider,
+  loadUiLocale,
+  resolveWordDomain,
+} from "@manent/ui";
 import type { Message } from "@manent/ui";
 import { act } from "react";
 import type { ReactNode } from "react";
@@ -252,5 +262,49 @@ test("people arriving and leaving are said politely when the person chose to hea
     "Dana Reyes arrived",
     "Sam Okafor arrived",
     "Dana Reyes left",
+  ]);
+});
+
+test("WritingNotices announces page starts, presence, and past-comfort-limit notices in the active locale", async () => {
+  const arCatalog = await loadUiLocale("ar");
+  const arEditor = resolveWordDomain(arCatalog, "editor");
+  const arLibrary = resolveWordDomain(arCatalog, "library");
+  const store = createI18nStore({
+    preference: "ar",
+    resolved: resolveLocale("ar", ["ar-SA"]),
+    overlay: EMPTY_CORE_OVERLAY,
+  });
+  const { services, pushed } = servicesRig();
+  services.settings.set("writing.announce", "elements_pages_people");
+  const facts = factsRig();
+  const live = liveRig();
+  render(
+    <I18nProvider store={store} uiCatalog={arCatalog}>
+      {notices(services, facts)}
+    </I18nProvider>,
+  );
+  await act(() => import("../src/editor-host/live-editor.ts"));
+  facts.publish({ element: "مشهد", page: "1" });
+  const said = watchPolite();
+  facts.publish({ element: "حركة", page: "2" });
+  live.offer([DANA]);
+  live.offer([]);
+  live.leave();
+  expect(said()).toEqual([
+    "حركة",
+    arEditor.pageStart("2"),
+    arEditor.personArrived("Dana Reyes"),
+    arEditor.personLeft("Dana Reyes"),
+  ]);
+
+  await pages(facts, plain(121));
+  expect(
+    pushed.map((m) => [m.id, m.text, m.actions.map((a) => a.label)]),
+  ).toEqual([
+    [
+      "past_comfort_limit",
+      arEditor.pastComfortLimit(arLibrary.untitledScript),
+      [arEditor.splitIntoParts],
+    ],
   ]);
 });

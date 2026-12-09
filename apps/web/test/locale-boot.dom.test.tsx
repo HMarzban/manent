@@ -615,3 +615,209 @@ test("Calendar preference persists via CALENDAR_KEY, syncs across anonymous stor
     calendar: "persian",
   });
 });
+
+test("mid-session offline switch retries pending explicit locale and system preference on online reconnect, and clears on new explicit switch", async () => {
+  const tab = new MemoryStorage();
+  const device = new MemoryStorage();
+  let browserLanguages: readonly string[] = ["fa-IR"];
+  let failLocales = new Set<LocaleId>(["fa"]);
+  const loadedCalls: LocaleId[] = [];
+
+  const runtime = createWebI18nRuntime({
+    languages: () => browserLanguages,
+    root: document.documentElement,
+    tabStorage: tab,
+    deviceStorage: device,
+    loadLocale: async (locale) => {
+      loadedCalls.push(locale);
+      if (failLocales.has(locale)) {
+        return {
+          ok: false,
+          locale,
+          reason: "unavailable",
+          cause: new Error("offline"),
+        };
+      }
+      return { ok: true, locale, core: EMPTY_CORE_OVERLAY, ui: {} };
+    },
+  });
+
+  // Start explicitly in English (mid-session mountedOnce = true).
+  expect(await runtime.switchLocale("en")).toBe(true);
+  expect([
+    runtime.store.getSnapshot().preference,
+    runtime.store.getSnapshot().resolved.id,
+    document.documentElement.getAttribute("lang"),
+  ]).toEqual(["en", "en", "en-GB"]);
+
+  const stop = runtime.attachLifecycle({ hasServices: () => false });
+  try {
+    // 1. Mid-session offline switch to explicit "fa": stays on "en" with pendingLocale "fa".
+    expect(await runtime.switchLocale("fa")).toBe(false);
+    expect([
+      runtime.store.getSnapshot().preference,
+      runtime.store.getSnapshot().resolved.id,
+      runtime.store.getSnapshot().pendingLocale,
+    ]).toEqual(["en", "en", "fa"]);
+
+    // Coming online must retry "fa" (not stale snap.preference "en").
+    failLocales = new Set();
+    window.dispatchEvent(new Event("online"));
+    await flushMicrotasks();
+    expect([
+      runtime.store.getSnapshot().preference,
+      runtime.store.getSnapshot().resolved.id,
+      runtime.store.getSnapshot().pendingLocale,
+      document.documentElement.getAttribute("lang"),
+      document.documentElement.getAttribute("dir"),
+      loadedCalls,
+    ]).toEqual(["fa", "fa", null, "fa-IR", "rtl", ["fa", "fa"]]);
+
+    // 2. Switch back to explicit "en", then offline switch to "system" (resolving to "fa-IR").
+    expect(await runtime.switchLocale("en")).toBe(true);
+    failLocales = new Set(["fa"]);
+    expect(await runtime.switchLocale("system")).toBe(false);
+    expect([
+      runtime.store.getSnapshot().preference,
+      runtime.store.getSnapshot().resolved.id,
+      runtime.store.getSnapshot().pendingLocale,
+    ]).toEqual(["en", "en", "fa"]);
+
+    // Online reconnect must retry "system" preference so snap.preference becomes "system" (resolved "fa").
+    failLocales = new Set();
+    window.dispatchEvent(new Event("online"));
+    await flushMicrotasks();
+    expect([
+      runtime.store.getSnapshot().preference,
+      runtime.store.getSnapshot().resolved.id,
+      runtime.store.getSnapshot().pendingLocale,
+      document.documentElement.getAttribute("lang"),
+      document.documentElement.getAttribute("dir"),
+    ]).toEqual(["system", "fa", null, "fa-IR", "rtl"]);
+
+    // 3. New explicit switch before reconnect clears pendingPreference and pendingLocale.
+    browserLanguages = ["en-GB"];
+    expect(await runtime.switchLocale("en")).toBe(true);
+    failLocales = new Set(["ar"]);
+    expect(await runtime.switchLocale("ar")).toBe(false);
+    expect(runtime.store.getSnapshot().pendingLocale).toBe("ar");
+
+    // Explicitly switch to cached "fr" while offline: clears pending "ar".
+    expect(await runtime.switchLocale("fr")).toBe(true);
+    failLocales = new Set();
+    window.dispatchEvent(new Event("online"));
+    await flushMicrotasks();
+    expect([
+      runtime.store.getSnapshot().preference,
+      runtime.store.getSnapshot().resolved.id,
+      runtime.store.getSnapshot().pendingLocale,
+    ]).toEqual(["fr", "fr", null]);
+  } finally {
+    stop();
+  }
+});
+
+test("switching from a demo persona to Clean Workspace (you) preserves active tab language instead of reverting to system/EN", async () => {
+  const tab = new MemoryStorage();
+  const local = new MemoryStorage();
+  const stores = createMemoryStoreSpace();
+  writeDemoAppearance(tab, { language: "fa" });
+
+  const i18n = createWebI18nRuntime({
+    languages: () => ["en-GB"],
+    root: document.documentElement,
+    tabStorage: tab,
+    deviceStorage: local,
+    loadLocale: async (locale) => ({
+      ok: true,
+      locale,
+      core: EMPTY_CORE_OVERLAY,
+      ui: {},
+    }),
+  });
+  i18n.preloadInitial();
+  const env = buildSyncedEnv({ tab, local, i18n, stores });
+
+  let latest: PersonServices | null = null;
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  roots.push(root);
+
+  // 1. Start signed in as demo persona Dana in Persian (tab demo pin cleared pending tab locale).
+  await act(async () => {
+    root.render(
+      <EnvironmentProvider environment={env}>
+        <SignInHarness
+          person={{ token: "tok-dana", userId: "dana", name: "Dana Reyes" }}
+          demo
+          tab={tab}
+          onServices={(s) => {
+            latest = s;
+          }}
+        />
+      </EnvironmentProvider>,
+    );
+  });
+  await act(async () => {
+    await latest?.ready;
+    await until(() => i18n.store.getSnapshot().resolved.id === "fa");
+  });
+  expect(host.querySelector("[data-probe]")?.textContent).toBe(
+    "fa|rtl|fa|none",
+  );
+  expect(readPendingTabLocale(tab)).toBeNull();
+
+  // 2. Switch to Clean Workspace ("you", demo=false, demo pin cleared by enterCleanWorkspace).
+  tab.removeItem("manent.demo.appearance");
+  await act(async () => {
+    root.render(
+      <EnvironmentProvider environment={env}>
+        <SignInHarness
+          person={{ token: null, userId: "you", name: "You" }}
+          demo={false}
+          tab={tab}
+          onServices={(s) => {
+            latest = s;
+          }}
+        />
+      </EnvironmentProvider>,
+    );
+  });
+  await act(async () => {
+    await latest?.ready;
+    await flushMicrotasks(8);
+  });
+
+  expect(host.querySelector("[data-probe]")?.textContent).toBe(
+    "fa|rtl|fa|none",
+  );
+  expect(env.personServices.get()?.settings.get("appearance.language")).toBe(
+    "fa",
+  );
+  expect(document.documentElement.getAttribute("lang")).toBe("fa-IR");
+  expect(document.documentElement.getAttribute("dir")).toBe("rtl");
+
+  // 3. Switching to a different fresh non-you account without own/pending still falls back to "system".
+  await act(async () => {
+    root.render(
+      <EnvironmentProvider environment={env}>
+        <SignInHarness
+          person={{ token: "tok-bob", userId: "bob", name: "Bob" }}
+          demo={false}
+          tab={tab}
+          onServices={(s) => {
+            latest = s;
+          }}
+        />
+      </EnvironmentProvider>,
+    );
+  });
+  await act(async () => {
+    await latest?.ready;
+    await until(() => i18n.store.getSnapshot().resolved.id === "en");
+  });
+  expect(host.querySelector("[data-probe]")?.textContent).toBe(
+    "en|ltr|system|none",
+  );
+});

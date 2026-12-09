@@ -96,7 +96,10 @@ export function CardMenuItems(props: {
     <>
       {canOpen ? (
         <DropdownMenuItem onClick={onOpen}>
-          <ArrowUpRightIcon aria-hidden="true" className="size-icon shrink-0" />
+          <ArrowUpRightIcon
+            aria-hidden="true"
+            className="mn-dir-icon size-icon shrink-0"
+          />
           <span>{openLabel}</span>
         </DropdownMenuItem>
       ) : null}

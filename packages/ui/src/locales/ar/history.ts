@@ -129,6 +129,9 @@ export const AR_HISTORY: UiWordTables["history"] = Object.freeze({
     "المسودة العاشرة",
   ],
   draftNumber: (n: number): string => `المسودة ${arCount(n)}`,
+  versionFrom: (timestamp: string): string => `الإصدار من ${timestamp}`,
+  quoteRef: (label: string): string => q(label),
+  seeWhatChanged: "عرض ما تغيّر",
   seriesLadder: SERIES_LADDER,
   animationLadder: [
     ...SERIES_LADDER,

@@ -130,6 +130,9 @@ export const FA_HISTORY: UiWordTables["history"] = Object.freeze({
     "پیش‌نویس دهم",
   ],
   draftNumber: (n: number): string => `پیش‌نویس ${faCount(n)}`,
+  versionFrom: (timestamp: string): string => `نسخهٔ ${timestamp}`,
+  quoteRef: (label: string): string => q(label),
+  seeWhatChanged: "مشاهدهٔ تغییرات",
   seriesLadder: SERIES_LADDER,
   animationLadder: [...SERIES_LADDER, "ضبط صدا", "انیماتیک", "نسخهٔ منطبق"],
 });

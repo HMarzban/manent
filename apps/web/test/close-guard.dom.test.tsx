@@ -17,7 +17,8 @@ import {
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
-import { TimingProvider } from "@manent/ui";
+import { TimingProvider, loadUiLocale, resolveWordDomain } from "@manent/ui";
+import { createFormatters, resolveLocale } from "@manent/i18n";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
@@ -33,6 +34,7 @@ import { INITIAL_SHELL_STATE } from "../src/services/ports.ts";
 import type { PersonServices } from "../src/services/ports.ts";
 import { createPersonSync } from "../src/services/sync/create-sync.ts";
 import type { PersonSync } from "../src/services/sync/create-sync.ts";
+import { closeDialog } from "../src/services/sync/close-dialog.ts";
 import { CloseQuestion } from "../src/services/sync/close-question.tsx";
 import { createDeviceMemory } from "../src/services/sync/device-memory.ts";
 import { chooseUrl } from "../src/session.ts";
@@ -354,4 +356,26 @@ test("persistent storage is asked for once, quietly, and never in Firefox", asyn
     chrome: await persistenceAsked(undefined),
     firefox: await persistenceAsked(FIREFOX),
   }).toEqual({ chrome: 1, firefox: 0 });
+});
+
+test("closeDialog renders active locale words and localised time instead of English fallback", async () => {
+  const catalog = await loadUiLocale("fa");
+  const faClose = resolveWordDomain(catalog, "close");
+  const formatters = createFormatters(
+    resolveLocale("fa", ["fa-IR"]),
+    "persian",
+  );
+  const since = new Date(2026, 10, 17, 14, 10, 0).getTime();
+  const dialogProps = closeDialog(since, { catalog, formatters });
+  expect({
+    title: dialogProps.title,
+    body: dialogProps.body,
+    action: dialogProps.action,
+    alternative: dialogProps.alternative?.label,
+  }).toEqual({
+    title: faClose.title,
+    body: faClose.body(formatters.formatTime(since)),
+    action: faClose.exportCopy,
+    alternative: faClose.closeWithout,
+  });
 });

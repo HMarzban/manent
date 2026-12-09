@@ -277,4 +277,23 @@ test("menuModel emits stable submenuId and localized labels without English rege
     submenu: "Zoom",
     submenuId: "zoom",
   });
+
+  // When submenus.interface_size is omitted, submenu falls back to device.interfaceSize setting label
+  const partialOverlay: CoreLocaleOverlay = {
+    ...EMPTY_CORE_OVERLAY,
+    settings: {
+      "device.interfaceSize": {
+        label: "حجم الواجهة",
+        choices: { "100": "100 %" },
+      },
+    },
+  };
+  store.applyLocale("ar", resolveLocale("ar", ["en"]), partialOverlay);
+  const uiSizeItem = menuModel("view", COMMANDS, service)
+    .groups.flat()
+    .find((item) => item.id === "setting.device.interfaceSize.100");
+  expect(uiSizeItem).toMatchObject({
+    submenu: "حجم الواجهة",
+    submenuId: "interface_size",
+  });
 });

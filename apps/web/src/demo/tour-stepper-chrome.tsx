@@ -82,7 +82,7 @@ export function StepperFooter(props: {
         disabled={isFirst}
         onClick={() => tourActions.open(scenario.id, Math.max(0, index - 1))}
       >
-        <ChevronLeftIcon aria-hidden="true" className="size-icon" />
+        <ChevronLeftIcon aria-hidden="true" className="mn-dir-icon size-icon" />
         {tourWords.previous}
       </Button>
       {!isLast ? (
@@ -97,7 +97,10 @@ export function StepperFooter(props: {
           }
         >
           {tourWords.next}
-          <ChevronRightIcon aria-hidden="true" className="size-icon" />
+          <ChevronRightIcon
+            aria-hidden="true"
+            className="mn-dir-icon size-icon"
+          />
         </Button>
       ) : !done ? (
         <Button variant="default" size="sm" onClick={onTickAndNext}>
@@ -107,7 +110,10 @@ export function StepperFooter(props: {
       ) : hasNextScenario ? (
         <Button variant="outline" size="sm" onClick={onNextScenario}>
           {tourWords.next}
-          <ChevronRightIcon aria-hidden="true" className="size-icon" />
+          <ChevronRightIcon
+            aria-hidden="true"
+            className="mn-dir-icon size-icon"
+          />
         </Button>
       ) : (
         <Button variant="outline" size="sm" disabled>

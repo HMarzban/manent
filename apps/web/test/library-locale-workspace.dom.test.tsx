@@ -138,11 +138,13 @@ async function renderLocaleLibrary(options: {
   locale: LocaleId;
   initialEntry?: string;
   api: Api;
+  person?: TabPerson;
   demo?: boolean;
   strictMode?: boolean;
   storage?: MemoryStorage;
   projectsByWs?: Readonly<Record<string, readonly ProjectItem[]>>;
 }) {
+  const person = options.person ?? DANA;
   const storage = options.storage ?? new MemoryStorage();
   const tabStorage = new MemoryStorage();
   const clock = createClock(NOW);
@@ -191,7 +193,7 @@ async function renderLocaleLibrary(options: {
   const services: PersonServices = {
     ...createPersonServices({
       ...environment,
-      person: DANA,
+      person,
       demo: createValue(options.demo ?? true),
       api: options.api,
       usePerson: createPersonStore(null),
@@ -218,7 +220,7 @@ async function renderLocaleLibrary(options: {
       folder: typeof search.folder === "string" ? search.folder : null,
       q: typeof search.q === "string" ? search.q : null,
     }),
-    component: () => <LibraryScreen api={services.api} person={DANA} />,
+    component: () => <LibraryScreen api={services.api} person={person} />,
   });
   router = createRouter({
     routeTree: rootRoute.addChildren([libraryRoute]),
@@ -246,7 +248,7 @@ async function renderLocaleLibrary(options: {
       options.strictMode === true ? <StrictMode>{tree}</StrictMode> : tree,
     );
   });
-  return { container, router, services, storage, queryClient };
+  return { container, router, services, storage, queryClient, i18n };
 }
 
 test("resolveChooseNext and defaultWorkspaceForLocale enforce locale studio routing and preserve deep links", () => {
@@ -640,6 +642,285 @@ test("Auto-ensure survives StrictMode and mid-seed /api/me refetches, and settle
       () => act(turn),
     );
     expect(container.textContent).toContain("English Flash Trap");
+    services.dispose();
+  }
+});
+
+test("useShownWorkspace recovers cleanly from an ar -> en -> ar mid-flight locale switch without deadlocking", async () => {
+  let seeded = false;
+  let seedAttempts = 0;
+  const firstSeedGate = Promise.withResolvers<void>();
+  const api = fakeApi({
+    me: async (opts) => ({
+      ok: true,
+      me: {
+        userId: "dana",
+        name: "Dana Reyes",
+        workspaces:
+          opts?.locale === "ar" && seeded ? [AR_STUDIO, ROOM] : [ROOM],
+      },
+    }),
+    ensureDemoLocaleSeed: async () => {
+      seedAttempts += 1;
+      if (seedAttempts === 1) {
+        await firstSeedGate.promise;
+        return { ok: false, reason: "unreachable" };
+      }
+      seeded = true;
+      return { ok: true, workspaceId: "demo-ws-ar", ready: true };
+    },
+  });
+
+  const { container, services, i18n } = await renderLocaleLibrary({
+    locale: "ar",
+    initialEntry: "/?view=projects",
+    api,
+    projectsByWs: {
+      medium: [EN_PROJECT],
+      "demo-ws-ar": [AR_PROJECT],
+    },
+  });
+
+  // 1. First visit to Arabic starts seeding and holds skeleton
+  await until(
+    () => seedAttempts === 1,
+    () => act(turn),
+  );
+  expect(container.textContent).toContain("استوديو الخليج");
+
+  // 2. Mid-flight switch ar -> en while first seed is still pending
+  await act(async () => {
+    await i18n.switchLocale("en");
+  });
+  await until(
+    () => container.textContent?.includes("English Flash Trap") ?? false,
+    () => act(turn),
+  );
+
+  // 3. First seed settles unsuccessfully while the user is on English
+  firstSeedGate.resolve();
+  await act(turn);
+  await act(turn);
+
+  // 4. Switch back en -> ar: must retry cleanly instead of deadlocking on "Preparing <Studio>..."
+  await act(async () => {
+    await i18n.switchLocale("ar");
+  });
+  await until(
+    () => container.textContent?.includes("رياح الخور") ?? false,
+    () => act(turn),
+  );
+  expect(seedAttempts).toBe(2);
+  expect(
+    container.querySelector('[data-tour="workspace_switcher"]')?.textContent,
+  ).toContain("استوديو الخليج");
+  services.dispose();
+
+  // Also verify ar -> en -> ar while the first seed is STILL in flight: finishes once without duplicate seed calls
+  act(() => mounted?.unmount());
+  mounted = null;
+  document.body.replaceChildren();
+  {
+    let inflightSeeded = false;
+    let inflightAttempts = 0;
+    const inflightGate = Promise.withResolvers<void>();
+    const inflightApi = fakeApi({
+      me: async (opts) => ({
+        ok: true,
+        me: {
+          userId: "dana",
+          name: "Dana Reyes",
+          workspaces:
+            opts?.locale === "ar" && inflightSeeded
+              ? [AR_STUDIO, ROOM]
+              : [ROOM],
+        },
+      }),
+      ensureDemoLocaleSeed: async () => {
+        inflightAttempts += 1;
+        await inflightGate.promise;
+        inflightSeeded = true;
+        return { ok: true, workspaceId: "demo-ws-ar", ready: true };
+      },
+    });
+    const rendered = await renderLocaleLibrary({
+      locale: "ar",
+      initialEntry: "/?view=projects",
+      api: inflightApi,
+      projectsByWs: {
+        medium: [EN_PROJECT],
+        "demo-ws-ar": [AR_PROJECT],
+      },
+    });
+    await until(
+      () => inflightAttempts === 1,
+      () => act(turn),
+    );
+    await act(async () => {
+      await rendered.i18n.switchLocale("en");
+    });
+    await until(
+      () =>
+        rendered.container.textContent?.includes("English Flash Trap") ?? false,
+      () => act(turn),
+    );
+    await act(async () => {
+      await rendered.i18n.switchLocale("ar");
+    });
+    inflightGate.resolve();
+    await until(
+      () => rendered.container.textContent?.includes("رياح الخور") ?? false,
+      () => act(turn),
+    );
+    expect(inflightAttempts).toBe(1);
+    expect(
+      rendered.container.querySelector('[data-tour="workspace_switcher"]')
+        ?.textContent,
+    ).toContain("استوديو الخليج");
+    rendered.services.dispose();
+  }
+});
+
+test("LocaleStudioBanner hides for non-members like you and never navigates on failed or null-workspaceId seed responses", async () => {
+  // (a) Hidden for Clean Workspace / non-member `you` even when demo mode is active
+  {
+    const YOU: TabPerson = { token: "tok-you", userId: "you", name: "You" };
+    const YOU_DESK: WorkspaceRef = {
+      id: "you",
+      name: "Your desk",
+      seeding: null,
+    };
+    const seedCalls: string[] = [];
+    const api = fakeApi({
+      me: async () => ({
+        ok: true,
+        me: { userId: "you", name: "You", workspaces: [YOU_DESK] },
+      }),
+      ensureDemoLocaleSeed: async (loc) => {
+        seedCalls.push(loc);
+        return { ok: true, workspaceId: null, ready: true };
+      },
+    });
+    const { container, services } = await renderLocaleLibrary({
+      locale: "ar",
+      initialEntry: "/?w=you",
+      person: YOU,
+      demo: true,
+      api,
+    });
+    await until(
+      () =>
+        container
+          .querySelector('[data-tour="workspace_switcher"]')
+          ?.textContent?.includes("Your desk") ?? false,
+      () => act(turn),
+    );
+    expect(container.querySelector("[data-locale-studio-banner]")).toBeNull();
+    expect(seedCalls).toEqual([]);
+    services.dispose();
+  }
+
+  // (b) Failed, null-workspaceId, or rejected seed must NOT navigate away from /?w=medium
+  const failures: Array<
+    () => Promise<
+      | { readonly ok: false; readonly reason: "unavailable" }
+      | { readonly ok: true; readonly workspaceId: null; readonly ready: true }
+    >
+  > = [
+    async () => ({ ok: false, reason: "unavailable" }),
+    async () => ({ ok: true, workspaceId: null, ready: true }),
+    async () => {
+      throw new Error("network dropped");
+    },
+  ];
+  for (const runSeed of failures) {
+    act(() => mounted?.unmount());
+    mounted = null;
+    document.body.replaceChildren();
+
+    const seedCalls: string[] = [];
+    const api = fakeApi({
+      me: async () => ({
+        ok: true,
+        me: { userId: "dana", name: "Dana Reyes", workspaces: [ROOM] },
+      }),
+      ensureDemoLocaleSeed: async (loc) => {
+        seedCalls.push(loc);
+        return runSeed();
+      },
+    });
+    const { container, router, services } = await renderLocaleLibrary({
+      locale: "ar",
+      initialEntry: "/?w=medium",
+      api,
+    });
+    await until(
+      () => container.querySelector("[data-locale-studio-banner]") !== null,
+      () => act(turn),
+    );
+    const openBtn = container.querySelector<HTMLButtonElement>(
+      "[data-locale-studio-banner] button",
+    )!;
+    await act(async () => {
+      openBtn.click();
+      await turn();
+      await turn();
+    });
+    expect(seedCalls).toEqual(["ar"]);
+    expect((router.state.location.search as Record<string, unknown>).w).toBe(
+      "medium",
+    );
+    expect(openBtn.disabled).toBe(false);
+    services.dispose();
+  }
+
+  // (c) Successful seed with workspaceId navigates cleanly to /?w=demo-ws-ar
+  act(() => mounted?.unmount());
+  mounted = null;
+  document.body.replaceChildren();
+  {
+    let seeded = false;
+    const seedCalls: string[] = [];
+    const api = fakeApi({
+      me: async (opts) => ({
+        ok: true,
+        me: {
+          userId: "dana",
+          name: "Dana Reyes",
+          workspaces:
+            opts?.locale === "ar" && seeded ? [AR_STUDIO, ROOM] : [ROOM],
+        },
+      }),
+      ensureDemoLocaleSeed: async (loc) => {
+        seedCalls.push(loc);
+        seeded = true;
+        return { ok: true, workspaceId: "demo-ws-ar", ready: true };
+      },
+    });
+    const { container, router, services } = await renderLocaleLibrary({
+      locale: "ar",
+      initialEntry: "/?w=medium",
+      api,
+    });
+    await until(
+      () => container.querySelector("[data-locale-studio-banner]") !== null,
+      () => act(turn),
+    );
+    const openBtn = container.querySelector<HTMLButtonElement>(
+      "[data-locale-studio-banner] button",
+    )!;
+    await act(async () => {
+      openBtn.click();
+      await until(
+        () =>
+          (router.state.location.search as Record<string, unknown>).w ===
+          "demo-ws-ar",
+      );
+    });
+    expect(seedCalls).toEqual(["ar"]);
+    expect((router.state.location.search as Record<string, unknown>).w).toBe(
+      "demo-ws-ar",
+    );
     services.dispose();
   }
 });

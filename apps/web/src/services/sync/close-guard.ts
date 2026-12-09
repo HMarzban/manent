@@ -1,6 +1,7 @@
 // Leaving a document this device cannot save asks first: the person may export a copy, stay, or leave without it.
 import { createValue } from "@manent/ui";
 import type { ConsequenceDialogProps, Subscribable } from "@manent/ui";
+import type { WebI18nRuntime } from "../../boot/i18n-runtime.ts";
 import type { DocumentServices, DocumentSource } from "../ports.ts";
 
 export interface CloseGuard {
@@ -25,6 +26,7 @@ export function createCloseGuard(options: {
   dialog: (words: ConsequenceDialogProps) => Promise<Answer>;
   run: (commandId: string) => void;
   now: () => number;
+  i18n?: Pick<WebI18nRuntime, "store" | "uiCatalog">;
 }): CloseGuard & DocumentSource {
   const { documents } = options;
   const watched = new Map<string, Watched>();
@@ -61,7 +63,12 @@ export function createCloseGuard(options: {
       if (shown === null) return "leave";
       // the question's words load apart from the entry
       const { closeDialog } = await import("./close-dialog.ts");
-      const answer = await options.dialog(closeDialog(shown.since));
+      const answer = await options.dialog(
+        closeDialog(shown.since, {
+          catalog: options.i18n?.uiCatalog.get(),
+          formatters: options.i18n?.store.getSnapshot().formatters,
+        }),
+      );
       if (answer === "cancel") return "stay";
       if (answer === "alternative") return "leave";
       options.run("doc.export");

@@ -10,11 +10,12 @@ import {
 } from "../generate/banks/medium/index.ts";
 import { EKBO_GUIDE, HANDED_IN_GUIDE } from "../generate/banks/small/index.ts";
 import { guideLines } from "../generate/guide.ts";
-import { localeForWorkspaceId } from "../locales/meta.ts";
 import {
-  findLocaleSeedDoc,
-  loadLocaleSeedBundle,
-} from "../locales/registry.ts";
+  localeForDemoEntityId,
+  localeForWorkspaceId,
+} from "../locales/meta.ts";
+import { loadLocaleSeedBundle } from "../locales/registry.ts";
+import type { LocaleBundleLoader } from "../locales/registry.ts";
 import type { DemoLocaleId } from "../locales/types.ts";
 import { linesOfBlocks } from "../writers/region.ts";
 import type { WriterLine } from "../writers/region.ts";
@@ -54,14 +55,10 @@ async function linesOf(doc: SeedDoc): Promise<readonly WriterLine[] | null> {
   );
 }
 
-/**
- * The lines a writer types in `docId`, each a whole sentence or speech in the elements its format writes it
- * in: a live show's news, its screen guide's (guideLines), its own written lines, or a lazily loaded
- * non-English locale studio's native lines; otherwise Every Key But One's. Lanternfield Studios' and
- * non-English studios' banks load on first use.
- */
-export async function writerLines(
+/** Routes `docId` to its English bank, its single owning locale bundle (via `localeForDemoEntityId`), or the screenplay fallback. */
+export async function writerLinesFor(
   docId: string,
+  loadBundle: LocaleBundleLoader,
   options?: { readonly locale?: DemoLocaleId; readonly workspaceId?: string },
 ): Promise<readonly WriterLine[]> {
   const englishDoc = SEED_DOCS.find((d) => d.docId === docId);
@@ -71,19 +68,30 @@ export async function writerLines(
     if (lines === null) throw new RangeError(`no bank writes ${ANY_SCRIPT}`);
     return lines;
   }
-  const explicitLocale =
+  const targetLocale =
     options?.locale ??
     (options?.workspaceId !== undefined
       ? localeForWorkspaceId(options.workspaceId)
-      : null);
-  if (explicitLocale !== null) {
-    const bundle = await loadLocaleSeedBundle(explicitLocale);
+      : null) ??
+    localeForDemoEntityId(docId);
+  if (targetLocale !== null) {
+    const bundle = await loadBundle(targetLocale);
     if (bundle.writerLines.length > 0) return bundle.writerLines;
   }
-  const localeMatch = await findLocaleSeedDoc(docId);
-  if (localeMatch !== null && localeMatch.bundle.writerLines.length > 0)
-    return localeMatch.bundle.writerLines;
   const fallback = await linesOf(seedDoc(ANY_SCRIPT));
   if (fallback === null) throw new RangeError(`no bank writes ${ANY_SCRIPT}`);
   return fallback;
+}
+
+/**
+ * The lines a writer types in `docId`, each a whole sentence or speech in the elements its format writes it
+ * in: a live show's news, its screen guide's (guideLines), its own written lines, or a lazily loaded
+ * non-English locale studio's native lines; otherwise Every Key But One's. Lanternfield Studios' and
+ * non-English studios' banks load on first use.
+ */
+export function writerLines(
+  docId: string,
+  options?: { readonly locale?: DemoLocaleId; readonly workspaceId?: string },
+): Promise<readonly WriterLine[]> {
+  return writerLinesFor(docId, loadLocaleSeedBundle, options);
 }

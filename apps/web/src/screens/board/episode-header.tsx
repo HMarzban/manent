@@ -116,7 +116,7 @@ export function EpisodeHeader(props: EpisodeHeaderProps): ReactNode {
               <span className="truncate">{title}</span>
               <ArrowUpRightIcon
                 aria-hidden="true"
-                className="size-3 shrink-0 text-fg-muted opacity-0 transition-opacity duration-(--dur-fast) group-hover/ep-open:opacity-100 group-focus-visible/ep-open:opacity-100"
+                className="mn-dir-icon size-3 shrink-0 text-fg-muted opacity-0 transition-opacity duration-(--dur-fast) group-hover/ep-open:opacity-100 group-focus-visible/ep-open:opacity-100"
               />
             </TooltipTrigger>
             <TooltipContent>{openTooltip}</TooltipContent>

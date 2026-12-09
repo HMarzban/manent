@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type { PresentPerson } from "@manent/editor";
+import { loadUiLocale, resolveWordDomain } from "@manent/ui";
 import {
   announcementsFor,
   peopleAnnouncements,
@@ -51,4 +52,22 @@ test("several people arriving and leaving at once are said by name, the arrivals
   expect(
     peopleAnnouncements("elements_pages_people", [SAM, DANA], [PRIYA]),
   ).toEqual(["Priya Nair arrived", "Dana Reyes left", "Sam Okafor left"]);
+});
+
+test("announcementsFor and peopleAnnouncements use supplied locale editor words instead of English", async () => {
+  const arEditorWords = resolveWordDomain(await loadUiLocale("ar"), "editor");
+  expect(
+    announcementsFor(
+      "elements_pages",
+      { element: "حوار", page: "12" },
+      { element: "حركة", page: "13" },
+      arEditorWords,
+    ),
+  ).toEqual(["حركة", arEditorWords.pageStart("13")]);
+  expect(
+    peopleAnnouncements("elements_pages_people", [DANA], [SAM], arEditorWords),
+  ).toEqual([
+    arEditorWords.personArrived("Sam Okafor"),
+    arEditorWords.personLeft("Dana Reyes"),
+  ]);
 });

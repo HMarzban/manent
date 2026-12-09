@@ -41,17 +41,60 @@ export interface CalendarGridProps {
   readonly footerExtra?: ReactNode;
 }
 
+interface YearMonth {
+  readonly year: number;
+  readonly month: number;
+}
+
 function initialViewMonth(
   calendar: CalendarId,
   iso: string,
   todayIso: string,
-): { readonly year: number; readonly month: number } {
+): YearMonth {
   const parts =
     (iso !== "" ? isoToCalendarDate(calendar, iso) : null) ??
     isoToCalendarDate(calendar, todayIso);
   return parts === null
     ? { year: 2026, month: 11 }
     : { year: parts.year, month: parts.month };
+}
+
+function rawShiftMonth(
+  year: number,
+  month: number,
+  deltaMonths: number,
+): YearMonth {
+  const zero = year * 12 + (month - 1) + deltaMonths;
+  const nextYear = Math.floor(zero / 12);
+  return { year: nextYear, month: zero - nextYear * 12 + 1 };
+}
+
+function isMonthInBounds(calendar: CalendarId, target: YearMonth): boolean {
+  return calendarDateToIso(calendar, target.year, target.month, 1) !== null;
+}
+
+function NavButton(props: {
+  readonly nav: string;
+  readonly label: string;
+  readonly disabled: boolean;
+  readonly onClick: () => void;
+  readonly Icon: typeof ChevronLeftIcon;
+}): ReactNode {
+  const { Icon } = props;
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      className="cursor-pointer"
+      data-calendar-nav={props.nav}
+      aria-label={props.label}
+      disabled={props.disabled}
+      onClick={props.onClick}
+    >
+      <Icon aria-hidden="true" className="mn-dir-icon size-icon" />
+    </Button>
+  );
 }
 
 function addUtcDays(iso: string, delta: number): string | null {
@@ -77,11 +120,15 @@ export function CalendarGrid(props: CalendarGridProps): ReactNode {
   const [view, setView] = useState(() =>
     initialViewMonth(calendar, value, todayIso),
   );
+  const [focusedIso, setFocusedIso] = useState<string | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const pendingFocusRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (open) setView(initialViewMonth(calendar, value, todayIso));
+    if (open) {
+      setView(initialViewMonth(calendar, value, todayIso));
+      setFocusedIso(null);
+    }
   }, [open, calendar, value, todayIso]);
 
   useEffect(() => {
@@ -109,10 +156,26 @@ export function CalendarGrid(props: CalendarGridProps): ReactNode {
     return rows;
   }, [cells]);
 
-  const prevYear = shiftCalendarMonth(view.year, view.month, -12);
-  const prevMonth = shiftCalendarMonth(view.year, view.month, -1);
-  const nextMonth = shiftCalendarMonth(view.year, view.month, 1);
-  const nextYear = shiftCalendarMonth(view.year, view.month, 12);
+  const prevYear = rawShiftMonth(view.year, view.month, -12);
+  const prevMonth = rawShiftMonth(view.year, view.month, -1);
+  const nextMonth = rawShiftMonth(view.year, view.month, 1);
+  const nextYear = rawShiftMonth(view.year, view.month, 12);
+
+  const activeTabIso = useMemo(() => {
+    const hasInMonth = (iso: string): boolean =>
+      iso !== "" && cells.some((cell) => cell.inMonth && cell.iso === iso);
+    if (focusedIso !== null && cells.some((cell) => cell.iso === focusedIso))
+      return focusedIso;
+    if (hasInMonth(value)) return value;
+    if (hasInMonth(todayIso)) return todayIso;
+    return cells.find((cell) => cell.inMonth)?.iso ?? cells[0]?.iso ?? null;
+  }, [cells, focusedIso, todayIso, value]);
+
+  const stepView = (target: YearMonth): void => {
+    if (!isMonthInBounds(calendar, target)) return;
+    setFocusedIso(null);
+    setView(target);
+  };
 
   const calChoices = SETTINGS.get("appearance.calendar").type.choices ?? [];
   const activeCalChoice = calChoices.find((c) => c.value === calendar);
@@ -125,10 +188,9 @@ export function CalendarGrid(props: CalendarGridProps): ReactNode {
 
   const focusDate = (targetIso: string): void => {
     const targetParts = isoToCalendarDate(calendar, targetIso);
-    if (
-      targetParts !== null &&
-      (targetParts.year !== view.year || targetParts.month !== view.month)
-    ) {
+    if (targetParts === null || !isMonthInBounds(calendar, targetParts)) return;
+    setFocusedIso(targetIso);
+    if (targetParts.year !== view.year || targetParts.month !== view.month) {
       pendingFocusRef.current = targetIso;
       setView({ year: targetParts.year, month: targetParts.month });
       return;
@@ -145,22 +207,17 @@ export function CalendarGrid(props: CalendarGridProps): ReactNode {
     dayIndexInWeek: number,
   ): void => {
     const hStep = horizontalStep(event.key, event.currentTarget);
-    const delta = hStep !== 0 ? hStep : VERTICAL_DAY_OFFSETS[event.key];
+    const delta =
+      hStep !== 0
+        ? hStep
+        : event.key === "Home"
+          ? -dayIndexInWeek
+          : event.key === "End"
+            ? 6 - dayIndexInWeek
+            : VERTICAL_DAY_OFFSETS[event.key];
     if (delta !== undefined) {
       event.preventDefault();
       const targetIso = addUtcDays(iso, delta);
-      if (targetIso !== null) focusDate(targetIso);
-      return;
-    }
-    if (event.key === "Home") {
-      event.preventDefault();
-      const targetIso = addUtcDays(iso, -dayIndexInWeek);
-      if (targetIso !== null) focusDate(targetIso);
-      return;
-    }
-    if (event.key === "End") {
-      event.preventDefault();
-      const targetIso = addUtcDays(iso, 6 - dayIndexInWeek);
       if (targetIso !== null) focusDate(targetIso);
       return;
     }
@@ -170,7 +227,12 @@ export function CalendarGrid(props: CalendarGridProps): ReactNode {
       if (parts === null) return;
       const step =
         (event.shiftKey ? 12 : 1) * (event.key === "PageUp" ? -1 : 1);
-      const shifted = shiftCalendarMonth(parts.year, parts.month, step);
+      const shifted = shiftCalendarMonth(
+        parts.year,
+        parts.month,
+        step,
+        calendar,
+      );
       const lastDay = daysInCalendarMonth(
         calendar,
         shifted.year,
@@ -190,34 +252,20 @@ export function CalendarGrid(props: CalendarGridProps): ReactNode {
     <div dir={dir} className="flex flex-col gap-2" data-calendar={calendar}>
       <div className="flex items-center justify-between gap-1">
         <div className="flex items-center">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="cursor-pointer"
-            data-calendar-nav="prev-year"
-            aria-label={rundownWords.datePickerPreviousYear}
-            onClick={() => setView(prevYear)}
-          >
-            <ChevronsLeftIcon
-              aria-hidden="true"
-              className="mn-dir-icon size-icon"
-            />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="cursor-pointer"
-            data-calendar-nav="prev-month"
-            aria-label={rundownWords.datePickerPreviousMonth}
-            onClick={() => setView(prevMonth)}
-          >
-            <ChevronLeftIcon
-              aria-hidden="true"
-              className="mn-dir-icon size-icon"
-            />
-          </Button>
+          <NavButton
+            nav="prev-year"
+            label={rundownWords.datePickerPreviousYear}
+            disabled={!isMonthInBounds(calendar, prevYear)}
+            onClick={() => stepView(prevYear)}
+            Icon={ChevronsLeftIcon}
+          />
+          <NavButton
+            nav="prev-month"
+            label={rundownWords.datePickerPreviousMonth}
+            disabled={!isMonthInBounds(calendar, prevMonth)}
+            onClick={() => stepView(prevMonth)}
+            Icon={ChevronLeftIcon}
+          />
         </div>
         <span
           aria-live="polite"
@@ -228,34 +276,20 @@ export function CalendarGrid(props: CalendarGridProps): ReactNode {
           {formatters.formatMonthYear(view.year, view.month)}
         </span>
         <div className="flex items-center">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="cursor-pointer"
-            data-calendar-nav="next-month"
-            aria-label={rundownWords.datePickerNextMonth}
-            onClick={() => setView(nextMonth)}
-          >
-            <ChevronRightIcon
-              aria-hidden="true"
-              className="mn-dir-icon size-icon"
-            />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="cursor-pointer"
-            data-calendar-nav="next-year"
-            aria-label={rundownWords.datePickerNextYear}
-            onClick={() => setView(nextYear)}
-          >
-            <ChevronsRightIcon
-              aria-hidden="true"
-              className="mn-dir-icon size-icon"
-            />
-          </Button>
+          <NavButton
+            nav="next-month"
+            label={rundownWords.datePickerNextMonth}
+            disabled={!isMonthInBounds(calendar, nextMonth)}
+            onClick={() => stepView(nextMonth)}
+            Icon={ChevronRightIcon}
+          />
+          <NavButton
+            nav="next-year"
+            label={rundownWords.datePickerNextYear}
+            disabled={!isMonthInBounds(calendar, nextYear)}
+            onClick={() => stepView(nextYear)}
+            Icon={ChevronsRightIcon}
+          />
         </div>
       </div>
 
@@ -305,6 +339,7 @@ export function CalendarGrid(props: CalendarGridProps): ReactNode {
                 >
                   <button
                     type="button"
+                    tabIndex={cell.iso === activeTabIso ? 0 : -1}
                     data-date={cell.iso}
                     data-cal-date={`${cell.year}-${cell.month}-${cell.day}`}
                     data-taken={taken ? "true" : undefined}
@@ -313,6 +348,7 @@ export function CalendarGrid(props: CalendarGridProps): ReactNode {
                     aria-pressed={selected}
                     aria-current={isToday ? "date" : undefined}
                     className={dayClass}
+                    onFocus={() => setFocusedIso(cell.iso)}
                     onClick={() => onSelect(cell.iso)}
                     onKeyDown={(event) =>
                       handleDayKeyDown(event, cell.iso, dayIndex)

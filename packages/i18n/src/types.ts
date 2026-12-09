@@ -146,11 +146,17 @@ export interface CommandOverlay {
   readonly keywords?: readonly string[];
 }
 
+export interface WhyNotDynamicOverlay {
+  readonly waitingChanges?: (count: number) => string;
+  readonly driverCaretInSpeech?: (name: string) => string;
+}
+
 export interface CoreLocaleOverlay {
   readonly settings: Readonly<Record<string, SettingOverlay>>;
   readonly pointers: Readonly<Record<string, PointerOverlay>>;
   readonly commands: Readonly<Record<string, CommandOverlay>>;
   readonly whyNot: Readonly<Record<string, string>>;
+  readonly whyNotDynamic?: WhyNotDynamicOverlay;
   readonly submenus: Readonly<Record<string, string>>;
   readonly palettes: Readonly<Partial<Record<CorePaletteId, PaletteCopy>>>;
   readonly keyLabels: Readonly<Record<string, string>>;

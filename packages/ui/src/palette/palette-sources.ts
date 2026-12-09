@@ -125,7 +125,7 @@ function localizedSubmenu(
     return resolveSettingLabel(overlay, "appearance.theme", submenu);
   }
   if (id === "interface_size") {
-    return resolveSettingLabel(overlay, "device.uiSize", submenu);
+    return resolveSettingLabel(overlay, "device.interfaceSize", submenu);
   }
   return resolveSubmenuLabel(overlay, id, submenu);
 }

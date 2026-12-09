@@ -22,6 +22,7 @@ import {
   setPagination,
   toIndex,
 } from "../src/index.ts";
+import { I18N_REFRESH_META } from "../src/script-editor/direction.ts";
 import {
   arbTransactions,
   docWithAttr,
@@ -100,6 +101,86 @@ test("a composition freezes pagination until it ends", () => {
     false,
     full(done),
   ]);
+});
+
+test("direction patches and i18n_refresh stay frozen during composition and flush decorations on thaw", () => {
+  const s = state(script());
+  const initial = paginationKey.getState(s)!;
+  const composing = s.apply(
+    s.tr.insertText("k", 300).setMeta("composition", 1),
+  );
+  const afterDir = composing.apply(
+    setPagination(composing.tr, { direction: "auto" }),
+  );
+  const stDir = paginationKey.getState(afterDir)!;
+  expect([
+    stDir.frozen,
+    stDir.settings.direction,
+    stDir.engineRuns,
+    stDir.pagination === initial.pagination,
+  ]).toEqual([true, "auto", initial.engineRuns, true]);
+
+  // Same-direction sync while frozen also stays frozen
+  const afterSameDir = afterDir.apply(
+    setPagination(afterDir.tr, { direction: "auto" }),
+  );
+  expect(paginationKey.getState(afterSameDir)!.frozen).toBe(true);
+  expect(paginationKey.getState(afterSameDir)!.engineRuns).toBe(
+    initial.engineRuns,
+  );
+
+  // i18n_refresh while frozen stays frozen and preserves pending refresh
+  const afterI18n = afterSameDir.apply(
+    afterSameDir.tr.setMeta(I18N_REFRESH_META, true),
+  );
+  expect(paginationKey.getState(afterI18n)!.frozen).toBe(true);
+  expect(paginationKey.getState(afterI18n)!.engineRuns).toBe(
+    initial.engineRuns,
+  );
+
+  // Thaw via repaginate catches up pagination and applies dir="auto" across every block
+  const thawed = afterI18n.apply(
+    setPagination(afterI18n.tr, { repaginate: true }),
+  );
+  const stThawed = paginationKey.getState(thawed)!;
+  expect([
+    stThawed.frozen,
+    stThawed.pendingRefresh,
+    stThawed.settings.direction,
+    pages(thawed),
+  ]).toEqual([false, false, "auto", full(thawed)]);
+  const autoCount = stThawed.decorations
+    .find()
+    .filter(
+      (d) =>
+        (d as unknown as { type?: { attrs?: { dir?: string } } }).type?.attrs
+          ?.dir === "auto",
+    ).length;
+  expect(autoCount).toBe(stThawed.index.blocks.length);
+
+  // Pending refresh survives subsequent composition steps and flushes when thawed by a non-composition edit
+  const c1 = s.apply(s.tr.insertText("k", 300).setMeta("composition", 1));
+  const c2 = c1.apply(setPagination(c1.tr, { direction: "auto" }));
+  const c3 = c2.apply(c2.tr.insertText("a", 301).setMeta("composition", 2));
+  expect([
+    paginationKey.getState(c3)!.frozen,
+    paginationKey.getState(c3)!.pendingRefresh,
+  ]).toEqual([true, true]);
+  const cThawed = c3.apply(c3.tr.insertText("!", 302));
+  const cState = paginationKey.getState(cThawed)!;
+  expect([cState.frozen, cState.pendingRefresh, pages(cThawed)]).toEqual([
+    false,
+    false,
+    full(cThawed),
+  ]);
+  const postEditAutoCount = cState.decorations
+    .find()
+    .filter(
+      (d) =>
+        (d as unknown as { type?: { attrs?: { dir?: string } } }).type?.attrs
+          ?.dir === "auto",
+    ).length;
+  expect(postEditAutoCount).toBe(cState.index.blocks.length);
 });
 
 test("the pages catch up after a composition through a defer port that refuses a receiver, as queueMicrotask does", () => {

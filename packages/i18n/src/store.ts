@@ -177,12 +177,46 @@ export function resolveCommandLabel(
     : (entry.label ?? english);
 }
 
-/** Resolves a localized command `whyNot` reason, falling back to `english`. */
+const NBSP_CHARS = /[\u00a0\u202f]/g;
+const SPACE_BEFORE_PERCENT = / (?=%)/g;
+// Built with new RegExp because the patterns hold an apostrophe (boundary-scanner rule).
+const WAITING_CHANGES_RE = new RegExp(
+  "^needs this device's ([0-9,]+) waiting changes? synced first$",
+);
+const DRIVER_CARET_RE = new RegExp("^needs (.+)'s caret in a speech$");
+
+/** Resolves a localized command `whyNot` reason, normalising NBSP vs space and dynamic clauses, falling back to `english`. */
 export function resolveWhyNot(
   overlay: CoreLocaleOverlay,
   english: string,
 ): string {
-  return overlay.whyNot[english] ?? english;
+  const direct = overlay.whyNot[english];
+  if (direct !== undefined) return direct;
+  const asciiSpaces = english.replace(NBSP_CHARS, " ");
+  if (asciiSpaces !== english) {
+    const asciiHit = overlay.whyNot[asciiSpaces];
+    if (asciiHit !== undefined) return asciiHit;
+  }
+  const nbspPercent = asciiSpaces.replace(SPACE_BEFORE_PERCENT, "\u00a0");
+  if (nbspPercent !== english) {
+    const nbspHit = overlay.whyNot[nbspPercent];
+    if (nbspHit !== undefined) return nbspHit;
+  }
+  const dynamic = overlay.whyNotDynamic;
+  if (dynamic?.waitingChanges !== undefined) {
+    const match = WAITING_CHANGES_RE.exec(asciiSpaces);
+    if (match !== null) {
+      const count = Number(match[1]!.replaceAll(",", ""));
+      if (Number.isFinite(count)) return dynamic.waitingChanges(count);
+    }
+  }
+  if (dynamic?.driverCaretInSpeech !== undefined) {
+    const match = DRIVER_CARET_RE.exec(asciiSpaces);
+    if (match !== null && match[1] !== "the driver") {
+      return dynamic.driverCaretInSpeech(match[1]!);
+    }
+  }
+  return english;
 }
 
 /** Resolves a localized submenu heading by stable `submenuId`, falling back to `english`. */

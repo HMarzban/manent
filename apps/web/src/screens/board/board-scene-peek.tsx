@@ -179,7 +179,10 @@ export function BoardScenePeek(props: {
               className="cursor-pointer gap-1.5"
             >
               <span>{boardWords.openScene}</span>
-              <ArrowUpRightIcon aria-hidden="true" className="size-icon" />
+              <ArrowUpRightIcon
+                aria-hidden="true"
+                className="mn-dir-icon size-icon"
+              />
             </Button>
           </div>
         </PopoverContent>

@@ -3,11 +3,14 @@ import { AssetValidationError } from "@manent/client-web";
 import { ORIGIN_TITLE_PAGE, bookMatter, titlePage } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
 import type { TitlePageSource } from "@manent/editor";
-import { EDITOR_WORDS } from "@manent/ui";
+import { EMPTY_UI_CATALOG, resolveWordDomain } from "@manent/ui";
+import type { UiLocaleCatalog } from "@manent/ui";
 import { pickImageFile } from "../graphics/insert-graphic.ts";
 import type { PersonServices } from "../services/ports.ts";
 import { getProjectAssetUploader } from "./asset-pool.ts";
 import { graphicAssetPortFor, stageGraphicBytes } from "./graphics-bridge.ts";
+
+const defaultCatalog = (): UiLocaleCatalog => EMPTY_UI_CATALOG;
 
 export function titlePageSource(
   doc: CrdtDoc,
@@ -15,6 +18,7 @@ export function titlePageSource(
     readonly docId: string;
     readonly services: Pick<PersonServices, "userId" | "messages" | "library">;
   },
+  readCatalog: () => UiLocaleCatalog = defaultCatalog,
 ): TitlePageSource {
   const fields = titlePage(doc);
   const matter = bookMatter(doc);
@@ -29,7 +33,9 @@ export function titlePageSource(
       set: (field, value) => fields.set(field, value, ORIGIN_TITLE_PAGE),
       subscribe: (listener) => fields.subscribe(() => listener()),
     },
-    words: EDITOR_WORDS.titlePage,
+    get words() {
+      return resolveWordDomain(readCatalog(), "editor").titlePage;
+    },
     bookMatter: {
       port: {
         get: () => matter.fields(),
@@ -73,7 +79,9 @@ export function titlePageSource(
             ? undefined
             : (assetId) => assetPort.resolveUrl(assetId),
       },
-      words: EDITOR_WORDS.bookMatter,
+      get words() {
+        return resolveWordDomain(readCatalog(), "editor").bookMatter;
+      },
     },
   };
 }

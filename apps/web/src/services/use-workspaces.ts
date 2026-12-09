@@ -1,5 +1,6 @@
 // The person's workspaces as the server lists them: one query, which the Library, its switcher and the Tour all read.
 import type { WorkspaceRef } from "@manent/sync-protocol";
+import { useI18n } from "@manent/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { Api } from "../api.ts";
@@ -43,12 +44,12 @@ export function useWorkspaces(
     onListed?: (workspaces: readonly WorkspaceRef[]) => void;
   },
 ): UseQueryResult<readonly WorkspaceRef[]> {
+  const { locale: activeLocale } = useI18n();
+  const requested =
+    options?.locale !== undefined ? options.locale : activeLocale;
   const locale =
-    options?.locale !== undefined &&
-    options.locale !== null &&
-    options.locale !== "" &&
-    options.locale !== "en"
-      ? options.locale
+    requested !== null && requested !== "" && requested !== "en"
+      ? requested
       : null;
   const remembered =
     options?.cached !== undefined

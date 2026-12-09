@@ -1,9 +1,8 @@
 // The name commands: each acts at the caret of the open document's page, and says why in the message slot when the
 // caret is not where it acts. What they do on the page loads apart from the entry.
-import { COMMANDS } from "@manent/commands";
 import type { CommandHandlers, CommandId } from "@manent/commands";
 import type { ProjectNameKind } from "@manent/revisions";
-import { NAMES_WORDS, messageFor } from "@manent/ui";
+import { EMPTY_UI_CATALOG, messageFor, resolveWordDomain } from "@manent/ui";
 import { documentNames } from "../names/project-names.ts";
 import type { HandlerDeps } from "./index.ts";
 
@@ -15,10 +14,12 @@ export function namesHandlers(
   deps: HandlerDeps,
 ): Pick<CommandHandlers, NameCommandId> {
   const { services } = deps;
+  const currentCatalog = () => deps.i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG;
+  const currentWords = () => resolveWordDomain(currentCatalog(), "names");
   /** Runs `act` on the open document's page; false from it, or no document, says `reason`. */
   const atCaret = async (
     id: NameCommandId,
-    reason: string,
+    reasonOf: () => string,
     act: (page: OnPage, docId: string) => boolean,
   ): Promise<void> => {
     const { docId } = deps.shellState();
@@ -26,10 +27,13 @@ export function namesHandlers(
       const page = await import("../editor-host/project-names.ts");
       if (act(page, docId)) return;
     }
-    const label = COMMANDS.find((c) => c.id === id)?.label;
+    const label = services.commands.state(id).label;
     if (typeof label === "string")
       services.messages.push(
-        messageFor({ kind: "command_unavailable", label, reason }),
+        messageFor(
+          { kind: "command_unavailable", label, reason: reasonOf() },
+          { words: currentCatalog() },
+        ),
       );
   };
   // tells what came of adding `word`, once it is known
@@ -42,7 +46,7 @@ export function namesHandlers(
           if (added)
             services.messages.push({
               id: "name_added",
-              text: NAMES_WORDS.added(word, kind),
+              text: currentWords().added(word, kind),
               actions: [],
               lifetime: "brief",
               ownWork: false,
@@ -52,15 +56,19 @@ export function namesHandlers(
         () => {},
       );
   };
-  const { reasons } = NAMES_WORDS;
   return {
     "name.useListed": () =>
-      void atCaret("name.useListed", reasons.useListed, (page, docId) =>
-        page.writeListedSpellingIn(docId),
+      void atCaret(
+        "name.useListed",
+        () => currentWords().reasons.useListed,
+        (page, docId) => page.writeListedSpellingIn(docId),
       ),
     "name.addToProject": () =>
-      void atCaret("name.addToProject", reasons.addToProject, (page, docId) =>
-        page.askNameKindIn(docId, (word, kind) => add(docId, word, kind)),
+      void atCaret(
+        "name.addToProject",
+        () => currentWords().reasons.addToProject,
+        (page, docId) =>
+          page.askNameKindIn(docId, (word, kind) => add(docId, word, kind)),
       ),
   };
 }

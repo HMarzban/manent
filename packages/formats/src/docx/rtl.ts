@@ -72,15 +72,17 @@ export function runPropsXml(
   text: string,
   rtl: boolean,
 ): string {
+  const hasRtl = hasRtlChars(text);
+  const needsCs = rtl || hasRtl;
   const parts: string[] = [];
   if (marks !== undefined && marks.length > 0) {
     if (findMark(marks, "bold") !== undefined) {
       parts.push("<w:b/>");
-      if (rtl) parts.push("<w:bCs/>");
+      if (needsCs) parts.push("<w:bCs/>");
     }
     if (findMark(marks, "italic") !== undefined) {
       parts.push("<w:i/>");
-      if (rtl) parts.push("<w:iCs/>");
+      if (needsCs) parts.push("<w:iCs/>");
     }
     const hasUnderline = findMark(marks, "underline") !== undefined;
     if (hasUnderline) parts.push('<w:u w:val="single"/>');
@@ -105,6 +107,6 @@ export function runPropsXml(
       parts.push('<w:u w:val="single"/>');
     }
   }
-  if (hasRtlChars(text)) parts.push("<w:rtl/>");
+  if (hasRtl) parts.push("<w:rtl/>");
   return parts.length === 0 ? "" : `<w:rPr>${parts.join("")}</w:rPr>`;
 }

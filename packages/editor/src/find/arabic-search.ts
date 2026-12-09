@@ -71,9 +71,12 @@ export function findArabicMatches(
         continue;
       }
       const ch = text[i]!;
-      norm += (ARABIC_CHAR_MAP[ch] ?? ch).toLowerCase();
-      starts.push(i);
-      ends.push(i + 1);
+      const lowered = (ARABIC_CHAR_MAP[ch] ?? ch).toLowerCase();
+      for (let j = 0; j < lowered.length; j++) {
+        starts.push(i);
+        ends.push(i + 1);
+      }
+      norm += lowered;
     }
     if (norm.length < normalizedQuery.length) return false;
     let at = 0;

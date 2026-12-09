@@ -145,6 +145,7 @@ export function remoteProjectSettingMessage(options: {
           formatters,
           readoutWords,
           timingWords,
+          projectWords,
         });
   if (valueLabel === "") return null;
 
@@ -167,14 +168,17 @@ export function remoteProjectSettingMessage(options: {
     };
   }
   return {
-    ...messageFor({
-      kind: "setting_changed",
-      byName,
-      noun,
-      valueLabel,
-      pagesBefore: null,
-      pagesAfter: null,
-    }),
+    ...messageFor(
+      {
+        kind: "setting_changed",
+        byName,
+        noun,
+        valueLabel,
+        pagesBefore: null,
+        pagesAfter: null,
+      },
+      { words: catalog },
+    ),
     id: "project_setting_changed",
     actions: [],
   };

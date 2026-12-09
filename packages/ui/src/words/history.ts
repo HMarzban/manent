@@ -167,6 +167,12 @@ export const HISTORY_WORDS = {
     "Tenth draft",
   ],
   draftNumber: (n: number): string => `Draft ${formatCount(n)}`,
+  /** A version referenced by its day and time inside a sentence: "the version from Mon 14:10". */
+  versionFrom: (timestamp: string): string => `the version from ${timestamp}`,
+  /** Wraps a named or labelled version reference for use inside a sentence. */
+  quoteRef: (label: string): string => quoted(label),
+  /** Action label on a restore-by-other message. */
+  seeWhatChanged: "See what changed",
   /** The draft ladder of the Drama, Single-camera, Multi-camera and Custom templates, in order. */
   seriesLadder: SERIES_LADDER,
   /** The draft ladder of the Animation template: the series ladder, then three more. */
@@ -179,6 +185,8 @@ interface VersionTextOptions {
     readonly beforeRestore: string;
     readonly beforeReconnect: string;
     readonly recovered: string;
+    readonly versionFrom?: (timestamp: string) => string;
+    readonly quoteRef?: (label: string) => string;
   };
   readonly formatters?: Pick<I18nFormatters, "formatDay" | "formatTime">;
   readonly beforeHandIn?: string;
@@ -230,8 +238,10 @@ export function versionRef(
 ): string {
   const label = item.name ?? labelOf(item, options);
   return label === null
-    ? `the version from ${when(item.createdAt, options?.formatters)}`
-    : quoted(label);
+    ? (options?.words?.versionFrom ?? HISTORY_WORDS.versionFrom)(
+        when(item.createdAt, options?.formatters),
+      )
+    : (options?.words?.quoteRef ?? HISTORY_WORDS.quoteRef)(label);
 }
 
 type Words = Omit<Message, "id">;
@@ -252,9 +262,9 @@ interface HistoryMessageWords {
   readonly savedYou: string;
   readonly namedByOther: (name: string, draft: string) => string;
   readonly seeWhatChanged?: string;
+  readonly quoteRef?: (label: string) => string;
 }
 
-const SEE_WHAT_CHANGED_LABEL = "See what changed";
 // A message about the person's own work stays until dismissed; anything else leaves after its time.
 const OWN_WORK = { lifetime: "until_dismissed", ownWork: true } as const;
 const BRIEF = { lifetime: "brief", ownWork: false } as const;
@@ -264,12 +274,13 @@ function wordsFor(
   message: HistoryMessage,
   words: HistoryMessageWords = HISTORY_WORDS,
 ): Words {
+  const quote = words.quoteRef ?? quoted;
   const restoreBefore = {
-    label: words.restoreButton(quoted(words.beforeRestore)),
+    label: words.restoreButton(quote(words.beforeRestore)),
     commandId: "history.restoreBefore",
   } as const;
   const seeWhatChanged = {
-    label: words.seeWhatChanged ?? SEE_WHAT_CHANGED_LABEL,
+    label: words.seeWhatChanged ?? HISTORY_WORDS.seeWhatChanged,
     commandId: "history.seeWhatChanged",
   } as const;
   switch (message.kind) {

@@ -17,10 +17,16 @@ const FACTS: Readonly<Record<WritingPosition, readonly StateFact[]>> =
 
 export function useWritingFacts(docId: string): readonly StateFact[] {
   const services = useServices();
-  const { now, online } = useEnvironment();
+  const { now, online, i18n } = useEnvironment();
   useEffect(
-    () => followScript(services, { docId, now, online }),
-    [services, docId, now, online],
+    () =>
+      followScript(services, {
+        docId,
+        now,
+        online,
+        uiCatalog: () => i18n?.uiCatalog.get(),
+      }),
+    [services, docId, now, online, i18n],
   );
   return FACTS[useSubscribable(writingActions.writingPositionOf(docId))];
 }

@@ -2493,7 +2493,7 @@ html:where([data-palette="nightwire"])[data-white-page] .mn-pages {
 :dir(rtl) [data-slot="dropdown-menu-radio-item-indicator"],
 :dir(rtl) [data-slot="context-menu-checkbox-item"] > span:first-child,
 :dir(rtl) [data-slot="context-menu-radio-item"] > span:first-child,
-:dir(rtl) [data-slot="select-item-indicator"] {
+:dir(rtl) [data-slot="select-item"] > span:last-child {
   right: auto;
   inset-inline-end: 0.5rem;
 }
@@ -2550,15 +2550,11 @@ html:where([data-palette="nightwire"])[data-white-page] .mn-pages {
   border-left-width: 0;
   border-inline-start: 1px solid transparent;
 }
-:dir(rtl)
-  [data-slot="tooltip-content"][data-side="inline-end"]
-  [data-slot="tooltip-arrow"] {
+:dir(rtl) [data-slot="tooltip-content"] > [data-side="inline-end"] {
   left: auto;
   right: -0.25rem;
 }
-:dir(rtl)
-  [data-slot="tooltip-content"][data-side="inline-start"]
-  [data-slot="tooltip-arrow"] {
+:dir(rtl) [data-slot="tooltip-content"] > [data-side="inline-start"] {
   right: auto;
   left: -0.25rem;
 }

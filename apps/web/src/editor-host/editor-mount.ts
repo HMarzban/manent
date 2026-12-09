@@ -21,6 +21,7 @@ import { markEnd } from "@manent/perf";
 import { parseDoc } from "@manent/schema";
 import type { FormatId } from "@manent/schema";
 import { EMPTY_UI_CATALOG } from "@manent/ui";
+import type { UiLocaleCatalog } from "@manent/ui";
 import type { FixedKey, PersonServices } from "../services/ports.ts";
 import { layoutViewActions } from "../state/layout-view.store.ts";
 import { panelsActions } from "../state/panels.store.ts";
@@ -126,6 +127,7 @@ function bindingFor(
     bare: boolean;
     docId: string;
     services: Pick<PersonServices, "userId" | "messages" | "library">;
+    readCatalog?: () => UiLocaleCatalog;
   },
 ): {
   binding: EditorBinding;
@@ -141,17 +143,14 @@ function bindingFor(
     undoRoots: UNDO_ROOTS,
   });
   if (!bound.ok) return shownOnly(staticBinding(bound.doc));
-  const presence = options.bare
-    ? { ...bound.binding.presence, publish: noop }
-    : bound.binding.presence;
+  const { binding, destroy } = bound;
   return {
-    binding: options.bare ? { ...bound.binding, presence } : bound.binding,
+    binding: options.bare
+      ? { ...binding, presence: { ...binding.presence, publish: noop } }
+      : binding,
     editable: !options.bare && options.edit,
-    titlePage: titlePageSource(document.doc(), {
-      docId: options.docId,
-      services: options.services,
-    }),
-    destroy: bound.destroy,
+    titlePage: titlePageSource(document.doc(), options, options.readCatalog),
+    destroy,
   };
 }
 
@@ -175,6 +174,7 @@ function buildEditor(
     bare: open.shown.bare,
     docId,
     services: options.services(),
+    readCatalog: () => options.i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG,
   });
   const counted =
     options.observe === undefined ? null : countSteps(bound.binding.history);

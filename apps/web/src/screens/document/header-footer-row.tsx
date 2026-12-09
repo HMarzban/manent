@@ -126,7 +126,7 @@ function HeaderFooterRowBody(props: {
     id,
   } = props;
   const slots = useSetting(settingKey);
-  const { overlay } = useI18n();
+  const { overlay, uiCatalog } = useI18n();
   const docWords = useWords("document");
   const headerFooterWords = useWords("headerFooter");
   const { writable } = store.explain(settingKey);
@@ -147,14 +147,20 @@ function HeaderFooterRowBody(props: {
   const slotKinds = slotKindItems(headerFooterWords);
 
   const announce = (valueLabel: string, onUndo: () => void): void => {
-    const message = messageFor({
-      kind: "setting_changed",
-      byName: null,
-      noun: def.noun ?? def.label,
-      valueLabel,
-      pagesBefore: null,
-      pagesAfter: null,
-    });
+    const message = messageFor(
+      {
+        kind: "setting_changed",
+        byName: null,
+        noun:
+          def.noun !== null
+            ? (overlay.settings[settingKey]?.label ?? def.noun)
+            : settingLabel,
+        valueLabel,
+        pagesBefore: null,
+        pagesAfter: null,
+      },
+      { words: uiCatalog },
+    );
     reverses.set(message.id, onUndo);
     messages.push(message);
   };

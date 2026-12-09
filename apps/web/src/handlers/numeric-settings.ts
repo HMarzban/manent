@@ -1,17 +1,12 @@
 // Inline PaletteAsk flows for numeric script and project settings, with validation, messages and Undo.
+import { EMPTY_CORE_OVERLAY, resolveSettingLabel } from "@manent/i18n";
 import {
   defaultLinesPerPage,
   maxLinesPerPage,
   parsePaper,
 } from "@manent/pagination";
 import { SETTINGS } from "@manent/settings";
-import {
-  LAYOUT_SETTINGS_WORDS,
-  PALETTE_WORDS,
-  PROJECT_WORDS,
-  TIMING_WORDS,
-  messageFor,
-} from "@manent/ui";
+import { EMPTY_UI_CATALOG, messageFor, resolveWordDomain } from "@manent/ui";
 import { announcing } from "../screens/document/setting-messages.ts";
 import { paletteActions } from "../state/palette.store.ts";
 import type { HandlerDeps } from "./index.ts";
@@ -43,6 +38,33 @@ function consumePendingInitial(commandId: string): string | null {
   return value;
 }
 
+function localeOf(deps: HandlerDeps) {
+  const catalog = deps.i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG;
+  const snap = deps.i18n?.store.getSnapshot();
+  const overlay = snap?.overlay ?? EMPTY_CORE_OVERLAY;
+  const formatters = snap?.formatters;
+  return {
+    catalog,
+    overlay,
+    palette: resolveWordDomain(catalog, "palette"),
+    layout: resolveWordDomain(catalog, "layoutSettings"),
+    project: resolveWordDomain(catalog, "project"),
+    timing: resolveWordDomain(catalog, "timing"),
+    settingWords: {
+      catalog,
+      document: resolveWordDomain(catalog, "document"),
+      layoutSettings: resolveWordDomain(catalog, "layoutSettings"),
+      settingContext: {
+        overlay,
+        formatters,
+        readoutWords: resolveWordDomain(catalog, "readout"),
+        timingWords: resolveWordDomain(catalog, "timing"),
+        projectWords: resolveWordDomain(catalog, "project"),
+      },
+    },
+  };
+}
+
 function pushBrief(deps: HandlerDeps, id: string, text: string): void {
   deps.services.messages.push({
     id,
@@ -59,7 +81,10 @@ function pushUnavailable(
   reason: string,
 ): void {
   deps.services.messages.push(
-    messageFor({ kind: "command_unavailable", label, reason }),
+    messageFor(
+      { kind: "command_unavailable", label, reason },
+      { words: deps.i18n?.uiCatalog.get() },
+    ),
   );
 }
 
@@ -67,11 +92,21 @@ function pushUnavailable(
 export function askLinesPerPage(deps: HandlerDeps): void {
   const { docId } = deps.shellState();
   if (docId === null) return;
-  const store = announcing(deps.services.openScriptStore(docId), deps.services);
+  const loc = localeOf(deps);
+  const store = announcing(
+    deps.services.openScriptStore(docId),
+    deps.services,
+    loc.settingWords,
+  );
+  const linesLabel = resolveSettingLabel(
+    loc.overlay,
+    "script.linesPerPage",
+    SETTINGS.get("script.linesPerPage").label,
+  );
   if (!store.explain("script.linesPerPage").writable) {
     pushUnavailable(
       deps,
-      SETTINGS.get("script.linesPerPage").label,
+      linesLabel,
       "can't change while page numbers are locked",
     );
     return;
@@ -85,10 +120,10 @@ export function askLinesPerPage(deps: HandlerDeps): void {
   const prefill = consumePendingInitial("doc.linesPerPage");
 
   paletteActions.ask({
-    prompt: PALETTE_WORDS.ask.linesPerPage(defaultLines, maxLines),
+    prompt: loc.palette.ask.linesPerPage(defaultLines, maxLines),
     choices: null,
     initial: prefill ?? (current === null ? "" : String(current)),
-    placeholder: LAYOUT_SETTINGS_WORDS.formatFigure(defaultLines),
+    placeholder: loc.layout.formatFigure(defaultLines),
     allowEmpty: true,
     submit(raw) {
       const trimmed = raw.trim().toLocaleLowerCase();
@@ -100,7 +135,7 @@ export function askLinesPerPage(deps: HandlerDeps): void {
         pushBrief(
           deps,
           "lines_per_page_invalid",
-          LAYOUT_SETTINGS_WORDS.linesRangeError(maxLines),
+          loc.layout.linesRangeError(maxLines),
         );
         return;
       }
@@ -109,7 +144,7 @@ export function askLinesPerPage(deps: HandlerDeps): void {
         pushBrief(
           deps,
           "lines_per_page_invalid",
-          LAYOUT_SETTINGS_WORDS.linesRangeError(maxLines),
+          loc.layout.linesRangeError(maxLines),
         );
         return;
       }
@@ -117,7 +152,7 @@ export function askLinesPerPage(deps: HandlerDeps): void {
       if (!result.ok) {
         pushUnavailable(
           deps,
-          SETTINGS.get("script.linesPerPage").label,
+          linesLabel,
           "can't change while page numbers are locked",
         );
       }
@@ -129,11 +164,21 @@ export function askLinesPerPage(deps: HandlerDeps): void {
 export function askReadRate(deps: HandlerDeps): void {
   const { docId } = deps.shellState();
   if (docId === null) return;
-  const store = announcing(deps.services.openScriptStore(docId), deps.services);
+  const loc = localeOf(deps);
+  const store = announcing(
+    deps.services.openScriptStore(docId),
+    deps.services,
+    loc.settingWords,
+  );
+  const rateLabel = resolveSettingLabel(
+    loc.overlay,
+    "project.readRate",
+    SETTINGS.get("project.readRate").label,
+  );
   if (!store.explain("project.readRate").writable) {
     pushUnavailable(
       deps,
-      SETTINGS.get("project.readRate").label,
+      rateLabel,
       "only the project's owner can change this",
     );
     return;
@@ -141,10 +186,10 @@ export function askReadRate(deps: HandlerDeps): void {
   const current = store.get("project.readRate");
   const prefill = consumePendingInitial("project.readRate");
   paletteActions.ask({
-    prompt: PALETTE_WORDS.ask.readRate,
+    prompt: loc.palette.ask.readRate,
     choices: null,
     initial: prefill ?? String(Number(current.toFixed(2))),
-    placeholder: TIMING_WORDS.readRateValue(11.25),
+    placeholder: loc.timing.readRateValue(11.25),
     allowEmpty: false,
     submit(raw) {
       const trimmed = raw.trim();
@@ -152,7 +197,7 @@ export function askReadRate(deps: HandlerDeps): void {
         pushBrief(
           deps,
           "read_rate_invalid",
-          TIMING_WORDS.readRateRefused(trimmed),
+          loc.timing.readRateRefused(trimmed),
         );
         return;
       }
@@ -163,7 +208,7 @@ export function askReadRate(deps: HandlerDeps): void {
         pushBrief(
           deps,
           "read_rate_invalid",
-          TIMING_WORDS.readRateRefused(trimmed),
+          loc.timing.readRateRefused(trimmed),
         );
         return;
       }
@@ -176,11 +221,21 @@ export function askReadRate(deps: HandlerDeps): void {
 export function askTargetPages(deps: HandlerDeps): void {
   const { docId } = deps.shellState();
   if (docId === null) return;
-  const store = announcing(deps.services.openScriptStore(docId), deps.services);
+  const loc = localeOf(deps);
+  const store = announcing(
+    deps.services.openScriptStore(docId),
+    deps.services,
+    loc.settingWords,
+  );
+  const targetLabel = resolveSettingLabel(
+    loc.overlay,
+    "project.targetPages",
+    SETTINGS.get("project.targetPages").label,
+  );
   if (!store.explain("project.targetPages").writable) {
     pushUnavailable(
       deps,
-      SETTINGS.get("project.targetPages").label,
+      targetLabel,
       "only the project's owner can change this",
     );
     return;
@@ -188,10 +243,10 @@ export function askTargetPages(deps: HandlerDeps): void {
   const current = store.get("project.targetPages");
   const prefill = consumePendingInitial("project.targetPages");
   paletteActions.ask({
-    prompt: PALETTE_WORDS.ask.targetPages,
+    prompt: loc.palette.ask.targetPages,
     choices: null,
     initial: prefill ?? (current === null ? "" : String(current)),
-    placeholder: PROJECT_WORDS.targetNone,
+    placeholder: loc.project.targetNone,
     allowEmpty: true,
     submit(raw) {
       const trimmed = raw.trim().toLocaleLowerCase();
@@ -203,7 +258,7 @@ export function askTargetPages(deps: HandlerDeps): void {
         pushBrief(
           deps,
           "target_pages_invalid",
-          PALETTE_WORDS.ask.targetPagesRange,
+          loc.palette.ask.targetPagesRange,
         );
         return;
       }
@@ -214,7 +269,7 @@ export function askTargetPages(deps: HandlerDeps): void {
         pushBrief(
           deps,
           "target_pages_invalid",
-          PALETTE_WORDS.ask.targetPagesRange,
+          loc.palette.ask.targetPagesRange,
         );
         return;
       }

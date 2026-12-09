@@ -3,7 +3,7 @@
 // is kept as the page goes.
 import type { DocHandle } from "@manent/sync-client";
 import { messageFor } from "@manent/ui";
-import type { MessageQueue } from "@manent/ui";
+import type { MessageQueue, UiLocaleCatalog } from "@manent/ui";
 import { isCleanWorkspace } from "../../demo/demo-mode.ts";
 import {
   followDemoSeed,
@@ -24,7 +24,11 @@ import type { PrivateIndex } from "./private-index.ts";
  */
 export function markOpen(
   sync: PersonSync,
-  open: { docId: string; messages: MessageQueue },
+  open: {
+    docId: string;
+    messages: MessageQueue;
+    uiCatalog?: () => UiLocaleCatalog | undefined;
+  },
 ): () => void {
   const { docId } = open;
   const { memory, userId } = sync;
@@ -46,7 +50,10 @@ export function markOpen(
     );
     if (changed.size > 0)
       open.messages.push(
-        messageFor({ kind: "crash_recovered", count: changed.size }),
+        messageFor(
+          { kind: "crash_recovered", count: changed.size },
+          { words: open.uiCatalog?.() },
+        ),
       );
     let last = 0;
     for (const entry of entries)
@@ -99,7 +106,11 @@ interface ClearedIndexes {
 export function tellCleared<T extends ClearedIndexes>(
   sync: PersonSync,
   indexes: T,
-  open: { deviceId: string; messages: MessageQueue },
+  open: {
+    deviceId: string;
+    messages: MessageQueue;
+    uiCatalog?: () => UiLocaleCatalog | undefined;
+  },
 ): T {
   if (sync.hadDatabase !== false) return indexes;
   const checked = (async (): Promise<void> => {
@@ -118,7 +129,8 @@ export function tellCleared<T extends ClearedIndexes>(
       deviceId: open.deviceId,
       documents: () => sync.client.documents(),
     });
-    if (event !== null) open.messages.push(messageFor(event));
+    if (event !== null)
+      open.messages.push(messageFor(event, { words: open.uiCatalog?.() }));
   })().catch(() => {
     // the server's list could not be read, so nothing can be told; this device's entries are written as before
   });

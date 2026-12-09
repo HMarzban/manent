@@ -11,13 +11,15 @@ import {
   sceneOf,
 } from "@manent/crdt";
 import type { CrdtDoc, JsonMapView, TransactionReport } from "@manent/crdt";
+import { enFormatters } from "@manent/i18n";
 import { canonicalBlock, randomBlockId } from "@manent/schema";
 import type { BlockJSON } from "@manent/schema";
-import { REVIEW_WORDS, joinNames, messageFor } from "@manent/ui";
-import type { MessageQueue, TrustEvent } from "@manent/ui";
+import { EMPTY_UI_CATALOG, messageFor, resolveWordDomain } from "@manent/ui";
+import type { MessageQueue, TrustEvent, UiWordTables } from "@manent/ui";
 import { nameOf } from "./index-entries.ts";
 import { openOverlaps, readAll, readEntry } from "./review-entries.ts";
 import type { Listed } from "./review-entries.ts";
+import type { ReviewI18n } from "./review.ts";
 
 /** What one action of this tab wrote, so the script's undo and redo open or settle its entries again. */
 export interface Acted {
@@ -59,9 +61,13 @@ const sameBlock = (a: BlockJSON | null, b: BlockJSON | null): boolean =>
 export function sceneWords(
   doc: CrdtDoc | null,
   blockId: string | null,
+  words: Pick<UiWordTables["review"], "scene"> = resolveWordDomain(
+    EMPTY_UI_CATALOG,
+    "review",
+  ),
 ): string | null {
   const n = doc === null || blockId === null ? null : sceneOf(doc, blockId);
-  return n === null ? null : REVIEW_WORDS.scene(n);
+  return n === null ? null : words.scene(n);
 }
 
 /** The document's block `blockId`, as it reads it; null when it is gone. */
@@ -160,6 +166,7 @@ function putBack(
   entry: Listed & { kind: "recovered" },
   doc: CrdtDoc,
   seen: SeenOrder,
+  reviewWords: UiWordTables["review"],
 ): Chosen {
   const blockId = randomBlockId();
   const block = canonicalBlock({
@@ -170,7 +177,7 @@ function putBack(
   const after = anchorOf(seen, entry);
   applyBlockOps(doc, [{ op: "insert", after, block }], ORIGIN_REVIEW);
   settleEntries(review, [entry.id], true, null);
-  const scene = sceneWords(doc, blockId);
+  const scene = sceneWords(doc, blockId, reviewWords);
   return {
     blockId,
     done: { ids: [entry.id], before: null, wrote: block },
@@ -188,6 +195,8 @@ function useWording(
   doc: CrdtDoc,
   seen: SeenOrder,
   side: "mine" | "theirs",
+  reviewWords: UiWordTables["review"],
+  joinList: (names: readonly string[]) => string,
 ): Chosen {
   const { blockId } = entry;
   const wrote = canonicalBlock(entry[side]);
@@ -207,8 +216,8 @@ function useWording(
   const people = entry.otherUserIds.length;
   const named = side === "theirs" && people > 0 && people < 3;
   const choice = side === "mine" ? "mine" : named ? "theirs" : "other";
-  const names = named ? joinNames(entry.otherUserIds.map(nameOf)) : null;
-  const scene = sceneWords(doc, blockId);
+  const names = named ? joinList(entry.otherUserIds.map(nameOf)) : null;
+  const scene = sceneWords(doc, blockId, reviewWords);
   return {
     blockId,
     done: { ids, before, wrote },
@@ -224,23 +233,39 @@ export function createReviewActions(options: {
   review: JsonMapView;
   messages: MessageQueue;
   followed: ReadonlyMap<string, Acting>;
+  i18n?: ReviewI18n;
 }): ReviewActions {
-  const { review, messages, followed } = options;
+  const { review, messages, followed, i18n } = options;
   let lastKept: readonly string[] | null = null;
   const find = (id: string): Listed | null =>
     readAll(review).find((e) => e.id === id) ?? null;
+  const currentCatalog = () => i18n?.uiCatalog.get() ?? EMPTY_UI_CATALOG;
+  const currentReviewWords = () =>
+    resolveWordDomain(currentCatalog(), "review");
+  const currentJoinNames = () =>
+    i18n?.store.getSnapshot().formatters.joinNames ?? enFormatters().joinNames;
   const choose = (id: string, doc: CrdtDoc, side: "mine" | "theirs") => {
     const entry = find(id);
     if (entry === null) return;
     lastKept = null;
     const open = followed.get(entry.docId);
     const seen = open?.seen ?? seenNow(doc);
+    const catalog = currentCatalog();
+    const reviewWords = resolveWordDomain(catalog, "review");
     const chosen =
       entry.kind === "recovered"
-        ? putBack(review, entry, doc, seen)
-        : useWording(review, entry, doc, seen, side);
+        ? putBack(review, entry, doc, seen, reviewWords)
+        : useWording(
+            review,
+            entry,
+            doc,
+            seen,
+            side,
+            reviewWords,
+            currentJoinNames(),
+          );
     open?.acted.set(chosen.blockId, chosen.done);
-    messages.push(messageFor(chosen.said));
+    messages.push(messageFor(chosen.said, { words: catalog }));
   };
   return {
     keepAsMerged(id) {
@@ -258,14 +283,18 @@ export function createReviewActions(options: {
         doc === null || blockId === null ? null : blockIn(doc, blockId);
       settleEntries(review, ids, true, before);
       lastKept = ids;
-      const scene = sceneWords(doc, blockId);
+      const catalog = currentCatalog();
+      const scene = sceneWords(doc, blockId, currentReviewWords());
       messages.push(
-        messageFor({
-          kind: "review_settled",
-          choice: "merged",
-          names: null,
-          scene,
-        }),
+        messageFor(
+          {
+            kind: "review_settled",
+            choice: "merged",
+            names: null,
+            scene,
+          },
+          { words: catalog },
+        ),
       );
     },
     useMine: (id, doc) => choose(id, doc, "mine"),

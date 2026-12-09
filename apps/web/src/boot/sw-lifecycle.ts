@@ -121,17 +121,17 @@ export function startSwLifecycle(
       if (typeof window !== "undefined") window.location.reload();
     });
   const win =
-    options.win !== undefined
-      ? options.win
-      : typeof window !== "undefined"
-        ? window
-        : null;
+    options.win === undefined
+      ? typeof window === "undefined"
+        ? null
+        : window
+      : options.win;
   const doc =
-    options.doc !== undefined
-      ? options.doc
-      : typeof document !== "undefined"
-        ? document
-        : null;
+    options.doc === undefined
+      ? typeof document === "undefined"
+        ? null
+        : document
+      : options.doc;
 
   if (container === null) {
     options.onInstallPhase?.("unavailable");
@@ -152,47 +152,57 @@ export function startSwLifecycle(
   // once that initial claim fires controllerchange, flip hadController so a later update reloads cleanly.
   let hadController = container.controller !== null;
   let updateRequested = false;
+  let applying = false;
   let reloading = false;
   let disposed = false;
   let lastCheckAt = -Infinity;
   let registration: ServiceWorkerRegistration | null = null;
   let cancelPoll: (() => void) | null = null;
+  const watchedWorkers = new WeakSet<ServiceWorker>();
   const cleanups: (() => void)[] = [];
 
-  const isTyping = (): boolean => {
-    const at = lastKeyAt();
-    return at !== null && now() - at <= TYPING_IDLE_MS;
+  const listen = <T extends string, L>(
+    target: {
+      addEventListener(type: T, listener: L): void;
+      removeEventListener(type: T, listener: L): void;
+    },
+    type: T,
+    handler: L,
+  ): void => {
+    target.addEventListener(type, handler);
+    cleanups.push(() => target.removeEventListener(type, handler));
   };
 
-  const canInterrupt = (): boolean =>
-    !isTyping() && options.hasBlockingSave?.() !== true;
+  const canInterrupt = (): boolean => {
+    const at = lastKeyAt();
+    return (
+      (at === null || now() - at > TYPING_IDLE_MS) &&
+      options.hasBlockingSave?.() !== true
+    );
+  };
 
   // A worker waiting on first install (before any active/controlling worker exists) is not an update.
   const hasPriorWorker = (reg: ServiceWorkerRegistration): boolean =>
     hadController || container.controller !== null || reg.active !== null;
 
-  const watchInstalling = (worker: ServiceWorker | null): void => {
-    if (worker === null) return;
-    const isInitialInstall = !hadController;
-    if (isInitialInstall) options.onInstallPhase?.("installing");
+  const watchInstalling = (
+    worker: ServiceWorker | null,
+    reg: ServiceWorkerRegistration,
+  ): void => {
+    if (worker === null || watchedWorkers.has(worker)) return;
+    watchedWorkers.add(worker);
+    const isUpdate = hasPriorWorker(reg);
+    const isUncontrolled = !hadController;
+    if (isUncontrolled) options.onInstallPhase?.("installing");
     const onStateChange = (): void => {
       if (disposed) return;
-      if (
-        !isInitialInstall &&
-        worker.state === "installed" &&
-        container.controller !== null
-      ) {
-        updateState.set("ready");
-      } else if (isInitialInstall && worker.state === "activated") {
+      if (isUpdate && worker.state === "installed") updateState.set("ready");
+      else if (isUncontrolled && worker.state === "activated")
         options.onInstallPhase?.("activated");
-      } else if (isInitialInstall && worker.state === "redundant") {
+      else if (isUncontrolled && worker.state === "redundant")
         options.onInstallPhase?.("redundant");
-      }
     };
-    worker.addEventListener("statechange", onStateChange);
-    cleanups.push(() =>
-      worker.removeEventListener("statechange", onStateChange),
-    );
+    listen(worker, "statechange", onStateChange);
     if (worker.state !== "installing") onStateChange();
   };
 
@@ -200,12 +210,8 @@ export function startSwLifecycle(
     if (disposed) return;
     registration = reg;
     if (reg.waiting !== null && hasPriorWorker(reg)) updateState.set("ready");
-    if (reg.installing !== null) watchInstalling(reg.installing);
-    const onUpdateFound = (): void => {
-      watchInstalling(reg.installing);
-    };
-    reg.addEventListener("updatefound", onUpdateFound);
-    cleanups.push(() => reg.removeEventListener("updatefound", onUpdateFound));
+    if (reg.installing !== null) watchInstalling(reg.installing, reg);
+    listen(reg, "updatefound", () => watchInstalling(reg.installing, reg));
   };
 
   const triggerReload = (): void => {
@@ -226,22 +232,15 @@ export function startSwLifecycle(
       options.onInstallPhase?.("activated");
     }
   };
-  container.addEventListener("controllerchange", onControllerChange);
-  cleanups.push(() =>
-    container.removeEventListener("controllerchange", onControllerChange),
-  );
+  listen(container, "controllerchange", onControllerChange);
 
   const channel = (options.createChannel ?? defaultChannel)(SW_UPDATE_CHANNEL);
   if (channel !== null) {
-    const onChannelMessage = (event: MessageEvent<unknown>): void => {
-      if (disposed || !isApplyingMessage(event.data)) return;
-      if (canInterrupt()) updateRequested = true;
-    };
-    channel.addEventListener("message", onChannelMessage);
-    cleanups.push(() => {
-      channel.removeEventListener("message", onChannelMessage);
-      channel.close();
+    listen(channel, "message", (event: MessageEvent<unknown>) => {
+      if (!disposed && isApplyingMessage(event.data) && canInterrupt())
+        updateRequested = true;
     });
+    cleanups.push(() => channel.close());
   }
 
   const ready = container
@@ -255,11 +254,15 @@ export function startSwLifecycle(
       return null;
     });
 
+  const markCheckFailed = (manual: boolean): void => {
+    if (!disposed && manual && updateState.get() !== "ready")
+      updateState.set("check_failed");
+  };
+
   const runCheck = async (manual: boolean): Promise<void> => {
     if (disposed) return;
     if (!online()) {
-      if (manual && updateState.get() !== "ready")
-        updateState.set("check_failed");
+      markCheckFailed(manual);
       return;
     }
     if (!manual && now() - lastCheckAt < UPDATE_CHECK_DEBOUNCE_MS) return;
@@ -267,16 +270,14 @@ export function startSwLifecycle(
     const reg = registration ?? (await ready);
     if (disposed) return;
     if (reg === null) {
-      if (manual && updateState.get() !== "ready")
-        updateState.set("check_failed");
+      markCheckFailed(manual);
       return;
     }
     if (manual && updateState.get() !== "ready") updateState.set("checking");
     try {
       await reg.update();
     } catch {
-      if (!disposed && manual && updateState.get() !== "ready")
-        updateState.set("check_failed");
+      markCheckFailed(manual);
       return;
     }
     if (disposed) return;
@@ -285,18 +286,22 @@ export function startSwLifecycle(
       return;
     }
     if (reg.installing !== null) {
-      watchInstalling(reg.installing);
+      watchInstalling(reg.installing, reg);
       return;
     }
     if (manual && updateState.get() !== "ready") updateState.set("up_to_date");
   };
 
   const apply = async (): Promise<void> => {
-    if (disposed || options.hasBlockingSave?.() === true) return;
+    if (disposed || reloading || applying || options.hasBlockingSave?.())
+      return;
+    applying = true;
     const reg = registration ?? (await ready);
-    if (disposed) return;
-    const waiting = reg?.waiting ?? null;
-    if (waiting === null) return;
+    const waiting = disposed ? null : (reg?.waiting ?? null);
+    if (waiting === null) {
+      applying = false;
+      return;
+    }
     updateRequested = true;
     // WebKit can activate or promote a skipped-waiting worker without firing controllerchange; watch state and fall back cleanly.
     const onWaitingState = (): void => {
@@ -304,10 +309,7 @@ export function startSwLifecycle(
       if (waiting.state === "activated" || waiting.state === "redundant")
         triggerReload();
     };
-    waiting.addEventListener("statechange", onWaitingState);
-    cleanups.push(() =>
-      waiting.removeEventListener("statechange", onWaitingState),
-    );
+    listen(waiting, "statechange", onWaitingState);
     if (waiting.state === "activated") {
       triggerReload();
       return;
@@ -339,30 +341,17 @@ export function startSwLifecycle(
   };
   schedulePoll();
 
-  if (doc !== null) {
-    const onVisibility = (): void => {
+  if (doc !== null)
+    listen(doc, "visibilitychange", () => {
       if (doc.visibilityState === "visible") void runCheck(false);
-    };
-    doc.addEventListener("visibilitychange", onVisibility);
-    cleanups.push(() =>
-      doc.removeEventListener("visibilitychange", onVisibility),
-    );
-  }
+    });
 
   if (win !== null) {
-    const onPageShow = (event: Event): void => {
+    listen(win, "pageshow", (event: Event) => {
       if ("persisted" in event && event.persisted === true)
         void runCheck(false);
-    };
-    const onOnline = (): void => {
-      void runCheck(false);
-    };
-    win.addEventListener("pageshow", onPageShow);
-    win.addEventListener("online", onOnline);
-    cleanups.push(() => {
-      win.removeEventListener("pageshow", onPageShow);
-      win.removeEventListener("online", onOnline);
     });
+    listen(win, "online", () => void runCheck(false));
   }
 
   const controller: WebUpdateController = {
@@ -381,9 +370,8 @@ export function startSwLifecycle(
     notifyBuildId(serverBuildId) {
       if (
         disposed ||
-        currentBuildId === null ||
-        serverBuildId === null ||
-        serverBuildId.length === 0 ||
+        !currentBuildId ||
+        !serverBuildId ||
         serverBuildId === currentBuildId
       )
         return;

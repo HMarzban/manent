@@ -227,6 +227,27 @@ test("the build writes a service worker holding the whole shell, fonts included"
     chunk.inputs.filter((i) => LOCALE_INPUTS.some((m) => i.includes(m))),
   );
   expect(localeInputsInStatic).toEqual([]);
+  const demoLocaleDir = "packages/demo/src/locales/";
+  const demoLocaleBundleRe = new RegExp(
+    "packages/demo/src/locales/(ar|es|fa|fr)/",
+  );
+  expect(ON_DEMAND_INPUTS).toContain(demoLocaleDir);
+  const demoLocaleStatic = staticReachOf(chunks, entry).flatMap((chunk) =>
+    chunk.inputs.filter((i) => demoLocaleBundleRe.test(i)),
+  );
+  expect(demoLocaleStatic).toEqual([]);
+  const demoLocaleChunks = chunks.filter(
+    (chunk) =>
+      !requiredReach.has(basename(chunk.name)) &&
+      (demoLocaleBundleRe.test(chunk.entryPoint ?? "") ||
+        chunk.inputs.some((i) => demoLocaleBundleRe.test(i))),
+  );
+  expect(demoLocaleChunks.length).toBeGreaterThanOrEqual(4);
+  for (const chunk of demoLocaleChunks) {
+    const file = basename(chunk.name);
+    expect(sw).not.toContain(`{url:${JSON.stringify(`/${file}`)},`);
+    expect(sw).toContain(JSON.stringify(`/${file}`));
+  }
   expect(sw).not.toContain('"/api/');
   // the library stays in the worker
   for (const file of built.files.filter(

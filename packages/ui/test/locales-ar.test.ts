@@ -126,12 +126,12 @@ function checkStructure(
   }
 }
 
-test("ar UI catalog covers 100% of all 82 UI_WORDS_EN domains with zero leaks or orthography violations", async () => {
+test("ar UI catalog covers 100% of all 83 UI_WORDS_EN domains with zero leaks or orthography violations", async () => {
   const ar = (await loadUiLocale("ar")) as FullUiLocaleCatalog;
   const enDomains = Object.keys(UI_WORDS_EN).toSorted();
   const arDomains = Object.keys(ar).toSorted();
   expect(arDomains).toEqual(enDomains);
-  expect(arDomains).toHaveLength(82);
+  expect(arDomains).toHaveLength(83);
 
   const staticStrings: [string, string][] = [];
   const identicalLeaks: string[] = [];
@@ -148,6 +148,10 @@ test("ar UI catalog covers 100% of all 82 UI_WORDS_EN domains with zero leaks or
     expect(
       NON_GCC_MONTH.test(text),
       `Non-GCC month name in ${path}: ${text}`,
+    ).toBe(false);
+    expect(
+      text.includes("أستوديو"),
+      `Ununified «أستوديو» spelling (use «استوديو») in ${path}: ${text}`,
     ).toBe(false);
   }
 });

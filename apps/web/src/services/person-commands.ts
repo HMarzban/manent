@@ -286,7 +286,12 @@ export function createCommands(
     },
     bindings: () => resolved.get().effective,
     onDisabled: (label, reason) =>
-      messages.push(messageFor({ kind: "command_unavailable", label, reason })),
+      messages.push(
+        messageFor(
+          { kind: "command_unavailable", label, reason },
+          { words: options.i18n?.uiCatalog.get() },
+        ),
+      ),
     overlay: () =>
       options.i18n?.store.getSnapshot().overlay ?? EMPTY_CORE_OVERLAY,
   });

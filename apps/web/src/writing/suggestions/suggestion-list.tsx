@@ -19,6 +19,7 @@ function SuggestionRow(props: {
 }): ReactNode {
   const { suggestion, doc } = props;
   const { userId, messages } = useServices();
+  const reviewWords = useWords("review");
   const suggestionsWords = useWords("suggestions");
   const choices: readonly { label: string; decision: Decision }[] = [
     { label: suggestionsWords.useThis, decision: "use" },
@@ -26,7 +27,10 @@ function SuggestionRow(props: {
   ];
   const blockId = String(suggestion.blocks[0]?.attrs?.id);
   // a walk of the script, so once per entry rather than on every change to its text
-  const scene = useMemo(() => sceneWords(doc, blockId), [doc, blockId]);
+  const scene = useMemo(
+    () => sceneWords(doc, blockId, reviewWords),
+    [doc, blockId, reviewWords],
+  );
   const name =
     suggestion.authorUserId === userId ? null : nameOf(suggestion.authorUserId);
   return (
@@ -67,7 +71,10 @@ function SuggestionRow(props: {
             variant="outline"
             size="sm"
             onClick={() => {
-              decide(doc, suggestion, choice.decision, messages);
+              decide(doc, suggestion, choice.decision, messages, {
+                suggestions: suggestionsWords,
+                review: reviewWords,
+              });
               props.acted();
             }}
           >

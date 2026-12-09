@@ -1,7 +1,8 @@
 // What the open script says without being asked: the element, the page and the people as they change, and, once,
 // that it is longer than this device handles comfortably.
-import { messageFor, useSetting, useWords } from "@manent/ui";
-import { useContext, useEffect } from "react";
+import { messageFor, useI18n, useSetting, useWords } from "@manent/ui";
+import type { UiLocaleCatalog, UiWordTables } from "@manent/ui";
+import { useContext, useEffect, useRef } from "react";
 import { pastComfortLimit } from "../../editor-host/comfort.ts";
 import type { LiveEditor } from "../../editor-host/live-editor.ts";
 import {
@@ -36,11 +37,13 @@ function announceFacts(
   facts: FactsSelectors,
   setting: AnnounceSetting,
   say: Say,
+  getWords: () => UiWordTables["editor"],
 ): () => void {
   let last = NO_FACTS;
   const follow = (): void => {
     const now = { element: facts.get("element"), page: facts.get("page") };
-    for (const text of announcementsFor(setting, last, now)) say(text);
+    for (const text of announcementsFor(setting, last, now, getWords()))
+      say(text);
     last = now;
   };
   const stops = [
@@ -60,6 +63,7 @@ function announcePeople(
   docId: string,
   setting: AnnounceSetting,
   say: Say,
+  getWords: () => UiWordTables["editor"],
 ): () => void {
   let last: People = [];
   let watched: LiveEditor | null = null;
@@ -75,7 +79,12 @@ function announcePeople(
       watched = live;
       stopWatching =
         live?.presence.subscribePeople((people) => {
-          for (const text of peopleAnnouncements(setting, last, people))
+          for (const text of peopleAnnouncements(
+            setting,
+            last,
+            people,
+            getWords(),
+          ))
             say(text);
           last = people;
         }) ?? noop;
@@ -102,11 +111,14 @@ function showComfort(
   docId: string,
   services: PersonServices,
   untitledScript: string,
+  catalog: UiLocaleCatalog,
 ): void {
   if (services.place.noticeShown(docId)) return;
   services.place.markNoticeShown(docId);
   const title = services.library.documentTitle(docId).get() ?? untitledScript;
-  services.messages.push(messageFor({ kind: "past_comfort_limit", title }));
+  services.messages.push(
+    messageFor({ kind: "past_comfort_limit", title }, { words: catalog }),
+  );
 }
 
 /**
@@ -119,7 +131,7 @@ function noticeComfort(
   facts: FactsSelectors,
   docId: string,
   services: PersonServices,
-  untitledScript: string,
+  getLocale: () => { untitledScript: string; catalog: UiLocaleCatalog },
 ): () => void {
   const judge = (): void => {
     if (
@@ -129,8 +141,10 @@ function noticeComfort(
     )
       return;
     void import("../../editor-host/live-editor.ts").then((registry) => {
-      if (pastComfortLimit(registry.liveContentPageCount(docId)))
-        showComfort(docId, services, untitledScript);
+      if (pastComfortLimit(registry.liveContentPageCount(docId))) {
+        const { untitledScript, catalog } = getLocale();
+        showComfort(docId, services, untitledScript, catalog);
+      }
     });
   };
   let locked = pagesLocked(docId);
@@ -157,16 +171,29 @@ function noticeComfort(
 export function WritingNotices(props: { docId: string }): null {
   const { docId } = props;
   const services = useServices();
+  const { uiCatalog } = useI18n();
+  const editorWords = useWords("editor");
   const libraryWords = useWords("library");
+  const editorWordsRef = useRef(editorWords);
+  editorWordsRef.current = editorWords;
+  const localeRef = useRef({
+    untitledScript: libraryWords.untitledScript,
+    catalog: uiCatalog,
+  });
+  localeRef.current = {
+    untitledScript: libraryWords.untitledScript,
+    catalog: uiCatalog,
+  };
   const facts = useContext(FactsContext);
   const setting = useSetting("writing.announce");
   const announcer = useAnnouncer();
   useEffect(() => {
     if (facts === null) return;
     const say: Say = (text) => announcer.announce(text, "polite");
+    const getWords = (): UiWordTables["editor"] => editorWordsRef.current;
     const stops = [
-      announceFacts(facts, setting, say),
-      announcePeople(docId, setting, say),
+      announceFacts(facts, setting, say, getWords),
+      announcePeople(docId, setting, say, getWords),
     ];
     return () => {
       for (const stop of stops) stop();
@@ -176,8 +203,8 @@ export function WritingNotices(props: { docId: string }): null {
     () =>
       facts === null
         ? undefined
-        : noticeComfort(facts, docId, services, libraryWords.untitledScript),
-    [facts, docId, services, libraryWords.untitledScript],
+        : noticeComfort(facts, docId, services, () => localeRef.current),
+    [facts, docId, services],
   );
   return null;
 }

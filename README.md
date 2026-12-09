@@ -10,6 +10,8 @@
 
 **[Watch 105s demo film](https://hmarzban.github.io/manent/#watch)** · **[Overview & downloads](https://hmarzban.github.io/manent/)** · **[How it compares](https://hmarzban.github.io/manent/compare.html)** · **[Design system](https://hmarzban.github.io/manent/design-system.html)** · **[Docs](docs/README.md)** · **[Benchmarks](docs/benchmark/report.md)** · **[Public API](docs/guide/api.md)**
 
+**Site languages:** [English](https://hmarzban.github.io/manent/) · [العربية](https://hmarzban.github.io/manent/ar/) · [فارسی](https://hmarzban.github.io/manent/fa/) · [Français](https://hmarzban.github.io/manent/fr/) · [Español](https://hmarzban.github.io/manent/es/)
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/editor-dark.webp" />
   <source media="(prefers-color-scheme: light)" srcset="docs/images/editor.png" />
@@ -121,7 +123,7 @@
       <br />
       Twenty-four Light and Dark studio palettes with the Collector Vitrine, WCAG 2.2 AA contrast and invariant white print paper.
       <br />
-      <a href="docs/guide/preferences-and-accessibility.md">Themes &amp; a11y&nbsp;→</a>
+      <a href="docs/guide/preferences-and-accessibility.md">Themes &amp; a11y</a> · <a href="https://hmarzban.github.io/manent/design-system.html">Interactive design system&nbsp;→</a>
     </td>
   </tr>
 </table>
