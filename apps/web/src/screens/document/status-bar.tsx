@@ -16,7 +16,7 @@ import { CommandsButton } from "../../shell/commands-button.tsx";
 import { ShellRegion } from "../../shell/regions.tsx";
 import { useEditorFact } from "../../state/facts.store.ts";
 import type { EditorFacts } from "../../state/facts.store.ts";
-import { openDetailsAt } from "./details-tab.tsx";
+import { openDetailsAt } from "./open-details.ts";
 import { ElementButton } from "./element-button.tsx";
 import { MenuFace } from "./menu-face.tsx";
 import { WritingNotices } from "./writing-notices.tsx";

@@ -58,7 +58,7 @@ function keptSet(state: EditorState, kept: readonly number[]): KeptSet {
 /** The kept sections joined by commas, and their decorations. */
 export const keepKey: PluginKey<KeptSet> = new PluginKey("keep");
 
-/** Class "keep" on the kept sections; the set is built again only when the kept sections change. */
+/** Class "keep" on the selection's sections and their neighbours. */
 export function keepPlugin(neighbours: number = KEEP_NEIGHBOURS): Plugin {
   return new Plugin<KeptSet>({
     key: keepKey,
@@ -66,12 +66,10 @@ export function keepPlugin(neighbours: number = KEEP_NEIGHBOURS): Plugin {
       init: (_, state) => keptSet(state, keptSections(state, neighbours)),
       apply: (tr, prev, _old, state) => {
         const kept = keptSections(state, neighbours);
-        if (kept.join(",") !== prev.key) return keptSet(state, kept);
-        if (!tr.docChanged) return prev;
-        return {
-          key: prev.key,
-          decorations: prev.decorations.map(tr.mapping, tr.doc),
-        };
+        if (!tr.docChanged && kept.join(",") === prev.key) return prev;
+        // A replacement can drop a marker or move it to a different section
+        // while the selection stays at the same index.
+        return keptSet(state, kept);
       },
     },
     props: {

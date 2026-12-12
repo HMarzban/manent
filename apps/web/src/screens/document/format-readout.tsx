@@ -3,7 +3,7 @@ import { Button, formatSettingValue, useI18n, useWords } from "@manent/ui";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { useEnvironment, useServices } from "../../services/context.tsx";
-import { openDetailsAt } from "./details-tab.tsx";
+import { openDetailsAt } from "./open-details.ts";
 
 /** Shows a quiet format tag in the status bar for non-screenplay formats; opens Details → Script on click. */
 export function FormatReadout(props: { docId: string }): ReactNode {

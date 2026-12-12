@@ -1,7 +1,7 @@
 // The Send screen's forms: one line per form, in the order of SEND_FORM_IDS, each heavy form body loaded on demand.
 import { createValue, useSubscribable, useWords } from "@manent/ui";
 import type { StatusFacts, Subscribable } from "@manent/ui";
-import { Suspense, createElement, lazy, useEffect, useState } from "react";
+import { Suspense, createElement, lazy } from "react";
 import type { ComponentType, ReactNode } from "react";
 import { useProductionServices } from "../../production/live-services.ts";
 import { exportForm, useOfferedTo } from "../../send/export-form.tsx";
@@ -12,6 +12,7 @@ import { useProductionContext } from "../../state/production-context.store.ts";
 import { useOpenDocument } from "../document/open-document.ts";
 import type { SendFormId, TEST_SEND_FORM_ID } from "./form-ids.ts";
 import { SendFormSkeleton } from "./send-frame.tsx";
+import { useFormSettled } from "./use-form-settled.ts";
 
 // the ids and their addresses live apart, so that the entry, which needs them, does not load the forms
 export { SEND_FORM_IDS, sendPath } from "./form-ids.ts";
@@ -33,7 +34,6 @@ export interface SendForm {
   readonly Body: ComponentType<SendFormProps>;
 }
 
-const HYDRATE_SETTLE_MS = 1_500;
 const FALLBACK_STATUS: Subscribable<StatusFacts> = createValue<StatusFacts>({
   access: "view",
   device: "ok",
@@ -61,25 +61,17 @@ export function useProductionFormAvailability(
   const status = useSubscribable(opened?.status ?? FALLBACK_STATUS);
   const production = useProductionContext(docId);
   const services = useProductionServices(docId);
-  const { online, schedule } = useEnvironment();
+  const { online } = useEnvironment();
   const sendWords = useWords("send");
   const isOnline = online() && status.network === "online";
 
-  const [settledDoc, setSettledDoc] = useState<string | null>(null);
   const waitingAccess =
     production !== null &&
     !production.canIssue &&
     services !== null &&
     services.view.access() === null &&
     isOnline;
-  const needsHydration = production === null || waitingAccess;
-
-  useEffect(() => {
-    if (!needsHydration) return undefined;
-    return schedule(() => setSettledDoc(docId), HYDRATE_SETTLE_MS);
-  }, [docId, needsHydration, schedule]);
-
-  const settled = settledDoc === docId;
+  const settled = useFormSettled(docId, production === null || waitingAccess);
 
   if (
     offered.docKind !== null &&

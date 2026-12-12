@@ -9,7 +9,7 @@ import {
 } from "../../editor-host/live-editor.ts";
 import { useEnvironment, useServices } from "../../services/context.tsx";
 import { useEditorFact } from "../../state/facts.store.ts";
-import { openDetailsAt } from "./details-tab.tsx";
+import { openDetailsAt } from "./open-details.ts";
 import { useAccess } from "./ruler-bar.tsx";
 
 const PICKER_ID = "mn-picker";

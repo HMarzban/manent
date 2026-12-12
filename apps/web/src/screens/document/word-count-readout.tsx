@@ -4,7 +4,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { useEnvironment, useServices } from "../../services/context.tsx";
 import { useEditorFact } from "../../state/facts.store.ts";
-import { openDetailsAt } from "./details-tab.tsx";
+import { openDetailsAt } from "./open-details.ts";
 
 function WordCountButton(): ReactNode {
   const { frame } = useEnvironment();

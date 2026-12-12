@@ -1,6 +1,6 @@
 // The Send screen's Export form, loaded with the screen; the body of the document's kind loads apart from it. Also
 // what both forms read of a document: the file types and What options it is offered.
-import { Segmented, useI18n, useWords } from "@manent/ui";
+import { Segmented, useI18n, useSubscribable, useWords } from "@manent/ui";
 import { useRouterState } from "@tanstack/react-router";
 import {
   Suspense,
@@ -12,21 +12,31 @@ import {
 import type { ReactNode } from "react";
 import { useDocKind } from "../screens/document/document-screen.tsx";
 import type { SendFormId } from "../screens/send/form-ids.ts";
-import type { SendForm, SendFormProps } from "../screens/send/forms.ts";
+import type {
+  SendAvailability,
+  SendForm,
+  SendFormProps,
+} from "../screens/send/forms.ts";
 import { SendFormSkeleton } from "../screens/send/send-frame.tsx";
 import type { SendRow } from "../screens/send/send-frame.tsx";
+import { useFormSettled } from "../screens/send/use-form-settled.ts";
 import { useServices } from "../services/context.tsx";
 import { useProductionContext } from "../state/production-context.store.ts";
-import { typesOffered } from "./file-types.ts";
+import { EXPORT_FILE_TYPES, typesOffered } from "./file-types.ts";
 import type { OfferedTo } from "./file-types.ts";
 import { sendBodyOf } from "./kind-bodies.ts";
 import { whatOffered } from "./what-options.ts";
 import type { SendWhatOption } from "./what-options.ts";
 
 /** A hook: what decides the file types and What options `docId` is offered. */
-export function useOfferedTo(docId: string): OfferedTo {
-  const docKind = useDocKind(docId);
-  const store = useServices().openScriptStore(docId);
+export function useOfferedTo(docId: string): OfferedTo & { indexed: boolean } {
+  const services = useServices();
+  const indexedKind = useMemo(
+    () => services.library.docKindOf(docId),
+    [services.library, docId],
+  );
+  const kind = useSubscribable(indexedKind);
+  const store = services.openScriptStore(docId);
   const subscribe = useCallback(
     (listener: () => void) => store.subscribe("script.format", listener),
     [store],
@@ -36,8 +46,13 @@ export function useOfferedTo(docId: string): OfferedTo {
   );
   const locked = useProductionContext(docId)?.locked === true;
   return useMemo(
-    () => ({ docKind, format, locked }),
-    [docKind, format, locked],
+    () => ({
+      docKind: kind ?? "script",
+      indexed: kind !== null,
+      format,
+      locked,
+    }),
+    [kind, format, locked],
   );
 }
 
@@ -103,8 +118,24 @@ export function useWhatRow(
   return { option, row: { id: "what", content }, revision };
 }
 
-function useOffersExport(docId: string): boolean {
-  return typesOffered("export", useOfferedTo(docId)).length > 0;
+function useOffersExport(docId: string): boolean | SendAvailability {
+  const offered = useOfferedTo(docId);
+  const asked = useSearchChoice("as");
+  const words = useWords("send");
+  // On a cold Ink link the workspace index and the script format can arrive in
+  // either order. The temporary screenplay defaults cannot decide availability.
+  const asksInk = EXPORT_FILE_TYPES.some(
+    (type) => type.id === asked && type.docKinds.includes("ink"),
+  );
+  const waiting = offered.indexed
+    ? offered.docKind === "ink" && offered.format !== "ink"
+    : offered.format === "ink" || asksInk;
+  const settled = useFormSettled(docId, waiting);
+  if (waiting)
+    return settled
+      ? { kind: "unavailable", reason: words.formUnavailable }
+      : "loading";
+  return typesOffered("export", offered).length > 0;
 }
 
 // nothing is drawn while the body loads

@@ -8,7 +8,7 @@ import {
   useWords,
 } from "@manent/ui";
 import type { ReactNode } from "react";
-import { openDetailsAt } from "../screens/document/details-tab.tsx";
+import { openDetailsAt } from "../screens/document/open-details.ts";
 import { useEnvironment } from "../services/context.tsx";
 import { useScriptGoal } from "./use-goal.ts";
 

@@ -12,7 +12,6 @@ import {
   createRouter,
 } from "@tanstack/react-router";
 import { act } from "react";
-import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { archiveSource } from "../src/archive/archive-source.ts";
@@ -20,7 +19,7 @@ import { registerLiveEditor } from "../src/editor-host/live-editor.ts";
 import type { LiveEditor } from "../src/editor-host/live-editor.ts";
 import { RootLayout } from "../src/root-layout.tsx";
 import { SendScreen } from "../src/screens/send/send-screen.tsx";
-import { EnvironmentProvider, useServices } from "../src/services/context.tsx";
+import { EnvironmentProvider } from "../src/services/context.tsx";
 import type { PersonServices } from "../src/services/ports.ts";
 import { createShellDom } from "../src/shell/regions.tsx";
 import { bindGuard } from "../src/state/guard.ts";
@@ -46,24 +45,32 @@ afterEach(() => {
   for (const restore of restores.splice(0).toReversed()) restore();
 });
 
-let services: PersonServices | null = null;
-function ServicesProbe(): ReactNode {
-  services = useServices();
-  return <h1 tabIndex={-1}>Library</h1>;
-}
-
 async function until(done: () => boolean): Promise<void> {
   for (let turn = 0; turn < 2000 && !done(); turn++)
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 }
 
-test("Ink Export hides the empty page-preview box and renders S4-IK-31/32 notices above the Export button", async () => {
+const path = "/s/ink-doc/send/export";
+async function openInkExport(last?: "workspace" | "format") {
   const clock = createClock();
+  const pending = new Set<() => void>();
   const { environment, started } = keepingSyncs(
     testEnvironment({
       dom: createShellDom(document),
       now: clock.now,
-      schedule: clock.schedule,
+      online: () => last !== "workspace",
+      schedule(fn, delay) {
+        if (delay !== 1500) return clock.schedule(fn, delay);
+        pending.add(fn);
+        const cancel = clock.schedule(() => {
+          pending.delete(fn);
+          fn();
+        }, delay);
+        return () => {
+          pending.delete(fn);
+          cancel();
+        };
+      },
       frame: (fn) => clock.schedule(fn, 16),
     }),
   );
@@ -80,7 +87,7 @@ test("Ink Export hides the empty page-preview box and renders S4-IK-31/32 notice
       createRoute({
         getParentRoute: () => rootRoute,
         path: "/",
-        component: ServicesProbe,
+        component: () => <h1 tabIndex={-1}>Library</h1>,
       }),
       createRoute({
         getParentRoute: () => rootRoute,
@@ -111,6 +118,7 @@ test("Ink Export hides the empty page-preview box and renders S4-IK-31/32 notice
   const [sync] = started;
   if (sync === undefined) throw new Error("no sync");
   const liveSync = await sync;
+  if (last === "workspace") liveSync.client.setOnline(false);
   await act(async () => {
     const wsHandle = await liveSync.client.open(
       indexDocId("workspace", "leo"),
@@ -138,9 +146,19 @@ test("Ink Export hides the empty page-preview box and renders S4-IK-31/32 notice
     });
     await wsHandle.close();
   });
-  act(() => {
-    services?.openScriptStore("ink-doc").set("script.format", "ink");
-  });
+  const services = environment.personServices.get()!;
+  const workspace = Promise.withResolvers<void>();
+  restores.push(() => workspace.resolve());
+  const open = liveSync.client.open;
+  if (last !== undefined)
+    liveSync.client.open = async (...args) => {
+      if (args[0] === indexDocId("workspace", "leo")) await workspace.promise;
+      return open(...args);
+    };
+  const setInk = () => {
+    services.openScriptStore("ink-doc").set("script.format", "ink");
+  };
+  if (last !== "format") act(setInk);
 
   let n = 0;
   const inkDoc = createDoc();
@@ -208,6 +226,10 @@ test("Ink Export hides the empty page-preview box and renders S4-IK-31/32 notice
   await act(() =>
     router.navigate({ href: "/s/ink-doc/send/export?as=ink_project" }),
   );
+  return { router, container, workspace, setInk, services, clock, pending };
+}
+
+async function checkNotice(container: HTMLElement) {
   await until(
     () =>
       container.textContent?.includes(
@@ -215,6 +237,7 @@ test("Ink Export hides the empty page-preview box and renders S4-IK-31/32 notice
       ) === true,
   );
 
+  expect(container.querySelector("dl")).not.toBeNull();
   // Page preview section is hidden on Ink.
   expect(container.querySelector("section")).toBeNull();
   // S4-IK-32 sits outside the Checks <dl> row, above the Export button.
@@ -225,4 +248,69 @@ test("Ink Export hides the empty page-preview box and renders S4-IK-31/32 notice
   expect(confirmButton?.parentElement?.parentElement?.textContent).toContain(
     "'Logbook — Act Two' isn't on this device, so the file leaves it out.",
   );
+}
+
+test("Ink Export hides the empty page-preview box and renders S4-IK-31/32 notices above the Export button", async () => {
+  const { container } = await openInkExport();
+  await checkNotice(container);
+});
+
+for (const last of ["workspace", "format"] as const)
+  test(`the Ink project link stays open with ${last} arriving last`, async () => {
+    const { router, container, workspace, services, clock, setInk, pending } =
+      await openInkExport(last);
+    const values = () => [
+      services.library.docKindOf("ink-doc").get(),
+      services.openScriptStore("ink-doc").get("script.format"),
+    ];
+    expect(values()).toEqual([
+      null,
+      last === "workspace" ? "ink" : "screenplay",
+    ]);
+    expect(router.state.location.pathname).toBe(path);
+    expect(
+      container.querySelectorAll('[data-tour="send:confirm"]').length,
+    ).toBe(0);
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+    await act(async () => {
+      workspace.resolve();
+      await services.library.readProjects("leo");
+    });
+    if (last === "format") {
+      expect(router.state.location.pathname).toBe(path);
+      expect(values()).toEqual(["ink", "screenplay"]);
+      act(() => clock.advance(1500));
+      expect(container.textContent).toContain(
+        "This isn't available for this script.",
+      );
+      expect(
+        container.querySelectorAll('[data-tour="send:confirm"]').length,
+      ).toBe(0);
+      act(setInk);
+    }
+    await checkNotice(container);
+    expect(values()).toEqual(["ink", "ink"]);
+    expect(
+      container.querySelector<HTMLButtonElement>('[data-tour="send:confirm"]')
+        ?.disabled,
+    ).toBe(false);
+    expect(router.state.location.pathname).toBe(path);
+    expect(pending.size).toBe(0);
+  });
+
+test("a pending Ink export releases its timer on a document change and on unmount", async () => {
+  const { router, workspace, clock, pending } =
+    await openInkExport("workspace");
+  expect(pending.size).toBe(1);
+  const guard = [...pending][0]!;
+  act(() => clock.advance(500));
+  await act(() =>
+    router.navigate({ href: "/s/other/send/export?as=ink_project" }),
+  );
+  expect(pending.has(guard)).toBe(false);
+  expect(pending.size).toBe(1);
+  act(() => mounted?.unmount());
+  mounted = null;
+  expect(pending.size).toBe(0);
+  workspace.resolve();
 });

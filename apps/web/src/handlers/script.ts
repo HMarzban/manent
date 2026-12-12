@@ -23,7 +23,7 @@ export function scriptHandlers(
     "readAloud.start": () => startReadAloud(deps),
     "readAloud.stop": () => stopReadAloud(),
     "script.goal": () => {
-      void import("../screens/document/details-tab.tsx").then(
+      void import("../screens/document/open-details.ts").then(
         ({ openDetailsAt }) => openDetailsAt("script", deps.frame),
       );
     },
@@ -36,7 +36,7 @@ export function scriptHandlers(
       void import("../goals/sprint.ts").then(({ endSprint }) => endSprint());
     },
     "script.numbers": () => {
-      void import("../screens/document/details-tab.tsx").then(
+      void import("../screens/document/open-details.ts").then(
         ({ openDetailsAt }) => openDetailsAt("script", deps.frame),
       );
     },

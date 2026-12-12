@@ -71,6 +71,10 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — Opening an Ink project export directly keeps the form in place while the Library and format load, including offline. The command palette and demo controls no longer pull in the PDF and Ink engines when they preload.
+- 2026-12-12 — A remote edit keeps suggestion and dialogue markers on unchanged sections and the active section markers around the current selection. A whole-document replacement no longer needs to inspect every unchanged block for these markers.
+- 2026-12-12 — The Library checks wait for the palette module. The undo check keeps each line in a single typing burst. The boundary check reads files in bounded batches. A power-cut check retries removing a busy temporary directory without repeating the capture or recovery.
+
 - 2026-12-12 — The server refuses ordinary historical versions with missing updates and keeps a previous checkpoint when a new one would omit an edit. Only a committed snapshot releases its version’s pin.
 - 2026-12-12 — Opening the studio no longer loads the PDF and Ink engines through the Prompter files dialog. A remote edit in a long manuscript checks the edges of the page range without reading every intervening line. Book scroll positions include the selected line height and blank left pages. An active Tour keeps the working panel open while its floating controls load.
 

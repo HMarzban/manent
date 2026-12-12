@@ -4,6 +4,66 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Confirm readiness at the point of use
+
+- Date: 2026-12-12
+
+### What happened
+
+An Ink export link returned to the script when one of two local facts still had its default value. Separately, a Library check expected the chooser to have focus before its module had arrived. Awaiting a preload function that returned immediately did not wait for the controls.
+
+### How it was caught
+
+Holding back the workspace index reproduced a missing export form. Reversing the order of the index and format setting also exposed a premature choice. A delayed palette import reproduced two focus checks without a field.
+
+### Rule
+
+Test direct navigation with each dependency delayed. Keep the requested form open while it can recover. A UI check should observe the component it will use, including the end of its lazy import.
+
+### Enforced by
+
+`apps/web/test/ink-export-ui.dom.test.tsx` and `apps/web/test/library.dom.test.tsx`.
+
+## Retry only the removal of a busy recovery directory
+
+- Date: 2026-12-12
+
+### What happened
+
+On Windows a power-cut run stopped while removing the recovery directory. Passing retry options to a test double established only that the options arrived. A wrapper that clears its list before starting removal could also report success on a second call without touching the directory.
+
+### How it was caught
+
+The run reported a busy directory at removal. An injected rejection distinguished a single attempt from a second attempt on the same path. A permanent lock still had to stop the run.
+
+### Rule
+
+Retry a transient sharing lock only on disposal, on the same directory and with a fixed bound. Never repeat a capture or recovery to make a missing edit disappear. Propagate other causes immediately and the last lock if it persists.
+
+### Enforced by
+
+`bench/test/power-loss-cleanup.test.ts`.
+
+## Map editor markers using the current sections
+
+- Date: 2026-12-12
+
+### What happened
+
+A remote edit replaced a whole document even when most sections retained their identity. Looking for suggestions and dialogue alternatives then visited blocks throughout the script. Mapping the caret’s section markers through a replacement could drop them or move them away from the selection.
+
+### How it was caught
+
+A fixture counted visits to unchanged blocks and compared marker positions with a fresh editor. Inserting or removing a section before a stationary selection could leave the right number of markers on the wrong sections.
+
+### Rule
+
+Reuse only identical unchanged sections for content markers. Keep the original transaction and selection. Derive the few markers around a selection from its current position after a change. Check both their identities and positions.
+
+### Enforced by
+
+`packages/editor/test/remote-decorations.test.ts` and `packages/editor/test/sections-keep.test.ts`.
+
 ## Check sequence continuity even after quarantine
 
 - Date: 2026-12-12

@@ -11,7 +11,6 @@ import {
 import type { ReactNode } from "react";
 import { useServices } from "../../services/context.tsx";
 import type { PanelTab } from "../../shell/panel-tab.ts";
-import { panelsActions } from "../../state/panels.store.ts";
 import { DETAILS_SECTIONS } from "./details-sections.ts";
 import type { DetailsScope } from "./details-sections.ts";
 import { PanelListSkeleton } from "./panel-surface.tsx";
@@ -89,19 +88,6 @@ function DetailsPanel(props: { docId: string }): ReactNode {
       </section>
     );
   });
-}
-
-/** Opens Details with `scope` at the top of the tab once it is drawn; focus stays where it is. */
-export function openDetailsAt(
-  scope: DetailsScope,
-  frame: (fn: () => void) => () => void,
-): void {
-  panelsActions.open("side", "details");
-  frame(() =>
-    document
-      .querySelector(`[data-scope="${scope}"]`)
-      ?.scrollIntoView({ block: "start" }),
-  );
 }
 
 function DetailsTab(props: { docId: string | null }): ReactNode {

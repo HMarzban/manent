@@ -97,13 +97,32 @@ async function lostAcrossCuts(
         ))
           lost.add(marker);
       } finally {
-        await rm(copyDir, { recursive: true, force: true });
+        await removeCutTree(copyDir);
       }
     }
     return lost.size;
   } finally {
     for (const timer of timers) clearInterval(timer);
     await Promise.all(bots.map((bot) => bot.close()));
+  }
+}
+
+/** Windows can briefly retain an open directory after the reader exits. Never repeat a cut. */
+export async function removeCutTree(dir: string, remove = rm): Promise<void> {
+  for (let retry = 0; ; retry++) {
+    try {
+      await remove(dir, { recursive: true, force: true });
+      return;
+    } catch (cause) {
+      if (
+        retry >= 10 ||
+        !(cause instanceof Error) ||
+        !("code" in cause) ||
+        cause.code !== "EBUSY"
+      )
+        throw cause;
+      await delay(100);
+    }
   }
 }
 
@@ -125,7 +144,7 @@ const scenario: Scenario = {
       ];
     } finally {
       await server.stop();
-      await rm(dataDir, { recursive: true, force: true });
+      await removeCutTree(dataDir);
     }
   },
 };

@@ -256,12 +256,25 @@ test("the build writes a service worker holding the whole shell, fonts included"
     expect(await Bun.file(join(outDir, file)).text()).not.toContain("Serwist");
 }, 60_000);
 
-test("the entry leaves PDF and Ink engines out of the first frame", async () => {
+test("the entry and idle shell preloads leave PDF and Ink engines out of the first frame", async () => {
   const { outDir, built } = await productionBuild();
   const chunks = chunksOf(built, outDir);
   const entry = chunks.find((chunk) => chunk.entry);
   if (entry === undefined) throw new TypeError("no entry chunk");
-  const inputs = staticReachOf(chunks, entry).flatMap((chunk) => chunk.inputs);
+  const roots = [entry];
+  for (const file of [
+    "demo/demo-bar-controls.tsx",
+    "shell/shell-palette.tsx",
+  ]) {
+    const root = chunks.find((chunk) =>
+      chunk.inputs.some((input) => input.endsWith(file)),
+    );
+    if (root === undefined) throw new TypeError(`no chunk for ${file}`);
+    roots.push(root);
+  }
+  const inputs = roots
+    .flatMap((root) => staticReachOf(chunks, root))
+    .flatMap((chunk) => chunk.inputs);
   const engines = ["pdfkit", "fontkit", "inkjs"];
   expect(
     engines.filter((name) =>

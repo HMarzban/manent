@@ -26,7 +26,7 @@ import {
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { useEnvironment, useServices } from "../../../services/context.tsx";
-import { openDetailsAt } from "../details-tab.tsx";
+import { openDetailsAt } from "../open-details.ts";
 import { requestScriptSettingsOpen } from "../script-settings-part.ts";
 import {
   BookHeaderPresetSection,

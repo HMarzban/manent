@@ -722,6 +722,19 @@ test("a type is imported and exported in its own statement", async () => {
   ]);
 });
 
+test("a workspace spanning several batches reports every file in path and line order", async () => {
+  const names = Array.from(
+    { length: 39 },
+    (_, i) => "packages/schema/src/" + i + ".ts",
+  );
+  const sources = Object.fromEntries(
+    names.map((name) => [name, lines("window.x;", "navigator.userAgent;")]),
+  );
+  expect(await check(sources)).toEqual(
+    names.toSorted().flatMap((name) => [name + ":1 pure", name + ":2 pure"]),
+  );
+});
+
 test("this repository passes", async () => {
   expect(await checkBoundaries(repoRoot, RULES)).toEqual([]);
 });

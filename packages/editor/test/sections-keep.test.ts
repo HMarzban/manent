@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { EditorState, Selection, TextSelection } from "prosemirror-state";
 import type { Transaction } from "prosemirror-state";
 import { keepKey, keepPlugin, keptSections, toDocEdge } from "../src/index.ts";
-import { docOf, stateAt } from "./docs.ts";
+import { docOf, replaceWholeDoc, stateAt } from "./docs.ts";
 
 const ten = docOf(Array.from({ length: 10 }, (_, i) => [`s${i}a`, `s${i}b`])); // block 2k is section k's first
 
@@ -50,4 +50,40 @@ test("the document's edges are reached from the model", () => {
     [Selection.atEnd(ten).head, Selection.atEnd(ten).head, true],
     [s.selection.anchor, Selection.atStart(ten).head, true],
   ]);
+});
+
+test("a bound whole-document update keeps the caret's section and both neighbours", () => {
+  const before = EditorState.create({
+    doc: ten,
+    plugins: [keepPlugin()],
+    selection: stateAt(ten, 10, 1).selection,
+  });
+  const tr = replaceWholeDoc(before, 2, "More than before.");
+  tr.setSelection(stateAt(tr.doc, 10, 1).selection);
+  const next = before.apply(tr);
+  const now = keepKey.getState(next)!;
+  expect(
+    now.decorations.find().map((d) => next.doc.resolve(d.from).index(0)),
+  ).toEqual([4, 5, 6]);
+});
+
+test("equal numbers of markers cannot hide a section inserted or removed above an explicit selection", () => {
+  const before = EditorState.create({
+    doc: ten,
+    plugins: [keepPlugin()],
+    selection: stateAt(ten, 10, 1).selection,
+  });
+  for (const tr of [
+    before.tr.insert(0, docOf([["New", "Scene"]]).child(0)),
+    before.tr.delete(0, ten.child(0).nodeSize),
+  ]) {
+    tr.setSelection(stateAt(tr.doc, 10, 1).selection);
+    const next = before.apply(tr);
+    expect(
+      keepKey
+        .getState(next)!
+        .decorations.find()
+        .map((d) => next.doc.resolve(d.from).index(0)),
+    ).toEqual([4, 5, 6]);
+  }
 });

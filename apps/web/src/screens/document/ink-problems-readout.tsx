@@ -10,7 +10,7 @@ import {
   subscribeInkCompile,
 } from "../../ink/compile-client.ts";
 import { useEnvironment, useServices } from "../../services/context.tsx";
-import { openDetailsAt } from "./details-tab.tsx";
+import { openDetailsAt } from "./open-details.ts";
 
 const EMPTY_PROBLEMS: readonly InkProblem[] = Object.freeze([]);
 

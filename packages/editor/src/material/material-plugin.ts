@@ -5,6 +5,7 @@ import { Plugin, PluginKey } from "prosemirror-state";
 import type { EditorState, Transaction } from "prosemirror-state";
 import { Decoration, DecorationSet } from "prosemirror-view";
 import type { EditorView } from "prosemirror-view";
+import { replacedSections } from "../sections/replaced-sections.ts";
 import { selectedBlockIds } from "./cuts.ts";
 
 export interface MaterialOptions {
@@ -49,6 +50,7 @@ function markersIn(
   marker: Marker,
 ): Decoration[] {
   const found: Decoration[] = [];
+  if (counts.size === 0) return found;
   doc.nodesBetween(from, to, (node, pos) => {
     if (node.type.name !== "block") return true;
     const id = speechId(node);
@@ -96,12 +98,16 @@ function markersAfter(
   options: MaterialOptions,
   marker: Marker,
 ): DecorationSet {
-  const mapped = set.map(tr.mapping, tr.doc);
   const span = changedSpan(tr);
-  if (span === null) return mapped;
+  if (span === null) return set.map(tr.mapping, tr.doc);
   const { doc } = state;
-  const start = blockEdge(doc, span.from, "start");
-  const end = blockEdge(doc, span.to, "end");
+  const change =
+    span.from === 0 && span.to === doc.content.size
+      ? replacedSections(tr.before, doc)
+      : { ...span, mapping: tr.mapping };
+  const mapped = set.map(change.mapping, doc);
+  const start = blockEdge(doc, change.from, "start");
+  const end = blockEdge(doc, change.to, "end");
   return mapped
     .remove(mapped.find(start, end))
     .add(doc, markersIn(doc, start, end, options.counts(), marker));

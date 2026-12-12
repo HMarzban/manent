@@ -76,6 +76,7 @@ const DEPENDENCY_FIELDS = [
   "peerDependencies",
   "optionalDependencies",
 ] as const;
+const READ_BATCH = 16;
 const SCOPE = "@manent/";
 const MAIN_ENTRY = "./src/index.ts";
 const TEST_ENTRIES = ["testing", "dom"];
@@ -351,10 +352,7 @@ async function checkFile(root: string, src: Source): Promise<Violation[]> {
   return found.map((f) => ({ file: src.file, ...f }));
 }
 
-async function scan(
-  root: string,
-  rules: BoundaryRules,
-): Promise<{ files: number; violations: Violation[] }> {
+async function scan(root: string, rules: BoundaryRules) {
   const workspaces = await findWorkspaces(root);
   const violations: Violation[] = [];
   let files = 0;
@@ -367,19 +365,22 @@ async function scan(
       continue;
     }
     violations.push(...checkManifest(root, ws, row));
-    for (const local of await sourceFiles(root, ws)) {
-      files++;
+    const paths = await sourceFiles(root, ws);
+    files += paths.length;
+    const check = async (local: string) => {
       const file = `${ws.dir}/${local}`;
       const test = isTestFolder(local) || TEST_FILE.test(local);
       const code = test ? "test" : "product";
       const src: Source = { file, local, ws, row, code, rules, workspaces };
       violations.push(...(await checkFile(root, src)));
-    }
+    };
+    for (let i = 0; i < paths.length; i += READ_BATCH)
+      await Promise.all(paths.slice(i, i + READ_BATCH).map(check));
   }
-  const sorted = violations.toSorted((a, b) =>
+  violations.sort((a, b) =>
     a.file === b.file ? a.line - b.line : a.file < b.file ? -1 : 1,
   );
-  return { files, violations: sorted };
+  return { files, violations };
 }
 
 /** Every boundary violation in the repository at `root`, judged by `rules`. */

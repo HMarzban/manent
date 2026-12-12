@@ -4,6 +4,7 @@ import type { IdSource } from "@manent/schema";
 import { Plugin, PluginKey } from "prosemirror-state";
 import type { EditorState, Transaction } from "prosemirror-state";
 import type { DecorationSet, EditorView } from "prosemirror-view";
+import { replacedSections } from "../sections/replaced-sections.ts";
 import { suggestEdit } from "./rewrite.ts";
 import { nextSuggestionMarks, suggestionMarksOf } from "./suggestion-marks.ts";
 import type { SuggestionBar } from "./suggestion-marks.ts";
@@ -77,9 +78,12 @@ export function suggestPlugin(options: SuggestOptions): Plugin {
       init: (_config, state) => suggestionMarksOf(state.doc, bar),
       apply(tr, set) {
         const touched = tr.docChanged ? touchedBy([tr]) : null;
-        return touched === null
-          ? set
-          : nextSuggestionMarks(set, tr.doc, touched, bar);
+        if (touched === null) return set;
+        const change =
+          touched.from === 0 && touched.to === tr.doc.content.size
+            ? replacedSections(tr.before, tr.doc)
+            : touched;
+        return nextSuggestionMarks(set, tr.doc, change, bar);
       },
     },
     props: {

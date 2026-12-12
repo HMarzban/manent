@@ -4,6 +4,7 @@ import { afterEach, expect, test } from "bun:test";
 import type { LocalStore } from "@manent/sync-client";
 import { createFaultyStoreSpace } from "@manent/sync-client/testing";
 import { LIBRARY_WORDS, createValue } from "@manent/ui";
+import type { PaletteFilter } from "@manent/ui";
 import type { WorkspaceRef } from "@manent/sync-protocol";
 import {
   QueryClient,
@@ -40,7 +41,7 @@ import type {
 import { createDeviceMemory } from "../src/services/sync/device-memory.ts";
 import { createPersonServices } from "../src/services/services.ts";
 import type { TabPerson } from "../src/session.ts";
-import { AppShell, preloadShellPalette } from "../src/shell/app-shell.tsx";
+import { AppShell } from "../src/shell/app-shell.tsx";
 import { createShellDom } from "../src/shell/regions.tsx";
 import { dialogActions } from "../src/state/dialog.store.ts";
 import { bindGuard } from "../src/state/guard.ts";
@@ -346,6 +347,15 @@ test("a workspace awaiting its first list keeps the header actions and avoids an
   ]);
 });
 
+// The shell starts loading the palette on mount. Keep its lazy render in the same
+// act as the command, even when the module is still in flight.
+async function openPalette(filter: PaletteFilter): Promise<void> {
+  await act(async () => {
+    paletteActions.open(filter);
+    await import("../src/shell/shell-palette.tsx");
+  });
+}
+
 const paletteChoices = () =>
   Array.from(
     document.querySelectorAll('[role="option"]'),
@@ -357,7 +367,6 @@ test("Open beside picks up a list that arrives after the chooser opens without m
   const client = appClient();
   const script = createValue("script" as const);
   const empty = seededIndex({});
-  await preloadShellPalette();
   await renderLibrary({
     person: DANA,
     client,
@@ -368,7 +377,7 @@ test("Open beside picks up a list that arrives after the chooser opens without m
       docKindOf: () => script,
     },
   });
-  await act(async () => paletteActions.open("beside"));
+  await openPalette("beside");
   const field = document.querySelector('[role="combobox"]');
   expect(field).not.toBeNull();
   expect(paletteChoices()).toEqual([]);
@@ -728,7 +737,7 @@ test("the Library drawn while the palette is open leaves focus in the palette's 
     library: seededIndex({}),
     path: `/s/${NIGHT_DOC}`,
   });
-  await act(async () => paletteActions.open("all"));
+  await openPalette("all");
   expect(focused()).toEqual(["INPUT", "Commands"]);
   await act(async () => router.navigate({ to: "/" }));
   expect(focused()).toEqual(["INPUT", "Commands"]);

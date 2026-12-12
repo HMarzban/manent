@@ -353,12 +353,17 @@ test("undo after someone else's restore skips what is gone", async ({
 }) => {
   const docId = await danasScript(page);
   const context = await browser.newContext();
-  // Sam's clock is moved on between his two edits, so that each is an undo step of its own
   await context.clock.install();
   const sam = await samsWindow(context, docId, [HEADING, ACTION, HALL, DOOR]);
+  // Each line is one burst, even if the driver pauses between keys for longer
+  // than the undo capture window. Frames and timers continue throughout.
+  const firstEdit = Date.now();
+  await sam.clock.setFixedTime(firstEdit);
   await typeAtEnd(sam, 3, MORE);
-  await sam.clock.fastForward(1000);
+  expect(await editorHook(sam, "undoDepth")).toBe(1);
+  await sam.clock.setFixedTime(firstEdit + 1000);
   await typeAtEnd(sam, 1, LATER);
+  await sam.clock.setSystemTime(firstEdit + 1000);
   expect(await editorHook(sam, "undoDepth")).toBe(2);
   await expect(statusOf(sam, "Synced")).toBeVisible({ timeout: 15_000 });
   await expect
