@@ -268,6 +268,18 @@ export async function renderLocaleHtml(
         el.setAttribute("data-gl-studio", loc);
         el.setAttribute("data-gl-cal", meta.defaultCal);
       },
+    })
+    .on("[data-gl-receipt]", {
+      element(el) {
+        const key =
+          meta.dir === "rtl"
+            ? "lab.receiptReflow"
+            : loc === "fr"
+              ? "lab.receiptFrench"
+              : "lab.receiptLatin";
+        const receipt = lookupPack(packs, key, ["ui"]);
+        if (receipt) el.setInnerContent(receipt, { html: false });
+      },
     });
 
   return rewriter.transform(new Response(sourceHtml)).text();

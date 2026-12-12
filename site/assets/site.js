@@ -32,10 +32,9 @@
   ];
   const fileFor = (system, arch) => {
     if (!DIRECT_DOWNLOADS || !system) return RELEASES;
-    const file =
-      arch && system.files && Object.hasOwn(system.files, arch)
-        ? system.files[arch]
-        : system.defaultFile;
+    const file = arch
+      ? Object.hasOwn(system.files, arch) && system.files[arch]
+      : system.defaultFile;
     return file ? `${RELEASES}/latest/download/${file}` : `${RELEASES}/latest`;
   };
 
@@ -64,6 +63,10 @@
       const label = button.querySelector("[data-get-label]");
       const system = button.querySelector("[data-system]");
       if (handheld) {
+        if (button.hasAttribute("data-installer")) {
+          button.hidden = true;
+          continue;
+        }
         button.href = downloads;
         if (label && label.dataset.handheld)
           label.textContent = label.dataset.i18nAttr?.includes("data-handheld:")
@@ -84,7 +87,11 @@
           system.textContent = tr("ui.dl.forSystem", "for {name}", {
             name: found.name,
           });
-      } else button.href = downloads;
+      } else {
+        button.href = button.hasAttribute("data-installer")
+          ? `${RELEASES}/latest`
+          : downloads;
+      }
     }
 
     for (const link of all("[data-download]")) {

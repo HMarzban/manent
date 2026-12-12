@@ -3,10 +3,10 @@
   lang="en-GB"
   dir="ltr"
   data-m-sprite="assets/icons.svg?v=f1c84cdd"
-  data-i18n-ar="assets/i18n-ar.js?v=9cad0288"
-  data-i18n-fa="assets/i18n-fa.js?v=3cdb2fc7"
-  data-i18n-fr="assets/i18n-fr.js?v=a351b5d2"
-  data-i18n-es="assets/i18n-es.js?v=eb081c9c"
+  data-i18n-ar="assets/i18n-ar.js?v=54a51977"
+  data-i18n-fa="assets/i18n-fa.js?v=73796560"
+  data-i18n-fr="assets/i18n-fr.js?v=e648282d"
+  data-i18n-es="assets/i18n-es.js?v=361d23b5"
 >
   <head>
     <meta charset="utf-8" />
@@ -84,14 +84,14 @@
     <meta property="og:url" content="https://hmarzban.github.io/manent/" />
     <meta
       property="og:image"
-      content="https://hmarzban.github.io/manent/og.png?v=4a5f70f7"
+      content="https://hmarzban.github.io/manent/og.png?v=4171323e"
     />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="A left-to-right screenplay page in the Manent demo."
+      content="Write offline. Share a PDF. The Last Ferry, with Nico’s revised line “Two minutes.”"
     />
     <meta property="og:locale" content="en_GB" />
     <meta property="og:locale:alternate" content="ar_AR" />
@@ -110,11 +110,11 @@
     />
     <meta
       name="twitter:image"
-      content="https://hmarzban.github.io/manent/og.png?v=4a5f70f7"
+      content="https://hmarzban.github.io/manent/og.png?v=4171323e"
     />
     <meta
       name="twitter:image:alt"
-      content="A left-to-right screenplay page in the Manent demo."
+      content="Write offline. Share a PDF. The Last Ferry, with Nico’s revised line “Two minutes.”"
     />
 
     <link
@@ -130,12 +130,12 @@
 
     <script src="assets/i18n.js?v=f317197d" defer></script>
     <script src="assets/motion.js?v=d60b4ffe" defer></script>
-    <script src="assets/site.js?v=a5d1bdae" defer></script>
+    <script src="assets/site.js?v=29767e70" defer></script>
     <script src="assets/playgrounds.js?v=06792e6b" defer></script>
     <script src="assets/landing-vendor.js?v=0ba3db60" defer></script>
     <script src="assets/nav.js?v=0b3e032b" defer></script>
-    <script src="assets/landing.js?v=d73f0e93" defer></script>
-    <script src="assets/global-lab.js?v=3ea7da31" defer></script>
+    <script src="assets/landing.js?v=de8c49e8" defer></script>
+    <script src="assets/global-lab.js?v=dd63679b" defer></script>
     <script src="assets/footer-sketch.js?v=cd9c125c" defer></script>
 
     <script type="application/ld+json">
@@ -168,7 +168,7 @@
             "name": "Manent — Open-source offline script & book writing app",
             "description": "Revise a left-to-right screenplay offline. Try a free Fountain sample, check your pages and send a reader PDF. Free and open source.",
             "inLanguage": "en-GB",
-            "dateModified": "2026-12-08",
+            "dateModified": "2026-12-12",
             "isPartOf": {
               "@id": "https://hmarzban.github.io/manent/#website"
             },
@@ -180,7 +180,7 @@
             },
             "primaryImageOfPage": {
               "@type": "ImageObject",
-              "url": "https://hmarzban.github.io/manent/og.png?v=4a5f70f7",
+              "url": "https://hmarzban.github.io/manent/og.png?v=4171323e",
               "width": 1200,
               "height": 630
             }
@@ -202,16 +202,21 @@
             "@id": "https://hmarzban.github.io/manent/#app",
             "name": "Manent",
             "alternateName": "Manent script writing app",
-            "description": "Open-source screenwriting. Revise offline and send a reader PDF. The v0.1.1 installers are unsigned. The first-run language picker and localised demo studios are available only in the source preview.",
+            "description": "Open-source screenwriting. Revise offline and send a reader PDF. The installers are unsigned. The first-run language picker and localised demo studios are available only in the source preview.",
             "url": "https://hmarzban.github.io/manent/",
-            "image": "https://hmarzban.github.io/manent/og.png?v=4a5f70f7",
-            "screenshot": "https://hmarzban.github.io/manent/og.png?v=4a5f70f7",
+            "image": "https://hmarzban.github.io/manent/og.png?v=4171323e",
+            "screenshot": "https://hmarzban.github.io/manent/og.png?v=4171323e",
             "applicationCategory": "BusinessApplication",
             "applicationSubCategory": "Screenwriting software",
-            "inLanguage": ["en-GB", "ar", "fa-IR", "fr-FR", "es-ES"],
-            "operatingSystem": "macOS, Windows, Linux, Web browser",
             "softwareVersion": "0.1.1",
-            "dateModified": "2026-12-08",
+            "inLanguage": ["en-GB"],
+            "isBasedOn": {
+              "@type": "SoftwareSourceCode",
+              "@id": "https://hmarzban.github.io/manent/#code",
+              "inLanguage": ["en-GB", "ar", "fa-IR", "fr-FR", "es-ES"]
+            },
+            "operatingSystem": "macOS, Windows, Linux, Web browser",
+            "dateModified": "2026-12-12",
             "downloadUrl": "https://github.com/HMarzban/manent/releases",
             "releaseNotes": "https://github.com/HMarzban/manent/releases",
             "softwareHelp": "https://github.com/HMarzban/manent/blob/main/docs/README.md",
@@ -276,7 +281,7 @@
                 "@type": "HowToStep",
                 "position": 1,
                 "name": "Download the desktop app",
-                "text": "The v0.1.1 installers are unsigned. The first-run language picker and localised demo studios are available only in the source preview. Get the Manent installer for Mac, Windows or Linux from GitHub Releases, or clone the repository and run make demo from source.",
+                "text": "The installers are unsigned. The first-run language picker and localised demo studios are available only in the source preview. Get the Manent installer for Mac, Windows or Linux from GitHub Releases, or clone the repository and run make demo from source.",
                 "url": "https://hmarzban.github.io/manent/#download"
               },
               {
@@ -300,8 +305,8 @@
             "@id": "https://hmarzban.github.io/manent/#demo-video",
             "name": "One studio for scripts, books, games and live rooms — Manent demo",
             "description": "A real recording of the Manent demo in 105 seconds: keyboard-first screenplay writing with Dual Dialogue, live co-writing and offline sync, mouse-free Command Palette navigation, locked Blue revisions with Ghost Follow, Source Serif 4 Book layout with facing spreads, interactive Ink Play Beside, a live newsroom rundown, and 24 studio themes.",
-            "thumbnailUrl": "https://hmarzban.github.io/manent/media/demo-recording-poster.webp?v=26966d38",
-            "contentUrl": "https://hmarzban.github.io/manent/media/demo-recording.mp4?v=8612807b",
+            "thumbnailUrl": "https://hmarzban.github.io/manent/media/demo-recording-poster.webp?v=ea729b9e",
+            "contentUrl": "https://hmarzban.github.io/manent/media/demo-recording.mp4?v=361db94b",
             "encodingFormat": "video/mp4",
             "uploadDate": "2026-12-01T00:00:00Z",
             "duration": "PT105S",
@@ -808,7 +813,7 @@
             </a>
             <a
               class="button button-large button-quiet m-btn"
-              href="media/demo-recording.mp4?v=8612807b"
+              href="media/demo-recording.mp4?v=361db94b"
               data-watch="watch"
               aria-haspopup="dialog"
               data-magnetic
@@ -820,9 +825,13 @@
             </a>
           </div>
 
-          <p class="lp-quiet" data-i18n="dl.sub">
-            The v0.1.1 installers are unsigned. The first-run language picker
-            and localised demo studios are available only in the source preview.
+          <p class="lp-quiet">
+            <bdi data-release>v0.1.1</bdi> ·
+            <span data-i18n="dl.sub"
+              >The installers are unsigned. The first-run language picker and
+              localised demo studios are available only in the source
+              preview.</span
+            >
           </p>
           <p class="lp-quiet" data-also hidden data-i18n="hero.alsoOs">
             Also for Windows and Linux
@@ -1762,7 +1771,7 @@
                     <div class="lp-step-row">
                       <span class="lp-step-badge" data-mat="signal">03</span>
                       <span class="lp-step-slug" data-i18n="deck.c3.slug"
-                        >OPTICAL 1:1 PAGINATION</span
+                        >SCREENPLAY LAYOUT</span
                       >
                     </div>
                     <h3
@@ -1790,16 +1799,14 @@
                 <div class="lp-stack-stage">
                   <div class="lp-mat" data-mat="signal">
                     <div class="lp-mat-meta">
-                      <span data-i18n="deck.c3.matL"
-                        >EDITOR SCREEN ↔ WHITE PRINT PDF LOCKSTEP</span
-                      >
+                      <span data-i18n="deck.c3.matL">EDITOR AND PDF</span>
                       <span data-i18n="deck.c3.matR">LTR SAMPLE</span>
                     </div>
                     <div
                       class="lp-win"
                       data-sim-caliper
                       role="region"
-                      aria-label="Interactive Screen and Archival White PDF pagination parity comparison"
+                      aria-label="Compare sample page breaks in the editor and PDF"
                       data-i18n-attr="aria-label:deck.c3.winAria"
                     >
                       <div class="lp-win-bar">
@@ -1807,14 +1814,14 @@
                           <span
                             class="lp-win-title"
                             data-i18n="deck.c3.winTitle"
-                            >Pagination proof</span
+                            >Page breaks</span
                           >
                           <span class="lp-status-pill">
                             <span
                               class="lp-status-dot"
                               aria-hidden="true"
                             ></span>
-                            <span data-i18n="deck.c3.exact">Exact match</span>
+                            <span data-i18n="deck.c3.exact">Example</span>
                           </span>
                         </div>
                         <div class="lp-win-right">
@@ -1981,8 +1988,7 @@
 
                       <div class="lp-win-foot" aria-live="polite">
                         <span data-cal-readout data-i18n="deck.c3.footL"
-                          >US Letter · 54 lines/page · 0 px drift between screen
-                          and PDF</span
+                          >US Letter · 54 lines/page</span
                         >
                         <span data-i18n="deck.c3.footR">Engine v2 pinned</span>
                       </div>
@@ -2323,7 +2329,7 @@
                   </div>
                   <div class="lp-win-foot" aria-live="polite">
                     <span data-film-foot data-i18n="write.film.footL"
-                      >Screenplay · Tab/Enter flow · 1:1 PDF parity</span
+                      >Screenplay · Tab/Enter flow · LTR PDF</span
                     >
                     <span data-i18n="write.film.footR"
                       >PDF · FDX · Reader link</span
@@ -4505,7 +4511,7 @@
                   </div>
 
                   <p class="gl-receipt" data-gl-receipt aria-live="polite">
-                    1:1 PDF match · 54 lines/page · 0 px drift
+                    LTR PDF example · 54 lines/page
                   </p>
                 </div>
 
@@ -5206,7 +5212,7 @@
                       >Dateline · News</span
                     >
                     <span class="lp-prism-drift" data-i18n="studio.prism.drift"
-                      >54 lines/page · 0 px drift</span
+                      >54 lines/page</span
                     >
                     <a
                       class="m-link"
@@ -5727,7 +5733,7 @@
                 <div class="lp-faq-folio-main">
                   <div class="lp-faq-folio-head">
                     <span class="lp-faq-kicker" data-i18n="faq.k3"
-                      >03 / 10 · 1:1 PAGINATION</span
+                      >03 / 10 · PAGE BREAKS</span
                     >
                     <span class="lp-faq-tag" data-i18n="faq.t3"
                       >Versioned engine</span
@@ -6292,11 +6298,34 @@
                 >
               </h2>
 
-              <p class="lp-sub" data-i18n="dl.sub">
-                The v0.1.1 installers are unsigned. The first-run language
-                picker and localised demo studios are available only in the
-                source preview.
+              <p class="lp-sub">
+                <bdi data-release>v0.1.1</bdi> ·
+                <span data-i18n="dl.sub"
+                  >The installers are unsigned. The first-run language picker
+                  and localised demo studios are available only in the source
+                  preview.</span
+                >
               </p>
+
+              <div class="get-phone" data-get-phone hidden>
+                <button
+                  class="button button-large m-btn"
+                  type="button"
+                  data-share
+                >
+                  <svg class="m-icon" aria-hidden="true">
+                    <use href="assets/icons.svg?v=f1c84cdd#i-send" />
+                  </svg>
+                  <span data-i18n="dl.sendPhone"
+                    >Send this page to my computer</span
+                  >
+                </button>
+                <span class="m-said" role="status" data-share-said></span>
+                <p class="lp-quiet" data-i18n="hero.phoneNote">
+                  Manent installs on Mac, Windows and Linux. Open this page
+                  there, or read any shared draft on your phone.
+                </p>
+              </div>
 
               <div class="actions lp-dl-cta-row">
                 <a
@@ -6328,7 +6357,7 @@
                 </a>
                 <a
                   class="button button-large button-quiet m-btn"
-                  href="media/demo-recording.mp4?v=8612807b"
+                  href="media/demo-recording.mp4?v=361db94b"
                   data-watch="watch"
                   aria-haspopup="dialog"
                   data-magnetic
@@ -6338,26 +6367,6 @@
                   </svg>
                   <span data-i18n="hero.watch">Watch in 105 seconds</span>
                 </a>
-              </div>
-
-              <div class="get-phone" data-get-phone hidden>
-                <button
-                  class="button button-large m-btn"
-                  type="button"
-                  data-share
-                >
-                  <svg class="m-icon" aria-hidden="true">
-                    <use href="assets/icons.svg?v=f1c84cdd#i-send" />
-                  </svg>
-                  <span data-i18n="dl.sendPhone"
-                    >Send this page to my computer</span
-                  >
-                </button>
-                <span class="m-said" role="status" data-share-said></span>
-                <p class="lp-quiet" data-i18n="hero.phoneNote">
-                  Manent installs on Mac, Windows and Linux. Open this page
-                  there, or read any shared draft on your phone.
-                </p>
               </div>
 
               <div class="lp-dl-platforms" data-downloads>
@@ -6854,22 +6863,22 @@
             controls
             playsinline
             preload="none"
-            poster="media/demo-recording-poster.webp?v=26966d38"
+            poster="media/demo-recording-poster.webp?v=ea729b9e"
             width="1920"
             height="928"
             aria-describedby="watch-note"
           >
             <source
-              src="media/demo-recording.webm?v=ad001a8c"
+              src="media/demo-recording.webm?v=3567f3a5"
               type="video/webm"
             />
             <source
-              src="media/demo-recording.mp4?v=8612807b"
+              src="media/demo-recording.mp4?v=361db94b"
               type="video/mp4"
             />
             <track
               kind="captions"
-              src="media/demo-recording.vtt?v=f8a4372c"
+              src="media/demo-recording.vtt?v=fb7fc6fa"
               srclang="en-GB"
               label="English"
             />
@@ -7095,11 +7104,9 @@
                 <span
                   ><strong data-i18n="watch.c1">Screenplay</strong> —
                   <span data-i18n="watch.tr1"
-                    >On crisp US-Letter pages, <em>Tab</em> and
-                    <em>Enter</em> flow smoothly from action to character and
-                    dialogue, and <code>⌘D</code> sets simultaneous speeches
-                    side by side as Dual Dialogue matching the exported PDF line
-                    for line.</span
+                    >On a left-to-right US Letter script, Tab and Enter move
+                    between action, character and dialogue. Press ⌘D to place
+                    simultaneous lines side by side.</span
                   ></span
                 >
               </li>
@@ -7108,9 +7115,9 @@
                 <span
                   ><strong data-i18n="watch.c2">Live room</strong> —
                   <span data-i18n="watch.tr2"
-                    >Dana Reyes and Sam Okafor open <em>204 The Ferry</em> side
-                    by side. Dana writes a beat for CAL and leaves a margin
-                    note; every word and comment lands live on Sam's page.</span
+                    >Dana and Sam open 204 The Ferry side by side. Dana writes a
+                    line and adds a margin note. Sam sees both on his
+                    page.</span
                   ></span
                 >
               </li>
@@ -7119,10 +7126,8 @@
                 <span
                   ><strong data-i18n="watch.c3">Offline</strong> —
                   <span data-i18n="watch.tr3"
-                    >Sam switches offline with no pop-up or lock-out, keeps
-                    writing locally while his lines wait to send, then
-                    reconnects so every offline edit lands cleanly on Dana's
-                    page with identical page breaks.</span
+                    >Sam writes “Then untie the stern line.” offline. When he
+                    reconnects, Dana sees the new dialogue.</span
                   ></span
                 >
               </li>
@@ -7181,8 +7186,8 @@
                 <span
                   ><strong data-i18n="watch.c8">24 themes</strong> —
                   <span data-i18n="watch.tr8"
-                    >The demo ends with a theme switch. For the limits of the
-                    server test, see the benchmark report.</span
+                    >Switching the studio theme changes the desk colours. The
+                    closing card reads “Write offline. Share a PDF.”</span
                   ></span
                 >
               </li>
@@ -7280,7 +7285,7 @@
               ></a>
               <a
                 class="lp-foot-icon-link"
-                href="media/demo-recording.mp4?v=8612807b"
+                href="media/demo-recording.mp4?v=361db94b"
                 data-watch="watch"
                 aria-haspopup="dialog"
                 aria-label="Watch 105-second demo recording"
@@ -7330,7 +7335,7 @@
                 <li>
                   <a
                     class="m-link"
-                    href="media/demo-recording.mp4?v=8612807b"
+                    href="media/demo-recording.mp4?v=361db94b"
                     data-watch="watch"
                     aria-haspopup="dialog"
                     data-i18n="hero.watch"

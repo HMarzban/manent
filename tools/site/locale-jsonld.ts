@@ -164,7 +164,8 @@ export function localizeJsonLd(
         "@type": "HowToStep",
         position: idx + 1,
         name: step.name,
-        text: step.text,
+        text:
+          "text" in step ? step.text : lookupPack(packs, "dl.sub", ["text"]),
         url: `${pageUrl}${HOWTO_ANCHORS[idx]}`,
       }));
     } else if (kind === "VideoObject") {

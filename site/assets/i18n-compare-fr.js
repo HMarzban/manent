@@ -29,8 +29,7 @@
         "Applications de bureau au code source publié (l’une entièrement libre, l’autre à cœur libre). Versions vérifiées : Trelby 2.4.16.2 (octobre 2025) ; Story Architect 0.8.4 (octobre 2026).",
       "cmp.cat.ossSlug": "OPEN SOURCE · 2 OUTILS COMPARÉS",
       "cmp.cta.backOverview": "← Retour à la présentation",
-      "cmp.cta.copy":
-        "Les programmes d’installation v0.1.1 ne sont pas signés. Seule la préversion compilée depuis les sources propose le choix de langue au démarrage et les studios de démo localisés.",
+      "cmp.cta.copy": "Essayer le scénario d’exemple",
       "cmp.cta.deckFoot": "Une page éditeur a changé ?",
       "cmp.cta.deckHead": "En bref · Pourquoi les salles changent d’outil",
       "cmp.cta.eyebrow": "Apache 2.0 · Studio local gratuit · Nuage prévu",

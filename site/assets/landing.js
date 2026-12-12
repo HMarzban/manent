@@ -1462,8 +1462,7 @@
         afterKey: "spec.c3.l54.after",
         after: "If he slips the lines early, the council keeps the jetty.",
         receiptKey: "js.cal.receipt.letter54",
-        receipt:
-          "US Letter · 54 lines/page · 0 px drift between screen and PDF",
+        receipt: "US Letter · 54 lines/page",
       },
       "letter:55": {
         cur: 46,
@@ -1474,7 +1473,7 @@
         afterKey: "spec.c3.l55.after",
         after: "the council keeps the jetty before the morning tide.",
         receiptKey: "js.cal.receipt.letter55",
-        receipt: "Changed to 55 lines/page · 104 → 102 pages · 0 px drift",
+        receipt: "Changed to 55 lines/page · 104 → 102 pages",
       },
       "a4:54": {
         cur: 45,
@@ -1485,7 +1484,7 @@
         afterKey: "spec.c3.a54.after",
         after: "keeps the jetty and the whole slipway goes dark.",
         receiptKey: "js.cal.receipt.a454",
-        receipt: "Sam changed paper size to A4 · 104 → 99 pages · 0 px drift",
+        receipt: "Sam changed paper size to A4 · 104 → 99 pages",
       },
       "a4:55": {
         cur: 44,
@@ -1496,7 +1495,7 @@
         afterKey: "spec.c3.a55.after",
         after: "the jetty — and the harbour board signs tonight.",
         receiptKey: "js.cal.receipt.a455",
-        receipt: "A4 · 55 lines/page · 104 → 97 pages · 0 px drift",
+        receipt: "A4 · 55 lines/page · 104 → 97 pages",
       },
     };
 
@@ -1644,11 +1643,11 @@
         footEl.textContent = dual
           ? tr(
               "js.film.foot.writeDual",
-              "Dual dialogue active · Tab/Enter flow · 1:1 PDF parity",
+              "Dual dialogue active · Tab/Enter flow · LTR PDF",
             )
           : tr(
               "js.film.foot.writeSingle",
-              "Screenplay · Tab/Enter flow · 1:1 PDF parity",
+              "Screenplay · Tab/Enter flow · LTR PDF",
             );
       } else if (mode === "alts") {
         footEl.textContent = cutRestored

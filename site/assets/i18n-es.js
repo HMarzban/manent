@@ -83,15 +83,14 @@
         "Las actualizaciones de paginación nunca alteran en silencio un guion en rodaje: solo cambias de versión cuando eliges Actualizar motor de maquetación.",
       "deck.c3.colPdf": "PDF exportado",
       "deck.c3.colScreen": "Pantalla del editor",
-      "deck.c3.exact": "Coincidencia exacta",
-      "deck.c3.footL":
-        "US Letter · 54 líneas/página · 0 px de desvío entre pantalla y PDF",
+      "deck.c3.exact": "Ejemplo",
+      "deck.c3.footL": "US Letter · 54 líneas/página",
       "deck.c3.footR": "Motor v2 fijado",
-      "deck.c3.matL": "PANTALLA DEL EDITOR ↔ PDF BLANCO DE IMPRESIÓN",
+      "deck.c3.matL": "EDITOR Y PDF",
       "deck.c3.matR": "EJEMPLO LTR",
-      "deck.c3.slug": "PAGINACIÓN ÓPTICA 1:1",
+      "deck.c3.slug": "DISEÑO DEL GUION",
       "deck.c3.title": "Revisa el PDF de lectura.",
-      "deck.c3.winTitle": "Prueba de paginación",
+      "deck.c3.winTitle": "Saltos de página",
       "deck.eyebrow": "Pensado para la noche antes del cierre",
       "deck.h2.a": "Firme cuando la sala",
       "deck.h2.b": "aprieta.",
@@ -136,7 +135,7 @@
         "Si Manent encaja en tu sala, una estrella en GitHub ayuda a que otros guionistas y escritores lo descubran.",
       "dl.starLead": "Independiente, local primero y bajo Apache 2.0.",
       "dl.sub":
-        "Los instaladores v0.1.1 no están firmados. El selector de idioma inicial y los estudios de prueba localizados solo están en la versión preliminar compilada desde el código fuente.",
+        "Los instaladores no están firmados. El selector de idioma inicial y los estudios de prueba localizados solo están en la versión preliminar compilada desde el código fuente.",
       "dl.termFoot":
         "Se instala automáticamente la primera vez y abre http://localhost:4747 · Sin make: bun run demo · ¿Sin git?",
       "dl.termLabel": "Ejecutar en local desde el código · Solo Git",
@@ -184,7 +183,7 @@
       "faq.k1": "01 / 10 · SIN CONEXIÓN Y DISCO",
       "faq.k10": "10 / 10 · PRIMER INICIO",
       "faq.k2": "02 / 10 · CRDT Y COMBINACIÓN",
-      "faq.k3": "03 / 10 · PAGINACIÓN 1:1",
+      "faq.k3": "03 / 10 · SALTOS DE PÁGINA",
       "faq.k4": "04 / 10 · SALA DE GUIONISTAS",
       "faq.k5": "05 / 10 · PLATAFORMAS Y WEB",
       "faq.k6": "06 / 10 · LÍMITES CLAROS",
@@ -641,7 +640,7 @@
       "studio.palette.cap":
         "Captura de la demo: pulsar ⌘K despliega acciones contextuales, Ir al personaje y conmutadores en directo bajo Ajustes aquí.",
       "studio.palette.title": "Paleta inteligente ⌘K y búsqueda sin conexión",
-      "studio.prism.drift": "54 líneas/página · 0 px de desvío",
+      "studio.prism.drift": "54 líneas/página",
       "studio.prism.explore": "Explorar los 24 temas →",
       "studio.prism.eyebrow": "24 temas de estudio calibrados",
       "studio.prism.note":
@@ -669,11 +668,11 @@
       "watch.title":
         "Un solo estudio para guiones, libros, juegos y salas en vivo",
       "watch.tr1":
-        "Sobre páginas US Letter nítidas, Tab e Intro fluyen con naturalidad de acción a personaje y diálogo, y ⌘D coloca dos parlamentos simultáneos en Diálogo dual coincidiendo línea por línea con el PDF exportado.",
+        "En una página US Letter escrita de izquierda a derecha, Tab e Intro permiten pasar de acción a personaje y diálogo. Pulsa ⌘D para colocar dos parlamentos simultáneos uno al lado del otro.",
       "watch.tr2":
-        "Dana Reyes y Sam Okafor abren 204 The Ferry lado a lado. Dana escribe un golpe dramático para CAL y deja una nota al margen; cada palabra y comentario aparece al instante en la página de Sam.",
+        "Dana y Sam abren 204 The Ferry en dos ventanas contiguas. Dana escribe una línea y añade una nota al margen. Sam ve ambas en su página.",
       "watch.tr3":
-        "Sam pasa a modo sin conexión sin ventanas emergentes ni bloqueos, sigue escribiendo en local mientras sus líneas esperan y al reconectar cada cambio aterriza limpio en la página de Dana con idénticos saltos de página.",
+        "Sam escribe «Then untie the stern line.» sin conexión. Cuando vuelve a conectarse, Dana ve el nuevo diálogo.",
       "watch.tr4":
         "Sin soltar el teclado, ⌘K salta directo a The Long Night y abre el panel de Escenas, mostrando páginas azules bloqueadas con asteriscos al margen (*) y el enlace Volver a esc. 1 de Seguimiento discreto.",
       "watch.tr5":
@@ -683,7 +682,7 @@
       "watch.tr7":
         "En Lannick One News, los tiempos en directo de Emisión, Objetivo y Margen se recalculan al variar duraciones y retienen los cambios tardíos dentro de la ventana de emisión hasta enviarlos al teleprónter.",
       "watch.tr8":
-        "La demo termina con un cambio de tema. Consulta los límites de la prueba del servidor en el informe.",
+        "Al cambiar de tema cambian los colores del escritorio. El mensaje final dice «Escribe sin conexión. Comparte un PDF.»",
       "watch.transcript": "Transcripción completa",
       "write.books.b1":
         "Escribe en Courier o usa el motor de libros 3 con Source Serif 4, formatos de bolsillo y márgenes simétricos. Compila varias partes.",
@@ -732,7 +731,7 @@
       "write.film.c2": "Diálogo dual",
       "write.film.c3": "Alternativas y Descartes",
       "write.film.c4": "Enlaces con marca de agua",
-      "write.film.footL": "Guion · Flujo Tab/Intro · Paridad 1:1 con PDF",
+      "write.film.footL": "Guion · Flujo Tab/Intro · PDF LTR",
       "write.film.footR": "PDF · FDX · Enlace de lectura",
       "write.film.for": "Para guionistas y directores independientes",
       "write.film.mAlts": "Alternativas y Descartes",
@@ -900,7 +899,7 @@
       "deck.c3.lppAria": "Líneas por página",
       "deck.c3.paperAria": "Tamaño de papel",
       "deck.c3.winAria":
-        "Comparación interactiva de paridad de paginación entre pantalla y PDF blanco de archivo",
+        "Comparar los saltos de página del ejemplo en el editor y el PDF",
       "dl.dev.copyDemo": "Copiar make demo",
       "dl.dev.copyDesktop": "Copiar make desktop",
       "dl.dev.copyLan": "Copiar make demo LAN=1",
@@ -1031,14 +1030,11 @@
       "js.action.resolve": "Resolver",
       "js.cal.beam": "PÁG. {page} · LÍNEA {lpp}",
       "js.cal.pageNext": "Página {page}",
-      "js.cal.receipt.a454":
-        "Mateo cambió el tamaño a A4 · 104 → 99 páginas · 0 px de desvío",
-      "js.cal.receipt.a455":
-        "A4 · 55 líneas/página · 104 → 97 páginas · 0 px de desvío",
-      "js.cal.receipt.letter54":
-        "US Letter · 54 líneas/página · 0 px de desvío entre pantalla y PDF",
+      "js.cal.receipt.a454": "Mateo cambió el tamaño a A4 · 104 → 99 páginas",
+      "js.cal.receipt.a455": "A4 · 55 líneas/página · 104 → 97 páginas",
+      "js.cal.receipt.letter54": "US Letter · 54 líneas/página",
       "js.cal.receipt.letter55":
-        "Cambiado a 55 líneas/página · 104 → 102 páginas · 0 px de desvío",
+        "Cambiado a 55 líneas/página · 104 → 102 páginas",
       "js.crdt.btnOffline": "1. Sin conexión",
       "js.crdt.btnReconnect": "3. Reconectar y revisar",
       "js.crdt.count.all": "200 paradas del servidor",
@@ -1079,9 +1075,8 @@
       "js.film.foot.sendWm":
         "Enlace con marca de agua · Historial: abierto por J. Lector (16:04)",
       "js.film.foot.writeDual":
-        "Diálogo dual activo · Flujo Tab/Intro · Paridad 1:1 con PDF",
-      "js.film.foot.writeSingle":
-        "Guion · Flujo Tab/Intro · Paridad 1:1 con PDF",
+        "Diálogo dual activo · Flujo Tab/Intro · PDF LTR",
+      "js.film.foot.writeSingle": "Guion · Flujo Tab/Intro · PDF LTR",
       "js.film.headClean": "{draft} · Escena 31",
       "js.film.headWm": "Preparado para J. Lector · {draft}",
       "js.games.titleGame": "Punta Bruma.game · Probar al lado unificado",
@@ -1310,13 +1305,10 @@
       "lab.modeSearch": "Búsqueda inteligente",
       "lab.printDocTitle": "The Long Night · 12A (papel LTR)",
       "lab.printNote":
-        "54 líneas/página · 0 px de desvío · Las hojas impresas mantienen paginación fija de izquierda a derecha.",
-      "lab.receiptFrench":
-        "Espaciado francés y Ÿ en PDF · 54 líneas/pág. · 0 px de desvío",
-      "lab.receiptLatin":
-        "Coincidencia PDF 1:1 · 54 líneas/pág. · 0 px de desvío",
-      "lab.receiptPrint":
-        "Interfaz RTL · Impresión LTR fija · 54 líneas/pág. · 0 px de desvío",
+        "54 líneas/página · Las hojas impresas mantienen paginación fija de izquierda a derecha.",
+      "lab.receiptFrench": "Espaciado francés y Ÿ en PDF · 54 líneas/pág.",
+      "lab.receiptLatin": "PDF LTR · 54 líneas/pág.",
+      "lab.receiptPrint": "Interfaz RTL · Impresión LTR fija · 54 líneas/pág.",
       "lab.receiptReflow": "Redacción RTL · EPUB 3 RTL nativo y Word (.docx)",
       "lab.searchEmpty":
         "Escribe o elige una variante arriba para probar la normalización ortográfica.",

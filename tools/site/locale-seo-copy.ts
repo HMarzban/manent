@@ -17,7 +17,11 @@ export interface LocaleSeoCopy {
   readonly howTo: {
     readonly name: string;
     readonly description: string;
-    readonly steps: readonly [HowToStepCopy, HowToStepCopy, HowToStepCopy];
+    readonly steps: readonly [
+      Pick<HowToStepCopy, "name">,
+      HowToStepCopy,
+      HowToStepCopy,
+    ];
   };
 }
 
@@ -26,11 +30,11 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
     ar: {
       ogAlt: {
         index:
-          "استوديو سيناريو مفتوح المصدر. راجع دون اتصال وأرسل نسخة PDF للقراءة.",
+          "اكتب دون اتصال. شارك ملف PDF. جملة نيكو بعد التعديل في The Last Ferry هي “Two minutes.”",
         compare:
           "مقارنة Manent ميزةً بميزة مع 11 أداة لكتابة السيناريو والمستندات وغرف الأخبار مع مصادر رسمية.",
         "design-system":
-          "علامة M المجلدة في نظام تصميم Manent إلى جانب 24 سمة استوديو وتيبوغرافيا خمس لغات ومعيار راحة العين.",
+          "24 سمة وخمس لغات. شعار Manent وعيّنات ألوان ونصوص بالإنجليزية والفرنسية والإسبانية والعربية والفارسية.",
       },
       appAlternateName: "تطبيق Manent لكتابة السيناريو والكتب",
       appSubCategory: "برنامج كتابة السيناريو والكتب",
@@ -45,7 +49,6 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
         steps: [
           {
             name: "حمّل تطبيق سطح المكتب",
-            text: "ملفات تثبيت v0.1.1 غير موقّعة. اختيار اللغة عند أول تشغيل والاستوديوهات التجريبية بلغتك متاحان فقط في النسخة التجريبية المبنية من المصدر.",
           },
           {
             name: "ابدأ بمساحة فارغة أو استكشف الاستوديو التجريبي",
@@ -61,11 +64,11 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
     fa: {
       ogAlt: {
         index:
-          "فیلم‌نامه‌نویسی متن‌باز. آفلاین ویرایش کنید و برای خواننده PDF بفرستید.",
+          "آفلاین بنویسید. PDF بفرستید. دیالوگ ویرایش‌شدهٔ نیکو در The Last Ferry به «Two minutes.» تغییر کرده است.",
         compare:
           "مقایسهٔ قابلیت به قابلیت Manent در کنار ۱۱ ابزار فیلم‌نامه‌نویسی، ویرایش سند و تحریریهٔ خبر با ارجاع به منابع رسمی.",
         "design-system":
-          "نشان «M» شیرازه‌بسته در سیستم طراحی Manent کنار ۲۴ پوستهٔ استودیو، تایپوگرافی پنج‌خطی و استاندارد سلامت چشم.",
+          "۲۴ پوسته و پنج زبان. نشان Manent در کنار نمونه‌های رنگ و قلم برای انگلیسی، فرانسوی، اسپانیایی، عربی و فارسی.",
       },
       appAlternateName: "نرم‌افزار فیلم‌نامه‌نویسی و کتاب‌نویسی Manent",
       appSubCategory: "نرم‌افزار فیلم‌نامه‌نویسی و نگارش کتاب",
@@ -80,7 +83,6 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
         steps: [
           {
             name: "برنامهٔ دسکتاپ را دانلود کنید",
-            text: "نصب‌کننده‌های v0.1.1 امضای دیجیتال ندارند. انتخاب زبان در اولین اجرا و استودیوهای نمایشی بومی فقط در پیش‌نمایش ساخته‌شده از کد منبع در دسترس‌اند.",
           },
           {
             name: "با فضای کار پاکیزه یا استودیوی نمونه شروع کنید",
@@ -96,11 +98,11 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
     fr: {
       ogAlt: {
         index:
-          "Écriture de scénario libre. Révisez hors ligne et envoyez un PDF de lecture.",
+          "Écrivez hors ligne. Partagez un PDF. Dans The Last Ferry, la réplique de Nico devient « Two minutes. »",
         compare:
           "Comparatif détaillé de Manent face à 11 outils de scénario, de traitement de texte et de rédaction télévisée, sources officielles à l’appui.",
         "design-system":
-          "Le monogramme « M » relié du système de design Manent à côté de ses 24 thèmes de studio, sa typographie cinq écritures et son échelle de confort visuel.",
+          "24 thèmes et cinq langues. Le logo Manent, des couleurs et des exemples de caractères en anglais, français, espagnol, arabe et persan.",
       },
       appAlternateName: "Logiciel de scénario et de livre Manent",
       appSubCategory: "Logiciel d’écriture de scénario",
@@ -116,7 +118,6 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
         steps: [
           {
             name: "Téléchargez l’application de bureau",
-            text: "Les programmes d’installation v0.1.1 ne sont pas signés. Seule la préversion compilée depuis les sources propose le choix de langue au démarrage et les studios de démo localisés.",
           },
           {
             name: "Ouvrez un espace vierge ou explorez la démo",
@@ -132,11 +133,11 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
     es: {
       ogAlt: {
         index:
-          "Guion de código abierto. Revisa sin conexión y envía un PDF de lectura.",
+          "Escribe sin conexión. Comparte un PDF. En The Last Ferry, Nico ahora dice «Two minutes.»",
         compare:
           "Comparativa función a función de Manent junto a 11 herramientas de guion, edición de documentos y redacción informativa con fuentes oficiales.",
         "design-system":
-          "El monograma «M» encuadernado del sistema de diseño de Manent junto a sus 24 temas de estudio, tipografía en cinco escrituras y escala de descanso visual.",
+          "24 temas y cinco idiomas. El logotipo de Manent, una paleta de colores y muestras tipográficas en inglés, francés, español, árabe y persa.",
       },
       appAlternateName: "Aplicación de guion y libros Manent",
       appSubCategory: "Software de escritura de guiones",
@@ -152,7 +153,6 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
         steps: [
           {
             name: "Descarga la aplicación de escritorio",
-            text: "Los instaladores v0.1.1 no están firmados. El selector de idioma inicial y los estudios de prueba localizados solo están en la versión preliminar compilada desde el código fuente.",
           },
           {
             name: "Abre un espacio limpio o prueba la demo",

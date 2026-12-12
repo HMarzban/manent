@@ -84,15 +84,14 @@
         "Les mises à jour de pagination ne bougent jamais en silence un scénario en production — vous choisissez Mettre à jour le moteur de mise en page uniquement quand vous le décidez.",
       "deck.c3.colPdf": "PDF exporté",
       "deck.c3.colScreen": "Écran éditeur",
-      "deck.c3.exact": "Correspondance exacte",
-      "deck.c3.footL":
-        "US Letter · 54 lignes/page · 0 px d’écart entre écran et PDF",
+      "deck.c3.exact": "Exemple",
+      "deck.c3.footL": "US Letter · 54 lignes/page",
       "deck.c3.footR": "Moteur v2 épinglé",
-      "deck.c3.matL": "ÉCRAN ÉDITEUR ↔ PDF D’IMPRESSION EN PHASE",
+      "deck.c3.matL": "ÉDITEUR ET PDF",
       "deck.c3.matR": "EXEMPLE LTR",
-      "deck.c3.slug": "PAGINATION OPTIQUE 1:1",
+      "deck.c3.slug": "MISE EN PAGE DU SCÉNARIO",
       "deck.c3.title": "Vérifiez le PDF de lecture.",
-      "deck.c3.winTitle": "Preuve de pagination",
+      "deck.c3.winTitle": "Sauts de page",
       "deck.eyebrow": "Pensé pour la veille du verrouillage",
       "deck.h2.a": "Imperturbable quand le rythme",
       "deck.h2.b": "s’emballe.",
@@ -137,7 +136,7 @@
         "Si Manent convient à votre atelier, une étoile sur GitHub aide d’autres auteurs à le découvrir.",
       "dl.starLead": "Indépendant, local-first et sous licence Apache 2.0.",
       "dl.sub":
-        "Les programmes d’installation v0.1.1 ne sont pas signés. Seule la préversion compilée depuis les sources propose le choix de langue au démarrage et les studios de démo localisés.",
+        "Les programmes d’installation ne sont pas signés. Seule la préversion compilée depuis les sources propose le choix de langue au démarrage et les studios de démo localisés.",
       "dl.termFoot":
         "Installé automatiquement au premier lancement, puis ouvre http://localhost:4747 · Sans make : bun run demo · Sans git ?",
       "dl.termLabel": "Lancer en local depuis les sources · Git suffit",
@@ -186,7 +185,7 @@
       "faq.k1": "01 / 10 · HORS-LIGNE ET STOCKAGE",
       "faq.k10": "10 / 10 · PREMIER LANCEMENT",
       "faq.k2": "02 / 10 · CRDT ET FUSION",
-      "faq.k3": "03 / 10 · PAGINATION 1:1",
+      "faq.k3": "03 / 10 · SAUTS DE PAGE",
       "faq.k4": "04 / 10 · ATELIER D’ÉCRITURE",
       "faq.k5": "05 / 10 · PLATEFORMES ET WEB",
       "faq.k6": "06 / 10 · LIMITES ASSUMÉES",
@@ -642,7 +641,7 @@
       "studio.palette.cap":
         "Capture de la démo : ⌘K affiche les actions contextuelles, Aller à l’intervenant et les réglages directs ici même.",
       "studio.palette.title": "Palette ⌘K intelligente et recherche hors ligne",
-      "studio.prism.drift": "54 lignes/page · 0 px d’écart",
+      "studio.prism.drift": "54 lignes/page",
       "studio.prism.explore": "Explorer les 24 thèmes →",
       "studio.prism.eyebrow": "24 thèmes de studio calibrés",
       "studio.prism.note":
@@ -671,11 +670,11 @@
       "watch.title":
         "Un seul studio pour les scénarios, livres, jeux et rédactions",
       "watch.tr1":
-        "Sur des pages US Letter nettes, Tab et Entrée enchaînent naturellement action, personnage et dialogue, et ⌘D place deux répliques simultanées côte à côte en double dialogue fidèle ligne pour ligne au PDF exporté.",
+        "Sur une page US Letter écrite de gauche à droite, Tab et Entrée permettent de passer de l’action au personnage puis au dialogue. Utilisez ⌘D pour placer deux répliques simultanées côte à côte.",
       "watch.tr2":
-        "Dana Reyes et Sam Okafor ouvrent 204 The Ferry côte à côte. Dana écrit une réplique pour CAL et laisse une note en marge ; chaque mot et chaque commentaire arrive en direct sur la page de Sam.",
+        "Dana et Sam ouvrent 204 The Ferry côte à côte. Dana écrit une ligne et ajoute une note en marge. Sam les voit sur sa page.",
       "watch.tr3":
-        "Sam passe hors ligne sans fenêtre bloquante, continue d’écrire en local pendant que ses lignes patientent, puis se reconnecte pour que chaque modification rejoigne proprement la page de Dana avec des sauts de page identiques.",
+        "Hors ligne, Sam écrit « Then untie the stern line. » Quand il se reconnecte, Dana voit la nouvelle réplique.",
       "watch.tr4":
         "Sans toucher la souris, ⌘K saute directement vers The Long Night et ouvre le panneau Scènes, révélant les pages Bleues verrouillées à astérisques en marge (*) et le lien de retour Back to Sc. 1 du Suivi fantôme.",
       "watch.tr5":
@@ -685,7 +684,7 @@
       "watch.tr7":
         "Sur Lannick One News, les compteurs Air, Target et Under se recalculent en direct au fil des durées, en retenant les retouches tardives dans la fenêtre d’antenne jusqu’à l’envoi au prompteur.",
       "watch.tr8":
-        "La démo se termine par un changement de thème. Consultez le rapport pour les limites du test du serveur.",
+        "Le changement de thème modifie les couleurs du bureau. Le carton final indique « Écrivez hors ligne. Partagez un PDF. »",
       "watch.transcript": "Transcription complète",
       "write.books.b1":
         "Écrivez en Courier ou utilisez le moteur de livre 3 avec Source Serif 4, formats poche et marges en miroir. Assemblez plusieurs parties.",
@@ -734,7 +733,7 @@
       "write.film.c2": "Double dialogue",
       "write.film.c3": "Alternatives et Coupes",
       "write.film.c4": "Liens lecteur filigranés",
-      "write.film.footL": "Scénario · Flux Tab/Entrée · Parité PDF 1:1",
+      "write.film.footL": "Scénario · Flux Tab/Entrée · PDF LTR",
       "write.film.footR": "PDF · FDX · Lien lecteur",
       "write.film.for": "Pour les scénaristes et réalisateurs indépendants",
       "write.film.mAlts": "Alternatives et Coupes",
@@ -903,7 +902,7 @@
       "deck.c3.lppAria": "Lignes par page",
       "deck.c3.paperAria": "Format de papier",
       "deck.c3.winAria":
-        "Comparaison interactive de pagination identique entre l’écran et le PDF blanc d’archive",
+        "Comparer les sauts de page de l’exemple dans l’éditeur et le PDF",
       "dl.dev.copyDemo": "Copier make demo",
       "dl.dev.copyDesktop": "Copier make desktop",
       "dl.dev.copyLan": "Copier make demo LAN=1",
@@ -1033,14 +1032,10 @@
       "js.action.resolve": "Résoudre",
       "js.cal.beam": "P. {page} · LIGNE {lpp}",
       "js.cal.pageNext": "Page {page}",
-      "js.cal.receipt.a454":
-        "Julien a passé le format en A4 · 104 → 99 pages · 0 px d’écart",
-      "js.cal.receipt.a455":
-        "A4 · 55 lignes/page · 104 → 97 pages · 0 px d’écart",
-      "js.cal.receipt.letter54":
-        "US Letter · 54 lignes/page · 0 px d’écart entre écran et PDF",
-      "js.cal.receipt.letter55":
-        "Passé à 55 lignes/page · 104 → 102 pages · 0 px d’écart",
+      "js.cal.receipt.a454": "Julien a passé le format en A4 · 104 → 99 pages",
+      "js.cal.receipt.a455": "A4 · 55 lignes/page · 104 → 97 pages",
+      "js.cal.receipt.letter54": "US Letter · 54 lignes/page",
+      "js.cal.receipt.letter55": "Passé à 55 lignes/page · 104 → 102 pages",
       "js.crdt.btnOffline": "1. Coupure réseau",
       "js.crdt.btnReconnect": "3. Reconnecter et revoir",
       "js.crdt.count.all": "200 arrêts du serveur",
@@ -1079,8 +1074,8 @@
       "js.film.foot.sendWm":
         "Lien lecteur filigrané · Journal : ouvert par C. Lecteur (16:04)",
       "js.film.foot.writeDual":
-        "Double dialogue actif · Flux Tab/Entrée · Parité PDF 1:1",
-      "js.film.foot.writeSingle": "Scénario · Flux Tab/Entrée · Parité PDF 1:1",
+        "Double dialogue actif · Flux Tab/Entrée · PDF LTR",
+      "js.film.foot.writeSingle": "Scénario · Flux Tab/Entrée · PDF LTR",
       "js.film.headClean": "{draft} · Scène 31",
       "js.film.headWm": "Préparé pour C. Lecteur · {draft}",
       "js.games.titleGame": "Veille du Phare.game · Jouer à côté unifié",
@@ -1308,12 +1303,11 @@
       "lab.modeSearch": "Recherche intelligente",
       "lab.printDocTitle": "The Long Night · 12A (feuillet LTR)",
       "lab.printNote":
-        "54 lignes/page · 0 px d’écart · Les feuillets imprimés gardent une pagination gauche-droite fixe.",
+        "54 lignes/page · Les feuillets imprimés gardent une pagination gauche-droite fixe.",
       "lab.receiptFrench":
-        "Espaces fines et Ÿ en PDF français · 54 lignes/page · 0 px d’écart",
-      "lab.receiptLatin": "Parité PDF 1:1 · 54 lignes/page · 0 px d’écart",
-      "lab.receiptPrint":
-        "Interface RTL · Papier LTR fixe · 54 lignes/page · 0 px d’écart",
+        "Espaces fines et Ÿ en PDF français · 54 lignes/page",
+      "lab.receiptLatin": "PDF LTR · 54 lignes/page",
+      "lab.receiptPrint": "Interface RTL · Papier LTR fixe · 54 lignes/page",
       "lab.receiptReflow": "Rédaction RTL · EPUB 3 et Word (.docx) RTL natifs",
       "lab.searchEmpty":
         "Saisissez ou choisissez une variante ci-dessus pour tester le pliage orthographique.",

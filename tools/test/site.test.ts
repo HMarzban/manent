@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import { runInNewContext } from "node:vm";
 import type { LocaleId } from "@manent/i18n";
 import { buildSiteLocales } from "../build-site-locales.ts";
+import { FIRST_LOCALIZED_RELEASE } from "../site/promote-release.ts";
 import { assertCspSafe } from "../build-site-vendor.ts";
 import { checkLabeledBannedWords } from "../i18n-banned-words.ts";
 import {
@@ -317,6 +318,114 @@ const textOf = async (html: string, selector: string): Promise<string[]> => {
   return out.map((s) => s.replace(/\s+/g, " ").trim());
 };
 
+test("social artwork and its accessible text show the sample revision in each language", async () => {
+  for (const name of ["og:image:alt", "twitter:image:alt"]) {
+    const attr = name.startsWith("og:") ? "property" : "name";
+    expect(metaValue(ALL_PAGES["404.html"]!, attr, name)).toBe(
+      metaValue(page, attr, name),
+    );
+  }
+  for (const slug of ["compare", "design-system"]) {
+    const read = PAGES[`${slug}.html`]!;
+    const alt = metaValue(read, "property", "og:image:alt")!;
+    expect(metaValue(read, "name", "twitter:image:alt")).toBe(alt);
+    expect(alt).toContain(slug === "compare" ? "11 tools" : "24 themes");
+    const card = await Bun.file(join(site, `og-${slug}.png`)).bytes();
+    expect(
+      Buffer.from(card).includes(`iTXtDescription\0\0\0\0\0${alt}`),
+      slug,
+    ).toBe(true);
+  }
+  for (const loc of SITE_LOCALES) {
+    const read =
+      loc === "en"
+        ? page
+        : await readPage(await Bun.file(join(site, loc, "index.html")).text());
+    const alt = metaValue(read, "property", "og:image:alt")!;
+    expect(alt, loc).toContain("The Last Ferry");
+    expect(alt, loc).toContain("PDF");
+    expect(alt, loc).toContain("Two minutes.");
+    if (loc === "en") expect(alt).toContain("Write offline. Share a PDF.");
+    expect(metaValue(read, "name", "twitter:image:alt"), loc).toBe(alt);
+    const card = await Bun.file(
+      join(site, loc === "en" ? "og.png" : `og-${loc}.png`),
+    ).bytes();
+    expect(
+      Buffer.from(card).includes(`iTXtDescription\0\0\0\0\0${alt}`),
+      loc,
+    ).toBe(true);
+  }
+});
+
+test("the recording describes the edit shown and avoids promises of perfect recovery", async () => {
+  const vtt = await Bun.file(join(site, "media", "demo-recording.vtt")).text();
+  const cues = vtt.trim().split("\n\n").slice(1);
+  expect(cues).toHaveLength(20);
+  expect(cues[6]).toBe(
+    "00:31.500 --> 00:36.000\nSam keeps writing offline. His edits wait on this computer.",
+  );
+  expect(cues[7]).toBe(
+    "00:36.000 --> 00:42.000\nWhen Sam reconnects, Dana sees his new dialogue.",
+  );
+  expect(cues.at(-1)).toBe(
+    "01:42.000 --> 01:45.000\nManent. Write offline. Share a PDF.",
+  );
+  expect(vtt).not.toMatch(
+    /lose nothing|nothing lost|every line saves|line for line/i,
+  );
+  for (const ext of ["mp4", "webm"]) {
+    const video = await Bun.file(
+      join(site, "media", `demo-recording.${ext}`),
+    ).bytes();
+    expect(
+      Buffer.from(video).includes("Write offline. Share a PDF."),
+      ext,
+    ).toBe(true);
+  }
+});
+
+test("the transcript follows the recorded edit and the sample page controls make no pixel measurements", async () => {
+  for (const loc of SITE_LOCALES) {
+    const dir = loc === "en" ? site : join(site, loc);
+    for (const spec of SITE_PAGES) {
+      const html = await Bun.file(join(dir, spec.sourceFile)).text();
+      const [transcript] = await textOf(
+        html,
+        '.watch-transcript [data-i18n="watch.tr3"]',
+      );
+      expect(transcript, loc).toContain("Then untie the stern line.");
+      expect(
+        (await textOf(html, '.watch-transcript [data-i18n="watch.tr8"]'))[0],
+        loc,
+      ).toContain("PDF");
+      if (spec.id === "index") {
+        const [sample] = await textOf(
+          html,
+          '#same-page [data-i18n="deck.c3.footL"]',
+        );
+        expect(sample, loc).toContain("US Letter");
+        expect(sample, loc).not.toMatch(/0 px|۰ پیکسل/);
+        const [lab] = await textOf(html, "[data-gl-receipt]");
+        expect(lab, loc).toContain(
+          LOCALE_META[loc].dir === "rtl" ? "EPUB" : "PDF",
+        );
+        expect(lab, loc).not.toMatch(/0 px|۰ پیکسل/);
+      }
+    }
+    const files =
+      loc === "en" ? ["landing.js", "global-lab.js"] : [`i18n-${loc}.js`];
+    for (const file of files) {
+      const js = await Bun.file(join(site, "assets", file)).text();
+      expect(
+        js.match(
+          /0 px drift|0 px d’écart|0 px de desvío|0 px\\u2069|۰ پیکسل اختلاف/g,
+        ) ?? [],
+        file,
+      ).toEqual([]);
+    }
+  }
+});
+
 test("robots.txt and sitemap.xml exist and point to the canonical pages", async () => {
   const robots = await Bun.file(join(site, "robots.txt")).text();
   expect(robots).toContain("User-agent: *");
@@ -550,6 +659,62 @@ test("every site page has one h1, one main landmark, a skip link, and valid head
   expect(index).not.toContain('<nav class="mv-side">');
 });
 
+const makeDownloadButton = (installer: boolean) => ({
+  href: "",
+  hidden: false,
+  querySelector: () => null,
+  hasAttribute: (name: string) => installer && name === "data-installer",
+});
+
+test("the download section gives phones one handoff and never links to itself on unsupported desktops", async () => {
+  const js = await Bun.file(join(site, "assets", "site.js")).text();
+  const latest = "https://github.com/HMarzban/manent/releases/latest";
+  for (const [platform, arch, expected] of [
+    ["iPhone", "arm", null],
+    ["FreeBSD", "x86", latest],
+    ["Linux", "arm", latest],
+    ["MacIntel", "x86", latest],
+    ["MacIntel", "arm", latest + "/download/Manent-macos-arm64.dmg"],
+    ["Linux", "x86", latest + "/download/Manent-linux-x64.tar.gz"],
+    ["Win32", "x86", latest + "/download/Manent-windows-x64-setup.zip"],
+  ] as const) {
+    const hero = makeDownloadButton(false);
+    const installer = makeDownloadButton(true);
+    const handoff = { hidden: true };
+    const platforms = {
+      hidden: false,
+      dataset: {},
+      prepend() {},
+      querySelector: () => ({ classList: { remove() {} } }),
+    };
+    const selectors: Record<string, unknown[]> = {
+      "[data-get]": [hero, installer],
+      "[data-get-phone]": [handoff],
+      "[data-downloads]": [platforms],
+    };
+    runInNewContext(js, {
+      navigator: {
+        platform,
+        userAgent: platform,
+        userAgentData: {
+          getHighEntropyValues: async () => ({ architecture: arch }),
+        },
+      },
+      window: { addEventListener() {} },
+      document: {
+        querySelector: () => null,
+        querySelectorAll: (s: string) => selectors[s] ?? [],
+      },
+    });
+    await Promise.resolve();
+    expect(hero.href, platform).toBe("#download");
+    expect(installer.hidden, platform).toBe(expected === null);
+    if (expected) expect(installer.href, platform).toBe(expected);
+    expect(handoff.hidden, platform).toBe(expected !== null);
+    expect(platforms.hidden, platform).toBe(expected === null);
+  }
+});
+
 test("site.js links to shipped release artifacts and never non-existent .AppImage, .exe or Intel macOS installers", async () => {
   const js = await Bun.file(join(site, "assets", "site.js")).text();
   expect(js).not.toMatch(/\.AppImage\b/);
@@ -688,13 +853,61 @@ test("each comparison ties server retention to the measured run and links the co
 });
 
 test("each locale offers a revision exercise and scopes the download, benchmark and room claims", async () => {
+  const stable = graphOf(readJsonLd(index)).find(
+    (n) => n["@type"] === "SoftwareApplication",
+  )!;
+  expect(stable.softwareVersion).toMatch(/^\d+\.\d+\.\d+$/);
+  const tag = `v${stable.softwareVersion}`;
+  const allLanguages = SITE_LOCALES.map((loc) => LOCALE_META[loc].bcp47);
+  const localized = Bun.semver.order(tag, FIRST_LOCALIZED_RELEASE) >= 0;
+  expect(tag).toBe(localized ? "v0.1.2" : "v0.1.1");
+  expect(allLanguages).toEqual(["en-GB", "ar", "fa-IR", "fr-FR", "es-ES"]);
+  const notice = '[data-i18n="dl.sub"]';
   for (const loc of SITE_LOCALES) {
     const folder = loc === "en" ? site : join(site, loc);
     const landing = await Bun.file(join(folder, "index.html")).text();
     const comparison = await Bun.file(join(folder, "compare.html")).text();
     const system = await Bun.file(join(folder, "design-system.html")).text();
-    expect((await textOf(system, ".ds-cta-copy"))[0]).toContain("v0.1.1");
-    expect((await textOf(comparison, ".cmp-hero-lede"))[0]).toContain("v0.1.1");
+    expect((await textOf(system, ".ds-cta-copy"))[0]).toContain(tag);
+    expect((await textOf(comparison, ".cmp-hero-lede"))[0]).toContain(tag);
+    const [message] = await textOf(landing, notice);
+    expect(message).toBeTruthy();
+    for (const [html, count] of [
+      [landing, 2],
+      [comparison, 2],
+      [system, 1],
+    ] as const) {
+      const app = graphOf(readJsonLd(html)).find(
+        (n) => n["@type"] === "SoftwareApplication",
+      )!;
+      expect(app.softwareVersion, loc).toBe(stable.softwareVersion);
+      expect(app.inLanguage, loc).toEqual(localized ? allLanguages : ["en-GB"]);
+      expect(app.isBasedOn, loc).toEqual({
+        "@type": "SoftwareSourceCode",
+        "@id": `${SITE_ORIGIN}#code`,
+        inLanguage: allLanguages,
+      });
+      expect(await textOf(html, "bdi[data-release]"), loc).toEqual(
+        Array(count).fill(tag),
+      );
+      expect(await textOf(html, notice), loc).toEqual(
+        Array(count).fill(message),
+      );
+    }
+    const howTo = graphOf(readJsonLd(landing)).find(
+      (n) => n["@type"] === "HowTo",
+    )!;
+    expect((howTo.step as { text: string }[])[0]!.text, loc).toContain(
+      message!,
+    );
+    if (loc !== "en") {
+      for (const packPrefix of ["", "compare-", "ds-"]) {
+        const pack = await Bun.file(
+          join(site, "assets", `i18n-${packPrefix}${loc}.js`),
+        ).text();
+        expect(pack.includes(tag), loc).toBe(false);
+      }
+    }
     const prefix = loc === "en" ? "./" : "../";
     const links: string[] = [];
     await new HTMLRewriter()
@@ -713,7 +926,7 @@ test("each locale offers a revision exercise and scopes the download, benchmark 
     expect(task).toContain("Five minutes.");
     expect(task).toContain("Two minutes.");
     for (const selector of [".lp-hero", "#download"]) {
-      expect((await textOf(landing, selector))[0]).toContain("v0.1.1");
+      expect((await textOf(landing, selector))[0]).toContain(tag);
     }
     const [typing] = await textOf(landing, '[data-i18n="write.books.bench"]');
     for (const value of ["D-modest", "120", "117", "342"])
@@ -723,7 +936,7 @@ test("each locale offers a revision exercise and scopes the download, benchmark 
       expect(main).toContain("localhost");
       expect(main).toContain("HTTP");
       expect(main).not.toContain("HTTPS");
-      expect(main).toContain("v0.1.1");
+      expect(main).toContain(tag);
       expect(main).not.toMatch(/\b0[.,]1\s?ms/);
     }
   }
@@ -2618,13 +2831,9 @@ test("all 12 pre-rendered static locale pages, 5 dedicated OG PNGs, hreflang clu
       }
 
       const appNode = graph.find((n) => n["@type"] === "SoftwareApplication")!;
-      expect(appNode.inLanguage).toEqual([
-        "en-GB",
-        "ar",
-        "fa-IR",
-        "fr-FR",
-        "es-ES",
-      ]);
+      expect(
+        (appNode.isBasedOn as { inLanguage: string[] }).inLanguage,
+      ).toEqual(["en-GB", "ar", "fa-IR", "fr-FR", "es-ES"]);
 
       if (spec.id === "index") {
         const faqNode = graph.find((n) => n["@type"] === "FAQPage")!;

@@ -67,6 +67,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — The public demo, captions and share cards follow the sample script through to a reader PDF. Phone downloads now lead to the installer list. The website keeps the released app’s language metadata separate from the source preview until the new stable version and its downloads are available.
+
 - 2026-12-12 — Desktop project exports now wait for local copies after an offline restart and include locally held named drafts. A missing active data folder stops startup. Large ZIPs use the same byte checks as other file transfers. Equivalent titles receive distinct portable names, and an existing destination is refused.
 
 - 2026-12-12 — The Clean PDF preview now includes the chosen title page and removes personal headers with **Leave out**. Editing credits moves focus to the title and back to **Edit** on save or cancellation. A local save changes only the parts of the status that actually changed. The first-use checks now exercise the five interface languages and a full offline restart with three reader copies.

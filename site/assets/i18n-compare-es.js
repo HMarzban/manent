@@ -29,8 +29,7 @@
         "Aplicaciones de escritorio con código fuente publicado (una totalmente abierta y otra de núcleo abierto). Versiones revisadas: Trelby 2.4.16.2 (octubre de 2025); Story Architect 0.8.4 (octubre de 2026).",
       "cmp.cat.ossSlug": "CÓDIGO ABIERTO · 2 HERRAMIENTAS",
       "cmp.cta.backOverview": "← Volver al resumen",
-      "cmp.cta.copy":
-        "Los instaladores v0.1.1 no están firmados. El selector de idioma inicial y los estudios de prueba localizados solo están en la versión preliminar compilada desde el código fuente.",
+      "cmp.cta.copy": "Prueba el guion de ejemplo",
       "cmp.cta.deckFoot": "¿Viste un cambio en la web de un proveedor?",
       "cmp.cta.deckHead": "De un vistazo · Por qué cambian las salas",
       "cmp.cta.eyebrow": "Apache 2.0 · Estudio local gratis · Nube prevista",
