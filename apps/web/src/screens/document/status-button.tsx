@@ -9,6 +9,7 @@ import {
 } from "@manent/ui";
 import type { StatusFacts, Subscribable } from "@manent/ui";
 import {
+  ClockIcon,
   CloudCheckIcon,
   CloudExclamationPointIcon,
   CloudOffIcon,
@@ -35,6 +36,7 @@ const SYNC_CENTRE = "sync_centre";
 const DEVICE_ICONS: Readonly<Record<DeviceShape, [LucideIcon, string]>> =
   Object.freeze({
     saved: [SaveCheckIcon, "group-data-[device-shape=saved]:block"],
+    saving: [ClockIcon, "group-data-[device-shape=saving]:block"],
     "not-saved": [SaveOffIcon, "group-data-[device-shape=not-saved]:block"],
   });
 const SERVER_ICONS: Readonly<Record<ServerShape, [LucideIcon, string]>> =

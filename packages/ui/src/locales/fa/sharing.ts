@@ -81,6 +81,7 @@ export const FA_STATUS: UiWordTables["status"] = Object.freeze({
   readOnlyTooOld: "فقط خواندنی — برای ویرایش Manent را به‌روزرسانی کنید",
   cantSaveOffline: "ذخیره روی این دستگاه ممکن نشد — رونوشت بگیرید",
   notSavedOnDevice: "روی این دستگاه ذخیره نشده",
+  saving: "در حال ذخیره…",
   saved: "ذخیره شد",
   onThisDeviceOnly: "فقط روی این دستگاه",
   onlyInThisBrowser: "فقط در این مرورگر — بدون پشتیبان",

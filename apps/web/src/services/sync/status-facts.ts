@@ -50,7 +50,11 @@ export function toStatusFacts(input: StatusInput): StatusFacts {
   const parked = server === "access_removed" || server === "deleted";
   return {
     access: accessOf(input),
-    device: status.side.includes("not_saved") ? "failing" : "ok",
+    device: status.side.includes("not_saved")
+      ? "failing"
+      : status.saved
+        ? "ok"
+        : "saving",
     network: network ? "online" : "offline",
     server,
     waiting: status.waiting,

@@ -59,6 +59,29 @@ const sentence = (words: StatusWords): string =>
 const said = (input: Partial<StatusInput>): string =>
   sentence(statusText(toStatusFacts({ ...SYNCED_INPUT, ...input })));
 
+test("a local document is only Saved once the device acknowledges it", () => {
+  const status: DocStatus = {
+    ...S,
+    saved: false,
+    synced: false,
+    neverSynced: true,
+    docSync: "local",
+    waiting: 1,
+  };
+  expect(said({ status, network: false })).toBe(
+    "Saving… · Only in this browser — not backed up",
+  );
+  expect(said({ status, shell: "desktop" })).toBe(
+    "Saving… · On this device only",
+  );
+  expect(said({ status: { ...status, saved: true } })).toBe(
+    "Saved · Only in this browser — not backed up",
+  );
+  expect(said({ status: { ...status, side: ["not_saved"] } })).toBe(
+    "Not saved on this device · Only in this browser — not backed up",
+  );
+});
+
 test("each fact of the sync client says its sentence", () => {
   expect(said({})).toBe("Saved · Synced");
   expect(

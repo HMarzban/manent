@@ -206,6 +206,34 @@ test("the Sync centre offers Sign in to sync to You, and Everything is on the se
   ]);
 });
 
+test("the Sync centre makes no claim of a saved copy while a write is pending or refused", async () => {
+  const frame = await renderFrame({ status: SYNCED });
+  await click(
+    buttonNamed(region(frame.container, "title_bar"), "Saved · Synced"),
+  );
+  act(() => frame.status.set({ ...SYNCED, device: "saving" }));
+  expect(syncCentreParts()).toEqual([
+    "Sync centre",
+    "Saving…",
+    "Export a copy",
+  ]);
+  act(() =>
+    frame.status.set({ ...SYNCED, device: "saving", server: "server_old" }),
+  );
+  expect(syncCentreParts()).toEqual([
+    "Sync centre",
+    "Saving…",
+    "Export a copy",
+  ]);
+  act(() =>
+    frame.status.set({ ...SYNCED, device: "failing", server: "unreachable" }),
+  );
+  expect(syncCentreParts().slice(0, 2)).toEqual([
+    "Sync centre",
+    "Not saved on this device",
+  ]);
+});
+
 test("the Sync centre lists what waits by scene, what is to review and the explanation of a status", async () => {
   const frame = await renderFrame({
     status: { ...SYNCED, server: "server_old", waiting: 12, toReview: 2 },

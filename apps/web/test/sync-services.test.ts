@@ -102,6 +102,7 @@ test("a document opens from the device before anything is asked of the server", 
   await store.checkpoint(DOC, createDoc().encodeState(), 0, true);
   const { source } = sourceOver(world, world.personSync());
   const doc = source.open(DOC);
+  expect(said(doc)).toBe("Saving… · Only in this browser — not backed up");
   await until(() => !doc.status.get().neverSynced);
   expect([said(doc), world.server.got().length]).toEqual([
     "Saved · Syncing…",
@@ -109,7 +110,7 @@ test("a document opens from the device before anything is asked of the server", 
   ]);
 });
 
-test("a keystroke that changes no fact of the status leaves the status as it was", async () => {
+test("a keystroke shows Saving until the device commits it and skips duplicate facts", async () => {
   const world = createSyncWorld();
   const handle = fakeHandle(DOC, createDoc());
   const typed = { ...SYNCED_STATUS, synced: false, waiting: 1 };
@@ -125,9 +126,19 @@ test("a keystroke that changes no fact of the status leaves the status as it was
   world.fake.advance(1_000);
   // a keystroke is saved on this device a moment after it is typed
   handle.status.set({ ...typed, saved: false });
+  world.fake.advance(1_000);
+  handle.status.set({ ...typed, saved: false });
+  expect(heard).toEqual(["Saving… · Syncing…"]);
   handle.status.set(typed);
+  world.fake.advance(1_000);
+  handle.status.set({ ...typed });
+  expect(heard).toEqual(["Saving… · Syncing…", "Saved · Syncing…"]);
   handle.status.set({ ...typed, waiting: 2 });
-  expect(heard).toEqual(["Saved · Syncing…"]);
+  expect(heard).toEqual([
+    "Saving… · Syncing…",
+    "Saved · Syncing…",
+    "Saved · Syncing…",
+  ]);
 });
 
 test("offline since survives a reload and is cleared only by a connection", async () => {

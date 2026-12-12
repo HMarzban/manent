@@ -29,7 +29,8 @@ function explanation(
   facts: StatusFacts,
   syncCentreWords: UiWordTables["syncCentre"],
 ): string | null {
-  // these statuses are shown only online, on a script that has synced, to a person who can edit or comment
+  // Each explanation promises a saved device copy.
+  if (facts.device !== "ok") return null;
   if (facts.neverSynced || facts.network === "offline") return null;
   if (facts.access === "view" || facts.access === "too_old") return null;
   switch (facts.server) {
@@ -73,7 +74,10 @@ export function SyncCentre(props: { doc: DocumentServices }): ReactNode {
   const waiting = useSubscribable(doc.waitingByScene);
   const receipts = useSyncExternalStore(messages.subscribe, messages.receipts);
   const words = statusText(facts, statusWords, formatters);
-  const line = explanation(facts, syncCentreWords);
+  const line =
+    facts.device === "saving"
+      ? words.device
+      : explanation(facts, syncCentreWords);
   const settled = isStatusSettled(facts) && waiting.length === 0;
   const signInExpired =
     !facts.neverSynced &&

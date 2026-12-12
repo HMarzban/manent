@@ -9,7 +9,12 @@ import type {
 } from "@manent/ui";
 
 /** The shape drawn before a slot's words: one per kind of statement, told apart without colour. */
-export type DeviceShape = "saved" | "not-saved";
+export type DeviceShape = "saved" | "saving" | "not-saved";
+const DEVICE_SHAPES: Readonly<Record<StatusFacts["device"], DeviceShape>> = {
+  ok: "saved",
+  saving: "saving",
+  failing: "not-saved",
+};
 /** The second slot's shape, which is also the shape of one sentence across both slots. */
 export type ServerShape =
   | "not-saved"
@@ -57,7 +62,7 @@ function shownOf(
   if (!words.spans)
     return {
       words,
-      device: facts.device === "failing" ? "not-saved" : "saved",
+      device: DEVICE_SHAPES[facts.device],
       server: serverShape(facts),
     };
   return {
@@ -75,6 +80,7 @@ const isBusy = (facts: StatusFacts): boolean =>
 
 /** Shared settled predicate for the Title Bar and Sync Centre so both agree on when everything is on the server. */
 export const isStatusSettled = (facts: StatusFacts): boolean =>
+  facts.device === "ok" &&
   !facts.neverSynced &&
   facts.network === "online" &&
   facts.server === "synced" &&

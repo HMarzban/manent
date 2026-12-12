@@ -74,6 +74,7 @@ export const AR_STATUS: UiWordTables["status"] = Object.freeze({
   readOnlyTooOld: "للقراءة فقط — حدّث Manent للتحرير",
   cantSaveOffline: "تعذّر الحفظ على هذا الجهاز — صدّر نسخة",
   notSavedOnDevice: "غير محفوظ على هذا الجهاز",
+  saving: "جارٍ الحفظ…",
   saved: "محفوظ",
   onThisDeviceOnly: "على هذا الجهاز فقط",
   onlyInThisBrowser: "في هذا المتصفح فقط — دون نسخة احتياطية",

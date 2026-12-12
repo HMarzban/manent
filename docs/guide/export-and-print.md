@@ -28,7 +28,7 @@ For a screenplay with a recognised title page, **Export…** shows the credits u
 
 ## Back up and recover projects
 
-In **Preferences → This browser**, choose **Back up script projects**. The browser downloads a ZIP containing a manifest and individual project ZIPs. **Preferences → This device → Export script projects…** on desktop writes a ZIP per completed project into a fresh folder, even on a second attempt that day.
+In **Preferences → This browser**, choose **Back up script projects**. In a clean workspace you can do this without signing in. Wait for **Saved** before leaving the script. The browser downloads a ZIP containing a manifest and individual project ZIPs. **Preferences → This device → Export script projects…** on desktop writes a ZIP per completed project into a fresh folder, even on a second attempt that day.
 
 The export covers this person’s locally stored script projects, including Private, with available named drafts and cached images. Connect before exporting to include available server drafts beyond those already opened. Other people’s work, outlines, full history and projects containing live rundowns are outside this format. Export each such rundown from its own **Export…** screen and export any linked scripts separately.
 

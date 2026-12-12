@@ -21,7 +21,11 @@ import {
   addReadmeToZip,
   installerReadme,
 } from "../desktop/installer-readme.ts";
-import { finderLayoutScript, parseMountPoint } from "../desktop/package-dmg.ts";
+import {
+  detachWithRetry,
+  finderLayoutScript,
+  parseMountPoint,
+} from "../desktop/package-dmg.ts";
 
 test("electrobunInstaller matches hutch v0.29.0 artifact filenames across platforms and channels", () => {
   expect(CHANNELS).toEqual(["stable", "canary"]);
@@ -177,6 +181,96 @@ test("finderLayoutScript and parseMountPoint produce deterministic macOS DMG Fin
     ),
   ).toBe("/Volumes/Manent Canary");
   expect(() => parseMountPoint("nothing mounted")).toThrow();
+});
+
+const image = "/private/tmp/manent-dmg-test/rw.dmg";
+const disk = "/dev/disk9";
+const attached = (path = image, device = disk) => ({
+  "image-path": path,
+  "system-entities": [
+    { "dev-entry": device },
+    { "dev-entry": device + "s1", "mount-point": "/Volumes/Manent Canary" },
+  ],
+});
+
+/** A fake hdiutil inventory for each attempt. No command here reaches a disk. */
+function detachProbe(inventory: (attempt: number) => unknown, succeed = false) {
+  const attempts: string[][] = [];
+  const run = async (cmd: string[], _timeout?: number, input?: string) => {
+    if (cmd.join(" ") === "hdiutil info -plist") return "inventory";
+    if (
+      cmd.join(" ") === "plutil -extract images json -o - -" &&
+      input === "inventory"
+    )
+      return JSON.stringify(inventory(attempts.length));
+    if (cmd[0] !== "hdiutil" || cmd[1] !== "detach")
+      throw new Error("unexpected command");
+    attempts.push(cmd.slice(2));
+    if (!succeed) throw new Error("detach failed - No such file or directory");
+    return "";
+  };
+  return {
+    attempts,
+    detach: () =>
+      detachWithRetry(
+        image,
+        "/dev/disk9  \tGUID_partition_scheme\t\n/dev/disk9s1 \tApple_HFS\t/Volumes/Manent Canary\n",
+        run,
+        async () => {},
+      ),
+  };
+}
+
+test("DMG cleanup ignores an already detached image, even when another disk has the old mount name", async () => {
+  const absent = detachProbe(() => [attached("/other.dmg")]);
+  await absent.detach();
+  expect(absent.attempts).toEqual([]);
+  const gone = detachProbe((n) =>
+    n === 0 ? [attached()] : [attached("/other.dmg")],
+  );
+  await gone.detach();
+  expect(gone.attempts).toEqual([[disk]]);
+});
+
+test("DMG cleanup uses the attached image's whole disk even when its mount point is gone", async () => {
+  const probe = detachProbe(
+    () => [
+      attached("/other.dmg", "/dev/disk1"),
+      { "image-path": image, "system-entities": [{ "dev-entry": disk }] },
+    ],
+    true,
+  );
+  await probe.detach();
+  expect(probe.attempts).toEqual([[disk]]);
+});
+
+test("DMG cleanup surfaces an unsuccessful force detach while the image remains attached", async () => {
+  const probe = detachProbe(() => [attached()]);
+  await expect(probe.detach()).rejects.toThrow(
+    "detach failed - No such file or directory",
+  );
+  expect(probe.attempts).toEqual([
+    ...Array.from({ length: 6 }, () => [disk]),
+    [disk, "-force"],
+  ]);
+});
+
+test("DMG cleanup refuses ambiguous disks and never forces a replacement", async () => {
+  for (const inventory of [
+    null,
+    [{}],
+    [attached(), attached(image, "/dev/disk8")],
+    [attached(image, "/dev/disk8")],
+  ]) {
+    const probe = detachProbe(() => inventory);
+    await expect(probe.detach()).rejects.toThrow();
+    expect(probe.attempts).toEqual([]);
+  }
+  const changed = detachProbe((n) => [
+    attached(image, n === 6 ? "/dev/disk2" : disk),
+  ]);
+  await expect(changed.detach()).rejects.toThrow();
+  expect(changed.attempts).toEqual(Array.from({ length: 6 }, () => [disk]));
 });
 
 test("Windows and Linux installer README guides stay clear, platform-accurate and free of banned words", () => {

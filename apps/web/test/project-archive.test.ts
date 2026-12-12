@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { createDoc, jsonMap, scriptBody } from "@manent/crdt";
 import type { DocStatus } from "@manent/sync-client";
+import { readZipEntry } from "@manent/testkit";
 import { indexDocId } from "@manent/sync-protocol";
 import type { HistorySource } from "../src/history/source.ts";
 import { writeProjectArchive } from "../src/archive/project-archive.ts";
@@ -15,29 +16,6 @@ const USER = "0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9";
 const PROJECT = "project-tidewater";
 const SCRIPT = "5d6e7f80-9123-4456-8789-9abcdef01234";
 const now = () => Date.UTC(2026, 10, 27);
-
-/** Read a local ZIP entry from the stored browser backup or a compressed project. */
-function entry(
-  bytes: Uint8Array<ArrayBuffer>,
-  name: string,
-): Uint8Array<ArrayBuffer> {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
-  let header = 0;
-  while (view.getUint32(header, true) === 0x04034b50) {
-    const length = view.getUint32(header + 18, true);
-    const start = header + 30;
-    const end = start + view.getUint16(header + 26, true);
-    const offset = end + view.getUint16(header + 28, true);
-    if (new TextDecoder().decode(bytes.subarray(start, end)) === name) {
-      const data = bytes.subarray(offset, offset + length);
-      return view.getUint16(header + 8, true) === 0
-        ? data
-        : Bun.inflateSync(data);
-    }
-    header = offset + length;
-  }
-  throw new RangeError(`missing ${name}`);
-}
 
 async function offlineWriter() {
   const world = await createIndexWorld();
@@ -76,8 +54,8 @@ test("a Private-only offline backup contains the actual script in its project ZI
     download: (bytes) => downloads.push(bytes),
   });
   expect(result.kind).toBe("exported");
-  const zip = entry(downloads[0]!, "Untitled film.zip");
-  const text = entry(zip, "Untitled script/Untitled script.fountain");
+  const zip = readZipEntry(downloads[0]!, "Untitled film.zip");
+  const text = readZipEntry(zip, "Untitled script/Untitled script.fountain");
   expect(new TextDecoder().decode(text).trim()).toContain("The tide turns.");
   expect((await writeProjectArchive(services, made.docId, now)).bytes).toEqual(
     zip,
@@ -145,7 +123,7 @@ test("a live rundown cannot count as a complete project ZIP with no rundown", as
     expected: 2,
     unreadableWorkspaces: 0,
   });
-  const manifest = entry(downloads[0]!, "manifest.json");
+  const manifest = readZipEntry(downloads[0]!, "manifest.json");
   expect(
     JSON.parse(new TextDecoder().decode(manifest)).omittedProjectIds,
   ).toEqual([made.projectId]);
@@ -183,13 +161,15 @@ function exportWith(
     archiveDrafts: unread,
     content: unread,
   },
+  userId = USER,
+  personSignedIn = false,
 ): Promise<unknown> {
   const index = createDoc();
   jsonMap(index, "projects").set(PROJECT, {
     title: "Tidewater",
     kind: "series",
     createdAt: 1,
-    createdByUserId: USER,
+    createdByUserId: userId,
   });
   jsonMap(index, "documents").set(SCRIPT, {
     projectId: PROJECT,
@@ -204,9 +184,10 @@ function exportWith(
   return writeProjectArchive(
     {
       api: fakeApi(),
-      userId: USER,
+      userId,
+      personSignedIn,
       openHandle: async (docId) =>
-        docId === indexDocId("workspace", USER)
+        docId === indexDocId("workspace", userId)
           ? fakeHandle(docId, index)
           : script,
       history,
@@ -215,6 +196,34 @@ function exportWith(
     () => Date.UTC(2026, 10, 27),
   );
 }
+
+test("only the local desk can back up saved personal work with no sign-in", async () => {
+  const local: DocStatus = {
+    ...SYNCED_STATUS,
+    link: "offline",
+    synced: false,
+    docSync: "local",
+    side: ["sign_in"],
+    neverSynced: true,
+    waiting: 2,
+  };
+  const history = { archiveDrafts: async () => [], content: unread };
+  const refusal = `${SCRIPT} cannot be read whole on this device`;
+  await expect(exportWith(local, history, "you")).resolves.toMatchObject({
+    name: "Tidewater.zip",
+  });
+  await expect(exportWith(local, history)).rejects.toThrow(refusal);
+  await expect(exportWith(local, history, "you", true)).rejects.toThrow(
+    refusal,
+  );
+  for (const status of [
+    { ...local, waiting: 0 },
+    { ...local, neverSynced: false },
+    { ...local, saved: false },
+    { ...local, side: ["sign_in", "access_removed"] as const },
+  ])
+    await expect(exportWith(status, history, "you")).rejects.toThrow(refusal);
+});
 
 test("a script the device cannot read whole stops the export instead of being written empty", async () => {
   const neverFetched: DocStatus = {

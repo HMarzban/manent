@@ -1,4 +1,4 @@
-// One-click offline backup of every locally cached project in this browser into one downloadable .zip archive.
+// Bundle this person's readable script projects and report omissions in the browser backup.
 import { formatDate } from "@manent/ui";
 import type { WrittenFile } from "../send/script-file.ts";
 import type { PersonServices } from "../services/ports.ts";
@@ -140,7 +140,7 @@ function backupFileName(at: number): string {
 }
 
 /**
- * Zips every locally cached project (scripts, drafts, and assets) in this browser into one downloadable `.zip`.
+ * Zips saved scripts, available named drafts and cached images, with a manifest of the result.
  * Lazily imports project archive and download helpers so `@manent/formats` stays out of the entry chunk.
  */
 export async function backupEverythingInBrowser(options: {

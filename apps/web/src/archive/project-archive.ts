@@ -26,7 +26,10 @@ import { backupWorkspaceIds, readArchiveIndex } from "./backup-projects.ts";
 import type { PersonServices } from "../services/ports.ts";
 
 /** What the archive is read with: the person's indexes and scripts, and history's drafts. */
-type ArchiveServices = Pick<PersonServices, "api" | "userId" | "openHandle"> & {
+type ArchiveServices = Pick<
+  PersonServices,
+  "api" | "userId" | "personSignedIn" | "openHandle"
+> & {
   messages?: PersonServices["messages"];
   storage?: Storage | null;
   history: Pick<HistorySource, "archiveDrafts" | "content">;
@@ -96,11 +99,24 @@ type Reading =
 /** The sides whose script is read through the handle's reader. */
 const READER_SIDES: readonly SideState[] = ["read_only", "view_only"];
 
-function readingOf(handle: DocHandle): Reading {
+function readingOf(handle: DocHandle, localPerson: boolean): Reading {
   const status = handle.status.get();
+  const view = handle.readOnly.get();
+  // The local desk has no session. Only a saved, locally written script can be complete here.
+  if (
+    localPerson &&
+    view === null &&
+    status.side.length === 1 &&
+    status.side[0] === "sign_in" &&
+    status.link === "offline" &&
+    status.docSync === "local" &&
+    status.neverSynced &&
+    status.saved &&
+    status.waiting > 0
+  )
+    return { kind: "doc" };
   if (status.side.some((side) => !READER_SIDES.includes(side)))
     return { kind: "unreadable" };
-  const view = handle.readOnly.get();
   if (view !== null) {
     const { live, link } = view.status.get();
     if (live) return { kind: "view", blocks: view.blocks.get() };
@@ -122,6 +138,7 @@ function readingOf(handle: DocHandle): Reading {
  */
 function settledReading(
   handle: DocHandle,
+  localPerson: boolean,
 ): Promise<Exclude<Reading, { kind: "waiting" }>> {
   return new Promise((resolve) => {
     const stops: (() => void)[] = [];
@@ -134,7 +151,7 @@ function settledReading(
         watched = view;
         stops.push(view.status.subscribe(check));
       }
-      const reading = readingOf(handle);
+      const reading = readingOf(handle, localPerson);
       if (reading.kind === "waiting") return;
       settled = true;
       for (const stop of stops.splice(0)) stop();
@@ -176,7 +193,10 @@ async function scriptOf(
 ): Promise<ScriptForExport> {
   const handle = await services.openHandle(docId);
   try {
-    const reading = await settledReading(handle);
+    const reading = await settledReading(
+      handle,
+      services.userId === "you" && services.personSignedIn === false,
+    );
     if (reading.kind === "unreadable")
       throw new Error(`${docId} cannot be read whole on this device`);
     const stored = handle.settings.get()["script.format"];

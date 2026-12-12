@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Check the words inside a backup immediately after the document says Saved
+
+- Date: 2026-12-12
+
+### What happened
+
+The browser refused to export a clean workspace’s saved script because the local person had no server session. After that was corrected, leaving a new script as soon as it said **Saved** could still produce two valid files without the last edit. Pending storage writes looked the same as completed ones.
+
+### How it was caught
+
+A fresh browser imported a script, went offline and tried to back it up after a reload. A second test typed a scene heading in a new script and navigated straight to the export. Reading the nested Fountain and FDX files exposed the missing heading. Waiting for an extra database read before leaving masked the issue.
+
+### Rule
+
+Distinguish a local writer from an account that needs to sign in again. Derive the document’s saving state from the actual write acknowledgement. Exercise the writer’s next action as soon as the interface promises it is safe, then check the content.
+
+### Enforced by
+
+`apps/web/test/status-facts.test.ts`, `apps/web/test/project-archive.test.ts` and `e2e/interface/clean-workspace.e2e.ts`.
+
+## Check a disk image’s identity before retrying a detach
+
+- Date: 2026-12-12
+
+### What happened
+
+The macOS packaging job retried detaching a volume by name after its path was no longer available. That path alone could not tell the builder whether the disk image was still attached.
+
+### How it was caught
+
+The macOS job stopped after the raw installer was built. A simulated disk inventory reproduced a missing mount, an image already detached and a new disk reusing the same name.
+
+### Rule
+
+Match the disk to the image that the builder attached. Recheck that identity before another attempt. Refuse ambiguous or changed identities and report an image that remains attached.
+
+### Enforced by
+
+`tools/test/desktop-build.test.ts`.
+
 ## Prove the exact copy, range and recipient before confirming an action
 
 - Date: 2026-12-12

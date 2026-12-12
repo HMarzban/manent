@@ -115,6 +115,7 @@ export const ES_STATUS: UiWordTables["status"] = Object.freeze({
   cantSaveOffline:
     "No se puede guardar en este dispositivo — exporta una copia",
   notSavedOnDevice: "No guardado en este dispositivo",
+  saving: "Guardando…",
   saved: "Guardado",
   onThisDeviceOnly: "Solo en este dispositivo",
   onlyInThisBrowser: "Solo en este navegador — sin respaldo",

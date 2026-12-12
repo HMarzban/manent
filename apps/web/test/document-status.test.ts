@@ -49,6 +49,26 @@ function writer(
   };
 }
 
+test("the device check mark clears immediately for a pending write, without a refusal alert", () => {
+  const clock = createClock();
+  const src = createValue(facts({ neverSynced: true }));
+  const { root, nodes } = writer(clock, src);
+  const read = () => [
+    nodes[0]?.data,
+    root.dataset.deviceShape,
+    root.getAttribute("role"),
+  ];
+  expect(read()).toEqual(["Saved", "saved", null]);
+  src.set(facts({ neverSynced: true, device: "saving" }));
+  expect(read()).toEqual(["Saving…", "saving", null]);
+  clock.advance(2_000);
+  expect(read()).toEqual(["Saving…", "saving", null]);
+  src.set(facts({ neverSynced: true, device: "failing" }));
+  expect(read()).toEqual(["Not saved on this device", "not-saved", "alert"]);
+  src.set(facts({ neverSynced: true }));
+  expect(read()).toEqual(["Saved", "saved", null]);
+});
+
 test("Synced is shown only after two seconds with nothing waiting, and Syncing at once", () => {
   const clock = createClock();
   const src = createValue(facts({ server: "syncing", waiting: 1 }));

@@ -1,5 +1,7 @@
 // Clean workspace mode end-to-end: clicking "Start in a clean workspace" on Choose removes Demo & Tour,
 // lands on an empty Library, survives reload and new tabs, passes WCAG 2.2 AA, and restores cleanly from Preferences.
+import { readFile } from "node:fs/promises";
+import { readZipEntry } from "@manent/testkit";
 import AxeBuilder from "@axe-core/playwright";
 import { CHOOSE_WORDS, DEMO_WORDS, PREFERENCES_WORDS } from "@manent/ui";
 import { expect, test } from "@playwright/test";
@@ -116,8 +118,46 @@ test("Start in a clean workspace removes Demo and Tour, lands on an empty Librar
     await expect(page).toHaveURL(/\/s\//);
     await expect(page.locator("[data-surface='demo']")).toHaveCount(0);
 
-    // Restore Demo & Tour from Preferences → This browser
+    const script = page.locator(".ProseMirror[contenteditable=true]").first();
+    await script.click();
+    await page.keyboard.insertText("INT. THE PIER - DAY");
+    await expect(script).toContainText("THE PIER");
+    await expect(page.locator("[data-tour='status:device']")).toHaveText(
+      "Saved",
+    );
+
+    // Leave immediately on Saved. A timer or a separate store read would hide a premature confirmation.
     await page.goto("/preferences/device");
+    const [download] = await Promise.all([
+      page.waitForEvent("download", { timeout: 15_000 }),
+      page
+        .getByRole("button", { name: PREFERENCES_WORDS.backupBrowser })
+        .click(),
+    ]);
+    const path = test.info().outputPath("local-desk.zip");
+    await download.saveAs(path);
+    const zip = new Uint8Array(await readFile(path));
+    const text = new TextDecoder();
+    const manifest = JSON.parse(
+      text.decode(readZipEntry(zip, "manifest.json")),
+    );
+    expect(manifest).toMatchObject({
+      expected: 1,
+      omittedProjectIds: [],
+      unreadableWorkspaceIds: [],
+    });
+    expect(manifest.projects).toHaveLength(1);
+    expect(manifest.projects[0].file).toBe("Untitled film.zip");
+    const project = readZipEntry(zip, manifest.projects[0].file);
+    for (const format of ["fountain", "fdx"]) {
+      const file = readZipEntry(
+        project,
+        `Untitled script/Untitled script.${format}`,
+      );
+      expect(text.decode(file)).toContain("INT. THE PIER - DAY");
+    }
+
+    // Restore Demo & Tour from Preferences → This browser
     const restoreBtn = page.getByRole("button", {
       name: PREFERENCES_WORDS.restoreDemoAndTour,
     });

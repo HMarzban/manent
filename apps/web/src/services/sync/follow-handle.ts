@@ -156,7 +156,7 @@ export function followHandle(options: Following, open: Opened): () => void {
       toReview: toReview.get(),
       now: options.now(),
     });
-    // a keystroke changes the handle's status as it is saved, which the status never says
+    // Publish both ends of a device write, skipping repeats that change only the clock.
     if (!isSameStatus(shown.status.get(), facts)) shown.status.set(facts);
     shown.stateFacts.set(role === "comment" ? ROLE_COMMENT : NO_FACTS);
   };

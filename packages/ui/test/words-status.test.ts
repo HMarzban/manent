@@ -411,6 +411,20 @@ test("a day, a date and a time read as the interface writes them", () => {
   ]).toEqual(["Fri", "3 Nov", "14:10", "09:00", "31 Jan"]);
 });
 
+test("each locale distinguishes a pending device write from a saved copy", async () => {
+  const pending = facts({ device: "saving", neverSynced: true });
+  expect(statusText(pending).device).toBe("Saving…");
+  for (const [locale, expected] of [
+    ["ar", "جارٍ الحفظ…"],
+    ["fa", "در حال ذخیره…"],
+    ["fr", "Enregistrement…"],
+    ["es", "Guardando…"],
+  ] as const) {
+    const catalog = (await loadUiLocale(locale)) as FullUiLocaleCatalog;
+    expect(statusText(pending, catalog.status).device).toBe(expected);
+  }
+});
+
 test("statusText localises device, server and offline dates across ar, fr and es", async () => {
   const [ar, fr, es] = (await Promise.all([
     loadUiLocale("ar"),

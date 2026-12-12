@@ -6,6 +6,7 @@ import {
   mkdir,
   mkdtemp,
   readdir,
+  realpath,
   rm,
   symlink,
 } from "node:fs/promises";
@@ -128,8 +129,10 @@ export function finderLayoutScript(options: FinderLayoutOptions): string {
 async function runCmd(
   cmd: string[],
   timeoutMs = 120_000,
+  input?: string,
 ): Promise<{ stdout: string; stderr: string; code: number }> {
   const proc = Bun.spawn(cmd, {
+    stdin: input === undefined ? "ignore" : new TextEncoder().encode(input),
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -153,8 +156,12 @@ async function runCmd(
   return { stdout, stderr, code };
 }
 
-async function runChecked(cmd: string[], timeoutMs = 120_000): Promise<string> {
-  const res = await runCmd(cmd, timeoutMs);
+async function runChecked(
+  cmd: string[],
+  timeoutMs = 120_000,
+  input?: string,
+): Promise<string> {
+  const res = await runCmd(cmd, timeoutMs, input);
   if (res.code !== 0)
     throw new Error(
       `${cmd.join(" ")} exited with ${res.code}: ${res.stderr.trim()}`,
@@ -173,13 +180,53 @@ export function parseMountPoint(hdiutilOutput: string): string {
   );
 }
 
-async function detachWithRetry(mountPoint: string): Promise<void> {
-  for (let attempt = 0; attempt < 6; attempt += 1) {
-    const res = await runCmd(["hdiutil", "detach", mountPoint], 30_000);
-    if (res.code === 0) return;
-    await Bun.sleep(1000);
+/** A mount path may disappear before its disk detaches, or be reused by another image. */
+export async function detachWithRetry(
+  image: string,
+  attachment: string,
+  run = runChecked,
+  pause = () => Bun.sleep(1000),
+): Promise<void> {
+  const disk = /^(\/dev\/disk\d+)\s/m.exec(attachment)?.[1];
+  if (!disk) throw new Error(`No whole disk attached for ${image}`);
+  const attached = async (): Promise<boolean> => {
+    const plist = await run(["hdiutil", "info", "-plist"], 30_000);
+    const extract = ["plutil", "-extract", "images", "json", "-o", "-", "-"];
+    const images: unknown = JSON.parse(await run(extract, 30_000, plist));
+    if (
+      !Array.isArray(images) ||
+      images.some((i) => typeof i?.["image-path"] !== "string")
+    )
+      throw new Error("Invalid disk image inventory");
+    const found = images.filter((i) => i["image-path"] === image);
+    if (found.length === 0) return false;
+    if (
+      found.length !== 1 ||
+      found[0]["system-entities"]?.[0]?.["dev-entry"] !== disk
+    )
+      throw new Error(`Cannot identify the disk for ${image}`);
+    return true;
+  };
+  if (!(await attached())) return;
+  for (let attempt = 0; ; attempt += 1) {
+    const force = attempt === 6;
+    try {
+      await run(
+        ["hdiutil", "detach", disk, ...(force ? ["-force"] : [])],
+        30_000,
+      );
+      return;
+    } catch (cause) {
+      if (!force) await pause();
+      if (!(await attached())) return;
+      if (force) throw cause;
+    }
   }
-  await runChecked(["hdiutil", "detach", "-force", mountPoint], 30_000);
+}
+
+function cleanupFor(image: string, attachment: string) {
+  let task: Promise<void> | undefined;
+  return () => (task ??= detachWithRetry(image, attachment));
 }
 
 async function folderSizeKb(dir: string): Promise<number> {
@@ -195,18 +242,20 @@ export async function styleMacDmg(options: StyleMacDmgOptions): Promise<void> {
   if (!existsSync(options.backgroundPath))
     throw new RangeError(`Missing DMG background at ${options.backgroundPath}`);
 
-  const scratch = await mkdtemp(join(tmpdir(), "manent-dmg-"));
+  const scratch = await mkdtemp(join(await realpath(tmpdir()), "manent-dmg-"));
+  const source = join(scratch, "source.dmg");
   const srcMount = join(scratch, "src-mount");
   const stage = join(scratch, "stage");
   const rwDmg = join(scratch, "rw.dmg");
-  let srcAttached = false;
-  let rwMount: string | null = null;
+  let detach: (() => Promise<void>) | undefined;
 
   try {
+    // Attach only our own copy. hdiutil otherwise reuses an existing attachment.
+    await copyFile(options.sourceDmg, source);
     await mkdir(srcMount, { recursive: true });
     await mkdir(join(stage, DMG_LAYOUT.backgroundDir), { recursive: true });
 
-    await runChecked([
+    const srcAttached = await runChecked([
       "hdiutil",
       "attach",
       "-nobrowse",
@@ -214,9 +263,9 @@ export async function styleMacDmg(options: StyleMacDmgOptions): Promise<void> {
       "-noverify",
       "-mountpoint",
       srcMount,
-      options.sourceDmg,
+      source,
     ]);
-    srcAttached = true;
+    detach = cleanupFor(source, srcAttached);
 
     const entries = await readdir(srcMount);
     const appName = entries.find((name) => name.endsWith(".app"));
@@ -224,8 +273,7 @@ export async function styleMacDmg(options: StyleMacDmgOptions): Promise<void> {
       throw new Error(`No .app bundle found inside ${options.sourceDmg}`);
 
     await runChecked(["ditto", join(srcMount, appName), join(stage, appName)]);
-    await detachWithRetry(srcMount);
-    srcAttached = false;
+    await detach();
 
     await symlink("/Applications", join(stage, "Applications"));
     await copyFile(
@@ -269,7 +317,8 @@ export async function styleMacDmg(options: StyleMacDmgOptions): Promise<void> {
       "-noautoopen",
       rwDmg,
     ]);
-    rwMount = parseMountPoint(attachOut);
+    detach = cleanupFor(rwDmg, attachOut);
+    const rwMount = parseMountPoint(attachOut);
     const diskName = basename(rwMount);
 
     await runChecked(["SetFile", "-a", "C", rwMount]);
@@ -294,8 +343,7 @@ export async function styleMacDmg(options: StyleMacDmgOptions): Promise<void> {
 
     await runCmd(["sync"], 15_000);
     await Bun.sleep(1000);
-    await detachWithRetry(rwMount);
-    rwMount = null;
+    await detach();
 
     await rm(options.outputDmg, { force: true });
     await runChecked([
@@ -311,8 +359,7 @@ export async function styleMacDmg(options: StyleMacDmgOptions): Promise<void> {
       options.outputDmg,
     ]);
   } finally {
-    if (srcAttached) await detachWithRetry(srcMount).catch(() => {});
-    if (rwMount !== null) await detachWithRetry(rwMount).catch(() => {});
+    await detach?.();
     await rm(scratch, { recursive: true, force: true });
   }
 }

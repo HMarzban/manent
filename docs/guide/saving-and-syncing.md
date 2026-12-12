@@ -14,7 +14,8 @@ Saved · Synced
 
 | Status                   | Meaning                                                       |
 | ------------------------ | ------------------------------------------------------------- |
-| Saved                    | Every change is stored in this browser.                       |
+| Saving…                  | Wait for **Saved** before reloading or closing the script.    |
+| Saved                    | The device has stored every change.                           |
 | Not saved on this device | The browser refused to store the last changes. Export a copy. |
 
 **On the server**
@@ -80,7 +81,7 @@ An export or a print also keeps a version. Click the **History** button beside *
 - **Your Library and preferences** are kept like a script: on the device first, then on the server, so they follow you to another browser. **Preferences → This browser** holds what stays in this browser alone.
 - **On the server:** SQLite files in the demo's data folder (`.manent-demo/data/`); see [The demo's data](#the-demos-data).
 - **The app itself:** on a first visit the browser installs the app shell and warms offline export, PDF and Ink tools in the background (pausing on Data Saver), showing a quiet **Offline status** card at the bottom left until it confirms **Ready offline** and staying silent on later visits. Browsers keep an offline copy only on a secure address such as `http://localhost` or an HTTPS server; see [Getting started](getting-started.md#let-a-second-machine-join).
-- **Installing and updating in the browser:** open **Preferences → This browser** to install Manent as a standalone web app (or add it to the Dock / Home Screen in Safari to avoid seven-day storage clearing), see offline readiness and space used, download a one-click `.zip` backup of everything cached in this browser, or check for updates. When a newer build is ready, Manent never interrupts typing; choose **Reload to update** in the status bar or Preferences when ready, or close every Manent tab.
+- **Installing and updating in the browser:** open **Preferences → This browser** to install Manent as a standalone web app (or add it to the Dock / Home Screen in Safari to avoid seven-day storage clearing), see offline readiness and space used, [back up your cached script projects](export-and-print.md#back-up-and-recover-projects), or check for updates. When a newer build is ready, Manent never interrupts typing; choose **Reload to update** in the status bar or Preferences when ready, or close every Manent tab.
 
 Preferences → This browser also has **Ask the browser to keep it**, which asks the browser not to clear Manent's storage when space runs low.
 

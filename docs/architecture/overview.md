@@ -171,7 +171,7 @@ sequenceDiagram
 ```
 
 1. **In the editor.** `createScriptEditor` (`packages/editor`) is bound to the script's Yjs document by `bindDocument` (`packages/crdt-binding`). y-prosemirror writes each transaction into the document; remote updates are held back while a person composes text with an input method.
-2. **On the device.** The sync client sees the local update and the journal stores it with "own, not acknowledged" (`packages/sync-client/src/session/journal.ts`). In a browser the store is IndexedDB, one database per person (`packages/client-web/src/idb-store.ts`). The status says **Saved** once the write lands.
+2. **On the device.** The sync client sees the local update and the journal stores it with "own, not acknowledged" (`packages/sync-client/src/session/journal.ts`). In a browser the store is IndexedDB, one database per person (`packages/client-web/src/idb-store.ts`). The document status shows **Saving…** while a local write is outstanding. **Saved** requires the device to confirm the write. A storage refusal has its own warning.
 3. **One tab talks.** Only one tab per person holds the connection, chosen by a Web Lock or, where there are none, a lease in IndexedDB. Other tabs pass their changes to it over a BroadcastChannel.
 4. **To the server.** The link asks `POST /api/ws-ticket` for a single-use ticket and opens `/ws`. For each script it subscribes, exchanges state vectors, then sends the outbox in batches as `PUSH` frames, each waiting for its acknowledgement.
 5. **The write path** (`packages/server-core/src/sync/write-path.ts`): admission (edit rights, current document, rate and size limits), client-id ownership, apply to the room's live document, validate the touched blocks and refuse writes to the server-only settings maps, then queue.
@@ -182,7 +182,7 @@ sequenceDiagram
 
 ## Storage
 
-- **Project exports.** Discovery includes the current person’s Private index and cached workspace lists across languages. The browser ZIP records expected and omitted projects and unreadable indexes. Desktop reserves a separate folder per attempt. Archive reads follow server cursors independently of visible history. A known missing script or named draft, or a live rundown, prevents that project from being counted as complete.
+- **Project exports.** Discovery includes the current person’s Private index and cached workspace lists across languages. The clean workspace can export a saved script written entirely on this device without a server session. A signed-in person whose session has expired cannot use this route. The browser ZIP records expected and omitted projects and unreadable indexes. Desktop reserves a separate folder per attempt. Archive reads follow server cursors independently of visible history. A known missing script or named draft, or a live rundown, prevents that project from being counted as complete.
 - **Desktop folders.** Under the instance lock, the shell asks before opening a different existing store. It can resume that version’s folder or copy the last used older store forward while preserving the previous destination. Quitting leaves both alone.
 - **Credits.** Export reads the preserved import and the editable title page separately. Only saving edited fields changes the script. PDF, Fountain and FDX apply the writer’s inclusion choice to the outgoing copy.
 

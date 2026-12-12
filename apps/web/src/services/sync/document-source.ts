@@ -15,14 +15,14 @@ export type { ReviewPort } from "./follow-handle.ts";
 
 const noop = (): void => {};
 
-/** The status while the document opens: an editor's, saved; syncing for a person with a session, else never synced. */
+/** Only the open handle can confirm the device has saved the document. */
 const opening = (
   now: number,
   signedIn: boolean,
   shell: StatusFacts["shell"] = "web",
 ): StatusFacts => ({
   access: "edit",
-  device: "ok",
+  device: "saving",
   network: "online",
   server: signedIn ? "syncing" : "synced",
   waiting: 0,

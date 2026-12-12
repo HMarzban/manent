@@ -67,6 +67,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — Kept the document status at **Saving…** until the device confirms the edit. A clean browser workspace can now back up personal scripts without signing in. The macOS installer builder checks the disk image identity before retrying a detach.
+
 - 2026-12-12 — Made script restores wait for their safety copy, protected the active draft while saving, bounded restore retries and made offline rundown limits explicit. Project exports now check every available history page, account for unreadable projects and separate same-day desktop backups. Desktop asks before switching between existing stores.
   - Brought the local desk and live tour above demo identities. Removed duplicate empty Library actions, fitted project cards to the available width and improved grid keyboard access. Board inputs now respect Cancel, panning follows the mounted viewport and edited mentions retain only the intended recipients. Typing immediately after selecting a word keeps the next letter beside the first.
   - Added title-page review for script PDF, Fountain and FDX exports. Added a sample with its revised PDF, separated installer capabilities from the source preview and qualified benchmark and demo claims in all five site languages.

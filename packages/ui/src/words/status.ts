@@ -12,6 +12,7 @@ export const STATUS_WORDS = Object.freeze({
   readOnlyTooOld: "Read-only — update Manent to edit",
   cantSaveOffline: "Can't save on this device — export a copy",
   notSavedOnDevice: "Not saved on this device",
+  saving: "Saving…",
   saved: "Saved",
   onThisDeviceOnly: "On this device only",
   onlyInThisBrowser: "Only in this browser — not backed up",
@@ -52,7 +53,7 @@ const DEFAULT_FORMATTERS: StatusFormatters = Object.freeze({
 /** Everything the status is said from. `offlineSinceAt` is null when the moment the device went offline is not known; `now` is the clock's reading. */
 export interface StatusFacts {
   access: "edit" | "comment" | "view" | "too_old";
-  device: "ok" | "failing";
+  device: "ok" | "saving" | "failing";
   network: "online" | "offline";
   server:
     | "synced"
@@ -217,5 +218,9 @@ export function statusText(
       tone: "alert",
       spans: false,
     };
-  return { device: words.saved, ...slot, spans: false };
+  return {
+    device: facts.device === "saving" ? words.saving : words.saved,
+    ...slot,
+    spans: false,
+  };
 }
