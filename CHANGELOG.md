@@ -67,6 +67,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — The macOS installer builder now retries a busy disk image creation with a fresh destination. Other refusals still stop the build immediately.
+
 - 2026-12-12 — Stopped repeated typing on one waiting line from scanning the entire browser journal for every key. Kept keyboard focus on the Ink panel divider when the first choices arrive. The clean workspace check now types into the focused script and inspects the saved words in both export formats.
 
 - 2026-12-12 — Kept the document status at **Saving…** until the device confirms the edit. A clean browser workspace can now back up personal scripts without signing in. The macOS installer builder checks the disk image identity before retrying a detach.

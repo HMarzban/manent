@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Keep retries specific to the packaging operation
+
+- Date: 2026-12-12
+
+### What happened
+
+The macOS installer built and installed, then the update build stopped when creation of its writable disk image reported a busy resource.
+
+### How it was caught
+
+The second build in the desktop job stopped before the image attachment step. A simulated command returning the same refusal stopped the packaging test at the first attempt.
+
+### Rule
+
+Retry only a busy image creation, with bounded waits and a new destination for each attempt. Return the path of the completed image. Report persistent and unrelated problems.
+
+### Enforced by
+
+`tools/test/create-dmg.test.ts`.
+
 ## Keep the local journal fast while offline
 
 - Date: 2026-12-12

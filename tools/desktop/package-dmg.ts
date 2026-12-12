@@ -12,6 +12,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join, posix } from "node:path";
+import { createWritableDmg } from "./create-dmg.ts";
 import { DMG_LAYOUT } from "./dmg-background.ts";
 import {
   addReadmeToTarGz,
@@ -246,7 +247,6 @@ export async function styleMacDmg(options: StyleMacDmgOptions): Promise<void> {
   const source = join(scratch, "source.dmg");
   const srcMount = join(scratch, "src-mount");
   const stage = join(scratch, "stage");
-  const rwDmg = join(scratch, "rw.dmg");
   let detach: (() => Promise<void>) | undefined;
 
   try {
@@ -290,24 +290,10 @@ export async function styleMacDmg(options: StyleMacDmgOptions): Promise<void> {
     ]);
 
     const sizeKb = (await folderSizeKb(stage)) + 32 * 1024;
-    await runChecked([
-      "hdiutil",
-      "create",
-      "-fs",
-      "HFS+",
-      "-fsargs",
-      "-c c=64,a=16,e=16",
-      "-size",
-      `${sizeKb}k`,
-      "-volname",
-      options.volumeName,
-      "-srcfolder",
-      stage,
-      "-format",
-      "UDRW",
-      "-ov",
-      rwDmg,
-    ]);
+    const rwDmg = await createWritableDmg(
+      { stage, sizeKb, volumeName: options.volumeName },
+      runChecked,
+    );
 
     const attachOut = await runChecked([
       "hdiutil",
