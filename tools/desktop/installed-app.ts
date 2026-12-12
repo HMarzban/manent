@@ -6,7 +6,6 @@ import { readNodeFile } from "@manent/local-node";
 import type { NodeFile } from "@manent/local-node";
 
 const QUIT_WAIT_MS = 15_000;
-const EMBEDDED_CLOUD_ENTRY = join("app", "cloud", "main.js");
 
 export interface Install {
   root: string;
@@ -41,20 +40,80 @@ export interface AppProcess {
 
 /** True for the embedded demo cloud server and its background seed worker, which stand in for a remote server in demo builds. */
 export function isEmbeddedCloudProcess(command: string): boolean {
-  return (
-    command.includes(EMBEDDED_CLOUD_ENTRY) ||
-    command.includes("app/cloud/main.js")
-  );
+  return command.replaceAll("\\", "/").includes("app/cloud/main.js");
 }
 
 /** Resident memory summed over the desktop app's own processes, leaving out the embedded demo cloud; null when none match. */
-export function sumDesktopRss(processes: readonly AppProcess[]): number | null {
+export function sumDesktopRss(
+  processes: readonly AppProcess[],
+  measure: (process: AppProcess) => number = (row) => row.rssBytes,
+): number | null {
   const desktop = processes.filter(
     ({ command }) => !isEmbeddedCloudProcess(command),
   );
   return desktop.length === 0
     ? null
-    : desktop.reduce((sum, { rssBytes }) => sum + rssBytes, 0);
+    : desktop.reduce((sum, row) => sum + measure(row), 0);
+}
+
+interface MemoryGroup {
+  role:
+    "main" | "launcher" | "renderer" | "gpu" | "utility" | "zygote" | "other";
+  method:
+    "mac_footprint" | "linux_pss" | "windows_working_set" | "rss_fallback";
+  processes: number;
+  bytes: number;
+}
+
+export interface IdleMemorySample {
+  idleRssBytes: number | null;
+  idleMemoryBreakdown: MemoryGroup[];
+}
+
+/** Only fixed role names enter the report. A command can contain paths and tokens. */
+function processRole(command: string): MemoryGroup["role"] {
+  const path = command.replaceAll("\\", "/").replaceAll('"', "");
+  const type = /(?:^|\s)--type=(\S+)/.exec(path)?.[1];
+  if (type === "renderer" || type === "utility" || type === "zygote")
+    return type;
+  if (type === "gpu-process") return "gpu";
+  if (type !== undefined) return "other";
+  if (/\/Resources\/main\.js(?:\s|$)/.test(path)) return "main";
+  if (/\/launcher(?:\.exe)?(?:\s|$)/i.test(path)) return "launcher";
+  return "other";
+}
+
+/** One listing and one measurement per included process supply both the total and its breakdown. */
+export function desktopMemorySample(
+  processes: readonly AppProcess[],
+  platform: NodeJS.Platform,
+  readNative: (pid: number) => number | null,
+): IdleMemorySample {
+  const groups = new Map<string, MemoryGroup>();
+  const idleRssBytes = sumDesktopRss(
+    processes,
+    ({ pid, command, rssBytes }) => {
+      const native =
+        platform === "linux" || platform === "darwin" ? readNative(pid) : null;
+      const method =
+        platform === "win32"
+          ? "windows_working_set"
+          : native === null
+            ? "rss_fallback"
+            : platform === "linux"
+              ? "linux_pss"
+              : "mac_footprint";
+      const role = processRole(command);
+      const key = `${role}:${method}`;
+      const group = groups.get(key) ?? { role, method, processes: 0, bytes: 0 };
+      const bytes = native ?? rssBytes;
+      group.processes += 1;
+      group.bytes += bytes;
+      groups.set(key, group);
+      return bytes;
+    },
+  );
+  return { idleRssBytes, idleMemoryBreakdown: [...groups.values()] };
 }
 
 const LISTING = new RegExp("^\\s*(\\d+)\\s+(\\d+)\\s+(.+)$");
@@ -84,32 +143,30 @@ export function parseMacFootprintBytes(output: string): number | null {
   return scale === undefined ? null : Math.round(Number(match[1]) * scale);
 }
 
-function linuxPssOrFallback(pid: number, fallbackBytes: number): number {
+function linuxPss(pid: number): number | null {
   try {
-    return (
-      parseLinuxPssBytes(readFileSync(`/proc/${pid}/smaps_rollup`, "utf8")) ??
-      fallbackBytes
+    return parseLinuxPssBytes(
+      readFileSync(`/proc/${pid}/smaps_rollup`, "utf8"),
     );
   } catch {
-    return fallbackBytes;
+    return null;
   }
 }
 
-function macFootprintOrFallback(pid: number, fallbackBytes: number): number {
+function macFootprint(pid: number): number | null {
   try {
     const out = Bun.spawnSync(["footprint", "-p", String(pid), "-f", "bytes"]);
-    if (out.exitCode !== 0) return fallbackBytes;
-    return parseMacFootprintBytes(out.stdout.toString()) ?? fallbackBytes;
+    return out.exitCode === 0
+      ? parseMacFootprintBytes(out.stdout.toString())
+      : null;
   } catch {
-    return fallbackBytes;
+    return null;
   }
 }
 
-/** Every process whose executable is inside `root`; physical memory in bytes (Linux uses PSS and macOS uses `footprint` when readable). */
+/** List processes for control and measurement. Only the idle sample needs a native memory probe. */
 function appProcesses(root: string): AppProcess[] {
   const windows = process.platform === "win32";
-  const linux = process.platform === "linux";
-  const darwin = process.platform === "darwin";
   const listed = windows
     ? Bun.spawnSync([
         "powershell",
@@ -126,15 +183,9 @@ function appProcesses(root: string): AppProcess[] {
       if (pid === undefined || rss === undefined || command === undefined)
         return [];
       if (!windows && !command.startsWith(root)) return [];
-      const pidNum = Number(pid);
-      // ps gives kibibytes, Windows bytes; on Linux prefer PSS and on macOS prefer phys_footprint so shared CEF pages count once.
-      const rawBytes = Number(rss) * (windows ? 1 : 1024);
-      const rssBytes = linux
-        ? linuxPssOrFallback(pidNum, rawBytes)
-        : darwin
-          ? macFootprintOrFallback(pidNum, rawBytes)
-          : rawBytes;
-      return [{ pid: pidNum, rssBytes, command }];
+      // ps gives kibibytes and Windows reports bytes.
+      const rssBytes = Number(rss) * (windows ? 1 : 1024);
+      return [{ pid: Number(pid), rssBytes, command }];
     });
 }
 
@@ -222,9 +273,13 @@ export function isRunning(install: Install): boolean {
   return appProcesses(install.root).length > 0;
 }
 
-/** Resident memory summed over the desktop app's own processes (excluding the embedded demo cloud); null where the system lists none. */
-export function idleRss(install: Install): number | null {
-  return sumDesktopRss(appProcesses(install.root));
+/** RSS is the fallback when macOS footprint or Linux proportional set size is unavailable. */
+export function idleMemorySample(install: Install): IdleMemorySample {
+  return desktopMemorySample(
+    appProcesses(install.root),
+    process.platform,
+    process.platform === "linux" ? linuxPss : macFootprint,
+  );
 }
 
 /** Ends the app's embedded cloud, so the node is offline while the app runs. */

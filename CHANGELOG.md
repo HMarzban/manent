@@ -69,6 +69,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — Desktop smoke reports now separate time to the local node from time to the first window frame. The same idle sample also shows memory by process role and measurement method, including any fallback to resident bytes. Reports leave out process commands, paths and identifiers. The budgets are unchanged.
+
 - 2026-12-12 — The simulated collaborator now looks up a block by position without reading the whole script’s text for each key. This changes the overhead of two-writer benchmarks. The second writer still sends edits to the same live document at the same requested rate.
 
 - 2026-12-12 — The server can reuse old checkpoint space while keeping pinned copies. A checkpoint and its document measurements now commit together, late writes preserve newer measurements and shutting down drains accepted work once.

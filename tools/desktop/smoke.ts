@@ -17,7 +17,7 @@ import { readNodeFile } from "@manent/local-node";
 import type { NodeFile } from "@manent/local-node";
 import {
   firstFrame,
-  idleRss,
+  idleMemorySample,
   installOf,
   isRunning,
   launch,
@@ -25,7 +25,7 @@ import {
   stopCloud,
   waitFor,
 } from "./installed-app.ts";
-import type { Install } from "./installed-app.ts";
+import type { IdleMemorySample, Install } from "./installed-app.ts";
 import {
   answersHealth,
   openClient,
@@ -59,6 +59,9 @@ export interface SmokeResult {
   /** Milliseconds from quitting the old build to the updated build answering with the new version; null when no update was offered or update did not succeed. */
   updateMs: number | null;
   noticesBeside: boolean;
+  /** From spawn until the local node was listening. The rest of the cold start is firstFrameMs. */
+  nodeStartMs: number;
+  idleMemoryBreakdown: IdleMemorySample["idleMemoryBreakdown"];
 }
 
 const judge = (value: number, budget: number, hardFail: number): Verdict =>
@@ -256,7 +259,7 @@ async function smoke(
     await Bun.sleep(
       Math.max(0, node.firstFrameAt + IDLE_AFTER_MS - Date.now()),
     );
-    const idleRssBytes = idleRss(install);
+    const { idleRssBytes, idleMemoryBreakdown } = idleMemorySample(install);
     const client = await openClient(node);
     const handle = await client.create({
       kind: "script",
@@ -303,6 +306,8 @@ async function smoke(
       noticesBeside: existsSync(
         join(install.resources, "app", "THIRD-PARTY-NOTICES.txt"),
       ),
+      nodeStartMs: node.startedAt - spawnedAt,
+      idleMemoryBreakdown,
     };
   } finally {
     await quit(install);

@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, test } from "bun:test";
 import {
+  desktopMemorySample,
   installOf,
   launchedFrame,
   isEmbeddedCloudProcess,
@@ -17,7 +18,25 @@ import {
   parseMacFootprintBytes,
   sumDesktopRss,
 } from "../desktop/installed-app.ts";
-import { installedVersion } from "../desktop/smoke.ts";
+import {
+  coldStartVerdict,
+  idleMemoryVerdict,
+  installedVersion,
+} from "../desktop/smoke.ts";
+import type { Verdict } from "../desktop/smoke.ts";
+
+test("desktop smoke retains the cold start and idle memory limits at both boundaries", () => {
+  const expected: Verdict[] = [
+    "within",
+    "over_budget",
+    "over_budget",
+    "hard_fail",
+  ];
+  expect([2_000, 2_001, 4_000, 4_001].map(coldStartVerdict)).toEqual(expected);
+  expect(
+    [400_000_000, 400_000_001, 700_000_000, 700_000_001].map(idleMemoryVerdict),
+  ).toEqual(expected);
+});
 
 test("the offline restart cannot reuse the previous window's first frame", () => {
   const frame = {
@@ -136,6 +155,117 @@ test("parseLinuxPssBytes extracts proportional set size in bytes from smaps_roll
   ].join("\n");
   expect(parseLinuxPssBytes(sample)).toBe(98_304 * 1024);
   expect(parseLinuxPssBytes("Rss: 1234 kB\n")).toBeNull();
+});
+
+test("the same idle sample reports process roles and fallback methods without commands, paths or pids", () => {
+  const root = "/tmp/private-profile/Manent.app";
+  const rows = [
+    {
+      pid: 7,
+      rssBytes: 100,
+      command:
+        root + "/Contents/MacOS/bun " + root + "/Contents/Resources/main.js",
+    },
+    {
+      pid: 8,
+      rssBytes: 200,
+      command: root + "/helper --type=renderer --token=private",
+    },
+    { pid: 9, rssBytes: 300, command: root + "/helper --type=renderer" },
+    { pid: 10, rssBytes: 400, command: root + "/helper --type=gpu-process" },
+    {
+      pid: 11,
+      rssBytes: 500,
+      command: root + "/helper --type=private-profile",
+    },
+    {
+      pid: 12,
+      rssBytes: 600,
+      command: root + "/bun " + root + "/Contents/Resources/app/cloud/main.js",
+    },
+  ];
+  const measured: number[] = [];
+  const sample = desktopMemorySample(rows, "darwin", (pid) => {
+    measured.push(pid);
+    return pid === 10 ? null : pid * 10;
+  });
+  expect(measured).toEqual([7, 8, 9, 10, 11]);
+  expect(sample).toEqual({
+    idleRssBytes: 750,
+    idleMemoryBreakdown: [
+      { role: "main", method: "mac_footprint", processes: 1, bytes: 70 },
+      { role: "renderer", method: "mac_footprint", processes: 2, bytes: 170 },
+      { role: "gpu", method: "rss_fallback", processes: 1, bytes: 400 },
+      { role: "other", method: "mac_footprint", processes: 1, bytes: 110 },
+    ],
+  });
+  expect(desktopMemorySample([], "darwin", () => 0)).toEqual({
+    idleRssBytes: null,
+    idleMemoryBreakdown: [],
+  });
+});
+
+test("Windows working sets and Linux PSS keep the same total over only desktop processes", () => {
+  const root = "C:\\Program Files\\Manent\\";
+  const windows = [
+    { pid: 11, rssBytes: 10, command: '"' + root + 'bin\\launcher.exe"' },
+    {
+      pid: 12,
+      rssBytes: 20,
+      command: '"' + root + 'bin\\bun.exe" "' + root + 'Resources\\main.js"',
+    },
+    {
+      pid: 13,
+      rssBytes: 30,
+      command: '"' + root + 'bin\\helper.exe" "--type=utility"',
+    },
+    {
+      pid: 14,
+      rssBytes: 40,
+      command:
+        root + "bin\\bun.exe " + root + "Resources\\app\\cloud\\main.js seed",
+    },
+  ];
+  expect(
+    desktopMemorySample(windows, "win32", () => {
+      throw new Error("Windows already reported the working set");
+    }),
+  ).toEqual({
+    idleRssBytes: 60,
+    idleMemoryBreakdown: [
+      {
+        role: "launcher",
+        method: "windows_working_set",
+        processes: 1,
+        bytes: 10,
+      },
+      { role: "main", method: "windows_working_set", processes: 1, bytes: 20 },
+      {
+        role: "utility",
+        method: "windows_working_set",
+        processes: 1,
+        bytes: 30,
+      },
+    ],
+  });
+  const linux = [
+    { pid: 1, rssBytes: 45, command: "/tmp/Manent/helper --type=zygote" },
+    { pid: 2, rssBytes: 35, command: "/tmp/Manent/helper --type=zygote" },
+    {
+      pid: 3,
+      rssBytes: 100,
+      command: "/tmp/Manent/bun /tmp/Manent/Resources/app/cloud/main.js",
+    },
+  ];
+  expect(
+    desktopMemorySample(linux, "linux", (pid) => (pid === 1 ? 12 : null)),
+  ).toEqual({
+    idleRssBytes: 47,
+    idleMemoryBreakdown: [
+      { role: "zygote", method: "linux_pss", processes: 1, bytes: 12 },
+      { role: "zygote", method: "rss_fallback", processes: 1, bytes: 35 },
+    ],
+  });
 });
 
 test("parseMacFootprintBytes extracts physical footprint in bytes from footprint output", () => {
