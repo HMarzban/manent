@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, expect, test } from "bun:test";
+import { fileURLToPath } from "node:url";
 import {
   ORIGIN_LOAD,
   createDoc,
@@ -110,6 +111,24 @@ test("a checkpoint job measures the document it wrote", () => {
   });
 });
 
+test("an interruption after publishing a checkpoint cannot strand its measure", () => {
+  seedLog(storage, 20);
+  const file = storage.open(HOME);
+  const job = { home: HOME, docId: DOC };
+  const put = file.checkpoints.put;
+  file.checkpoints.put = (...args) => {
+    put(...args);
+    throw new Error("interrupted after writing");
+  };
+  expect(() => runCheckpointJob(storage, job)).toThrow(
+    "interrupted after writing",
+  );
+  file.checkpoints.put = put;
+  expect(runCheckpointJob(storage, job)).toBeNull();
+  expect(file.checkpoints.newest(DOC, 1)?.seq).toBe(20);
+  expect(file.measures.get(DOC, 1)?.seq).toBe(20);
+});
+
 test("a job leaves a damaged row for the serving thread", () => {
   seedLog(storage, 30);
   storage.corruptRow(DOC, 12);
@@ -147,6 +166,29 @@ test("an inline job runs when the turn ends, or at once when idle is awaited", a
   clock.runDeferred();
   expect(storage.open(HOME).checkpoints.newest(DOC, 1)!.seq).toBe(20);
 });
+
+test(
+  "concurrent closes drain the checkpoint queue and let the process exit",
+  async () => {
+    const dir = await trees.tree({});
+    const sqlite = openSqliteStorage({ dir, now: () => 1_000 });
+    try {
+      seedLog(sqlite, 20);
+      const child = Bun.spawn([process.execPath, fileURLToPath(WORKER), dir], {
+        stdout: "pipe",
+        stderr: "inherit",
+        timeout: 10_000,
+      });
+      expect(await child.exited).toBe(0);
+      expect((await new Response(child.stdout).text()).trim()).toBe("closed");
+      expect(sqlite.open(HOME).checkpoints.newest(DOC, 1)?.seq).toBe(20);
+      expect(sqlite.open(HOME).measures.get(DOC, 1)?.seq).toBe(20);
+    } finally {
+      sqlite.close();
+    }
+  },
+  { timeout: 20_000 },
+);
 
 test(
   "the worker does the job off the serving thread",

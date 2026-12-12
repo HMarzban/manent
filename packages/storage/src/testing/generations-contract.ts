@@ -188,6 +188,25 @@ export function generationsContract(run: ContractRun): void {
     expect(f.measures.get(DOC, 2)).toBeNull();
   });
 
+  test("checkpoint measures follow the newest sequence of each generation, including replacements", () => {
+    const f = run.file();
+    const measure = {
+      liveBytes: 1,
+      plainBytes: 1,
+      clientIds: 1,
+      largestSection: 1,
+    };
+    for (const seq of [10, 20, 30, 5, 15])
+      f.checkpoints.put(DOC, 1, seq, bytes(seq), measure);
+    // The older 5 was discarded and 15 retained. Neither becomes the measured head.
+    expect(f.measures.get(DOC, 1)).toEqual({ ...measure, seq: 30 });
+    const changed = { ...measure, liveBytes: 2 };
+    f.checkpoints.put(DOC, 1, 30, bytes(30, 1), changed);
+    f.checkpoints.put(DOC, 2, 1, bytes(1), measure);
+    expect(f.measures.get(DOC, 1)).toEqual({ ...changed, seq: 30 });
+    expect(f.measures.get(DOC, 2)).toEqual({ ...measure, seq: 1 });
+  });
+
   test("the checkpoint at or before a sequence is found", () => {
     const f = run.file();
     for (const seq of [10, 20, 30]) f.checkpoints.put(DOC, 1, seq, bytes(seq));

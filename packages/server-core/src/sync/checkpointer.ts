@@ -2,7 +2,7 @@
 // the calling thread for tests or on one long-lived worker thread for the server.
 import { ORIGIN_LOAD, createDoc, loadDoc, measureDoc } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
-import type { Home, Storage } from "@manent/storage";
+import type { DocFile, Home, Storage } from "@manent/storage";
 import type { Checkpointer } from "./ports.ts";
 
 /** Maximum warm CRDT documents kept across consecutive checkpoint jobs on the worker thread. */
@@ -21,6 +21,24 @@ interface CachedWorkerDoc {
 
 const docKeyOf = (job: Job): string =>
   `${job.home.kind}:${job.home.id}:${job.docId}`;
+
+// A later job with no new rows skips this sequence, so publish both together.
+function writeCheckpoint(
+  file: DocFile,
+  docId: string,
+  generation: number,
+  seq: number,
+  doc: CrdtDoc,
+): void {
+  const state = doc.encodeState();
+  file.checkpoints.put(
+    docId,
+    generation,
+    seq,
+    state,
+    measureDoc(doc, state.byteLength),
+  );
+}
 
 /**
  * Worker-thread checkpoint runner: reuses a tiny warm LRU of active CRDT documents across
@@ -64,10 +82,7 @@ function runWorkerCheckpointJob(
     return null;
   }
   for (const { update } of tail.rows) doc.applyUpdate(update, ORIGIN_LOAD);
-  const state = doc.encodeState();
-  file.checkpoints.put(job.docId, row.generation, last.seq, state);
-  const measure = { seq: last.seq, ...measureDoc(doc, state.byteLength) };
-  file.measures.put(job.docId, row.generation, measure);
+  writeCheckpoint(file, job.docId, row.generation, last.seq, doc);
   if (cached !== undefined) {
     cached.seq = last.seq;
   } else {
@@ -104,13 +119,13 @@ export function runCheckpointJob(
   const last = tail.rows.at(-1);
   if (last === undefined || tail.corrupt.length > 0) return null;
   const doc = checkpoint === null ? createDoc() : loadDoc(checkpoint.state);
-  for (const { update } of tail.rows) doc.applyUpdate(update, ORIGIN_LOAD);
-  const state = doc.encodeState();
-  file.checkpoints.put(job.docId, row.generation, last.seq, state);
-  const measure = { seq: last.seq, ...measureDoc(doc, state.byteLength) };
-  file.measures.put(job.docId, row.generation, measure);
-  doc.destroy();
-  return { seq: last.seq };
+  try {
+    for (const { update } of tail.rows) doc.applyUpdate(update, ORIGIN_LOAD);
+    writeCheckpoint(file, job.docId, row.generation, last.seq, doc);
+    return { seq: last.seq };
+  } finally {
+    doc.destroy();
+  }
 }
 
 /**
@@ -219,8 +234,8 @@ export function serveCheckpointJobs(
 
 /**
  * One long-lived worker thread running `entry`, which is sent `{ t: "init", data }` first. close()
- * waits for the worker to finish its jobs and lets its thread end; it never terminates it. A worker
- * that ends on an uncaught error lets every waiter go, and later jobs are dropped.
+ * drains accepted jobs and waits for storage to close before ending the thread. A worker that
+ * ends on an uncaught error lets every waiter go, and later jobs are dropped.
  */
 export function createWorkerCheckpointer(options: {
   entry: string | URL;
@@ -230,8 +245,9 @@ export function createWorkerCheckpointer(options: {
   // a worker has no origin: the second argument is the (empty) transfer list
   const post = (message: ToWorker): void => worker.postMessage(message, []);
   const unfinished = new Set<number>();
+  const stopped = Promise.withResolvers<void>();
   let waiting: (() => void)[] = [];
-  let stopped: (() => void) | null = null;
+  let closing: Promise<void> | null = null;
   let jobs = 0;
   let ended = false;
   const settle = (): void => {
@@ -245,7 +261,7 @@ export function createWorkerCheckpointer(options: {
     ended = true;
     unfinished.clear();
     settle();
-    stopped?.();
+    stopped.resolve();
   };
   worker.addEventListener("error", end);
   worker.addEventListener("close", end);
@@ -255,7 +271,8 @@ export function createWorkerCheckpointer(options: {
       unfinished.delete(message.id);
       settle();
     }
-    if (message?.t === "stopped") stopped?.();
+    // With storage closed the worker's message listener would still keep the process alive.
+    if (message?.t === "stopped") worker.terminate();
   });
   post({ t: "init", data: options.data });
   const idle = (): Promise<void> =>
@@ -263,21 +280,19 @@ export function createWorkerCheckpointer(options: {
       waiting.push(resolve);
       settle();
     });
+  const stop = async (): Promise<void> => {
+    await idle();
+    if (!ended) post({ t: "stop" });
+    return stopped.promise;
+  };
   return {
     request(job) {
-      if (ended) return;
+      if (ended || closing !== null) return;
       const id = ++jobs;
       unfinished.add(id);
       post({ t: "job", id, job: { home: { ...job.home }, docId: job.docId } });
     },
     idle,
-    async close() {
-      await idle();
-      if (ended) return;
-      await new Promise<void>((resolve) => {
-        stopped = resolve;
-        post({ t: "stop" });
-      });
-    },
+    close: () => (closing ??= stop()),
   };
 }

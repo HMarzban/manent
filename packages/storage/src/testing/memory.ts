@@ -77,7 +77,10 @@ const verifies = (c: StoredCheckpoint) => sha256(c.state).toHex() === c.sha;
 const newestFirst = (a: StoredCheckpoint, b: StoredCheckpoint) =>
   b.generation - a.generation || b.seq - a.seq;
 
-function createCheckpoints(memory: () => MemoryState): DocFile["checkpoints"] {
+function createCheckpointStores(
+  memory: () => MemoryState,
+): Pick<DocFile, "checkpoints" | "measures"> {
+  const measures = createMeasures(memory);
   const stored = (docId: string) => memory().checkpoints.get(docId) ?? [];
   const keep = (docId: string, kept: (c: StoredCheckpoint) => boolean) =>
     memory().checkpoints.set(docId, stored(docId).filter(kept));
@@ -85,26 +88,23 @@ function createCheckpoints(memory: () => MemoryState): DocFile["checkpoints"] {
     stored(docId)
       .filter((c) => c.generation === generation)
       .toSorted(newestFirst);
-  // for each pin of the generation, the newest checkpoint at or before its seq
-  const pinned = (docId: string, generation: number) =>
-    [...memory().pins.values()]
-      .filter((p) => p.docId === docId && p.generation === generation)
-      .flatMap((p) =>
-        ofGeneration(docId, generation)
-          .filter((c) => c.seq <= p.seq)
-          .slice(0, 1),
-      );
   const checkpoints: DocFile["checkpoints"] = {
-    put(docId, generation, seq, state) {
+    put(docId, generation, seq, state, measure) {
       const sha = sha256(state).toHex();
       keep(docId, (c) => c.generation !== generation || c.seq !== seq);
       const copy = new Uint8Array(state);
       stored(docId).push({ generation, seq, sha, state: copy });
-      const kept = pinned(docId, generation);
-      const older = ofGeneration(docId, generation)
-        .slice(CHECKPOINTS_KEPT)
-        .filter((c) => !kept.includes(c));
-      keep(docId, (c) => !older.includes(c));
+      const current = ofGeneration(docId, generation);
+      const kept = new Set(current.slice(0, CHECKPOINTS_KEPT));
+      // For each pin, keep the newest checkpoint at or before its sequence.
+      for (const pin of memory().pins.values()) {
+        if (pin.docId !== docId || pin.generation !== generation) continue;
+        const pinned = current.find((c) => c.seq <= pin.seq);
+        if (pinned !== undefined) kept.add(pinned);
+      }
+      keep(docId, (c) => c.generation !== generation || kept.has(c));
+      if (measure !== undefined && current[0]?.seq === seq)
+        measures.put(docId, generation, { ...measure, seq });
     },
     newest: (docId, generation) =>
       checkpoints.atOrBefore(docId, generation, Number.MAX_SAFE_INTEGER),
@@ -131,7 +131,7 @@ function createCheckpoints(memory: () => MemoryState): DocFile["checkpoints"] {
           memory().pins.delete(versionId);
     },
   };
-  return checkpoints;
+  return { checkpoints, measures };
 }
 
 const measureKey = (docId: string, generation: number) =>
@@ -197,10 +197,9 @@ function openFile(ctx: Context, home: Home, key: string): DocFile {
     log: createLog(ctx.now, read, write),
     versions,
     history: createHistory(read, write),
-    checkpoints: createCheckpoints(ctx.state),
+    ...createCheckpointStores(ctx.state),
     generations: createGenerations(ctx.now, read, write),
     replays: createReplays(read, write),
-    measures: createMeasures(ctx.state),
     adoptions: createAdoptions(read, write),
     ...createFileStores({
       partOf,

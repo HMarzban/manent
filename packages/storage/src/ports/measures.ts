@@ -8,7 +8,7 @@ export interface MeasureRow {
   largestSection: number;
 }
 
-/** Disposable, like the checkpoints beside them: one per document and generation, never part of a transaction. */
+/** Disposable, like the checkpoints beside them: one per document and generation, separate from the log's transaction. */
 export interface Measures {
   /** Replaces the generation's measure. */
   put(docId: string, generation: number, row: MeasureRow): void;

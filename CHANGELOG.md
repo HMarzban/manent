@@ -69,6 +69,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — The server can reuse old checkpoint space while keeping pinned copies. A checkpoint and its document measurements now commit together, late writes preserve newer measurements and shutting down drains accepted work once.
+
 - 2026-12-12 — Long offline sessions now keep a running count of pending edits. Switching lines checks the current browser records before using any earlier lookup, and pruning leaves unsent and unapplied edits intact. The existing database opens without an upgrade.
 
 - 2026-12-12 — The outline prompt now follows the blocks that change and leaves unlinked scripts alone. Pagination checks plain, printable ASCII in one pass while retaining the same line breaks for styled, multilingual and forced lines.

@@ -66,6 +66,9 @@ function prepare(db: Database) {
       `INSERT INTO doc_checkpoints (doc_id, generation, seq, state, sha256, created_at, encoding) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
        ON CONFLICT (doc_id, generation, seq) DO UPDATE SET state = excluded.state, sha256 = excluded.sha256, created_at = excluded.created_at, encoding = excluded.encoding`,
     ),
+    latestSeq: db.query<{ seq: number }, [string, number]>(
+      "SELECT seq FROM doc_checkpoints WHERE doc_id = ?1 AND generation = ?2 ORDER BY seq DESC LIMIT 1",
+    ),
     // a pin keeps the newest checkpoint at or before its seq; a pin with none keeps nothing, and NULL never reaches NOT IN
     trim: db.query<never, [string, number, number]>(
       `DELETE FROM doc_checkpoints WHERE doc_id = ?1 AND generation = ?2 AND seq NOT IN
@@ -99,14 +102,20 @@ function prepare(db: Database) {
 function createCheckpoints(
   open: () => Database,
   now: () => number,
+  measures: Measures,
 ): Checkpoints {
   let prepared: ReturnType<typeof prepare> | null = null;
   const sql = () => (prepared ??= prepare(open()));
   const checkpoints: Checkpoints = {
-    put(docId, generation, seq, state) {
+    put(docId, generation, seq, state, measure) {
       const digest = sha256(state);
       const encoded = encodeState(state);
       transact(open(), () => {
+        // A new head can reuse the evicted state's pages in this transaction. A late or
+        // replacement row must take part in choosing the newest three and the pinned rows.
+        const latest = sql().latestSeq.get(docId, generation)?.seq;
+        const advances = latest === undefined || seq > latest;
+        if (advances) sql().trim.run(docId, generation, CHECKPOINTS_KEPT - 1);
         sql().put.run(
           docId,
           generation,
@@ -116,7 +125,9 @@ function createCheckpoints(
           now(),
           encoded.encoding,
         );
-        sql().trim.run(docId, generation, CHECKPOINTS_KEPT);
+        if (!advances) sql().trim.run(docId, generation, CHECKPOINTS_KEPT);
+        if (measure !== undefined && (advances || seq === latest))
+          measures.put(docId, generation, { ...measure, seq });
       });
     },
     newest: (docId, generation) =>
@@ -176,9 +187,10 @@ export function createCheckpointsFile(options: {
     opened = db;
     return db;
   };
+  const measures = createSqliteMeasures(open);
   return {
-    checkpoints: createCheckpoints(open, options.now),
-    measures: createSqliteMeasures(open),
+    checkpoints: createCheckpoints(open, options.now, measures),
+    measures,
     close: () => opened?.close(),
   };
 }

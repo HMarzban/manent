@@ -2,7 +2,11 @@ import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
 import { readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { DocFile, Storage } from "../src/index.ts";
-import { CHECKPOINT_FORMAT_VERSION, openSqliteStorage } from "../src/index.ts";
+import {
+  CHECKPOINT_FORMAT_VERSION,
+  openSqliteStorage,
+  StorageError,
+} from "../src/index.ts";
 import {
   DOC,
   HOME,
@@ -13,6 +17,7 @@ import {
   item,
   rawConnection,
   rawRows,
+  rawSql,
   tableNames,
 } from "./raw.ts";
 
@@ -66,6 +71,80 @@ test(
     expect(tableNames(join(dir, `project-${PROJECT}.sqlite`))).not.toContain(
       "doc_checkpoints",
     );
+  },
+  { timeout: 20_000 },
+);
+
+test(
+  "a new checkpoint reuses the oldest unpinned state's pages",
+  () => {
+    const path = checkpointsPath(dir, HOME);
+    // Equal-sized states spanning many overflow pages, even after compression.
+    const state = new Uint8Array(
+      Uint32Array.from({ length: 65_536 }, (_, n) => n).buffer,
+    );
+    for (const seq of [10, 20, 30]) f.checkpoints.put(DOC, 1, seq, state);
+    const before = rawRows(path, "PRAGMA page_count");
+    f.checkpoints.put(DOC, 1, 40, state);
+    expect(rawRows(path, "PRAGMA page_count")).toEqual(before);
+    expect(
+      rawRows(path, "SELECT seq FROM doc_checkpoints ORDER BY seq"),
+    ).toEqual([{ seq: 20 }, { seq: 30 }, { seq: 40 }]);
+    expect(f.checkpoints.newest(DOC, 1)).toEqual({ seq: 40, state });
+  },
+  { timeout: 20_000 },
+);
+
+test(
+  "an older or replacement checkpoint keeps the newest three and moves a pin forward",
+  () => {
+    const cache = f.checkpoints;
+    cache.pin("version", DOC, 1, 15);
+    for (const seq of [10, 20, 30, 40, 12, 9])
+      cache.put(DOC, 1, seq, new Uint8Array([seq]));
+    cache.put(DOC, 1, 30, new Uint8Array([31]));
+    expect(
+      rawRows(
+        checkpointsPath(dir, HOME),
+        "SELECT seq FROM doc_checkpoints ORDER BY seq",
+      ),
+    ).toEqual([{ seq: 12 }, { seq: 20 }, { seq: 30 }, { seq: 40 }]);
+    expect(cache.atOrBefore(DOC, 1, 30)).toEqual({
+      seq: 30,
+      state: new Uint8Array([31]),
+    });
+  },
+  { timeout: 20_000 },
+);
+
+test(
+  "a measure write that aborts restores the previous checkpoint set",
+  () => {
+    const path = checkpointsPath(dir, HOME);
+    const measure = {
+      liveBytes: 1,
+      plainBytes: 1,
+      clientIds: 1,
+      largestSection: 1,
+    };
+    for (const seq of [10, 20, 30])
+      f.checkpoints.put(DOC, 1, seq, new Uint8Array([seq]));
+    f.measures.put(DOC, 1, { ...measure, seq: 30 });
+    rawSql(
+      path,
+      "CREATE TRIGGER stop_measure BEFORE INSERT ON doc_measures BEGIN SELECT RAISE(ABORT, 'stop'); END",
+    );
+    const save = () =>
+      f.checkpoints.put(DOC, 1, 40, new Uint8Array([40]), measure);
+    expect(save).toThrow(StorageError);
+    expect(
+      rawRows(path, "SELECT seq FROM doc_checkpoints ORDER BY seq"),
+    ).toEqual([{ seq: 10 }, { seq: 20 }, { seq: 30 }]);
+    expect(f.measures.get(DOC, 1)).toEqual({ ...measure, seq: 30 });
+    rawSql(path, "DROP TRIGGER stop_measure");
+    save();
+    expect(f.checkpoints.newest(DOC, 1)?.seq).toBe(40);
+    expect(f.measures.get(DOC, 1)).toEqual({ ...measure, seq: 40 });
   },
   { timeout: 20_000 },
 );

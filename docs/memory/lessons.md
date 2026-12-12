@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Commit a checkpoint with the information that describes it
+
+- Date: 2026-12-12
+
+### What happened
+
+Stopping the server after storing a checkpoint but before storing its size left earlier measurements behind. The next job saw an up-to-date checkpoint and skipped the missing measurement. Two simultaneous shutdowns could also leave both callers waiting.
+
+### How it was caught
+
+A forced process stop left the two sequences a step apart. A test interrupted the second write, then checked both pieces of the cache and replayed the primary log. A separate process test stopped during queued work.
+
+### Rule
+
+Write the checkpoint and its measurements in one cache transaction. Reuse only unpinned, expired pages when advancing the head. Prevent late jobs from replacing newer measurements. Give all shutdown callers the same completion signal.
+
+### Enforced by
+
+`packages/storage/test/checkpoints.test.ts`, `packages/storage/src/testing/generations-contract.ts` and `packages/server-core/test/checkpointer.test.ts`.
+
 ## Count pending lines from the current journal
 
 - Date: 2026-12-12
