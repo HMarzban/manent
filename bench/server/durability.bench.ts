@@ -1,11 +1,11 @@
 // The real server killed 200 times while three editors type a marker line every 5 ms: after each
 // restart a reader on a fresh device looks for every marker acknowledged before the kill.
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRng } from "@manent/demo";
 import { blockText, blockView } from "@manent/schema";
-import { createBot, startTestServer } from "@manent/testkit";
+import { createBot, removeTempTree, startTestServer } from "@manent/testkit";
 import type { Bot, TestServer } from "@manent/testkit";
 import type { Measurement, Scenario } from "../harness.ts";
 import { delay, docIdOf, shareScript, until } from "./support.ts";
@@ -91,7 +91,7 @@ const scenario: Scenario = {
       ];
     } finally {
       await server.stop();
-      await rm(dataDir, { recursive: true, force: true });
+      await removeTempTree(dataDir);
     }
   },
 };

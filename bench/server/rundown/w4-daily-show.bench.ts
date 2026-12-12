@@ -1,12 +1,17 @@
 // W4 daily show: one rundown with 20 segments, 15 editors at realistic rates, 60 viewers spread
 // evenly over the segments, and 200 earlier show days of history (5,000 versions a day) on disk.
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DEMO_USER_IDS, PROFILES, createRng } from "@manent/demo";
 import { blockText, blockView } from "@manent/schema";
 import type { DocHandle } from "@manent/sync-client";
-import { createBot, createViewerBot, startTestServer } from "@manent/testkit";
+import {
+  createBot,
+  createViewerBot,
+  removeTempTree,
+  startTestServer,
+} from "@manent/testkit";
 import type { Bot, TestServer, ViewerBot } from "@manent/testkit";
 import { segmentRundown } from "../../corpus/rundown.ts";
 import { benchMode } from "../../env.ts";
@@ -239,7 +244,7 @@ async function runScenario(): Promise<Measurement[]> {
       ...viewers.map((v) => v.close()),
     ]);
     await server.stop();
-    await rm(dataDir, { recursive: true, force: true });
+    await removeTempTree(dataDir);
   }
 }
 

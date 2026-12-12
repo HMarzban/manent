@@ -1,11 +1,11 @@
 // 200 bots on fresh devices join a room on the real server holding a 120-page script, at seeded
 // moments within 5 seconds, each leaving once synced: the longest any of them took from its join
 // until it was synced.
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DEMO_USER_IDS, createRng } from "@manent/demo";
-import { createBot, startTestServer } from "@manent/testkit";
+import { createBot, removeTempTree, startTestServer } from "@manent/testkit";
 import type { Bot, TestServer } from "@manent/testkit";
 import type { Measurement, Scenario } from "../harness.ts";
 import { sampleMs } from "../measure.ts";
@@ -92,7 +92,7 @@ const scenario: Scenario = {
       ];
     } finally {
       await server.stop();
-      await rm(dataDir, { recursive: true, force: true });
+      await removeTempTree(dataDir);
     }
   },
 };

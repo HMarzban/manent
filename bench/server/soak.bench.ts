@@ -2,14 +2,14 @@
 // on, for MANENT_SOAK_MINUTES (defaults by mode: 1 in quick, 10 in standard, 480 in full): the
 // server's resident memory at the end against after the first minute, and whether every editor ends
 // with the same text.
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { scriptBody } from "@manent/crdt";
 import { createRng } from "@manent/demo";
 import { blockText, blocksOf, randomBlockId } from "@manent/schema";
 import type { DocHandle } from "@manent/sync-client";
-import { createBot, startTestServer } from "@manent/testkit";
+import { createBot, removeTempTree, startTestServer } from "@manent/testkit";
 import type { Bot, TestServer } from "@manent/testkit";
 import { benchMode } from "../env.ts";
 import type { Measurement, Scenario } from "../harness.ts";
@@ -191,7 +191,7 @@ const scenario: Scenario = {
       return await soak(server, minutes);
     } finally {
       await server.stop();
-      await rm(dataDir, { recursive: true, force: true });
+      await removeTempTree(dataDir);
     }
   },
 };

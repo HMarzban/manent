@@ -1,6 +1,6 @@
 // Real HTTP+WebSocket Manent server and rundown setup shared by the W5 news-hour and staleness scenarios.
 import { randomBytes } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { browserClock } from "@manent/client-web";
@@ -31,6 +31,7 @@ import type { SyncService } from "@manent/server-core";
 import { openSqliteStorage } from "@manent/storage";
 import type { Storage } from "@manent/storage";
 import { CAPABILITIES, PROTOCOL_VERSION } from "@manent/sync-protocol";
+import { removeTempTree } from "@manent/testkit";
 import { storyRundown } from "../../corpus/rundown.ts";
 import type { RUNDOWN_ROWS } from "../../corpus/rundown.ts";
 import { NotMeasured, benchTier } from "../../env.ts";
@@ -217,7 +218,7 @@ export async function startW5Server(options: {
       prompter.stop();
       await server.sync?.shutdown();
       storage.close();
-      await rm(dataDir, { recursive: true, force: true });
+      await removeTempTree(dataDir);
     },
   };
 }
