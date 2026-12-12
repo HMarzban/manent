@@ -169,6 +169,7 @@ export function createAssetUploader(
   ): Promise<"uploaded" | "refused" | "retry"> => {
     try {
       const extra = (await options.headers?.()) ?? {};
+      if (destroyed || !isOnline()) return "retry";
       const body = new Uint8Array(record.bytes.byteLength);
       body.set(record.bytes);
       const response = await fetchFn(assetUrlFor(record.assetId), {
@@ -236,6 +237,7 @@ export function createAssetUploader(
     if (!isOnline()) return null;
     try {
       const extra = (await options.headers?.()) ?? {};
+      if (destroyed || !isOnline()) return null;
       const response = await fetchFn(assetUrlFor(assetId), {
         method: "GET",
         headers: extra,

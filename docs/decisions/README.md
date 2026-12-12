@@ -160,3 +160,4 @@ The evidence or event that would reopen this.
 - [0112. Keep a direct Ink export open while the document loads](0112-keep-direct-ink-exports-open.md)
 - [0113. Keep a pending script out of the outgoing session](0113-keep-a-pending-script-out-of-the-outgoing-session.md)
 - [0114. Fail benchmark runs on observed loss](0114-fail-benchmarks-on-observed-loss.md)
+- [0115. Check asset ownership at dispatch](0115-check-asset-ownership-at-dispatch.md)

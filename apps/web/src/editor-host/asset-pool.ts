@@ -43,6 +43,17 @@ export function assetAuthHeaders(userId: string): Record<string, string> {
   return token === null ? {} : { Authorization: `Bearer ${token}` };
 }
 
+/** A local lookup can finish after the tab has changed people. Leave that
+ * person's uploads pending and still serve anything already held locally. */
+function canTransfer(userId: string, overrides?: AssetPoolOverrides): boolean {
+  const person = readPerson(tabStorage());
+  if (person !== null && person.userId !== userId) return false;
+  return (
+    overrides?.isOnline?.() ??
+    (typeof navigator === "undefined" || navigator.onLine)
+  );
+}
+
 /** Returns (or lazily opens) the pooled `AssetUploader` for `(services.userId, projectId)`. */
 export function getProjectAssetUploader(
   services: { readonly userId: string; readonly messages?: MessageQueue },
@@ -66,7 +77,7 @@ export function getProjectAssetUploader(
       projectId,
       store,
       fetch: overrides?.fetch,
-      isOnline: overrides?.isOnline,
+      isOnline: () => canTransfer(services.userId, overrides),
       createObjectURL: overrides?.createObjectURL,
       revokeObjectURL: overrides?.revokeObjectURL,
       headers: () => assetAuthHeaders(services.userId),
@@ -114,10 +125,7 @@ export async function drainPendingAssetsForUser(
   services: { readonly userId: string; readonly messages?: MessageQueue },
   overrides?: AssetPoolOverrides,
 ): Promise<readonly string[]> {
-  const isOnline =
-    overrides?.isOnline ??
-    (() => (typeof navigator === "undefined" ? true : navigator.onLine));
-  if (!isOnline()) return [];
+  if (!canTransfer(services.userId, overrides)) return [];
   const indexedDb =
     overrides?.indexedDb !== undefined
       ? overrides.indexedDb

@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Recheck the asset owner after the last asynchronous step
+
+- Date: 2026-12-12
+
+### What happened
+
+A project illustration could finish its local lookup after a person switch. A missing header then led to a refused request. On upload, that response could mark pending work as refused. A second window for the same mistake existed while preparing headers.
+
+### How it was caught
+
+A browser check reported an unauthorised illustration request during rapid navigation. Holding back the local lookup and then changing people reproduced a request without the owner’s credentials. A separate check changed people while awaiting headers.
+
+### Rule
+
+Check for a different active person immediately before sending. Keep the original local queue intact on interruption. Test the owner returning, local reads and genuine server refusals separately.
+
+### Enforced by
+
+`apps/web/test/graphics-ui.dom.test.tsx`.
+
+## Retry removal at the individual directory
+
+- Date: 2026-12-12
+
+### What happened
+
+The desktop checks passed but the suite stopped while disposing of a temporary directory. The bulk cleanup had already removed the list of paths from its queue, so retrying the bulk call could silently leave a directory behind.
+
+### How it was caught
+
+A Windows run reported a busy directory after the final assertion. Injecting a lock on one of two real test directories showed which path needed another attempt.
+
+### Rule
+
+Share a bounded removal helper between temporary test trees and recovery copies. Retry only the busy path. Propagate persistent locks and other causes. Do not run a test or a recovery operation again to fix its teardown.
+
+### Enforced by
+
+`packages/testkit/test/temp-trees.test.ts` and `bench/test/power-loss-cleanup.test.ts`.
+
 ## Separate integrity checks from timing judgements
 
 - Date: 2026-12-12

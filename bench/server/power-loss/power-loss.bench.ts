@@ -1,12 +1,12 @@
 // The real server's data directory copied 50 times mid-write without stopping it, modelling a
 // sudden power cut: a fresh server opened on each copy must hold every acknowledged marker.
-import { cp, mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRng } from "@manent/demo";
 import { blockText, blockView } from "@manent/schema";
 import type { DocHandle } from "@manent/sync-client";
-import { createBot, startTestServer } from "@manent/testkit";
+import { createBot, removeTempTree, startTestServer } from "@manent/testkit";
 import type { Bot, TestServer } from "@manent/testkit";
 import { benchMode } from "../../env.ts";
 import type { Measurement, Scenario } from "../../harness.ts";
@@ -116,7 +116,7 @@ async function lostAcrossCuts(
           report.record(acknowledged, held, writers),
         );
       } finally {
-        await removeCutTree(copyDir);
+        await removeTempTree(copyDir);
       }
     }
     return report.measurements();
@@ -124,25 +124,6 @@ async function lostAcrossCuts(
     for (const timer of timers) clearInterval(timer);
     for (const stop of stops) stop();
     await Promise.all(bots.map((bot) => bot.close()));
-  }
-}
-
-/** Windows can briefly retain an open directory after the reader exits. Never repeat a cut. */
-export async function removeCutTree(dir: string, remove = rm): Promise<void> {
-  for (let retry = 0; ; retry++) {
-    try {
-      await remove(dir, { recursive: true, force: true });
-      return;
-    } catch (cause) {
-      if (
-        retry >= 10 ||
-        !(cause instanceof Error) ||
-        !("code" in cause) ||
-        cause.code !== "EBUSY"
-      )
-        throw cause;
-      await delay(100);
-    }
   }
 }
 
@@ -158,7 +139,7 @@ const scenario: Scenario = {
       return await lostAcrossCuts(server, cuts);
     } finally {
       await server.stop();
-      await removeCutTree(dataDir);
+      await removeTempTree(dataDir);
     }
   },
 };

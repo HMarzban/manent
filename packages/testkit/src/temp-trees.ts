@@ -9,6 +9,25 @@ export interface TempTrees {
   removeAll(): Promise<void>;
 }
 
+/** Windows can briefly retain an open directory after its handles close. Retry just that removal. */
+export async function removeTempTree(dir: string, remove = rm): Promise<void> {
+  for (let retry = 0; ; retry++) {
+    try {
+      await remove(dir, { recursive: true, force: true });
+      return;
+    } catch (cause) {
+      if (
+        retry >= 10 ||
+        !(cause instanceof Error) ||
+        !("code" in cause) ||
+        cause.code !== "EBUSY"
+      )
+        throw cause;
+      await new Promise<void>((resolve) => setTimeout(resolve, 100));
+    }
+  }
+}
+
 /** Directories are `mkdtemp(join(tmpdir(), prefix))`. */
 export function createTempTrees(prefix: string): TempTrees {
   const made: string[] = [];
@@ -24,16 +43,7 @@ export function createTempTrees(prefix: string): TempTrees {
     },
     async removeAll() {
       const dirs = made.splice(0);
-      await Promise.all(
-        dirs.map((dir) =>
-          rm(dir, {
-            recursive: true,
-            force: true,
-            maxRetries: 10,
-            retryDelay: 100,
-          }),
-        ),
-      );
+      await Promise.all(dirs.map((dir) => removeTempTree(dir)));
     },
   };
 }

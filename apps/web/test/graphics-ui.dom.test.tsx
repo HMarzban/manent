@@ -708,6 +708,131 @@ describe("WebP → PNG transcoding, PDF assets and Archive asset bundling", () =
 });
 
 describe("auth headers, drop isolation, pool disposal and project scoping", () => {
+  for (const phase of ["lookup", "headers"] as const)
+    test(`switching person during asset ${phase} leaves transfers for the owner`, async () => {
+      const userId = "dana";
+      const projectId = "book";
+      const tab = tabStorage();
+      const owner = { userId, name: "Dana", token: "demo-dana" };
+      const leave = () =>
+        writePerson(tab, {
+          userId: "priya",
+          name: "Priya",
+          token: "demo-priya",
+        });
+      writePerson(tab, owner);
+      cleanups.push(() => writePerson(tab, null));
+      const calls: string[] = [];
+      const bytes = makePng(160, 90);
+      const id = await computeSha256Hex(bytes);
+      let online = false;
+      let switchAtHeaders = false;
+      let refuse = false;
+      const pooled = await getProjectAssetUploader({ userId }, projectId, {
+        indexedDb: new IDBFactory(),
+        onlineTarget: null,
+        createObjectURL: () => "blob:graphic",
+        revokeObjectURL: () => {},
+        isOnline: () => {
+          if (switchAtHeaders) {
+            switchAtHeaders = false;
+            queueMicrotask(leave);
+          }
+          return online;
+        },
+        fetch: async (_input, init) => {
+          const own =
+            new Headers(init?.headers).get("Authorization") ===
+            `Bearer ${owner.token}`;
+          calls.push(own ? String(init?.method) : "other");
+          if (!own || refuse) return new Response(null, { status: 401 });
+          return init?.method === "GET"
+            ? new Response(toBuffer(bytes))
+            : new Response(null, { status: 201 });
+        },
+      });
+      if (pooled === null) throw new Error("no asset store");
+      const { store, uploader } = pooled;
+      try {
+        const local = await uploader.stageAsset(makePng(32, 32));
+        online = true;
+        switchAtHeaders = phase === "headers";
+        const read = uploader.resolveAssetUrl(id);
+        if (phase === "lookup") leave();
+        expect(await read).toBeNull();
+        expect(calls).toEqual([]);
+        // Read from IndexedDB, not just the in-memory object URL from staging.
+        const cached = makePng(120, 80);
+        const cachedId = await computeSha256Hex(cached);
+        await store.putUploadedAsset({
+          assetId: cachedId,
+          projectId,
+          bytes: cached,
+          mime: "image/png",
+          width: 120,
+          height: 80,
+        });
+        expect(await uploader.resolveAssetUrl(cachedId)).toBe("blob:graphic");
+        writePerson(tab, owner);
+        switchAtHeaders = phase === "headers";
+        const uploading = uploader.drainPending();
+        if (phase === "lookup") leave();
+        expect(await uploading).toEqual({
+          uploaded: [],
+          pending: 1,
+          refused: [],
+        });
+        expect((await store.listPendingAssets()).map((a) => a.assetId)).toEqual(
+          [local.assetId],
+        );
+        expect(calls).toEqual([]);
+        writePerson(tab, owner);
+        expect(await uploader.resolveAssetUrl(id)).toBe("blob:graphic");
+        expect(await uploader.notifyOnline()).toEqual({
+          uploaded: [local.assetId],
+          pending: 0,
+          refused: [],
+        });
+        expect(calls).toEqual(["GET", "PUT"]);
+        online = false;
+        const next = await uploader.stageAsset(makePng(16, 16));
+        refuse = true;
+        online = true;
+        expect(await uploader.notifyOnline()).toEqual({
+          uploaded: [],
+          pending: 0,
+          refused: [next.assetId],
+        });
+        expect(calls).toEqual(["GET", "PUT", "PUT"]);
+      } finally {
+        await disposeProjectAssetUploaders(userId);
+      }
+    });
+  test("an unsigned session of the same person still reaches the asset endpoint without another person's credentials", async () => {
+    const userId = "you";
+    const tab = tabStorage();
+    writePerson(tab, { userId, token: null, name: "You" });
+    cleanups.push(() => writePerson(tab, null));
+    const requested: boolean[] = [];
+    const pooled = await getProjectAssetUploader({ userId }, "local", {
+      indexedDb: new IDBFactory(),
+      isOnline: () => true,
+      onlineTarget: null,
+      fetch: async (_input, init) => {
+        requested.push(new Headers(init?.headers).has("Authorization"));
+        return new Response(null, { status: 401 });
+      },
+    });
+    if (pooled === null) throw new Error("no asset store");
+    try {
+      const id = await computeSha256Hex(makePng(32, 32));
+      expect(await pooled.uploader.resolveAssetUrl(id)).toBeNull();
+      expect(requested).toEqual([false]);
+    } finally {
+      await disposeProjectAssetUploaders(userId);
+    }
+  });
+
   test("pooled AssetUploader attaches tab session Bearer auth and cleans up on disposeProjectAssetUploaders", async () => {
     const userId = "u-auth-pool";
     writePerson(tabStorage(), { userId, token: "tok-secret-42", name: "Ana" });
