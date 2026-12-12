@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Keep keyboard focus visible and live announcements mounted
+
+- Date: 2026-12-12
+
+### What happened
+
+Changing the interface size kept focus on the pressed button but could move it below the window. In the palette, switching scope recreated the live region along with the list.
+
+### How it was caught
+
+A keyboard walk at 960 × 640 in five languages checked the visible area of the pressed button at each size. A DOM check followed the same live node through consecutive scope changes.
+
+### Rule
+
+Check the focused control after the layout changes. Keep the announcement target outside a list that remounts, and check that the active option still belongs to the list the field names.
+
+### Enforced by
+
+`e2e/interface/palette-accessibility.e2e.ts` and `packages/ui/test/palette.dom.test.tsx`.
+
 ## Separate the load generator from the editor
 
 - Date: 2026-12-12

@@ -179,29 +179,31 @@ function SelectControl({
 }
 
 function SegmentedControl({
-  settingKey,
+  settingKey: key,
   value,
   disabled,
 }: ControlProps): ReactNode {
   const store = useSettingsStore();
   const { overlay } = useI18n();
-  const def = SETTINGS.get(settingKey);
-  const options = (def.type.choices ?? []).map((choice) => ({
-    value: choice.value,
-    label: resolveSettingChoiceLabel(
-      overlay,
-      settingKey,
-      choice.value,
-      choice.label,
-    ),
+  const def = SETTINGS.get(key);
+  const options = (def.type.choices ?? []).map(({ value: id, label }) => ({
+    value: id,
+    label: resolveSettingChoiceLabel(overlay, key, id, label),
   }));
   return (
     <Segmented
-      label={resolveSettingLabel(overlay, settingKey, def.label)}
+      label={resolveSettingLabel(overlay, key, def.label)}
       value={String(value)}
       options={options}
       disabled={disabled}
-      onChange={(chosen) => setFrom(store, settingKey, chosen)}
+      onChange={(chosen) => {
+        setFrom(store, key, chosen);
+        if (key !== "device.interfaceSize") return;
+        // The larger type can move the focused choice below the window.
+        const active = document.activeElement;
+        if (active?.hasAttribute("aria-pressed"))
+          active.scrollIntoView({ block: "nearest" });
+      }}
     />
   );
 }

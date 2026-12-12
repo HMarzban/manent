@@ -72,7 +72,6 @@ function PaletteFrame(props: {
   menu: MenuId | null;
   placeholder?: string;
   keyed: Entry | null;
-  announcement: string;
   onKeyDown: PaletteInputKeyDown;
   onClear: () => void;
   onSelectScope: (scope: PaletteScope) => void;
@@ -92,7 +91,6 @@ function PaletteFrame(props: {
     menu,
     placeholder,
     keyed,
-    announcement,
     onKeyDown,
     onClear,
     onSelectScope,
@@ -147,9 +145,6 @@ function PaletteFrame(props: {
         inMenu={menu !== null}
         showScopeHint={showStrip && scopes.length > 1}
       />
-      <div aria-live="polite" aria-atomic="true" className="sr-only">
-        {announcement}
-      </div>
     </div>
   );
 }
@@ -211,6 +206,7 @@ function OpenPalette(props: Omit<PaletteProps, "open">): ReactNode {
     enableScopes = false,
   } = props;
   const { dir } = useI18n();
+  const scopeNames = useWords("palette").scopes;
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState<MenuId | null>(null);
   const [scope, setScope] = useState<PaletteScope>("all");
@@ -223,6 +219,11 @@ function OpenPalette(props: Omit<PaletteProps, "open">): ReactNode {
 
   const scopes = availableScopes(sources);
   const effectiveScope: PaletteScope = scopes.includes(scope) ? scope : "all";
+  const selectScope = (next: PaletteScope): void => {
+    if (next === effectiveScope) return;
+    setScope(next);
+    setAnnouncement(scopeNames[next]);
+  };
   const sections = usePaletteSections({
     filter,
     scope: effectiveScope,
@@ -268,7 +269,7 @@ function OpenPalette(props: Omit<PaletteProps, "open">): ReactNode {
       const index = scopes.indexOf(effectiveScope);
       const step = event.shiftKey ? -1 : 1;
       const next = scopes[(index + step + scopes.length) % scopes.length]!;
-      setScope(next);
+      selectScope(next);
       return;
     }
     if (event.key === "Backspace" && query === "") {
@@ -279,7 +280,7 @@ function OpenPalette(props: Omit<PaletteProps, "open">): ReactNode {
       }
       if (effectiveScope !== "all") {
         event.preventBaseUIHandler();
-        setScope("all");
+        selectScope("all");
         return;
       }
     }
@@ -304,7 +305,7 @@ function OpenPalette(props: Omit<PaletteProps, "open">): ReactNode {
     }
   };
 
-  return (
+  const list = (
     <Autocomplete.Root
       // a new list starts with the keys on its first row, and the field focused
       key={`${menu ?? ""}\0${effectiveScope}`}
@@ -326,7 +327,7 @@ function OpenPalette(props: Omit<PaletteProps, "open">): ReactNode {
         ) {
           const prefixed = PREFIX_SCOPE[value];
           if (prefixed !== undefined && scopes.includes(prefixed)) {
-            setScope(prefixed);
+            selectScope(prefixed);
             setQuery("");
             return;
           }
@@ -355,14 +356,22 @@ function OpenPalette(props: Omit<PaletteProps, "open">): ReactNode {
         menu={menu}
         placeholder={placeholder}
         keyed={keyedEntry}
-        announcement={announcement}
         onKeyDown={handleKeyDown}
         onClear={() => setQuery("")}
-        onSelectScope={setScope}
+        onSelectScope={selectScope}
         activate={activate}
         leaveMenu={() => toMenu(null)}
       />
     </Autocomplete.Root>
+  );
+  // The list remounts on a scope change. Its announcement must reach an existing live region.
+  return (
+    <>
+      {list}
+      <div aria-live="polite" aria-atomic="true" className="sr-only">
+        {announcement}
+      </div>
+    </>
   );
 }
 

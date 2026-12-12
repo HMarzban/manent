@@ -725,18 +725,25 @@ test("Smart Home renders Suggested here, Quick settings with On/Off pills, dedup
   expect(p.store.get("writing.typewriterScrolling")).toBe(true);
 
   // Tab cycles scope from All -> Commands -> Settings
+  const status = host.querySelector('[aria-live="polite"].sr-only');
   await press("Tab");
   expect(
     document
       .querySelector('[data-palette-scope="commands"]')
       ?.getAttribute("aria-pressed"),
   ).toBe("true");
+  // A live region mounted with its text already present may never announce the change.
+  expect([status?.isConnected, status?.textContent]).toEqual([
+    true,
+    "Commands",
+  ]);
   await press("Tab");
   expect(
     document
       .querySelector('[data-palette-scope="settings"]')
       ?.getAttribute("aria-pressed"),
   ).toBe("true");
+  expect(status?.textContent).toBe("Settings");
   // Backspace on empty query resets scope back to All
   await press("Backspace");
   expect(
@@ -744,6 +751,7 @@ test("Smart Home renders Suggested here, Quick settings with On/Off pills, dedup
       .querySelector('[data-palette-scope="all"]')
       ?.getAttribute("aria-pressed"),
   ).toBe("true");
+  expect(status?.textContent).toBe("All");
 
   // Prefix "," jumps straight to Settings scope and clears the input
   await type(",");
@@ -753,6 +761,7 @@ test("Smart Home renders Suggested here, Quick settings with On/Off pills, dedup
       .querySelector('[data-palette-scope="settings"]')
       ?.getAttribute("aria-pressed"),
   ]).toEqual(["", "true"]);
+  expect(status?.textContent).toBe("Settings");
 });
 
 test("Smart Home renders Jump to between Suggested here and Settings here, and PaletteAsk supports allowEmpty and placeholder", async () => {
