@@ -71,12 +71,9 @@ export interface Transport {
     onClose(code: number, reason: string): void;
   }): Promise<Connection>;
   /** Idempotent; rejects ConnectError. `workspaceId` is sent only when it is not null. */
-  createDocument(request: {
-    docId: string;
-    kind: string;
-    home: string;
-    workspaceId: string | null;
-  }): Promise<{ ok: true } | { ok: false; code: "forbidden" | "deleted" }>;
+  createDocument(
+    request: { docId: string } & NonNullable<DocMeta["create"]>,
+  ): Promise<{ ok: true } | { ok: false; code: "forbidden" | "deleted" }>;
   /** Edits made against a generation the document has left, posted once under `key`; rejects ConnectError. */
   replay(request: {
     docId: string;
@@ -136,7 +133,13 @@ export interface DocMeta {
   ackedClocks: Record<string, number>;
   neverSynced: boolean;
   /** `workspaceId`: the workspace whose index a new script takes its roles from; null for any other document. */
-  create: { kind: string; home: string; workspaceId: string | null } | null;
+  create: {
+    kind: string;
+    home: string;
+    workspaceId: string | null;
+    /** The parent of a comments document. Older tab messages could omit it. */
+    scriptDocId?: string;
+  } | null;
   parked: { reason: "access_removed" | "deleted"; parkedAt: number } | null;
   /**
    * A rejected push being recovered; `heal`: the rejected push was the heal

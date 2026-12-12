@@ -268,7 +268,7 @@ function createSyncedParts(
   const openComments = async (docId: string, home: string | null) => {
     const client = await sync.client;
     if (home === null) return client.open(commentsDocId(docId));
-    const create: NonNullable<DocMeta["create"]> & { scriptDocId: string } = {
+    const create: NonNullable<DocMeta["create"]> = {
       kind: "comments",
       home,
       workspaceId: null,

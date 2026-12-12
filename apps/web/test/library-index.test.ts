@@ -601,3 +601,31 @@ test("the Library resolves, renames and edits Private scripts from private_folde
   expect(title.get()).toBe("The Winter Timetable — Pass 2");
   expect(jsonMap(own.doc(), "documents").get(privateDocId)).toBeNull();
 });
+
+test("a new film stores its four groups and template together in one project update", async () => {
+  const { dana, sam, settleAll } = await writersRoom();
+  await settleAll();
+  dana.sync.client.setOnline(false);
+  const { projectId } = await dana.library.createProject(MEDIUM, "film");
+  const id = indexDocId("project", projectId);
+  const saved = await dana.sync.store.load(id);
+  expect(saved?.entries.map((entry) => entry.kind)).toEqual(["update"]);
+  expect(saved?.meta.clientIds.length).toBe(1);
+  dana.sync.client.setOnline(true);
+  await settleAll();
+  const index = await sam.sync.client.open(id);
+  try {
+    await settleAll();
+    expect(jsonMap(index.doc(), "groups").keys()).toEqual([
+      "guests",
+      "producers",
+      "readers",
+      "room",
+    ]);
+    expect(jsonMap(index.doc(), "template").get("project.template")).toBe(
+      "screenplay",
+    );
+  } finally {
+    await index.close();
+  }
+});

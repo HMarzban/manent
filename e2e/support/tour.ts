@@ -423,9 +423,9 @@ export async function selectTourStep(
     if (
       !(await panel.isVisible()) &&
       !(await floating.isVisible()) &&
-      pathnameHasTourPanel(new URL(page.url()).pathname) &&
-      (await page.locator("[data-region='side_panel']").count()) === 0
+      pathnameHasTourPanel(new URL(page.url()).pathname)
     ) {
+      // Restoring a document can select another tab in an already open panel.
       await openTourPanel(page);
     }
     await expect(panel.or(floating)).toBeVisible({ timeout: 2_000 });

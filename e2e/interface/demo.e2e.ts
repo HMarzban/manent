@@ -3,7 +3,12 @@ import { DOCUMENT_WORDS } from "@manent/ui";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { pressKeyOf } from "../support/interface.ts";
-import { openTourPanel, reseedDemo, signedInAs } from "../support/tour.ts";
+import {
+  openTourPanel,
+  reseedDemo,
+  selectTourStep,
+  signedInAs,
+} from "../support/tour.ts";
 
 const tourTab = (page: Page) =>
   page
@@ -17,6 +22,24 @@ const closeSidePanel = (page: Page) =>
 
 const theme = (page: Page) =>
   page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+
+test("the Tour can select a step after Details takes the open side panel", async ({
+  page,
+}) => {
+  const scenario = TOUR.scenarios.find((s) => s.id === "write-true-pages")!;
+  await signedInAs(page, scenario.setup.userId, scenario.setup.open);
+  await openTourPanel(page);
+  await page.locator("[data-tour='tab:details']").click();
+  await expect(page.locator("[data-tour='details:numbers']")).toBeVisible();
+  await selectTourStep(page, scenario.promise, 0);
+  await expect(
+    tourTab(page).getByText(scenario.promise, { exact: true }),
+  ).toBeVisible();
+  await expect(tourTab(page).locator("ol > li > div").first()).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+});
 
 test("the Tour opens the first time a person reaches the Library, and Chapters opens all Tour checks again", async ({
   page,

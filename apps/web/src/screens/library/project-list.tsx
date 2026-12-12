@@ -76,6 +76,7 @@ function PlainTable(props: {
       >
         <VirtualRows
           count={projects.length}
+          getItemKey={(index) => projects[index]!.projectId}
           rowHeight="one"
           label={libraryWords.projectsHeading}
           renderRow={renderRow}

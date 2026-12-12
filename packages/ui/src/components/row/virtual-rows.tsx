@@ -31,6 +31,8 @@ interface VirtualRowsProps {
   rowHeight: RowHeight;
   label: string;
   renderRow(index: number): ReactNode;
+  /** Keep a row's focus and open controls with its item when the list reorders. */
+  getItemKey?(index: number): string | number;
   /** Called with the index a key moved to. */
   onKeyMove?(index: number): void;
   /** Custom virtual range selector passed through to `useVirtualizer`. */
@@ -200,6 +202,7 @@ export function VirtualRows({
   rowHeight,
   label,
   renderRow,
+  getItemKey,
   onKeyMove,
   rangeExtractor,
   followIndex,
@@ -213,6 +216,7 @@ export function VirtualRows({
   const virtualizer = useVirtualizer({
     count,
     enabled: virtual,
+    ...(getItemKey ? { getItemKey } : {}),
     getScrollElement: () => listRef.current,
     estimateSize: () => ROW_PX[rowHeight],
     measureElement: (element) => sizeOf(element, rowHeight),
@@ -223,6 +227,20 @@ export function VirtualRows({
     virtualItems === null
       ? `plain:${count}`
       : `v:${virtualItems.map((item) => item.index).join(",")}`;
+  // Prepending rows can push the trigger of an open menu beyond the viewport.
+  const keyed = getItemKey !== undefined;
+  useLayoutEffect(() => {
+    if (!keyed) return;
+    listRef.current
+      ?.querySelector<HTMLElement>(
+        '[aria-haspopup="menu"][aria-expanded="true"]',
+      )
+      ?.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+        behavior: "instant",
+      });
+  }, [count, keyed]);
   const { stop, onFocus } = useTabStop(listRef, count, drawnKey, renderRow);
 
   useEffect(() => {
@@ -280,7 +298,7 @@ export function VirtualRows({
 
   const listItem = (index: number, start: number | null): ReactNode => (
     <ListItem
-      key={index}
+      key={getItemKey?.(index) ?? index}
       index={index}
       count={count}
       stop={index === stop}

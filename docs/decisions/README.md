@@ -154,3 +154,5 @@ The evidence or event that would reopen this.
 - [0106. Confirm local writes across web updates and person switches](0106-confirm-writes-across-web-updates.md)
 - [0107. Isolate disposable demo seeds from live storage](0107-isolate-disposable-demo-seeds.md)
 - [0108. Require storage receipts for forwarded edits](0108-receipts-for-forwarded-edits.md)
+- [0109. Keep version actions bound to the selected draft](0109-keep-version-actions-bound-to-the-selected-draft.md)
+- [0110. Report frame limit breaches in the benchmark job](0110-report-frame-limit-breaches-in-the-benchmark-job.md)

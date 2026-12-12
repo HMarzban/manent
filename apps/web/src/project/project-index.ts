@@ -1,8 +1,10 @@
 // A project's index: its template, style, seasons, episodes, names, facts, groups, board, ladder and sources.
-import { writeGroup } from "@manent/crdt";
+import { writeProjectDefaults } from "@manent/crdt";
 import type { GroupEntry, JsonMapView, ProjectIndexMap } from "@manent/crdt";
+import type { SettingValue } from "@manent/settings";
 import type { DocHandle, SyncClient } from "@manent/sync-client";
 import { indexDocId, projectHome } from "@manent/sync-protocol";
+import type { ProjectKind } from "../services/ports.ts";
 import type { ProjectCreated } from "../services/sync/library-index.ts";
 import { liveMap } from "../services/sync/private-index.ts";
 
@@ -75,15 +77,32 @@ const PRESET_GROUPS: readonly GroupEntry[] = Object.freeze([
   },
 ]);
 
-/** A new project's index, made on the device with the preset groups. */
+/** The template each kind of project starts from: a series as Drama. */
+const KIND_TEMPLATES: Readonly<
+  Record<ProjectKind, SettingValue<"project.template">>
+> = Object.freeze({
+  film: "screenplay",
+  series: "drama",
+  show: "variety",
+  news: "news",
+  podcast: "podcast",
+  book: "manuscript",
+  game: "game",
+  stage_play: "stage_play",
+});
+
+/** The project index starts with its groups and template in one write. */
 export const projectIndexCreated: ProjectCreated = {
   id: "project_index",
-  async made({ sync, workspaceId, projectId }) {
+  async made({ sync, workspaceId, projectId, kind }) {
     const handle = await sync.client.open(indexDocId("project", projectId), {
       create: { kind: "index", home: projectHome(projectId), workspaceId },
     });
-    for (const group of PRESET_GROUPS) writeGroup(handle.doc(), group);
-    await handle.close();
+    try {
+      writeProjectDefaults(handle.doc(), PRESET_GROUPS, KIND_TEMPLATES[kind]);
+    } finally {
+      await handle.close();
+    }
   },
   // the device's store has no way to discard a document, so the index stays in it
   removed: () => {},

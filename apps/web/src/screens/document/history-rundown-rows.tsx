@@ -56,6 +56,16 @@ export type HistoryListItem =
   | { kind: "version"; row: HistoryRow }
   | { kind: "setting"; change: SettingChange };
 
+/** Older drafts arrive at the start of the list. Bind menus to the version, not its position. */
+export function historyItemKey(
+  docId: string,
+  items: readonly HistoryListItem[],
+  index: number,
+): string | number {
+  const item = items[index];
+  return item?.kind === "version" ? `${docId}:${item.row.item.id}` : index;
+}
+
 /** Each day's versions and setting changes under its day, newest first; with Drafts only the drafts oldest first. */
 export function itemsOfHistoryRows(
   rows: readonly HistoryRow[],
@@ -269,6 +279,7 @@ export function RundownVersionRows(props: {
         count={items.length}
         rowHeight="two"
         label={docWords.historyTab}
+        getItemKey={(index) => historyItemKey(docId, items, index)}
         renderRow={renderRow}
       />
       <RundownRestoreDialog docId={docId} />

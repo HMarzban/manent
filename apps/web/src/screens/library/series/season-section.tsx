@@ -304,6 +304,7 @@ export function SeasonSection(props: {
               >
                 <VirtualRows
                   count={visibleEpisodes.length}
+                  getItemKey={(index) => visibleEpisodes[index]!.id}
                   rowHeight="two"
                   label={heading}
                   renderRow={renderRow}

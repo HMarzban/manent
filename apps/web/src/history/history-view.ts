@@ -3,6 +3,19 @@ import { historyActions } from "../state/history.store.ts";
 import type { ChangesMode, HistoryState } from "../state/history.store.ts";
 import type { HistoryRow } from "./history-rows.ts";
 
+/** The current person's most recent snapshot from before a restore. Rows are newest first. */
+export function beforeRestoreRow(
+  rows: readonly HistoryRow[],
+  userId: string,
+): HistoryRow | null {
+  return (
+    rows.find(
+      ({ item }) =>
+        item.kind === "pre_restore" && item.createdByUserId === userId,
+    ) ?? null
+  );
+}
+
 interface HistoryView {
   docId: string;
   rows: readonly HistoryRow[];

@@ -6,7 +6,6 @@ import type { WorkspaceRef } from "@manent/sync-protocol";
 import { LIBRARY_WORDS } from "@manent/ui";
 import type { Subscribable } from "@manent/ui";
 import { projectIndexCreated } from "../../project/project-index.ts";
-import { projectTemplateCreated } from "../../project/settings-bag.ts";
 import { seriesCreated } from "../../series/series-start.ts";
 import type {
   CreateResult,
@@ -48,7 +47,6 @@ export interface ProjectCreated {
 /** Each is made in list order. */
 export const PROJECT_CREATED: readonly ProjectCreated[] = [
   projectIndexCreated,
-  projectTemplateCreated,
   seriesCreated,
 ];
 

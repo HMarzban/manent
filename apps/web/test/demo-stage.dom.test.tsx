@@ -147,6 +147,11 @@ async function mountStage(options?: {
   const router = createRouter({
     routeTree: rootRoute.addChildren([
       createRoute({ getParentRoute: () => rootRoute, path: "/" }),
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path: "/choose",
+        component: () => <h1 tabIndex={-1}>Choose who you are</h1>,
+      }),
     ]),
     history: createMemoryHistory({ initialEntries: ["/"] }),
   });
@@ -876,4 +881,42 @@ test("FindBarRow renders nothing when closed and floats in the top-right corner 
     mounted = null;
     services.dispose();
   }
+});
+
+test("All demo people leaves focus to the chooser and Escape still returns to the trigger", async () => {
+  const { container } = await mountStage();
+  const trigger = container.querySelector<HTMLButtonElement>(
+    "[data-tour='demo:person']",
+  )!;
+  const allPeople = async () => {
+    await act(async () => trigger.click());
+    const all = [...document.querySelectorAll("button")].find(
+      (button) => button.textContent === DEMO_WORDS.allPeople,
+    )!;
+    all.focus();
+    await act(async () => all.click());
+  };
+  trigger.focus();
+  let returns = 0;
+  trigger.addEventListener("focus", () => returns++);
+  // The destination can still be preparing to take focus when the popover closes.
+  await allPeople();
+  const heading = container.querySelector("h1");
+  expect(heading?.textContent).toBe("Choose who you are");
+  expect(returns).toBe(0);
+  // The chooser is already mounted, so requesting it again must focus it directly.
+  await allPeople();
+  expect(document.activeElement).toBe(heading);
+
+  await act(async () => trigger.click());
+  const person = document.querySelector<HTMLButtonElement>(
+    "[role='dialog'] button",
+  )!;
+  person.focus();
+  await act(async () => {
+    person.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+  });
+  expect(document.activeElement).toBe(trigger);
 });

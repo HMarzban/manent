@@ -462,10 +462,19 @@ test("a paste of fifty pages", async ({ page }) => {
       document.addEventListener(
         kind,
         (event) => {
-          const text = event.clipboardData?.getData("text/plain");
-          document.body.dataset[kind] = String(
-            event.isTrusted && text?.replaceAll("\r\n", "\n") === expected,
-          );
+          const data = event.clipboardData;
+          const text = data?.getData("text/plain").replaceAll("\r\n", "\n");
+          // Report the failed handoff without logging the system clipboard.
+          document.body.dataset[kind] =
+            event.isTrusted && text === expected
+              ? "true"
+              : JSON.stringify({
+                  trusted: event.isTrusted,
+                  plain: data?.types.includes("text/plain") ?? false,
+                  html: data?.types.includes("text/html") ?? false,
+                  expected: expected.length,
+                  received: text?.length ?? null,
+                });
         },
         { once: true },
       );

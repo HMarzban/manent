@@ -228,6 +228,19 @@ const setupSteps = (corpusPrefix?: string) => [
   },
   { run: "bun install --frozen-lockfile" },
   { uses: "./.github/actions/install-browser", with: { browser: "chromium" } },
+  ...(corpusPrefix === undefined
+    ? []
+    : [
+        {
+          uses: "./.github/actions/install-browser",
+          with: { browser: "firefox" },
+        },
+        {
+          uses: "./.github/actions/install-browser",
+          with: { browser: "webkit" },
+        },
+        { run: "bun run bench fetch-traces" },
+      ]),
 ];
 
 test("the published workflow is manual on-demand, runs headless bench tests and frame budgets on Linux, and runs cross-OS works only when requested", async () => {
@@ -277,7 +290,7 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
           },
           {
             run: "bun run --filter @manent/e2e test --project=chromium --grep @frame-budget",
-            "continue-on-error": true,
+            "continue-on-error": false,
             env: {
               MANENT_FLAVOUR: "test",
               MANENT_DEMO_SKIP_INSTALL: "1",
@@ -308,7 +321,7 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
             },
           },
           {
-            run: "bun run bench --tier ci-shared --quick --shard ${{ matrix.shard }}/6",
+            run: "xvfb-run -a bun run bench --tier ci-shared --quick --shard ${{ matrix.shard }}/6",
             env: {
               MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
               MANENT_BENCH_SEED_DIR: "${{ runner.temp }}/manent-bench-seed",

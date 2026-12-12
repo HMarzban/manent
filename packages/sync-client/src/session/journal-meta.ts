@@ -1,5 +1,33 @@
 // Initial metadata and server entry helpers for a document journal.
+import { commentsDocId } from "@manent/sync-protocol";
 import type { DocMeta, StoredEntry } from "../ports/ports.ts";
+
+export function openingMeta(
+  docId: string,
+  create: DocMeta["create"],
+  stored?: DocMeta,
+): DocMeta {
+  if (stored) {
+    if (!stored.neverSynced || create === null) return stored;
+    if (stored.create === null) return { ...stored, create };
+    // An earlier tab reader lost the parent. Repair only that field on the
+    // matching, still-local comments document when the script reopens it.
+    if (
+      stored.create.kind === "comments" &&
+      stored.create.scriptDocId === undefined &&
+      create.kind === "comments" &&
+      stored.create.home === create.home &&
+      create.scriptDocId &&
+      commentsDocId(create.scriptDocId) === docId
+    )
+      return {
+        ...stored,
+        create: { ...stored.create, scriptDocId: create.scriptDocId },
+      };
+    return stored;
+  }
+  return freshMeta(docId, create);
+}
 
 export function freshMeta(docId: string, create: DocMeta["create"]): DocMeta {
   return {

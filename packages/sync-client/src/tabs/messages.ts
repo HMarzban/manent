@@ -163,6 +163,9 @@ function readCreate(value: unknown): NonNullable<DocMeta["create"]> {
     kind: readString(fields.kind),
     home: readString(fields.home),
     workspaceId: orNull(readString)(fields.workspaceId),
+    ...(fields.scriptDocId === undefined
+      ? {}
+      : { scriptDocId: readString(fields.scriptDocId) }),
   };
 }
 

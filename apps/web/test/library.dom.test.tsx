@@ -784,3 +784,47 @@ test("cold offline launch falls back to DeviceMemory.workspaces so WorkspaceSwit
     [["The Long Night", "Film", "Priya, 14 min ago", "Synced"]],
   ]);
 });
+
+test("a newly listed film cannot take over another project's or script's controls", async () => {
+  const projects = createValue<readonly ProjectItem[]>([LONG_NIGHT]);
+  const recent = createValue<readonly ContinueItem[]>([NIGHT_SCRIPT]);
+  await renderLibrary({
+    person: DANA,
+    library: {
+      ...seededIndex({}),
+      projects: () => projects,
+      continueList: () => recent,
+    },
+    api: meWith([ROOM]),
+  });
+  const first = (name: string) =>
+    rowsOf(region(name)).find((row) =>
+      row.textContent?.includes(LONG_NIGHT.title),
+    )!;
+  const project = first("Projects");
+  const script = first("Continue");
+  expect([project.isConnected, script.isConnected]).toEqual([true, true]);
+  act(() => {
+    projects.set([
+      {
+        ...LONG_NIGHT,
+        projectId: "new",
+        title: "A new film",
+        firstDocId: NEW_DOC,
+      },
+      LONG_NIGHT,
+    ]);
+    recent.set([
+      {
+        ...NIGHT_SCRIPT,
+        docId: NEW_DOC,
+        title: "A new film",
+        projectTitle: "A new film",
+      },
+      NIGHT_SCRIPT,
+    ]);
+  });
+  expect([first("Projects") === project, first("Continue") === script]).toEqual(
+    [true, true],
+  );
+});

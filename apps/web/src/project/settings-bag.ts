@@ -1,13 +1,10 @@
 // The project scope's settings, kept in the project's index: the element style in its `style` map, the ladder in its
 // `ladder` map and every other project setting in its `template` map, each under its setting key.
-import { writeProjectKey } from "@manent/crdt";
 import type { JsonMapView, ProjectIndexMap } from "@manent/crdt";
 import { SETTINGS, UNSET } from "@manent/settings";
-import type { Bag, Provenance, SettingValue } from "@manent/settings";
+import type { Bag, Provenance } from "@manent/settings";
 import type { SyncClient } from "@manent/sync-client";
-import { indexDocId, projectHome } from "@manent/sync-protocol";
-import type { LibraryIndex, ProjectKind } from "../services/ports.ts";
-import type { ProjectCreated } from "../services/sync/library-index.ts";
+import type { LibraryIndex } from "../services/ports.ts";
 import { openProjectIndex } from "./project-index.ts";
 import type { ProjectIndex } from "./project-index.ts";
 
@@ -202,36 +199,3 @@ export function createProjectSettingsBag(options: {
     canWrite: () => views !== null,
   });
 }
-
-/** The template each kind of project starts from: a series as Drama. */
-const KIND_TEMPLATES: Readonly<
-  Record<ProjectKind, SettingValue<"project.template">>
-> = Object.freeze({
-  film: "screenplay",
-  series: "drama",
-  show: "variety",
-  news: "news",
-  podcast: "podcast",
-  book: "manuscript",
-  game: "game",
-  stage_play: "stage_play",
-});
-
-/** A new project's template, written into its index from its kind. */
-export const projectTemplateCreated: ProjectCreated = {
-  id: "project_template",
-  async made({ sync, workspaceId, projectId, kind }) {
-    const handle = await sync.client.open(indexDocId("project", projectId), {
-      create: { kind: "index", home: projectHome(projectId), workspaceId },
-    });
-    writeProjectKey(
-      handle.doc(),
-      "template",
-      "project.template",
-      KIND_TEMPLATES[kind],
-    );
-    await handle.close();
-  },
-  // the template is in the project's index, which stays with it
-  removed: () => {},
-};

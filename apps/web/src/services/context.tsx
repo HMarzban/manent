@@ -193,12 +193,16 @@ export function usePersonServices(options: {
     // Start each person's services with a neutral shellState until layout commit so a cross-route person switch
     // never opens the outgoing route's document under the incoming person before AppShell publishes the new route.
     const shellState = createValue<ShellState>(INITIAL_SHELL_STATE);
-    // Guard outgoing person's background writers poll if `usePerson` has already flipped to the incoming person.
+    // A background request can outlive its session, even for the same person.
+    const current = () => {
+      const active = usePerson.getState().person;
+      return active?.userId === person.userId && active.token === person.token;
+    };
     const scopedApi: Api = {
       ...api,
+      role: (id) => (current() ? api.role(id) : Promise.resolve(null)),
       runningWriters(docId) {
-        const active = usePerson.getState().person;
-        if (active !== null && active.userId !== person.userId) {
+        if (!current() || environment.shellState.get().docId !== docId) {
           return Promise.resolve({
             asked: 0,
             count: 0,

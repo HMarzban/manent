@@ -210,20 +210,27 @@ test("a shorter desk preview keeps the last row of people under the pointer", as
   const desk = page.getByRole("complementary", { name: "Desk" });
   await expect(desk.getByText("Leo Marsh", { exact: true })).toBeVisible();
   const ana = page.getByRole("button", { name: /^Ana Costa/ });
-  const point = await ana.evaluate((card) => {
+  // Measure once the chooser has taken over from the closing person menu.
+  await expect(
+    page.getByRole("button", { name: "All demo people…" }),
+  ).toBeHidden();
+  await ana.click({ trial: true });
+  const point = await ana.evaluate(async (card) => {
+    await document.fonts.ready;
     card.scrollIntoView({ block: "center", behavior: "instant" });
     const box = card.getBoundingClientRect();
     return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
   });
+  const underPointer = () =>
+    ana.evaluate(
+      (card, { x, y }) => card.contains(document.elementFromPoint(x, y)),
+      point,
+    );
+  expect(await underPointer()).toBe(true);
   // Keep the same screen position through the change, as a held pointer does.
   await page.mouse.move(point.x, point.y);
   await expect(desk.getByText("Ana Costa", { exact: true })).toBeVisible();
-  expect(
-    await ana.evaluate(
-      (card, { x, y }) => card.contains(document.elementFromPoint(x, y)),
-      point,
-    ),
-  ).toBe(true);
+  expect(await underPointer()).toBe(true);
   await page.mouse.click(point.x, point.y);
   await expect(
     page.getByRole("button", { name: "Person: Ana Costa" }),

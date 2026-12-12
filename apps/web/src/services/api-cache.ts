@@ -27,7 +27,11 @@ const localeSeededByApi = new WeakMap<Api, Set<(locale: string) => void>>();
 const tokenClearers = new Set<(key: string) => void>();
 const metaByServices = new WeakMap<
   PersonServices,
-  { storage: Storage | null; client: Promise<SyncClient> }
+  {
+    storage: Storage | null;
+    client: Promise<SyncClient>;
+    scan: Promise<readonly DocSummary[]> | null;
+  }
 >();
 
 const tokenKey = (token: string | null): string => token ?? "";
@@ -297,7 +301,7 @@ export function registerServicesMeta(
   services: PersonServices,
   meta: { storage: Storage | null; client: Promise<SyncClient> },
 ): void {
-  metaByServices.set(services, meta);
+  metaByServices.set(services, { ...meta, scan: null });
 }
 
 export function storageOfServices(services: PersonServices): Storage | null {
@@ -308,10 +312,16 @@ export function storageOfServices(services: PersonServices): Storage | null {
 export async function summariesOfServices(
   services: PersonServices,
 ): Promise<readonly DocSummary[] | null> {
-  const clientPromise = metaByServices.get(services)?.client;
-  if (clientPromise === undefined) return null;
+  const meta = metaByServices.get(services);
+  if (meta === undefined) return null;
+  // A single Library draw can notify every episode row twice. Share only
+  // requests made before the scan starts so later changes get a fresh read.
   try {
-    return await (await clientPromise).documents();
+    meta.scan ??= meta.client.then((client) => {
+      meta.scan = null;
+      return client.documents();
+    });
+    return await meta.scan;
   } catch {
     return null;
   }

@@ -4,6 +4,86 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Bind an open menu to its draft
+
+- Date: 2026-12-12
+
+### What happened
+
+A draft menu stayed open while older drafts were inserted at the beginning of a list. Its label had been correct at the time of the click, but its action now pointed to another version. A command loaded on demand could also consult a later selection.
+
+### How it was caught
+
+A browser exercise opened the menu on Draft 46 while five named drafts were visible. After the remaining 45 arrived, the request named Draft 1. A smaller test reproduced the reassignment on both scripts and rundowns.
+
+### Rule
+
+Keep stable item identities in lists. Carry the intended document and version through asynchronous work. In a restore check, compare the requested identifier and the entire working document with the intended draft. A successful response or a disappearing highlight alone cannot establish the result.
+
+### Enforced by
+
+`apps/web/test/history-dispatch.test.ts`, `apps/web/test/rundown-history.dom.test.tsx` and `bench/client/history-ui/history-ui-120.bench.ts`.
+
+## Test database contents across log reuse
+
+- Date: 2026-12-12
+
+### What happened
+
+One recovery copy held fewer acknowledged markers than an earlier copy. A checkpoint taking place between copying the database and copying its log can leave both copies of a row outside the snapshot.
+
+### How it was caught
+
+A controlled copy forced a checkpoint and a new write between the two file reads. The live database kept its second row and the copy held only the first, even though its structural check passed. The original discrepant copy was unavailable, so the experiment establishes a mechanism without settling its cause.
+
+### Rule
+
+Hold the read marks of active WAL databases through the copy. Verify the writer can continue and compare the acknowledged rows on a fresh reopen. Report incomplete exercises separately.
+
+### Enforced by
+
+Nothing yet protects the copy against WAL reuse. A recovery regression should checkpoint between file reads and compare the copied and live records.
+
+## Carry the parent document through a tab handover
+
+- Date: 2026-12-12
+
+### What happened
+
+A comments request reached the server without the script it belonged to. The tab reader had selected only the fields used by ordinary scripts. A background request from an outgoing screen could also use a replacement session.
+
+### How it was caught
+
+A browser run showed repeated refusals during rapid chapter changes. Two tabs reproduced the missing field in the actual creation request. A service test sent the previous screen’s poll after a different person opened the Library.
+
+### Rule
+
+Check the request that leaves the leading tab. Repair an incomplete local comments entry only with its matching script and home. Check the current session and the active script before a background poll. Preserve refusals for the active request.
+
+### Enforced by
+
+`packages/sync-client/test/comment-creation.test.ts` and `apps/web/test/atomic-person-route.dom.test.tsx`.
+
+## Check work completed as well as time spent
+
+- Date: 2026-12-12
+
+### What happened
+
+A large checkpoint could consume the processor alongside the foreground writer. Waiting for an idle worker alone could not distinguish a published checkpoint from a job that produced nothing. A benchmark run could also complete with missing measurements.
+
+### How it was caught
+
+A constrained run exceeded the foreground stall limit. Separate worker observations checked successful writes, tail sequences and measures. Reading the raw browser results showed missing engines, traces and samples for controls that had moved.
+
+### Rule
+
+Keep budgets and measurements unchanged. Check the latest stored sequence and its measures against the head. Validate equivalent state with pending updates and deletes. Inspect every unmeasured scenario and provide the required browser, display and trace inputs.
+
+### Enforced by
+
+`packages/server-core/test/checkpointer.test.ts`, `bench/test/client-scenarios.test.ts`, `bench/test/compare.test.ts` and `tools/test/ci-workflow.test.ts`.
+
 ## Distinguish a refused open from a refused close
 
 - Date: 2026-12-12

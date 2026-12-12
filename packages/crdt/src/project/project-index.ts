@@ -94,6 +94,18 @@ export interface GroupEntry {
   watermark: boolean;
 }
 
+/** A new project's groups and template travel together in one local update. */
+export function writeProjectDefaults(
+  doc: CrdtDoc,
+  groups: readonly GroupEntry[],
+  template: string,
+): void {
+  yDocOf(doc).transact(() => {
+    for (const group of groups) writeGroup(doc, group);
+    writeProjectKey(doc, "template", "project.template", template);
+  }, ORIGIN_PROJECT_INDEX);
+}
+
 /** Where a copy came from; kept under the copy's doc id. */
 export interface SourceEntry {
   /** The document copied. */

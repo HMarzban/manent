@@ -226,12 +226,16 @@ test("SeasonSection renders non-nested interactive episode rows, click-to-open t
   expect(opened).toEqual(["doc-201", "log-205"]);
 
   // Needs attention filter narrows the table to Undertow (ep 203)
+  const undertow = [...host.querySelectorAll('[role="listitem"]')].find((row) =>
+    row.textContent?.includes("Undertow"),
+  );
   const attentionBtn = host.querySelector<HTMLButtonElement>(
     `button[aria-label="${SERIES_WORDS.needsAttentionLabel}"]`,
   )!;
   act(() => attentionBtn.click());
   expect(host.querySelectorAll('[role="listitem"]').length).toBe(1);
   expect(host.textContent).toContain("Undertow");
+  expect(host.querySelector('[role="listitem"]') === undertow).toBe(true);
 
   // Clear filters restores all 6 episodes
   const clearBtn = [...host.querySelectorAll<HTMLButtonElement>("button")].find(
@@ -239,6 +243,7 @@ test("SeasonSection renders non-nested interactive episode rows, click-to-open t
   )!;
   act(() => clearBtn.click());
   expect(host.querySelectorAll('[role="listitem"]').length).toBe(6);
+  expect(host.querySelectorAll('[role="listitem"]')[2] === undertow).toBe(true);
 
   // Inline season rename commits new title
   const renameBtn = host.querySelector<HTMLButtonElement>(

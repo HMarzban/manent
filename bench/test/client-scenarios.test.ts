@@ -228,31 +228,34 @@ async function runQuick(
   };
 }
 
+let setup: Promise<[string, string]> | null = null;
+const runs = new Map<string, Promise<Told>>();
+
+/** A focused check and the full suite share the same process result. */
+function quick(file: string): Promise<Told> {
+  const known = runs.get(file);
+  if (known) return known;
+  setup ??= Promise.all([buildSharedWeb(), buildSharedSeed()]);
+  const run = setup.then(([web, seed]) => runQuick(file, web, seed));
+  runs.set(file, run);
+  return run;
+}
+
 let ran: Promise<Map<Id, Told>> | null = null;
 /** Every scenario run once, AT_ONCE at a time, the first time a test asks. */
 function runAll(): Promise<Map<Id, Told>> {
   ran ??= (async () => {
-    const [webDir, seedDir] = await Promise.all([
-      buildSharedWeb(),
-      buildSharedSeed(),
-    ]);
     const told = new Map<Id, Told>();
     const queue = [...IDS];
     const worker = async (): Promise<void> => {
       for (let id = queue.shift(); id !== undefined; id = queue.shift())
-        told.set(id, await runQuick(SCENARIOS[id].file, webDir, seedDir));
+        told.set(id, await quick(SCENARIOS[id].file));
     };
     await Promise.all(Array.from({ length: AT_ONCE }, worker));
     return told;
   })();
   return ran;
 }
-
-/** What each scenario that cannot measure in this build says; every other one measures. */
-const NOT_MEASURED: Partial<Record<Id, string>> = {
-  "saved-web-120":
-    "the status bar did not read Saved within 10000 ms of a keystroke",
-};
 
 test("each client scenario measures what its budget names, and nothing is unbudgeted by accident", async () => {
   const told = await runAll();
@@ -264,12 +267,7 @@ test("each client scenario measures what its budget names, and nothing is unbudg
         "notMeasured" in t ? t.notMeasured : t.metrics.map((m) => m.metric),
       ];
     }),
-  ).toEqual(
-    IDS.map((id) => [
-      id,
-      NOT_MEASURED[id] ?? [...SCENARIOS[id].metrics, "input_blocks"],
-    ]),
-  );
+  ).toEqual(IDS.map((id) => [id, [...SCENARIOS[id].metrics, "input_blocks"]]));
   const { budgets } = await readBudgets(benchRoot, "D-modest");
   expect(
     budgets
@@ -393,6 +391,26 @@ const COLLAB_SCENARIOS: Readonly<
     metrics: ["heap_growth", "heap_slope", "node_growth"],
   },
 };
+
+for (const [id, scenario, count] of [
+  ["saved-web-120", SCENARIOS["saved-web-120"], 3],
+  ["history-ui-120", COLLAB_SCENARIOS["history-ui-120"], 1],
+] as const)
+  test(`${id} records every interaction on the visible document`, async () => {
+    const result = await quick(scenario.file);
+    expect(
+      "notMeasured" in result
+        ? result.notMeasured
+        : result.metrics.map(({ metric, samples }) => [
+            metric,
+            samples.length,
+            samples.every((n) => Number.isFinite(n) && n > 0),
+          ]),
+    ).toEqual([
+      ...scenario.metrics.map((metric) => [metric, count, true]),
+      ["input_blocks", 1, true],
+    ]);
+  }, 600_000);
 
 test("the collaboration scenarios match their workloads, processes and budgets", async () => {
   const discovered: unknown[] = [];

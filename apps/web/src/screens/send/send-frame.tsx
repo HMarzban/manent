@@ -222,7 +222,10 @@ export function SendFrame(props: {
         </>,
         titleBar,
       )}
-      <main className="@container relative min-h-0 flex-1 overflow-auto overscroll-contain bg-chrome">
+      <main
+        tabIndex={-1}
+        className="@container relative min-h-0 flex-1 overflow-auto overscroll-contain bg-chrome"
+      >
         <div className={SEND_PAIR_CLASS}>
           <div className="@container flex w-content max-w-full min-w-0 flex-col rounded-surface border border-line bg-raised">
             {props.checksPending ? (

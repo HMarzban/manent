@@ -985,3 +985,25 @@ test("the download instructions name only installers published in this channel a
   );
   expect(releaseNotes("0.1.3", "stable")).not.toContain("0.1.2");
 });
+
+test("benchmark shards have every browser and locked trace, including a display for Linux spellcheck", async () => {
+  const { jobs } = await parseWorkflow("bench.yml");
+  for (const job of ["deterministic", "works"]) {
+    const steps = jobs[job]!.steps;
+    const run = steps.findIndex((s) =>
+      s.run?.includes("bun run bench --tier ci-shared --quick --shard"),
+    );
+    expect(run).toBeGreaterThan(0);
+    const preparation = steps.slice(0, run);
+    expect(
+      preparation
+        .filter((s) => s.uses === "./.github/actions/install-browser")
+        .map((s) => s.with?.browser),
+    ).toEqual(["chromium", "firefox", "webkit"]);
+    expect(
+      preparation.filter((s) => s.run === "bun run bench fetch-traces"),
+    ).toHaveLength(1);
+    if (job === "deterministic")
+      expect(steps[run]?.run).toStartWith("xvfb-run -a ");
+  }
+});

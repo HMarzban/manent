@@ -1,5 +1,6 @@
 // The Tour's long-folders-trash scenario: Dana browses 40 projects in folders, Favourites, and restores The Glassblower from Trash.
 import { expect, test } from "@playwright/test";
+import { expectQueuedMessage } from "../support/messages.ts";
 import {
   HEAVY_READY_MS,
   expectEvidence,
@@ -45,5 +46,7 @@ tourScenario("long-folders-trash", async ({ page, scenario, step }) => {
 
   const restore = await step(3);
   await restore.click();
+  await expect(trashSection).not.toContainText("The Glassblower");
+  await expectQueuedMessage(page, restoredMsg!, test.info().timeout);
   await expectEvidence([page], { ...scenario, evidence: [restoredMsg!] });
 });

@@ -16,6 +16,7 @@ import {
   CopyIcon,
   ExternalLinkIcon,
 } from "lucide-react";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { initialsOf } from "../../initials.ts";
 import type { TabPerson } from "../../session.ts";
@@ -127,6 +128,7 @@ export function ShowcasePersonPopover(
   const { person, companion, serverStopped, open, onOpenChange } = props;
   const demoWords = useWords("demo");
   const showcaseWords = useWords("showcase");
+  const [choosing, setChoosing] = useState(false);
   const roleInfo = roleForPerson(person, showcaseWords);
   const trigger = (
     <Button
@@ -168,9 +170,16 @@ export function ShowcasePersonPopover(
   if (serverStopped) return trigger;
 
   return (
-    <Popover open={open} onOpenChange={onOpenChange}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setChoosing(false);
+        onOpenChange(next);
+      }}
+    >
       <PopoverTrigger render={trigger} />
       <PopoverContent
+        finalFocus={!choosing}
         data-surface="demo"
         align="start"
         className="w-76 max-w-[calc(100vw-1.5rem)] p-3.5 data-closed:hidden"
@@ -251,6 +260,8 @@ export function ShowcasePersonPopover(
               size="sm"
               className="w-full justify-start text-fg-muted"
               onClick={() => {
+                // The chooser takes focus at its heading as this popover closes.
+                setChoosing(true);
                 props.onClose();
                 props.onAllPeople();
               }}

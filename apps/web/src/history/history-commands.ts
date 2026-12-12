@@ -9,14 +9,14 @@ import {
   resolveWordDomain,
   versionRef,
 } from "@manent/ui";
-import type { HistoryCommandId } from "../handlers/history.ts";
+import type { HistoryCommands } from "../handlers/history.ts";
 import type { HandlerDeps } from "../handlers/index.ts";
 import { nameOf } from "../services/sync/index-entries.ts";
 import { historyActions } from "../state/history.store.ts";
 import { panelsActions } from "../state/panels.store.ts";
 import { baselineOfRow, sinceOpenedBaseline } from "./baseline.ts";
 import { whatChanged } from "./history-events.ts";
-import { historyView, selectRow } from "./history-view.ts";
+import { beforeRestoreRow, historyView, selectRow } from "./history-view.ts";
 import type { HistoryRow } from "./history-rows.ts";
 import { readLastOpened } from "./last-opened.ts";
 import { createRestoreFlow } from "./restore-flow.ts";
@@ -86,9 +86,7 @@ function newestRecovered(
   });
 }
 
-export function createHistoryCommands(
-  deps: HandlerDeps,
-): Readonly<Record<HistoryCommandId, () => void>> {
+export function createHistoryCommands(deps: HandlerDeps): HistoryCommands {
   const { services, dom, frame } = deps;
   const { history, messages, userId } = services;
   const getHistoryWords = () =>
@@ -203,10 +201,11 @@ export function createHistoryCommands(
     "history.restore"() {
       restore(historyView.get()?.selected ?? null, { kind: "script" });
     },
-    "history.restoreScene"() {
+    "history.restoreScene"(stillCurrent) {
       const shown = docId();
       if (shown === null) return;
       void loadChanges().then(({ caretSceneId }) => {
+        if (!stillCurrent()) return;
         const headingId = caretSceneId(shown);
         if (headingId !== null)
           restore(historyView.get()?.selected ?? null, {
@@ -218,17 +217,9 @@ export function createHistoryCommands(
     "history.restoreBefore"() {
       const shown = docId();
       if (shown === null) return;
+      const before = beforeRestoreRow(history.rows(shown).get().rows, userId);
       openHistory(deps, shown);
-      // rows are newest first
-      const before = history
-        .rows(shown)
-        .get()
-        .rows.find(
-          (row) =>
-            row.item.kind === "pre_restore" &&
-            row.item.createdByUserId === userId,
-        );
-      restore(before ?? null, { kind: "script" });
+      restore(before, { kind: "script" });
     },
     "history.seeWhatChanged"() {
       const current = messages.current();

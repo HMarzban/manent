@@ -1,4 +1,5 @@
-// Keystroke to "Saved" in the browser: how long after a key the status bar says the change is saved on this device.
+// Keystroke to "Saved" in the browser: how long after a key the device status says the change is saved on this device.
+import { STATUS_WORDS } from "@manent/ui";
 import type { Page } from "@playwright/test";
 import { NotMeasured, benchMode } from "../../env.ts";
 import type { Scenario } from "../../harness.ts";
@@ -16,35 +17,32 @@ const KEYSTROKES = { quick: 3, standard: 230, full: 230 } as const;
 const INTERVAL_MS = 300;
 /** As long as one keystroke may take to be saved before it counts as never. */
 const SAVED_MS = 10_000;
-const STATUS_BAR = "[data-region='status_bar']";
+const DEVICE = "[data-tour='status:device']";
 
-/**
- * Presses `key` and resolves to the time from its keydown to the first change of the status bar after which its text
- * reads Saved, ms; or, when there is no such moment, why: the bar read Saved already at the keydown, or never did
- * within SAVED_MS.
- */
+/** Time only a new Saving… → Saved transition in the device slot. A server receipt or the
+ * preceding edit's Saved text is not evidence that the current keystroke reached storage. */
 async function keyToSavedMs(
   page: Page,
   key: string,
 ): Promise<{ ms: number } | { missing: string }> {
   await page.evaluate(
-    ({ bar, limitMs }) => {
-      const element = document.querySelector(bar);
-      if (element === null) throw new Error("the page has no status bar");
-      const reads = (): boolean =>
-        element.textContent?.includes("Saved") ?? false;
-      const saved = new Promise((resolve) => {
+    ({ device, saving, saved, limitMs }) => {
+      const element = document.querySelector(device);
+      if (element === null) throw new Error("the page has no device status");
+      const result = new Promise((resolve) => {
         const onKey = (): void => {
           window.removeEventListener("keydown", onKey, { capture: true });
           const pressedAt = performance.now();
-          if (reads()) {
-            resolve({
-              missing: "the status bar reads Saved before a keystroke",
-            });
+          if (element.textContent !== saved) {
+            resolve({ missing: "the device was not ready before a keystroke" });
             return;
           }
-          const observer = new MutationObserver(() => {
-            if (!reads()) return;
+          const observer = new MutationObserver((records) => {
+            if (
+              element.textContent !== saved ||
+              !records.some((record) => record.oldValue === saving)
+            )
+              return;
             observer.disconnect();
             clearTimeout(timer);
             resolve({ ms: performance.now() - pressedAt });
@@ -52,20 +50,25 @@ async function keyToSavedMs(
           const timer = setTimeout(() => {
             observer.disconnect();
             resolve({
-              missing: `the status bar did not read Saved within ${limitMs} ms of a keystroke`,
+              missing: `the device did not return from Saving to Saved within ${limitMs} ms of a keystroke`,
             });
           }, limitMs);
           observer.observe(element, {
             subtree: true,
-            childList: true,
+            characterDataOldValue: true,
             characterData: true,
           });
         };
         window.addEventListener("keydown", onKey, { capture: true });
       });
-      Reflect.set(window, "__keyToSaved", saved);
+      Reflect.set(window, "__keyToSaved", result);
     },
-    { bar: STATUS_BAR, limitMs: SAVED_MS },
+    {
+      device: DEVICE,
+      saving: STATUS_WORDS.saving,
+      saved: STATUS_WORDS.saved,
+      limitMs: SAVED_MS,
+    },
   );
   await page.keyboard.press(key);
   const told: unknown = await page.evaluate(() =>
@@ -78,8 +81,8 @@ async function keyToSavedMs(
 
 /**
  * In the corpus's screenplay of 120 pages (seed 1), as Dana: KEYSTROKES keys 300 ms apart at the end of a block in
- * the middle, `keystroke_saved` each from its keydown to the status bar reading Saved; and `input_blocks`.
- * NotMeasured, saying why, when a keystroke has no moment at which the status bar comes to read Saved.
+ * the middle, `keystroke_saved` each from its keydown to the device reporting Saved; and `input_blocks`.
+ * NotMeasured, saying why, when a keystroke has no moment at which the device returns to Saved.
  */
 const scenario: Scenario = {
   id: "saved-web-120",
@@ -92,6 +95,10 @@ const scenario: Scenario = {
       const { d } = await openCorpusScript(page, PAGES);
       const blocks = await scriptBlocks(page);
       await caretAt(page, blocks[Math.floor(blocks.length / 2)]!.id, "end");
+      await page
+        .locator(DEVICE)
+        .getByText(STATUS_WORDS.saved, { exact: true })
+        .waitFor({ state: "visible", timeout: SAVED_MS });
       const samples: number[] = [];
       for (let n = 0; n < KEYSTROKES[benchMode()]; n++) {
         const startedAt = performance.now();

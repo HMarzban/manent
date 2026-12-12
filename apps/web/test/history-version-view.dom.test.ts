@@ -22,6 +22,7 @@ import {
 import { bindGuard, createGuard } from "../src/state/guard.ts";
 import { historyActions } from "../src/state/history.store.ts";
 import { testEnvironment, testServices } from "./services.fixtures.ts";
+import { turn, until } from "./sync.fixtures.ts";
 
 withDom();
 bindGuard(createGuard({ flavour: "test" }));
@@ -211,6 +212,14 @@ test("a version is paginated by its own engine", async () => {
     ),
   );
   const pane = grid.querySelector<HTMLElement>("[data-beside='version']");
+  // The read-only page can draw before the local handle confirms storage.
+  await until(
+    () =>
+      pane?.querySelector("header")?.textContent?.includes("Saved ·") === true,
+    async () => {
+      await act(turn);
+    },
+  );
   expect(pane?.querySelector("header")?.textContent).toBe(
     `Studio draft, Mon 16 NovSaved · Only in this browser — not backed up${HISTORY_WORDS.compareNewer}`,
   );

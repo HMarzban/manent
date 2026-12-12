@@ -30,6 +30,7 @@ import { HistoryRowMenu } from "./history-row-menu.tsx";
 import type { DraftNaming } from "./history-rundown-dialog.tsx";
 import {
   RundownVersionRows,
+  historyItemKey,
   itemsOfHistoryRows,
 } from "./history-rundown-rows.tsx";
 import { valueLabel } from "./setting-messages.ts";
@@ -317,6 +318,7 @@ export function VersionRows(props: {
       count={items.length}
       rowHeight="two"
       label={docWords.historyTab}
+      getItemKey={(index) => historyItemKey(docId, items, index)}
       renderRow={renderRow}
     />
   );

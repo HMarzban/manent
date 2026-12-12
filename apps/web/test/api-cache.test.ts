@@ -12,10 +12,12 @@ import {
   createCachedApi,
   createDocRequestDeduper,
   invalidateApiCache,
+  registerServicesMeta,
   routeConfirmMe,
+  summariesOfServices,
 } from "../src/services/api-cache.ts";
 import { fakeApi, testServices } from "./services.fixtures.ts";
-import { fakeHandle, turn } from "./sync.fixtures.ts";
+import { fakeClient, fakeHandle, turn } from "./sync.fixtures.ts";
 
 test("a route profile check hands its answer once to the session cache and never caches refusals or seeding", async () => {
   let calls = 0;
@@ -324,4 +326,31 @@ test("createCachedApi keys me() per locale and invalidates cache after ensureDem
   const ar2 = await cached.me();
   expect(ar2.ok && ar2.me.workspaces[0]?.id).toBe("demo-ws-ar");
   expect(seenLocales).toEqual([undefined, "ar", "ar"]);
+});
+
+test("Library rows share a scheduled summary scan, but changes during a scan get a fresh one", async () => {
+  const services = testServices({ userId: "dana" });
+  const client = fakeClient((id) => fakeHandle(id, createDoc()));
+  registerServicesMeta(services, {
+    storage: null,
+    client: Promise.resolve(client),
+  });
+  const started = Promise.withResolvers<void>();
+  const reading = Promise.withResolvers<void>();
+  let scans = 0;
+  client.documents = async () => {
+    const waiting = ++scans;
+    started.resolve();
+    await reading.promise;
+    return [
+      { docId: "one", waiting, neverSynced: true, parked: null, recovered: 0 },
+    ];
+  };
+  const read = async () => (await summariesOfServices(services))?.[0]?.waiting;
+  const first = [read(), read(), read()];
+  await started.promise;
+  const next = read();
+  reading.resolve();
+  expect(await Promise.all([...first, next])).toEqual([1, 1, 1, 2]);
+  services.dispose();
 });

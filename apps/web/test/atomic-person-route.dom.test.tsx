@@ -204,6 +204,7 @@ function tokenCheckedFetch(options?: {
   gateSignIn?: () => Promise<void>;
   gateMe?: (token: string | null) => Promise<void>;
   seedingUser?: string;
+  poll?: (token: string | null, docId: string) => Response;
 }) {
   const meTokens: (string | null)[] = [];
   const fakeFetch = (async (
@@ -250,6 +251,8 @@ function tokenCheckedFetch(options?: {
     }
     if (url === "/api/demo")
       return Response.json({ demo: true, seedId: "seed-1", control: null });
+    if (url === "/api/demo/writers/running" && options?.poll)
+      return options.poll(token, JSON.parse(String(init?.body)).docId);
     if (url === "/api/docs/describe") return Response.json({ role: "edit" });
     return new Response(null, { status: 404 });
   }) as typeof fetch;
@@ -351,6 +354,57 @@ test("cross-route ?person= switches off / and /s/:docId commit atomically withou
     ),
   ).toEqual([]);
 }, 15_000);
+
+test("a late writers poll cannot pair Sam's script with Dana's Library or a replacement session", async () => {
+  const { environment, opens, tick } = recordingEnvironment();
+  bindGuard(environment.guard);
+  const polls: [string | null, string][] = [];
+  const { router, usePerson } = await mountRouter(`/s/${DOC_SAM}?person=sam`, {
+    fetchOpts: {
+      poll(token, docId) {
+        polls.push([token, docId]);
+        if (token !== "tok-sam" || docId !== DOC_SAM)
+          return Response.json({ error: "forbidden" }, { status: 403 });
+        return Response.json({
+          asked: 1,
+          count: 1,
+          names: ["Sam"],
+          endsAt: null,
+          placement: "own_scenes",
+        });
+      },
+    },
+  });
+  await renderApp(environment, router);
+  await waitOpen(opens, "sam", DOC_SAM, tick);
+  const sam = environment.personServices.get()!;
+  expect((await sam.api.runningWriters(DOC_SAM)).count).toBe(1);
+  await act(() => router.navigate({ href: "/?w=medium&person=dana" }));
+  const dana = environment.personServices.get()!;
+  expect([dana.userId, environment.shellState.get().docId]).toEqual([
+    "dana",
+    null,
+  ]);
+  polls.length = 0;
+  // The old observer and the new observer can both hold the previous route's document.
+  expect((await sam.api.runningWriters(DOC_SAM)).count).toBe(0);
+  expect((await dana.api.runningWriters(DOC_SAM)).count).toBe(0);
+  // The previous service must never look up a role with the next person's credentials.
+  expect(await sam.api.role("late-sam-document")).toBeNull();
+  expect(await dana.api.role(DOC_DANA)).toBe("edit");
+  expect(polls).toEqual([]);
+  await act(() => router.navigate({ href: `/s/${DOC_DANA}` }));
+  // A refusal for the actual document still reaches the caller.
+  await expect(dana.api.runningWriters(DOC_DANA)).rejects.toThrow(
+    "answered 403",
+  );
+  expect(polls.at(-1)).toEqual(["tok-dana", DOC_DANA]);
+  await act(() => usePerson.getState().setPerson({ ...DANA, token: "new" }));
+  expect(environment.personServices.get()).not.toBe(dana);
+  polls.length = 0;
+  expect((await dana.api.runningWriters(DOC_DANA)).count).toBe(0);
+  expect(polls).toEqual([]);
+});
 
 test("outgoing screen api.me() keeps outgoing token while staged, and superseding a post-redirect load with a non-/choose route never commits staged person", async () => {
   const { environment, opens, tick } = recordingEnvironment();

@@ -71,6 +71,13 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — A frame that exceeds its hard limit now blocks the benchmark job. The local and hosted checks use the same assertions.
+
+- 2026-12-12 — An open History menu stays with its draft as older versions arrive. Restore checks its target across a change of selection. Library and episode rows retain their controls when the list changes. The History benchmark now checks the selected draft and every restored line, and the saving benchmark measures each device save.
+
+- 2026-12-12 — Comments retain their script when another tab makes the request. A background check cannot use a replacement session. Creating a project now writes its groups and template together and shares pending Library reads. Switching people leaves focus on the chooser. Tab reaches the Send button in a short window.
+- 2026-12-12 — The benchmark jobs install the three browsers, fetch the locked traces and provide a display on Linux.
+
 - 2026-12-12 — Leaving Export or Print while a project opens no longer reports the same refusal twice. A problem closing an open project still reaches its caller.
 
 - 2026-12-12 — A second tab now keeps refused offline edits through a change of leader. The Book studio demo leaves unchanged settings alone. Browser checks use the same Library summaries as the app. Ordinary server writes avoid looking up recovery records they cannot use, and the records check reads files in bounded groups.

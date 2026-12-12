@@ -31,6 +31,8 @@ import {
   ServicesProvider,
 } from "../src/services/context.tsx";
 import type { ProjectKind } from "../src/services/ports.ts";
+import { FactsContext } from "../src/state/bridge-contexts.ts";
+import { createFactsStore } from "../src/state/facts.store.ts";
 import { bindGuard, createGuard } from "../src/state/guard.ts";
 import { historyActions } from "../src/state/history.store.ts";
 import { testEnvironment, testServices } from "./services.fixtures.ts";
@@ -285,11 +287,12 @@ function makeVersionRow(nowMs: number): HistoryRow {
   };
 }
 
-async function mountRundownHistory(options: {
+async function mountHistory(options: {
   access: RundownAccess;
   offline?: boolean;
   nowMs?: number;
   pageWidthPx?: number;
+  script?: boolean;
 }) {
   const nowMs = options.nowMs ?? IN_AIR_WINDOW_MS;
   const working = workingRundown();
@@ -298,18 +301,19 @@ async function mountRundownHistory(options: {
   const announced: string[] = [];
   const restoredCalls: { versionId: string; scope: RestoreScopeBody }[] = [];
 
-  setRundownView(DOC_ID, {
-    ready: true,
-    rundown: working,
-    clock: buildRundownClock(working, () => null),
-    onDevice: new Set(),
-    access: options.access,
-    people: [],
-    projectTitle: "The Late Desk",
-    activeCell: null,
-    selectedRowIds: new Set(),
-    editingCell: false,
-  });
+  if (!options.script)
+    setRundownView(DOC_ID, {
+      ready: true,
+      rundown: working,
+      clock: buildRundownClock(working, () => null),
+      onDevice: new Set(),
+      access: options.access,
+      people: [],
+      projectTitle: "The Late Desk",
+      activeCell: null,
+      selectedRowIds: new Set(),
+      editingCell: false,
+    });
 
   const versionContent: VersionContent = {
     v: 1,
@@ -359,10 +363,24 @@ async function mountRundownHistory(options: {
   const baseServices = testServices({ userId: "sam", environment });
   const services = {
     ...baseServices,
+    commands: options.script
+      ? {
+          ...baseServices.commands,
+          state(id: string) {
+            const state = baseServices.commands.state(id);
+            return id === "history.restore"
+              ? { ...state, visible: true }
+              : state;
+          },
+        }
+      : baseServices.commands,
     history,
     library: {
       ...baseServices.library,
-      docKindOf: () => createValue("rundown" as const),
+      docKindOf: () =>
+        createValue(
+          options.script ? ("script" as const) : ("rundown" as const),
+        ),
       documentKind: () => createValue<ProjectKind | null>("show"),
     },
   };
@@ -393,6 +411,10 @@ async function mountRundownHistory(options: {
   frame.append(page, panelHost);
   document.body.append(frame);
 
+  const facts = createFactsStore({
+    guard: environment.guard,
+    frame: environment.frame,
+  });
   mounted = createRoot(panelHost);
   await act(async () => {
     mounted!.render(
@@ -410,7 +432,9 @@ async function mountRundownHistory(options: {
                   schedule: environment.schedule,
                 }}
               >
-                <HistoryVersions docId={DOC_ID} />
+                <FactsContext value={facts.selectors}>
+                  <HistoryVersions docId={DOC_ID} />
+                </FactsContext>
               </TimingProvider>
             </CommandsProvider>
           </SettingsProvider>
@@ -418,14 +442,15 @@ async function mountRundownHistory(options: {
       </EnvironmentProvider>,
     );
   });
-  await until(() =>
-    (panelHost.textContent ?? "").includes(RUNDOWN_HISTORY_WORDS.modes[0]),
-  );
-  return { frame, panelHost, announced, restoredCalls };
+  if (!options.script)
+    await until(() =>
+      (panelHost.textContent ?? "").includes(RUNDOWN_HISTORY_WORDS.modes[0]),
+    );
+  return { frame, panelHost, announced, restoredCalls, rowsSub, row };
 }
 
 test("rundown History renders In the grid, Side by side and As it was with non-colour diffs and step announcements", async () => {
-  const { frame, panelHost, announced } = await mountRundownHistory({
+  const { frame, panelHost, announced } = await mountHistory({
     access: "edit",
     pageWidthPx: 1000,
   });
@@ -531,7 +556,7 @@ test("rundown History renders In the grid, Side by side and As it was with non-c
 });
 
 test("Side by side disables cleanly below 50rem with explicit reason", async () => {
-  const { panelHost } = await mountRundownHistory({
+  const { panelHost } = await mountHistory({
     access: "edit",
     pageWidthPx: 640,
   });
@@ -546,7 +571,7 @@ test("Side by side disables cleanly below 50rem with explicit reason", async () 
 });
 
 test("an offline rundown restore dialog explains why the action is disabled", async () => {
-  const { restoredCalls } = await mountRundownHistory({
+  const { restoredCalls } = await mountHistory({
     access: "edit",
     offline: true,
   });
@@ -571,7 +596,7 @@ test("an offline rundown restore dialog explains why the action is disabled", as
 });
 
 test("full restore and row restore ConsequenceDialogs obey assertQuestionTitle and show air-window notice when live", async () => {
-  const { frame, panelHost, restoredCalls } = await mountRundownHistory({
+  const { frame, panelHost, restoredCalls } = await mountHistory({
     access: "edit",
     nowMs: IN_AIR_WINDOW_MS,
     pageWidthPx: 1000,
@@ -649,7 +674,7 @@ test("full restore and row restore ConsequenceDialogs obey assertQuestionTitle a
 });
 
 test("air-window notice is omitted outside the air window and header-row restore uses header title", async () => {
-  await mountRundownHistory({
+  await mountHistory({
     access: "edit",
     nowMs: BEFORE_AIR_WINDOW_MS,
     pageWidthPx: 1000,
@@ -674,7 +699,7 @@ test("air-window notice is omitted outside the air window and header-row restore
 });
 
 test("History tab is strictly read-only when !canEdit and commands hide script-only & mutating actions on rundowns", async () => {
-  const { frame, panelHost } = await mountRundownHistory({
+  const { frame, panelHost } = await mountHistory({
     access: "view_only",
     pageWidthPx: 1000,
   });
@@ -752,3 +777,50 @@ test("History tab is strictly read-only when !canEdit and commands hide script-o
   expect(isCommandVisible("history.restoreScene", editCtx)).toBe(false);
   expect(isCommandVisible("history.whoWrote", editCtx)).toBe(false);
 });
+
+for (const kind of ["script", "rundown"] as const)
+  test(`an open ${kind} Restore menu stays on its draft when older drafts arrive`, async () => {
+    const { panelHost, rowsSub, row, restoredCalls } = await mountHistory({
+      access: "edit",
+      script: kind === "script",
+    });
+    await act(async () => historyActions.setDraftsOnly(true));
+    const trigger = panelHost.querySelector<HTMLButtonElement>(
+      'button[aria-label="Rehearsal cut — row menu"]',
+    )!;
+    await act(async () => trigger.click());
+    let revealed = false;
+    trigger.scrollIntoView = () => {
+      revealed = true;
+    };
+    const menu = document.querySelector<HTMLElement>('[role="menuitem"]')!;
+    expect(menu.textContent).toBe("Restore");
+    const older = {
+      ...row,
+      title: "First pass",
+      item: {
+        ...row.item,
+        id: "v-first",
+        name: "First pass",
+        createdAt: row.item.createdAt - 60_000,
+      },
+    };
+    await act(async () =>
+      rowsSub.set({ ...rowsSub.get(), rows: [row, older] }),
+    );
+    expect(revealed).toBe(true);
+    await act(async () => menu.click());
+    if (kind === "script") {
+      expect(historyActions.get().selected).toBe("v-rehearsal");
+      return;
+    }
+    const confirm = [
+      ...document.querySelectorAll<HTMLButtonElement>(
+        '[role="alertdialog"] button',
+      ),
+    ].find((button) => button.textContent?.startsWith("Restore "))!;
+    await act(async () => confirm.click());
+    expect(restoredCalls).toEqual([
+      { versionId: "v-rehearsal", scope: { kind: "script" } },
+    ]);
+  });

@@ -149,6 +149,21 @@ test("the Send screen passes the accessibility rules and works by keys alone", a
   await page.keyboard.press(`Shift+${tab}`);
   await page.keyboard.press(`Shift+${tab}`);
   await expect(page.getByRole("button", { name: /^‹ / })).toBeFocused();
+  // A shorter window makes the form scroll even without a native scrollbar gutter.
+  await page.setViewportSize({ width: 1280, height: 420 });
+  const form = page.locator("main:has([data-tour='send:confirm'])").last();
+  await expect
+    .poll(() => form.evaluate((el) => el.scrollHeight > el.clientHeight))
+    .toBe(true);
+  await page.keyboard.press(tab);
+  await expect(
+    page.locator('[data-tour="title:account"] button'),
+  ).toBeFocused();
+  await page.keyboard.press(tab);
+  await expect(page.getByRole("button", { name: "Send draft" })).toBeFocused();
+  await page.keyboard.press(`Shift+${tab}`);
+  await page.keyboard.press(`Shift+${tab}`);
+  await expect(page.getByRole("button", { name: /^‹ / })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(new RegExp(`/s/${docId}$`));
 });

@@ -168,6 +168,7 @@ export function ContinueList(props: {
       >
         <VirtualRows
           count={items.length}
+          getItemKey={(index) => items[index]!.docId}
           rowHeight="two"
           label={libraryWords.continueHeading}
           renderRow={renderRow}

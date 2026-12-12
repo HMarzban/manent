@@ -20,7 +20,7 @@ import type {
 } from "../ports/ports.ts";
 import { offerVersions } from "../recovery/versions.ts";
 import type { UnsavedEdit } from "./edits.ts";
-import { freshMeta, serverEntry } from "./journal-meta.ts";
+import { openingMeta, serverEntry } from "./journal-meta.ts";
 
 /**
  * `entries` holds every entry not yet both acknowledged and applied, by
@@ -118,11 +118,7 @@ class StoreJournal implements Journal {
     this.options = options;
     this.docId = docId;
     this.store = options.store;
-    const meta = loaded?.meta ?? freshMeta(docId, options.create);
-    this.meta =
-      meta.neverSynced && meta.create === null && options.create !== null
-        ? { ...meta, create: options.create }
-        : meta;
+    this.meta = openingMeta(docId, options.create, loaded?.meta);
     this.entries = loaded?.entries ?? [];
     let maxSeq = loaded?.checkpoint?.throughLocalSeq ?? 0;
     for (const e of this.entries) {

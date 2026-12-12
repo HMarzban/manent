@@ -46,6 +46,12 @@ Each run prints its tier, slowdown and mode, and how many scenarios were measure
 
 A scenario is a `*.bench.ts` file whose default export is a `Scenario` (`bench/harness.ts`): an id, a workload, how many processes to run and a `run()` that returns measurements. Timing scenarios run in five or more fresh processes and pool their samples; counting scenarios run once. A scenario that cannot run on this machine says why and is recorded as not measured.
 
+## Interpreting a run
+
+The benchmark workflow installs all three locked engines and fetches the five hash-checked editing traces. Linux runs the sharded benchmark under a virtual display for headed spellcheck. A quick run exercises the workloads without judging reference timings. Inspect the raw scenario outcomes even when the job passes.
+
+The power-cut exercise copies a live database and its log in separate file reads. A checkpoint can move data between these reads. Keep a discrepant copy for comparison with the source before attributing the difference to either storage or the copy. A fresh reader checks all markers acknowledged before that copy. Every cut has to complete. A killed process, a busy host or a missing measurement cannot establish durability.
+
 ## Budgets
 
 `bench/budgets.json` holds a budget and a hard limit for each metric. Each area of the suite is judged on one reference machine class (`bench/tiers/tiers.ts`): the client, CRDT and corpus scenarios on `D-modest`, the server's on `D-small`, and the desktop and demo scenarios on `host`. The harness reads the file before a run and stops on a malformed row. A row is in force only on its area's tier, at no slowdown, outside quick mode and a proof, and a soak's row only in full mode; a metric with no row in force is `no_budget`. A run on a development machine runs under the tier `host` unless `MANENT_BENCH_TIER` says otherwise, so there only the desktop and demo rows judge.

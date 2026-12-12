@@ -9,6 +9,7 @@ import { DemoBar } from "./demo/demo-bar.tsx";
 import { clearTourUiState, useCleanWorkspace } from "./demo/demo-mode.ts";
 import { ResettingScreen, useResetting } from "./demo/resetting-screen.tsx";
 import { useDemo, useServerState } from "./demo/use-demo.ts";
+import { focusHeading } from "./focus.ts";
 import { DesktopTitleBar } from "./desktop/desktop-title-bar.tsx";
 import type { Navigation } from "./handlers/index.ts";
 import { OfflineReadinessNotice } from "./pwa/offline-readiness-notice.tsx";
@@ -118,7 +119,10 @@ export function RootLayout(props: {
   );
 
   const openChooser = () => {
-    if (location.pathname === "/choose") return;
+    if (location.pathname === "/choose") {
+      focusHeading(document);
+      return;
+    }
     navigation.navigate(chooseUrl(location.href));
   };
   const showDemoBar =
