@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Measure the process that was started
+
+- Date: 2026-12-12
+
+### What happened
+
+The server soak looked for a child by its command line in a Unix process listing. The Windows job could not find it, so the run had no memory result.
+
+### How it was caught
+
+The Windows benchmark report stopped at the first reading. A focused check started, stopped and restarted a server on a temporary store.
+
+### Rule
+
+Use the process identity returned by the launcher. Convert the platform reading to bytes once and reject missing values.
+
+### Enforced by
+
+`bench/test/server-suite.test.ts` and `bench/server/soak.bench.ts`.
+
 ## Match the download instructions to the installer
 
 - Date: 2026-12-12

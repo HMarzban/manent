@@ -1,14 +1,32 @@
 import { afterAll, expect, test } from "bun:test";
 import { join } from "node:path";
-import { createTempTrees } from "@manent/testkit";
+import { createTempTrees, startTestServer } from "@manent/testkit";
 import { runSuite } from "../harness.ts";
 import { readResultFile } from "../result.ts";
 import type { ScenarioResult } from "../result.ts";
-import { soakMinutes } from "../server/soak.bench.ts";
+import { serverRssBytes, soakMinutes } from "../server/soak.bench.ts";
 
 const repoRoot = join(import.meta.dir, "../..");
 const trees = createTempTrees("manent-bench-");
 afterAll(() => trees.removeAll());
+
+test("the soak measures the live server process across a stop and restart", async () => {
+  const server = await startTestServer({ dataDir: await trees.tree({}) });
+  try {
+    const first = server.pid;
+    expect(Number.isSafeInteger(first)).toBe(true);
+    expect(first).not.toBe(process.pid);
+    expect(serverRssBytes(server)).toBeGreaterThan(0);
+    await server.stop();
+    expect(server.pid).toBeNull();
+    expect(() => serverRssBytes(server)).toThrow("the soak server is stopped");
+    await server.start();
+    expect(server.pid).not.toBeNull();
+    expect(serverRssBytes(server)).toBeGreaterThan(0);
+  } finally {
+    await server.stop();
+  }
+}, 45_000);
 
 async function quickRun(filter: string): Promise<ScenarioResult[]> {
   const run = await runSuite({

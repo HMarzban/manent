@@ -23,9 +23,6 @@ const OFFLINE_MS = 1_000;
 const MINUTE_MS = 60_000;
 const CONVERGE_TIMEOUT_MS = 60_000;
 const SEED = 4747;
-/** What the server program's command line holds, to find its process among this one's children. */
-const SERVER_PROGRAM = "apps/server/src/main.ts";
-
 const MODE_MINUTES = Object.freeze({
   quick: 1,
   standard: 10,
@@ -47,14 +44,26 @@ export function soakMinutes(
 }
 
 /** The resident memory of the server program this process started, in bytes. */
-function serverRssBytes(): number {
-  const listed = Bun.spawnSync(["ps", "-A", "-o", "pid=,ppid=,rss=,args="]);
-  for (const line of listed.stdout.toString().split("\n")) {
-    const [, ppid, rssKib, ...args] = line.trim().split(/\s+/);
-    if (Number(ppid) === process.pid && args.join(" ").includes(SERVER_PROGRAM))
-      return Number(rssKib) * 1024;
-  }
-  throw new Error(`no child of ${process.pid} runs ${SERVER_PROGRAM}`);
+export function serverRssBytes(server: TestServer): number {
+  const pid = server.pid;
+  if (pid === null) throw new Error("the soak server is stopped");
+  const windows = process.platform === "win32";
+  const reading = Bun.spawnSync(
+    windows
+      ? [
+          "powershell",
+          "-NoProfile",
+          "-Command",
+          `(Get-Process -Id ${pid} -ErrorAction Stop).WorkingSet64`,
+        ]
+      : ["ps", "-p", String(pid), "-o", "rss="],
+  );
+  const bytes = Number(reading.stdout.toString().trim()) * (windows ? 1 : 1024);
+  if (reading.exitCode !== 0 || !Number.isSafeInteger(bytes) || bytes <= 0)
+    throw new Error(
+      `no memory reading for server ${pid} (exit ${reading.exitCode}): ${reading.stderr.toString().trim()}`,
+    );
+  return bytes;
 }
 
 interface Editor {
@@ -141,9 +150,9 @@ async function soak(
     const totalMs = minutes * MINUTE_MS;
     const baselineMs = Math.min(MINUTE_MS, totalMs / 2);
     await delay(baselineMs);
-    const afterBaseline = serverRssBytes();
+    const afterBaseline = serverRssBytes(server);
     await delay(totalMs - baselineMs);
-    const atEnd = serverRssBytes();
+    const atEnd = serverRssBytes(server);
     for (const timer of timers) clearInterval(timer);
     await delay(OFFLINE_MS);
     for (const { bot } of editors) bot.client.setOnline(true);

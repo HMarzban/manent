@@ -15,6 +15,8 @@ export interface TestServer {
   readonly url: string;
   readonly port: number;
   readonly dataDir: string;
+  /** The child serving this instance, or null while stopped. */
+  readonly pid: number | null;
   /** A session token from `POST /api/sign-in`. */
   token(userId: string): Promise<string>;
   createDocument(
@@ -152,6 +154,9 @@ export async function startTestServer(options?: {
     url,
     port,
     dataDir,
+    get pid() {
+      return child === null || hasExited(child) ? null : child.pid;
+    },
     token: (userId) => signIn(url, userId),
     createDocument: (userId, request) => postDocument(url, userId, request),
     kill: () => end("SIGKILL"),
