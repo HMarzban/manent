@@ -322,8 +322,10 @@ test("an empty workspace teaches by doing", async () => {
     "New project",
   ]);
   expect(
-    buttonNames(document).filter((name) => name.includes("Import")),
-  ).toEqual(["Import…", "Import…"]);
+    buttonNames(document).filter((name) =>
+      buttonNames(projects).includes(name),
+    ),
+  ).toEqual(["Import…", "New script", "New project"]);
   const heading = document.querySelector("h1");
   expect([heading?.textContent, document.activeElement]).toEqual([
     "Library",
@@ -342,6 +344,12 @@ test("Continue comes first, then the projects with their kind, last edit and pla
     library,
     api: meWith([ROOM]),
   });
+  const header = document.querySelector('[data-region="title_bar"]')!;
+  expect(
+    buttonNames(header).filter((name) =>
+      ["Import…", "New script", "New project"].includes(name),
+    ),
+  ).toEqual(["Import…", "New script", "New project"]);
   const continueList = region("Continue");
   const projects = region("Projects");
   expect(
@@ -455,8 +463,7 @@ const press = (key: string): void =>
   });
 
 const openNewProject = async (): Promise<void> => {
-  const header = document.querySelector('[data-region="title_bar"]');
-  const trigger = [...(header?.querySelectorAll("button") ?? [])].find(
+  const trigger = [...document.querySelectorAll("button")].find(
     (b) => b.textContent === "New project",
   );
   await act(async () => trigger?.click());
@@ -483,6 +490,26 @@ test("New project offers one card per kind, each named by its kind and described
   press("ArrowLeft");
   press("ArrowUp");
   expect(document.activeElement).toBe(all[0] ?? null);
+});
+
+test("New project keeps RTL navigation within each row as the picker narrows", async () => {
+  await renderLibrary({ person: YOU, library: seededIndex({}) });
+  await openNewProject();
+  const all = cardButtons();
+  const grid = all[0]!.parentElement!;
+  grid.dir = "rtl";
+  grid.style.gridTemplateColumns = "150px 150px";
+  press("ArrowLeft");
+  press("ArrowLeft");
+  expect(all.indexOf(document.activeElement as HTMLButtonElement)).toBe(1);
+  press("ArrowDown");
+  expect(all.indexOf(document.activeElement as HTMLButtonElement)).toBe(3);
+  grid.style.gridTemplateColumns = "210px";
+  press("ArrowRight");
+  press("ArrowDown");
+  expect(all.indexOf(document.activeElement as HTMLButtonElement)).toBe(4);
+  expect(grid.parentElement!.classList.contains("overflow-y-auto")).toBe(true);
+  expect(all.every((card) => card.classList.contains("min-w-0"))).toBe(true);
 });
 
 test("choosing a kind creates the project and opens its first document", async () => {

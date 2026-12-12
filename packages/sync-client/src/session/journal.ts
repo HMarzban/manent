@@ -64,8 +64,8 @@ export interface Journal {
   markApplied(through: number, items: RecoveredItem[]): void;
   /** A recovery's new start: `state` and `meta` replace what is stored, `items` are filed, and only waiting settings stay. */
   reset(state: Uint8Array, meta: DocMeta, items: RecoveredItem[]): void;
-  /** Settles once the version is written. */
-  addVersion(version: DeviceVersion): Promise<void>;
+  /** Background snapshots may ignore a refusal. Explicit saves must check it. */
+  addVersion(version: DeviceVersion): Promise<void | StoreError>;
   /** Offers every device version not yet uploaded. */
   offer(upload: (version: DeviceVersion) => Promise<boolean>): void;
   /** The `clientSeq` a heal push takes now: below every waiting setting and every entry whose write has not settled. */
@@ -104,7 +104,7 @@ class StoreJournal implements Journal {
   /** Own entries and settings whose store write has not settled: nothing after the first is sent. */
   private readonly unsettled = new Set<number>();
   private leadLost = false;
-  private readonly pending = new Set<Promise<void>>();
+  private readonly pending = new Set<Promise<void | StoreError>>();
   private sinceCheckpoint = 0;
   private readonly docId: string;
   private readonly store: LocalStore;
@@ -166,15 +166,10 @@ class StoreJournal implements Journal {
   }
 
   async commit(patch: Partial<DocMeta>): Promise<boolean> {
-    if (this.memoryOnly) return false;
-    let held = true;
-    await this.persist(() =>
-      this.store.patchMeta(this.docId, patch).catch((error: unknown) => {
-        held = false;
-        throw error;
-      }),
+    const refusal = await this.persist(() =>
+      this.store.patchMeta(this.docId, patch),
     );
-    if (!held) return false;
+    if (refusal !== undefined) return false;
     this.meta = { ...this.meta, ...patch };
     this.options.changed();
     return true;
@@ -272,7 +267,7 @@ class StoreJournal implements Journal {
     this.entries = this.entries.filter((e) => e.kind === "set" && !e.acked);
   }
 
-  addVersion(version: DeviceVersion): Promise<void> {
+  addVersion(version: DeviceVersion): Promise<void | StoreError> {
     return this.persist(() => this.store.addVersion(version));
   }
 
@@ -352,21 +347,25 @@ class StoreJournal implements Journal {
     return settled;
   }
 
-  private persist(write: () => Promise<void>): Promise<void> {
-    if (this.memoryOnly) return Promise.resolve();
+  private persist(write: () => Promise<void>): Promise<void | StoreError> {
+    if (this.memoryOnly) return Promise.resolve(new StoreError("unavailable"));
     const done = write().catch((error: unknown) => this.failed(error));
     this.pending.add(done);
-    void done.finally(() => this.pending.delete(done));
+    const forget = () => this.pending.delete(done);
+    void done.then(forget, forget);
     return done;
   }
 
   /** A refused write: work goes on in memory, and the status says it is not saved. `lost_lead`: another tab leads, and from then on no entry settles, so that each is given back when this tab follows. */
-  private failed(error: unknown): void {
+  private failed(error: unknown): StoreError {
     if (!(error instanceof StoreError)) throw error;
     this.leadLost ||= error.code === "lost_lead";
-    if (this.leadLost) return this.options.lostLead();
-    this.storeRefusing = true;
-    this.options.changed();
+    if (this.leadLost) this.options.lostLead();
+    else {
+      this.storeRefusing = true;
+      this.options.changed();
+    }
+    return error;
   }
 }
 

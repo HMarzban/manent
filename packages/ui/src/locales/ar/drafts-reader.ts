@@ -154,6 +154,17 @@ export const AR_SEND: UiWordTables["send"] = Object.freeze({
   to: "إلى",
   colour: "اللون",
   memo: "مذكرة التوزيع",
+  credits: "صفحة العنوان",
+  includeCredits: "تضمين",
+  omitCredits: "استبعاد",
+  originalCredits: "الأصل",
+  keepOriginal:
+    "يحتفظ الملف بصفحة العنوان الأصلية، بما فيها التفاصيل غير المعروضة هنا.",
+  omitPdf: "بدون صفحة عنوان أو رأس أو تذييل. راجع الأسماء في النص.",
+  omitSource:
+    "بدون صفحة عنوان أو ملاحظات أو تفاصيل أخرى من الملف. راجع الأسماء في النص.",
+  includePage: "يتضمن الملف صفحة العنوان المعروضة هنا.",
+  withoutCredits: "النص",
   pagesRegion: "الصفحات كما ستُرسل",
   back: (place: string): string => iso(place),
   unavailableTitle: "غير متاح",

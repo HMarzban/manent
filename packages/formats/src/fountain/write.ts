@@ -1,4 +1,5 @@
 // Writing a script as Fountain: each element in the form the reader takes back, forced only where it would read as another.
+import { fountainTitle, sourceCopy } from "../script/title-page.ts";
 import { formatGraphicExportCue } from "@manent/pagination";
 import { renderedType } from "@manent/schema";
 import type { BlockJSON, BlockType, TextJSON } from "@manent/schema";
@@ -143,7 +144,6 @@ function isRead(
 
 /** The Fountain items of a record, by the block they belong to; a null block is the script's start. */
 class Kept {
-  titlePage: string | null = null;
   readonly numbers = new Map<string, string>();
   readonly lyrics = new Set<string | null>();
   readonly depths = new Map<string | null, number>();
@@ -153,9 +153,7 @@ class Kept {
   constructor(items: readonly KeptItem[]) {
     for (const { kind, from, of, name, value } of items) {
       if (from !== "fountain" || typeof value !== "string") continue;
-      if (kind === "title_page") this.titlePage = value;
-      else if (kind === "scene_number" && of !== null)
-        this.numbers.set(of, value);
+      if (kind === "scene_number" && of !== null) this.numbers.set(of, value);
       else if (kind === "boneyard") push(this.boneyards, of, value);
       else if (kind === "fountain_markup" && name === "lyric")
         this.lyrics.add(of);
@@ -371,13 +369,11 @@ function placedNotes(script: ScriptForExport): {
  * gets one made from its title. `leftOut` names what Fountain cannot hold: marks and elements it has no form for,
  * then the kept items of another format.
  */
-export function writeFountain(script: ScriptForExport): WrittenFile {
+export function writeFountain(input: ScriptForExport): WrittenFile {
+  const script = sourceCopy(input);
   const items = script.record?.kept ?? [];
   const kept = new Kept(items);
-  const page =
-    script.record?.from === "fountain"
-      ? kept.titlePage
-      : `Title: ${script.title}`;
+  const page = fountainTitle(script);
   const { byBlock, loose } = placedNotes(script);
   const body = new Body(kept, byBlock, page === null);
   script.blocks.forEach((block, i) => body.block(block, script.blocks[i + 1]));

@@ -1,4 +1,4 @@
-// Prominent Step 1 archival 5-segment language strip on ChooseScreen (zero <button>s before Dana Reyes).
+// Prominent Step 1 archival 5-segment language strip on ChooseScreen.
 import { LOCALE_META } from "@manent/i18n";
 import type { LocaleId } from "@manent/i18n";
 import { horizontalStep, isRtlElement, useI18n, useWords } from "@manent/ui";

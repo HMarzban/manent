@@ -255,7 +255,12 @@ export function ServerStatusControl(
         data-tour="demo:server"
         className="flex min-w-0 items-center gap-1.5"
       >
-        <span data-slot="bar-status" className="sr-only">
+        <span
+          data-slot="bar-status"
+          className={
+            kind === "start" ? "sr-only" : "truncate text-meta text-fg-muted"
+          }
+        >
           {state && serverStatusText(state, { demo: demoWords })}
         </span>
         {kind === "start" ? (
@@ -276,18 +281,6 @@ export function ServerStatusControl(
               {text.startServer}
             </Button>
           </div>
-        ) : kind === "stop" ? (
-          <BarButton
-            label={text.stopServer}
-            icon={PowerIcon}
-            hint={demoWords.stopServerHint}
-            disabled={action.isPending}
-            onClick={() => action.mutate("stop")}
-          />
-        ) : state !== null ? (
-          <span className="truncate text-meta text-fg-muted">
-            {serverStatusText(state, { demo: demoWords })}
-          </span>
         ) : null}
       </div>
     );

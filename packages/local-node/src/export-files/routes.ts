@@ -42,6 +42,7 @@ interface ExportFileBody {
   subfolder: string;
   name: string;
   bytes: string;
+  newExport: boolean;
 }
 
 const failure = (code: HttpErrorCode, status: number): Response =>
@@ -92,7 +93,9 @@ function readExportFileBody(
   ))
     return { ok: false, status: 400, code: "bad_request" };
   const { folder, subfolder, name, bytes } = raw;
+  const newExport = "newExport" in raw ? raw.newExport : false;
   if (
+    typeof newExport !== "boolean" ||
     typeof folder !== "string" ||
     typeof subfolder !== "string" ||
     typeof name !== "string" ||
@@ -114,7 +117,7 @@ function readExportFileBody(
   if (!isBase64(bytes)) return { ok: false, status: 400, code: "bad_request" };
   if (decodedBase64Length(bytes) > MAX_DECODED_BYTES)
     return { ok: false, status: 413, code: "too_large" };
-  return { ok: true, value: { folder, subfolder, name, bytes } };
+  return { ok: true, value: { folder, subfolder, name, bytes, newExport } };
 }
 
 function lstatOrNull(path: string): Stats | null {
@@ -122,6 +125,27 @@ function lstatOrNull(path: string): Stats | null {
     return lstatSync(path);
   } catch {
     return null;
+  }
+}
+
+/** Reserve a new directory for each run, even on a retry or two simultaneous exports. */
+function reserveSubfolder(folder: string, base: string): string | null {
+  const dir = resolve(folder);
+  for (let index = 1; ; index++) {
+    const name = index === 1 ? base : `${base} (${index})`;
+    const path = resolve(dir, name);
+    if (path !== join(dir, name) || name.length > SUBFOLDER_LIMIT) return null;
+    try {
+      mkdirSync(path);
+      return name;
+    } catch (cause) {
+      if (!(
+        cause instanceof Error &&
+        "code" in cause &&
+        cause.code === "EEXIST"
+      ))
+        return null;
+    }
   }
 }
 
@@ -196,11 +220,17 @@ export function exportFilesRoutes(
       if (person === null) return failure("unauthenticated", 401);
       const parsed = readExportFileBody(await request.json().catch(() => null));
       if (!parsed.ok) return failure(parsed.code, parsed.status);
-      const { folder, subfolder, name, bytes } = parsed.value;
+      const { folder, name, bytes, newExport } = parsed.value;
+      const subfolder = newExport
+        ? reserveSubfolder(folder, parsed.value.subfolder)
+        : parsed.value.subfolder;
+      if (subfolder === null) return failure("unreachable", 500);
       const decoded = Uint8Array.fromBase64(bytes);
       if (!writeAtomically(folder, subfolder, name, decoded))
         return failure("unreachable", 500);
-      return new Response(null, { status: 204 });
+      return newExport
+        ? Response.json({ subfolder })
+        : new Response(null, { status: 204 });
     },
   };
 }

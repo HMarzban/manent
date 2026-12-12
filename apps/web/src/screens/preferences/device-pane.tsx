@@ -1,6 +1,5 @@
 // Preferences → This device (This browser on the web): Interface size, what comes from the system, what is stored here, Install and About.
 import {
-  BusyButton,
   Button,
   SettingRow,
   Skeleton,
@@ -17,6 +16,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { ReactNode } from "react";
+import { reportBackupResult } from "../../archive/backup-projects.ts";
 import { installHint, isStandalone } from "../../platform.ts";
 import type { InstallHint } from "../../platform.ts";
 import { backupEverythingInBrowser } from "../../pwa/export-all.ts";
@@ -26,7 +26,7 @@ import { SettingsCard } from "../../settings-shell/settings-card.tsx";
 import { DesktopGroups } from "./desktop-device.tsx";
 import { DemoRestoreGroup } from "./demo-restore-group.tsx";
 import { About } from "./device-about.tsx";
-import { Fact, Group } from "./device-group.tsx";
+import { Fact, Group, ProjectExport } from "./device-group.tsx";
 import { InstallGroup } from "./device-install.tsx";
 
 export const FORCED_COLOURS = "(forced-colors: active)";
@@ -256,6 +256,7 @@ function StoredHere(props: {
       },
     }).then((outcome) => {
       if (mounted.current) setBackupState({ busy: false, count: null });
+      reportBackupResult(services.messages, words, outcome);
       if (outcome.kind === "exported") {
         services.messages.push({
           id: "backup_browser",
@@ -268,14 +269,6 @@ function StoredHere(props: {
         services.messages.push({
           id: "backup_browser_empty",
           text: words.backupBrowserEmpty,
-          actions: [],
-          lifetime: "brief",
-          ownWork: false,
-        });
-      } else {
-        services.messages.push({
-          id: "backup_browser_refused",
-          text: words.exportEverythingRefused,
           actions: [],
           lifetime: "brief",
           ownWork: false,
@@ -322,16 +315,12 @@ function StoredHere(props: {
       {props.hint !== "none" && !props.standalone ? (
         <p className="text-meta text-fg-muted">{words.safariEvictionNote}</p>
       ) : null}
-      <div className="flex min-h-row items-center">
-        <BusyButton
-          variant="outline"
-          size="sm"
-          label={words.backupBrowser}
-          busyLabel={backupBusyLabel}
-          disabled={backupState.busy}
-          onClick={runBackup}
-        />
-      </div>
+      <ProjectExport
+        label={words.backupBrowser}
+        busyLabel={backupBusyLabel}
+        disabled={backupState.busy}
+        onClick={runBackup}
+      />
     </Group>
   );
 }

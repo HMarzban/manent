@@ -9,6 +9,7 @@ export interface HistoryHttp {
 export function createHistoryHttp(options: {
   fetch: typeof fetch;
   token: () => string | null;
+  signal?: AbortSignal;
 }): HistoryHttp {
   // called as a plain function: a browser's fetch refuses another `this`
   const fetchFn = options.fetch;
@@ -24,6 +25,7 @@ export function createHistoryHttp(options: {
     post: (path, body) =>
       fetchFn(path, {
         method: "POST",
+        signal: options.signal,
         headers: { ...bearer(), "Content-Type": "application/json" },
         body: JSON.stringify(body),
       }),

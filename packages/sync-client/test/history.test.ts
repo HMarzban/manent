@@ -2,13 +2,14 @@ import { expect, test } from "bun:test";
 import {
   ORIGIN_REVIEW,
   createUndoScope,
+  initRundown,
   scriptBody,
   undoManagerForBinding,
 } from "@manent/crdt";
 import { canonicalDoc } from "@manent/schema";
 import type { BlockJSON, DocJSON } from "@manent/schema";
 import type { LockAnchorRecord, Message } from "@manent/sync-protocol";
-import { tabMessage, uploadRequestOf } from "../src/index.ts";
+import { StoreError, tabMessage, uploadRequestOf } from "../src/index.ts";
 import { memoryTabs } from "../src/testing/index.ts";
 import type { MemoryTabs } from "../src/testing/index.ts";
 import type { DeviceVersion, DocEvent, DocHandle } from "../src/index.ts";
@@ -44,6 +45,101 @@ const TARGET = docOf([
 function materialize(h: DocHandle): DocJSON {
   return scriptBody(h.doc()).materialize();
 }
+
+test("refused version writes never confirm a draft or replace the script, even after reopening", async () => {
+  const w = await setup();
+  const client = w.makeClient();
+  client.setOnline(false);
+  const h = await client.open(DOC);
+  typeIn(h, B1, "Must keep");
+  await w.settle();
+  w.store.addVersion = async () => {
+    throw new StoreError("quota");
+  };
+  const results = await Promise.allSettled([
+    h.nameVersion("Studio"),
+    h.saveVersion("manual"),
+    h.restoreLocally(TARGET, { kind: "script" }),
+  ]);
+  await h.close();
+  const opened = await client.open(DOC);
+  expect([
+    results.map((r) => (r.status === "rejected" ? r.reason.message : r.status)),
+    textOf(opened.doc()),
+    await opened.deviceVersions(),
+  ]).toEqual([["quota", "quota", "quota"], "Must keep\n", []]);
+});
+
+test("restoring waits for the snapshot and stops if a writer types while it is being stored", async () => {
+  const w = await setup();
+  const client = w.makeClient();
+  client.setOnline(false);
+  const h = await client.open(DOC);
+  typeIn(h, B1, "The lamp is lit.");
+  w.store.holdWrites();
+  const restoring = h.restoreLocally(TARGET, { kind: "script" });
+  const whilePending = materialize(h);
+  typeIn(h, B2, "Stay.");
+  w.store.releaseWrites();
+  const [result] = await Promise.allSettled([restoring]);
+  expect([
+    whilePending,
+    result.status,
+    textOf(h.doc()),
+    (await h.deviceVersions())[0]?.content,
+  ]).toEqual([
+    canonicalDoc(BEFORE),
+    "rejected",
+    "The lamp is lit.\nStay.",
+    canonicalDoc(BEFORE),
+  ]);
+});
+
+test("a restore cannot mutate a closed session after its snapshot settles", async () => {
+  const w = await setup();
+  const client = w.makeClient();
+  client.setOnline(false);
+  const h = await client.open(DOC);
+  w.store.holdWrites();
+  const restoring = h.restoreLocally(TARGET, { kind: "script" });
+  const closing = h.close();
+  await w.turn();
+  w.store.releaseWrites();
+  const results = await Promise.allSettled([restoring, closing]);
+  expect(results.map((result) => result.status)).toEqual([
+    "rejected",
+    "fulfilled",
+  ]);
+});
+
+test("a memory-only session cannot confirm a version or restore", async () => {
+  const w = await setup();
+  w.store.refuseOpen(true);
+  const client = w.makeClient();
+  client.setOnline(false);
+  const h = await client.open(DOC);
+  await expect(h.saveVersion("manual")).rejects.toThrow("unavailable");
+  await expect(h.nameVersion("First")).rejects.toThrow("unavailable");
+  await expect(h.restoreLocally(TARGET, { kind: "script" })).rejects.toThrow(
+    "unavailable",
+  );
+  expect(await h.deviceVersions()).toEqual([]);
+});
+
+test("a rundown cannot create a script-only device version", async () => {
+  const w = await setup();
+  const client = w.makeClient();
+  client.setOnline(false);
+  const h = await client.open(DOC);
+  initRundown(
+    h.doc(),
+    { airDate: "", airAt: null, windowLeadMs: 0, targetMs: null },
+    [],
+  );
+  await expect(h.saveVersion("manual")).rejects.toThrow("unavailable");
+  await expect(h.nameVersion("First")).rejects.toThrow("unavailable");
+  expect(await h.deviceVersions()).toEqual([]);
+});
 
 test("restoring offline keeps the script as it was, then writes the version's blocks as this person's changes", async () => {
   const w = await setup();

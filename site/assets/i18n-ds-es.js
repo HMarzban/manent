@@ -64,7 +64,7 @@
       "ds.cta.backOverview": "← Volver al resumen",
       "ds.cta.compareLink": "Comparar 11 herramientas →",
       "ds.cta.copy":
-        "Cada versión de escritorio incluye cinco idiomas (English, العربية, فارسی, Français y Español), calendarios gregoriano, solar persa y lunar islámico, los 24 temas de estudio, paginación PDF invariable, guardado sin conexión y uso local sin cuenta. Personaliza tu sala sin alterar un solo salto de línea.",
+        "Los instaladores v0.1.1 no están firmados. El selector de idioma inicial y los estudios de prueba localizados solo están en la versión preliminar compilada desde el código fuente.",
       "ds.cta.deckFootL":
         "Las 48 variantes superan los mínimos de contraste WCAG 2.2 AA.",
       "ds.cta.deckFootR": "0 cookies",
@@ -114,7 +114,7 @@
       "ds.eye.printBtn": "Previsualizar papel blanco de impresión / PDF",
       "ds.eye.proofHead": "47. EXT. ESTACIÓN DEL FUNICULAR — DÍA",
       "ds.eye.proofNote":
-        "Márgenes, saltos de línea y número de páginas permanecen idénticos en los 24 temas; impresión y PDF siempre salen sobre papel blanco de archivo.",
+        "Ejemplo de izquierda a derecha · papel blanco en los 24 temas.",
       "ds.eye.proofSub":
         "Calculado en tiempo real desde los tokens CSS activos de la paleta elegida.",
       "ds.eye.proofTitle": "Prueba viva de contraste y papel de impresión",
@@ -125,7 +125,7 @@
         "Las superficies oscuras limitan la emisión azul de onda corta, mientras que los temas claros emplean sustratos cálidos de archivo en lugar de blanco azulado deslumbrante.",
       "ds.eye.r2Title": "Baja dispersión azul nocturna",
       "ds.eye.r3Body":
-        "Los temas solo cambian el color y sutiles emblemas. Márgenes, saltos de línea y páginas permanecen idénticos en cualquier pantalla, .mn-pages se aísla en LTR bajo interfaz RTL, y la impresión o el PDF siempre usan papel blanco de archivo.",
+        "Los temas cambian los colores del estudio. Los guiones de izquierda a derecha conservan márgenes y saltos en papel blanco. Usa Word o EPUB para libros RTL. No hay PDF paginado ni impresión RTL.",
       "ds.eye.r3Title": "Invariancia de paginación e impresión",
       "ds.eye.r4Body":
         "Cada paleta cede sin condiciones ante prefers-contrast: more, Windows forced-colors: active y prefers-reduced-motion: reduce.",
@@ -153,7 +153,7 @@
       "ds.rtl.crumbDraft": "Episodio 04",
       "ds.rtl.crumbRoom": "Sala de guionistas",
       "ds.rtl.h2.a": "La interfaz se refleja con limpieza.",
-      "ds.rtl.h2.b": "Las páginas impresas quedan fijas.",
+      "ds.rtl.h2.b": "Páginas de izquierda a derecha fijas.",
       "ds.rtl.intro":
         "Cambiar al árabe o al persa refleja navegación, barras laterales, rellenos lógicos y flechas direccionales — mientras las hojas de guion bloqueadas, marcas, atajos y códigos horarios permanecen fijos.",
       "ds.rtl.kicker": "Idioma y RTL",

@@ -125,10 +125,18 @@ export const FA_PREFERENCES: UiWordTables["preferences"] = Object.freeze({
     }
     return `${Math.round(bytes / 1_000_000)} MB`;
   },
-  backupBrowser: "پشتیبان‌گیری از همه‌چیز در این مرورگر",
+  backupBrowser: "پشتیبان‌گیری از پروژه‌های متن",
+  backupScope:
+    "فقط متن‌های این کاربر که اینجا ذخیره شده‌اند، همراه با پیش‌نویس‌های نام‌گذاری‌شده و تصاویر در دسترس در خروجی می‌آیند. طرح‌های کلی، تاریخچهٔ کامل و پروژه‌های دارای جدول پخش در خروجی نمی‌آیند. از هر جدول پخش جداگانه خروجی بگیرید.",
   backupBrowserDone: (n: number): string =>
     `از ${faCounted(n, "پروژه")} خروجی گرفته شد.`,
-  backupBrowserEmpty: "هنوز چیزی در این مرورگر ذخیره نشده است.",
+  backupPartial: (
+    count: number,
+    expected: number,
+    unreadable: number,
+  ): string =>
+    `خروجی ناقص است. از ${faCount(expected)} پروژه، برای ${faCount(count)} پروژه خروجی گرفته شد.${unreadable ? ` خواندن ${faCount(unreadable)} فضای کاری ممکن نبود.` : ""} پیش از حذف داده‌ها پرونده‌ها را بررسی کنید.`,
+  backupBrowserEmpty: "در این مرورگر پروژهٔ متنی پیدا نشد.",
   safariEvictionNote:
     "اگر Manent نصب نشده باشد، Safari ممکن است پس از ۷ روز باز نکردن آن داده‌ها را پاک کند.",
   installGroup: "نصب",
@@ -143,13 +151,13 @@ export const FA_PREFERENCES: UiWordTables["preferences"] = Object.freeze({
     `${faCounted(n, "متن")} · ${size}`,
   showInLibrary: "نمایش در کتابخانه",
   showFolder: "نمایش پوشه",
-  exportEverything: "خروجی گرفتن از همه‌چیز روی این دستگاه…",
+  exportEverything: "خروجی گرفتن از پروژه‌های متن…",
   exportingProjects: (n: number): string =>
     `در حال خروجی گرفتن از ${faCounted(n, "پروژه")}…`,
   exportedProjects: (n: number, folder: string): string =>
     `از ${faCounted(n, "پروژه")} در ${q(folder)} خروجی گرفته شد.`,
   exportEverythingRefused:
-    "خروجی گرفتن از همه‌چیز انجام نشد. دوباره امتحان کنید.",
+    "خروجی کامل نشد. داده‌هایتان را نگه دارید و پرونده‌ها را بررسی کنید.",
   about: "درباره",
   version: (v: string): string => `Manent ${iso(v)}`,
   unversioned: "Manent — نمایش آزمایشی",

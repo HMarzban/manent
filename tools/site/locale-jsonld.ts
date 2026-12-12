@@ -39,6 +39,7 @@ export const STUDIO_THEME_IDS: readonly string[] = [
 
 const FEATURE_LIST_KEYS: readonly string[] = [
   "deck.c1.body",
+  "deck.c2.body2",
   "deck.c2.body1",
   "deck.c3.body1",
   "write.sub",

@@ -1,5 +1,13 @@
 import { withDom } from "@manent/testkit/dom";
 import { afterEach, expect, spyOn, test } from "bun:test";
+import {
+  createDoc,
+  jsonMap,
+  IMPORT_MAP,
+  IMPORT_RECORD_KEY,
+  titlePage,
+  loadDoc,
+} from "@manent/crdt";
 import * as formats from "@manent/formats";
 import { paginate, profileFor } from "@manent/pagination";
 import type { Pagination } from "@manent/pagination";
@@ -65,7 +73,7 @@ const numbered = (count: number): Pagination =>
 /** An editor of `docId` showing `p`; its view is read by no test. */
 const liveOf = (docId: string, p: Pagination): LiveEditor => ({
   docId,
-  doc: {} as LiveEditor["doc"],
+  doc: createDoc(),
   view: {} as LiveEditor["view"],
   scaffold: {} as NonNullable<LiveEditor["scaffold"]>,
   presence: {
@@ -142,6 +150,7 @@ async function renderApp(
     format?: "screenplay" | "ink";
     frame?: (fn: () => void) => () => void;
     opening?: boolean;
+    editor?: LiveEditor;
   },
 ): Promise<{
   router: AnyRouter;
@@ -215,7 +224,9 @@ async function renderApp(
   });
   const open = (): void => {
     act(() => {
-      restores.push(registerLiveEditor(liveOf("d1", options.p)));
+      restores.push(
+        registerLiveEditor(options.editor ?? liveOf("d1", options.p)),
+      );
     });
   };
   if (options.opening !== true) open();
@@ -449,6 +460,108 @@ test("while the script's editor is still opening, Export and Print offer a disab
     0,
     0,
   ]);
+});
+
+test("Export previews and saves edited credits on the script for a reopened Fountain download", async () => {
+  const p = numbered(1);
+  const doc = createDoc();
+  const page =
+    "Title: The Long Night\nCredit: Written by\nAuthor: Dana Reyes\nContact: Quay Road";
+  const { kept } = formats.readFountain(page, {
+    titlePage: true,
+    ids: () => "block0001",
+  });
+  jsonMap(doc, IMPORT_MAP).set(IMPORT_RECORD_KEY, {
+    v: 1,
+    from: "fountain",
+    title: "The Long Night",
+    fileName: "a.fountain",
+    fileSha256: "1".repeat(64),
+    importedAt: 1,
+    importedByUserId: "leo",
+    counts: { pages: 1, scenes: 1, notes: 0 },
+    overflowing: [],
+    coloursMapped: 0,
+    kept,
+    unread: [],
+    production: null,
+    lockKey: null,
+  });
+  const { container } = await renderApp("/s/d1/send/export", {
+    p,
+    editor: { ...liveOf("d1", p), doc, editable: true },
+  });
+  const button = (name: string) =>
+    [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === name,
+    )!;
+  expect(container.textContent).toContain("Dana Reyes");
+  expect(container.textContent).toContain("Quay Road");
+  expect(titlePage(doc).get("authors")).toBe("");
+  act(() => button("Edit").click());
+  const authors = container.querySelector<HTMLTextAreaElement>(
+    'textarea[aria-label="Authors"]',
+  )!;
+  act(() => {
+    Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      "value",
+    )!.set!.call(authors, "Sam Green");
+    authors.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  act(() => button("Save").click());
+  const reopened = loadDoc(doc.encodeState());
+  expect(titlePage(reopened).get("authors")).toBe("Sam Green");
+  expect(
+    formats.parseImportRecord(
+      jsonMap(reopened, IMPORT_MAP).get(IMPORT_RECORD_KEY),
+    )?.kept,
+  ).toEqual(kept);
+  expect(container.textContent).toContain("Sam Green");
+
+  act(() => mounted?.unmount());
+  const body = formats.readFountain("The lamp is lit.", {
+    titlePage: false,
+    ids: () => "block0001",
+  }).blocks;
+  const view = {
+    state: {
+      doc: {
+        toJSON: () => ({
+          type: "doc",
+          content: [{ type: "section", content: body }],
+        }),
+      },
+    },
+  } as LiveEditor["view"];
+  const downloads = catchDownloads();
+  const {
+    clock,
+    router,
+    container: reopenedForm,
+  } = await renderApp("/s/d1/send/export", {
+    p,
+    editor: { ...liveOf("d1", p), doc: reopened, editable: true, view },
+  });
+  const reopenedButton = (name: string) =>
+    [...reopenedForm.querySelectorAll("button")].find(
+      (b) => b.textContent === name,
+    )!;
+  await act(async () => reopenedButton("Fountain").click());
+  expect(reopenedButton("Include").getAttribute("aria-pressed")).toBe("true");
+  await act(async () => reopenedButton("Original").click());
+  expect(document.body.textContent).toContain("Dana Reyes");
+  await act(async () => reopenedButton("Include").click());
+  await act(async () => reopenedButton("Export 1 file").click());
+  act(() => clock.advance(16));
+  await until(() => router.state.location.pathname === "/s/d1");
+  expect(downloads.map((file) => file.name)).toEqual([
+    "The Long Night.fountain",
+  ]);
+  const text = new TextDecoder().decode(await downloads[0]!.bytes);
+  expect(text).toBe(
+    page.replace("Dana Reyes", "Sam Green") + "\n\nThe lamp is lit.\n",
+  );
 });
 
 test("exporting writes the PDF, saves it under the script's name and goes back", async () => {

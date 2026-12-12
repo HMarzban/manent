@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="296" viewBox="0 0 960 296" fill="none" role="img" aria-labelledby="hero-title hero-desc">
-  <title id="hero-title">Manent — Write anywhere. Lose nothing.</title>
-  <desc id="hero-desc">Open-source, offline-first collaborative writing studio — true pages on screen, print and PDF.</desc>
+  <title id="hero-title">Manent — Write offline. Share a PDF.</title>
+  <desc id="hero-desc">Open-source, offline-first collaborative writing studio — print and PDF previews for left-to-right scripts.</desc>
   <defs>
     <clipPath id="plate-clip">
       <rect x="1.5" y="1.5" width="957" height="293" rx="13.5"/>
@@ -33,10 +33,10 @@
     <text x="439" y="85.5" font-size="44" font-weight="600" letter-spacing="-0.025em" fill="#1F1D1A">Manent</text>
 
     <text x="480" y="142" text-anchor="middle" font-size="24" font-weight="600" letter-spacing="-0.015em">
-      <tspan fill="#1F1D1A">Write anywhere. </tspan><tspan fill="#2450BE">Lose nothing.</tspan>
+      <tspan fill="#1F1D1A">Write offline. </tspan><tspan fill="#2450BE">Share a PDF.</tspan>
     </text>
 
-    <text x="480" y="176" text-anchor="middle" font-size="14.5" font-weight="400" fill="#5A564F">Open-source, offline-first collaborative writing studio — true pages on screen, print &amp; PDF</text>
+    <text x="480" y="176" text-anchor="middle" font-size="14.5" font-weight="400" fill="#5A564F">Open-source, offline-first collaborative writing studio — print and PDF previews for left-to-right scripts</text>
 
     <g font-size="12" font-weight="500" fill="#1F1D1A">
       <rect x="171" y="214" width="104" height="30" rx="7" fill="#F6F4F0" stroke="#D8D3CA" stroke-width="1"/>

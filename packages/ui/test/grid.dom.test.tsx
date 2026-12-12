@@ -66,6 +66,47 @@ test("a selected grid row draws an inset focus ring rather than an outer border"
   ]).toEqual([true, true, true, false]);
 });
 
+const press = (key: string) =>
+  act(() => {
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent("keydown", { bubbles: true, key }),
+    );
+  });
+test("ArrowUp reaches column resize from row one and ArrowDown or Escape returns to the active cell", () => {
+  const resizes: [string, number][] = [];
+  const { el } = render(
+    <EditableGrid
+      label="Rundown"
+      columns={COLUMNS}
+      rows={ROWS}
+      surface={null}
+      onCommitCell={() => true}
+      onColumnResize={(id, width) => resizes.push([id, width])}
+    />,
+  );
+  const cell = el.querySelector<HTMLElement>(
+    '[role="gridcell"][tabindex="0"]',
+  )!;
+  act(() => cell.focus());
+  for (const [dir, key, exit] of [
+    ["ltr", "ArrowRight", "ArrowDown"],
+    ["rtl", "ArrowLeft", "Escape"],
+  ] as const) {
+    el.dir = dir;
+    press("ArrowUp");
+    expect(document.activeElement?.getAttribute("data-resize-handle")).toBe(
+      "title",
+    );
+    press(key);
+    press(exit);
+    expect(document.activeElement === cell).toBe(true);
+  }
+  expect(resizes).toEqual([
+    ["title", 128],
+    ["title", 128],
+  ]);
+});
+
 test("pointer column resize starts from the rendered header cell width", () => {
   const resizes: [string, number][] = [];
   const { el } = render(

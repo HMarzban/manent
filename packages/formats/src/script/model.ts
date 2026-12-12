@@ -5,7 +5,12 @@ import type {
   RevisionColour,
   RevisionSource,
 } from "@manent/revisions";
-import type { BlockJSON, FormatId, ScriptNote } from "@manent/schema";
+import type {
+  BlockJSON,
+  FormatId,
+  ScriptNote,
+  TitlePageFields,
+} from "@manent/schema";
 import type { XmlNode } from "../xml/node.ts";
 import type { ImportRecord } from "./record.ts";
 
@@ -133,6 +138,8 @@ export interface ScriptForExport {
   /** Null for a script that was never imported. */
   readonly record: ImportRecord | null;
   readonly production: ExportProduction | null;
+  /** Omitted preserves the import; null makes a copy without credits or notes. */
+  readonly titlePage?: TitlePageFields | null;
 }
 
 export interface ExportProduction {

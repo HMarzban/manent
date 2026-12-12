@@ -30,7 +30,7 @@
       "cmp.cat.ossSlug": "OPEN SOURCE · 2 OUTILS COMPARÉS",
       "cmp.cta.backOverview": "← Retour à la présentation",
       "cmp.cta.copy":
-        "Studio de bureau et serveur auto-hébergé gratuits sous licence Apache 2.0, sans compte requis en local et sans IA rédactionnelle ; des espaces hébergés optionnels et un accompagnement sur site sont prévus. Chaque fichier demeure durablement sur votre disque, avec des sauts de page identiques sur tous les appareils et en PDF.",
+        "Les programmes d’installation v0.1.1 ne sont pas signés. Seule la préversion compilée depuis les sources propose le choix de langue au démarrage et les studios de démo localisés.",
       "cmp.cta.deckFoot": "Une page éditeur a changé ?",
       "cmp.cta.deckHead": "En bref · Pourquoi les salles changent d’outil",
       "cmp.cta.eyebrow": "Apache 2.0 · Studio local gratuit · Nuage prévu",
@@ -38,8 +38,8 @@
       "cmp.cta.h2.b": "gratuit, hors ligne et open source.",
       "cmp.cta.offlinePill": "100 % hors ligne d’abord",
       "cmp.cta.p1Body":
-        "Chaque frappe s’enregistre d’abord sur le disque ; 0 modification perdue sur 200 arrêts brutaux du serveur.",
-      "cmp.cta.p1Title": "SQLite local d’abord",
+        "Lors d’un essai D-small, le serveur a conservé toutes les mises à jour confirmées après 200 arrêts forcés. Les coupures de courant n’ont pas été testées.",
+      "cmp.cta.p1Title": "Test de conservation sur le serveur",
       "cmp.cta.p2Body":
         "Apache 2.0, serveur auto-hébergeable et aucun entraînement sur vos scénarios.",
       "cmp.cta.p2Title": "Zéro IA et zéro enfermement",
@@ -47,8 +47,8 @@
         "Cinéma, séries, théâtre, livres, jeux, Ink et conducteurs MOS en direct.",
       "cmp.cta.p3Title": "8 formats + conducteurs",
       "cmp.cta.p4Body":
-        "PDF, FDX, Fountain, Word, EPUB 3 et Markdown — le tout hors ligne.",
-      "cmp.cta.p4Title": "Import et export propres",
+        "PDF pour scénarios de gauche à droite (LTR), FDX, Fountain, Word, EPUB 3 et Markdown. L’import peut modifier les sauts de page.",
+      "cmp.cta.p4Title": "Formats hors ligne",
       "cmp.cta.reportLink": "Signaler sur GitHub →",
       "cmp.cta.starCopy":
         "Une étoile sur GitHub aide à garder visible une alternative indépendante et open source.",
@@ -99,7 +99,7 @@
       "cmp.legend.unstated": "Aucune source actuelle ne le précise.",
       "cmp.legend.yes": "Le produit le propose.",
       "cmp.n.001":
-        "Application de bureau pour Mac, Windows et Linux, plus une application web hors ligne installable dans tout navigateur récent lorsqu’elle est servie depuis localhost ou un serveur HTTPS auto-hébergé. Sur téléphone, les scénarios sont destinés à la lecture.",
+        "Sur Mac, Windows ou Linux, utilisez l’application de bureau. L’application web s’installe depuis localhost pour travailler hors ligne. Le navigateur peut effacer vos données. Un autre ordinateur en HTTP sur le réseau privé nécessite un serveur en ligne.",
       "cmp.n.002":
         "Final Draft 13 bureau : macOS 12+ et Windows 10+ (la page produit indique Windows 11). Final Draft Cloud : navigateurs web (Chrome, Edge, Safari, Firefox), ce qui selon l’éditeur couvre aussi Linux et Android. Final Draft Go : iPhone et iPad (iOS 16+). Aucune application native Linux ou Android.",
       "cmp.n.003":
@@ -121,7 +121,7 @@
       "cmp.n.012":
         "Application propriétaire (© 2026 Quote-Unquote LLC). Le format texte brut Fountain créé par la même équipe est une spécification ouverte, mais le code source de l’application n’est pas publié.",
       "cmp.n.013":
-        "Chaque modification est d’abord enregistrée sur votre appareil, dans l’application bureau comme dans l’application web installable (servie depuis localhost ou un serveur HTTPS auto-hébergé) ; les changements en attente se synchronisent au retour du réseau. Le navigateur pouvant purger son stockage, l’application de bureau constitue le client durable sur disque.",
+        "Écrivez hors ligne sur ordinateur ou installez l’application web depuis localhost. Le navigateur peut effacer les données. Un autre ordinateur sur le réseau privé en HTTP nécessite un serveur en ligne.",
       "cmp.n.014":
         "L’application bureau complète fonctionne hors ligne après une connexion initiale unique au premier lancement. Final Draft Cloud (Writer/Vault) requiert Internet ; l’utilitaire Vault Sync synchronise un dossier local vers le nuage (envoi seul par défaut). FD Go stocke ses fichiers en local via l’app Fichiers d’iOS.",
       "cmp.n.015":
@@ -129,7 +129,7 @@
       "cmp.n.016":
         "Application native complète travaillant sur fichiers locaux ; la synchronisation iCloud est optionnelle. Les notes de version corrigent le maintien de l’abonnement sans connexion Internet. /Lookup et Fling nécessitent une connexion.",
       "cmp.n.017":
-        "Curseurs nominatifs, Suivre, Suivi fantôme passif des scènes (rail fantôme en pointillés et bandeau Retour à… en vues Liste et Cartes), grilles de conducteur en direct en lecture seule Peut lire et Peut commenter, commentaires et suggestions, en direct ou fusionnés après travail hors ligne, inclus dans le serveur auto-hébergé Apache 2.0.",
+        "Utilisez des exemples sur un réseau privé de confiance. Toute personne connectée peut choisir un profil de démo, même celui du propriétaire. Curseurs nominatifs, Suivre, Suivi fantôme passif des scènes (rail fantôme en pointillés et bandeau Retour à… en vues Liste et Cartes), grilles de conducteur en direct en lecture seule Peut lire et Peut commenter, commentaires et suggestions, en direct ou fusionnés après travail hors ligne, inclus dans le serveur auto-hébergé Apache 2.0.",
       "cmp.n.018":
         "Collaboration FD13 : l’hôte partage un identifiant de session ; autant d’utilisateurs FD13 que souhaité modifient le scénario ou le Beat Board en temps réel, avec liste des participants, marqueurs de couleur individuels et discussion. Tous doivent utiliser exactement la même version et révision de FD. Final Draft Cloud qualifie son propre partage de « collaboration asynchrone ». FD Go n’annonce aucune collaboration.",
       "cmp.n.019":
@@ -137,7 +137,7 @@
       "cmp.n.020":
         "Aucune co-édition simultanée n’est décrite sur la page produit de l’éditeur ; la synchronisation iCloud sert aux appareils d’un même auteur.",
       "cmp.n.021":
-        "Un seul calcul de pagination pour chaque appareil et pour le PDF, figé sur chaque scénario.",
+        "Les scénarios de gauche à droite partagent la même mise en page à l’écran, à l’impression et en PDF. L’import peut modifier les sauts de page.",
       "cmp.n.022":
         "L’éditeur indique que FD13 « pagine et met en forme automatiquement votre scénario selon les normes de l’industrie » ; aucun engagement trouvé quant à une pagination identique entre FD13, Cloud Writer, FD Go et le PDF. Cloud Writer ne peut pas ouvrir de fichiers contenant des pages verrouillées ou des révisions.",
       "cmp.n.023":
@@ -161,7 +161,7 @@
       "cmp.n.032":
         "Propose une fonction de sauvegardes (ajoutée sur iOS en 3.3 ; le développeur évoque de « nouvelles fonctions de sauvegarde robustes »). Aucun instantané nommé, aucune gestion de brouillons ni navigateur de restauration documentés.",
       "cmp.n.033":
-        "Un livre de 2 000 pages dans un seul document ; l’historique reste séparé afin que le texte demeure vif.",
+        "Assemblez les chapitres d’un livre. Saisie dans un livre de 2 000 pages non mesurée.",
       "cmp.n.034":
         "Éditeur : « il n’existe pas de limite formelle de pages », mais FD est conçu pour les longueurs cinéma/TV ; si un script bien plus long pose souci, l’éditeur recommande de le scinder en plusieurs fichiers. Le stockage Cloud Vault est plafonné à 1 Go sans extension achetable.",
       "cmp.n.035":
@@ -201,7 +201,7 @@
       "cmp.n.052":
         "Import et export ; Fountain est le format texte natif à l’intérieur des fichiers .highland, et les fichiers .fountain bruts s’éditent directement.",
       "cmp.n.053":
-        "Tracé à partir des mêmes sauts de page que l’écran, ligne pour ligne, y compris les espaces fines insécables françaises U+202F et le Ÿ dans les PDF de scénario et de rapports ; images et habillages d’antenne en ligne, exemplaires filigranés et feuilles de service. (Le PDF/impression RTL paginé attend le moteur de mise en page v4 optionnel.)",
+        "Les scénarios de gauche à droite utilisent la même mise en page à l’écran et en PDF. Pour les livres en arabe et persan, choisissez Word ou EPUB 3. Le PDF paginé et l’impression RTL attendent le moteur de mise en page v4.",
       "cmp.n.054":
         "Enregistrer en PDF dans FD13 (couleurs personnalisées, pages de révision colorées), Cloud (Save PDF to Vault) et FD Go. FD13/12 peuvent aussi importer des PDF.",
       "cmp.n.055":
@@ -225,7 +225,7 @@
       "cmp.n.064":
         "Aucune fonction présentée comme IA. /Lookup fournit « définitions, rimes et faits généraux » ; selon la page confidentialité, ses requêtes « peuvent transiter par un service externe », et l’éditeur indique « Nous ne conservons ni le texte des requêtes ni les réponses ». Son infrastructure n’est pas précisée. Politique d’entraînement non trouvée ; la page confidentialité affirme « Votre travail ne touche jamais nos serveurs ».",
       "cmp.n.065":
-        "Sur votre appareil et sur un serveur que vous hébergez, avec stockage hors ligne d’abord des ressources projet pour les images en ligne ; tout s’exporte hors ligne, dans tout format ou en Archive de projet, à tout moment.",
+        "Les scénarios sont enregistrés localement. Dans la préversion depuis les sources, la sauvegarde se fait par profil. Seuls les scénarios de ce profil enregistrés ici sont exportés avec les versions nommées et les images disponibles. Les séquenciers, l’historique complet et les projets avec conducteur sont exclus. Exportez chaque conducteur séparément.",
       "cmp.n.066":
         "Les fichiers bureau sont des .fdx locaux ; les fichiers Cloud résident dans le Vault de l’éditeur (téléchargeables par fichier ou par Projet ; supprimés 30 jours après expiration de l’abonnement). Conditions (mises à jour le 23 février 2026) : « Vous conservez la propriété de tout contenu que vous soumettez ». Les sessions de collaboration transitent par AWS sans stockage serveur, selon l’éditeur.",
       "cmp.n.067":

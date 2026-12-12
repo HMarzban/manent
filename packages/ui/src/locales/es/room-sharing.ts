@@ -179,6 +179,18 @@ export const ES_SEND: UiWordTables["send"] = Object.freeze({
   to: "Para",
   colour: "Color",
   memo: "Nota de envío",
+  credits: "Portada",
+  includeCredits: "Incluir",
+  omitCredits: "Omitir",
+  originalCredits: "Original",
+  keepOriginal:
+    "El archivo conserva la portada original, incluidos los detalles que no se ven aquí.",
+  omitPdf:
+    "Sin portada, encabezado ni pie de página. Revisa los nombres del guion.",
+  omitSource:
+    "Sin portada, notas ni otros detalles del archivo. Revisa los nombres del guion.",
+  includePage: "El archivo incluye la portada que se muestra aquí.",
+  withoutCredits: "Guion",
   pagesRegion: "Las páginas tal como saldrán",
   back: (place: string): string => `‹ ${place}`,
   unavailableTitle: "Esto no está disponible",

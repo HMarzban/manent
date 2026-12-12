@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Prove the exact copy, range and recipient before confirming an action
+
+- Date: 2026-12-12
+
+### What happened
+
+A device write could settle without keeping a version. An archive could package only the first history page. A changed mention retained an earlier recipient. The first key after a double-click could replace a word while the next key went to the old caret.
+
+### How it was caught
+
+Focused tests refused a write, changed text during a pending restore, put a named draft behind a full page of newer versions and replaced one mention with another. In a local Chromium session, typing immediately after selecting a word in an imported script reproduced the caret jump.
+
+### Rule
+
+Confirm a version only after storage accepts that particular snapshot. Recheck the text before replacing it. Reconcile each backup with the complete list available to the person and report anything missing. Use the input range that produced the edit for caret and recipient changes.
+
+### Enforced by
+
+`packages/sync-client/test/history.test.ts`, `apps/web/test/history-source.test.ts`, `apps/web/test/pwa.test.ts`, `apps/web/test/project-archive.test.ts`, `apps/web/test/comment-popover.dom.test.tsx` and `packages/editor/test/keys-detect.test.ts`.
+
 ## Gate unseeded locale homes, replay adopted share grants, target live stock slots in RTL CSS, and test UI copy helpers reflectively
 
 - Date: 2026-12-09

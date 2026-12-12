@@ -64,7 +64,7 @@
       "ds.cta.backOverview": "← Retour à la présentation",
       "ds.cta.compareLink": "Comparer 11 outils →",
       "ds.cta.copy":
-        "Chaque version de bureau embarque cinq langues (English, العربية, فارسی, Français et Español), les calendriers grégorien, solaire hégirien et lunaire hégirien, les 24 thèmes de studio, la pagination PDF invariante, le stockage hors ligne et fonctionne en local sans aucun compte. Personnalisez votre salle sans déplacer un seul retour à la ligne.",
+        "Les programmes d’installation v0.1.1 ne sont pas signés. Seule la préversion compilée depuis les sources propose le choix de langue au démarrage et les studios de démo localisés.",
       "ds.cta.deckFootL":
         "Les 48 habillages respectent les seuils de contraste WCAG 2.2 AA.",
       "ds.cta.deckFootR": "0 cookie",
@@ -115,7 +115,7 @@
       "ds.eye.printBtn": "Aperçu papier blanc Impression / PDF",
       "ds.eye.proofHead": "47. EXT. QUAI 4, LYON PART-DIEU — JOUR",
       "ds.eye.proofNote":
-        "Marges, retours à la ligne et nombre de pages restent invariants dans les 24 thèmes ; l’impression et le PDF s’affichent toujours sur papier blanc d’archive.",
+        "Exemple de gauche à droite · papier blanc dans les 24 thèmes.",
       "ds.eye.proofSub":
         "Calculé en temps réel depuis les jetons CSS actifs de votre palette de studio.",
       "ds.eye.proofTitle":
@@ -127,7 +127,7 @@
         "Les surfaces d’écriture sombres limitent l’émission bleue à courte longueur d’onde, tandis que les thèmes clairs privilégient des papiers d’archive chaleureux plutôt qu’un blanc bleuté agressif.",
       "ds.eye.r2Title": "Faible diffusion bleue le soir",
       "ds.eye.r3Body":
-        "Les thèmes ne modifient que la couleur et des emblèmes discrets. Marges, retours à la ligne et pagination restent identiques partout, .mn-pages demeure isolé en LTR sous une interface de droite à gauche, et l’impression comme le PDF utilisent toujours un papier blanc d’archive.",
+        "Les thèmes changent les couleurs du bureau. Les scénarios de gauche à droite gardent marges et sauts de page sur papier blanc. Pour les livres RTL, utilisez Word ou EPUB. PDF paginé et impression indisponibles en RTL.",
       "ds.eye.r3Title": "Invariance de la pagination et de l’impression",
       "ds.eye.r4Body":
         "Chaque palette s’efface sans condition devant prefers-contrast: more, Windows forced-colors: active et prefers-reduced-motion: reduce.",
@@ -156,7 +156,7 @@
       "ds.rtl.crumbDraft": "Épisode 04",
       "ds.rtl.crumbRoom": "Salle d’écriture",
       "ds.rtl.h2.a": "L’interface s’inverse avec justesse.",
-      "ds.rtl.h2.b": "La page imprimée reste fixe.",
+      "ds.rtl.h2.b": "Pages de gauche à droite fixes.",
       "ds.rtl.intro":
         "Passer en arabe ou en persan inverse la navigation, les panneaux latéraux, les marges logiques et les flèches directionnelles — tandis que les feuillets paginés, le monogramme, les raccourcis et les timecodes restent ancrés physiquement.",
       "ds.rtl.kicker": "Langues et RTL",

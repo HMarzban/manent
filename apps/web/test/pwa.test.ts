@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { createDoc } from "@manent/crdt";
 import type { ImportFile } from "../src/import/open-files.ts";
 import { detectInstallHint, isStandalone } from "../src/platform.ts";
 import {
@@ -16,6 +17,9 @@ import type {
   LaunchParams,
 } from "../src/pwa/launch-queue.ts";
 import type { PersonServices, ProjectItem } from "../src/services/ports.ts";
+import { fakeHandle } from "./sync.fixtures.ts";
+
+const emptyIndex = async (id: string) => fakeHandle(id, createDoc());
 
 const SAFARI_MAC =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15";
@@ -251,10 +255,12 @@ test("buildStoreZip writes valid ZIP headers and backupEverythingInBrowser bundl
   ];
   const services = {
     userId: "leo",
+    openHandle: emptyIndex,
     api: {
       me: async () => ({ ok: false as const, reason: "unreachable" as const }),
     },
     library: {
+      loadState: () => ({ get: () => "cached" }),
       readProjects: async () => projects,
     },
   } as unknown as PersonServices;
@@ -285,4 +291,106 @@ test("buildStoreZip writes valid ZIP headers and backupEverythingInBrowser bundl
   expect(text).toContain("archive-d1");
   expect(text).toContain("archive-d3");
   expect(text).not.toContain("archive-d2");
+});
+
+test("browser backup reports omitted projects and unreadable workspaces, and retries cleanly", async () => {
+  let inaccessible = true;
+  let unreadable = new Set(["d2"]);
+  const services = {
+    userId: "leo",
+    openHandle: emptyIndex,
+    api: {
+      me: async () => ({
+        ok: true,
+        me: { workspaces: [{ id: "team", seeding: null }] },
+      }),
+    },
+    library: {
+      loadState: () => ({ get: () => "cached" }),
+      readProjects: async (workspaceId: string) => {
+        if (workspaceId === "team" && inaccessible)
+          throw new Error("index offline");
+        return [1, 2].map((n) => ({
+          projectId: `p${n}`,
+          firstDocId: `d${n}`,
+          place: { kind: "synced" },
+        }));
+      },
+    },
+  } as unknown as PersonServices;
+  const downloads: string[] = [];
+  const backup = () =>
+    backupEverythingInBrowser({
+      services,
+      now: () => new Date(2026, 10, 12, 10, 30).getTime(),
+      writeProject: async (_, docId) => {
+        if (unreadable.has(docId)) throw new Error("unreadable");
+        return { name: docId + ".zip", bytes: new Uint8Array([1]) };
+      },
+      download(bytes) {
+        const view = new DataView(bytes.buffer);
+        const start = 30 + view.getUint16(26, true);
+        downloads.push(
+          new TextDecoder().decode(
+            bytes.slice(start, start + view.getUint32(18, true)),
+          ),
+        );
+      },
+    });
+  expect(await backup()).toEqual({
+    kind: "partial",
+    count: 1,
+    expected: 2,
+    unreadableWorkspaces: 1,
+  });
+  expect(JSON.parse(downloads[0]!)).toEqual({
+    v: 1,
+    exportedAt: new Date(2026, 10, 12, 10, 30).getTime(),
+    projects: [{ projectId: "p1", file: "d1.zip", byteLength: 1 }],
+    expected: 2,
+    omittedProjectIds: ["p2"],
+    unreadableWorkspaceIds: ["team"],
+  });
+  unreadable.add("d1");
+  expect(await backup()).toEqual({ kind: "refused" });
+  expect(downloads).toHaveLength(1);
+  inaccessible = false;
+  unreadable.clear();
+  expect(await backup()).toEqual({
+    kind: "exported",
+    count: 2,
+    name: "Manent export 12 Nov 2026.zip",
+  });
+  expect(downloads).toHaveLength(2);
+});
+
+test("a workspace read that throws never reports an empty browser", async () => {
+  const services = {
+    userId: "leo",
+    openHandle: emptyIndex,
+    api: { me: async () => ({ ok: false, reason: "unreachable" }) },
+    library: {
+      readProjects: async () => {
+        throw new Error("index offline");
+      },
+    },
+  } as unknown as PersonServices;
+  expect(await backupEverythingInBrowser({ services, now: Date.now })).toEqual({
+    kind: "refused",
+  });
+});
+
+test("a resolved empty shelf with a read problem cannot be called empty", async () => {
+  const services = {
+    userId: "leo",
+    openHandle: emptyIndex,
+    api: { me: async () => ({ ok: false, reason: "unreachable" }) },
+    library: {
+      readProjects: async () => [],
+      loadState: () => ({ get: () => "problem" }),
+    },
+  } as unknown as PersonServices;
+  expect(await backupEverythingInBrowser({ services, now: Date.now })).toEqual({
+    kind: "refused",
+  });
 });

@@ -972,13 +972,10 @@
           if (flushed > 0) {
             window.ManentMotion?.toast(
               flushed === 1
-                ? tr(
-                    "js.hero.toast.flushedOne",
-                    "1 local change synced · 0 lost",
-                  )
+                ? tr("js.hero.toast.flushedOne", "1 local change synced")
                 : tr(
                     "js.hero.toast.flushedMany",
-                    "{count} local changes synced · 0 lost",
+                    "{count} local changes synced",
                     { count: fmtNum(flushed) },
                   ),
               { tone: "ok" },
@@ -1103,7 +1100,7 @@
           "js.crdt.tel.review",
           "Reconnected · Character merge complete · 1 passage in To review",
         );
-        countEl.textContent = tr("js.crdt.count.zeroLost", "0 updates lost");
+        countEl.textContent = tr("js.crdt.count.zeroLost", "Review overlap");
         reviewBox.hidden = false;
         footEl.textContent = tr(
           "js.crdt.foot.review",
@@ -1115,18 +1112,14 @@
         reviewBox.hidden = true;
         status.textContent = tr(
           "js.crdt.status.replaying",
-          "Running 200-kill check…",
+          "Replaying benchmark…",
         );
-        countEl.textContent = tr(
-          "js.crdt.count.kill",
-          "Kill {kills} / 200 · 0 lost",
-          {
-            kills: fmtNum(replayKills),
-          },
-        );
+        countEl.textContent = tr("js.crdt.count.kill", "Stop {kills} / 200", {
+          kills: fmtNum(replayKills),
+        });
         telemetryEl.textContent = tr(
           "js.crdt.tel.replaying",
-          "Crash test · shutdown #{kills} → reconnected cleanly",
+          "D-small replay · stop {kills}",
           { kills: fmtNum(replayKills) },
         );
       } else if (crdtState === "replayed") {
@@ -1134,18 +1127,15 @@
         delete meterEl.dataset.tone;
         meterEl.style.setProperty("--crdt-pct", "1");
         reviewBox.hidden = true;
-        status.textContent = tr(
-          "js.crdt.status.replayed",
-          "Reconnected · 0 lost",
-        );
+        status.textContent = tr("js.crdt.status.replayed", "Replay complete");
         telemetryEl.textContent = tr(
           "js.crdt.tel.replayed",
-          "200 hard shutdowns · 0 updates lost · syncs in 0.1 ms",
+          "D-small · All acknowledged updates retained",
         );
-        countEl.textContent = tr("js.crdt.count.all", "200 / 200 · 0 lost");
+        countEl.textContent = tr("js.crdt.count.all", "200 server stops");
         footEl.textContent = tr(
           "js.crdt.foot.replayed",
-          "Durability check complete: 0 confirmed updates lost across 200 server kills",
+          "End of animation · see benchmark report",
         );
       } else if (crdtState === "resolved") {
         delete pill.dataset.tone;
@@ -1155,9 +1145,9 @@
         status.textContent = tr("js.hero.status.synced", "Saved · Synced");
         telemetryEl.textContent = tr(
           "js.crdt.tel.idle",
-          "Saved on disk · 0 waiting · syncs in 0.1 ms",
+          "Saved on disk · 0 waiting",
         );
-        countEl.textContent = tr("js.crdt.count.all", "200 / 200 · 0 lost");
+        countEl.textContent = tr("js.crdt.count.all", "200 server stops");
         footEl.textContent = tr(
           "js.crdt.foot.resolved",
           "Overlap resolved cleanly · Full history kept",
@@ -1168,12 +1158,12 @@
         status.textContent = tr("js.hero.status.synced", "Saved · Synced");
         telemetryEl.textContent = tr(
           "js.crdt.tel.idle",
-          "Saved on disk · 0 waiting · syncs in 0.1 ms",
+          "Saved on disk · 0 waiting",
         );
-        countEl.textContent = tr("js.crdt.count.all", "200 / 200 · 0 lost");
+        countEl.textContent = tr("js.crdt.count.all", "200 server stops");
         footEl.textContent = tr(
           "js.crdt.foot.initial",
-          "Local disk first · Click Offline train or 200 server kills",
+          "Replay a recorded result",
         );
       }
     };

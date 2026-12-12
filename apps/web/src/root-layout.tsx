@@ -168,8 +168,8 @@ export function RootLayout(props: {
           <main className="relative flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain">
             {resetting ? <ResettingScreen reseeded={reseeded} /> : <Outlet />}
           </main>
+          {notice}
         </div>
-        {notice}
       </>
     );
   return (

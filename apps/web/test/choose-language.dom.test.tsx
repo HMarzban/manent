@@ -160,7 +160,7 @@ async function renderChooseWithI18n(options: {
   return { container, storage, tabStorage, switched, i18n, router };
 }
 
-test("ChooseScreen renders 2-step LanguageStrip radio pills with native autonyms, 0 KB RTL guard and zero buttons before Dana Reyes", async () => {
+test("ChooseScreen renders 2-step LanguageStrip radio pills with native autonyms, 0 KB RTL guard and the local desk before the first persona", async () => {
   const api = fakeApi({
     choices: async () => ROSTER,
   });
@@ -202,10 +202,11 @@ test("ChooseScreen renders 2-step LanguageStrip radio pills with native autonyms
     "Writers' room · 46 projects",
   );
 
-  // First <button> on the page remains Dana Reyes (preserves showcase-rail.dom.test.tsx:464)
+  // With no tour persona the local desk leads directly to the roster.
   const buttons = [...container.querySelectorAll("button")];
+  expect(buttons[0]?.classList.contains("mn-choose-clean-cta")).toBe(true);
   expect(buttons.findIndex((b) => b.textContent?.includes("Dana Reyes"))).toBe(
-    0,
+    1,
   );
 });
 
@@ -322,7 +323,9 @@ test("Choosing a persona after picking Arabic sends locale to signIn, pins tab l
     await until(() => document.documentElement.getAttribute("lang") === "ar");
   });
 
-  const danaButton = container.querySelectorAll("button")[0]!;
+  const danaButton = container.querySelector<HTMLButtonElement>(
+    "button.mn-choose-card",
+  )!;
   await act(async () => {
     danaButton.click();
     await until(() => chosen.length === 1);
@@ -618,7 +621,9 @@ test("LanguageStrip disables fieldset, radiogroup and inputs during active sign-
     until(() => container.textContent?.includes("Dana Reyes") ?? false),
   );
 
-  const danaButton = container.querySelectorAll("button")[0]!;
+  const danaButton = container.querySelector<HTMLButtonElement>(
+    "button.mn-choose-card",
+  )!;
   await act(async () => {
     danaButton.click();
     await until(() => signInStarted && danaButton.disabled);

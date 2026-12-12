@@ -79,6 +79,44 @@ function copyDatabases(from: string, to: string): void {
   }
 }
 
+type ChooseStore = (
+  last: string,
+  existing: string,
+  canCopy: boolean,
+) => Promise<"quit" | "existing" | "copy">;
+
+/** Called under the instance lock, before any folder is touched, including partial copies. */
+export async function openDesktopStore(
+  root: string,
+  options: {
+    openFiles(dir: string): void;
+    choose?: ChooseStore;
+    version?: number;
+    now?: () => number;
+  },
+): Promise<OpenedStore | { ok: false; reason: "quit" }> {
+  const version = options.version ?? STORE_VERSION;
+  const dir = storeDir(root, version);
+  if (!existsSync(root)) return openStore(root, options);
+  const last = readCurrent(root) ?? newestUpTo(root, Number.MAX_SAFE_INTEGER);
+  if (last === null || last === version) return openStore(root, options);
+  if (!existsSync(dir)) {
+    if (last > version) return { ok: false, reason: "newer_store" };
+    return openStore(root, options);
+  }
+  const choice = await options.choose?.(
+    storeDir(root, last),
+    dir,
+    last < version,
+  );
+  if (choice === "existing") {
+    writeCurrent(root, version);
+    return { ok: true, dir, version, migratedFrom: null };
+  }
+  if (last < version && choice === "copy") return openStore(root, options);
+  return { ok: false, reason: "quit" };
+}
+
 /**
  * Opens this build's store under `root`, copying an older one forward first. `openFiles` opens and closes
  * every file of a copied store with this build's drivers, so each runs its own migrations on the copy.

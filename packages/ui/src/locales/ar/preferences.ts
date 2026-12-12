@@ -144,10 +144,18 @@ export const AR_PREFERENCES: UiWordTables["preferences"] = Object.freeze({
     }
     return `${arCount(Math.round(bytes / 1_000_000))} MB`;
   },
-  backupBrowser: "نسخ كل ما في هذا المتصفح احتياطياً",
+  backupBrowser: "نسخ مشاريع النصوص احتياطياً",
+  backupScope:
+    "يُصدّر التطبيق النصوص المحفوظة هنا لهذا المستخدم مع المسودات المسمّاة والصور المتاحة. لا يشمل التصدير المخططات أو سجلّ النسخ الكامل أو المشاريع التي تتضمّن جداول بث. صدّر كل جدول بث على حدة.",
   backupBrowserDone: (n: number): string =>
     `تم تصدير ${arPlural(n, AR_PROJECTS_OBL)}.`,
-  backupBrowserEmpty: "لا يوجد شيء محفوظ في هذا المتصفح بعد.",
+  backupPartial: (
+    count: number,
+    expected: number,
+    unreadable: number,
+  ): string =>
+    `التصدير غير مكتمل. تم تصدير ${arCount(count)} من أصل ${arCount(expected)} من المشاريع.${unreadable ? ` تعذّرت قراءة ${arCount(unreadable)} من مساحات العمل.` : ""} راجع الملفات قبل حذف أي بيانات.`,
+  backupBrowserEmpty: "لم يُعثر على مشاريع نصوص في هذا المتصفّح.",
   safariEvictionNote:
     "قد يمسح Safari البيانات بعد 7 أيام دون فتح Manent ما لم يكن مثبّتاً.",
   installGroup: "التثبيت",
@@ -161,12 +169,12 @@ export const AR_PREFERENCES: UiWordTables["preferences"] = Object.freeze({
     `${arPlural(n, AR_SCRIPTS_COUNT)} · ${size}`,
   showInLibrary: "عرض في المكتبة",
   showFolder: "إظهار المجلد",
-  exportEverything: "تصدير كل شيء على هذا الجهاز…",
+  exportEverything: "تصدير مشاريع النصوص…",
   exportingProjects: (n: number): string =>
     `جارٍ تصدير ${arPlural(n, AR_PROJECTS_OBL)}…`,
   exportedProjects: (n: number, folder: string): string =>
     `تم تصدير ${arPlural(n, AR_PROJECTS_OBL)} إلى ${q(folder)}.`,
-  exportEverythingRefused: "تعذّر تصدير كل شيء. حاول مجدداً.",
+  exportEverythingRefused: "تعذّر إكمال التصدير. احتفظ ببياناتك وراجع الملفات.",
   about: "حول",
   version: (v: string): string => `Manent ${iso(v)}`,
   unversioned: "Manent — عرض تجريبي",

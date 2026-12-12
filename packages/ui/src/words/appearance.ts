@@ -6,7 +6,7 @@ export const BRAND_WORDS = Object.freeze({
   name: "Manent",
   ligatureTail: "anent",
   motto: "Scripta manent",
-  tagline: "Write anywhere. Lose nothing.",
+  tagline: "Write offline. Share a PDF.",
 } as const);
 
 export type StudioPaletteCategory =

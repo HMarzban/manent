@@ -1,21 +1,18 @@
-// Rundown history helpers and shared HistorySource utilities: action keys, device content, rundown snapshot check and offline rundown restore.
-import { ORIGIN_RESTORE, applyRundownRestore, readRundown } from "@manent/crdt";
-import { planRundownRestore } from "@manent/revisions";
-import type { RundownRestoreScope } from "@manent/revisions";
+// Shared HistorySource utilities, device content and rundown snapshot validation.
+import type { CrdtDoc } from "@manent/crdt";
 import { SCHEMA_VERSION } from "@manent/schema";
 import type { RundownJSON } from "@manent/schema";
 import { uploadRequestOf } from "@manent/sync-client";
 import type { DeviceVersion, DocHandle } from "@manent/sync-client";
 import type {
   RestoreRequest,
-  RestoreScopeBody,
   VersionContent,
   VersionPosition,
 } from "@manent/sync-protocol";
 import { isRecord, isRestoreAnswer } from "./bodies.ts";
 import { createHistoryHttp, readBody } from "./requests.ts";
 
-const RESTORE_RETRY_MS = 2_000;
+const RESTORE_BACKOFF_MS = [250, 500, 1000, 2000];
 
 /** POST /api/versions/upload of a device version: true once the server holds it, or has said it never will (422). */
 export function createUploader(options: {
@@ -40,15 +37,38 @@ export function createUploader(options: {
 
 /** A key per action, kept until the action has an answer, so that a retry of it sends the same key. */
 export function createActionKeys(ids: () => string) {
-  const kept = new Map<string, string>();
+  const kept = new Map<
+    string,
+    { key: string; revision: number | symbol | null }
+  >();
+  const followers = new WeakMap<CrdtDoc, symbol>();
+  // A follower has no server sequence. A document replacement or any change,
+  // including a deletion that leaves its state vector unchanged, ends this revision.
+  function followerRevision(doc: CrdtDoc): symbol {
+    const known = followers.get(doc);
+    if (known !== undefined) return known;
+    const revision = Symbol();
+    followers.set(doc, revision);
+    const stop = doc.subscribe(() => {
+      stop();
+      followers.delete(doc);
+    });
+    return revision;
+  }
   return {
-    of(action: string): string {
-      const key = kept.get(action) ?? ids();
-      kept.set(action, key);
+    of(action: string, working: DocHandle | null): string {
+      const revision =
+        working === null
+          ? null
+          : (working.lastServerSeq() ?? followerRevision(working.doc()));
+      const previous = kept.get(action);
+      if (previous?.revision === revision) return previous.key;
+      const key = ids();
+      kept.set(action, { key, revision });
       return key;
     },
-    done(action: string): void {
-      kept.delete(action);
+    done(action: string, key: string): void {
+      if (kept.get(action)?.key === key) kept.delete(action);
     },
   };
 }
@@ -74,15 +94,65 @@ export const isKept = (stored: Promise<unknown>): Promise<boolean> =>
     () => false,
   );
 
-/** Resolves at the next status whose link is online. */
-export const nextOnline = (handle: DocHandle): Promise<void> =>
-  new Promise((resolve) => {
-    const stop = handle.status.subscribe((status) => {
-      if (status.link !== "online") return;
-      stop();
-      resolve();
-    });
+/**
+ * A Working snapshot needs the server to have received every edit. Stop if
+ * the requested draft changes in the meantime. A restore retry already has a
+ * fixed request, so it only needs the link back after its backoff.
+ */
+export function waitForHistory(
+  handle: DocHandle,
+  signal: AbortSignal | undefined,
+  retryAfter?: number,
+): Promise<boolean> {
+  const doc = handle.doc();
+  return new Promise((resolve) => {
+    let ready = retryAfter === undefined;
+    const finish = (ok: boolean) => {
+      clearTimeout(timeout);
+      clearTimeout(delay);
+      stopStatus();
+      stopChanges?.();
+      signal?.removeEventListener("abort", cancel);
+      resolve(ok);
+    };
+    const cancel = () => finish(false);
+    const check = () => {
+      const status = handle.status.get();
+      if (
+        signal?.aborted ||
+        status.side.some(
+          (s) => s === "sign_in" || s === "access_removed" || s === "deleted",
+        )
+      )
+        return cancel();
+      if (!ready) return;
+      if (retryAfter !== undefined) {
+        if (status.link === "online") finish(true);
+        return;
+      }
+      if (
+        !isSent(handle) ||
+        handle.doc() !== doc ||
+        status.side.includes("not_saved")
+      )
+        return cancel();
+      if (status.synced && status.saved && status.waiting === 0) finish(true);
+    };
+    const timeout = setTimeout(cancel, 30_000);
+    const delay =
+      retryAfter === undefined
+        ? undefined
+        : setTimeout(() => {
+            ready = true;
+            check();
+          }, retryAfter);
+    const stopStatus = handle.status.subscribe(check);
+    const stopChanges =
+      retryAfter === undefined ? doc.subscribe(cancel) : undefined;
+    signal?.addEventListener("abort", cancel, { once: true });
+    check();
   });
+}
 
 /** A device version's content, laid out with the script's settings as the device holds them now. */
 export async function deviceContent(
@@ -123,66 +193,34 @@ export function rundownOfContent(
   return content.rundown;
 }
 
-/** Restores a rundown (full or single row) directly on `handle` when working offline with a cached snapshot. */
-export function restoreRundownOnDevice(options: {
-  readonly handle: DocHandle;
-  readonly target: RundownJSON;
-  readonly scope: RestoreScopeBody;
-  readonly userId: string;
-  readonly now: () => number;
-  readonly ids: () => string;
-}): { readonly ok: true; readonly beforeVersionId: string } {
-  const { handle, target, scope, userId, now, ids } = options;
-  const rundownScope: RundownRestoreScope =
-    scope.kind === "row"
-      ? { kind: "row", rowId: scope.rowId }
-      : { kind: "all" };
-  const doc = handle.doc();
-  const at = now();
-  const plan = planRundownRestore(readRundown(doc), target, rundownScope, {
-    userId,
-    now: at,
-  });
-  applyRundownRestore(doc, plan.ops, {
-    userId,
-    now: at,
-    origin: ORIGIN_RESTORE,
-  });
-  return { ok: true, beforeVersionId: ids() };
-}
-
-/** Sends a restore request to the server, retrying on offline / 429 / 5xx with the same idempotency key. */
+/** A lost reply may follow a commit. Never invent a new key or fall back to a local restore. */
 export async function postRestoreWithRetry(options: {
   readonly http: ReturnType<typeof createHistoryHttp>;
   readonly request: RestoreRequest;
   readonly handle: DocHandle;
+  readonly signal?: AbortSignal;
   readonly refresh: (docId: string) => void;
 }): Promise<
   | { readonly ok: true; readonly beforeVersionId: string }
-  | { readonly ok: false; readonly reason: "offline" | "refused" }
+  | { readonly ok: false; readonly reason: "refused" | "unconfirmed" }
 > {
-  const { http, request, handle, refresh } = options;
-  const response = await http
-    .post("/api/versions/restore", request)
-    .catch(() => null);
-  if (response === null) {
-    await nextOnline(handle);
-    return postRestoreWithRetry(options);
+  const { http, request, handle, refresh, signal } = options;
+  for (const delay of [undefined, ...RESTORE_BACKOFF_MS]) {
+    if (
+      signal?.aborted ||
+      (delay !== undefined && !(await waitForHistory(handle, signal, delay)))
+    )
+      break;
+    const response = await http
+      .post("/api/versions/restore", request)
+      .catch(() => null);
+    if (response === null || response.status === 429 || response.status >= 500)
+      continue;
+    if (!response.ok) return { ok: false, reason: "refused" };
+    const answer = await readBody(response, isRestoreAnswer).catch(() => null);
+    if (answer === null) continue;
+    refresh(request.docId);
+    return { ok: true, beforeVersionId: answer.value.beforeVersionId };
   }
-  if (response.status === 429 || response.status >= 500) {
-    await new Promise((resolve) => setTimeout(resolve, RESTORE_RETRY_MS));
-    if (handle.status.get().link !== "online") await nextOnline(handle);
-    return postRestoreWithRetry(options);
-  }
-  if (response.status === 409 || response.status === 422)
-    return { ok: false, reason: "refused" };
-  if (!response.ok)
-    throw new Error(`POST /api/versions/restore answered ${response.status}`);
-  const answer = await readBody(response, isRestoreAnswer);
-  refresh(request.docId);
-  if (answer === null)
-    throw new Error(
-      "POST /api/versions/restore answered a body this build cannot read",
-    );
-  return { ok: true, beforeVersionId: answer.value.beforeVersionId };
+  return { ok: false, reason: "unconfirmed" };
 }

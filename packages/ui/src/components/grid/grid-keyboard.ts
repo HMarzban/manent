@@ -54,6 +54,22 @@ export function handleGridKeyDown(ctx: GridKeyContext): void {
 
   if (dragging || editing) return;
 
+  if (
+    event.target instanceof Element &&
+    event.target.hasAttribute("data-resize-handle")
+  ) {
+    if (
+      (event.key === "ArrowDown" || event.key === "Escape") &&
+      resolvedCoord &&
+      activePos
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      ctx.focusCell(resolvedCoord, activePos.rowIndex);
+    }
+    return;
+  }
+
   if (surfaceRunner?.(event.nativeEvent)) {
     event.preventDefault();
     event.stopPropagation();
@@ -69,6 +85,25 @@ export function handleGridKeyDown(ctx: GridKeyContext): void {
 
   const currentRow = rows[activePos.rowIndex];
   if (currentRow === undefined) return;
+
+  // Header separators stay out of the Tab sequence, like inactive cells.
+  if (
+    event.key === "ArrowUp" &&
+    activePos.rowIndex === 0 &&
+    !event.shiftKey &&
+    !event.altKey &&
+    !event.metaKey &&
+    !event.ctrlKey
+  ) {
+    const handle = event.currentTarget.querySelector<HTMLElement>(
+      `[role="columnheader"][aria-colindex="${activePos.colIndex + 1}"] [data-resize-handle]`,
+    );
+    if (handle) {
+      event.preventDefault();
+      handle.focus();
+      return;
+    }
+  }
 
   if (event.key === " " && !event.ctrlKey && !event.metaKey && !event.altKey) {
     event.preventDefault();

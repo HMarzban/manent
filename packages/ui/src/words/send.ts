@@ -8,6 +8,17 @@ export const SEND_WORDS = {
   to: "To",
   colour: "Colour",
   memo: "Memo",
+  credits: "Title page",
+  includeCredits: "Include",
+  omitCredits: "Leave out",
+  originalCredits: "Original",
+  keepOriginal:
+    "The file keeps the original title page, with details not shown here.",
+  omitPdf: "No title page, header or footer. Check the script for names.",
+  omitSource:
+    "No title page, notes or other file details. Check the script for names.",
+  includePage: "The file includes the title page shown here.",
+  withoutCredits: "Script",
   pagesRegion: "The pages as they will go",
   /** The way back to the place Send was opened from: the document's title, or "Library". */
   back: (place: string): string => `‹ ${place}`,

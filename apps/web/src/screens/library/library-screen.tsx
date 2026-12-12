@@ -200,6 +200,12 @@ function Library(props: { api: Api; person: TabPerson }): ReactNode {
   // a signed-in person's switcher waits for the server to say which workspaces they have
   const switcher =
     workspaceId !== null && (person.token === null || workspaces !== null);
+  const actionsInEmptyView =
+    viewId === CONTINUE_VIEW.id &&
+    workspaceId !== null &&
+    projects.length === 0 &&
+    preparingStudio === null &&
+    shown?.seeding == null;
   const [navOpen, setNavOpen] = useState(false);
   const navDrawerId = useId();
   const navButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -247,21 +253,23 @@ function Library(props: { api: Api; person: TabPerson }): ReactNode {
         )}
         <SearchField />
         <span className="hidden sm:block sm:flex-1" />
-        <div className="order-3 flex basis-full items-center justify-end gap-1.5 sm:order-none sm:contents">
-          <CommandButton
-            id="file.import"
-            variant="ghost"
-            icon={<UploadIcon aria-hidden="true" className="size-icon" />}
-            className="cursor-pointer gap-1.5 text-fg-muted hover:text-fg"
-          />
-          <CommandButton
-            id="library.newScript"
-            variant="default"
-            icon={<PlusIcon aria-hidden="true" className="size-icon" />}
-            className="cursor-pointer gap-1.5"
-          />
-          <NewProjectPopover workspaceId={workspaceId} />
-        </div>
+        {!actionsInEmptyView && (
+          <div className="order-3 flex basis-full items-center justify-end gap-1.5 sm:order-none sm:contents">
+            <CommandButton
+              id="file.import"
+              variant="ghost"
+              icon={<UploadIcon aria-hidden="true" className="size-icon" />}
+              className="cursor-pointer gap-1.5 text-fg-muted hover:text-fg"
+            />
+            <CommandButton
+              id="library.newScript"
+              variant="default"
+              icon={<PlusIcon aria-hidden="true" className="size-icon" />}
+              className="cursor-pointer gap-1.5"
+            />
+            <NewProjectPopover workspaceId={workspaceId} />
+          </div>
+        )}
         <div
           data-tour="title:account"
           className="order-2 flex shrink-0 items-center gap-1.5 sm:order-none"

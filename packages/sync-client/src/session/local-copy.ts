@@ -14,22 +14,20 @@ import { createCoalescer } from "../coalescer/coalescer.ts";
 import type { Coalescer } from "../coalescer/coalescer.ts";
 import { createSubscribable } from "../outbox/subscribable.ts";
 import { DEVICE_VERSION_INTERVAL_MS } from "../ports/defaults.ts";
+import { StoreError } from "../ports/ports.ts";
 import type {
   DeviceVersion,
-  DocStatus,
   RecoveredItem,
   StoredSetting,
-  Subscribable,
   SyncClientPorts,
 } from "../ports/ports.ts";
 import { textLeftover } from "../recovery/recover.ts";
 import type { Leftover } from "../recovery/recover.ts";
 import { RecoveredList } from "../recovery/recovered-list.ts";
-import { deviceVersion } from "../recovery/versions.ts";
+import { deviceVersion, isRundownDocument } from "../recovery/versions.ts";
 import { OverlapWindow } from "../review/online.ts";
 import type { UpstreamEvent, UpstreamStatus } from "../upstream/status.ts";
 import type { UpstreamWindow } from "../upstream/window.ts";
-import type { ViewHandle } from "../view/view.ts";
 import type { DocEvent, DocHandle } from "./doc-handle.ts";
 import { elementsOf } from "./edits.ts";
 import type { UnsavedEdit } from "./edits.ts";
@@ -42,6 +40,7 @@ type ReplacedReason = Extract<DocEvent, { type: "replaced" }>["reason"];
 /** `doc` is the bound document, which a recovery or a move replaces. */
 export interface LocalCopy {
   readonly doc: CrdtDoc;
+  readonly disposed: boolean;
   readonly recovered: readonly RecoveredItem[];
   /** Shows `recovered` and every waiting setting, applies the server updates stored but not yet applied, and stores the edits a leader never saved. */
   load(recovered: RecoveredItem[], unsaved: UnsavedEdit[]): void;
@@ -76,7 +75,7 @@ export interface LocalCopy {
     kind: DeviceVersion["kind"],
     label: DeviceVersion["label"],
     name?: string,
-  ): DeviceVersion & { stored: Promise<void> };
+  ): DeviceVersion & { stored: Promise<void | StoreError> };
   writeSchema(version: number): void;
   /** Stops observing the document and applying server updates. */
   dispose(): void;
@@ -85,21 +84,21 @@ export interface LocalCopy {
 }
 
 /** The parts of a handle its session keeps. */
-interface SessionParts extends Pick<
+type SessionParts = Pick<
   DocHandle,
+  | "saveVersion"
   | "nameVersion"
   | "restoreLocally"
   | "deviceVersions"
   | "lastServerSeq"
   | "viewers"
-> {
-  status: Subscribable<DocStatus>;
-  readOnly: Subscribable<ViewHandle | null>;
-  sendAwareness(update: Uint8Array): void;
-  adoptClientIds(ids: readonly number[]): void;
-  reserveClientId(): Promise<number>;
-  close(): Promise<void>;
-}
+  | "status"
+  | "readOnly"
+  | "sendAwareness"
+  | "adoptClientIds"
+  | "reserveClientId"
+  | "close"
+>;
 
 interface LocalCopyOptions {
   docId: string;
@@ -123,6 +122,7 @@ interface LocalCopyOptions {
 }
 
 class BoundCopy implements LocalCopy {
+  disposed = false;
   doc: CrdtDoc;
   private coalescer: Coalescer;
   private unobserve: () => void = () => {};
@@ -256,8 +256,7 @@ class BoundCopy implements LocalCopy {
     kind: DeviceVersion["kind"],
     label: DeviceVersion["label"],
     name?: string,
-  ): DeviceVersion & { stored: Promise<void> } {
-    const createdAt = this.now();
+  ): DeviceVersion & { stored: Promise<void | StoreError> } {
     const { docId, journal } = this.options;
     const version = deviceVersion(this.doc, {
       id: this.newId(),
@@ -265,9 +264,13 @@ class BoundCopy implements LocalCopy {
       kind,
       label,
       name: name ?? null,
-      createdAt,
+      createdAt: this.now(),
     });
-    journal.patch({ lastDeviceVersionAt: createdAt });
+    if (isRundownDocument(this.doc)) {
+      const stored = Promise.resolve(new StoreError("unavailable"));
+      return { ...version, stored };
+    }
+    journal.patch({ lastDeviceVersionAt: version.createdAt });
     return { ...version, stored: journal.addVersion(version) };
   }
 
@@ -276,6 +279,7 @@ class BoundCopy implements LocalCopy {
   }
 
   dispose(): void {
+    this.disposed = true;
     this.list.dispose();
     this.unobserve();
     this.coalescer.dispose();
@@ -308,7 +312,6 @@ class BoundCopy implements LocalCopy {
         this.awarenessListeners.add(listener);
         return () => this.awarenessListeners.delete(listener);
       },
-      saveVersion: (label) => this.recordVersion("device", label).stored,
     };
   }
 

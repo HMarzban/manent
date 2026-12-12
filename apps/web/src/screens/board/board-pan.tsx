@@ -18,7 +18,7 @@ import {
   ChevronRightIcon,
 } from "lucide-react";
 import { useEffect } from "react";
-import type { ReactNode, RefObject } from "react";
+import type { ReactNode } from "react";
 
 const INTERACTIVE_SELECTOR =
   'button, a, input, textarea, select, [tabindex], [role="button"], [data-board-card], [data-row-menu]';
@@ -82,9 +82,8 @@ export function computeNextEpisodeScrollLeft(params: {
 }
 
 /** Enables Shift+wheel horizontal panning and grab-to-pan on empty Board desk space (or middle-mouse anywhere). */
-export function useBoardPan(viewportRef: RefObject<HTMLElement | null>): void {
+export function useBoardPan(viewport: HTMLElement | null): void {
   useEffect(() => {
-    const viewport = viewportRef.current;
     if (viewport === null) return;
 
     const onWheel = (event: WheelEvent): void => {
@@ -174,7 +173,7 @@ export function useBoardPan(viewportRef: RefObject<HTMLElement | null>): void {
       viewport.removeEventListener("pointercancel", endPan);
       endPan();
     };
-  }, [viewportRef]);
+  }, [viewport]);
 }
 
 export interface BoardEdgeScrollersProps {

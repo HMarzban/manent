@@ -1,18 +1,17 @@
 // One-click offline backup of every locally cached project in this browser into one downloadable .zip archive.
 import { formatDate } from "@manent/ui";
 import type { WrittenFile } from "../send/script-file.ts";
-import type { PersonServices, ProjectItem } from "../services/ports.ts";
+import type { PersonServices } from "../services/ports.ts";
 import {
-  browserStores,
-  createDeviceMemory,
-} from "../services/sync/device-memory.ts";
-
+  discoverCachedProjects,
+  uniqueZipName,
+} from "../archive/backup-projects.ts";
+import type { PartialBackup } from "../archive/backup-projects.ts";
 const ZIP_EXTENSION = ".zip";
-const NAME_LIMIT = 200;
-const REFUSED_IN_NAME = new RegExp('[/\\\\:*?"<>|]', "g");
 const UTF8_FLAG = 0x0800;
 
 export type BrowserBackupOutcome =
+  | PartialBackup
   | { readonly kind: "exported"; readonly count: number; readonly name: string }
   | { readonly kind: "empty" }
   | { readonly kind: "refused" };
@@ -20,11 +19,6 @@ export type BrowserBackupOutcome =
 interface ZipEntry {
   readonly name: string;
   readonly bytes: Uint8Array;
-}
-
-interface BackupProject {
-  readonly projectId: string;
-  readonly firstDocId: string;
 }
 
 const CRC_TABLE = (() => {
@@ -140,83 +134,9 @@ export function buildStoreZip(
   return out;
 }
 
-function stripControlChars(value: string): string {
-  let out = "";
-  for (let i = 0; i < value.length; i += 1) {
-    const code = value.charCodeAt(i);
-    if (code > 0x1f && code !== 0x7f) out += value[i];
-  }
-  return out;
-}
-
-function uniqueZipName(suggested: string, usedLower: Set<string>): string {
-  const withoutExt = suggested.endsWith(ZIP_EXTENSION)
-    ? suggested.slice(0, -ZIP_EXTENSION.length)
-    : suggested;
-  const cleaned = stripControlChars(withoutExt)
-    .replace(REFUSED_IN_NAME, "-")
-    .trim();
-  const base =
-    cleaned.length === 0 || cleaned === "." || cleaned === ".."
-      ? "Untitled"
-      : cleaned;
-  for (let index = 1; ; index += 1) {
-    const suffix = index === 1 ? ZIP_EXTENSION : ` (${index})${ZIP_EXTENSION}`;
-    const trimmedBase = [...base].slice(0, NAME_LIMIT - suffix.length).join("");
-    const candidate = `${trimmedBase}${suffix}`;
-    const key = candidate.toLowerCase();
-    if (!usedLower.has(key)) {
-      usedLower.add(key);
-      return candidate;
-    }
-  }
-}
-
 function backupFileName(at: number): string {
   const year = new Date(at).getFullYear();
   return `Manent export ${formatDate(at)} ${year}${ZIP_EXTENSION}`;
-}
-
-async function discoverCachedProjects(
-  services: Pick<PersonServices, "api" | "userId" | "library">,
-): Promise<readonly BackupProject[]> {
-  const me = await services.api
-    .me()
-    .catch(() => ({ ok: false as const, reason: "unreachable" as const }));
-  const cached =
-    createDeviceMemory({
-      local: browserStores().local,
-      session: null,
-    }).workspaces(services.userId) ?? [];
-  const listed = me.ok
-    ? me.me.workspaces.filter((ws) => ws.seeding === null).map((ws) => ws.id)
-    : cached.map((ws) => ws.id);
-  const workspaceIds = new Set([
-    ...listed,
-    ...cached.map((ws) => ws.id),
-    services.userId,
-  ]);
-  const seen = new Set<string>();
-  const found: BackupProject[] = [];
-  for (const workspaceId of workspaceIds) {
-    let projects: readonly ProjectItem[];
-    try {
-      projects = await services.library.readProjects(workspaceId);
-    } catch {
-      continue;
-    }
-    for (const project of projects) {
-      if (seen.has(project.projectId)) continue;
-      if (project.firstDocId === null) continue;
-      if (project.place.kind === "not_on_device") continue;
-      seen.add(project.projectId);
-      found.push({
-        projectId: project.projectId,
-        firstDocId: project.firstDocId,
-      });
-    }
-  }
-  return found;
 }
 
 /**
@@ -231,6 +151,7 @@ export async function backupEverythingInBrowser(options: {
     services: PersonServices,
     docId: string,
     now: () => number,
+    workspaceId: string | null,
   ) => Promise<WrittenFile>;
   readonly download?: (
     bytes: Uint8Array<ArrayBuffer>,
@@ -240,8 +161,14 @@ export async function backupEverythingInBrowser(options: {
 }): Promise<BrowserBackupOutcome> {
   const { services, now, onCount } = options;
   try {
-    const projects = await discoverCachedProjects(services);
-    if (projects.length === 0) return { kind: "empty" };
+    const { projects, unreadableWorkspaceIds } =
+      await discoverCachedProjects(services);
+    const expected = projects.length;
+    const omittedProjectIds: string[] = [];
+    if (expected === 0)
+      return unreadableWorkspaceIds.length
+        ? { kind: "refused" }
+        : { kind: "empty" };
     onCount?.(projects.length);
     const writeProject =
       options.writeProject ??
@@ -258,8 +185,14 @@ export async function backupEverythingInBrowser(options: {
     for (const project of projects) {
       let archive: WrittenFile;
       try {
-        archive = await writeProject(services, project.firstDocId, now);
+        archive = await writeProject(
+          services,
+          project.firstDocId,
+          now,
+          project.workspaceId,
+        );
       } catch {
+        omittedProjectIds.push(project.projectId);
         continue;
       }
       const file = uniqueZipName(archive.name, usedNames);
@@ -270,10 +203,21 @@ export async function backupEverythingInBrowser(options: {
         byteLength: archive.bytes.byteLength,
       });
     }
-    if (entries.length === 0) return { kind: "empty" };
+    if (entries.length === 0) return { kind: "refused" };
     const exportedAt = now();
     const manifestBytes = new TextEncoder().encode(
-      JSON.stringify({ v: 1, exportedAt, projects: manifestProjects }, null, 2),
+      JSON.stringify(
+        {
+          v: 1,
+          exportedAt,
+          projects: manifestProjects,
+          expected,
+          omittedProjectIds,
+          unreadableWorkspaceIds,
+        },
+        null,
+        2,
+      ),
     );
     const allEntries: ZipEntry[] = [
       { name: "manifest.json", bytes: manifestBytes },
@@ -282,6 +226,13 @@ export async function backupEverythingInBrowser(options: {
     const zipBytes = buildStoreZip(allEntries, exportedAt);
     const name = backupFileName(exportedAt);
     download(zipBytes, name, "application/zip");
+    if (omittedProjectIds.length || unreadableWorkspaceIds.length)
+      return {
+        kind: "partial",
+        count: entries.length,
+        expected,
+        unreadableWorkspaces: unreadableWorkspaceIds.length,
+      };
     return { kind: "exported", count: entries.length, name };
   } catch {
     return { kind: "refused" };

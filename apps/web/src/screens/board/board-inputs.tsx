@@ -1,10 +1,23 @@
 // Framed inline composers on the Board: adding a storyline row or adding a card inside a cell, guarded against double commits.
 import { Button, Input, Textarea, useWords } from "@manent/ui";
 import { useRef, useState } from "react";
-import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
+import type { FocusEvent, KeyboardEvent, MouseEvent, ReactNode } from "react";
 import type { StorylineTone } from "../../board/model.ts";
 
 const keepFocus = (event: MouseEvent): void => event.preventDefault();
+const commitOnExit =
+  (commit: () => void) =>
+  (event: FocusEvent<HTMLDivElement>): void => {
+    if (!event.currentTarget.contains(event.relatedTarget)) commit();
+  };
+const cancelOnEscape =
+  (cancel: (reason: "escape") => void) =>
+  (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancel("escape");
+  };
 
 export function AddCardInput(props: {
   readonly ariaLabel?: string;
@@ -17,7 +30,6 @@ export function AddCardInput(props: {
   const boardWords = useWords("board");
   const [draft, setDraft] = useState("");
   const settledRef = useRef(false);
-  const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
   const commit = (): void => {
     if (settledRef.current) return;
@@ -34,7 +46,6 @@ export function AddCardInput(props: {
     if (onCommitAndContinue !== undefined) {
       onCommitAndContinue(trimmed);
       setDraft("");
-      requestAnimationFrame(() => inputRef.current?.focus());
     } else {
       commit();
     }
@@ -62,9 +73,6 @@ export function AddCardInput(props: {
     ) {
       event.preventDefault();
       commit();
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      cancel("escape");
     }
   };
 
@@ -72,17 +80,17 @@ export function AddCardInput(props: {
   return (
     <div
       data-lane={lane}
+      onBlur={commitOnExit(commit)}
+      onKeyDownCapture={cancelOnEscape(cancel)}
       className="mn-card mn-board-card flex flex-col gap-1.5 border-focus"
     >
       <Textarea
-        ref={inputRef}
         autoFocus
         rows={2}
         aria-label={ariaLabel ?? boardWords.addCard}
         placeholder={boardWords.cardPlaceholder}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
         onKeyDown={onKeyDown}
         className="min-h-0 resize-none p-2 text-ui"
       />
@@ -145,9 +153,6 @@ export function AddStorylineInput(props: {
     if (event.key === "Enter" && !event.nativeEvent.isComposing) {
       event.preventDefault();
       commit();
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      cancel("escape");
     }
   };
 
@@ -157,6 +162,8 @@ export function AddStorylineInput(props: {
     <>
       <div
         data-lane={lane}
+        onBlur={commitOnExit(commit)}
+        onKeyDownCapture={cancelOnEscape(cancel)}
         style={{ gridColumn: 1, gridRow }}
         className="mn-board-rail flex flex-col gap-2 px-3 py-2.5"
       >
@@ -166,7 +173,6 @@ export function AddStorylineInput(props: {
           placeholder={boardWords.storylinePlaceholder}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
           onKeyDown={onKeyDown}
           className="h-control-sm w-full"
         />

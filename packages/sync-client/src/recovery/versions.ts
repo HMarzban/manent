@@ -1,7 +1,13 @@
 // Device versions: the document as this device holds it, kept in its store, and offered for upload.
-import { scriptBody } from "@manent/crdt";
+import { jsonMap, scriptBody } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
+import { RUNDOWN_FIELDS_ROOT } from "@manent/schema";
 import type { DeviceVersion, LocalStore } from "../ports/ports.ts";
+
+/** Even an empty rundown has an air date field. Its rows cannot be kept as script blocks. */
+export function isRundownDocument(doc: CrdtDoc): boolean {
+  return jsonMap(doc, RUNDOWN_FIELDS_ROOT).get("airDate") !== null;
+}
 
 /** The document's content now, in the canonical form, as a version not yet uploaded. */
 export function deviceVersion(

@@ -125,10 +125,18 @@ export const PREFERENCES_WORDS = {
     }
     return `${formatCount(Math.round(bytes / 1_000_000))} MB`;
   },
-  backupBrowser: "Back up everything in this browser",
+  backupBrowser: "Back up script projects",
+  backupScope:
+    "Export scripts stored here for this person, with available named drafts and images. No outlines, full history or projects with rundowns. Export each rundown on its own.",
   backupBrowserDone: (n: number): string =>
     n === 1 ? "Exported 1 project." : `Exported ${formatCount(n)} projects.`,
-  backupBrowserEmpty: "Nothing stored in this browser yet.",
+  backupPartial: (
+    count: number,
+    expected: number,
+    unreadable: number,
+  ): string =>
+    `The export isn't complete. Exported ${formatCount(count)} of ${formatCount(expected)} ${expected === 1 ? "project" : "projects"} found.${unreadable ? ` Couldn't read ${formatCount(unreadable)} ${unreadable === 1 ? "workspace" : "workspaces"}.` : ""} Check your files before you remove any data.`,
+  backupBrowserEmpty: "No script projects found in this browser.",
   safariEvictionNote:
     "Safari may clear data after 7 days without opening Manent unless it is installed.",
   installGroup: "Install",
@@ -143,16 +151,17 @@ export const PREFERENCES_WORDS = {
     n === 1 ? `1 script · ${size}` : `${formatCount(n)} scripts · ${size}`,
   showInLibrary: "Show in Library",
   showFolder: "Show folder",
-  exportEverything: "Export everything on this device…",
-  /** Progressive label while "Export everything on this device…" writes each project archive. */
+  exportEverything: "Export script projects…",
+  /** Progressive label while "Export script projects…" writes each project archive. */
   exportingProjects: (n: number): string =>
     n === 1 ? "Exporting 1 project…" : `Exporting ${formatCount(n)} projects…`,
-  /** Brief message once "Export everything on this device…" has written every project archive into `folder`. */
+  /** Brief message once "Export script projects…" has written every project archive into `folder`. */
   exportedProjects: (n: number, folder: string): string =>
     n === 1
       ? `Exported 1 project to '${folder}'.`
       : `Exported ${formatCount(n)} projects to '${folder}'.`,
-  exportEverythingRefused: "Couldn't export everything. Try again.",
+  exportEverythingRefused:
+    "Couldn't complete the export. Keep your data and check your files.",
   about: "About",
   /** The app's own number; "Version" is a point in a script's history only. */
   version: (v: string): string => `Manent ${v}`,

@@ -262,7 +262,7 @@ async function resetLanguageFor(page: Page, userId: string): Promise<void> {
   await committedOnDevice(page, userId);
 }
 
-test("English cold boot fetches 0 KB Arabic/Persian fonts, places LanguageStrip above Dana Reyes as first button, and opens untouched Writers' room", async ({
+test("English cold boot fetches 0 KB Arabic/Persian fonts, places the language, local desk and tour above Dana Reyes, and opens untouched Writers' room", async ({
   browser,
 }) => {
   test.setTimeout(90_000);
@@ -310,13 +310,17 @@ test("English cold boot fetches 0 KB Arabic/Persian fonts, places LanguageStrip 
     expect(danaBox).not.toBeNull();
     expect(stripBox!.y + stripBox!.height).toBeLessThanOrEqual(danaBox!.y + 2);
 
-    // 3. Dana Reyes remains the very first <button> inside the ChooseScreen stage
-    const firstStageButtonText = await page
-      .locator(".mn-choose-stage button")
-      .first()
-      .textContent();
-    expect(firstStageButtonText).toContain("Dana Reyes");
-
+    const stageButtons = page.locator(".mn-choose-stage button");
+    await expect(stageButtons.nth(0)).toHaveClass(/mn-choose-clean-cta/);
+    await expect(stageButtons.nth(1)).toHaveClass(/mn-choose-tour-cta/);
+    await expect(stageButtons.nth(2)).toContainText("Dana Reyes");
+    await expect(
+      page.getByRole("button", { name: "Stop the server" }),
+    ).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(stageButtons.nth(0)).toBeInViewport({ ratio: 1 });
+    await expect(stageButtons.nth(1)).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await maybeShot(page, "choose-en.png");
 
     // 4. Signing in as Dana Reyes in English opens untouched English Writers' room (medium)

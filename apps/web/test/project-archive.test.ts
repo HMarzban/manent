@@ -1,23 +1,189 @@
 import { expect, test } from "bun:test";
-import { createDoc, jsonMap } from "@manent/crdt";
+import { createDoc, jsonMap, scriptBody } from "@manent/crdt";
 import type { DocStatus } from "@manent/sync-client";
 import { indexDocId } from "@manent/sync-protocol";
-import { createValue } from "@manent/ui";
+import type { HistorySource } from "../src/history/source.ts";
 import { writeProjectArchive } from "../src/archive/project-archive.ts";
+import { backupEverythingInBrowser } from "../src/pwa/export-all.ts";
 import { createDeviceMemory } from "../src/services/sync/device-memory.ts";
+import { createPrivateProject } from "../src/services/sync/private-folder.ts";
+import { DANA, createIndexWorld } from "./index.fixtures.ts";
 import { MemoryStorage, fakeApi } from "./services.fixtures.ts";
 import { SYNCED_STATUS, fakeHandle } from "./sync.fixtures.ts";
 
 const USER = "0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9";
 const PROJECT = "project-tidewater";
 const SCRIPT = "5d6e7f80-9123-4456-8789-9abcdef01234";
+const now = () => Date.UTC(2026, 10, 27);
+
+/** Read a local ZIP entry from the stored browser backup or a compressed project. */
+function entry(
+  bytes: Uint8Array<ArrayBuffer>,
+  name: string,
+): Uint8Array<ArrayBuffer> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  let header = 0;
+  while (view.getUint32(header, true) === 0x04034b50) {
+    const length = view.getUint32(header + 18, true);
+    const start = header + 30;
+    const end = start + view.getUint16(header + 26, true);
+    const offset = end + view.getUint16(header + 28, true);
+    if (new TextDecoder().decode(bytes.subarray(start, end)) === name) {
+      const data = bytes.subarray(offset, offset + length);
+      return view.getUint16(header + 8, true) === 0
+        ? data
+        : Bun.inflateSync(data);
+    }
+    header = offset + length;
+  }
+  throw new RangeError(`missing ${name}`);
+}
+
+async function offlineWriter() {
+  const world = await createIndexWorld();
+  await world.seedWorkspace("medium", [["dana", "owner"]]);
+  const services = await world.personServices({ person: DANA });
+  await world.settleAll();
+  services.sync.client.setOnline(false);
+  return services;
+}
+
+async function privateFilm() {
+  const services = await offlineWriter();
+  const made = await createPrivateProject({
+    client: Promise.resolve(services.sync.client),
+    userId: DANA.userId,
+    language: "en",
+    kind: "film",
+    newId: () => PROJECT,
+    now,
+  });
+  return { services, made };
+}
+
+test("a Private-only offline backup contains the actual script in its project ZIP", async () => {
+  const { services, made } = await privateFilm();
+  const script = await services.openHandle(made.docId);
+  const body = scriptBody(script.doc());
+  const id = body.materialize().content?.[0]?.content?.[0]?.attrs?.id;
+  if (typeof id !== "string") throw new RangeError("missing start");
+  body.write((writer) => writer.insertText(id, 0, "The tide turns."));
+  await script.close();
+  const downloads: Uint8Array<ArrayBuffer>[] = [];
+  const result = await backupEverythingInBrowser({
+    services,
+    now,
+    download: (bytes) => downloads.push(bytes),
+  });
+  expect(result.kind).toBe("exported");
+  const zip = entry(downloads[0]!, "Untitled film.zip");
+  const text = entry(zip, "Untitled script/Untitled script.fountain");
+  expect(new TextDecoder().decode(text).trim()).toContain("The tide turns.");
+  expect((await writeProjectArchive(services, made.docId, now)).bytes).toEqual(
+    zip,
+  );
+});
+
+test("an unrelated unreadable workspace cannot block a standalone Private export", async () => {
+  const { services, made } = await privateFilm();
+  const archive = await writeProjectArchive(
+    {
+      ...services,
+      openHandle: async (docId) => {
+        if (docId === indexDocId("workspace", DANA.userId))
+          throw new Error("Unavailable workspace");
+        return services.openHandle(docId);
+      },
+    },
+    made.docId,
+    now,
+  );
+  expect(archive.name).toBe("Untitled film.zip");
+});
+
+test("a Private folder cannot export a project belonging to another person", async () => {
+  const { services, made } = await privateFilm();
+  const index = await services.openHandle(indexDocId("user", DANA.userId));
+  jsonMap(index.doc(), "private_folder").set(PROJECT, {
+    title: "Another person's project",
+    kind: "film",
+    createdAt: now(),
+    createdByUserId: "sam",
+  });
+  await index.close();
+  await expect(writeProjectArchive(services, made.docId, now)).rejects.toThrow(
+    `no index lists ${made.docId}`,
+  );
+  const downloads: string[] = [];
+  expect(
+    await backupEverythingInBrowser({
+      services,
+      now,
+      download: (_, name) => downloads.push(name),
+    }),
+  ).toEqual({ kind: "empty" });
+  expect(downloads).toEqual([]);
+});
+
+test("a live rundown cannot count as a complete project ZIP with no rundown", async () => {
+  const services = await offlineWriter();
+  const made = await services.library.createProject("medium", "news");
+  await expect(writeProjectArchive(services, made.docId, now)).rejects.toThrow(
+    "Incomplete project archive",
+  );
+  await services.library.createProject("medium", "film");
+  const downloads: Uint8Array<ArrayBuffer>[] = [];
+  expect(
+    await backupEverythingInBrowser({
+      services,
+      now,
+      download: (bytes) => downloads.push(bytes),
+    }),
+  ).toEqual({
+    kind: "partial",
+    count: 1,
+    expected: 2,
+    unreadableWorkspaces: 0,
+  });
+  const manifest = entry(downloads[0]!, "manifest.json");
+  expect(
+    JSON.parse(new TextDecoder().decode(manifest)).omittedProjectIds,
+  ).toEqual([made.projectId]);
+});
+
+test("an offline series with only a later episode cached is incomplete, never empty", async () => {
+  const services = await offlineWriter();
+  const made = await services.library.createProject("medium", "series");
+  const handle = await services.openHandle(indexDocId("workspace", "medium"));
+  jsonMap(handle.doc(), "documents").set(SCRIPT, {
+    projectId: made.projectId,
+    title: "Remote pilot",
+    kind: "script",
+    createdAt: -1,
+    editedAt: null,
+    editedByUserId: null,
+  });
+  await handle.close();
+  expect((await services.library.readProjects("medium"))[0]?.place.kind).toBe(
+    "not_on_device",
+  );
+  expect(await backupEverythingInBrowser({ services, now })).toEqual({
+    kind: "refused",
+  });
+});
 
 const unread = (): never => {
   throw new RangeError("history is not read for a script that cannot be read");
 };
 
 /** The archive of a one-script project whose script's handle has `status`. */
-function exportWith(status: DocStatus): Promise<unknown> {
+function exportWith(
+  status: DocStatus,
+  history: Pick<HistorySource, "archiveDrafts" | "content"> = {
+    archiveDrafts: unread,
+    content: unread,
+  },
+): Promise<unknown> {
   const index = createDoc();
   jsonMap(index, "projects").set(PROJECT, {
     title: "Tidewater",
@@ -43,7 +209,7 @@ function exportWith(status: DocStatus): Promise<unknown> {
         docId === indexDocId("workspace", USER)
           ? fakeHandle(docId, index)
           : script,
-      history: { rows: unread, content: unread },
+      history,
     },
     SCRIPT,
     () => Date.UTC(2026, 10, 27),
@@ -69,53 +235,64 @@ test("a script the device cannot read whole stops the export instead of being wr
   await expect(exportWith(removed)).rejects.toThrow(refusal);
 });
 
-test("offline team project archive falls back to DeviceMemory.workspaces when api.me() is unreachable", async () => {
-  const TEAM = "workspace-team-alpha";
-  const storage = new MemoryStorage();
-  createDeviceMemory({ local: storage, session: null }).setWorkspaces(USER, [
-    { id: TEAM, name: "Team Alpha", seeding: null },
-  ]);
-  const index = createDoc();
-  jsonMap(index, "projects").set(PROJECT, {
-    title: "Tidewater",
-    kind: "series",
-    createdAt: 1,
-    createdByUserId: USER,
-  });
-  jsonMap(index, "documents").set(SCRIPT, {
-    projectId: PROJECT,
-    title: "Low Water",
-    kind: "script",
-    createdAt: 1,
-    editedAt: null,
-    editedByUserId: null,
-  });
-  const script = fakeHandle(SCRIPT, createDoc());
-  script.status.set({ ...SYNCED_STATUS, link: "offline" });
-  const archive = await writeProjectArchive(
-    {
-      api: fakeApi({ me: async () => ({ ok: false, reason: "unreachable" }) }),
-      userId: USER,
-      storage,
-      openHandle: async (docId) =>
-        docId === indexDocId("workspace", TEAM)
-          ? fakeHandle(docId, index)
-          : docId === SCRIPT
-            ? script
-            : fakeHandle(docId, createDoc()),
-      history: {
-        rows: () =>
-          createValue({
-            rows: [],
-            state: { kind: "ready" },
-            othersCanOpen: null,
-          }),
-        content: async () => null,
-      },
-    },
-    SCRIPT,
-    () => Date.UTC(2026, 10, 27),
-  );
-  expect(archive.name).toBe("Tidewater.zip");
-  expect(archive.bytes.byteLength).toBeGreaterThan(0);
+test("a known named draft cannot be silently dropped when its contents are unavailable", async () => {
+  await expect(
+    exportWith(SYNCED_STATUS, {
+      archiveDrafts: async () => [{ id: "v1", name: "First" }],
+      content: async () => null,
+    }),
+  ).rejects.toThrow("Incomplete named draft");
 });
+
+test.each(["en", "fa"])(
+  "offline team project archive falls back to DeviceMemory.workspaces for %s when api.me() is unreachable",
+  async (locale) => {
+    const TEAM = "workspace-team-alpha";
+    const storage = new MemoryStorage();
+    createDeviceMemory({ local: storage, session: null }).setWorkspaces(
+      USER,
+      [{ id: TEAM, name: "Team Alpha", seeding: null }],
+      locale,
+    );
+    const index = createDoc();
+    jsonMap(index, "projects").set(PROJECT, {
+      title: "Tidewater",
+      kind: "series",
+      createdAt: 1,
+      createdByUserId: USER,
+    });
+    jsonMap(index, "documents").set(SCRIPT, {
+      projectId: PROJECT,
+      title: "Low Water",
+      kind: "script",
+      createdAt: 1,
+      editedAt: null,
+      editedByUserId: null,
+    });
+    const script = fakeHandle(SCRIPT, createDoc());
+    script.status.set({ ...SYNCED_STATUS, link: "offline" });
+    const archive = await writeProjectArchive(
+      {
+        api: fakeApi({
+          me: async () => ({ ok: false, reason: "unreachable" }),
+        }),
+        userId: USER,
+        storage,
+        openHandle: async (docId) =>
+          docId === indexDocId("workspace", TEAM)
+            ? fakeHandle(docId, index)
+            : docId === SCRIPT
+              ? script
+              : fakeHandle(docId, createDoc()),
+        history: {
+          archiveDrafts: async () => [],
+          content: async () => null,
+        },
+      },
+      SCRIPT,
+      () => Date.UTC(2026, 10, 27),
+    );
+    expect(archive.name).toBe("Tidewater.zip");
+    expect(archive.bytes.byteLength).toBeGreaterThan(0);
+  },
+);

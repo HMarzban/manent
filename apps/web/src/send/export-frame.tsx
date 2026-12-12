@@ -16,7 +16,8 @@ import { listBookProjectParts } from "./book-compile.ts";
 import { typesOffered } from "./file-types.ts";
 import { useSendPages } from "./page-tiles.tsx";
 import { save } from "./script-file.ts";
-import type { ExportFileType } from "./script-file.ts";
+import { useExportCredits } from "./export-credits.tsx";
+import type { ExportFileType, ExportWork } from "./script-file.ts";
 import { clearSidesRange } from "./sides-file.tsx";
 
 const WRAP_AS_THRESHOLD = 4;
@@ -44,6 +45,7 @@ function useChecksRow(
   type: ExportFileType | null,
   p: Pagination | null,
   readyWithoutPages: boolean,
+  titlePage: ExportWork["titlePage"],
 ): { readonly row: SendRow | null; readonly notice: ReactNode } {
   const { uiCatalog, formatters } = useI18n();
   const leftOut = type?.leftOut ?? null;
@@ -58,7 +60,7 @@ function useChecksRow(
     if (leftOut === null || (p === null && !readyWithoutPages))
       return undefined;
     let shown = true;
-    leftOut({ docId, title, catalog: uiCatalog, formatters }).then(
+    leftOut({ docId, title, titlePage, catalog: uiCatalog, formatters }).then(
       (sentence) => {
         if (shown && sentence !== null) setSaid(sentence);
       },
@@ -69,7 +71,16 @@ function useChecksRow(
     return () => {
       shown = false;
     };
-  }, [docId, title, leftOut, p, readyWithoutPages, uiCatalog, formatters]);
+  }, [
+    docId,
+    title,
+    leftOut,
+    p,
+    readyWithoutPages,
+    uiCatalog,
+    formatters,
+    titlePage,
+  ]);
   if (leftOut === null) return { row: checks, notice: null };
   if (said === null) return { row: null, notice: null };
   if (!isInkProject) {
@@ -116,6 +127,7 @@ async function exportScript(work: {
   now: Environment["now"];
   frame: Environment["frame"];
   signal: AbortSignal;
+  titlePage: ExportWork["titlePage"];
 }): Promise<void> {
   const { file, docId, title, pages, whatId, now, frame, signal } = work;
   await new Promise<void>((resolve, reject) => {
@@ -129,7 +141,14 @@ async function exportScript(work: {
       { once: true },
     );
   });
-  const written = await file.write({ docId, title, pages, now, whatId });
+  const written = await file.write({
+    docId,
+    title,
+    pages,
+    now,
+    whatId,
+    titlePage: work.titlePage,
+  });
   signal.throwIfAborted();
   save(written.bytes, written.name, file.mime);
 }
@@ -162,6 +181,7 @@ function useExportAction(
   docId: string,
   title: string,
   back: () => void,
+  titlePage: ExportWork["titlePage"],
 ): ExportAction {
   const { messages, history } = useServices();
   const { frame, now } = useEnvironment();
@@ -194,6 +214,7 @@ function useExportAction(
         now,
         frame,
         signal,
+        titlePage,
       });
     } catch {
       // a form that has left ends quietly; otherwise the person is told the file was not written and may try again
@@ -298,15 +319,33 @@ export function LiveExport(props: SendFormProps): ReactNode {
     what?.revision ?? 0,
   );
   const inkReady = isInk && type !== null && type.docKinds.includes("ink");
-  const { row: checks, notice } = useChecksRow(docId, title, type, p, inkReady);
-  const { busy, problem, run } = useExportAction(docId, title, back);
-  const canRun = type !== null && (pages !== null || inkReady);
+  const credits = useExportCredits(docId, type?.id);
+  const page = credits?.page;
+  const exportTitle =
+    page === null ? sendWords.withoutCredits : page?.title.trim() || title;
+  const { row: checks, notice } = useChecksRow(
+    docId,
+    title,
+    type,
+    p,
+    inkReady,
+    page,
+  );
+  const { busy, problem, run } = useExportAction(
+    docId,
+    exportTitle,
+    back,
+    page,
+  );
+  const canRun =
+    !credits?.editing && type !== null && (pages !== null || inkReady);
   return (
     <SendFrame
       title={editorSendWords.exportTitle(1)}
       aside={null}
       rows={[
         ...(checks === null ? [] : [checks]),
+        ...(credits ? [credits.row] : []),
         ...(what === null ? [] : [what.row]),
         ...(type === null ? [] : [asRow(type, types, choose, sendWords.as)]),
       ]}

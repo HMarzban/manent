@@ -56,6 +56,37 @@ export async function alertNewerStore(
     utils.openExternal(`https://github.com/${repository}/releases/latest`);
 }
 
+/** Both folders stay recoverable. Closing the dialog leaves the store marker alone. */
+export async function chooseStore(
+  utils: DialogUtils,
+  locale: LocaleId,
+  last: string,
+  existing: string,
+  canCopy: boolean,
+): Promise<"quit" | "existing" | "copy"> {
+  const words = shellWordsFor(locale);
+  const { response } = await utils.showMessageBox({
+    type: "warning",
+    title: words.twoFolders,
+    message: [
+      words.lastFolder,
+      last,
+      words.thisFolder,
+      existing,
+      canCopy ? words.copyFolderHint : words.olderFolderHint,
+    ].join("\n"),
+    buttons: [
+      words.quit,
+      words.openFolder,
+      ...(canCopy ? [words.copyFolder] : []),
+    ],
+    defaultId: 0,
+    cancelId: 0,
+  });
+  if (response === 1) return "existing";
+  return canCopy && response === 2 ? "copy" : "quit";
+}
+
 const isOpenable = (name: string): boolean =>
   OPENED_FILE_EXTENSIONS.some((extension) =>
     name.toLowerCase().endsWith(extension),

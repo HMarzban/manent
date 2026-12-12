@@ -106,6 +106,14 @@ export const FA_HISTORY: UiWordTables["history"] = Object.freeze({
   savedYou: "توسط شما ذخیره شد.",
   namedByOther: (name: string, draft: string): string =>
     `${iso(name)} پیش‌نویسی را نام‌گذاری کرد: ${q(draft)}.`,
+  saveUnconfirmed:
+    "تأیید این نسخه ممکن نشد. پیش از تلاش دوباره، تاریخچهٔ نسخه‌ها را بررسی کنید.",
+  restoreUnavailable:
+    "بازیابی متوقف شد چون ذخیرهٔ یک کپی از نسخهٔ فعلی تأیید نشد. تغییرات خود را بررسی کنید و دوباره تلاش کنید.",
+  restoreUnconfirmed:
+    "پیش از تلاش دوباره، تاریخچهٔ نسخه‌ها را بررسی کنید. ممکن است بازیابی انجام شده باشد.",
+  rundownOffline:
+    "برای ذخیره، نام‌گذاری یا بازیابی یک نسخه از جدول پخش به شبکه وصل شوید.",
   nameFailed: "نام‌گذاری این پیش‌نویس انجام نشد.",
   tryAgain: "دوباره امتحان کنید",
   writtenBy: (name: string, when: string, previous: string | null): string =>

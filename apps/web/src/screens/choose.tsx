@@ -179,6 +179,35 @@ export function ChooseScreen(props: {
       >
         <div className="flex min-w-0 flex-col">
           {showStudio && <LanguageStrip disabled={signingIn} />}
+          {hasActionPair && (
+            <div className="mb-3.5 flex flex-col gap-2.5">
+              {youChoice !== undefined && (
+                <CleanWorkspaceCta
+                  onDesktop={onDesktop}
+                  pending={clean.isPending}
+                  dimmed={choose.isPending || startTour.isPending}
+                  disabled={busy}
+                  onEnter={() => clean.mutate(youChoice)}
+                  onSpotlight={(active) => {
+                    setCleanSpotlight(active);
+                    if (active) setHoveredUserId(null);
+                  }}
+                />
+              )}
+              {tourChoice !== undefined && (
+                <StartLiveTourCta
+                  pending={startTour.isPending}
+                  dimmed={choose.isPending || clean.isPending}
+                  disabled={busy}
+                  onStart={() => startTour.mutate(tourChoice)}
+                  onSpotlight={(active) => {
+                    setCleanSpotlight(false);
+                    setHoveredUserId(active ? tourChoice.userId : null);
+                  }}
+                />
+              )}
+            </div>
+          )}
           {showStudio && (
             <div className="mn-choose-step-head mb-2">
               <span className="mn-choose-step-label">
@@ -205,35 +234,6 @@ export function ChooseScreen(props: {
               if (userId !== null) setCleanSpotlight(false);
             }}
           />
-          {hasActionPair && (
-            <div className="mt-3.5 flex flex-col gap-2.5">
-              {tourChoice !== undefined && (
-                <StartLiveTourCta
-                  pending={startTour.isPending}
-                  dimmed={choose.isPending || clean.isPending}
-                  disabled={busy}
-                  onStart={() => startTour.mutate(tourChoice)}
-                  onSpotlight={(active) => {
-                    setCleanSpotlight(false);
-                    setHoveredUserId(active ? tourChoice.userId : null);
-                  }}
-                />
-              )}
-              {youChoice !== undefined && (
-                <CleanWorkspaceCta
-                  onDesktop={onDesktop}
-                  pending={clean.isPending}
-                  dimmed={choose.isPending || startTour.isPending}
-                  disabled={busy}
-                  onEnter={() => clean.mutate(youChoice)}
-                  onSpotlight={(active) => {
-                    setCleanSpotlight(active);
-                    if (active) setHoveredUserId(null);
-                  }}
-                />
-              )}
-            </div>
-          )}
         </div>
         {showStudio && (
           <PersonaSpotlight
@@ -292,7 +292,9 @@ export function ChooseScreen(props: {
           {text.chooseTitle}
         </h1>
         <p className="mt-1.5 max-w-[38rem] text-ui text-fg-muted">
-          {chooseHintFor(onDesktop, chooseWords)}
+          {compact
+            ? chooseWords.stepPersonLabel
+            : chooseHintFor(onDesktop, chooseWords)}
         </p>
 
         {(choices.isError || unreachable) && (

@@ -144,3 +144,6 @@ The evidence or event that would reopen this.
 - [0096. Multilingual interface and right-to-left architecture](0096-multilingual-and-rtl-architecture.md)
 - [0097. Persian locale and multi-calendar date engine](0097-persian-locale-and-multi-calendar-engine.md)
 - [0098. Multilingual demo seed and language-first onboarding](0098-multilingual-demo-seed-and-onboarding-flow.md)
+- [0099. Keep recoverable copies before reporting success](0099-safe-recovery-and-project-exports.md)
+- [0100. Choose a task first and review credits before export](0100-choose-a-task-and-check-credits.md)
+- [0101. Test the tagged source before packaging](0101-test-the-release-candidate.md)

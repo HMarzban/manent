@@ -229,3 +229,41 @@ test("POST /api/local/export-file refuses symlinked subfolder", async () => {
   expect(body).toEqual({ error: "unreachable" });
   expect(readdirSync(outside)).toEqual([]);
 });
+
+test("a new desktop export reserves a fresh folder and preserves earlier backups on a same-day retry", async () => {
+  const { token, post } = setup();
+  const folder = makeTempDir();
+  const subfolder = "Manent export 17 Nov 2026";
+  const name = "Pilot.zip";
+  const previous = new Uint8Array([1, 2, 3]);
+  const next = new Uint8Array([4, 5, 6]);
+  expect(
+    await post(
+      { folder, subfolder, name, bytes: previous.toBase64(), newExport: true },
+      token,
+    ),
+  ).toEqual([200, { subfolder }]);
+  const second = subfolder + " (2)";
+  expect(
+    await post(
+      { folder, subfolder, name, bytes: next.toBase64(), newExport: true },
+      token,
+    ),
+  ).toEqual([200, { subfolder: second }]);
+  expect(
+    await post(
+      { folder, subfolder: second, name: "Other.zip", bytes: next.toBase64() },
+      token,
+    ),
+  ).toEqual([204, null]);
+  expect(new Uint8Array(readFileSync(join(folder, subfolder, name)))).toEqual(
+    previous,
+  );
+  expect(new Uint8Array(readFileSync(join(folder, second, name)))).toEqual(
+    next,
+  );
+  expect(readdirSync(join(folder, second)).toSorted()).toEqual([
+    "Other.zip",
+    "Pilot.zip",
+  ]);
+});

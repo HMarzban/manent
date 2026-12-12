@@ -1,16 +1,19 @@
 // "Export everything on this device…": asks the desktop shell for a folder, builds each project's zip sequentially
 // through the one project archive writer, and writes each file via the local node's authenticated export route.
 import { formatDate } from "@manent/ui";
-import type { PersonServices, ProjectItem } from "../services/ports.ts";
+import {
+  discoverCachedProjects,
+  uniqueZipName,
+} from "../archive/backup-projects.ts";
+import type { PartialBackup } from "../archive/backup-projects.ts";
+import type { PersonServices } from "../services/ports.ts";
 import type { DesktopHost } from "./host.ts";
 
-const ZIP_EXTENSION = ".zip";
-const NAME_LIMIT = 200;
 const BASE64_CHUNK = 8192;
-const REFUSED_IN_NAME = new RegExp('[/\\\\:*?"<>|]', "g");
 const noop = (): void => {};
 
 type ExportEverythingOutcome =
+  | PartialBackup
   | { readonly kind: "cancelled" }
   | {
       readonly kind: "exported";
@@ -26,38 +29,6 @@ function exportSubfolderName(
 ): string {
   const year = new Date(at).getFullYear();
   return `Manent export ${formatDateFn(at)} ${year}`;
-}
-
-function stripControlChars(value: string): string {
-  let out = "";
-  for (let i = 0; i < value.length; i += 1) {
-    const code = value.charCodeAt(i);
-    if (code > 0x1f && code !== 0x7f) out += value[i];
-  }
-  return out;
-}
-
-function uniqueZipName(suggested: string, usedLower: Set<string>): string {
-  const withoutExt = suggested.endsWith(ZIP_EXTENSION)
-    ? suggested.slice(0, -ZIP_EXTENSION.length)
-    : suggested;
-  const cleaned = stripControlChars(withoutExt)
-    .replace(REFUSED_IN_NAME, "-")
-    .trim();
-  const base =
-    cleaned.length === 0 || cleaned === "." || cleaned === ".."
-      ? "Untitled"
-      : cleaned;
-  for (let index = 1; ; index += 1) {
-    const suffix = index === 1 ? ZIP_EXTENSION : ` (${index})${ZIP_EXTENSION}`;
-    const trimmedBase = [...base].slice(0, NAME_LIMIT - suffix.length).join("");
-    const candidate = `${trimmedBase}${suffix}`;
-    const key = candidate.toLowerCase();
-    if (!usedLower.has(key)) {
-      usedLower.add(key);
-      return candidate;
-    }
-  }
 }
 
 function bytesToBase64(bytes: Uint8Array): string {
@@ -95,43 +66,6 @@ function chooseDirectory(
   });
 }
 
-interface ExportableProject {
-  readonly projectId: string;
-  readonly firstDocId: string;
-}
-
-/** Non-trashed projects held on this device across all workspaces the person belongs to plus their own desk. */
-async function discoverProjects(
-  services: PersonServices,
-): Promise<readonly ExportableProject[]> {
-  const me = await services.api.me();
-  const listed = me.ok
-    ? me.me.workspaces.filter((ws) => ws.seeding === null).map((ws) => ws.id)
-    : [];
-  const workspaceIds = new Set([...listed, services.userId]);
-  const seen = new Set<string>();
-  const found: ExportableProject[] = [];
-  for (const workspaceId of workspaceIds) {
-    let projects: readonly ProjectItem[];
-    try {
-      projects = await services.library.readProjects(workspaceId);
-    } catch {
-      continue;
-    }
-    for (const project of projects) {
-      if (seen.has(project.projectId)) continue;
-      if (project.firstDocId === null) continue;
-      if (project.place.kind === "not_on_device") continue;
-      seen.add(project.projectId);
-      found.push({
-        projectId: project.projectId,
-        firstDocId: project.firstDocId,
-      });
-    }
-  }
-  return found;
-}
-
 /**
  * Runs the "Export everything on this device…" flow: asks the shell for a folder, discovers every non-trashed
  * project on this device, builds one `.zip` archive at a time via `writeProjectArchive`, and posts each to
@@ -158,10 +92,11 @@ export async function exportEverythingOnDevice(options: {
   const folder = await chooseDirectory(host, signal);
   if (folder === null || signal.aborted) return { kind: "cancelled" };
   try {
-    const projects = await discoverProjects(services);
+    const { projects, unreadableWorkspaceIds } =
+      await discoverCachedProjects(services);
     if (projects.length === 0) return { kind: "refused" };
     onCount(projects.length);
-    const subfolder = exportSubfolderName(now(), formatDateFn);
+    let subfolder = exportSubfolderName(now(), formatDateFn);
     const { writeProjectArchive } =
       await import("../archive/project-archive.ts");
     const usedNames = new Set<string>();
@@ -169,27 +104,55 @@ export async function exportEverythingOnDevice(options: {
       "Content-Type": "application/json",
     };
     if (token !== null) headers["Authorization"] = `Bearer ${token}`;
+    let count = 0;
     for (const project of projects) {
       if (signal.aborted) return { kind: "cancelled" };
-      const archive = await writeProjectArchive(
-        services,
-        project.firstDocId,
-        now,
-      );
-      const name = uniqueZipName(archive.name, usedNames);
-      const response = await fetch("/api/local/export-file", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          folder,
-          subfolder,
-          name,
-          bytes: bytesToBase64(archive.bytes),
-        }),
-      });
-      if (!response.ok) return { kind: "refused" };
+      try {
+        const archive = await writeProjectArchive(
+          services,
+          project.firstDocId,
+          now,
+          project.workspaceId,
+        );
+        const name = uniqueZipName(archive.name, usedNames);
+        const response = await fetch("/api/local/export-file", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            folder,
+            subfolder,
+            name,
+            bytes: bytesToBase64(archive.bytes),
+            ...(count === 0 ? { newExport: true } : {}),
+          }),
+        });
+        if (!response.ok) continue;
+        if (count === 0 && response.status === 200) {
+          const reserved: unknown = await response.json();
+          if (
+            reserved === null ||
+            typeof reserved !== "object" ||
+            !("subfolder" in reserved) ||
+            typeof reserved.subfolder !== "string"
+          )
+            return { kind: "refused" };
+          subfolder = reserved.subfolder;
+        }
+        count++;
+      } catch {
+        // A project that cannot be read must not prevent the rest being saved.
+        continue;
+      }
     }
-    return { kind: "exported", count: projects.length, folder: subfolder };
+    if (count === 0) return { kind: "refused" };
+    if (count !== projects.length || unreadableWorkspaceIds.length)
+      return {
+        kind: "partial",
+        count,
+        expected: projects.length,
+        unreadableWorkspaces: unreadableWorkspaceIds.length,
+      };
+    return { kind: "exported", count, folder: subfolder };
   } catch {
     return { kind: "refused" };
   }

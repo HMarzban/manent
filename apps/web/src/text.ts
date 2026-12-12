@@ -8,8 +8,7 @@ import { isCleanWorkspace } from "./demo/demo-mode.ts";
 export const TEXT = {
   appName: "Manent demo",
   chooseTitle: "Choose who you are",
-  chooseHint:
-    "Pick anyone. You can switch at any time, and each browser tab can be a different person.",
+  chooseHint: CHOOSE_WORDS.chooseHintWeb,
   chooseUnreachable: "Can't reach Manent. Start the server, then choose again.",
   chosen: "Chosen",
   back: "‹ Library",
@@ -94,17 +93,15 @@ export function serverStatusText(
   return map[state];
 }
 
-const CHOOSE_HINT_DESKTOP =
-  "Pick anyone. You can switch at any time, and your work stays saved on this device.";
-
 /** The chooser's subtitle for the desktop app or the browser. */
 export function chooseHintFor(
   desktop: boolean,
-  words?: Pick<UiWordTables["choose"], "chooseHintWeb" | "chooseHintDesktop">,
+  words: Pick<
+    UiWordTables["choose"],
+    "chooseHintWeb" | "chooseHintDesktop"
+  > = CHOOSE_WORDS,
 ): string {
-  if (words !== undefined)
-    return desktop ? words.chooseHintDesktop : words.chooseHintWeb;
-  return desktop ? CHOOSE_HINT_DESKTOP : TEXT.chooseHint;
+  return desktop ? words.chooseHintDesktop : words.chooseHintWeb;
 }
 
 /** The tab title: the screen, the person when there is one, and the app. */

@@ -132,16 +132,35 @@ export function createHistoryCommands(
     "history.markVersion"() {
       const shown = docId();
       if (shown === null) return;
-      void history.save(shown, "saved").then((saved) => {
-        if (saved.ok)
-          messages.push(
-            historyMessage(
-              { kind: "saved_you" },
-              "history.saved_you",
-              getHistoryWords(),
-            ),
-          );
-      });
+      void history
+        .save(shown, "saved")
+        .catch(() => ({ ok: false }))
+        .then((saved) => {
+          if (saved.ok)
+            messages.push(
+              historyMessage(
+                { kind: "saved_you" },
+                "history.saved_you",
+                getHistoryWords(),
+              ),
+            );
+          else {
+            const rundown =
+              services.library.docKindOf(shown).get() === "rundown";
+            const offline = history.rows(shown).get().state.kind === "offline";
+            const words = getHistoryWords();
+            messages.push({
+              id: "history.saveUnconfirmed",
+              text:
+                rundown && offline
+                  ? words.rundownOffline
+                  : words.saveUnconfirmed,
+              actions: [],
+              lifetime: "until_dismissed",
+              ownWork: true,
+            });
+          }
+        });
     },
     "history.nameDraft"() {
       const shown = docId();

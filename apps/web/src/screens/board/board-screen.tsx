@@ -18,7 +18,6 @@ import {
   deriveBoardEmptyKind,
 } from "./board-empty-states.tsx";
 import type { AddingCardCell } from "./board-grid.tsx";
-import { useBoardPan } from "./board-pan.tsx";
 import { BoardGridSkeleton } from "./board-skeleton.tsx";
 import { BoardStage } from "./board-stage.tsx";
 import { useBoardDensity } from "./board-view.ts";
@@ -95,15 +94,12 @@ export function BoardScreen(): ReactNode {
     moveViaSortable,
   });
 
-  const { scrollState, jumpToEpisode, scrollByEpisodes } = useBoardViewport(
-    viewportRef,
-    {
+  const { scrollState, jumpToEpisode, scrollByEpisodes, bindViewport } =
+    useBoardViewport(viewportRef, {
       episodeCount: data.episodes.length,
       storylineCount: filters.visibleStorylines.length,
       density,
-    },
-  );
-  useBoardPan(viewportRef);
+    });
 
   const redirectHome = useCallback(
     (): void => void navigate({ href: "/", replace: true }),
@@ -337,7 +333,7 @@ export function BoardScreen(): ReactNode {
           summary={statusSummary}
           hasActiveFilter={filters.hasActiveFilter}
           scrollState={scrollState}
-          viewportRef={viewportRef}
+          viewportRef={bindViewport}
           onScrollEpisodes={scrollByEpisodes}
           allStorylines={data.storylines}
           storylines={filters.visibleStorylines}

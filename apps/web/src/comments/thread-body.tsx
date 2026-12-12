@@ -42,9 +42,9 @@ export function BodyText(props: {
     <p className="whitespace-pre-wrap break-words text-ui text-fg">
       {segments.map((seg, i) =>
         seg.mention ? (
-          <span key={i} className="font-medium text-fg-accent">
+          <bdi key={i} className="font-medium text-fg-accent">
             {seg.text}
-          </span>
+          </bdi>
         ) : (
           <span key={i}>{seg.text}</span>
         ),

@@ -233,7 +233,10 @@ export function ContinueView(props: {
   const problem = <p className="text-ui">{libraryWords.problem}</p>;
   const lists =
     projects.length === 0 ? (
-      <NoProjects problem={props.problem ? problem : null} />
+      <NoProjects
+        workspaceId={workspaceId}
+        problem={props.problem ? problem : null}
+      />
     ) : (
       <>
         {props.problem ? problem : null}

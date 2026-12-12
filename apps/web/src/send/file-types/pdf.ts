@@ -3,6 +3,7 @@ import {
   buildBookToc,
   engineFor,
   layoutBookFrontPages,
+  layoutFrontPages,
 } from "@manent/pagination";
 import { blocksOf, sectionize } from "@manent/schema";
 import { EDITOR_WORDS, resolveWordDomain } from "@manent/ui";
@@ -78,8 +79,12 @@ async function writeCleanPdf(work: ExportWork): Promise<WrittenFile> {
             : [],
           includeToc: bookMeta.includeToc,
         })
-      : (liveFrontPages(docId) ?? []);
-  const furniture = liveFurniture(docId);
+      : work.titlePage === undefined
+        ? (liveFrontPages(docId) ?? [])
+        : work.titlePage === null
+          ? []
+          : layoutFrontPages(work.titlePage, pages.profile, { printed: true });
+  const furniture = work.titlePage === null ? {} : liveFurniture(docId);
   const created = now();
   const needsBookFonts = pages.profile.typography?.kind === "book_serif";
   const [

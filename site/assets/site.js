@@ -76,7 +76,10 @@
             ? system.dataset.handheld
             : tr("ui.dl.phoneNote", system.dataset.handheld);
       } else if (found) {
-        button.href = fileFor(found, arch);
+        // Only the download section shows the installer and version notices.
+        button.href = button.hasAttribute("data-installer")
+          ? fileFor(found, arch)
+          : downloads;
         if (system)
           system.textContent = tr("ui.dl.forSystem", "for {name}", {
             name: found.name,

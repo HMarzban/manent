@@ -626,7 +626,7 @@ test("desktop workflow runs a shared Linux prepare job with desktop:check and po
   expect(winInstall?.run).not.toContain('"/S"');
 });
 
-test("release workflow runs fast preflight, builds web once, reuses it across desktop and server, publishes SHA256SUMS and marks canary prereleases", async () => {
+test("release workflow tests the tag, builds production web once, reuses it across desktop and server, publishes SHA256SUMS and marks canary prereleases", async () => {
   const release = await parseWorkflow("release.yml");
   expect(release.concurrency).toEqual({
     group: "release-${{ github.ref }}",
@@ -644,10 +644,20 @@ test("release workflow runs fast preflight, builds web once, reuses it across de
   expectSetupSteps(preflightSteps);
   expect(preflightSteps.map((s) => s.run).filter(Boolean)).toEqual([
     "bun install --frozen-lockfile",
-    "bun run verify:checks",
+    "bun run verify",
     "bun tools/desktop/devkit.ts",
     "bun run desktop:check",
+    "bun run --filter @manent/e2e install-browser chromium",
+    "bun run build:web",
+    "bun run --filter @manent/e2e test --project=chromium i18n/rtl-and-locales.e2e.ts i18n/multilingual-demo-seed.e2e.ts interface/clean-workspace.e2e.ts history/history-flows.e2e.ts offline/reload.e2e.ts",
   ]);
+  expect(preflightSteps.at(-2)?.env).toEqual({ MANENT_FLAVOUR: "test" });
+  expect(preflightSteps.at(-1)?.env).toEqual({
+    MANENT_FLAVOUR: "test",
+    MANENT_DEMO_SKIP_INSTALL: "1",
+    MANENT_DEMO_SKIP_BUILD: "1",
+    MANENT_SKIP_BACKGROUND_SEED: "1",
+  });
 
   const webJob = release.jobs.web!;
   expect(webJob.needs).toBe("preflight");
@@ -679,6 +689,15 @@ test("release workflow runs fast preflight, builds web once, reuses it across de
   const uploadIdx = buildJob.steps.findIndex(
     (s) => s.uses === "actions/upload-artifact@v4",
   );
+  const pathCheck = buildJob.steps.findIndex(
+    (s) =>
+      s.if === "runner.os == 'Windows'" &&
+      s.run === "bun test ./tools/test/ci-classify.test.ts",
+  );
+  expect(pathCheck).toBeGreaterThan(
+    buildJob.steps.findIndex((s) => s.run === "bun install --frozen-lockfile"),
+  );
+  expect(pathCheck).toBeLessThan(buildIdx);
   expect(buildHutchCacheIdx).toBeGreaterThan(0);
   expect(buildDevkitIdx).toBeGreaterThan(buildHutchCacheIdx);
   expect(buildIdx).toBeGreaterThan(buildDevkitIdx);

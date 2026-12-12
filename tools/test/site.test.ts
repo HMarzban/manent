@@ -610,6 +610,135 @@ test("neither index.html nor compare.html contains stale MOS refusal claims", as
   expect(wont!.acceptedAnswer.text).toContain("mock MOS prompter");
 });
 
+test("site backups cover the selected person's script projects in the FAQ, metadata and comparison", async () => {
+  const commands = {
+    en: ["Back up script projects", "Export script projects…", "full history"],
+    fr: [
+      "Sauvegarder les projets de scénario",
+      "Exporter les projets de scénario…",
+      "historique complet",
+    ],
+    es: [
+      "Guardar copia de los proyectos de guion",
+      "Exportar proyectos de guion…",
+      "historial completo",
+    ],
+    ar: [
+      "نسخ مشاريع النصوص احتياطياً",
+      "تصدير مشاريع النصوص…",
+      "سجلّ النسخ الكامل",
+    ],
+    fa: [
+      "پشتیبان‌گیری از پروژه‌های متن",
+      "خروجی گرفتن از پروژه‌های متن…",
+      "تاریخچهٔ کامل",
+    ],
+  } as const;
+  for (const loc of SITE_LOCALES) {
+    const [browser, desktop, excluded] = commands[loc];
+    const folder = loc === "en" ? site : join(site, loc);
+    const landing = await Bun.file(join(folder, "index.html")).text();
+    const comparison = await Bun.file(join(folder, "compare.html")).text();
+    expect(await textOf(landing, '[data-i18n="studio.files.footR"]')).toEqual([
+      desktop,
+    ]);
+    const [answer] = await textOf(landing, '[data-i18n="faq.a1"]');
+    for (const phrase of [browser, desktop, excluded])
+      expect(answer, loc).toContain(phrase);
+    const faq = graphOf(readJsonLd(landing)).find(
+      (n) => n["@type"] === "FAQPage",
+    )!;
+    const [first] = faq.mainEntity as { acceptedAnswer: { text: string } }[];
+    expect(first!.acceptedAnswer.text, loc).toBe(answer!);
+    const notes = await textOf(comparison, '[data-i18n="cmp.n.065"]');
+    expect(notes).toHaveLength(4);
+    for (const note of notes) expect(note, loc).toContain(excluded);
+  }
+  expect(index.toLowerCase()).not.toContain("export everything");
+  expect(compare.toLowerCase()).not.toContain("export everything");
+});
+
+test("each comparison ties server retention to the measured run and links the conditions", async () => {
+  for (const loc of SITE_LOCALES) {
+    const html =
+      loc === "en"
+        ? compare
+        : await Bun.file(join(site, loc, "compare.html")).text();
+    const [result] = await textOf(html, '[data-i18n="cmp.cta.p1Body"]');
+    expect(result, loc).toContain("D-small");
+    expect(result, loc).toContain(loc === "fa" ? "۲۰۰" : "200");
+    const reports = await textOf(
+      html,
+      '.cmp-proof-item a[href="https://github.com/HMarzban/manent/blob/main/docs/benchmark/report.md"]',
+    );
+    const landing =
+      loc === "en"
+        ? index
+        : await Bun.file(join(site, loc, "index.html")).text();
+    expect(reports, loc).toHaveLength(1);
+    expect(reports, loc).toEqual(
+      await textOf(landing, '#never-lose [data-i18n="deck.c1.benchLink"]'),
+    );
+    const [formats] = await textOf(html, '[data-i18n="cmp.cta.p4Body"]');
+    expect(formats, loc).toContain("LTR");
+  }
+  expect(await textOf(compare, '[data-i18n="cmp.cta.p1Body"]')).toEqual([
+    "In one D-small test, the server retained all acknowledged updates across 200 forced stops. Power cuts were not tested.",
+  ]);
+});
+
+test("each locale offers a revision exercise and scopes the download, benchmark and room claims", async () => {
+  for (const loc of SITE_LOCALES) {
+    const folder = loc === "en" ? site : join(site, loc);
+    const landing = await Bun.file(join(folder, "index.html")).text();
+    const comparison = await Bun.file(join(folder, "compare.html")).text();
+    const system = await Bun.file(join(folder, "design-system.html")).text();
+    expect((await textOf(system, ".ds-cta-copy"))[0]).toContain("v0.1.1");
+    expect((await textOf(comparison, ".cmp-hero-lede"))[0]).toContain("v0.1.1");
+    const prefix = loc === "en" ? "./" : "../";
+    const links: string[] = [];
+    await new HTMLRewriter()
+      .on("#sample a", {
+        element(el) {
+          links.push(el.getAttribute("href")!);
+        },
+      })
+      .transform(new Response(landing))
+      .text();
+    expect(links, loc).toEqual([
+      prefix + "sample.fountain",
+      prefix + "sample.pdf",
+    ]);
+    const [task] = await textOf(landing, "#sample");
+    expect(task).toContain("Five minutes.");
+    expect(task).toContain("Two minutes.");
+    for (const selector of [".lp-hero", "#download"]) {
+      expect((await textOf(landing, selector))[0]).toContain("v0.1.1");
+    }
+    const [typing] = await textOf(landing, '[data-i18n="write.books.bench"]');
+    for (const value of ["D-modest", "120", "117", "342"])
+      expect(typing).toContain(value);
+    for (const html of [landing, comparison]) {
+      const [main] = await textOf(html, "main");
+      expect(main).toContain("localhost");
+      expect(main).toContain("HTTP");
+      expect(main).not.toContain("HTTPS");
+      expect(main).toContain("v0.1.1");
+      expect(main).not.toMatch(/\b0[.,]1\s?ms/);
+    }
+  }
+  expect(index).not.toContain("Lose nothing");
+  expect(await textOf(index, ".masthead .lp-star-btn")).toEqual([]);
+  expect(await textOf(index, ".m-sheet-foot .lp-star-btn")).toEqual([]);
+  expect(await textOf(index, "#download [data-installer]")).toHaveLength(1);
+  expect(await textOf(index, "[data-installer]")).toHaveLength(1);
+  expect(index).not.toContain("0 words lost");
+  expect(index).toContain("Replay the benchmark");
+  const replay = await Bun.file(join(site, "assets", "landing.js")).text();
+  expect(replay).not.toContain("Running 200-kill");
+  expect(replay).not.toContain("0.1 ms");
+});
+
 test("index.html and compare.html reflect Stage 5 and Ghost Follow capabilities", async () => {
   const indexGraph = graphOf(readJsonLd(index));
   const app = indexGraph.find((n) => n["@type"] === "SoftwareApplication")!;
@@ -618,7 +747,9 @@ test("index.html and compare.html reflect Stage 5 and Ghost Follow capabilities"
   const [compareMain = ""] = await textOf(compare, "main");
 
   expect(page.measured.length).toBe(0);
-  expect(indexMain).toContain("within 3.9% of page 1");
+  expect(indexMain).toContain("3.9% spread across the start, middle and end");
+  expect(indexMain).toContain("Book typing was not measured");
+  expect(indexMain).not.toContain("within 3.9% of page 1");
   expect(indexMain).toContain("D-modest");
   expect(indexMain).toContain("10.1 ms p50 at 120 pages");
   expect(indexMain).toContain("200 times in a row");
@@ -1877,7 +2008,7 @@ test("site i18n runtime, all 12 locale packs, and interactive scripts are CSP-sa
     ["description", "description404", "title", "title404"],
     baseTextKeys,
     baseAttrKeys,
-    1365,
+    1369,
   );
   verifyPackGroup(
     "ds",

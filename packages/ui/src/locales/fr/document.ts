@@ -250,6 +250,18 @@ export const FR_SEND: UiWordTables["send"] = Object.freeze({
   to: "Destinataires",
   colour: "Couleur",
   memo: "Note",
+  credits: "Page de titre",
+  includeCredits: "Inclure",
+  omitCredits: "Omettre",
+  originalCredits: "Original",
+  keepOriginal:
+    "Le fichier conserve la page de titre d’origine, y compris les détails qui ne figurent pas ici.",
+  omitPdf:
+    "Sans page de titre, en-tête ni pied de page. Vérifiez les noms dans le scénario.",
+  omitSource:
+    "Sans page de titre, notes ni autres détails du fichier. Vérifiez les noms dans le scénario.",
+  includePage: "Le fichier inclut la page de titre affichée ici.",
+  withoutCredits: "Scénario",
   pagesRegion: "Les pages telles qu’elles partiront",
   back: (place: string): string => `‹ ${place}`,
   unavailableTitle: "Indisponible ici",

@@ -3,12 +3,43 @@ import { Avatar, Button, Skeleton, Textarea, useWords } from "@manent/ui";
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { initialsOf } from "../initials.ts";
+import { isWholeMention, mentionToken } from "./comments-format.ts";
 import type { CommentPerson } from "./people-request.ts";
 
 interface MentionMatch {
   readonly start: number;
   readonly end: number;
   readonly query: string;
+}
+
+interface ChosenMention {
+  readonly userId: string;
+  readonly start: number;
+  readonly end: number;
+}
+
+/** Keep only complete selections in the unchanged text on either side of an edit. */
+function moveMentions(
+  chosen: readonly ChosenMention[],
+  before: string,
+  after: string,
+  caret: number,
+  replaceFrom = caret,
+): readonly ChosenMention[] {
+  if (chosen.length === 0) return chosen;
+  let prefix = 0;
+  while (prefix < replaceFrom && before[prefix] === after[prefix]) prefix++;
+  const delta = after.length - before.length;
+  const sameTail = before.endsWith(after.slice(caret));
+  return chosen.flatMap((mark) => {
+    if (mark.end <= prefix)
+      return isWholeMention(after, mark.start, mark.end) ? [mark] : [];
+    const start = mark.start + delta;
+    const end = mark.end + delta;
+    if (!sameTail || start < caret || !isWholeMention(after, start, end))
+      return [];
+    return [{ userId: mark.userId, start, end }];
+  });
 }
 
 const MENTION_TRIGGER = /(?:^|\s)@([^\s]*)$/;
@@ -59,7 +90,7 @@ export function MentionField(props: {
   const [caret, setCaret] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [chosen, setChosen] = useState<readonly CommentPerson[]>([]);
+  const [chosen, setChosen] = useState<readonly ChosenMention[]>([]);
   const [requested, setRequested] = useState(false);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const onLoadPeopleRef = useRef(onLoadPeople);
@@ -100,16 +131,21 @@ export function MentionField(props: {
 
   const pickPerson = (person: CommentPerson): void => {
     if (mention === null) return;
-    const token = commentsWords.mention(person.name);
+    const token = mentionToken(person.name, commentsWords);
     const next = `${value.slice(0, mention.start)}${token} ${value.slice(mention.end)}`;
     const nextCaret = mention.start + token.length + 1;
     setValue(next);
     setCaret(nextCaret);
     setMenuOpen(false);
     setSelectedIndex(0);
-    setChosen((prev) =>
-      prev.some((p) => p.userId === person.userId) ? prev : [...prev, person],
-    );
+    setChosen([
+      ...moveMentions(chosen, value, next, nextCaret, mention.start),
+      {
+        userId: person.userId,
+        start: mention.start,
+        end: mention.start + token.length,
+      },
+    ]);
     queueMicrotask(() => {
       const el = fieldRef.current;
       if (el !== null) {
@@ -122,9 +158,7 @@ export function MentionField(props: {
   const submit = (): void => {
     const trimmed = value.trim();
     if (trimmed === "") return;
-    const mentionedUserIds = chosen
-      .filter((p) => trimmed.includes(commentsWords.mention(p.name)))
-      .map((p) => p.userId);
+    const mentionedUserIds = [...new Set(chosen.map((mark) => mark.userId))];
     if (onSubmit({ body: trimmed, mentionedUserIds }) === false) return;
     setValue("");
     setCaret(0);
@@ -133,6 +167,7 @@ export function MentionField(props: {
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (mention !== null) {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -160,11 +195,7 @@ export function MentionField(props: {
         return;
       }
     }
-    if (
-      event.key === "Enter" &&
-      (event.metaKey || event.ctrlKey) &&
-      !event.nativeEvent.isComposing
-    ) {
+    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
       submit();
     }
@@ -255,6 +286,7 @@ export function MentionField(props: {
         onChange={(event) => {
           const next = event.target.value;
           const pos = event.target.selectionStart ?? next.length;
+          setChosen(moveMentions(chosen, value, next, pos));
           setValue(next);
           setCaret(pos);
           setMenuOpen(mentions && activeMention(next, pos) !== null);

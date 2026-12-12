@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { createDoc } from "@manent/crdt";
+import {
+  createDoc,
+  initRundown,
+  insertRows,
+  readRundown,
+  scriptBody,
+} from "@manent/crdt";
 import { SCHEMA_VERSION } from "@manent/schema";
 import type { BlockJSON, DocJSON } from "@manent/schema";
 import type { DeviceVersion, DocStatus } from "@manent/sync-client";
@@ -10,12 +16,22 @@ import type {
 } from "@manent/sync-protocol";
 import type { HistoryState } from "../src/state/history.store.ts";
 import { defaultBaseline } from "../src/history/baseline.ts";
+import { createRestoreFlow } from "../src/history/restore-flow.ts";
+import { createMessageQueue } from "@manent/ui";
+import { testEnvironment } from "./services.fixtures.ts";
 import { historyFacts } from "../src/history/facts.ts";
 import { readLastOpened, writeLastOpened } from "../src/history/last-opened.ts";
 import { createHistorySource, createUploader } from "../src/history/source.ts";
 import type { HistoryRow } from "../src/history/source.ts";
 import { nextDraftName } from "../src/screens/document/draft-name.tsx";
-import { SYNCED_STATUS, fakeHandle, turn, until } from "./sync.fixtures.ts";
+import {
+  SYNCED_STATUS,
+  createSyncWorld,
+  fakeHandle,
+  settle,
+  turn,
+  until,
+} from "./sync.fixtures.ts";
 import type { FakeHandle } from "./sync.fixtures.ts";
 
 const DOC = "6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b";
@@ -142,12 +158,13 @@ function deferred<T>(): { promise: Promise<T>; resolve(value: T): void } {
   return { promise, resolve: (value) => kept.resolve?.(value) };
 }
 
-function sourceOver(handle: FakeHandle, answer: Answer) {
+function sourceOver(handle: FakeHandle, answer: Answer, signal?: AbortSignal) {
   const { fetch, calls } = fakeFetch(answer);
   let keys = 0;
   const source = createHistorySource({
     fetch,
     token: () => "tok",
+    signal,
     open: async () => handle,
     userId: "sam",
     now: () => NOW,
@@ -411,6 +428,200 @@ test("a restore whose answer was lost is sent again under its key and never rest
   expect(restoredOnDevice).toBe(0);
 });
 
+test("manual and named versions wait for the visible edit to reach the server", async () => {
+  const world = createSyncWorld();
+  const sync = await world.personSync();
+  const handle = await sync.client.open(DOC);
+  await settle(world.network);
+  const snapshots: DocJSON[] = [];
+  const { fetch, calls } = fakeFetch(() => {
+    snapshots.push(scriptBody(world.server.doc(DOC)).materialize());
+    return json({});
+  });
+  const source = createHistorySource({
+    fetch,
+    token: () => "tok",
+    open: (id) => sync.client.open(id),
+    userId: "dana",
+    now: () => NOW,
+    ids: () => "k".repeat(32),
+  });
+  scriptBody(handle.doc()).write((w) => {
+    w.insertBlocks(null, [BLOCK]);
+  });
+  const visible = scriptBody(handle.doc()).materialize();
+  const saving = source.save(DOC, "saved");
+  const naming = source.name(DOC, "Studio", null);
+  await turn();
+  const pending = [handle.status.get().waiting, calls.length];
+  await settle(world.network);
+  expect(await Promise.all([saving, naming])).toEqual([
+    { ok: true },
+    { ok: true },
+  ]);
+  expect([pending, snapshots]).toEqual([
+    [1, 0],
+    [visible, visible],
+  ]);
+  await handle.close();
+  await sync.dispose();
+});
+
+test("a lost save response keeps its key only while the acknowledged draft stays the same", async () => {
+  const handle = handleWith();
+  let seq = 7;
+  handle.lastServerSeq = () => seq;
+  const { source, calls } = sourceOver(handle, () => {
+    throw new TypeError("lost reply");
+  });
+  await source.save(DOC, "saved");
+  await source.save(DOC, "saved");
+  seq++;
+  await source.save(DOC, "saved");
+  expect(calls.map((c) => Reflect.get(Object(c.body), "key"))).toEqual(
+    ["1", "1", "2"].map((s) => s.padStart(32, "0")),
+  );
+});
+
+test.each(["save", "name"])(
+  "a follower retries %s only for the same Working text, including after a deletion or replacement",
+  async (action) => {
+    const handle = handleWith();
+    handle.lastServerSeq = () => null;
+    const body = scriptBody(handle.doc());
+    body.write((writer) => writer.insertBlocks(null, [BLOCK]));
+    const { source, calls } = sourceOver(handle, () => {
+      throw new TypeError("lost reply");
+    });
+    const send = () =>
+      action === "save"
+        ? source.save(DOC, "saved")
+        : source.name(DOC, "Studio", null);
+    await send();
+    await send();
+    body.write((writer) => writer.deleteText("blk00001", 0, 4));
+    await send();
+    handle.replaceDoc(createDoc());
+    await send();
+    expect(calls.map((call) => Reflect.get(Object(call.body), "key"))).toEqual(
+      ["1", "1", "2", "3"].map((key) => key.padStart(32, "0")),
+    );
+  },
+);
+
+test("a later edit cannot be mistaken for the version the writer asked to save", async () => {
+  const handle = handleWith([], { synced: false, waiting: 1 });
+  const { source, calls } = sourceOver(handle, () => json({}));
+  const saving = source.save(DOC, "saved");
+  await turn();
+  scriptBody(handle.doc()).write((w) => {
+    w.insertBlocks(null, [BLOCK]);
+  });
+  handle.status.set(SYNCED_STATUS);
+  expect([await saving, calls.length]).toEqual([{ ok: false }, 0]);
+});
+
+test("a cached rundown cannot restore, save or name a script-only copy while offline", async () => {
+  const handle = handleWith();
+  initRundown(
+    handle.doc(),
+    { airDate: "", airAt: null, windowLeadMs: 0, targetMs: null },
+    ["story"],
+  );
+  const target = readRundown(handle.doc());
+  insertRows(
+    handle.doc(),
+    [{ id: "row00001", kind: "item", docId: null, blockId: null }],
+    null,
+  );
+  const current = readRundown(handle.doc());
+  const { source, calls } = sourceOver(handle, () =>
+    json({ content: { ...CONTENT, rundown: target }, position: null }),
+  );
+  expect((await source.content(DOC, { versionId: "v1" }))?.rundown).toEqual(
+    target,
+  );
+  handle.status.set({ ...SYNCED_STATUS, link: "offline" });
+  expect(await source.restore(DOC, "v1", { kind: "script" })).toEqual({
+    ok: false,
+    reason: "offline",
+  });
+  expect(
+    await source.restore(DOC, "v1", { kind: "row", rowId: "row00001" }),
+  ).toEqual({ ok: false, reason: "offline" });
+  expect(await source.save(DOC, "saved")).toEqual({ ok: false });
+  expect(await source.name(DOC, "Studio", null)).toEqual({ ok: false });
+  expect([readRundown(handle.doc()), calls.length]).toEqual([current, 1]);
+});
+
+test("a refused device restore leaves History without a success or a before ID", async () => {
+  const handle = handleWith([deviceVersion("d1", NOW)], { link: "offline" });
+  const { source, calls } = sourceOver(handle, () => json({}));
+  expect(await source.restore(DOC, "d1", { kind: "script" })).toEqual({
+    ok: false,
+    reason: "unavailable",
+  });
+  expect([calls.length, handle.closes()]).toEqual([0, 1]);
+});
+
+test("a committed restore whose reply was lost retries without any status event and applies once", async () => {
+  const committed = new Map<string, string>();
+  const { source, calls } = sourceOver(handleWith(), (call) => {
+    const key = JSON.stringify(call.body);
+    if (!committed.has(key)) {
+      committed.set(key, "before");
+      throw new TypeError("lost reply");
+    }
+    return json({
+      beforeVersionId: committed.get(key),
+      serverSeq: 43,
+      applied: 1,
+    });
+  });
+  expect(await source.restore(DOC, "v1", { kind: "script" })).toEqual({
+    ok: true,
+    beforeVersionId: "before",
+  });
+  expect([calls.length, committed.size]).toEqual([2, 1]);
+}, 2000);
+
+test("ending the session cancels a pending restore retry and releases its handle", async () => {
+  const session = new AbortController();
+  const handle = handleWith();
+  const { source, calls } = sourceOver(
+    handle,
+    () => {
+      throw new TypeError("lost reply");
+    },
+    session.signal,
+  );
+  const restoring = source.restore(DOC, "v1", { kind: "script" });
+  await turn();
+  handle.status.set({ ...SYNCED_STATUS, link: "offline" });
+  session.abort();
+  expect(await restoring).toEqual({ ok: false, reason: "unconfirmed" });
+  expect([calls.length, handle.closes()]).toEqual([1, 1]);
+}, 1500);
+
+test("an unconfirmed restore warns the writer without inviting a second restore", async () => {
+  const messages = createMessageQueue(testEnvironment());
+  const { source } = sourceOver(handleWith(), () => json({}));
+  const flow = createRestoreFlow({
+    messages,
+    source: {
+      ...source,
+      restore: async () => ({ ok: false, reason: "unconfirmed" }),
+    },
+    confirm: async (request) => request.refusal === null,
+    sceneNumber: () => "1",
+    versionRef: () => "Studio",
+  });
+  await flow.restore(DOC, item("v1", NOW), { kind: "script" });
+  expect(messages.current()?.text).toBe(
+    "Check Version history before trying again. The restore may already have gone through.",
+  );
+});
+
 const S: HistoryState = {
   docId: DOC,
   selected: null,
@@ -604,4 +815,62 @@ test("nextDraftName advances along the ladder past named and sent rows", () => {
     nextDraftName(rows, []),
     nextDraftName(rows, ["First draft", "White draft", "Blue draft"]),
   ]).toEqual(["Third draft", "Blue draft"]);
+});
+
+test("archive draft discovery walks past 500 versions, deduplicates and leaves the visible list alone", async () => {
+  const local = deviceVersion("local", NOW, { label: "named", name: "Local" });
+  const first = Array.from({ length: 500 }, (_, i) => item(String(i), NOW - i));
+  first[0] = item("recent", NOW, { kind: "named", name: "Recent" });
+  const { source, calls } = sourceOver(handleWith([local]), ({ path }) =>
+    path.endsWith("&cursor=next")
+      ? json(
+          list([
+            first[0]!,
+            item("old", NOW - 501, { kind: "named", name: "Old" }),
+          ]),
+        )
+      : json(list(first, { next: "next" })),
+  );
+  expect(await source.archiveDrafts(DOC)).toEqual([
+    { id: "local", name: "Local" },
+    { id: "recent", name: "Recent" },
+    { id: "old", name: "Old" },
+  ]);
+  expect(calls.map((call) => call.path)).toEqual([
+    `/api/versions?docId=${DOC}`,
+    `/api/versions?docId=${DOC}&cursor=next`,
+  ]);
+  expect(source.rows(DOC).get().state.kind).toBe("loading");
+});
+
+test("offline archive reads named versions from the device without polling", async () => {
+  const { source, calls } = sourceOver(
+    handleWith(
+      [
+        deviceVersion("local", NOW, {
+          label: "named",
+          name: "Local",
+          uploaded: true,
+        }),
+      ],
+      { link: "offline" },
+    ),
+    () => json({}, 503),
+  );
+  expect(await source.archiveDrafts(DOC)).toEqual([
+    { id: "local", name: "Local" },
+  ]);
+  expect(calls).toHaveLength(0);
+});
+
+test("archive refuses an unreadable page or a repeated cursor instead of silently truncating", async () => {
+  for (const status of [200, 503]) {
+    const { source, calls } = sourceOver(handleWith(), ({ path }) =>
+      json(list([], { next: "loop" }), path.includes("cursor=") ? status : 200),
+    );
+    await expect(source.archiveDrafts(DOC)).rejects.toThrow(
+      "Incomplete version list",
+    );
+    expect(calls).toHaveLength(2);
+  }
 });

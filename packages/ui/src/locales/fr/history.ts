@@ -109,6 +109,14 @@ export const FR_HISTORY: UiWordTables["history"] = Object.freeze({
   savedYou: "Enregistrée par vous.",
   namedByOther: (name: string, draft: string): string =>
     `${name} a nommé un brouillon\u00a0: ${frQuote(draft)}.`,
+  saveUnconfirmed:
+    "Impossible de confirmer cette version. Consultez l’historique des versions avant de réessayer.",
+  restoreUnavailable:
+    "La restauration a été interrompue car la copie de la version actuelle n’a pas pu être confirmée. Vérifiez vos modifications et réessayez.",
+  restoreUnconfirmed:
+    "Consultez l’historique des versions avant de réessayer. La restauration a peut-être déjà eu lieu.",
+  rundownOffline:
+    "Connectez-vous pour enregistrer, nommer ou restaurer une version du conducteur.",
   nameFailed: "Impossible de nommer ce brouillon.",
   tryAgain: "Réessayer",
   writtenBy: (name: string, when: string, previous: string | null): string =>

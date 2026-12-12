@@ -106,6 +106,14 @@ export const AR_HISTORY: UiWordTables["history"] = Object.freeze({
   savedYou: "محفوظ بواسطتك.",
   namedByOther: (name: string, draft: string): string =>
     `سمّى ${iso(name)} مسودة: ${q(draft)}.`,
+  saveUnconfirmed:
+    "تعذّر تأكيد هذه النسخة. راجع سجلّ النسخ قبل المحاولة مجددًا.",
+  restoreUnavailable:
+    "توقّفت الاستعادة لتعذّر تأكيد حفظ نسخة من المحتوى الحالي. راجع تغييراتك وحاول مجددًا.",
+  restoreUnconfirmed:
+    "راجع سجلّ النسخ قبل المحاولة مجددًا. قد تكون الاستعادة قد تمّت بالفعل.",
+  rundownOffline:
+    "اتّصل بالشبكة لحفظ نسخة من جدول البث أو تسميتها أو استعادتها.",
   nameFailed: "تعذّرت تسمية هذه المسودة.",
   tryAgain: "حاول مجدداً",
   writtenBy: (name: string, when: string, previous: string | null): string =>

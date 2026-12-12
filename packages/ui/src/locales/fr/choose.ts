@@ -15,9 +15,9 @@ const FR_PERSONA_TITLES: Readonly<Record<string, string>> = Object.freeze({
 export const FR_CHOOSE: UiWordTables["choose"] = Object.freeze({
   chooseTitle: "Choisissez qui vous êtes",
   chooseHintWeb:
-    "Choisissez n’importe qui. Vous pouvez changer à tout moment, et chaque onglet du navigateur peut incarner une autre personne.",
+    "Écrivez dans ce navigateur, lancez la visite ou choisissez un personnage de démonstration. Chaque onglet peut utiliser un personnage différent.",
   chooseHintDesktop:
-    "Choisissez n’importe qui. Vous pouvez changer à tout moment, et votre travail reste enregistré sur cet appareil.",
+    "Écrivez sur cet appareil, lancez la visite ou choisissez un personnage de démonstration. Vous pouvez en changer à tout moment.",
   chooseUnreachable:
     "Impossible de joindre Manent. Démarrez le serveur, puis choisissez à nouveau.",
   chosen: "Choisi",
@@ -43,7 +43,7 @@ export const FR_CHOOSE: UiWordTables["choose"] = Object.freeze({
   pillars: [
     {
       title: "Des pages fidèles à l’impression",
-      body: "Tous les formats partagent une même mise en page à l’écran, à l’impression et en PDF.",
+      body: "Vérifiez les pages du scénario de gauche à droite avant l’export PDF.",
     },
     {
       title: "Hors ligne d’abord, synchronisation en direct",
@@ -57,7 +57,7 @@ export const FR_CHOOSE: UiWordTables["choose"] = Object.freeze({
   pillarsDesktop: [
     {
       title: "Des pages fidèles à l’impression",
-      body: "Tous les formats partagent une même mise en page à l’écran, à l’impression et en PDF.",
+      body: "Vérifiez les pages du scénario de gauche à droite avant l’export PDF.",
     },
     {
       title: "Hors ligne d’abord, synchronisation en direct",

@@ -14,7 +14,7 @@ concurrency:
 jobs:
   preflight:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
         with:
@@ -37,10 +37,20 @@ jobs:
             apps/desktop/.hutch-home
           key: ${{ runner.os }}-${{ runner.arch }}-hutch-${{ hashFiles('tools/desktop/devkit.ts') }}
       - run: bun install --frozen-lockfile
-      - run: bun run verify:checks
+      - run: bun run verify
       - if: steps.hutch-cache.outputs.cache-hit != 'true'
         run: bun tools/desktop/devkit.ts
       - run: bun run desktop:check
+      - run: bun run --filter @manent/e2e install-browser chromium
+      - run: bun run build:web
+        env:
+          MANENT_FLAVOUR: test
+      - run: bun run --filter @manent/e2e test --project=chromium i18n/rtl-and-locales.e2e.ts i18n/multilingual-demo-seed.e2e.ts interface/clean-workspace.e2e.ts history/history-flows.e2e.ts offline/reload.e2e.ts
+        env:
+          MANENT_FLAVOUR: test
+          MANENT_DEMO_SKIP_INSTALL: "1"
+          MANENT_DEMO_SKIP_BUILD: "1"
+          MANENT_SKIP_BACKGROUND_SEED: "1"
 
   web:
     needs: preflight
@@ -106,6 +116,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - if: steps.hutch-cache.outputs.cache-hit != 'true'
         run: bun tools/desktop/devkit.ts
+      - if: runner.os == 'Windows'
+        run: bun test ./tools/test/ci-classify.test.ts
       - name: Build the tag's version
         env:
           MANENT_PREBUILT_WEB_DIR: apps/web/dist

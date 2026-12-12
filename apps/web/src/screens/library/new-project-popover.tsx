@@ -1,4 +1,4 @@
-// New project: one card per kind, in two rows of four; choosing one creates the project and opens its first document.
+// New project: up to four cards per row. Choosing one creates the project and opens its first document.
 import { DEFAULT_FORMAT_PALETTES } from "@manent/settings";
 import type { FormatPaletteKey, StudioPaletteId } from "@manent/settings";
 import {
@@ -63,8 +63,14 @@ const moveBetweenCards = (event: KeyboardEvent<HTMLElement>): void => {
   else if (event.key === "ArrowUp") step = -columns;
   if (step === undefined) return;
   const target = cards.find((card) => card === event.target);
-  const next =
-    target === undefined ? undefined : cards[cards.indexOf(target) + step];
+  if (target === undefined) return;
+  const index = cards.indexOf(target);
+  if (
+    hStep !== 0 &&
+    Math.floor(index / columns) !== Math.floor((index + step) / columns)
+  )
+    return;
+  const next = cards[index + step];
   if (next === undefined) return;
   event.preventDefault();
   next.focus();
@@ -175,10 +181,10 @@ export function NewProjectPopover(props: {
       <PopoverContent
         finalFocus={false}
         align="end"
-        className="w-auto max-w-(--available-width)"
+        className="max-h-(--available-height) w-[43.5rem] max-w-(--available-width) overflow-y-auto"
       >
         <div
-          className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+          className="grid shrink-0 grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2"
           onKeyDown={moveBetweenCards}
         >
           {newProjectCards.map((card) => (
@@ -191,7 +197,7 @@ export function NewProjectPopover(props: {
               onClick={() => {
                 if (workspaceId !== null) void create(workspaceId, card.kind);
               }}
-              className="mn-card flex min-w-36 max-w-full flex-col items-start gap-1 p-3 text-start disabled:text-fg-disabled sm:w-40"
+              className="mn-card flex min-w-0 flex-col items-start gap-1 p-3 text-start wrap-anywhere disabled:text-fg-disabled"
             >
               <span className="flex items-center gap-2">
                 <KindIcon

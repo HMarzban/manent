@@ -32,8 +32,11 @@ function isLocalAssetRef(ref: string): boolean {
   );
 }
 
-const prefixAsset = (ref: string): string =>
-  isLocalAssetRef(ref) ? `../${ref}` : ref;
+const prefixAsset = (ref: string): string => {
+  if (ref === "./sample.fountain" || ref === "./sample.pdf")
+    return `../${ref.slice(2)}`;
+  return isLocalAssetRef(ref) ? `../${ref}` : ref;
+};
 
 function parseAttrSpec(raw: string): [string, string][] {
   const pairs: [string, string][] = [];

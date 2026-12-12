@@ -3,14 +3,14 @@
   lang="en-GB"
   dir="ltr"
   data-m-sprite="assets/icons.svg?v=f1c84cdd"
-  data-i18n-ar="assets/i18n-ar.js?v=42d3a21b"
-  data-i18n-fa="assets/i18n-fa.js?v=a9fc8f68"
-  data-i18n-fr="assets/i18n-fr.js?v=35b0e43e"
-  data-i18n-es="assets/i18n-es.js?v=c78f817c"
-  data-i18n-page-ar="assets/i18n-compare-ar.js?v=45abcd29"
-  data-i18n-page-fa="assets/i18n-compare-fa.js?v=7779e70a"
-  data-i18n-page-fr="assets/i18n-compare-fr.js?v=1018b7e4"
-  data-i18n-page-es="assets/i18n-compare-es.js?v=70b0e1bd"
+  data-i18n-ar="assets/i18n-ar.js?v=9cad0288"
+  data-i18n-fa="assets/i18n-fa.js?v=3cdb2fc7"
+  data-i18n-fr="assets/i18n-fr.js?v=a351b5d2"
+  data-i18n-es="assets/i18n-es.js?v=eb081c9c"
+  data-i18n-page-ar="assets/i18n-compare-ar.js?v=857f2ef4"
+  data-i18n-page-fa="assets/i18n-compare-fa.js?v=33d3b94e"
+  data-i18n-page-fr="assets/i18n-compare-fr.js?v=3a014c2e"
+  data-i18n-page-es="assets/i18n-compare-es.js?v=a022a383"
 >
   <head>
     <meta charset="utf-8" />
@@ -136,12 +136,12 @@
     />
     <link rel="stylesheet" href="assets/motion.css?v=de717730" />
     <link rel="stylesheet" href="assets/playgrounds.css?v=a1811578" />
-    <link rel="stylesheet" href="assets/landing.css?v=bc5da61b" />
+    <link rel="stylesheet" href="assets/landing.css?v=97f13fa8" />
     <link rel="stylesheet" href="assets/compare.css?v=9b6cfaaa" />
 
     <script src="assets/i18n.js?v=f317197d" defer></script>
     <script src="assets/motion.js?v=d60b4ffe" defer></script>
-    <script src="assets/site.js?v=e3d62e9a" defer></script>
+    <script src="assets/site.js?v=a5d1bdae" defer></script>
     <script src="assets/playgrounds.js?v=06792e6b" defer></script>
     <script src="assets/landing-vendor.js?v=0ba3db60" defer></script>
     <script src="assets/nav.js?v=0b3e032b" defer></script>
@@ -571,6 +571,11 @@
           </h1>
 
           <p class="lp-lede cmp-hero-lede">
+            <span class="lp-quiet" data-i18n="dl.sub">
+              The v0.1.1 installers are unsigned. The first-run language picker
+              and localised demo studios are available only in the source
+              preview.
+            </span>
             <span data-i18n="cmp.hero.lede"
               >Eight script apps, a document editor and two newsroom systems,
               each beside Manent. Open any cell to read its note and vendor
@@ -677,7 +682,7 @@
                       <tr>
                         <th scope="row">
                           <span data-i18n="compare.r2.name"
-                            >Write together, live</span
+                            >Live co-writing (demo in Manent)</span
                           >
                           <small data-i18n="compare.r2.sub"
                             >Fully, in 2 of the 4</small
@@ -712,7 +717,8 @@
                       <tr>
                         <th scope="row">
                           <span data-i18n="compare.r3.name"
-                            >Same pages on every device and in the PDF</span
+                            >Screen and PDF layout for left-to-right
+                            scripts</span
                           >
                           <small data-i18n="compare.r3.sub"
                             >Fully, in none of the 4</small
@@ -1136,10 +1142,11 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.001"
-                          >A desktop app for Mac, Windows and Linux, plus an
-                          installable offline web app in any current browser
-                          when served from localhost or a self-hosted HTTPS
-                          server. On a phone, scripts are for reading.</span
+                          >Use the desktop app on Mac, Windows or Linux. You can
+                          also install the web app from localhost for offline
+                          use. Browsers may clear local data. A second computer
+                          over HTTP on a private LAN needs the server
+                          online.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/README.md#why-manent"
@@ -1444,12 +1451,10 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.013"
-                          >Every change is stored on your device first, in the
-                          desktop app and in the installable web app (when
-                          served from localhost or a self-hosted HTTPS server);
-                          waiting changes sync when you're back. Browser storage
-                          can be cleared by the browser, so the desktop app is
-                          the durable on-disk client.</span
+                          >Desktop writing works offline. Install the web app
+                          from localhost for offline use. Browsers may clear
+                          local data. A second computer on a private LAN over
+                          HTTP needs the server online.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/saving-and-syncing.md#working-without-a-connection"
@@ -1553,12 +1558,14 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.017"
-                          >Named carets, Follow, passive Scenes Ghost Follow
-                          (dashed ghost rail and Back to … strip in List and
-                          Cards views), live read-only Can view and Can comment
-                          rundown grids, comments and suggestions, live or
-                          merged after offline work, included in the Apache 2.0
-                          self-hosted server.</span
+                          >Use sample scripts on a trusted private network.
+                          Anyone connected can choose any demo identity,
+                          including the owner. Named carets, Follow, passive
+                          Scenes Ghost Follow (dashed ghost rail and Back to …
+                          strip in List and Cards views), live read-only Can
+                          view and Can comment rundown grids, comments and
+                          suggestions, live or merged after offline work,
+                          included in the Apache 2.0 self-hosted server.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/working-together.md"
@@ -1651,7 +1658,7 @@
                 </tr>
                 <tr role="row">
                   <th scope="row" role="rowheader" data-i18n="compare.r3.name">
-                    Same pages on every device and in the PDF
+                    Screen and PDF layout for left-to-right scripts
                   </th>
                   <td role="cell" class="us" data-label="Manent">
                     <details class="m-note">
@@ -1664,8 +1671,9 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.021"
-                          >One page calculation for every device and the PDF,
-                          pinned to each script.</span
+                          >Left-to-right scripts share a page layout across the
+                          editor, print and PDF. Importing from another app can
+                          change page breaks.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/architecture/overview.md#pages"
@@ -1985,8 +1993,8 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.033"
-                          >A 2,000-page book in one document; history is kept
-                          apart, so the script stays quick.</span
+                          >Compile chapters into a book. Typing speed in a
+                          2,000-page book has not been measured.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/decisions/0011-two-thousand-pages.md"
@@ -2514,12 +2522,10 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.053"
-                          >Drawn from the same page breaks as the screen, line
-                          for line, including French U+202F narrow non-breaking
-                          spaces and Ÿ in script and Report PDFs; inline images
-                          and broadcast chyrons, watermarked copies and sides.
-                          (Paginated RTL PDF/print awaits opt-in Layout Engine
-                          v4.)</span
+                          >Left-to-right screenplays use the same layout in the
+                          editor and PDF. For Arabic and Persian books use Word
+                          or EPUB 3. Paginated RTL PDF and print await Layout
+                          Engine v4.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/export-and-print.md#export-a-pdf"
@@ -2830,10 +2836,12 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.065"
-                          >On your device and a server you run, with
-                          offline-first project asset storage for inline images;
-                          export everything, in any format or Project Archive,
-                          offline, at any time.</span
+                          >Scripts are stored locally. In the source preview,
+                          backups are per person. Each person can export their
+                          locally stored scripts with available named drafts and
+                          images. This excludes outlines, full history and
+                          projects with rundowns. Export each rundown
+                          separately.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/saving-and-syncing.md#where-your-work-is-kept"
@@ -3649,10 +3657,11 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.001"
-                          >A desktop app for Mac, Windows and Linux, plus an
-                          installable offline web app in any current browser
-                          when served from localhost or a self-hosted HTTPS
-                          server. On a phone, scripts are for reading.</span
+                          >Use the desktop app on Mac, Windows or Linux. You can
+                          also install the web app from localhost for offline
+                          use. Browsers may clear local data. A second computer
+                          over HTTP on a private LAN needs the server
+                          online.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/README.md#why-manent"
@@ -3969,12 +3978,10 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.013"
-                          >Every change is stored on your device first, in the
-                          desktop app and in the installable web app (when
-                          served from localhost or a self-hosted HTTPS server);
-                          waiting changes sync when you're back. Browser storage
-                          can be cleared by the browser, so the desktop app is
-                          the durable on-disk client.</span
+                          >Desktop writing works offline. Install the web app
+                          from localhost for offline use. Browsers may clear
+                          local data. A second computer on a private LAN over
+                          HTTP needs the server online.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/saving-and-syncing.md#working-without-a-connection"
@@ -4082,12 +4089,14 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.017"
-                          >Named carets, Follow, passive Scenes Ghost Follow
-                          (dashed ghost rail and Back to … strip in List and
-                          Cards views), live read-only Can view and Can comment
-                          rundown grids, comments and suggestions, live or
-                          merged after offline work, included in the Apache 2.0
-                          self-hosted server.</span
+                          >Use sample scripts on a trusted private network.
+                          Anyone connected can choose any demo identity,
+                          including the owner. Named carets, Follow, passive
+                          Scenes Ghost Follow (dashed ghost rail and Back to …
+                          strip in List and Cards views), live read-only Can
+                          view and Can comment rundown grids, comments and
+                          suggestions, live or merged after offline work,
+                          included in the Apache 2.0 self-hosted server.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/working-together.md"
@@ -4181,7 +4190,7 @@
                 </tr>
                 <tr role="row">
                   <th scope="row" role="rowheader" data-i18n="compare.r3.name">
-                    Same pages on every device and in the PDF
+                    Screen and PDF layout for left-to-right scripts
                   </th>
                   <td role="cell" class="us" data-label="Manent">
                     <details class="m-note">
@@ -4194,8 +4203,9 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.021"
-                          >One page calculation for every device and the PDF,
-                          pinned to each script.</span
+                          >Left-to-right scripts share a page layout across the
+                          editor, print and PDF. Importing from another app can
+                          change page breaks.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/architecture/overview.md#pages"
@@ -4512,8 +4522,8 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.033"
-                          >A 2,000-page book in one document; history is kept
-                          apart, so the script stays quick.</span
+                          >Compile chapters into a book. Typing speed in a
+                          2,000-page book has not been measured.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/decisions/0011-two-thousand-pages.md"
@@ -5035,12 +5045,10 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.053"
-                          >Drawn from the same page breaks as the screen, line
-                          for line, including French U+202F narrow non-breaking
-                          spaces and Ÿ in script and Report PDFs; inline images
-                          and broadcast chyrons, watermarked copies and sides.
-                          (Paginated RTL PDF/print awaits opt-in Layout Engine
-                          v4.)</span
+                          >Left-to-right screenplays use the same layout in the
+                          editor and PDF. For Arabic and Persian books use Word
+                          or EPUB 3. Paginated RTL PDF and print await Layout
+                          Engine v4.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/export-and-print.md#export-a-pdf"
@@ -5369,10 +5377,12 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.065"
-                          >On your device and a server you run, with
-                          offline-first project asset storage for inline images;
-                          export everything, in any format or Project Archive,
-                          offline, at any time.</span
+                          >Scripts are stored locally. In the source preview,
+                          backups are per person. Each person can export their
+                          locally stored scripts with available named drafts and
+                          images. This excludes outlines, full history and
+                          projects with rundowns. Export each rundown
+                          separately.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/saving-and-syncing.md#where-your-work-is-kept"
@@ -6193,10 +6203,11 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.001"
-                          >A desktop app for Mac, Windows and Linux, plus an
-                          installable offline web app in any current browser
-                          when served from localhost or a self-hosted HTTPS
-                          server. On a phone, scripts are for reading.</span
+                          >Use the desktop app on Mac, Windows or Linux. You can
+                          also install the web app from localhost for offline
+                          use. Browsers may clear local data. A second computer
+                          over HTTP on a private LAN needs the server
+                          online.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/README.md#why-manent"
@@ -6413,12 +6424,10 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.013"
-                          >Every change is stored on your device first, in the
-                          desktop app and in the installable web app (when
-                          served from localhost or a self-hosted HTTPS server);
-                          waiting changes sync when you're back. Browser storage
-                          can be cleared by the browser, so the desktop app is
-                          the durable on-disk client.</span
+                          >Desktop writing works offline. Install the web app
+                          from localhost for offline use. Browsers may clear
+                          local data. A second computer on a private LAN over
+                          HTTP needs the server online.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/saving-and-syncing.md#working-without-a-connection"
@@ -6492,12 +6501,14 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.017"
-                          >Named carets, Follow, passive Scenes Ghost Follow
-                          (dashed ghost rail and Back to … strip in List and
-                          Cards views), live read-only Can view and Can comment
-                          rundown grids, comments and suggestions, live or
-                          merged after offline work, included in the Apache 2.0
-                          self-hosted server.</span
+                          >Use sample scripts on a trusted private network.
+                          Anyone connected can choose any demo identity,
+                          including the owner. Named carets, Follow, passive
+                          Scenes Ghost Follow (dashed ghost rail and Back to …
+                          strip in List and Cards views), live read-only Can
+                          view and Can comment rundown grids, comments and
+                          suggestions, live or merged after offline work,
+                          included in the Apache 2.0 self-hosted server.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/working-together.md"
@@ -6558,7 +6569,7 @@
                 </tr>
                 <tr role="row">
                   <th scope="row" role="rowheader" data-i18n="compare.r3.name">
-                    Same pages on every device and in the PDF
+                    Screen and PDF layout for left-to-right scripts
                   </th>
                   <td role="cell" class="us" data-label="Manent">
                     <details class="m-note">
@@ -6571,8 +6582,9 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.021"
-                          >One page calculation for every device and the PDF,
-                          pinned to each script.</span
+                          >Left-to-right scripts share a page layout across the
+                          editor, print and PDF. Importing from another app can
+                          change page breaks.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/architecture/overview.md#pages"
@@ -6805,8 +6817,8 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.033"
-                          >A 2,000-page book in one document; history is kept
-                          apart, so the script stays quick.</span
+                          >Compile chapters into a book. Typing speed in a
+                          2,000-page book has not been measured.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/decisions/0011-two-thousand-pages.md"
@@ -7182,12 +7194,10 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.053"
-                          >Drawn from the same page breaks as the screen, line
-                          for line, including French U+202F narrow non-breaking
-                          spaces and Ÿ in script and Report PDFs; inline images
-                          and broadcast chyrons, watermarked copies and sides.
-                          (Paginated RTL PDF/print awaits opt-in Layout Engine
-                          v4.)</span
+                          >Left-to-right screenplays use the same layout in the
+                          editor and PDF. For Arabic and Persian books use Word
+                          or EPUB 3. Paginated RTL PDF and print await Layout
+                          Engine v4.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/export-and-print.md#export-a-pdf"
@@ -7414,10 +7424,12 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.065"
-                          >On your device and a server you run, with
-                          offline-first project asset storage for inline images;
-                          export everything, in any format or Project Archive,
-                          offline, at any time.</span
+                          >Scripts are stored locally. In the source preview,
+                          backups are per person. Each person can export their
+                          locally stored scripts with available named drafts and
+                          images. This excludes outlines, full history and
+                          projects with rundowns. Export each rundown
+                          separately.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/saving-and-syncing.md#where-your-work-is-kept"
@@ -8050,10 +8062,11 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.001"
-                          >A desktop app for Mac, Windows and Linux, plus an
-                          installable offline web app in any current browser
-                          when served from localhost or a self-hosted HTTPS
-                          server. On a phone, scripts are for reading.</span
+                          >Use the desktop app on Mac, Windows or Linux. You can
+                          also install the web app from localhost for offline
+                          use. Browsers may clear local data. A second computer
+                          over HTTP on a private LAN needs the server
+                          online.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/README.md#why-manent"
@@ -8205,12 +8218,10 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.013"
-                          >Every change is stored on your device first, in the
-                          desktop app and in the installable web app (when
-                          served from localhost or a self-hosted HTTPS server);
-                          waiting changes sync when you're back. Browser storage
-                          can be cleared by the browser, so the desktop app is
-                          the durable on-disk client.</span
+                          >Desktop writing works offline. Install the web app
+                          from localhost for offline use. Browsers may clear
+                          local data. A second computer on a private LAN over
+                          HTTP needs the server online.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/saving-and-syncing.md#working-without-a-connection"
@@ -8262,12 +8273,14 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.017"
-                          >Named carets, Follow, passive Scenes Ghost Follow
-                          (dashed ghost rail and Back to … strip in List and
-                          Cards views), live read-only Can view and Can comment
-                          rundown grids, comments and suggestions, live or
-                          merged after offline work, included in the Apache 2.0
-                          self-hosted server.</span
+                          >Use sample scripts on a trusted private network.
+                          Anyone connected can choose any demo identity,
+                          including the owner. Named carets, Follow, passive
+                          Scenes Ghost Follow (dashed ghost rail and Back to …
+                          strip in List and Cards views), live read-only Can
+                          view and Can comment rundown grids, comments and
+                          suggestions, live or merged after offline work,
+                          included in the Apache 2.0 self-hosted server.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/working-together.md"
@@ -8306,7 +8319,7 @@
                 </tr>
                 <tr role="row">
                   <th scope="row" role="rowheader" data-i18n="compare.r3.name">
-                    Same pages on every device and in the PDF
+                    Screen and PDF layout for left-to-right scripts
                   </th>
                   <td role="cell" class="us" data-label="Manent">
                     <details class="m-note">
@@ -8319,8 +8332,9 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.021"
-                          >One page calculation for every device and the PDF,
-                          pinned to each script.</span
+                          >Left-to-right scripts share a page layout across the
+                          editor, print and PDF. Importing from another app can
+                          change page breaks.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/architecture/overview.md#pages"
@@ -8477,8 +8491,8 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.033"
-                          >A 2,000-page book in one document; history is kept
-                          apart, so the script stays quick.</span
+                          >Compile chapters into a book. Typing speed in a
+                          2,000-page book has not been measured.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/decisions/0011-two-thousand-pages.md"
@@ -8748,12 +8762,10 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.053"
-                          >Drawn from the same page breaks as the screen, line
-                          for line, including French U+202F narrow non-breaking
-                          spaces and Ÿ in script and Report PDFs; inline images
-                          and broadcast chyrons, watermarked copies and sides.
-                          (Paginated RTL PDF/print awaits opt-in Layout Engine
-                          v4.)</span
+                          >Left-to-right screenplays use the same layout in the
+                          editor and PDF. For Arabic and Persian books use Word
+                          or EPUB 3. Paginated RTL PDF and print await Layout
+                          Engine v4.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/export-and-print.md#export-a-pdf"
@@ -8911,10 +8923,12 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.065"
-                          >On your device and a server you run, with
-                          offline-first project asset storage for inline images;
-                          export everything, in any format or Project Archive,
-                          offline, at any time.</span
+                          >Scripts are stored locally. In the source preview,
+                          backups are per person. Each person can export their
+                          locally stored scripts with available named drafts and
+                          images. This excludes outlines, full history and
+                          projects with rundowns. Export each rundown
+                          separately.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/saving-and-syncing.md#where-your-work-is-kept"
@@ -9566,12 +9580,14 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.017"
-                          >Named carets, Follow, passive Scenes Ghost Follow
-                          (dashed ghost rail and Back to … strip in List and
-                          Cards views), live read-only Can view and Can comment
-                          rundown grids, comments and suggestions, live or
-                          merged after offline work, included in the Apache 2.0
-                          self-hosted server.</span
+                          >Use sample scripts on a trusted private network.
+                          Anyone connected can choose any demo identity,
+                          including the owner. Named carets, Follow, passive
+                          Scenes Ghost Follow (dashed ghost rail and Back to …
+                          strip in List and Cards views), live read-only Can
+                          view and Can comment rundown grids, comments and
+                          suggestions, live or merged after offline work,
+                          included in the Apache 2.0 self-hosted server.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/working-together.md"
@@ -9655,10 +9671,11 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.001"
-                          >A desktop app for Mac, Windows and Linux, plus an
-                          installable offline web app in any current browser
-                          when served from localhost or a self-hosted HTTPS
-                          server. On a phone, scripts are for reading.</span
+                          >Use the desktop app on Mac, Windows or Linux. You can
+                          also install the web app from localhost for offline
+                          use. Browsers may clear local data. A second computer
+                          over HTTP on a private LAN needs the server
+                          online.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/README.md#why-manent"
@@ -9813,12 +9830,10 @@
                       </summary>
                       <p class="m-note-card">
                         <span data-i18n="cmp.n.013"
-                          >Every change is stored on your device first, in the
-                          desktop app and in the installable web app (when
-                          served from localhost or a self-hosted HTTPS server);
-                          waiting changes sync when you're back. Browser storage
-                          can be cleared by the browser, so the desktop app is
-                          the durable on-disk client.</span
+                          >Desktop writing works offline. Install the web app
+                          from localhost for offline use. Browsers may clear
+                          local data. A second computer on a private LAN over
+                          HTTP needs the server online.</span
                         >
                         <a
                           href="https://github.com/HMarzban/manent/blob/main/docs/guide/saving-and-syncing.md#working-without-a-connection"
@@ -10495,17 +10510,15 @@
               </h2>
 
               <p class="cmp-cta-copy" data-i18n="cmp.cta.copy">
-                Free Apache 2.0 desktop studio and self-hosted server, with no
-                account needed locally and no AI writing; optional hosted
-                workspaces and on-premises support are planned. Every file stays
-                durably on your disk, with identical page breaks on every device
-                and in the PDF.
+                The v0.1.1 installers are unsigned. The first-run language
+                picker and localised demo studios are available only in the
+                source preview.
               </p>
 
               <div class="actions">
                 <a
                   class="button button-large button-download m-btn"
-                  href="https://github.com/HMarzban/manent/releases"
+                  href="./#download"
                   data-get
                   data-magnetic
                 >
@@ -10568,11 +10581,18 @@
                     <use href="assets/icons.svg?v=f1c84cdd#i-hard-drive" />
                   </svg>
                   <strong data-i18n="cmp.cta.p1Title"
-                    >Local-first SQLite</strong
+                    >Server retention test</strong
                   >
                   <span data-i18n="cmp.cta.p1Body"
-                    >Every keystroke saves to disk first; 0 updates lost in 200
-                    server kills.</span
+                    >In one D-small test, the server retained all acknowledged
+                    updates across 200 forced stops. Power cuts were not
+                    tested.</span
+                  >
+                  <a
+                    class="m-link"
+                    href="https://github.com/HMarzban/manent/blob/main/docs/benchmark/report.md"
+                    data-i18n="deck.c1.benchLink"
+                    >Benchmark report →</a
                   >
                 </div>
                 <div class="cmp-proof-item">
@@ -10603,12 +10623,10 @@
                   <svg class="m-icon" aria-hidden="true">
                     <use href="assets/icons.svg?v=f1c84cdd#i-file-output" />
                   </svg>
-                  <strong data-i18n="cmp.cta.p4Title"
-                    >Clean import &amp; export</strong
-                  >
+                  <strong data-i18n="cmp.cta.p4Title">Offline formats</strong>
                   <span data-i18n="cmp.cta.p4Body"
-                    >PDF, FDX, Fountain, Word, EPUB 3 and Markdown — all
-                    offline.</span
+                    >PDF for left-to-right scripts (LTR), FDX, Fountain, Word,
+                    EPUB 3 and Markdown. Imports can change page breaks.</span
                   >
                 </div>
               </div>
@@ -10719,7 +10737,7 @@
             />
             <track
               kind="captions"
-              src="media/demo-recording.vtt?v=aa43eefd"
+              src="media/demo-recording.vtt?v=f8a4372c"
               srclang="en-GB"
               label="English"
             />
@@ -10773,8 +10791,7 @@
             aria-atomic="true"
             data-i18n="watch.srLead"
           >
-            Write on real US-Letter pages that match the exported PDF line for
-            line.
+            Demo of a left-to-right screenplay on US Letter paper.
           </p>
         </div>
         <div
@@ -10917,7 +10934,7 @@
               </a>
               <a
                 class="button button-small button-download watch-download m-btn"
-                href="https://github.com/HMarzban/manent/releases"
+                href="./#download"
                 data-get
               >
                 <svg class="m-icon" aria-hidden="true">
@@ -11032,10 +11049,8 @@
                 <span
                   ><strong data-i18n="watch.c8">24 themes</strong> —
                   <span data-i18n="watch.tr8"
-                    >Pressing <code>⌘K</code> to switch across Manent's 24
-                    calibrated studio themes changes the desk colour around you
-                    while every script page stays unchanged, closing on
-                    <em>Write anywhere. Lose nothing.</em></span
+                    >The demo ends with a theme switch. For the limits of the
+                    server test, see the benchmark report.</span
                   ></span
                 >
               </li>
@@ -11100,8 +11115,7 @@
               ></a
             >
             <p data-i18n="footer.tagline">
-              Open-source script &amp; book studio. Local-first, invariant
-              pages, no AI writing.
+              Open-source screenwriting. Revise offline and send a reader PDF.
             </p>
             <nav
               class="lp-foot-quick"

@@ -22,7 +22,7 @@ import {
 } from "../lock/node-file.ts";
 import type { NodeFile } from "../lock/node-file.ts";
 import { openSqliteRecords } from "../records/sqlite.ts";
-import { openStore } from "../store/open-store.ts";
+import { openDesktopStore } from "../store/open-store.ts";
 import { readStoreUsage } from "../store/usage.ts";
 import { httpCloudApi } from "../upstream/cloud-api.ts";
 import { bunUpstreamPorts } from "../upstream/ports.ts";
@@ -42,6 +42,7 @@ const DEVICE_ID_CHARS = 16;
 const KEPT_ON_RESET = new Set(["secret", "people"]);
 
 export interface DesktopNodeOptions {
+  chooseStore?: Parameters<typeof openDesktopStore>[1]["choose"];
   root: string;
   cloudUrl: string;
   webDir: string;
@@ -74,7 +75,7 @@ export type DesktopNodeStart =
   | { ok: true; node: DesktopNode }
   /** The lock is held; the running node's file, when readable. */
   | { ok: false; reason: "running"; running: NodeFile | null }
-  | { ok: false; reason: "newer_store" };
+  | { ok: false; reason: "newer_store" | "quit" };
 
 const sleep = (ms: number): Promise<void> =>
   new Promise((done) => setTimeout(done, ms));
@@ -194,7 +195,13 @@ export async function createDesktopNode(
     });
     return { ok: false, reason: "running", running };
   }
-  const opened = openStore(root, { openFiles });
+  const opened = await openDesktopStore(root, {
+    openFiles,
+    choose: options.chooseStore,
+  }).catch((cause: unknown) => {
+    held.lock.release();
+    throw cause;
+  });
   if (!opened.ok) {
     held.lock.release();
     return opened;

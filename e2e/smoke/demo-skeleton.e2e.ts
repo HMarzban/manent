@@ -47,7 +47,7 @@ test("a tester chooses a person and reaches the Library", async ({
   await expect(page).toHaveTitle("Choose who you are — Manent demo");
   await expect(
     page.getByText(
-      "Pick anyone. You can switch at any time, and each browser tab can be a different person.",
+      "Write from this browser, try the tour or pick a demo person. Each tab can use a different person.",
     ),
   ).toBeVisible();
   await expect(page.getByRole("region", { name: "Demo" })).toContainText(
@@ -60,7 +60,7 @@ test("a tester chooses a person and reaches the Library", async ({
     await expect(
       page.getByRole("button", { name: `${p.name} ${p.title}`, exact: true }),
     ).toBeVisible();
-  // the first Tab reaches Step 1's active LanguageStrip radio (not the demo bar), and the second Tab reaches Dana Reyes; WebKit on macOS, as Safari does, tabs to a button only with Option held
+  // the first Tab reaches Step 1's active LanguageStrip radio (not the demo bar), and the desk and tour precede Dana Reyes; WebKit on macOS, as Safari does, tabs to a button only with Option held
   const tabKey =
     browserName === "webkit" && process.platform === "darwin"
       ? "Alt+Tab"
@@ -69,6 +69,10 @@ test("a tester chooses a person and reaches the Library", async ({
   await expect(
     page.locator('.mn-choose-lang-strip input[type="radio"]:checked'),
   ).toBeFocused();
+  await page.keyboard.press(tabKey);
+  await expect(page.locator(".mn-choose-clean-cta")).toBeFocused();
+  await page.keyboard.press(tabKey);
+  await expect(page.locator(".mn-choose-tour-cta")).toBeFocused();
   await page.keyboard.press(tabKey);
   await expect(page.getByRole("button", { name: /^Dana Reyes/ })).toBeFocused();
   await page.getByRole("button", { name: leo() }).click();

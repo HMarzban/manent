@@ -30,6 +30,7 @@ export const SEND_ROW_IDS = [
   "to",
   "colour",
   "memo",
+  "credits",
 ] as const;
 export type SendRowId = (typeof SEND_ROW_IDS)[number];
 

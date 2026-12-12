@@ -6,7 +6,7 @@ export const ES_BRAND: UiWordTables["brand"] = Object.freeze({
   name: "Manent",
   ligatureTail: "anent",
   motto: "Scripta manent",
-  tagline: "Escribe donde quieras. No pierdas nada.",
+  tagline: "Escribe sin conexión. Comparte un PDF.",
 });
 
 export const ES_STUDIO_CATEGORY_LABELS: UiWordTables["studioCategoryLabels"] =

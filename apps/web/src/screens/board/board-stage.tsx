@@ -1,6 +1,6 @@
 // Board viewport stage wrapping the print masthead, scrollable BoardGrid, and edge pan scrollers.
 import type { SeasonEntry } from "@manent/crdt";
-import type { ReactNode, RefObject } from "react";
+import type { ReactNode, Ref } from "react";
 import { BoardGrid } from "./board-grid.tsx";
 import type { BoardGridProps } from "./board-grid.tsx";
 import { BoardEdgeScrollers } from "./board-pan.tsx";
@@ -15,7 +15,7 @@ export function BoardStage(
     readonly summary: string | null;
     readonly hasActiveFilter: boolean;
     readonly scrollState: BoardViewportState;
-    readonly viewportRef: RefObject<HTMLElement | null>;
+    readonly viewportRef: Ref<HTMLElement>;
     onScrollEpisodes(direction: -1 | 1): void;
   },
 ): ReactNode {

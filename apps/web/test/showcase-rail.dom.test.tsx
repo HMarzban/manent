@@ -377,7 +377,7 @@ test("RootLayout mounts DemoBar on /s/$docId/prompter ONLY while showcase is act
   expect(closed.container.querySelector("[data-surface='demo']")).toBeNull();
 });
 
-test("ChooseScreen renders Start live tour below PeopleGrid preserving Dana first, hides in compact mode, and launches Ch. 01 as Sam", async () => {
+test("ChooseScreen renders Start live tour between the clean workspace and Dana, hides in compact mode, and launches Ch. 01 as Sam", async () => {
   const FULL_ROSTER: readonly SignInChoice[] = [
     {
       userId: "dana",
@@ -461,10 +461,11 @@ test("ChooseScreen renders Start live tour below PeopleGrid preserving Dana firs
   const tourBtn = container.querySelector<HTMLButtonElement>(
     "button.mn-choose-tour-cta",
   );
-  expect(danaIndex).toBe(0);
+  expect(allButtons[0]?.classList.contains("mn-choose-clean-cta")).toBe(true);
+  expect(danaIndex).toBe(2);
   expect(tourBtn).not.toBeNull();
   expect(tourBtn?.textContent).toContain(SHOWCASE_WORDS.startLiveTour);
-  expect(allButtons.indexOf(tourBtn!)).toBeGreaterThan(danaIndex);
+  expect(allButtons.indexOf(tourBtn!)).toBe(1);
 
   await act(async () => {
     tourBtn?.click();

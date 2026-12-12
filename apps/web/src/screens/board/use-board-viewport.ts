@@ -8,7 +8,7 @@ import type { EpisodeScenesState } from "../../board/episode-scenes.ts";
 import { resolveStorylineLanes } from "../../board/model.ts";
 import type { BoardCard, BoardStoryline } from "../../board/model.ts";
 import type { BoardDensity } from "./board-view.ts";
-import { computeNextEpisodeScrollLeft } from "./board-pan.tsx";
+import { computeNextEpisodeScrollLeft, useBoardPan } from "./board-pan.tsx";
 
 export interface BoardViewportState {
   readonly scrolledX: boolean;
@@ -119,9 +119,19 @@ export function useBoardViewport(
   },
 ): {
   readonly scrollState: BoardViewportState;
+  bindViewport(node: HTMLElement | null): void;
   jumpToEpisode(episodeId: string): void;
   scrollByEpisodes(direction: -1 | 1): void;
 } {
+  const [viewport, setViewport] = useState<HTMLElement | null>(null);
+  const bindViewport = useCallback(
+    (node: HTMLElement | null) => {
+      viewportRef.current = node;
+      setViewport(node);
+    },
+    [viewportRef],
+  );
+  useBoardPan(viewport);
   const [scrollState, setScrollState] = useState<BoardViewportState>(() => ({
     scrolledX: false,
     scrolledY: false,
@@ -132,18 +142,18 @@ export function useBoardViewport(
 
   const jumpToEpisode = useCallback(
     (episodeId: string): void => {
-      const viewport = viewportRef.current;
-      if (viewport === null) return;
-      const col = viewport.querySelector<HTMLElement>(
+      const node = viewportRef.current;
+      if (node === null) return;
+      const col = node.querySelector<HTMLElement>(
         `[data-episode-col="${CSS.escape(episodeId)}"]`,
       );
       if (col === null) return;
-      const rtl = isRtlElement(viewport);
+      const rtl = isRtlElement(node);
       const target = Math.max(
         0,
-        inlineStartOffset(viewport, col, rtl) - stickyRailWidth(viewport),
+        inlineStartOffset(node, col, rtl) - stickyRailWidth(node),
       );
-      viewport.scrollTo({
+      node.scrollTo({
         left: rtl ? -target : target,
         behavior: scrollBehavior(),
       });
@@ -153,21 +163,19 @@ export function useBoardViewport(
 
   const scrollByEpisodes = useCallback(
     (direction: -1 | 1): void => {
-      const viewport = viewportRef.current;
-      if (viewport === null) return;
-      const rtl = isRtlElement(viewport);
-      const cols = viewport.querySelectorAll<HTMLElement>("[data-episode-col]");
+      const node = viewportRef.current;
+      if (node === null) return;
+      const rtl = isRtlElement(node);
+      const cols = node.querySelectorAll<HTMLElement>("[data-episode-col]");
       const next = computeNextEpisodeScrollLeft({
-        scrollLeft: Math.abs(viewport.scrollLeft),
-        clientWidth: viewport.clientWidth,
-        scrollWidth: viewport.scrollWidth,
-        railWidth: stickyRailWidth(viewport),
-        columnLefts: [...cols].map((col) =>
-          inlineStartOffset(viewport, col, rtl),
-        ),
+        scrollLeft: Math.abs(node.scrollLeft),
+        clientWidth: node.clientWidth,
+        scrollWidth: node.scrollWidth,
+        railWidth: stickyRailWidth(node),
+        columnLefts: [...cols].map((col) => inlineStartOffset(node, col, rtl)),
         direction,
       });
-      viewport.scrollTo({
+      node.scrollTo({
         left: rtl ? -next : next,
         behavior: scrollBehavior(),
       });
@@ -176,7 +184,6 @@ export function useBoardViewport(
   );
 
   const measureViewport = useCallback((): void => {
-    const viewport = viewportRef.current;
     if (viewport === null) return;
     const scrolledX = Math.abs(viewport.scrollLeft) > 2;
     const scrolledY = viewport.scrollTop > 2;
@@ -220,32 +227,30 @@ export function useBoardViewport(
         visibleEpisodeIds: visible,
       };
     });
-  }, [viewportRef]);
+  }, [viewport]);
 
   useEffect(() => {
-    const viewport = viewportRef.current;
     if (viewport === null) return;
     measureViewport();
-    const onScroll = (): void => measureViewport();
-    viewport.addEventListener("scroll", onScroll, { passive: true });
+    viewport.addEventListener("scroll", measureViewport, { passive: true });
     let observer: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined") {
       observer = new ResizeObserver(measureViewport);
       observer.observe(viewport);
     }
     return () => {
-      viewport.removeEventListener("scroll", onScroll);
+      viewport.removeEventListener("scroll", measureViewport);
       observer?.disconnect();
     };
   }, [
-    viewportRef,
+    viewport,
     measureViewport,
     deps.episodeCount,
     deps.storylineCount,
     deps.density,
   ]);
 
-  return { scrollState, jumpToEpisode, scrollByEpisodes };
+  return { scrollState, jumpToEpisode, scrollByEpisodes, bindViewport };
 }
 
 /** Manages Board filter state, derived storyline lanes, counts, and filtered storylines/cards. */

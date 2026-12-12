@@ -108,7 +108,24 @@ export function threadItemsOf(
     .toSorted((a, b) => a.createdAt - b.createdAt);
 }
 
-/** Splits `body` into plain text and `@Full Name` mention runs for every user in `mentionedUserIds`. */
+/** Bidi isolation belongs to the rendered name, not the shared comment text. */
+export function mentionToken(
+  name: string,
+  words: UiWordTables["comments"],
+): string {
+  return words.mention(name).replace(/^@\u2068(.+)\u2069$/u, "@$1");
+}
+
+export function isWholeMention(
+  text: string,
+  start: number,
+  end: number,
+): boolean {
+  const word = /[\p{L}\p{M}\p{N}_]/u;
+  return !word.test(text[start - 1] ?? "") && !word.test(text[end] ?? "");
+}
+
+/** Also read names enclosed by the directional isolates in earlier RTL comments. */
 export function splitBodyMentions(
   body: string,
   mentionedUserIds: readonly string[],
@@ -117,32 +134,30 @@ export function splitBodyMentions(
 ): readonly BodySegment[] {
   const tokens = [
     ...new Set(
-      mentionedUserIds.map((id) => words.mention(fullNameFor(id, people))),
+      mentionedUserIds.flatMap((id) => {
+        const name = fullNameFor(id, people);
+        return [mentionToken(name, words), `@\u2068${name}\u2069`];
+      }),
     ),
   ].toSorted((a, b) => b.length - a.length);
   if (tokens.length === 0) return [{ text: body, mention: false }];
   const segments: BodySegment[] = [];
   let cursor = 0;
-  while (cursor < body.length) {
-    let bestAt = -1;
-    let bestToken = "";
-    for (const token of tokens) {
-      const at = body.indexOf(token, cursor);
-      if (at !== -1 && (bestAt === -1 || at < bestAt)) {
-        bestAt = at;
-        bestToken = token;
-      }
-    }
-    if (bestAt === -1) {
-      segments.push({ text: body.slice(cursor), mention: false });
-      break;
-    }
-    if (bestAt > cursor) {
-      segments.push({ text: body.slice(cursor, bestAt), mention: false });
-    }
-    segments.push({ text: bestToken, mention: true });
-    cursor = bestAt + bestToken.length;
+  for (const { index } of body.matchAll(/@/g)) {
+    if (index < cursor) continue;
+    const token = tokens.find(
+      (t) =>
+        body.startsWith(t, index) &&
+        isWholeMention(body, index, index + t.length),
+    );
+    if (token === undefined) continue;
+    if (index > cursor)
+      segments.push({ text: body.slice(cursor, index), mention: false });
+    segments.push({ text: token, mention: true });
+    cursor = index + token.length;
   }
+  if (cursor < body.length)
+    segments.push({ text: body.slice(cursor), mention: false });
   return segments;
 }
 

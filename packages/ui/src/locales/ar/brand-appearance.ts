@@ -6,7 +6,7 @@ export const AR_BRAND: UiWordTables["brand"] = Object.freeze({
   name: "Manent",
   ligatureTail: "anent",
   motto: "Scripta manent",
-  tagline: "اكتب في أي مكان. لا تفقد شيئاً.",
+  tagline: "اكتب بلا اتصال. شارك ملف PDF.",
 });
 
 export const AR_STUDIO_CATEGORY_LABELS: UiWordTables["studioCategoryLabels"] =
@@ -100,9 +100,9 @@ const AR_PERSONA_TITLES: Readonly<Record<string, string>> = Object.freeze({
 export const AR_CHOOSE: UiWordTables["choose"] = Object.freeze({
   chooseTitle: "اختر هويتك",
   chooseHintWeb:
-    "اختر أي شخص. يمكنك التبديل في أي وقت، ويمكن لكل علامة تبويب في المتصفح أن تكون لشخص مختلف.",
+    "اكتب في هذا المتصفح أو جرّب الجولة أو اختر شخصية تجريبية. يمكنك استخدام شخصية مختلفة في كل علامة تبويب.",
   chooseHintDesktop:
-    "اختر أي شخص. يمكنك التبديل في أي وقت، ويبقى عملك محفوظاً على هذا الجهاز.",
+    "اكتب على هذا الجهاز أو جرّب الجولة أو اختر شخصية تجريبية. يمكنك التبديل في أي وقت.",
   chooseUnreachable: "تعذّر الوصول إلى Manent. شغّل الخادم ثم اختر مجدداً.",
   chosen: "مختار",
   youName: "أنت",
@@ -127,7 +127,7 @@ export const AR_CHOOSE: UiWordTables["choose"] = Object.freeze({
   pillars: [
     {
       title: "الصفحات كما تُطبع",
-      body: "تشترك كل التنسيقات في تخطيط واحد للشاشة والطباعة وملفات PDF.",
+      body: "تتوفر طباعة PDF للنصوص من اليسار إلى اليمين. استخدم Word أو EPUB للكتب العربية.",
     },
     {
       title: "محلي أولاً، ومزامنة فورية",
@@ -141,7 +141,7 @@ export const AR_CHOOSE: UiWordTables["choose"] = Object.freeze({
   pillarsDesktop: [
     {
       title: "الصفحات كما تُطبع",
-      body: "تشترك كل التنسيقات في تخطيط واحد للشاشة والطباعة وملفات PDF.",
+      body: "تتوفر طباعة PDF للنصوص من اليسار إلى اليمين. استخدم Word أو EPUB للكتب العربية.",
     },
     {
       title: "محلي أولاً، ومزامنة فورية",

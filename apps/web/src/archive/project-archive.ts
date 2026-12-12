@@ -17,26 +17,19 @@ import type {
 import { FORMATS, isScriptNote } from "@manent/schema";
 import type { BlockJSON } from "@manent/schema";
 import type { DocHandle, SideState, ViewHandle } from "@manent/sync-client";
-import { indexDocId } from "@manent/sync-protocol";
 import { LIBRARY_WORDS } from "@manent/ui";
-import type { HistoryRow } from "../history/history-rows.ts";
 import type { HistorySource } from "../history/source.ts";
 import { loadArchiveAssetsForProject } from "../send/archive-assets.ts";
 import { fileName } from "../send/script-file.ts";
 import type { WrittenFile } from "../send/script-file.ts";
-import { storageOfServices } from "../services/api-cache.ts";
+import { backupWorkspaceIds, readArchiveIndex } from "./backup-projects.ts";
 import type { PersonServices } from "../services/ports.ts";
-import {
-  browserStores,
-  createDeviceMemory,
-} from "../services/sync/device-memory.ts";
-import { readWorkspace } from "../services/sync/index-entries.ts";
 
 /** What the archive is read with: the person's indexes and scripts, and history's drafts. */
 type ArchiveServices = Pick<PersonServices, "api" | "userId" | "openHandle"> & {
   messages?: PersonServices["messages"];
   storage?: Storage | null;
-  history: Pick<HistorySource, "rows" | "content">;
+  history: Pick<HistorySource, "archiveDrafts" | "content">;
 };
 
 /** A project as its workspace's index lists it: its id, title and scripts, oldest first. */
@@ -46,57 +39,46 @@ interface ListedProject {
   scripts: readonly { docId: string; title: string }[];
 }
 
-/** The project whose index entry lists `docId`, among the person's workspaces and their own desk; null when none does. */
+/** A bulk backup already knows the workspace and must not re-enumerate unrelated indexes. */
 async function projectOf(
   services: ArchiveServices,
   docId: string,
+  knownWorkspace?: string | null,
 ): Promise<ListedProject | null> {
-  const me = await services.api.me();
-  const storage =
-    services.storage !== undefined
-      ? services.storage
-      : (storageOfServices(services as PersonServices) ??
-        browserStores().local);
-  const cached =
-    createDeviceMemory({ local: storage, session: null }).workspaces(
-      services.userId,
-    ) ?? [];
-  const listed = me.ok
-    ? me.me.workspaces.map((w) => w.id)
-    : cached.map((w) => w.id);
-  for (const workspaceId of new Set([...listed, services.userId])) {
-    const handle = await services.openHandle(
-      indexDocId("workspace", workspaceId),
+  const candidates =
+    knownWorkspace === undefined
+      ? [...(await backupWorkspaceIds(services)), null]
+      : [knownWorkspace];
+  for (const workspaceId of candidates) {
+    // A standalone export can still find the requested document in another index.
+    const index = await readArchiveIndex(services, workspaceId).catch(
+      () => null,
     );
-    try {
-      const doc = handle.doc();
-      const index = readWorkspace({
-        projects: jsonMap(doc, "projects"),
-        documents: jsonMap(doc, "documents"),
-      });
-      const projectId = index.documents.get(docId)?.projectId;
-      const project =
-        projectId === undefined ? undefined : index.projects.get(projectId);
-      if (project === undefined) continue;
-      const scripts = [...index.documents]
-        .filter(
-          ([, entry]) =>
-            entry.projectId === projectId &&
-            entry.kind === "script" &&
-            entry.trashedAt === null,
-        )
-        .toSorted(
-          ([a, x], [b, y]) => x.createdAt - y.createdAt || a.localeCompare(b),
-        )
-        .map(([id, entry]) => ({
-          docId: id,
-          title:
-            entry.title === "" ? LIBRARY_WORDS.untitledScript : entry.title,
-        }));
-      return { projectId: projectId!, title: project.title, scripts };
-    } finally {
-      await handle.close();
-    }
+    if (index === null) continue;
+    const projectId = index.documents.get(docId)?.projectId;
+    if (projectId === undefined) continue;
+    const project = index.projects.get(projectId);
+    if (project === undefined) continue;
+    const live = [...index.documents].filter(
+      ([, entry]) => entry.projectId === projectId && entry.trashedAt === null,
+    );
+    // The archive format cannot represent a rundown, including one with linked scripts.
+    if (
+      !live.some(([id]) => id === docId) ||
+      live.some(([, entry]) => entry.kind === "rundown")
+    )
+      throw new Error("Incomplete project archive");
+    const scripts = live
+      .filter(([, entry]) => entry.kind === "script")
+      .toSorted(
+        ([a, x], [b, y]) => x.createdAt - y.createdAt || a.localeCompare(b),
+      )
+      .map(([id, entry]) => ({
+        docId: id,
+        title: entry.title === "" ? LIBRARY_WORDS.untitledScript : entry.title,
+      }));
+    if (scripts.length === 0) throw new Error("Incomplete project archive");
+    return { projectId, title: project.title, scripts };
   }
   return null;
 }
@@ -212,46 +194,20 @@ async function scriptOf(
   }
 }
 
-/** History's rows of `docId` once they are no longer loading: the device's, and the server's while it can be reached. */
-function listedRows(
-  history: ArchiveServices["history"],
-  docId: string,
-): Promise<readonly HistoryRow[]> {
-  const listed = history.rows(docId);
-  const settled = (): readonly HistoryRow[] | null => {
-    const { rows, state } = listed.get();
-    return state.kind === "loading" ? null : rows;
-  };
-  return new Promise((resolve) => {
-    const shown = settled();
-    if (shown !== null) {
-      resolve(shown);
-      return;
-    }
-    const stop = listed.subscribe(() => {
-      const rows = settled();
-      if (rows === null) return;
-      stop();
-      resolve(rows);
-    });
-  });
-}
-
-/** Each named draft of `docId` whose content this tab, the device or a reachable server holds; the others are left out. */
+/** An unreadable listed draft makes the archive incomplete, just like an unreadable script. */
 async function draftsOf(
   history: ArchiveServices["history"],
   docId: string,
 ): Promise<ArchiveDraft[]> {
   const drafts: ArchiveDraft[] = [];
-  for (const { item } of await listedRows(history, docId)) {
-    if (item.kind !== "named" || item.name === null) continue;
+  for (const item of await history.archiveDrafts(docId)) {
     const content = await history.content(docId, { versionId: item.id });
-    if (content !== null)
-      drafts.push({
-        versionId: item.id,
-        name: item.name,
-        json: JSON.stringify(content),
-      });
+    if (content === null) throw new Error("Incomplete named draft");
+    drafts.push({
+      versionId: item.id,
+      name: item.name,
+      json: JSON.stringify(content),
+    });
   }
   return drafts;
 }
@@ -265,8 +221,9 @@ export async function writeProjectArchive(
   services: ArchiveServices,
   docId: string,
   now: () => number,
+  workspaceId?: string | null,
 ): Promise<WrittenFile> {
-  const project = await projectOf(services, docId);
+  const project = await projectOf(services, docId, workspaceId);
   if (project === null) throw new Error(`no index lists ${docId}`);
   const documents: ArchiveDocument[] = [];
   for (const script of project.scripts)

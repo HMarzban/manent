@@ -4,7 +4,7 @@ import type { KeptItem, ScriptForExport } from "@manent/formats";
 import type { I18nFormatters } from "@manent/i18n";
 import type { Pagination } from "@manent/pagination";
 import { FORMATS } from "@manent/schema";
-import type { FormatId } from "@manent/schema";
+import type { FormatId, TitlePageFields } from "@manent/schema";
 import type { DocKind } from "@manent/sync-protocol";
 import { IMPORT_WORDS, joinNames, resolveWordDomain } from "@manent/ui";
 import type { UiLocaleCatalog, UiWordTables } from "@manent/ui";
@@ -18,6 +18,7 @@ export interface ExportWork {
   readonly now: () => number;
   /** Chosen What option id (e.g. `"whole_book"` for multi-part book compile). */
   readonly whatId?: string;
+  readonly titlePage?: TitlePageFields | null;
 }
 
 /** A file as it is saved: its bytes and its name, with its extension. */
@@ -59,6 +60,7 @@ export interface ExportFileType {
     | ((work: {
         docId: string;
         title: string;
+        titlePage?: TitlePageFields | null;
         catalog?: UiLocaleCatalog;
         formatters?: I18nFormatters;
       }) => Promise<string | null>)
@@ -190,19 +192,19 @@ function leftOutSentence(
 /** The script's file in `kind`, written from the open editor; rejects when no editor holds it or the writer fails. */
 async function scriptFile(
   kind: "fdx" | "fountain",
-  work: { docId: string; title: string },
+  work: Pick<ExportWork, "docId" | "title" | "titlePage">,
 ): Promise<{ bytes: Uint8Array; name: string; leftOut: readonly KeptItem[] }> {
   // loaded apart, as the commands know the file types before the editor's code arrives
   const { scriptForExport } = await import("../editor-host/export-source.ts");
   const script = await scriptForExport(work.docId, work.title);
   if (script === null) throw new Error(`no open editor holds ${work.docId}`);
-  return fileFor(kind, script);
+  return fileFor(kind, { ...script, titlePage: work.titlePage });
 }
 
 /** The script's file in `kind`, named for `work`'s title. */
 export async function writeScriptFile(
   kind: "fdx" | "fountain",
-  work: { docId: string; title: string },
+  work: Pick<ExportWork, "docId" | "title" | "titlePage">,
 ): Promise<WrittenFile> {
   const { bytes, name } = await scriptFile(kind, work);
   return { bytes: new Uint8Array(bytes), name };
@@ -214,6 +216,7 @@ export async function scriptFileLeftOut(
   work: {
     docId: string;
     title: string;
+    titlePage?: TitlePageFields | null;
     catalog?: UiLocaleCatalog;
     formatters?: I18nFormatters;
   },

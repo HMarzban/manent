@@ -129,14 +129,22 @@ export const FR_PREFERENCES: UiWordTables["preferences"] = Object.freeze({
     }
     return `${frCount(Math.round(bytes / 1_000_000))}\u00a0Mo`;
   },
-  backupBrowser: "Tout sauvegarder depuis ce navigateur",
+  backupBrowser: "Sauvegarder les projets de scénario",
+  backupScope:
+    "Seuls les scénarios de ce profil enregistrés ici sont exportés avec les versions nommées et les images disponibles. Les séquenciers, l’historique complet et les projets avec conducteur sont exclus. Exportez chaque conducteur séparément.",
   backupBrowserDone: (n: number): string =>
     frPluralForm(
       n,
       (c) => `${c} projet exporté.`,
       (c) => `${c} projets exportés.`,
     ),
-  backupBrowserEmpty: "Rien n’est encore stocké dans ce navigateur.",
+  backupPartial: (
+    count: number,
+    expected: number,
+    unreadable: number,
+  ): string =>
+    `L’export est incomplet. ${frCount(count)} ${count === 1 ? "projet exporté" : "projets exportés"} sur ${frCount(expected)}.${unreadable ? ` Impossible de lire ${frCount(unreadable)} ${unreadable === 1 ? "espace de travail" : "espaces de travail"}.` : ""} Vérifiez les fichiers avant de supprimer des données.`,
+  backupBrowserEmpty: "Aucun projet de scénario trouvé dans ce navigateur.",
   safariEvictionNote:
     "Safari peut effacer les données après 7 jours sans ouvrir Manent s’il n’est pas installé.",
   installGroup: "Installer",
@@ -151,7 +159,7 @@ export const FR_PREFERENCES: UiWordTables["preferences"] = Object.freeze({
     `${frPlural(n, "script", "scripts")} · ${size}`,
   showInLibrary: "Afficher dans la bibliothèque",
   showFolder: "Afficher le dossier",
-  exportEverything: "Tout exporter depuis cet appareil…",
+  exportEverything: "Exporter les projets de scénario…",
   exportingProjects: (n: number): string =>
     `Exportation de ${frPlural(n, "projet", "projets")}…`,
   exportedProjects: (n: number, folder: string): string =>
@@ -160,7 +168,8 @@ export const FR_PREFERENCES: UiWordTables["preferences"] = Object.freeze({
       (c) => `${c} projet exporté dans ${frQuote(folder)}.`,
       (c) => `${c} projets exportés dans ${frQuote(folder)}.`,
     ),
-  exportEverythingRefused: "Impossible de tout exporter. Réessayez.",
+  exportEverythingRefused:
+    "L’export n’a pas abouti. Conservez vos données et vérifiez vos fichiers.",
   about: "À propos",
   version: (v: string): string => `Manent ${v}`,
   unversioned: "Manent — démo",

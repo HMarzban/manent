@@ -108,6 +108,14 @@ export const ES_HISTORY: UiWordTables["history"] = Object.freeze({
   savedYou: "Guardado por ti.",
   namedByOther: (name: string, draft: string): string =>
     `${name} nombró un borrador: ${quotedEs(draft)}.`,
+  saveUnconfirmed:
+    "No se pudo confirmar esta versión. Consulta el historial de versiones antes de volver a intentarlo.",
+  restoreUnavailable:
+    "Se detuvo la restauración porque no se pudo confirmar una copia de la versión actual. Revisa tus cambios y vuelve a intentarlo.",
+  restoreUnconfirmed:
+    "Consulta el historial de versiones antes de volver a intentarlo. Puede que ya se haya restaurado la versión.",
+  rundownOffline:
+    "Conéctate para guardar, nombrar o restaurar una versión de la escaleta.",
   nameFailed: "No se pudo nombrar este borrador.",
   tryAgain: "Intentar de nuevo",
   writtenBy: (name: string, when: string, previous: string | null): string =>

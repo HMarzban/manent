@@ -21,6 +21,7 @@ import {
   diffChangedFiles,
   formatGithubOutputs,
   formatSummary,
+  normalizePath,
   parseClassifyArgs,
   workspaceDir,
   workspaceOfPath,
@@ -92,10 +93,12 @@ describe("workspace mapping and reverse-dependency closure", () => {
     const normalizedRoots = OS_TARGETED_ROOTS.map((r) =>
       r.replace(/^\.\//, ""),
     );
-    const isCoveredByOsTargeted = (relPath: string): boolean =>
-      normalizedRoots.some(
-        (root) => relPath === root || relPath.startsWith(`${root}/`),
+    const isCoveredByOsTargeted = (relPath: string): boolean => {
+      const normalized = normalizePath(relPath);
+      return normalizedRoots.some(
+        (root) => normalized === root || normalized.startsWith(`${root}/`),
       );
+    };
 
     const requiredLocaleTests = [
       ...new Bun.Glob("packages/i18n/test/*.test.ts").scanSync({
@@ -107,8 +110,16 @@ describe("workspace mapping and reverse-dependency closure", () => {
       ...new Bun.Glob("apps/*/test/locale-*.test.ts").scanSync({
         cwd: repoRoot,
       }),
-    ].toSorted();
+    ]
+      .map(normalizePath)
+      .toSorted();
     expect(requiredLocaleTests.length).toBeGreaterThanOrEqual(17);
+    expect(
+      isCoveredByOsTargeted("packages\\i18n\\test\\calendar.test.ts"),
+    ).toBe(true);
+    expect(
+      isCoveredByOsTargeted("packages\\demo\\test\\locale-ar.test.ts"),
+    ).toBe(true);
     const uncovered = requiredLocaleTests.filter(
       (file) => !isCoveredByOsTargeted(file),
     );

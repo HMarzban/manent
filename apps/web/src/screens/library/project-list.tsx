@@ -3,6 +3,7 @@
 import { CommandButton, VirtualRows, cn, useWords } from "@manent/ui";
 import { FileTextIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { NewProjectPopover } from "./new-project-popover.tsx";
 import { EmptyHeroCard } from "../../empty-hero-card.tsx";
 import type { ProjectItem } from "../../services/ports.ts";
 import { EDITED_COLUMN, KIND_COLUMN, ProjectRow } from "./project-row.tsx";
@@ -89,7 +90,10 @@ function PlainTable(props: {
  * viewports never clip it. `problem` is the line saying the list could not be loaded, or null; when given it leads
  * above the card.
  */
-export function NoProjects(props: { problem: ReactNode }): ReactNode {
+export function NoProjects(props: {
+  workspaceId: string | null;
+  problem: ReactNode;
+}): ReactNode {
   const { problem } = props;
   const libraryWords = useWords("library");
   return (
@@ -105,8 +109,8 @@ export function NoProjects(props: { problem: ReactNode }): ReactNode {
           actions={
             <>
               <CommandButton id="file.import" variant="outline" />
-              <CommandButton id="library.newScript" variant="outline" />
-              <CommandButton id="library.newProject" variant="outline" />
+              <CommandButton id="library.newScript" variant="default" />
+              <NewProjectPopover workspaceId={props.workspaceId} />
             </>
           }
         />

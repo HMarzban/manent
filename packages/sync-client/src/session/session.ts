@@ -185,13 +185,18 @@ class DocSession implements Session {
         return clientId;
       },
       close: () => this.close(),
+      saveVersion: async (label) => {
+        const refusal = await this.copy.recordVersion("device", label).stored;
+        if (refusal !== undefined) throw refusal;
+      },
       nameVersion: async (name) => {
         const { stored, ...version } = this.copy.recordVersion(
           "device",
           "named",
           name,
         );
-        await stored;
+        const refusal = await stored;
+        if (refusal !== undefined) throw refusal;
         return version;
       },
       restoreLocally: (target, scope) =>

@@ -51,6 +51,8 @@ export function useBoardLifecycle(args: {
     );
     if (el) {
       pendingFocusCardIdRef.current = null;
+      // Mod+Enter leaves the composer open for the next beat.
+      if (viewportRef.current?.querySelector("textarea:focus")) return;
       el.focus();
     }
   }, [cards, viewportRef, pendingFocusCardIdRef]);

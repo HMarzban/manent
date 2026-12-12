@@ -140,6 +140,12 @@ export const HISTORY_WORDS = {
   savedYou: "Saved by you.",
   namedByOther: (name: string, draft: string): string =>
     `${name} named a draft: '${draft}'.`,
+  saveUnconfirmed:
+    "Check Version history before trying again. This version may not have been saved.",
+  restoreUnavailable: "Restore stopped. Check your changes and try again.",
+  restoreUnconfirmed:
+    "Check Version history before trying again. The restore may already have gone through.",
+  rundownOffline: "Connect to save, name or restore a rundown version.",
   nameFailed: "Couldn't name this draft.",
   tryAgain: "Try again",
   /** `previous` is the earlier writer's line, null when none is known. */

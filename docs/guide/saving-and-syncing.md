@@ -64,6 +64,10 @@ Each passage that two wordings compete for is listed under **To review** at the 
 
 Manent keeps versions of a script as you work, on the device and on the server. **Mark a version** (Ctrl+S, ⌘S on a Mac) keeps one now and says "Saved by you."; **Name this draft…** (Ctrl+Shift+S) keeps one under a name, such as "Second draft".
 
+A local script restore must save **Before restore** before replacing any text. If the device cannot keep the copy or the script changes while saving, the restore stops. Keep the original open, export a copy and check available space. A rundown needs a connection to save, name or restore a version.
+
+When you mark or name a shared draft, let pending edits reach the server. If the text changes while you wait, check the current wording and try again. If a restore reply goes missing, Manent retries for a short time. If the outcome remains uncertain, check History and the current text before trying again.
+
 An export or a print also keeps a version. Click the **History** button beside **Share** in the title bar (Ctrl+Shift+H, ⌘⇧H on a Mac) to open the dedicated read-only **Version history** page. Editing is blocked while you inspect history, and returning puts you straight back where your cursor stood. The right-hand timeline lists versions newest first beneath **Working · Now**, with named drafts marked by a bookmark and versions kept only on this device marked "On this device"; switch between **All** and **Drafts only** to focus on named drafts. It also lists each change to a script setting, with who made it, when and the value it replaced. Choose a version to inspect it:
 
 - **Changes since** shows what changed since that version — **On the page**, lockstep **Side by side**, as **Asterisks only** or **As it was** — without touching the working script. Step through edits with the compact **‹ 1 of N ›** stepper, narrow them by scene or person with **Filter**, or hover the floating **Minimap** spine along the right edge to see changed scenes highlighted in green, filter to **Changed** scenes only and jump straight to any edit in one click.
@@ -79,6 +83,12 @@ An export or a print also keeps a version. Click the **History** button beside *
 - **Installing and updating in the browser:** open **Preferences → This browser** to install Manent as a standalone web app (or add it to the Dock / Home Screen in Safari to avoid seven-day storage clearing), see offline readiness and space used, download a one-click `.zip` backup of everything cached in this browser, or check for updates. When a newer build is ready, Manent never interrupts typing; choose **Reload to update** in the status bar or Preferences when ready, or close every Manent tab.
 
 Preferences → This browser also has **Ask the browser to keep it**, which asks the browser not to clear Manent's storage when space runs low.
+
+### When desktop versions have separate folders
+
+If Manent finds a different folder for this version, it shows both paths. **Quit** leaves them alone. Start with the build that last opened the work and export its scripts. **Open this version’s folder** resumes the existing copy for this build. Export that copy to a different place too. Compare the two before combining edits.
+
+On an upgrade, **Copy last used folder** instead migrates a copy of the older folder and keeps the previous destination beside it as `store-<version>.superseded-<time>`. The histories stay separate. To recover that destination, quit Manent and copy the entire data folder somewhere safe. In the copy, give the superseded folder its original `store-<version>` name after moving the existing folder aside. Use a matching build and an isolated profile to open that copy. Keep the originals until you have checked both exports.
 
 ## The demo's data
 

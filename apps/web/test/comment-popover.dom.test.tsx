@@ -5,13 +5,14 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { createDoc, jsonMap, NOTES_MAP, startThread } from "@manent/crdt";
 import { textAnchorAt } from "@manent/schema";
-import { COMMENTS_WORDS } from "@manent/ui";
+import { COMMENTS_WORDS, loadUiLocale, resolveWordDomain } from "@manent/ui";
 import {
   annotationsFor,
   scanBlockScenes,
 } from "../src/comments/annotations-map.ts";
 import { CommentPopover } from "../src/comments/comment-popover.tsx";
 import { MentionField } from "../src/comments/mention-field.tsx";
+import { splitBodyMentions } from "../src/comments/comments-format.ts";
 import { ThreadBody } from "../src/comments/thread-body.tsx";
 import { NoteRow, ThreadRow } from "../src/comments/thread-rows.tsx";
 import type {
@@ -236,6 +237,100 @@ test("gutter label formats comments, notes and mixed counts", () => {
     "1 comment, 1 note",
     "2 comments, 3 notes",
   ]);
+});
+
+test("mention identity follows selected names through edits, duplicate names and replacements", () => {
+  const sent: unknown[] = [];
+  const view = render(
+    <MentionField
+      placeholder="Write reply"
+      submitLabel="Send"
+      autoFocus
+      mentions
+      people={[
+        { userId: "a", name: "Ann" },
+        { userId: "b", name: "Anna" },
+        { userId: "c", name: "Anna" },
+      ]}
+      peopleState="loaded"
+      onSubmit={(payload) => {
+        sent.push(payload);
+      }}
+    />,
+  );
+  const field = view.container.querySelector("textarea")!;
+  function type(text: string, caret = text.length) {
+    act(() => {
+      Object.getOwnPropertyDescriptor(
+        HTMLTextAreaElement.prototype,
+        "value",
+      )!.set!.call(field, text);
+      field.setSelectionRange(caret, caret);
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true }));
+    });
+  }
+  function press(key: string) {
+    act(() => {
+      field.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+      );
+    });
+  }
+  const send = () =>
+    act(() =>
+      view.container
+        .querySelector<HTMLButtonElement>('button:not([role="option"])')!
+        .click(),
+    );
+  type("@Ann");
+  press("Enter");
+  type("@Anna");
+  press("Enter");
+  send();
+  expect(sent).toEqual([{ body: "@Anna", mentionedUserIds: ["b"] }]);
+  type("@Anna");
+  press("Enter");
+  type("");
+  type("@Anna");
+  press("ArrowDown");
+  press("Enter");
+  type("Hello @Anna ", 6);
+  type("Hello @Anna and @Ann");
+  press("Enter");
+  type("Hello @Anna and @Ann together");
+  send();
+  expect(sent[1]).toEqual({
+    body: "Hello @Anna and @Ann together",
+    mentionedUserIds: ["c", "a"],
+  });
+  type("@Anna");
+  press("Enter");
+  type("@An a ", 3);
+  type("@Anna ", 3);
+  send();
+  expect(sent[2]).toEqual({ body: "@Anna", mentionedUserIds: [] });
+  view.unmount();
+});
+
+test("plain and isolated mentions highlight across English, Arabic and Persian readers", async () => {
+  const words = [
+    COMMENTS_WORDS,
+    resolveWordDomain(await loadUiLocale("ar"), "comments"),
+    resolveWordDomain(await loadUiLocale("fa"), "comments"),
+  ];
+  const people = [{ userId: "a", name: "Ann" }];
+  for (const viewer of words) {
+    for (const token of ["@Ann", "@\u2068Ann\u2069"]) {
+      expect(
+        splitBodyMentions(`@Anna ${token}!`, ["a"], people, viewer),
+      ).toEqual([
+        { text: "@Anna ", mention: false },
+        { text: token, mention: true },
+        { text: "!", mention: false },
+      ]);
+    }
+  }
 });
 
 test("mention field preserves draft text when submission is rejected", () => {

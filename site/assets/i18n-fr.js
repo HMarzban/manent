@@ -7,12 +7,17 @@
     meta: {
       title: "Manent — Studio libre et hors ligne de scénarios et de livres",
       description:
-        "Application libre et gratuite de scénario et d’édition pour le cinéma, la télévision, le théâtre, le jeu vidéo et l’information. Écrivez en direct ou hors ligne avec des pages identiques et 24 thèmes.",
+        "Écriture de scénario libre. Révisez hors ligne et envoyez un PDF de lecture.",
       title404: "Page introuvable — Manent",
       description404:
         "Cette page est introuvable sur le site de Manent. Revenez à la première page ou comparez Manent aux autres outils d’écriture.",
     },
     text: {
+      "hero.sampleTask":
+        "Dans The Last Ferry, remplacez « Five minutes. » par « Two minutes. ». Rouvrez le scénario et exportez un PDF de lecture.",
+      "hero.expected": "Voir le PDF attendu",
+      "hero.sample": "Télécharger l’exemple · Fountain",
+      "hero.sampleNav": "Essayer",
       "compare.allLink":
         "Voir chaque application, vérifiée le 28 novembre 2026 →",
       "compare.col.browser": "Applications de scénario web",
@@ -28,32 +33,30 @@
       "compare.mark.yes": "Oui",
       "compare.r1.name": "Fonctionne hors ligne",
       "compare.r1.sub": "Dans 2 familles sur 4",
-      "compare.r2.name": "Écrire ensemble, en direct",
+      "compare.r2.name": "Coécriture en direct (démo dans Manent)",
       "compare.r2.sub": "Dans 2 familles sur 4",
-      "compare.r3.name": "Mêmes pages sur chaque appareil et dans le PDF",
+      "compare.r3.name": "Mise en page écran et PDF de gauche à droite",
       "compare.r3.sub": "Dans aucune des 4",
       "compare.r4.name": "Révisions de production",
       "compare.r4.sub": "Dans 1 famille sur 4",
       "compare.r5.name": "Gratuit et libre",
       "compare.r5.sub": "Dans 1 famille sur 4",
-      "compare.title":
-        "Les outils bureau gardent le hors-ligne. Les outils web offrent la co-écriture. Manent réunit les deux.",
+      "compare.title": "Comparez l’écriture hors ligne et les salles de démo.",
       "deck.c1.bench":
-        "Mis à l’épreuve sans ménagement : le serveur a été coupé en pleine saisie 200 fois de suite sur un petit serveur Linux (1 cœur, 1 Go de RAM, clients simulés), sans perdre une seule mise à jour confirmée (0 sur 200).",
+        "Lors d’un essai, le serveur a conservé toutes les mises à jour confirmées après 200 arrêts forcés de suite. D-small sous Linux, 1 vCPU, 1,07 Go de RAM, clients simulés. Coupures de courant non testées.",
       "deck.c1.benchLink": "Rapport de mesure →",
       "deck.c1.body":
-        "Chaque frappe s’écrit sur votre appareil avant même de toucher le réseau. Perdez la connexion dans un train ou coupez le courant en pleine réplique : vos modifications patientent sur disque et fusionnent caractère par caractère au retour. Les vrais chevauchements attendent dans À revoir pour que rien ne disparaisse en silence.",
+        "Sur ordinateur, les modifications hors ligne attendent sur le disque. À la reconnexion, fusionnez les modifications et examinez les passages qui se chevauchent.",
       "deck.c1.btnKeepMerged": "Garder la fusion",
-      "deck.c1.btnKills": "2. 200 coupures serveur",
+      "deck.c1.btnKills": "Revoir le test",
       "deck.c1.btnOffline": "1. Coupure réseau",
       "deck.c1.btnUseMine": "Garder ma version",
       "deck.c1.btnUseTheirs": "Garder la leur",
       "deck.c1.diffYours": "Votre texte :",
-      "deck.c1.footL":
-        "Disque local d’abord · Essayez Coupure réseau ou 200 coupures serveur",
-      "deck.c1.footR": "Texte récupéré protégé",
+      "deck.c1.footL": "Revoir un résultat enregistré",
+      "deck.c1.footR": "Exemple de révision",
       "deck.c1.matL": "SYNCHRO HORS LIGNE · ENREGISTRÉ SUR DISQUE",
-      "deck.c1.matR": "200 COUPURES · 0 PERTE",
+      "deck.c1.matR": "D-small · RELECTURE",
       "deck.c1.receipt":
         "340 modifications synchronisées · 2 passages se chevauchent — à revoir",
       "deck.c1.reviewHead":
@@ -64,7 +67,7 @@
       "deck.c2.body1":
         "Écrivez en direct avec des curseurs nommés en dix couleurs distinctes, des rondes de commentaires structurées, des notes Auteurs uniquement, des suggestions et des copies privées avec Remettre en un clic. Avancez dans le script sans perdre votre curseur : le Suivi fantôme fait glisser un repère pointillé dans le séquencier et affiche un bandeau Retour à… en un clic.",
       "deck.c2.body2":
-        "Projetez le scénario dans la Fenêtre de salle épurée, passez le clavier avec Prendre les commandes et proposez des répliques alternatives sur place.",
+        "Utilisez des exemples sur un réseau privé de confiance. Toute personne connectée peut choisir un profil de démo, même celui du propriétaire.",
       "deck.c2.commentHead": "Ronde Chaîne · Hélène Burel :",
       "deck.c2.footL":
         "Faites défiler le scénario ou cliquez une scène pour guider le Suivi fantôme",
@@ -74,9 +77,9 @@
       "deck.c2.scenesHead": "Scènes",
       "deck.c2.slug": "INT. ATELIER D’ÉCRITURE — EN DIRECT",
       "deck.c2.takeKeys": "Prendre les commandes",
-      "deck.c2.title": "Un seul scénario. Toute la salle.",
+      "deck.c2.title": "Essayez une salle de démo.",
       "deck.c3.body1":
-        "Écran, impression et PDF partagent un même moteur de mise en page déterministe épinglé à votre scénario. Sur Mac, Windows, Linux ou navigateur : chaque (PLUS), (SUITE) et saut de page tombe exactement sur la même ligne.",
+        "Les scénarios de gauche à droite partagent la même mise en page à l’écran, à l’impression et en PDF. L’import peut modifier les sauts de page.",
       "deck.c3.body2":
         "Les mises à jour de pagination ne bougent jamais en silence un scénario en production — vous choisissez Mettre à jour le moteur de mise en page uniquement quand vous le décidez.",
       "deck.c3.colPdf": "PDF exporté",
@@ -86,15 +89,15 @@
         "US Letter · 54 lignes/page · 0 px d’écart entre écran et PDF",
       "deck.c3.footR": "Moteur v2 épinglé",
       "deck.c3.matL": "ÉCRAN ÉDITEUR ↔ PDF D’IMPRESSION EN PHASE",
-      "deck.c3.matR": "0 PX D’ÉCART",
+      "deck.c3.matR": "EXEMPLE LTR",
       "deck.c3.slug": "PAGINATION OPTIQUE 1:1",
-      "deck.c3.title": "Page 47 ici. Page 47 partout.",
+      "deck.c3.title": "Vérifiez le PDF de lecture.",
       "deck.c3.winTitle": "Preuve de pagination",
       "deck.eyebrow": "Pensé pour la veille du verrouillage",
       "deck.h2.a": "Imperturbable quand le rythme",
       "deck.h2.b": "s’emballe.",
       "deck.sub":
-        "La plupart des logiciels vous forcent à choisir entre fiabilité hors ligne et salle en direct. Manent tient trois promesses à la fois sur chaque version.",
+        "Simulez la révision hors ligne, une salle de démonstration et un scénario de gauche à droite.",
       "dl.allReleases":
         "Toutes les versions, binaires serveur autonomes et empreintes SHA-256",
       "dl.copy": "Copier",
@@ -106,7 +109,7 @@
         "À lancer dans un second terminal pendant que la démo tourne pour compiler et ouvrir l’application de bureau Electrobun connectée à votre serveur local.",
       "dl.dev.s2Title": "Ouvrir l’application de bureau locale",
       "dl.dev.s3Body":
-        "Rejoignez la même salle depuis un autre appareil de votre réseau, ou basculez sur Hors ligne dans la barre Démo (ou coupez le Wi-Fi) pour tester l’enregistrement local-first et la fusion au retour.",
+        "Uniquement des exemples sur un réseau privé de confiance. Tout visiteur peut choisir le profil propriétaire. Gardez le serveur en ligne pour le second ordinateur en HTTP.",
       "dl.dev.s3Title": "Tester le hors-ligne et la synchro locale",
       "dl.dev.s4Body":
         "Exécute les sept contrôles statiques et toute la suite de tests unitaires en parallèle en une minute environ (utilisez bun run verify:fast pendant l’itération).",
@@ -117,10 +120,10 @@
       "dl.eyebrow": "Apache 2.0 · Bureau gratuit et serveur auto-hébergé",
       "dl.fact1":
         "Démarrez dans une bibliothèque vierge en page 1, explorez la démo anglaise à six auteurs et ses 93 parcours guidés, ou basculez aussitôt vers quatre studios natifs (arabe, persan, français et espagnol) dotés de pages verrouillées, conducteurs, livres et récits Ink jouables.",
-      "dl.fact1Head": "Bureau du studio multilingue et démo en 5 langues.",
+      "dl.fact1Head": "Préversion depuis les sources uniquement.",
       "dl.fact2":
-        "Exécutez Manent sur localhost ou votre propre serveur HTTPS pour l’installer dans n’importe quel navigateur ; le stockage navigateur pouvant être vidé, préférez l’application de bureau pour des copies durables sur disque et des sauvegardes en un clic via Exporter tout sur cet appareil…",
-      "dl.fact2Head": "Application web hors ligne auto-hébergée.",
+        "Sur Mac, Windows ou Linux, utilisez l’application de bureau. L’application web s’installe depuis localhost pour travailler hors ligne. Le navigateur peut effacer vos données. Un autre ordinateur en HTTP sur le réseau privé nécessite un serveur en ligne.",
+      "dl.fact2Head": "Bureau et application web locale.",
       "dl.h2.a": "Téléchargez Manent",
       "dl.h2.b": "et ouvrez la page une.",
       "dl.linuxTar": "Linux · .tar.gz",
@@ -128,13 +131,13 @@
       "dl.proof1": "Aucun compte requis en local",
       "dl.proof2": "SQLite 100 % hors ligne sur disque",
       "dl.proof3": "Zéro rédaction ni entraînement IA",
-      "dl.proof4": "PDF, FDX, EPUB 3, Word et Markdown",
+      "dl.proof4": "PDF LTR · FDX · EPUB 3 · Word · Markdown",
       "dl.sendPhone": "Envoyer cette page vers mon ordinateur",
       "dl.starCopy":
         "Si Manent convient à votre atelier, une étoile sur GitHub aide d’autres auteurs à le découvrir.",
       "dl.starLead": "Indépendant, local-first et sous licence Apache 2.0.",
       "dl.sub":
-        "Un studio de bureau calibré pour Mac, Windows et Linux. Chaque scénario reste durablement sur votre disque — hors ligne par défaut, en direct dès que votre équipe se réunit.",
+        "Les programmes d’installation v0.1.1 ne sont pas signés. Seule la préversion compilée depuis les sources propose le choix de langue au démarrage et les studios de démo localisés.",
       "dl.termFoot":
         "Installé automatiquement au premier lancement, puis ouvre http://localhost:4747 · Sans make : bun run demo · Sans git ?",
       "dl.termLabel": "Lancer en local depuis les sources · Git suffit",
@@ -151,17 +154,17 @@
         "Décompressez d’abord l’archive ZIP, puis lancez le programme d’installation qu’elle contient. Si une fenêtre bleue « Windows a protégé votre ordinateur » s’affiche, cliquez sur Informations complémentaires puis sur Exécuter quand même. Une seule fois suffit.",
       "dl.winZip": "Windows · .zip",
       "faq.a1":
-        "Oui. L’écriture, les brouillons, Modifications depuis, la restauration, l’export et la recherche plein texte sur ordinateur fonctionnent hors ligne, et tout ce qui attend part dès le retour de la connexion. Servi depuis localhost ou votre propre serveur HTTPS, le client web s’installe aussi hors ligne dans votre navigateur, même si le stockage navigateur peut être purgé — Manent vous signale clairement lorsqu’un script n’existe qu’à cet endroit. L’application de bureau garde chaque script sur votre disque et propose Exporter tout sur cet appareil… à tout moment.",
+        "Oui. Écrivez, recherchez et exportez hors ligne sur ordinateur. Dans les préférences de la préversion depuis les sources, choisissez Sauvegarder les projets de scénario dans le navigateur ou Exporter les projets de scénario… sur ordinateur. Seuls les scénarios de ce profil enregistrés ici sont exportés avec les versions nommées et les images disponibles. Les séquenciers, l’historique complet et les projets avec conducteur sont exclus. Exportez chaque conducteur séparément.",
       "faq.a10":
         "Oui. Choisissez Démarrer dans un espace vierge au lancement (ou dans Préférences → Cet appareil) pour ouvrir directement votre propre bibliothèque vide, sans scripts d’exemple ni profils de démo ; vous pouvez rouvrir l’atelier d’exemple et la Visite guidée à tout moment.",
       "faq.a2":
         "Manent fusionne tout ce qui peut l’être, caractère par caractère. Lorsque deux modifications se chevauchent vraiment, les deux versions patientent dans À revoir et vous choisissez : garder la fusion, prendre la vôtre ou prendre la leur. Tout texte impossible à replacer reste préservé comme Texte récupéré.",
       "faq.a3":
-        "Pas toujours à la page près ; aucun couple d’applications ne pagine à l’identique. Ce que garantit Manent, c’est que ses propres pages concordent sur chaque appareil et dans ses PDF, et qu’un import vous indique si le nombre de pages a bougé.",
+        "Les scénarios de gauche à droite partagent la même mise en page à l’écran, à l’impression et en PDF. L’import peut modifier les sauts de page.",
       "faq.a4":
-        "Oui. Lancez le serveur Manent sur une machine accessible à votre équipe : tout le monde écrit dans le même scénario ou suit un conducteur d’émission ou d’information en direct, avec des rôles d’édition, de commentaire ou de lecture seule (y compris les grilles Peut lire et Peut commenter), plus des droits par projet Peut aussi (diffuser des révisions, verrouiller les pages, modifier les conducteurs ou envoyer au prompteur) et des liens de lecture filigranés.",
+        "Essayez la coécriture avec des exemples sur un réseau privé de confiance. Toute personne ayant accès à la démo peut choisir n’importe quel profil, même celui du propriétaire. Les droits dépendent du profil choisi.",
       "faq.a5":
-        "L’application de bureau tourne sur Mac, Windows et Linux, entièrement hors ligne, en gardant chaque script sur votre disque. Manent fonctionne aussi dans tout navigateur récent sur ordinateur — et s’installe hors ligne depuis localhost ou votre serveur HTTPS (avec stockage navigateur ; utilisez l’application de bureau pour des copies durables sur disque). Sur téléphone, un lien de brouillon s’ouvre pour la lecture avec ses vraies pages.",
+        "Sur Mac, Windows ou Linux, utilisez l’application de bureau. L’application web s’installe depuis localhost pour travailler hors ligne. Le navigateur peut effacer vos données. Un autre ordinateur en HTTP sur le réseau privé nécessite un serveur en ligne.",
       "faq.a6.l1":
         "Vous faire écrire sur téléphone ; sur mobile, les scénarios se lisent.",
       "faq.a6.l2":
@@ -169,14 +172,14 @@
       "faq.a6.l3":
         "Gérer le dépouillement, le budget ou les feuilles de service ; il remet à ces outils un fichier propre.",
       "faq.a6.rtl":
-        "Manent livre dès aujourd’hui une interface en cinq langues (anglais, arabe du Golfe RTL, persan RTL, français et espagnol), un moteur de calendriers grégorien, solaire hégirien et lunaire hégirien, la rédaction arabe et persane en mode Reflow (script.direction), l’export natif EPUB 3 RTL et Word (.docx) aller-retour, la recherche normalisée arabe et persane ainsi que le prompteur d’antenne RTL en direct ; la pagination PDF/impression droite-à-gauche et les doubles pages de livres à dos droit arriveront avec le moteur de mise en page v4 optionnel.",
+        "Dans la préversion depuis les sources, écrivez en arabe ou en persan en mode Reflow (script.direction). Exportez les livres RTL en Word ou EPUB 3. Le PDF paginé et l’impression RTL attendent le moteur de mise en page v4.",
       "faq.a6.rtlHead": "Écritures de droite à gauche :",
       "faq.a7":
-        "Déposez un fichier Final Draft .fdx, Fountain (.fountain), Word (.docx, y compris RTL), Markdown (.md), PDF textuel ou texte brut directement dans la bibliothèque, ou utilisez Importer… — cela marche dans le navigateur et hors ligne sur ordinateur. Manent conserve les notes, le dialogue simultané, les numéros de scène et les marques de révision depuis .fdx et Fountain, et résume en une ligne ce qui a été repris et si le nombre de pages a varié. Les anciens fichiers Final Draft .fdr ne sont pas lus directement ; si vous en déposez un, Manent le reconnaît et indique comment l’enregistrer en .fdx dans Final Draft 8 ou ultérieur. Vous pouvez réexporter en .fdx, Fountain, Word (.docx avec bidi RTL natif), EPUB 3 (.epub à progression RTL native), Markdown (.md), PDF ou archive complète de projet .zip à tout moment.",
+        "Déposez un fichier Final Draft .fdx, Fountain (.fountain), Word (.docx, y compris RTL), Markdown (.md), PDF textuel ou texte brut directement dans la bibliothèque, ou utilisez Importer… — cela marche dans le navigateur et hors ligne sur ordinateur. Manent conserve les notes, le dialogue simultané, les numéros de scène et les marques de révision depuis .fdx et Fountain, et résume en une ligne ce qui a été repris et si le nombre de pages a varié. Les anciens fichiers Final Draft .fdr ne sont pas lus directement ; si vous en déposez un, Manent le reconnaît et indique comment l’enregistrer en .fdx dans Final Draft 8 ou ultérieur. Vous pouvez réexporter en .fdx, Fountain, Word (.docx avec bidi RTL natif), EPUB 3 (.epub à progression RTL native), Markdown (.md), PDF ou archive de projet de scénario .zip à tout moment.",
       "faq.a8":
-        "Oui. Le serveur Manent est un seul processus Bun et SQLite (aussi publié en binaire autonome à chaque version) que vous lancez sur votre machine ou réseau privé. Les propriétaires d’espace peuvent créer des clés API mk_ révocables en lecture seule pour l’API REST /api/v1/ — lister les dossiers, lire les lignes, exporter en .fdx ou récupérer l’Ink JSON compilé sans jamais exposer la Corbeille ni les scripts Privés — activer des notifications fiables de commentaires et @mentions vers un webhook personnalisé, Slack ou Resend, et configurer Paramètres de l’espace → Antenne pour les prompteurs MOS 2.8.5 et Autoscript WinPlus-IP (ou utiliser le relais MOS LAN bureau sur réseau de plateau ; vérifié sur prompteur MOS simulé déterministe, pas encore testé sur matériel physique).",
+        "Utilisez des exemples sur un réseau privé de confiance. Toute personne connectée peut choisir un profil de démo, même celui du propriétaire. Oui. Le serveur Manent est un seul processus Bun et SQLite (aussi publié en binaire autonome à chaque version) que vous lancez sur votre machine ou réseau privé. Les propriétaires d’espace peuvent créer des clés API mk_ révocables en lecture seule pour l’API REST /api/v1/ — lister les dossiers, lire les lignes, exporter en .fdx ou récupérer l’Ink JSON compilé sans jamais exposer la Corbeille ni les scripts Privés — activer des notifications fiables de commentaires et @mentions vers un webhook personnalisé, Slack ou Resend, et configurer Paramètres de l’espace → Antenne pour les prompteurs MOS 2.8.5 et Autoscript WinPlus-IP (ou utiliser le relais MOS LAN bureau sur réseau de plateau ; vérifié sur prompteur MOS simulé déterministe, pas encore testé sur matériel physique).",
       "faq.a9":
-        "Oui. Écrivez un roman entier ou un essai jusqu’à 2 000 pages dans un seul document (ou assemblez plusieurs parties), choisissez la mise en page manuscrit Courier ou la mise en page Livre optionnelle (Source Serif 4 embarquée, formats poche, marges en miroir, chapitres en belle page, table des matières, doubles pages en vis-à-vis et notes de bas de page numérotées), lancez les contrôles Livre et exportez hors ligne en PDF prêt pour l’impression, EPUB 3 (.epub), Word (.docx) ou Markdown (.md) sans perte.",
+        "Oui. Assemblez les chapitres, vérifiez la table des matières et les pages en vis-à-vis, lancez les contrôles et exportez hors ligne. Utilisez Word ou EPUB 3 pour les livres de droite à gauche. Impression et PDF paginé nécessitent un texte de gauche à droite.",
       "faq.eyebrow": "Questions",
       "faq.h2.a": "Les questions des auteurs.",
       "faq.h2.b": "Des réponses franches.",
@@ -192,7 +195,7 @@
       "faq.k9": "09 / 10 · LIVRES AU LONG COURS",
       "faq.link10": "Télécharger ou lancer la démo ↓",
       "faq.link2": "Essayer le Centre de synchro ↑",
-      "faq.link3": "Vérifier la parité PDF 1:1 ↑",
+      "faq.link3": "Comparer l’exemple de gauche à droite ↑",
       "faq.link4": "Explorer l’atelier d’écriture ↑",
       "faq.link5": "Obtenir les installeurs bureau ↓",
       "faq.link6": "Comparer 11 outils de scénario →",
@@ -238,18 +241,18 @@
       "footer.releaseNotes": "Notes de version",
       "footer.source": "Code source sur GitHub",
       "footer.tagline":
-        "Studio libre de scénarios et de livres. Local-first, pages invariantes, zéro rédaction IA.",
+        "Écriture de scénario libre. Révisez hors ligne et envoyez un PDF de lecture.",
       "hero.alsoOs": "Aussi pour Windows et Linux",
       "hero.forOs": "Gratuit pour Mac, Windows ou Linux",
-      "hero.h1.a": "Écrire partout.",
-      "hero.h1.b": "Ne rien perdre.",
+      "hero.h1.a": "Révisez votre scénario hors ligne.",
+      "hero.h1.b": "Envoyez un PDF de lecture.",
       "hero.lede":
-        "Le studio libre et gratuit des scénaristes, romanciers, dramaturges et rédactions. Écrivez en direct avec votre salle ou hors ligne dans un train : chaque mot s’enregistre sur votre disque, chaque page colle au PDF et rien ne vous enferme.",
+        "Ouvrez une copie d’un scénario Fountain ou FDX non verrouillé, écrit de gauche à droite. L’import peut modifier les sauts de page. Vérifiez les crédits et les pages avant d’exporter sur votre ordinateur.",
       "hero.phoneNote":
         "Manent s’installe sur Mac, Windows et Linux. Ouvrez cette page sur votre ordinateur, ou lisez n’importe quel brouillon partagé sur votre téléphone.",
-      "hero.slug": "SCÉNARIOS · SALLES TV · LIVRES · THÉÂTRE · JEUX · INFO",
-      "hero.trust.i18n": "5 langues et RTL",
-      "hero.trust.kills": "0 mot perdu sur 200 coupures brutales",
+      "hero.slug": "LIBRE ET GRATUIT",
+      "hero.trust.i18n": "5 langues dans la préversion",
+      "hero.trust.kills": "Fonctionne hors ligne",
       "hero.trust.local": "Enregistré sur votre disque",
       "hero.trust.noAccount": "Sans compte au départ",
       "hero.trust.noAi": "Zéro rédaction IA",
@@ -285,7 +288,7 @@
       "lang.searchLabel":
         "Tester la normalisation de recherche arabe, persane et latine",
       "lang.sub":
-        "L’interface bascule proprement en miroir pour l’arabe du Golfe et le persan tandis que les feuillets imprimés restent invariables. Changez de studio natif, faites défiler une date d’antenne entre les calendriers grégorien, solaire hégirien et lunaire hégirien, ou essayez ici même le prompteur RTL et la recherche normalisée.",
+        "La préversion depuis les sources inclut l’arabe du Golfe, le persan et les calendriers grégorien, hégirien solaire et lunaire. Rédigez en mode Reflow, exportez vos livres de droite à gauche en Word ou EPUB. PDF paginé et impression indisponibles en RTL.",
       "nav.brandHome": ", accueil",
       "nav.brandTop": ", haut de page",
       "nav.compare": "Comparer",
@@ -355,9 +358,9 @@
       "rail.07": "07 Code ouvert",
       "rail.08": "08 Questions",
       "rail.09": "09 Télécharger",
-      "ribbon.a1": "Écrire partout",
-      "ribbon.a2": "Ne rien perdre",
-      "ribbon.a3": "Page 47 partout",
+      "ribbon.a1": "Révisez hors ligne",
+      "ribbon.a2": "Envoyez un PDF de lecture",
+      "ribbon.a3": "Vérifiez les sauts de page",
       "ribbon.a4": "Huit formats",
       "ribbon.a5": "Zéro plume IA",
       "ribbon.b1": "ENREGISTRÉ SUR DISQUE",
@@ -367,7 +370,7 @@
       "ribbon.b5": "COMPILATEUR INK EN DIRECT",
       "ribbon.b6": "PROMPTEUR D’ANTENNE",
       "ribbon.b7": "24 THÈMES DE STUDIO",
-      "ribbon.b8": "ZÉRO DONNÉE PERDUE",
+      "ribbon.b8": "BROUILLONS LOCAUX",
       "scene.horizon.404": "SCÈNE 404 · EXT. TRANCHÉE ORBITALE — NUIT",
       "scene.horizon.fadeOut": "FONDU AU NOIR.",
       "scene.horizon.home": "SCÈNE 108 · EXT. TRANCHÉE ORBITALE — NUIT",
@@ -406,7 +409,7 @@
       "spec.books.versoPg": "186",
       "spec.books.winTitle": "Carnets de la Loire · Ch. 12",
       "spec.btn.resolve": "Résoudre",
-      "spec.c1.countInit": "200 / 200 · 0 perte",
+      "spec.c1.countInit": "200 arrêts du serveur",
       "spec.c1.diffChar": "CLAIRE",
       "spec.c1.diffDana": "Claire :",
       "spec.c1.diffDel": "consulte le baromètre",
@@ -417,8 +420,7 @@
       "spec.c1.line":
         "CLAIRE consulte le baromètre. Six millibars perdus en une heure.",
       "spec.c1.slug": "7 INT. POSTE D’AIGUILLAGE - NUIT",
-      "spec.c1.telInit":
-        "Enregistré sur disque · 0 en attente · synchro instantanée",
+      "spec.c1.telInit": "Sur disque · 0 en attente",
       "spec.c1.title": "Le Dernier Train de Lyon · Sc. 7",
       "spec.c2.altInit": "Alt. 1/2",
       "spec.c2.b1Slug": "1 EXT. DIGUE DE SAINT-MALO - AUBE",
@@ -500,7 +502,7 @@
         "Une brume légère venue du Rhône effleure les caténaires. Un réverbère oscille sur la voie 4, et le wagon-poste craque sous la rosée.",
       "spec.hero.act2": "JULIEN resserre une sangle, lentement, sans hâte.",
       "spec.hero.calLeft": "0,0 PO · MARGE 1,5 PO",
-      "spec.hero.calMid": "54 lignes/page · PDF 1:1 EXACT",
+      "spec.hero.calMid": "54 lignes/page · PDF LTR",
       "spec.hero.calRight": "8,5 × 11,0 PO",
       "spec.hero.ch1": "CLAIRE",
       "spec.hero.ch2": "JULIEN",
@@ -628,8 +630,8 @@
       "studio.api.winTitle": "API REST en lecture seule",
       "studio.eyebrow": "Fichiers, recherche et thèmes",
       "studio.files.body":
-        "Import hors ligne pour .fdx, Fountain, .docx (y compris RTL), .md, PDF textuel et texte brut — en conservant notes, dialogues simultanés et marques de révision, tout en reconnaissant les anciens .fdr avec la marche à suivre pour les enregistrer en .fdx. Export PDF prêt à imprimer, EPUB 3 RTL natif, Word (.docx) RTL aller-retour, Markdown, FDX, JSON/XML ou archive complète de projet .zip.",
-      "studio.files.footR": "Exporter tout sur cet appareil…",
+        "Import hors ligne pour .fdx, Fountain, .docx (y compris RTL), .md, PDF textuel et texte brut — en conservant notes, dialogues simultanés et marques de révision, tout en reconnaissant les anciens .fdr avec la marche à suivre pour les enregistrer en .fdx. Export PDF prêt à imprimer, EPUB 3 RTL natif, Word (.docx) RTL aller-retour, Markdown, FDX, JSON/XML ou archive de projet de scénario .zip.",
+      "studio.files.footR": "Exporter les projets de scénario…",
       "studio.files.title": "Apportez vos textes. Emportez-les partout.",
       "studio.files.winTitle": "Inspecteur d’import hors ligne",
       "studio.h2.a": "Tout ce qui entoure la page,",
@@ -665,7 +667,7 @@
         "Un vrai enregistrement de la démo Manent (1er décembre 2026) : écriture de scénario, co-écriture en direct, synchro hors ligne, navigation clavier ⌘K, révisions Bleues verrouillées, mise en page Livre, Ink interactif, conducteur d’antenne en direct et 24 thèmes de studio — 105 secondes, avec une musique discrète.",
       "watch.soundOn": "Son activé",
       "watch.srLead":
-        "Écrivez sur de vraies pages US Letter fidèles ligne pour ligne au PDF exporté.",
+        "Démo d’un scénario de gauche à droite sur papier US Letter.",
       "watch.title":
         "Un seul studio pour les scénarios, livres, jeux et rédactions",
       "watch.tr1":
@@ -683,10 +685,10 @@
       "watch.tr7":
         "Sur Lannick One News, les compteurs Air, Target et Under se recalculent en direct au fil des durées, en retenant les retouches tardives dans la fenêtre d’antenne jusqu’à l’envoi au prompteur.",
       "watch.tr8":
-        "Appuyer sur ⌘K pour parcourir les 24 thèmes calibrés de Manent transforme l’atmosphère du bureau autour de vous sans jamais toucher aux pages du scénario, avant de conclure sur « Écrire partout. Ne rien perdre. ».",
+        "La démo se termine par un changement de thème. Consultez le rapport pour les limites du test du serveur.",
       "watch.transcript": "Transcription complète",
       "write.books.b1":
-        "Écrivez jusqu’à 2 000 pages dans un même document ou compilez plusieurs parties, en passant du manuscrit Courier double interligne au moteur de mise en page Livre 3 avec Source Serif 4 intégrée, formats poche, marges en miroir et barre de mise en forme flottante.",
+        "Écrivez en Courier ou utilisez le moteur de livre 3 avec Source Serif 4, formats poche et marges en miroir. Assemblez plusieurs parties.",
       "write.books.b1Head": "Rédaction",
       "write.books.b2":
         "Réorganisez vos chapitres à côté de la page grâce au Suivi fantôme passif et à son bandeau Retour à…, suivez les objectifs de mots par chapitre, les notes de bas de page numérotées et les contrôles Livre hors ligne.",
@@ -695,7 +697,7 @@
         "Relisez en doubles pages en vis-à-vis avec départs de chapitre en belle page, couverture, pages liminaires et table des matières automatique — puis exportez hors ligne en PDF, EPUB 3 RTL natif, Word (.docx) RTL aller-retour ou Markdown sans perte.",
       "write.books.b3Head": "Publication",
       "write.books.bench":
-        "Page 1 788 sur 2 000 — à moins de 3,9 % de la vitesse de la page 1 sur un livre complet (temps médian de 10,1 ms à 120 pages).",
+        "Saisie dans un livre non mesurée. Ancien test sur scénario, de la frappe à l’affichage. À 120 pages, 10,1 ms p50 et 14,3 ms p95. À 2 000 pages, 117 ms p50 et 342 ms p95, écart de 3,9 % entre les médianes du début, du milieu et de la fin. D-modest, Linux arm64, 2 vCPU, 4,3 Go, Chromium sans interface, 2 700 mesures par scénario.",
       "write.books.benchLink": "Protocole de mesure →",
       "write.books.btnChecks": "Contrôles Livre (4/4)",
       "write.books.chkFigures": "✓ Descriptions d’illustrations (6/6)",
@@ -876,9 +878,9 @@
       "yours.p1.title": "Chaque ligne à ciel ouvert",
       "yours.p2.body":
         "Choisissez d’abord votre langue sur le Bureau du studio : ouvrez un Espace vierge en page 1, entrez dans l’atelier anglais à six auteurs et sa Visite guidée en 93 scènes, ou lancez l’un des quatre studios natifs (استوديو الخليج, استودیو نگارش, Atelier Scénario, Estudio Guion) — sans la moindre télémétrie.",
-      "yours.p2.title": "Espace vierge ou démo multilingue",
+      "yours.p2.title": "Préversion depuis les sources · Studio Desk",
       "yours.p3.body":
-        "Chaque scénario vit durablement sur votre appareil jusqu’à ce que vous décidiez de le partager, avec Exporter tout sur cet appareil… en un clic à tout moment.",
+        "L’application de bureau enregistre vos scénarios sur disque. Exportez régulièrement une sauvegarde. Le navigateur peut effacer les données locales.",
       "yours.p3.title": "Sur votre propre disque",
       "yours.pledge.body":
         "Manent n’inclut aucune fonction qui écrit à votre place : il ne génère ni scènes, ni répliques, ni résumés, ni suggestions. Vos scénarios ne servent jamais à entraîner une IA, ni par Manent ni par quiconque travaille avec Manent.",
@@ -1041,32 +1043,27 @@
         "Passé à 55 lignes/page · 104 → 102 pages · 0 px d’écart",
       "js.crdt.btnOffline": "1. Coupure réseau",
       "js.crdt.btnReconnect": "3. Reconnecter et revoir",
-      "js.crdt.count.all": "200 / 200 · 0 perte",
-      "js.crdt.count.kill": "Coupure {kills} / 200 · 0 perte",
+      "js.crdt.count.all": "200 arrêts du serveur",
+      "js.crdt.count.kill": "Arrêt {kills} / 200",
       "js.crdt.count.waiting": "2 en attente sur disque",
-      "js.crdt.count.zeroLost": "0 mise à jour perdue",
-      "js.crdt.foot.initial":
-        "Disque local d’abord · Essayez Coupure réseau ou 200 coupures serveur",
+      "js.crdt.count.zeroLost": "Vérifier le passage",
+      "js.crdt.foot.initial": "Revoir un résultat enregistré",
       "js.crdt.foot.offline":
         "Hors ligne sur disque local — cliquez Reconnecter et revoir pour ouvrir À revoir",
-      "js.crdt.foot.replayed":
-        "Test d’endurance terminé : 0 mise à jour confirmée perdue sur 200 coupures serveur",
+      "js.crdt.foot.replayed": "Fin de l’animation · voir le rapport",
       "js.crdt.foot.resolved":
         "Chevauchement réglé proprement · Historique complet conservé",
       "js.crdt.foot.review":
         "Les deux versions sont préservées dans À revoir — choisissez celle à retenir",
       "js.crdt.status.offline": "Enregistré · Hors ligne, 2 en attente",
       "js.crdt.status.overlap": "Enregistré · Synchronisé (1 chevauchement)",
-      "js.crdt.status.replayed": "Reconnecté · 0 perte",
-      "js.crdt.status.replaying": "Test des 200 coupures en cours…",
-      "js.crdt.tel.idle":
-        "Enregistré sur disque · 0 en attente · synchro instantanée",
+      "js.crdt.status.replayed": "Fin de la relecture",
+      "js.crdt.status.replaying": "Relecture du test…",
+      "js.crdt.tel.idle": "Sur disque · 0 en attente",
       "js.crdt.tel.offline":
         "Enregistré en local · Sc. 7 en file sur disque · Claire écrit à distance",
-      "js.crdt.tel.replayed":
-        "200 arrêts brutaux · 0 modification perdue · synchro instantanée",
-      "js.crdt.tel.replaying":
-        "Test de coupure · arrêt #{kills} → reconnexion nette",
+      "js.crdt.tel.replayed": "D-small · Mises à jour confirmées conservées",
+      "js.crdt.tel.replaying": "Relecture D-small · arrêt {kills}",
       "js.crdt.tel.review":
         "Reconnecté · Fusion caractère par caractère terminée · 1 passage dans À revoir",
       "js.film.btnCutRestore": "Rétablir le temps coupé",
@@ -1107,9 +1104,8 @@
         "Enregistré · Hors ligne, {count} en attente",
       "js.hero.status.synced": "Enregistré · Synchronisé",
       "js.hero.toast.flushedMany":
-        "{count} modifications locales synchronisées · 0 perte",
-      "js.hero.toast.flushedOne":
-        "1 modification locale synchronisée · 0 perte",
+        "{count} modifications locales synchronisées",
+      "js.hero.toast.flushedOne": "1 modification locale synchronisée",
       "js.pal.anchor.books": "Format : Livres et Moteur 3",
       "js.pal.anchor.film": "Format : Cinéma et scénario",
       "js.pal.anchor.games": "Format : Jeux et Ink",

@@ -79,6 +79,13 @@ export interface PluralForms {
 export type ArabicPluralForms = Required<PluralForms>;
 
 export interface DesktopWords {
+  readonly twoFolders: string;
+  readonly lastFolder: string;
+  readonly thisFolder: string;
+  readonly copyFolderHint: string;
+  readonly olderFolderHint: string;
+  readonly openFolder: string;
+  readonly copyFolder: string;
   readonly newerStoreTitle: string;
   readonly newerStoreBody: string;
   readonly getLatest: string;

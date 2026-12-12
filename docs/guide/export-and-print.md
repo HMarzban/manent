@@ -14,9 +14,27 @@ A script leaves Manent as a PDF, EPUB 3 (`.epub`, for Books), Word (`.docx`), Ma
    - **Projects:** **Project archive (`.zip`)** holding every script's FDX, Fountain, named-draft JSON files, cached project images and a manifest.
 4. Click **Export 1 file**. Manent saves the file offline on your device and confirms what was exported.
 
-In the desktop app, **Export everything on this device…** backs up every local script on your disk in one archive, and desktop **Prompter files** folder output writes `run-order.txt` and `NN-<slug>.txt` in UTF-8, Windows-1252, UTF-8 with BOM or Windows-1256 (verified against Manent's own reader only).
+Desktop **Prompter files** folder output writes `run-order.txt` and `NN-<slug>.txt` in UTF-8, Windows-1252, UTF-8 with BOM or Windows-1256 (verified against Manent's own reader only).
 
 If the script holds a character that the script font cannot draw, the **Checks** row of a PDF names it and says that it prints as a box. The page also marks such text while you write. For FDX and Fountain, the **Checks** row names anything the format cannot hold and leaves out of the file.
+
+### Review credits before sharing
+
+For a screenplay with a recognised title page, **Export…** shows the credits under **Title page** for Clean PDF, Fountain and FDX. Check the byline and contact block carefully. FDX uses free-form paragraphs, so suggested fields can need adjustment.
+
+- **Include** uses the displayed details for this file. **Edit → Save** stores your changes in the script for later exports.
+- **Original** keeps the imported page for the matching source format. This can include older details, even after you save edits.
+- **Leave out** omits the title page and uses a neutral file name. It also removes PDF headers and footers or source notes and other retained file details. Read the script itself for names before sharing. Check the final download. Print, revision packets and project archives have separate settings.
+
+## Back up and recover projects
+
+In **Preferences → This browser**, choose **Back up script projects**. The browser downloads a ZIP containing a manifest and individual project ZIPs. **Preferences → This device → Export script projects…** on desktop writes a ZIP per completed project into a fresh folder, even on a second attempt that day.
+
+The export covers this person’s locally stored script projects, including Private, with available named drafts and cached images. Connect before exporting to include available server drafts beyond those already opened. Other people’s work, outlines, full history and projects containing live rundowns are outside this format. Export each such rundown from its own **Export…** screen and export any linked scripts separately.
+
+1. Check the completion message and open the resulting archives. In the browser, compare `projects` with `expected` in `manifest.json` and check `omittedProjectIds` and `unreadableWorkspaceIds`. An unreadable workspace can contain additional projects.
+2. Keep the originals if anything is missing. Reconnect, open the affected workspaces and scripts, wait for saving to finish and repeat the export. Keep the earlier copy until you have checked the new one.
+3. To recover a script, unpack the ZIPs and import its FDX or Fountain file into a separate workspace. Check credits and pagination. Keep the draft JSON and image files alongside it. Importing a script does not recreate version history, sharing settings or a complete workspace.
 
 ## Print
 
@@ -28,8 +46,8 @@ On the **Series Board**, click **Print board**, choose **Print board** from the 
 
 Choose **Import…** in the Library or from the command palette, or drop a file anywhere on the window. Manent opens `.fdx`, `.fountain`, text-based `.pdf`, Word (`.docx`), Markdown (`.md`) and plain-text files of up to 32 MB offline, each as a new script in the workspace you are in (auto-creating a **Book** project for `.md` and manuscript `.docx` files), and says what came in: "Imported '<title>': 12 pages, 30 scenes, 4 notes."
 
-- **From Final Draft**, the script keeps its elements, dual dialogue and notes, and its revision marks come in as marked by hand. A file whose page numbers were locked in Final Draft is locked the same way, with its pages starting where Final Draft started them, once the script has synced. The page count can still differ from Final Draft's. What Manent does not show, such as the title page or Final Draft's own settings, is kept with the script and written back when it is exported as FDX.
-- **From Fountain**, the elements, dual dialogue, notes and sections come in. What Manent does not show, such as the title page, is kept with the script and written back when it is exported as Fountain.
+- **From Final Draft**, the script keeps its elements, dual dialogue and notes, and its revision marks come in as marked by hand. A file whose page numbers were locked in Final Draft is locked the same way, with its pages starting where Final Draft started them, once the script has synced. The page count can still differ from Final Draft's. The original title page remains available through **Original** on FDX export.
+- **From Fountain**, the elements, dual dialogue, notes and sections come in. Choose **Original** to retain the imported title page on Fountain export.
 - **From PDF, Word (`.docx`) or plain text**, Manent reads text-based scripts directly in the browser or desktop app and reports anything it could not place in the summary line. Importing a right-to-left Word (`.docx`) document carrying OOXML `<w:bidi/>` metadata preserves its direction (`script.direction = "rtl"`) for lossless round-trip editing and export.
 - **Details → Import** says which file the script came from, when, and what came in but is not shown.
 - **The same file again** opens the script it made before ("Opened '<title>', imported on …"), with **Import again as a new script** beside it.

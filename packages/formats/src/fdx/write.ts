@@ -1,4 +1,5 @@
 // Writing the format-neutral script as a Final Draft (.fdx) file.
+import { fdxTitle, sourceCopy } from "../script/title-page.ts";
 import { formatGraphicExportCue } from "@manent/pagination";
 import type { BlockJSON, ScriptNote } from "@manent/schema";
 import type {
@@ -291,7 +292,8 @@ function productionOptions(
  * cannot hold — each element written as General and each mark left off, by block — then every kept item of
  * another format.
  */
-export function writeFdx(script: ScriptForExport): WrittenFile {
+export function writeFdx(input: ScriptForExport): WrittenFile {
+  const script = sourceCopy(input);
   const kept = script.record?.kept ?? [];
   const own = kept.filter((item) => item.from === "fdx");
   const groups = groupsOf(script.blocks);
@@ -334,6 +336,7 @@ export function writeFdx(script: ScriptForExport): WrittenFile {
       ...(notes.length === 0
         ? []
         : [{ name: "ScriptNotes", attributes: {}, children: notes }]),
+      ...fdxTitle(script.titlePage),
       ...parts,
       ...production,
     ],

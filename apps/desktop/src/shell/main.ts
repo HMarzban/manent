@@ -1,5 +1,4 @@
-// The desktop app's entry: one local node per data directory, its cloud, and the window, menus and dialogs
-// that speak to the page over the node's shell channel.
+// One desktop node per data directory, its cloud and the windows on its shell channel.
 import { homedir } from "node:os";
 import { join } from "node:path";
 import {
@@ -41,7 +40,12 @@ import {
 import { shellWordsFor } from "../words.ts";
 import { ABOUT_WINDOW_KEY, createAboutWindow } from "./about-window.ts";
 import type { AboutWindow } from "./about-window.ts";
-import { alertNewerStore, chooseDirectory, chooseFiles } from "./dialogs.ts";
+import {
+  alertNewerStore,
+  chooseDirectory,
+  chooseFiles,
+  chooseStore,
+} from "./dialogs.ts";
 import { freePort, onServeError, startCloud } from "./local-server.ts";
 import { createNativeMenu } from "./menus.ts";
 import type { NativeMenuHandle } from "./menus.ts";
@@ -55,7 +59,6 @@ import type { UrlSchemeHandler } from "./url-scheme.ts";
 import { hold, openMainWindow, primaryWorkArea } from "./window.ts";
 import type { MainWindow } from "./window.ts";
 
-/** Where the build packs the script font's faces, under the app's resources. */
 const FONT_FILES = "cloud/node_modules/@fontsource/courier-prime/files";
 
 /** After the last move or resize. */
@@ -203,17 +206,15 @@ function quitCleanly(held: Held): () => Promise<void> {
   return closeAll;
 }
 
-/**
- * A node that did not start: the running one is asked to come forward, or the newer store is said.
- * Inside the app `process.exit` starts a graceful quit and returns, so each outcome returns after it.
- */
+/** In the app process.exit starts a graceful quit and returns, so each outcome returns after it. */
 async function refuse(
   start: Extract<DesktopNodeStart, { ok: false }>,
   repository: string,
   locale: LocaleId,
 ): Promise<void> {
-  if (start.reason === "running") {
-    if (start.running !== null) await askToFocus(start.running, fetch);
+  if (start.reason !== "newer_store") {
+    if (start.reason === "running" && start.running !== null)
+      await askToFocus(start.running, fetch);
     process.exit(0);
     return;
   }
@@ -332,7 +333,11 @@ async function launch(): Promise<void> {
     ).then(createPacketRenderPdf);
     return (await pdfRenderer)(input);
   };
+  const roles = readWindowState(statePath).roles;
+  const initialLocale = localeFromFirstPaint(roles.main?.firstPaint);
   const start = await createDesktopNode({
+    chooseStore: (last, existing, canCopy) =>
+      chooseStore(Utils, initialLocale, last, existing, canCopy),
     root,
     cloudUrl,
     webDir: join(resources, "web"),
@@ -345,13 +350,10 @@ async function launch(): Promise<void> {
     renderPdf,
     boot: () => ({
       global,
-      boot: readWindowState(statePath).roles.main?.firstPaint ?? [],
+      boot: roles.main?.firstPaint ?? [],
     }),
   });
   if (!start.ok) {
-    const initialLocale = localeFromFirstPaint(
-      readWindowState(statePath).roles.main?.firstPaint,
-    );
     return refuse(start, build.repository, initialLocale);
   }
   const { node } = start;

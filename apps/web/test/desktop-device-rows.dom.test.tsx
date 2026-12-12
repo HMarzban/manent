@@ -208,6 +208,25 @@ function button(container: HTMLElement, name: string): HTMLButtonElement {
   return found;
 }
 
+for (const desktop of [false, true]) {
+  test(`The ${desktop ? "desktop" : "browser"} export button describes the scope of the project archives`, async () => {
+    const host = desktop
+      ? desktopHost({ storage: async () => ({ scripts: 1, bytes: 100 }) })
+      : null;
+    const { container } = await devicePane({ host });
+    const action = button(
+      container,
+      desktop ? "Export script projects…" : "Back up script projects",
+    );
+    const id = action.getAttribute("aria-describedby");
+    const note = container.querySelector(`[id="${id}"]`);
+    expect(note?.textContent).toBe(
+      "Export scripts stored here for this person, with available named drafts and images. No outlines, full history or projects with rundowns. Export each rundown on its own.",
+    );
+    expect(note?.closest("[hidden]")).toBeNull();
+  });
+}
+
 test("This device on desktop says what is stored and where, and which version runs", async () => {
   const { container } = await devicePane({
     host: desktopHost({
@@ -246,7 +265,7 @@ test("This device on desktop says what is stored and where, and which version ru
   );
   expect(
     [
-      "Export everything on this device…",
+      "Export script projects…",
       "Kept in this browser. It may clear Manent's data.",
     ].map((text) => texts(container, text).length),
   ).toEqual([1, 0]);
@@ -390,7 +409,7 @@ test("the rows follow what the node stores and each answer of the update check",
   ]);
 });
 
-test("Export everything on this device stays silent when the person cancels the folder picker", async () => {
+test("Export script projects stays silent when the person cancels the folder picker", async () => {
   const host = desktopHost({
     storage: async () => ({ scripts: 2, bytes: 1_000_000 }),
   });
@@ -405,7 +424,7 @@ test("Export everything on this device stays silent when the person cancels the 
   );
   const { container, services } = await devicePane({ host });
   await act(async () => {});
-  act(() => button(container, "Export everything on this device…").click());
+  act(() => button(container, "Export script projects…").click());
   expect(host.sent).toEqual([{ v: 1, t: "choose_directory" }]);
   await act(async () => {
     host.emit({ v: 1, t: "directory_chosen", path: null });
@@ -414,13 +433,11 @@ test("Export everything on this device stays silent when the person cancels the 
   expect([
     exportPosts,
     services.messages.current(),
-    button(container, "Export everything on this device…").getAttribute(
-      "aria-disabled",
-    ),
+    button(container, "Export script projects…").getAttribute("aria-disabled"),
   ]).toEqual([0, null, "false"]);
 });
 
-test("Export everything on this device posts each project archive sequentially and reports the folder", async () => {
+test("Export script projects posts each project archive sequentially and reports the folder", async () => {
   const host = desktopHost({
     storage: async () => ({ scripts: 2, bytes: 2_000_000 }),
   });
@@ -479,7 +496,7 @@ test("Export everything on this device posts each project archive sequentially a
     { preconnect: () => {} },
   );
 
-  act(() => button(container, "Export everything on this device…").click());
+  act(() => button(container, "Export script projects…").click());
   await act(async () => {
     host.emit({ v: 1, t: "directory_chosen", path: "/Users/sam/Exports" });
     await firstArrived.promise;
@@ -523,19 +540,18 @@ test("Export everything on this device posts each project archive sequentially a
     "Exported 2 projects to 'Manent export 17 Nov 2026'.",
   );
   expect(
-    button(container, "Export everything on this device…").getAttribute(
-      "aria-disabled",
-    ),
+    button(container, "Export script projects…").getAttribute("aria-disabled"),
   ).toBe("false");
 });
 
-test("Export everything on this device reports refusal when writing fails", async () => {
+test("Export script projects reports refusal when writing fails", async () => {
   const host = desktopHost({
     storage: async () => ({ scripts: 1, bytes: 1_000_000 }),
   });
   const { container, services } = await devicePane({
     host,
     token: "tok-export",
+    nowStart: new Date(2026, 10, 17, 12).getTime(),
   });
   await services.ready;
   await services.library.createProject("sam", "film");
@@ -551,18 +567,89 @@ test("Export everything on this device reports refusal when writing fails", asyn
     { preconnect: () => {} },
   );
 
-  act(() => button(container, "Export everything on this device…").click());
+  act(() => button(container, "Export script projects…").click());
   await act(async () => {
     host.emit({ v: 1, t: "directory_chosen", path: "/Users/sam/Exports" });
     await new Promise((resolve) => setTimeout(resolve, 25));
   });
 
   expect(services.messages.current()?.text).toBe(
-    "Couldn't export everything. Try again.",
+    "Couldn't complete the export. Keep your data and check your files.",
   );
   expect(
-    button(container, "Export everything on this device…").getAttribute(
-      "aria-disabled",
-    ),
+    button(container, "Export script projects…").getAttribute("aria-disabled"),
   ).toBe("false");
+});
+
+test("a missing workspace keeps desktop export visibly incomplete, then retry clears the warning", async () => {
+  const host = desktopHost({
+    storage: async () => ({ scripts: 1, bytes: 100 }),
+  });
+  const api = fakeApi({
+    me: async () => ({
+      ok: true,
+      me: {
+        userId: "sam",
+        name: "Sam",
+        workspaces: [
+          { id: "team", name: "Team", role: "owner", seeding: null },
+        ],
+      },
+    }),
+  });
+  const { container, services } = await devicePane({
+    host,
+    api,
+    token: "tok-export",
+    nowStart: new Date(2026, 10, 17, 12).getTime(),
+  });
+  await services.ready;
+  await services.library.createProject("sam", "film");
+  const readProjects = services.library.readProjects.bind(services.library);
+  let accessible = false;
+  Object.assign(services.library, {
+    readProjects(workspaceId: string) {
+      if (workspaceId === "team" && !accessible) throw new Error("unreadable");
+      return readProjects(workspaceId);
+    },
+  });
+  const attempts: { newExport?: boolean; subfolder: string }[] = [];
+  globalThis.fetch = Object.assign(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!String(input).endsWith("/api/local/export-file"))
+        return new Response(null, { status: 404 });
+      const body = JSON.parse(String(init?.body));
+      attempts.push(body);
+      return body.newExport
+        ? Response.json({ subfolder: body.subfolder + " (2)" })
+        : new Response(null, { status: 204 });
+    },
+    { preconnect: () => {} },
+  );
+  const run = async () => {
+    act(() => button(container, "Export script projects…").click());
+    await act(async () => {
+      host.emit({ v: 1, t: "directory_chosen", path: "/Users/sam/Exports" });
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    });
+  };
+  await run();
+  expect(services.messages.current()?.text).toBe(
+    "The export isn't complete. Exported 1 of 1 project found. Couldn't read 1 workspace. Check your files before you remove any data.",
+  );
+  expect(services.messages.current()?.lifetime).toBe("until_dismissed");
+  accessible = true;
+  await services.library.createProject("sam", "film");
+  await run();
+  expect(services.messages.current()?.id).toBe("export_everything");
+  expect(
+    attempts.map(({ newExport, subfolder }) => [newExport, subfolder]),
+  ).toEqual([
+    [true, "Manent export 17 Nov 2026"],
+    [true, "Manent export 17 Nov 2026"],
+    [undefined, "Manent export 17 Nov 2026 (2)"],
+  ]);
+  expect(services.messages.current()?.text).toBe(
+    "Exported 2 projects to 'Manent export 17 Nov 2026 (2)'.",
+  );
 });

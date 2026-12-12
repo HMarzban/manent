@@ -87,7 +87,9 @@ export function createRestoreFlow(options: {
           !(await options.confirm(requestOf(ref, scene, refusal, words)))
         )
           return;
-        const result = await source.restore(docId, item.id, scope);
+        const result = await source
+          .restore(docId, item.id, scope)
+          .catch(() => ({ ok: false, reason: "unconfirmed" }) as const);
         if (result.ok) {
           push(
             messages,
@@ -99,8 +101,19 @@ export function createRestoreFlow(options: {
           );
           return;
         }
-        // the row offers no restore of a version whose content this device lacks while offline
-        if (result.reason === "offline") return;
+        if (result.reason !== "refused") {
+          messages.push({
+            id: "history.restoreStopped",
+            text:
+              result.reason === "unconfirmed"
+                ? words.restoreUnconfirmed
+                : words.restoreUnavailable,
+            actions: [],
+            lifetime: "until_dismissed",
+            ownWork: true,
+          });
+          return;
+        }
         if (!asks) {
           push(messages, { kind: "refused", ref }, words);
           return;

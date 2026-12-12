@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { OPENED_FILE_LIMIT_BYTES } from "@manent/sync-protocol";
 import {
   alertNewerStore,
+  chooseStore,
   chooseDirectory,
   chooseFiles,
   readOpenedPaths,
@@ -148,4 +149,37 @@ test("alertNewerStore renders localized copy from @manent/i18n and opens release
     },
   ]);
   expect(opened).toEqual(["https://github.com/example/manent/releases/latest"]);
+});
+
+test("the native store choice defaults to quitting and identifies both folders", async () => {
+  const boxes: Parameters<DialogUtils["showMessageBox"]>[0][] = [];
+  const answers = [0, 1, 2, 2, -1];
+  const utils: DialogUtils = {
+    showMessageBox: async (options) => {
+      boxes.push(options);
+      return { response: answers.shift()! };
+    },
+    openExternal: () => {},
+    openFileDialog: async () => [],
+  };
+  const ask = (forward: boolean) =>
+    chooseStore(utils, "en", "/A", "/B", forward);
+  expect([
+    await ask(true),
+    await ask(true),
+    await ask(true),
+    await ask(false),
+    await ask(true),
+  ]).toEqual(["quit", "existing", "copy", "quit", "quit"]);
+  expect(boxes[0]?.buttons).toEqual([
+    "Quit",
+    "Open this version’s folder",
+    "Copy last used folder",
+  ]);
+  expect(boxes[3]?.buttons).toEqual(["Quit", "Open this version’s folder"]);
+  expect(boxes[0]?.message).toContain("/A");
+  expect(boxes[0]?.message).toContain("/B");
+  expect(boxes.map((b) => [b.defaultId, b.cancelId])).toEqual(
+    Array.from({ length: 5 }, () => [0, 0]),
+  );
 });

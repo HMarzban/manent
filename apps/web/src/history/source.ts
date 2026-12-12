@@ -1,5 +1,6 @@
 // The history of each document as this tab reads it: the versions listed, the content of each, and the requests that
 // name, save and restore them. Each action's key is made once and sent again with every retry of that action.
+import { isRundownDocument } from "@manent/sync-client";
 import type { DocHandle } from "@manent/sync-client";
 import type {
   AuthorsRequest,
@@ -27,9 +28,9 @@ import {
   isRundownSnapshot,
   isSent,
   postRestoreWithRetry,
-  restoreRundownOnDevice,
-  rundownOfContent,
+  waitForHistory,
 } from "./rundown-source.ts";
+import { listArchiveDrafts } from "./archive-drafts.ts";
 import { createVersionLists } from "./version-list.ts";
 
 export type { HistoryRow } from "./history-rows.ts";
@@ -42,6 +43,10 @@ export interface HistorySource {
     state: SurfaceStateValue;
     othersCanOpen: boolean | null;
   }>;
+  /** All named drafts, independent of the visible History page and its subscriptions. */
+  archiveDrafts(
+    docId: string,
+  ): Promise<readonly { id: string; name: string }[]>;
   /** Asks for the next page. */
   more(docId: string): void;
   /** From this tab's cache, then the device, then the server; null when none of them holds it. */
@@ -61,11 +66,9 @@ export interface HistorySource {
     kind: SaveRequest["kind"],
   ): Promise<{ ok: true } | { ok: false }>;
   /**
-   * On the server when the request can be sent, else on the device. A request sent whose answer was lost is sent
-   * again whenever the link is next online, and the restore is then never made on the device; so is one the server
-   * was too busy to take. `offline`: the version's content is not on the device. `refused`: the server cannot restore
-   * that version (409 `not_restorable`, 422 `invalid`). Rejects on any other refusal, such as a role that cannot edit,
-   * and on a success whose body cannot be read.
+   * Offline restore is limited to scripts with a local target and a durable safety copy.
+   * Once sent, a restore is only retried with the same key. An unconfirmed
+   * request may have been committed and must never be replayed locally.
    */
   restore(
     docId: string,
@@ -73,7 +76,10 @@ export interface HistorySource {
     scope: RestoreScopeBody,
   ): Promise<
     | { ok: true; beforeVersionId: string }
-    | { ok: false; reason: "offline" | "refused" }
+    | {
+        ok: false;
+        reason: "offline" | "refused" | "unavailable" | "unconfirmed";
+      }
   >;
   /** Null when no author is recorded; rejects when the server cannot tell. */
   whoWrote(docId: string, blockId: string): Promise<WhoWroteResponse | null>;
@@ -97,6 +103,7 @@ const NOT_DONE = Object.freeze({ ok: false } as const);
 export function createHistorySource(options: {
   fetch: typeof fetch;
   token: () => string | null;
+  signal?: AbortSignal;
   open: (docId: string) => Promise<DocHandle>;
   userId: string;
   now: () => number;
@@ -161,11 +168,13 @@ export function createHistorySource(options: {
   /** True once the server has answered `action` with a success; a request that never reached it keeps its key. */
   async function sendKeyed(
     action: string,
+    working: DocHandle | null,
     send: (key: string) => Promise<Response>,
   ): Promise<boolean> {
     try {
-      const response = await send(keys.of(action));
-      keys.done(action);
+      const key = keys.of(action, working);
+      const response = await send(key);
+      keys.done(action, key);
       return response.ok;
     } catch {
       // the next try of this action sends the same key
@@ -183,30 +192,37 @@ export function createHistorySource(options: {
     const content =
       cache.get(cacheKeyOf(docId, { versionId })) ??
       (await deviceContent(handle, versionId));
-    const rundownTarget = rundownOfContent(content);
-    if (rundownTarget !== null) {
-      const result = restoreRundownOnDevice({
-        handle,
-        target: rundownTarget,
-        scope,
-        userId,
-        now: options.now,
-        ids: options.ids,
-      });
-      lists.refresh(docId);
-      return result;
-    }
-    if (scope.kind === "row") return { ok: false, reason: "offline" };
+    if (
+      scope.kind === "row" ||
+      content?.rundown !== undefined ||
+      isRundownDocument(handle.doc())
+    )
+      return { ok: false, reason: "offline" };
     const target = content === null ? null : docOfContent(content);
     if (target === null) return { ok: false, reason: "offline" };
-    const { beforeVersionId } = await handle.restoreLocally(target, scope);
-    lists.refresh(docId);
-    return { ok: true, beforeVersionId };
+    try {
+      const { beforeVersionId } = await handle.restoreLocally(target, scope);
+      return { ok: true, beforeVersionId };
+    } catch {
+      return { ok: false, reason: "unavailable" };
+    } finally {
+      lists.refresh(docId);
+    }
   }
 
   return {
     rows: (docId) => lists.rows(docId),
     more: (docId) => lists.more(docId),
+    archiveDrafts: (docId) =>
+      withView(docId, (handle) =>
+        listArchiveDrafts(http, handle, docId, () =>
+          lists
+            .cached(docId)
+            .filter((item) =>
+              cache.has(cacheKeyOf(docId, { versionId: item.id })),
+            ),
+        ),
+      ),
     async content(docId, at) {
       const kept = cache.get(cacheKeyOf(docId, at));
       if (kept !== null) return kept;
@@ -220,27 +236,43 @@ export function createHistorySource(options: {
     },
     name: (docId, name, fromVersionId) =>
       withView(docId, async (handle) => {
-        // offline only Working can be named, as a device version
-        const named = isSent(handle)
-          ? await sendKeyed(`name ${docId} ${fromVersionId} ${name}`, (key) =>
-              http.post("/api/versions/name", {
-                docId,
-                key,
-                name,
-                fromVersionId,
-              }),
+        const online = isSent(handle);
+        if (
+          online &&
+          fromVersionId === null &&
+          !(await waitForHistory(handle, options.signal))
+        )
+          return NOT_DONE;
+        const named = online
+          ? await sendKeyed(
+              `name ${docId} ${fromVersionId} ${name}`,
+              fromVersionId === null ? handle : null,
+              (key) =>
+                http.post("/api/versions/name", {
+                  docId,
+                  key,
+                  name,
+                  fromVersionId,
+                }),
             )
-          : fromVersionId === null && (await isKept(handle.nameVersion(name)));
+          : fromVersionId === null &&
+            !isRundownDocument(handle.doc()) &&
+            (await isKept(handle.nameVersion(name)));
         if (named) lists.refresh(docId);
         return named ? DONE : NOT_DONE;
       }),
     save: (docId, kind) =>
       withView(docId, async (handle) => {
-        const saved = isSent(handle)
-          ? await sendKeyed(`${kind} ${docId}`, (key) =>
+        const online = isSent(handle);
+        if (online && !(await waitForHistory(handle, options.signal)))
+          return NOT_DONE;
+        const saved = online
+          ? await sendKeyed(`${kind} ${docId}`, handle, (key) =>
               http.post("/api/versions/save", { docId, key, kind }),
             )
-          : kind === "saved" && (await isKept(handle.saveVersion("manual")));
+          : kind === "saved" &&
+            !isRundownDocument(handle.doc()) &&
+            (await isKept(handle.saveVersion("manual")));
         if (saved) lists.refresh(docId);
         return saved ? DONE : NOT_DONE;
       }),
@@ -250,11 +282,14 @@ export function createHistorySource(options: {
           return restoreOnDevice(docId, handle, versionId, scope);
         // what the server writes is this device's, set aside here if someone removes it unseen
         const clientId = await handle.reserveClientId();
+        if (!(await waitForHistory(handle, options.signal)))
+          return { ok: false, reason: "unavailable" };
         const key = options.ids();
         const request = { docId, key, versionId, scope, clientId };
         return postRestoreWithRetry({
           http,
           request,
+          signal: options.signal,
           handle,
           refresh: (id) => lists.refresh(id),
         });

@@ -14,7 +14,7 @@ test("the fixed sentences", () => {
     appName: "Manent demo",
     chooseTitle: "Choose who you are",
     chooseHint:
-      "Pick anyone. You can switch at any time, and each browser tab can be a different person.",
+      "Write from this browser, try the tour or pick a demo person. Each tab can use a different person.",
     chooseUnreachable:
       "Can't reach Manent. Start the server, then choose again.",
     chosen: "Chosen",

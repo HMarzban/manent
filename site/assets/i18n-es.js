@@ -7,12 +7,17 @@
     meta: {
       title: "Manent — Guiones y libros sin conexión, en código abierto",
       description:
-        "Estudio libre de guiones y libros para cine, TV, teatro, videojuegos y noticias. Escribe en vivo o sin conexión con páginas idénticas y 24 temas.",
+        "Guion de código abierto. Revisa sin conexión y envía un PDF de lectura.",
       title404: "Página no encontrada — Manent",
       description404:
         "No se encontró esta página en Manent. Vuelve a la página uno o compara Manent con otras herramientas de guion.",
     },
     text: {
+      "hero.sampleTask":
+        "En The Last Ferry cambia «Five minutes.» por «Two minutes.». Vuelve a abrir el guion y exporta un PDF de lectura.",
+      "hero.expected": "Ver PDF esperado",
+      "hero.sample": "Descargar ejemplo · Fountain",
+      "hero.sampleNav": "Probar",
       "compare.allLink":
         "Ver las 11 herramientas, comprobadas el 28 de noviembre de 2026 →",
       "compare.col.browser": "Apps de guion en navegador",
@@ -28,32 +33,30 @@
       "compare.mark.yes": "Sí",
       "compare.r1.name": "Funciona sin conexión",
       "compare.r1.sub": "En 2 de las 4 categorías",
-      "compare.r2.name": "Escritura simultánea en vivo",
+      "compare.r2.name": "Coescritura en directo (demo en Manent)",
       "compare.r2.sub": "En 2 de las 4",
-      "compare.r3.name": "Páginas idénticas en cada dispositivo y en el PDF",
+      "compare.r3.name": "Diseño en pantalla y PDF de izquierda a derecha",
       "compare.r3.sub": "En ninguna de las 4",
       "compare.r4.name": "Revisiones de producción",
       "compare.r4.sub": "En 1 de las 4",
       "compare.r5.name": "Gratuito y de código abierto",
       "compare.r5.sub": "En 1 de las 4",
-      "compare.title":
-        "Las apps de escritorio funcionan sin conexión. Las de navegador permiten escribir en equipo. Manent hace ambas cosas.",
+      "compare.title": "Compara escritura sin conexión y salas de prueba.",
       "deck.c1.bench":
-        "Probado al límite: detuvimos el servidor a mitad de frase 200 veces seguidas en un servidor Linux modesto (1 núcleo, 1 GB de RAM, clientes simulados), y se perdieron 0 cambios confirmados.",
+        "En una prueba el servidor conservó todos los cambios confirmados tras 200 paradas forzadas seguidas. D-small con Linux, 1 vCPU, 1,07 GB de RAM y clientes simulados. No se probaron cortes eléctricos.",
       "deck.c1.benchLink": "Informe de rendimiento →",
       "deck.c1.body":
-        "Cada pulsación se escribe primero en tu disco antes de tocar la red. Si pierdes cobertura en viaje o se corta la conexión a mitad de frase, tus cambios esperan en local y se combinan carácter a carácter al volver. Si dos ediciones chocan de verdad, esperan en Por revisar para que nada se descarte en silencio.",
+        "En el escritorio los cambios esperan en disco sin conexión. Al volver a conectarte, combina los cambios y revisa los pasajes que se solapan.",
       "deck.c1.btnKeepMerged": "Conservar combinación",
-      "deck.c1.btnKills": "2. 200 cortes de servidor",
+      "deck.c1.btnKills": "Repetir la animación",
       "deck.c1.btnOffline": "1. Sin conexión",
       "deck.c1.btnUseMine": "Usar la mía",
       "deck.c1.btnUseTheirs": "Usar la suya",
       "deck.c1.diffYours": "Tuya:",
-      "deck.c1.footL":
-        "Disco local primero · Pulsa Sin conexión o 200 cortes de servidor",
-      "deck.c1.footR": "Texto recuperado a salvo",
+      "deck.c1.footL": "Ver un resultado registrado",
+      "deck.c1.footR": "Cambios de ejemplo",
       "deck.c1.matL": "SINCRONIZACIÓN SIN CONEXIÓN · EN TU DISCO",
-      "deck.c1.matR": "200 CORTES · 0 PERDIDOS",
+      "deck.c1.matR": "D-small · REPETICIÓN",
       "deck.c1.receipt":
         "340 cambios sincronizados · 2 pasajes se solapan — revisar",
       "deck.c1.reviewHead": "Por revisar · Edición solapada con Valeria Ríos",
@@ -63,7 +66,7 @@
       "deck.c2.body1":
         "Escribe en vivo con cursores identificados en diez colores nítidos, rondas de comentarios ordenadas, notas privadas Solo guionistas, sugerencias y copias privadas con Entregar en un clic. Avanza por el guion sin soltar el cursor: Seguimiento discreto desliza una guía discontinua por la lista de Escenas y despliega la banda Volver a … en un clic.",
       "deck.c2.body2":
-        "Proyecta el guion en el monitor principal con la Ventana de sala limpia, cede el turno con Tomar el control y propón réplicas alternativas sin salir de la línea.",
+        "Usa guiones de ejemplo en una red privada de confianza. Cualquiera que se conecte puede elegir cualquier identidad de prueba, incluso la del propietario.",
       "deck.c2.commentHead": "Ronda de cadena · Lucía Herrera:",
       "deck.c2.footL":
         "Desplaza el guion o elige una escena para mover Seguimiento discreto",
@@ -73,9 +76,9 @@
       "deck.c2.scenesHead": "Escenas",
       "deck.c2.slug": "INT. SALA DE GUIONISTAS — EN VIVO",
       "deck.c2.takeKeys": "Tomar el control",
-      "deck.c2.title": "Un guion. Toda la sala.",
+      "deck.c2.title": "Prueba una sala de demostración.",
       "deck.c3.body1":
-        "Pantalla, impresión y PDF comparten un único motor de maquetación determinista fijado a tu guion. Mac, Windows, Linux o navegador: cada (MÁS), (CONT.) y salto de página cae exactamente en la misma línea.",
+        "Los guiones de izquierda a derecha comparten el diseño del editor, la impresión y el PDF. Importarlos puede cambiar los saltos de página.",
       "deck.c3.body2":
         "Las actualizaciones de paginación nunca alteran en silencio un guion en rodaje: solo cambias de versión cuando eliges Actualizar motor de maquetación.",
       "deck.c3.colPdf": "PDF exportado",
@@ -85,15 +88,15 @@
         "US Letter · 54 líneas/página · 0 px de desvío entre pantalla y PDF",
       "deck.c3.footR": "Motor v2 fijado",
       "deck.c3.matL": "PANTALLA DEL EDITOR ↔ PDF BLANCO DE IMPRESIÓN",
-      "deck.c3.matR": "0 PX DE DESVÍO",
+      "deck.c3.matR": "EJEMPLO LTR",
       "deck.c3.slug": "PAGINACIÓN ÓPTICA 1:1",
-      "deck.c3.title": "La página 47 es la página 47. En cualquier pantalla.",
+      "deck.c3.title": "Revisa el PDF de lectura.",
       "deck.c3.winTitle": "Prueba de paginación",
       "deck.eyebrow": "Pensado para la noche antes del cierre",
       "deck.h2.a": "Firme cuando la sala",
       "deck.h2.b": "aprieta.",
       "deck.sub":
-        "La mayoría de apps te obligan a elegir entre fiabilidad sin conexión y salas en directo. Manent cumple las tres promesas a la vez en cada borrador.",
+        "Simula la edición sin conexión, una sala de prueba y un guion de izquierda a derecha.",
       "dl.allReleases":
         "Todas las versiones, binarios de servidor y sumas SHA-256",
       "dl.copy": "Copiar",
@@ -105,7 +108,7 @@
         "Ejecútalo en una segunda terminal con la demo abierta para compilar y lanzar la app de escritorio Electrobun conectada a tu servidor local.",
       "dl.dev.s2Title": "Abre la app de escritorio local",
       "dl.dev.s3Body":
-        "Únete a la misma sala desde otro equipo de tu red, o activa Sin conexión en la barra de demo (o apaga el Wi-Fi) para probar el guardado local y la combinación al reconectar.",
+        "Solo datos de muestra en una red privada de confianza. Cualquiera puede elegir el perfil de propietario. Mantén el servidor en línea para el segundo equipo por HTTP.",
       "dl.dev.s3Title": "Prueba sin conexión y en red local",
       "dl.dev.s4Body":
         "Ejecuta las siete comprobaciones estáticas y toda la batería paralela de pruebas unitarias en cerca de un minuto (usa bun run verify:fast mientras iteras).",
@@ -116,10 +119,10 @@
       "dl.eyebrow": "Apache 2.0 · Escritorio gratuito y servidor propio",
       "dl.fact1":
         "Empieza en una Biblioteca vacía en la página 1, recorre la demo en inglés con seis guionistas y 93 pasos guiados, o cambia al instante a cuatro estudios nativos (árabe, persa, francés y español) con páginas bloqueadas, escaletas, libros e Ink jugable.",
-      "dl.fact1Head": "Mesa de estudio por idioma y demo en 5 idiomas.",
+      "dl.fact1Head": "Solo en la versión preliminar desde el código fuente.",
       "dl.fact2":
-        "Ejecuta Manent en localhost o en tu propio servidor HTTPS para instalarlo en cualquier navegador; como el navegador puede vaciar su almacenamiento, usa la app de escritorio para copias duraderas en disco y respaldos en un clic con Exportar todo en este dispositivo….",
-      "dl.fact2Head": "App web sin conexión autoalojada.",
+        "Usa la aplicación de escritorio en Mac, Windows o Linux. Instala la aplicación web desde localhost para trabajar sin conexión. El navegador puede borrar los datos. Un segundo equipo por HTTP en una red privada necesita el servidor en línea.",
+      "dl.fact2Head": "Escritorio y web local.",
       "dl.h2.a": "Descarga Manent",
       "dl.h2.b": "y abre la página uno.",
       "dl.linuxTar": "Linux · .tar.gz",
@@ -127,13 +130,13 @@
       "dl.proof1": "Sin cuenta para escribir en local",
       "dl.proof2": "SQLite 100 % sin conexión en disco",
       "dl.proof3": "Cero escritura ni entrenamiento de IA",
-      "dl.proof4": "PDF, FDX, EPUB 3, Word y Markdown",
+      "dl.proof4": "PDF LTR · FDX · EPUB 3 · Word · Markdown",
       "dl.sendPhone": "Enviar esta página a mi equipo",
       "dl.starCopy":
         "Si Manent encaja en tu sala, una estrella en GitHub ayuda a que otros guionistas y escritores lo descubran.",
       "dl.starLead": "Independiente, local primero y bajo Apache 2.0.",
       "dl.sub":
-        "Un estudio de escritorio para Mac, Windows y Linux con barra a juego con tu tema. Cada guion queda guardado en tu propio disco: sin conexión por defecto, en vivo cuando se reúne la sala.",
+        "Los instaladores v0.1.1 no están firmados. El selector de idioma inicial y los estudios de prueba localizados solo están en la versión preliminar compilada desde el código fuente.",
       "dl.termFoot":
         "Se instala automáticamente la primera vez y abre http://localhost:4747 · Sin make: bun run demo · ¿Sin git?",
       "dl.termLabel": "Ejecutar en local desde el código · Solo Git",
@@ -149,17 +152,17 @@
         "Descomprime primero el archivo ZIP y ejecuta el instalador que contiene. Si aparece la pantalla azul «Windows protegió su PC», pulsa Más información y luego Ejecutar de todas formas. Solo se hace una vez.",
       "dl.winZip": "Windows · .zip",
       "faq.a1":
-        "Sí. Escribir, guardar borradores, consultar Cambios desde, restaurar, exportar y buscar a texto completo en escritorio funcionan sin conexión; todo lo pendiente se sincroniza en cuanto vuelves. Servido desde localhost o tu propio servidor HTTPS, también puedes instalar la app web y abrirla sin conexión en el navegador, aunque el navegador puede borrar su almacenamiento y Manent te avisa con claridad cuando un guion vive solo allí. La app de escritorio conserva cada obra de forma duradera en tu disco y te permite ejecutar Exportar todo en este dispositivo… cuando quieras un respaldo completo.",
+        "Sí. Escribe, busca y exporta sin conexión en el escritorio. En las preferencias de la versión preliminar desde el código fuente, elige Guardar copia de los proyectos de guion en el navegador o Exportar proyectos de guion… en el escritorio. Se exportan los guiones de este perfil guardados aquí, con los borradores con nombre y las imágenes disponibles. Se excluyen los esquemas, el historial completo y los proyectos con escaletas. Exporta cada escaleta por separado.",
       "faq.a10":
         "Sí. Elige Empezar en un espacio limpio al abrir (o en Preferencias → Este dispositivo) para entrar directo a tu Biblioteca vacía, sin guiones de muestra ni perfiles de demo. Siempre podrás reabrir la sala de ejemplo y el recorrido guiado cuando quieras explorar un flujo.",
       "faq.a2":
         "Manent combina todo lo posible carácter a carácter. Cuando dos cambios coinciden de verdad en la misma frase, ambas versiones esperan en Por revisar para que elijas: conservar la combinación, usar la tuya o usar la suya. Cualquier fragmento que no pueda ubicarse queda a salvo como Texto recuperado.",
       "faq.a3":
-        "No siempre página por página: ningún par de programas maqueta de manera idéntica. Lo que Manent sí garantiza es que sus propias páginas coinciden en cada dispositivo y en su PDF, y al importar te avisa al instante si cambió el recuento.",
+        "Los guiones de izquierda a derecha comparten el diseño del editor, la impresión y el PDF. Importarlos puede cambiar los saltos de página.",
       "faq.a4":
-        "Sí. Ejecuta el servidor de Manent en un equipo accesible para tu sala y todos escriben en el mismo guion o siguen una escaleta en vivo de Programa o Noticias, con roles para editar, comentar o solo leer (incluidas cuadrículas en vivo de solo lectura Puede ver y Puede comentar), permisos por proyecto Puede también (emitir revisiones, bloquear páginas, editar escaletas o enviar al teleprónter) y enlaces de lectura con marca de agua.",
+        "Prueba la coescritura solo con ejemplos en una red privada de confianza. Cualquiera con acceso puede elegir cualquier identidad de prueba, incluida la del propietario. Los permisos dependen de esa identidad.",
       "faq.a5":
-        "La app de escritorio funciona en Mac, Windows y Linux, totalmente sin conexión, guardando cada guion en tu disco. Manent también corre en cualquier navegador actual de escritorio — y servido desde localhost o tu propio servidor HTTPS se instala como app web sin conexión (sobre almacenamiento del navegador, por lo que conviene usar la app de escritorio para copias duraderas en disco). En el teléfono, cualquier enlace de borrador se abre para lectura con sus páginas reales.",
+        "Usa la aplicación de escritorio en Mac, Windows o Linux. Instala la aplicación web desde localhost para trabajar sin conexión. El navegador puede borrar los datos. Un segundo equipo por HTTP en una red privada necesita el servidor en línea.",
       "faq.a6.l1":
         "Permitirte escribir en un teléfono; allí los guiones están pensados para leerse.",
       "faq.a6.l2":
@@ -167,14 +170,14 @@
       "faq.a6.l3":
         "Hacer planes de rodaje, presupuestos ni órdenes del día; entrega a esas herramientas un archivo limpio.",
       "faq.a6.rtl":
-        "Manent incluye hoy interfaz en cinco idiomas (inglés, árabe del Golfo RTL, persa RTL, francés y español), motor de tres calendarios (gregoriano, solar persa y lunar islámico), escritura continua RTL para árabe y persa (script.direction), exportación nativa EPUB 3 RTL y Word (.docx) de ida y vuelta, búsqueda normalizada en árabe y persa y Teleprónter de emisión RTL en vivo; el PDF/impresión paginado de derecha a izquierda y los pliegos de libro con lomo derecho esperan al futuro Motor de maquetación v4 opcional.",
+        "En la versión preliminar desde el código fuente usa Reflow (script.direction) para árabe o persa. Exporta libros RTL a Word o EPUB 3. La impresión y el PDF paginado RTL quedan pendientes del motor v4.",
       "faq.a6.rtlHead": "Guiones de derecha a izquierda:",
       "faq.a7":
-        "Arrastra un archivo Final Draft .fdx, Fountain (.fountain), Word (.docx, incluidos documentos RTL), Markdown (.md), PDF con texto o texto plano directo a la Biblioteca, o usa Importar…: funciona en el navegador y sin conexión en escritorio. Manent conserva notas, diálogo dual, números de escena y marcas de revisión de .fdx y Fountain, y te resume en una línea qué se importó y si cambió el número de páginas. Los archivos antiguos Final Draft .fdr no se leen directamente: si sueltas uno, Manent lo reconoce y te explica cómo guardarlo como .fdx en Final Draft 8 o posterior. En cualquier momento puedes exportar de vuelta a .fdx, Fountain, Word (.docx con bidi RTL nativo), EPUB 3 (.epub con progresión de lomo RTL nativa), Markdown (.md), PDF o un archivo ZIP completo del proyecto.",
+        "Arrastra un archivo Final Draft .fdx, Fountain (.fountain), Word (.docx, incluidos documentos RTL), Markdown (.md), PDF con texto o texto plano directo a la Biblioteca, o usa Importar…: funciona en el navegador y sin conexión en escritorio. Manent conserva notas, diálogo dual, números de escena y marcas de revisión de .fdx y Fountain, y te resume en una línea qué se importó y si cambió el número de páginas. Los archivos antiguos Final Draft .fdr no se leen directamente: si sueltas uno, Manent lo reconoce y te explica cómo guardarlo como .fdx en Final Draft 8 o posterior. En cualquier momento puedes exportar de vuelta a .fdx, Fountain, Word (.docx con bidi RTL nativo), EPUB 3 (.epub con progresión de lomo RTL nativa), Markdown (.md), PDF o un archivo ZIP del proyecto de guion.",
       "faq.a8":
-        "Sí. El servidor de Manent es un único proceso Bun y SQLite (publicado también como binario independiente en cada versión) que puedes correr en tu propio equipo o red privada. Quien administra el espacio puede emitir claves mk_ revocables de solo lectura para la API REST /api/v1/ — listar carpetas, leer líneas, exportar .fdx o descargar Ink compilado en JSON sin exponer nunca Papelera ni guiones Privados —, activar avisos fiables de comentarios y @menciones hacia webhooks propios, Slack o correo por Resend, y configurar Ajustes del espacio → Emisión para teleprónters externos MOS 2.8.5 y Autoscript WinPlus-IP (o el puente LAN MOS de escritorio; verificado contra un simulador MOS determinista, aún sin probar en hardware físico de estudio).",
+        "Usa guiones de ejemplo en una red privada de confianza. Cualquiera que se conecte puede elegir cualquier identidad de prueba, incluso la del propietario. Sí. El servidor de Manent es un único proceso Bun y SQLite (publicado también como binario independiente en cada versión) que puedes correr en tu propio equipo o red privada. Quien administra el espacio puede emitir claves mk_ revocables de solo lectura para la API REST /api/v1/ — listar carpetas, leer líneas, exportar .fdx o descargar Ink compilado en JSON sin exponer nunca Papelera ni guiones Privados —, activar avisos fiables de comentarios y @menciones hacia webhooks propios, Slack o correo por Resend, y configurar Ajustes del espacio → Emisión para teleprónters externos MOS 2.8.5 y Autoscript WinPlus-IP (o el puente LAN MOS de escritorio; verificado contra un simulador MOS determinista, aún sin probar en hardware físico de estudio).",
       "faq.a9":
-        "Sí. Escribe una novela completa o un libro de no ficción de hasta 2.000 páginas en un solo documento (o compila varias partes), alterna entre manuscrito Courier estándar y maquetación Libro opcional (Source Serif 4 integrado, formatos editoriales, márgenes espejados, capítulos en página impar, índice, pliegos enfrentados y notas al pie en línea), pasa las Comprobaciones de libro y exporta PDF listo para imprenta, EPUB 3 (.epub), Word (.docx) o Markdown (.md) sin pérdidas y sin conexión.",
+        "Sí. Reúne capítulos, revisa el índice y las páginas enfrentadas, comprueba el libro y exporta sin conexión. Usa Word o EPUB 3 para libros de derecha a izquierda. La impresión y el PDF paginado requieren texto de izquierda a derecha.",
       "faq.eyebrow": "Preguntas",
       "faq.h2.a": "Lo que preguntan en sala.",
       "faq.h2.b": "Respuestas sin rodeos.",
@@ -190,7 +193,7 @@
       "faq.k9": "09 / 10 · LIBROS EXTENSOS",
       "faq.link10": "Descargar o probar la demo ↓",
       "faq.link2": "Probar el Centro de sincronización ↑",
-      "faq.link3": "Comprobar paridad 1:1 con PDF ↑",
+      "faq.link3": "Compara el ejemplo de izquierda a derecha ↑",
       "faq.link4": "Explorar la sala de guionistas ↑",
       "faq.link5": "Ver instaladores de escritorio ↓",
       "faq.link6": "Comparar 11 herramientas →",
@@ -235,19 +238,18 @@
       "footer.releaseNotes": "Notas de versión",
       "footer.source": "Código en GitHub",
       "footer.tagline":
-        "Estudio libre para guiones y libros. Local primero, páginas invariables y cero escritura de IA.",
+        "Guion de código abierto. Revisa sin conexión y envía un PDF de lectura.",
       "hero.alsoOs": "También para Windows y Linux",
       "hero.forOs": "Gratis para Mac, Windows o Linux",
-      "hero.h1.a": "Escribe donde quieras.",
-      "hero.h1.b": "No pierdas nada.",
+      "hero.h1.a": "Revisa tu guion sin conexión.",
+      "hero.h1.b": "Envía un PDF de lectura.",
       "hero.lede":
-        "El estudio gratuito y libre para guionistas, novelistas, dramaturgos y redacciones. Escribe en directo con tu sala o sin conexión en viaje: cada palabra se guarda en tu disco, cada página coincide con el PDF y nada te ata.",
+        "Abre una copia de un guion Fountain o FDX sin bloquear, escrito de izquierda a derecha. La importación puede cambiar los saltos de página. Revisa créditos y páginas antes de exportar en tu ordenador.",
       "hero.phoneNote":
         "Manent se instala en Mac, Windows y Linux. Abre esta página desde tu equipo o lee cualquier borrador compartido en el teléfono.",
-      "hero.slug":
-        "GUIONES · SALAS DE TV · LIBROS · TEATRO · VIDEOJUEGOS · NOTICIAS",
-      "hero.trust.i18n": "5 idiomas y RTL",
-      "hero.trust.kills": "0 palabras perdidas tras 200 cortes bruscos",
+      "hero.slug": "GRATIS Y DE CÓDIGO ABIERTO",
+      "hero.trust.i18n": "5 idiomas en la versión preliminar",
+      "hero.trust.kills": "Funciona sin conexión",
       "hero.trust.local": "Guardado en tu disco",
       "hero.trust.noAccount": "Sin cuenta para empezar",
       "hero.trust.noAi": "Sin IA de escritura",
@@ -284,7 +286,7 @@
       "lang.searchLabel":
         "Probar normalización de búsqueda en árabe, persa y latino",
       "lang.sub":
-        "La interfaz se adapta con precisión al árabe del Golfo y al persa en RTL mientras las páginas impresas permanecen intactas. Alterna entre estudios nativos, recorre una fecha de emisión en calendario gregoriano, solar persa y lunar islámico, o prueba aquí mismo el cristal del teleprónter RTL y la búsqueda normalizada.",
+        "La versión preliminar desde el código fuente incluye árabe del Golfo, persa y calendarios gregoriano, solar y lunar de la Hégira. Escribe en Reflow y exporta libros de derecha a izquierda a Word o EPUB. No hay PDF paginado ni impresión RTL.",
       "nav.brandHome": ", página principal",
       "nav.brandTop": ", volver arriba",
       "nav.compare": "Comparar",
@@ -354,9 +356,9 @@
       "rail.07": "07 Código abierto",
       "rail.08": "08 Preguntas",
       "rail.09": "09 Descargar",
-      "ribbon.a1": "Escribe donde quieras",
-      "ribbon.a2": "No pierdas nada",
-      "ribbon.a3": "La página 47 es la página 47",
+      "ribbon.a1": "Revisa sin conexión",
+      "ribbon.a2": "Envía un PDF de lectura",
+      "ribbon.a3": "Revisa los saltos de página",
       "ribbon.a4": "Ocho formatos",
       "ribbon.a5": "Cero escritura de IA",
       "ribbon.b1": "GUARDADO EN TU DISCO",
@@ -366,7 +368,7 @@
       "ribbon.b5": "COMPILADOR INK EN VIVO",
       "ribbon.b6": "TELEPRÓNTER DE EMISIÓN",
       "ribbon.b7": "24 TEMAS DE ESTUDIO",
-      "ribbon.b8": "CERO PÉRDIDA DE DATOS",
+      "ribbon.b8": "BORRADORES LOCALES",
       "scene.horizon.404": "ESCENA 404 · EXT. TRINCHERA ORBITAL — NOCHE",
       "scene.horizon.fadeOut": "FUNDIDO A NEGRO.",
       "scene.horizon.home": "ESCENA 108 · EXT. TRINCHERA ORBITAL — NOCHE",
@@ -405,7 +407,7 @@
       "spec.books.versoPg": "186",
       "spec.books.winTitle": "Cuaderno de la Cordillera · Cap. 1",
       "spec.btn.resolve": "Resolver",
-      "spec.c1.countInit": "200 / 200 · 0 perdidos",
+      "spec.c1.countInit": "200 paradas del servidor",
       "spec.c1.diffChar": "VALERIA",
       "spec.c1.diffDana": "Valeria:",
       "spec.c1.diffDel": "revisa el barómetro",
@@ -416,8 +418,7 @@
       "spec.c1.line":
         "VALERIA revisa el barómetro. Seis milibares menos en una hora.",
       "spec.c1.slug": "7 INT. SALA DE POLEAS - NOCHE",
-      "spec.c1.telInit":
-        "Guardado en disco · 0 pendientes · sincroniza en 0,1 ms",
+      "spec.c1.telInit": "En disco · 0 en espera",
       "spec.c1.title": "Niebla en el Mirador · Esc. 7",
       "spec.c2.altInit": "Alt. 1/2",
       "spec.c2.b1Slug": "1 INT. CABINA DE DESPACHO - NOCHE",
@@ -500,7 +501,7 @@
       "spec.hero.act2":
         "MATEO apoya la llave inglesa sobre la baranda, sereno.",
       "spec.hero.calLeft": '0,0 PULG. · MARGEN 1,5"',
-      "spec.hero.calMid": "54 líneas/página · PDF 1:1 EXACTO",
+      "spec.hero.calMid": "54 líneas/pág. · PDF LTR",
       "spec.hero.calRight": "8,5 × 11,0 PULG.",
       "spec.hero.ch1": "VALERIA",
       "spec.hero.ch2": "MATEO",
@@ -628,8 +629,8 @@
       "studio.api.winTitle": "API REST de solo lectura",
       "studio.eyebrow": "Archivos, búsqueda y temas",
       "studio.files.body":
-        "Importación sin conexión de .fdx, Fountain, .docx (también RTL), .md, PDF con texto y texto plano — conservando notas, diálogo dual y marcas de revisión, y reconociendo archivos antiguos .fdr con los pasos para guardarlos como .fdx. Exporta PDF listo para imprenta, EPUB 3 RTL nativo, Word (.docx) RTL de ida y vuelta, Markdown, FDX, JSON/XML o un archivo ZIP completo del proyecto.",
-      "studio.files.footR": "Exportar todo en este dispositivo…",
+        "Importación sin conexión de .fdx, Fountain, .docx (también RTL), .md, PDF con texto y texto plano — conservando notas, diálogo dual y marcas de revisión, y reconociendo archivos antiguos .fdr con los pasos para guardarlos como .fdx. Exporta PDF listo para imprenta, EPUB 3 RTL nativo, Word (.docx) RTL de ida y vuelta, Markdown, FDX, JSON/XML o un archivo ZIP del proyecto de guion.",
+      "studio.files.footR": "Exportar proyectos de guion…",
       "studio.files.title": "Trae tus guiones. Llévalos a cualquier parte.",
       "studio.files.winTitle": "Inspector de importación sin conexión",
       "studio.h2.a": "Todo lo que rodea la página,",
@@ -664,8 +665,7 @@
       "watch.note":
         "Grabación real de la demo de Manent (1 de diciembre de 2026): escritura de guion, coescritura en vivo, sincronización sin conexión, navegación con ⌘K, revisiones azules bloqueadas, maquetación Libro, Ink interactivo, escaleta de redacción en directo y 24 temas de estudio — 105 segundos, con música suave.",
       "watch.soundOn": "Sonido activado",
-      "watch.srLead":
-        "Escribe sobre páginas US Letter reales que coinciden línea por línea con el PDF exportado.",
+      "watch.srLead": "Ejemplo de guion de izquierda a derecha en US Letter.",
       "watch.title":
         "Un solo estudio para guiones, libros, juegos y salas en vivo",
       "watch.tr1":
@@ -683,10 +683,10 @@
       "watch.tr7":
         "En Lannick One News, los tiempos en directo de Emisión, Objetivo y Margen se recalculan al variar duraciones y retienen los cambios tardíos dentro de la ventana de emisión hasta enviarlos al teleprónter.",
       "watch.tr8":
-        "Pulsar ⌘K para recorrer los 24 temas calibrados de Manent transforma el color del escritorio sin mover ni una línea de tus páginas, cerrando con Escribe donde quieras. No pierdas nada.",
+        "La demo termina con un cambio de tema. Consulta los límites de la prueba del servidor en el informe.",
       "watch.transcript": "Transcripción completa",
       "write.books.b1":
-        "Escribe hasta 2.000 páginas en un solo documento o compila varias partes, alternando entre manuscrito Courier a doble espacio y el Motor de maquetación Libro 3 opcional con Source Serif 4 integrado, formatos editoriales, márgenes espejados y barra flotante de formato.",
+        "Escribe en Courier o usa el motor de libros 3 con Source Serif 4, formatos de bolsillo y márgenes simétricos. Compila varias partes.",
       "write.books.b1Head": "Redacción",
       "write.books.b2":
         "Reordena capítulos junto a la página con Seguimiento discreto y su banda Volver a …, controla metas de palabras por capítulo, notas al pie numeradas en línea y Comprobaciones de libro sin conexión.",
@@ -695,7 +695,7 @@
         "Revisa pliegos enfrentados con aperturas de capítulo en página impar, portada, preliminares, cierre e índice automático — y exporta PDF, EPUB 3 RTL nativo, Word (.docx) RTL de ida y vuelta o Markdown sin pérdidas, todo sin conexión.",
       "write.books.b3Head": "Publicación",
       "write.books.bench":
-        "Página 1.788 de 2.000 — dentro del 3,9 % respecto a la página 1 (prueba en libro de 2.000 páginas; respuesta mediana de 10,1 ms en 120 páginas).",
+        "No se midió la escritura de libros. Prueba anterior en guiones, desde la tecla hasta la pantalla. Con 120 páginas, 10,1 ms p50 y 14,3 ms p95. Con 2000 páginas, 117 ms p50 y 342 ms p95, con un 3,9 % de diferencia entre medianas al inicio, centro y final. D-modest, Linux arm64, 2 vCPU, 4,3 GB, Chromium sin interfaz, 2700 muestras por guion.",
       "write.books.benchLink": "Cómo se midió →",
       "write.books.btnChecks": "Comprobaciones (4/4)",
       "write.books.chkFigures": "✓ Descripciones de figuras (6/6)",
@@ -874,9 +874,10 @@
       "yours.p1.title": "Cada línea a la vista",
       "yours.p2.body":
         "Elige primero tu idioma en la Mesa de estudio: abre un Espacio limpio en la página 1, entra en la sala en inglés con seis guionistas y 93 pasos guiados, o abre cualquiera de los cuatro estudios nativos (استوديو الخليج, استودیو نگارش, Atelier Scénario, Estudio Guion) — con cero telemetría.",
-      "yours.p2.title": "Espacio limpio o demo multilingüe",
+      "yours.p2.title":
+        "Versión preliminar desde el código fuente · Studio Desk",
       "yours.p3.body":
-        "Cada guion permanece en tu equipo hasta que decidas compartirlo, con Exportar todo en este dispositivo… en un clic cuando quieras.",
+        "La aplicación de escritorio guarda tus guiones en disco. Exporta copias de seguridad con frecuencia. El navegador puede borrar los datos locales.",
       "yours.p3.title": "En tu propio disco",
       "yours.pledge.body":
         "Manent no incluye funciones que escriban por ti: no redacta escenas, diálogos, resúmenes ni sugerencias. Tus guiones nunca se usan para entrenar IA, ni por Manent ni por nadie que colabore con Manent.",
@@ -1040,32 +1041,28 @@
         "Cambiado a 55 líneas/página · 104 → 102 páginas · 0 px de desvío",
       "js.crdt.btnOffline": "1. Sin conexión",
       "js.crdt.btnReconnect": "3. Reconectar y revisar",
-      "js.crdt.count.all": "200 / 200 · 0 perdidos",
-      "js.crdt.count.kill": "Corte {kills} / 200 · 0 perdidos",
+      "js.crdt.count.all": "200 paradas del servidor",
+      "js.crdt.count.kill": "Parada {kills} / 200",
       "js.crdt.count.waiting": "2 pendientes en disco",
-      "js.crdt.count.zeroLost": "0 cambios perdidos",
-      "js.crdt.foot.initial":
-        "Disco local primero · Pulsa Sin conexión o 200 cortes de servidor",
+      "js.crdt.count.zeroLost": "Revisar solapamiento",
+      "js.crdt.foot.initial": "Ver un resultado registrado",
       "js.crdt.foot.offline":
         "Sin conexión en disco local — pulsa Reconectar y revisar para ver Por revisar",
-      "js.crdt.foot.replayed":
-        "Prueba de resistencia completa: 0 cambios confirmados perdidos en 200 cortes",
+      "js.crdt.foot.replayed": "Fin de la animación · ver informe",
       "js.crdt.foot.resolved":
         "Solapamiento resuelto con limpieza · Historial completo conservado",
       "js.crdt.foot.review":
         "Ambas versiones esperan en Por revisar — elige cuál conservar",
       "js.crdt.status.offline": "Guardado · Sin conexión, 2 pendientes",
       "js.crdt.status.overlap": "Guardado · Sincronizado (1 solapamiento)",
-      "js.crdt.status.replayed": "Reconectado · 0 perdidos",
-      "js.crdt.status.replaying": "Ejecutando prueba de 200 cortes…",
-      "js.crdt.tel.idle":
-        "Guardado en disco · 0 pendientes · sincroniza en 0,1 ms",
+      "js.crdt.status.replayed": "Fin de la repetición",
+      "js.crdt.status.replaying": "Reproduciendo el ensayo…",
+      "js.crdt.tel.idle": "En disco · 0 en espera",
       "js.crdt.tel.offline":
         "Guardado local · Esc. 7 en cola en disco · Valeria edita en remoto",
       "js.crdt.tel.replayed":
-        "200 cortes bruscos · 0 cambios perdidos · sincroniza en 0,1 ms",
-      "js.crdt.tel.replaying":
-        "Prueba de resistencia · corte #{kills} → reconectado con limpieza",
+        "D-small · Se conservaron todos los cambios confirmados",
+      "js.crdt.tel.replaying": "Repetición D-small · parada {kills}",
       "js.crdt.tel.review":
         "Reconectado · Combinación carácter a carácter lista · 1 pasaje en Por revisar",
       "js.film.btnCutRestore": "Restaurar golpe descartado",
@@ -1106,9 +1103,8 @@
       "js.hero.status.offlineQueued":
         "Guardado · Sin conexión, {count} pendientes",
       "js.hero.status.synced": "Guardado · Sincronizado",
-      "js.hero.toast.flushedMany":
-        "{count} cambios locales sincronizados · 0 perdidos",
-      "js.hero.toast.flushedOne": "1 cambio local sincronizado · 0 perdidos",
+      "js.hero.toast.flushedMany": "{count} cambios locales sincronizados",
+      "js.hero.toast.flushedOne": "1 cambio local sincronizado",
       "js.pal.anchor.books": "Formato: Libros y Motor 3",
       "js.pal.anchor.film": "Formato: Cine y guion",
       "js.pal.anchor.games": "Formato: Videojuegos e Ink",

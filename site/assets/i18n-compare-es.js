@@ -30,7 +30,7 @@
       "cmp.cat.ossSlug": "CÓDIGO ABIERTO · 2 HERRAMIENTAS",
       "cmp.cta.backOverview": "← Volver al resumen",
       "cmp.cta.copy":
-        "Estudio de escritorio gratuito bajo Apache 2.0 y servidor autoalojado, sin cuenta en local y sin escritura de IA; se prevén espacios alojados opcionales y soporte local. Cada archivo se guarda en tu disco, con saltos de página idénticos en cualquier equipo y en el PDF.",
+        "Los instaladores v0.1.1 no están firmados. El selector de idioma inicial y los estudios de prueba localizados solo están en la versión preliminar compilada desde el código fuente.",
       "cmp.cta.deckFoot": "¿Viste un cambio en la web de un proveedor?",
       "cmp.cta.deckHead": "De un vistazo · Por qué cambian las salas",
       "cmp.cta.eyebrow": "Apache 2.0 · Estudio local gratis · Nube prevista",
@@ -38,8 +38,8 @@
       "cmp.cta.h2.b": "gratis, sin conexión y libre.",
       "cmp.cta.offlinePill": "100 % listo sin conexión",
       "cmp.cta.p1Body":
-        "Cada pulsación se guarda primero en disco; 0 cambios perdidos en 200 cortes de servidor.",
-      "cmp.cta.p1Title": "SQLite local primero",
+        "En una prueba D-small, el servidor conservó todos los cambios confirmados tras 200 paradas forzadas. No se probaron cortes eléctricos.",
+      "cmp.cta.p1Title": "Prueba de conservación en el servidor",
       "cmp.cta.p2Body":
         "Apache 2.0, servidor autoalojable y cero entrenamiento con tus guiones.",
       "cmp.cta.p2Title": "Cero IA y cero encierro",
@@ -47,8 +47,8 @@
         "Cine, TV, teatro, libros, videojuegos, Ink y escaletas de redacción por MOS.",
       "cmp.cta.p3Title": "8 formatos y escaletas",
       "cmp.cta.p4Body":
-        "PDF, FDX, Fountain, Word, EPUB 3 y Markdown — todo sin conexión.",
-      "cmp.cta.p4Title": "Importación y exportación limpias",
+        "PDF para guiones de izquierda a derecha (LTR), FDX, Fountain, Word, EPUB 3 y Markdown. La importación puede cambiar los saltos de página.",
+      "cmp.cta.p4Title": "Formatos sin conexión",
       "cmp.cta.reportLink": "Avísanos en GitHub →",
       "cmp.cta.starCopy":
         "Una estrella en GitHub ayuda a que una alternativa independiente y abierta siga siendo fácil de encontrar.",
@@ -96,7 +96,7 @@
       "cmp.legend.unstated": "Ninguna fuente actual lo indica.",
       "cmp.legend.yes": "El producto lo incluye.",
       "cmp.n.001":
-        "App de escritorio para Mac, Windows y Linux, además de una app web instalable sin conexión en cualquier navegador actual servida desde localhost o un servidor HTTPS propio. En teléfonos, los guiones están pensados para lectura.",
+        "Usa la aplicación de escritorio en Mac, Windows o Linux. Instala la aplicación web desde localhost para trabajar sin conexión. El navegador puede borrar los datos. Un segundo equipo por HTTP en una red privada necesita el servidor en línea.",
       "cmp.n.002":
         "Final Draft 13 escritorio: macOS 12+ y Windows 10+ (la página de producto indica Windows 11). Final Draft Cloud: navegadores web (Chrome, Edge, Safari, Firefox), lo que según el proveedor cubre también Linux y Android. Final Draft Go: iPhone e iPad (iOS 16+). Sin app nativa para Linux ni Android.",
       "cmp.n.003":
@@ -118,7 +118,7 @@
       "cmp.n.012":
         "Aplicación privativa (© 2026 Quote-Unquote LLC). El formato de texto plano Fountain creado por el mismo equipo es una especificación abierta, pero el código fuente de la app no está publicado.",
       "cmp.n.013":
-        "Cada cambio se guarda primero en tu equipo, tanto en la app de escritorio como en la app web instalable (servida desde localhost o HTTPS propio); los cambios pendientes se sincronizan al volver. Como el navegador puede vaciar su almacenamiento, la app de escritorio es el cliente duradero en disco.",
+        "Escribe sin conexión en el escritorio o instala la aplicación web desde localhost. El navegador puede borrar datos. Un segundo ordenador en una red privada por HTTP necesita el servidor en línea.",
       "cmp.n.014":
         "La app de escritorio funciona sin conexión tras un primer inicio de sesión en línea. Final Draft Cloud (Writer/Vault) requiere internet; Vault Sync Utility sincroniza una carpeta local con la nube (solo subida por defecto). FD Go guarda archivos localmente mediante la app Archivos de iOS.",
       "cmp.n.015":
@@ -126,7 +126,7 @@
       "cmp.n.016":
         "Aplicación nativa completa sobre archivos locales; la sincronización con iCloud es opcional. Las notas de versión corrigen el estado de suscripción sin conexión. /Lookup y Fling requieren conexión.",
       "cmp.n.017":
-        "Cursores identificados, Seguir, Seguimiento discreto en Escenas (guía discontinua y banda Volver a … en vistas de Lista y Tarjetas), cuadrículas de escaleta en vivo de solo lectura Puede ver y Puede comentar, comentarios y sugerencias, en vivo o combinados tras trabajar sin conexión, incluidos en el servidor autoalojado Apache 2.0.",
+        "Usa guiones de ejemplo en una red privada de confianza. Cualquiera que se conecte puede elegir cualquier identidad de prueba, incluso la del propietario. Cursores identificados, Seguir, Seguimiento discreto en Escenas (guía discontinua y banda Volver a … en vistas de Lista y Tarjetas), cuadrículas de escaleta en vivo de solo lectura Puede ver y Puede comentar, comentarios y sugerencias, en vivo o combinados tras trabajar sin conexión, incluidos en el servidor autoalojado Apache 2.0.",
       "cmp.n.018":
         "Colaboración en FD13: el anfitrión comparte un ID de sesión y cualquier número de usuarios de FD13 edita el guion o Beat Board en tiempo real, con lista de participantes, marcas de color por persona y chat. Todos deben ejecutar exactamente la misma versión y compilación de FD. Final Draft Cloud describe su compartición como «colaboración asíncrona». FD Go no lista colaboración.",
       "cmp.n.019":
@@ -134,7 +134,7 @@
       "cmp.n.020":
         "No se describe coedición simultánea en la página del producto; la sincronización por iCloud es para los dispositivos propios de un mismo autor.",
       "cmp.n.021":
-        "Un único cálculo de página para todos los dispositivos y para el PDF, fijado a cada guion.",
+        "Los guiones de izquierda a derecha comparten el diseño del editor, la impresión y el PDF. Importarlos puede cambiar los saltos de página.",
       "cmp.n.022":
         "El proveedor afirma que FD13 «pagina y formatea automáticamente tu guion según los estándares de la industria»; no se encontró ninguna afirmación de paginación idéntica entre FD13, Cloud Writer, FD Go y PDF. Cloud Writer no puede abrir archivos con páginas bloqueadas ni revisiones.",
       "cmp.n.023":
@@ -158,7 +158,7 @@
       "cmp.n.032":
         "Incluye copias de seguridad (añadidas a iOS en 3.3; el desarrollador menciona «nuevas funciones sólidas de respaldo»). No se encontraron instantáneas con nombre, borradores nombrados ni un visor de restauración de versiones documentado.",
       "cmp.n.033":
-        "Un libro de 2.000 páginas en un solo documento; el historial se almacena aparte para que el texto responda rápido.",
+        "Compila capítulos de un libro. No se ha medido la escritura en libros de 2000 páginas.",
       "cmp.n.034":
         "Proveedor: «no existe un límite formal de páginas», pero FD está diseñado para extensiones de cine y TV; si un guion mucho más largo presenta inconvenientes, recomienda dividirlo en varios archivos. El almacenamiento de Cloud Vault es de 1 GB sin opción de ampliación.",
       "cmp.n.035":
@@ -198,7 +198,7 @@
       "cmp.n.052":
         "Importa y exporta; Fountain es el formato nativo dentro de los archivos .highland, y los archivos .fountain planos pueden editarse directamente.",
       "cmp.n.053":
-        "Trazado desde los mismos saltos de página que la pantalla, línea por línea, incluidos el espacio fino irrompible francés U+202F y la Ÿ en guiones e informes PDF; imágenes y rótulos en línea, copias con marca de agua y separatas. (El PDF/impresión paginado RTL espera al futuro Motor de maquetación v4 opcional.)",
+        "Los guiones de izquierda a derecha comparten el diseño en pantalla y PDF. Para libros en árabe y persa usa Word o EPUB 3. El PDF paginado y la impresión RTL quedan pendientes del motor v4.",
       "cmp.n.054":
         "Guardar como PDF en FD13 (PDF con colores personalizados y páginas de revisión en color), Cloud (Guardar PDF en Vault) y FD Go. FD13/12 también puede importar PDF.",
       "cmp.n.055":
@@ -222,7 +222,7 @@
       "cmp.n.064":
         "Ninguna función se describe como IA. /Lookup ofrece «definiciones, rimas y datos del mundo»; según la página de privacidad sus consultas «pueden ir a un servicio externo», y el proveedor señala «No conservamos el texto de las consultas ni las respuestas». No indica su motor interno ni se encontró política de entrenamiento; la página de privacidad afirma «Tu obra nunca toca nuestros servidores».",
       "cmp.n.065":
-        "En tu equipo y en un servidor propio, con almacenamiento local primero para recursos e imágenes del proyecto; exporta todo en cualquier formato o Archivo de proyecto, sin conexión y cuando quieras.",
+        "Los guiones se guardan en local. En la versión preliminar desde el código fuente, cada perfil tiene su propia copia. Se exportan los guiones de este perfil guardados aquí, con los borradores con nombre y las imágenes disponibles. Se excluyen los esquemas, el historial completo y los proyectos con escaletas. Exporta cada escaleta por separado.",
       "cmp.n.066":
         "Los archivos de escritorio son .fdx locales; los archivos Cloud residen en el Vault del proveedor (descargables por archivo o proyecto; se borran 30 días después de vencer la suscripción). Términos (23-02-2026): «Conservas la propiedad de cualquier contenido que envíes». Las sesiones de colaboración pasan por AWS sin almacenarse en servidores, según el proveedor.",
       "cmp.n.067":

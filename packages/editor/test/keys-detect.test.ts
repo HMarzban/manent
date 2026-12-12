@@ -198,6 +198,23 @@ test("a capital line ending TO: becomes a transition on Enter, and the next line
   ]);
 });
 
+test("typing immediately after selecting a word continues at the replacement, even before selectionchange", () => {
+  const view = standIn(blockOf("dialogue", "Five minutes."));
+  const taken = view.state.plugins.some(
+    (plugin) =>
+      plugin.props.handleTextInput?.call(plugin, asView(view), 2, 6, "T", () =>
+        view.state.tr.insertText("T", 2, 6),
+      ) ?? false,
+  );
+  expect(taken).toBe(true);
+  expect([view.state.selection.anchor, view.state.selection.head]).toEqual([
+    3, 3,
+  ]);
+  expect(texts(typeText(view.state, "wo").state.doc)).toEqual([
+    ["Two minutes."],
+  ]);
+});
+
 test("typed control characters never reach the script", () => {
   expect(
     texts(typeText(blockOf("action", ""), "a\u0000b​c").state.doc),

@@ -1691,8 +1691,8 @@
           metricsKey: "dsjs.typo.metrics.en",
           metricsFb:
             "1.5 line height · Tabular digits · Inter + Source Serif 4",
-          display: "Page 47 is page 47. Everywhere.",
-          body: "Every page matches the PDF to the line, whether you are editing alone on a train or locking Blue pages before dawn.",
+          display: "Check page 47 of your left-to-right screenplay PDF.",
+          body: "Check the dialogue, margins and revision marks before sending a reader PDF.",
           glyphs: "Aa Bb · 0123456789 · — · “ ” · 54 lines/page",
         },
         fr: {
@@ -1706,7 +1706,7 @@
           metricsFb:
             "1.5 line height · Extra capital-accent headroom · Narrow non-breaking space",
           display: "«\u202FNe libérez pas la voie 4\u202F» — Œuvre & Ÿ en PDF",
-          body: "Chaque page correspond au PDF ligne pour ligne\u202F: cœur de scène, guillemets fins et accents sur capitales (É, À, Ê, Œ, Ÿ).",
+          body: "Vérifiez la scène, les guillemets fins et les accents sur les capitales (É, À, Ê, Œ, Ÿ).",
           glyphs: "Œ œ · Ÿ ÿ · É À Ê Ç · «\u202F…\u202F» · 1\u202F250",
         },
         es: {
@@ -1720,7 +1720,7 @@
           metricsFb:
             "1.5 line height · Extra capital-accent headroom · Inverted punctuation",
           display: "¿Escuchas esa polea? ¡El plano sigue detrás del tablero!",
-          body: "Cada página coincide línea a línea con el PDF: guion en España y América, diálogos limpios y acentos nítidos (Ñ, Á, É, ¿¡).",
+          body: "Revisa los diálogos, los signos de apertura y las tildes (Ñ, Á, É, ¿¡).",
           glyphs: "Ñ ñ · ¿ ? ¡ ! · Á É Í Ó Ú Ü · «…» · 1.250",
         },
         ar: {
@@ -1734,7 +1734,7 @@
           metricsFb:
             "1.65 line height · Connected cursive joins · Full vocalisation marks",
           display: "أصغِ للخشب قبل أن تصل الحفارات، الدفتر ما زال هنا.",
-          body: "تنعكس الواجهة بسلاسة من اليمين إلى اليسار بخط \u2066IBM Plex Sans Arabic\u2069 مع تشكيل واضح وأرقام غربية \u20660–9\u2069، وتبقى صفحة الطباعة ثابتة تماماً.",
+          body: "تنعكس الواجهة بسلاسة من اليمين إلى اليسار بخط \u2066IBM Plex Sans Arabic\u2069 مع تشكيل واضح وأرقام غربية \u20660–9\u2069.",
           glyphs: "ا ب ت ث · أ إ آ ة · التشكيل َ ُ ِ ّ · 0123456789 · «…»",
         },
         fa: {

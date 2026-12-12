@@ -252,6 +252,11 @@ export function HistoryVersions(props: {
         blockIds={blockIds}
         standalonePage={standalonePage}
       />
+      {offline && isRundown ? (
+        <p className="px-3 py-2 text-ui text-fg-muted">
+          {historyWords.rundownOffline}
+        </p>
+      ) : null}
       {draftsOnly ? null : working}
       <SurfaceState
         surface="side_panel"

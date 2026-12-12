@@ -9,6 +9,7 @@ import {
 } from "@manent/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { reportBackupResult } from "../../archive/backup-projects.ts";
 import {
   probeDesktopCloudStatus,
   useDesktopCloudOnline,
@@ -21,7 +22,7 @@ import { useEnvironment, useServices } from "../../services/context.tsx";
 import { readPerson } from "../../session.ts";
 import { DemoRestoreGroup } from "./demo-restore-group.tsx";
 import { About } from "./device-about.tsx";
-import { Group } from "./device-group.tsx";
+import { Group, ProjectExport } from "./device-group.tsx";
 
 const COPIED_RESET_MS = 1_500;
 
@@ -145,18 +146,11 @@ function useDesktopDevice(host: DesktopHost): DesktopDevice {
     }).then((outcome) => {
       if (exportAbort.current === controller) exportAbort.current = null;
       if (mounted.current) setExportState(IDLE_EXPORT);
+      reportBackupResult(messages, prefsWords, outcome);
       if (outcome.kind === "exported") {
         messages.push({
           id: "export_everything",
           text: prefsWords.exportedProjects(outcome.count, outcome.folder),
-          actions: [],
-          lifetime: "brief",
-          ownWork: false,
-        });
-      } else if (outcome.kind === "refused") {
-        messages.push({
-          id: "export_everything_refused",
-          text: prefsWords.exportEverythingRefused,
           actions: [],
           lifetime: "brief",
           ownWork: false,
@@ -336,20 +330,16 @@ function DesktopStoredHere(props: { device: DesktopDevice }): ReactNode {
             }
             onSecondaryAction={copyFolderPath}
           />
-          <div className="flex min-h-row items-center">
-            <BusyButton
-              variant="outline"
-              size="sm"
-              label={prefsWords.exportEverything}
-              busyLabel={
-                exportState.count === null
-                  ? null
-                  : prefsWords.exportingProjects(exportState.count)
-              }
-              disabled={exportState.picking}
-              onClick={exportEverything}
-            />
-          </div>
+          <ProjectExport
+            label={prefsWords.exportEverything}
+            busyLabel={
+              exportState.count === null
+                ? null
+                : prefsWords.exportingProjects(exportState.count)
+            }
+            disabled={exportState.picking}
+            onClick={exportEverything}
+          />
         </>
       )}
     </Group>

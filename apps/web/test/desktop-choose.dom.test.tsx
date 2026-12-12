@@ -205,7 +205,10 @@ test("in the desktop app Choose uses device copy, renders two balanced footer ca
   expect(text.toLowerCase()).not.toContain("second tab");
   expect(text.toLowerCase()).not.toContain("open tabs");
   expect(text).toContain(
-    "Pick anyone. You can switch at any time, and your work stays saved on this device.",
+    "Write on this device, try the tour or pick a demo person. You can switch at any time.",
+  );
+  expect(text).toContain(
+    "Check the pages of scripts written from left to right before you export a PDF.",
   );
   expect(text).toContain(
     "Every change saves on this device first and syncs when the server is online.",
@@ -242,7 +245,10 @@ test("on the web Choose keeps browser-tab copy and the three-column footer uncha
   const text = container.textContent ?? "";
 
   expect(text).toContain(
-    "Pick anyone. You can switch at any time, and each browser tab can be a different person.",
+    "Write from this browser, try the tour or pick a demo person. Each tab can use a different person.",
+  );
+  expect(text).toContain(
+    "Check the pages of scripts written from left to right before you export a PDF.",
   );
   expect(text).toContain(
     "Every change saves on this device first and syncs across open tabs.",

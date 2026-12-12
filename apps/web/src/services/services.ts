@@ -17,7 +17,6 @@ import {
 } from "../editor-host/place.ts";
 import type { PlaceStore } from "../editor-host/place.ts";
 import { createLazySource } from "../history/lazy-source.ts";
-import type { HistorySource } from "../history/source.ts";
 import { createTrash } from "../library/trash-api.ts";
 import type { Where } from "../platform.ts";
 import { openProjectIndex } from "../project/project-index.ts";
@@ -231,26 +230,6 @@ function listenToPage(leave: () => void, guard: CloseGuard): () => void {
   };
 }
 
-/** The person's versions over `open`; history's requests and pages load apart from the entry. */
-function createPersonHistory(
-  options: Options,
-  open: (docId: string) => Promise<DocHandle>,
-): HistorySource {
-  return createLazySource({
-    now: options.now,
-    load: async () =>
-      (await import("../history/source.ts")).createHistorySource({
-        fetch,
-        token: () => options.person.token,
-        open,
-        userId: options.person.userId,
-        now: options.now,
-        i18n: options.i18n,
-        ids: () => options.randomId().replaceAll("-", ""),
-      }),
-  });
-}
-
 /** The person's editor mounts of the page and of what is beside it, over one editor build made on the first mount. */
 function createPersonMounts(
   options: Options,
@@ -277,7 +256,11 @@ function createPersonMounts(
   };
 }
 
-function createSyncedParts(options: Options, sync: PersonDocuments) {
+function createSyncedParts(
+  options: Options,
+  sync: PersonDocuments,
+  signal: AbortSignal,
+) {
   const openHandle = async (docId: string): Promise<DocHandle> =>
     (await sync.client).open(writingActions.openTarget(docId));
   const openComments = async (docId: string, home: string | null) => {
@@ -294,7 +277,16 @@ function createSyncedParts(options: Options, sync: PersonDocuments) {
   const viewComments = async (docId: string): Promise<ViewHandle> =>
     (await sync.client).view(commentsDocId(docId));
   return {
-    history: createPersonHistory(options, openHandle),
+    history: createLazySource({
+      fetch,
+      signal,
+      token: () => options.person.token,
+      open: openHandle,
+      userId: options.person.userId,
+      now: options.now,
+      i18n: options.i18n,
+      ids: () => options.randomId().replaceAll("-", ""),
+    }),
     openHandle,
     openComments,
     viewComments,
@@ -335,6 +327,7 @@ export function createPersonServices(options: Options): PersonServices {
   const { kept, sync, commands, messages, resolved, control } = wired;
   const stopListening = listenToPage(() => sync.leave(), wired.closing.guard);
   const fixedKeys = createValue<readonly FixedKey[]>([]);
+  const session = new AbortController();
   const services: PersonServices = {
     userId: scoped.person.userId,
     personName: scoped.person.name,
@@ -369,13 +362,14 @@ export function createPersonServices(options: Options): PersonServices {
       navigate: (path) => scoped.router.navigate(path),
       client: sync.client,
     }),
-    ...createSyncedParts(scoped, sync),
+    ...createSyncedParts(scoped, sync, session.signal),
     writing: writingActions,
     pagePorts: browserPagePorts(scoped.userAgent),
     ready: sync.ready,
     closing: wired.closing,
     connection: sync.connection,
     dispose() {
+      session.abort();
       invalidateApiCache({ api: options.api, token: scoped.person.token });
       stopListening();
       wired.stop();

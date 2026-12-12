@@ -49,7 +49,7 @@ Show and News rundowns update live for everyone with access:
 - **Adding and importing rows.** Beneath any non-empty editable rundown, a quiet footer bar surfaces **Add row**, **Add header row** and **Import rows from script** without cluttering read-only grids.
 - **Live `Can view` access.** People with `Can view` or `Can comment` roles open the rundown in a live-updating read-only grid, including read-only **Details** and per-cell **Previous value** inspection.
 - **Rundown History.** Click the top-bar **History** button beside **Share** on any rundown to open the dedicated read-only Version history page and compare against an earlier version **In the grid**, **Side by side** or **As it was**. Non-colour badges mark every change (`Added`, `Removed`, moved arrows `↑ from …` / `↓ from …` and prior cell values), the floating right-edge Minimap highlights changed rows for one-click jumps, and the change stepper announces each edit to screen readers.
-- **Whole and single-row restore.** Editors with rundown permission can restore the whole rundown or a single changed, moved or removed row from any version. Every restore saves the current rundown first as **'Before restore'**, and when the show is inside its air window the confirmation notes that prompter text stays unchanged until you send it.
+- **Whole and single-row restore.** When connected, editors with rundown permission can restore the whole rundown or a single changed, moved or removed row from any version. Every restore saves the current rundown first as **'Before restore'**, and when the show is inside its air window the confirmation notes that prompter text stays unchanged until you send it.
 
 ## Live prompter and external MOS
 

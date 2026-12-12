@@ -4,10 +4,28 @@ import AxeBuilder from "@axe-core/playwright";
 import { docPath, seedDoc, seedProject } from "@manent/demo";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { pressKeyOf, togglePanel } from "../support/interface.ts";
+import { togglePanel } from "../support/interface.ts";
 import { openMadeScript } from "../support/made-script.ts";
 import { ensureNewsAirWindow } from "../support/rundown.ts";
 import { committedOnDevice, signedInAs } from "../support/tour.ts";
+
+// The two panel shortcuts are deliberately unbound off macOS. Use the localised View menu.
+async function toggleViewPanel(
+  page: Page,
+  panel: "leftPanel" | "sidePanel",
+): Promise<void> {
+  await page
+    .locator("[data-region='status_bar']")
+    .getByRole("button", {
+      name: /^(View|عرض|نمایش|Affichage|Ver)$/,
+    })
+    .click();
+  const item = page.locator(`[data-tour='view.${panel}']`);
+  await item.click({ timeout: 5000 });
+  // A checked menu item can leave the menu open above the panel it just revealed.
+  if (await item.isVisible()) await page.keyboard.press("Escape");
+  await expect(item).toBeHidden();
+}
 
 const RULES = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"];
 const EPISODE_PATH = docPath("medium/harbour-lights/204");
@@ -392,12 +410,12 @@ test(".mn-pages keeps LTR isolation and pixel-identical line geometry under html
     await expect(page.locator("[data-region='state_bar']")).not.toContainText(
       "Writing privately",
     );
-    await pressKeyOf(page, "view.leftPanel");
+    await toggleViewPanel(page, "leftPanel");
     const leftPanel = page.locator("[data-region='left_panel']");
     await expect(leftPanel).toBeVisible();
     await expect(leftPanel).not.toContainText(/\b\d+\s+open\b/i);
     await maybeShot(page, "script-studio-ar-light.png");
-    await pressKeyOf(page, "view.leftPanel");
+    await toggleViewPanel(page, "leftPanel");
     await expect(leftPanel).toHaveCount(0);
 
     // 2. Persian RTL isolation + zero English chrome leaks
@@ -441,7 +459,7 @@ test(".mn-pages keeps LTR isolation and pixel-identical line geometry under html
     await expect(page.locator("[data-region='state_bar']")).not.toContainText(
       "Hand in",
     );
-    await pressKeyOf(page, "view.leftPanel");
+    await toggleViewPanel(page, "leftPanel");
     await expect(leftPanel).toBeVisible();
     await expect(leftPanel).toContainText("صحنه‌ها");
     await expect(leftPanel).not.toContainText(/\b\d+\s+open\b/i);
@@ -491,7 +509,7 @@ test("multi-calendar Solar Hijri and Lunar Hijri date picker, Umm al-Qura note a
       timeout: 15_000,
     });
 
-    await pressKeyOf(page, "view.sidePanel");
+    await toggleViewPanel(page, "sidePanel");
     const detailsScope = page.locator('section[data-scope="rundown"]');
     await expect(detailsScope).toBeVisible();
     await expect(detailsScope).toContainText("جدول پخش");
@@ -775,7 +793,7 @@ test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fa (Light & Dark), fr an
         ).toBeVisible();
         const leftPanel = page.locator("[data-region='left_panel']");
         if (!(await leftPanel.isVisible())) {
-          await pressKeyOf(page, "view.leftPanel");
+          await toggleViewPanel(page, "leftPanel");
         }
         await expect(leftPanel).toBeVisible();
         await settleAnimations(page, "[data-region='left_panel']");

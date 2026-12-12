@@ -80,7 +80,7 @@ test("AboutScreen shows Manent identity, version info, Copy info, update actions
 
   expect(document.title).toBe("About Manent");
   expect(container.textContent).toContain("Manent");
-  expect(container.textContent).toContain("Write anywhere. Lose nothing.");
+  expect(container.textContent).toContain("Write offline. Share a PDF.");
   expect(container.textContent).toContain("0.2.0");
   expect(container.textContent).toContain("Canary");
   expect(container.textContent).toContain(String(ENGINE_VERSION));

@@ -6,7 +6,7 @@ export const FA_BRAND: UiWordTables["brand"] = Object.freeze({
   name: "Manent",
   ligatureTail: "anent",
   motto: "Scripta manent",
-  tagline: "هرجا بنویسید. هیچ‌چیز از دست ندهید.",
+  tagline: "آفلاین بنویسید. PDF به اشتراک بگذارید.",
 });
 
 export const FA_STUDIO_CATEGORY_LABELS: UiWordTables["studioCategoryLabels"] =
@@ -104,9 +104,9 @@ const FA_PERSONA_TITLES: Readonly<Record<string, string>> = Object.freeze({
 export const FA_CHOOSE: UiWordTables["choose"] = Object.freeze({
   chooseTitle: "هویت خود را انتخاب کنید",
   chooseHintWeb:
-    "هر شخصی را انتخاب کنید. هر زمان می‌توانید تغییر دهید و هر زبانهٔ مرورگر می‌تواند کاربر جداگانه‌ای باشد.",
+    "در این مرورگر بنویسید، تور را ببینید یا یک شخصیت آزمایشی انتخاب کنید. هر زبانه می‌تواند شخصیت جداگانه‌ای داشته باشد.",
   chooseHintDesktop:
-    "هر شخصی را انتخاب کنید. هر زمان می‌توانید تغییر دهید و نوشته‌هایتان روی همین دستگاه محفوظ می‌ماند.",
+    "روی این دستگاه بنویسید، تور را ببینید یا یک شخصیت آزمایشی انتخاب کنید. هر زمان خواستید شخصیت را تغییر دهید.",
   chooseUnreachable:
     "دسترسی به Manent ممکن نیست. سرور را روشن کنید و دوباره انتخاب کنید.",
   chosen: "انتخاب‌شده",
@@ -132,7 +132,7 @@ export const FA_CHOOSE: UiWordTables["choose"] = Object.freeze({
   pillars: [
     {
       title: "صفحه‌ها همان‌گونه که چاپ می‌شوند",
-      body: "همهٔ قالب‌ها از یک چیدمان واحد برای نمایشگر، چاپ و PDF بهره می‌برند.",
+      body: "چاپ PDF برای متن‌های چپ‌به‌راست است. برای کتاب فارسی از Word یا EPUB استفاده کنید.",
     },
     {
       title: "ابتدا محلی، همگام‌سازی فوری",
@@ -146,7 +146,7 @@ export const FA_CHOOSE: UiWordTables["choose"] = Object.freeze({
   pillarsDesktop: [
     {
       title: "صفحه‌ها همان‌گونه که چاپ می‌شوند",
-      body: "همهٔ قالب‌ها از یک چیدمان واحد برای نمایشگر، چاپ و PDF بهره می‌برند.",
+      body: "چاپ PDF برای متن‌های چپ‌به‌راست است. برای کتاب فارسی از Word یا EPUB استفاده کنید.",
     },
     {
       title: "ابتدا محلی، همگام‌سازی فوری",

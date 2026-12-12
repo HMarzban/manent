@@ -26,7 +26,7 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
     ar: {
       ogAlt: {
         index:
-          "بطاقة Manent بالعربية: استوديو مجاني ومفتوح المصدر لكتابة السيناريو والكتب دون اتصال، بصفحات متطابقة و24 سمة استوديو.",
+          "استوديو سيناريو مفتوح المصدر. راجع دون اتصال وأرسل نسخة PDF للقراءة.",
         compare:
           "مقارنة Manent ميزةً بميزة مع 11 أداة لكتابة السيناريو والمستندات وغرف الأخبار مع مصادر رسمية.",
         "design-system":
@@ -41,11 +41,11 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
       howTo: {
         name: "ابدأ الكتابة دون اتصال في Manent",
         description:
-          "ثبت Manent على macOS أو Windows أو Linux وابدأ أول سيناريو أو كتاب بحفظ محلي على جهازك وترقيم صفحات مطابق لملف PDF.",
+          "افتح نسخة من سيناريو غير مقفل بصيغة Fountain أو FDX مكتوب من اليسار إلى اليمين. قد يغيّر الاستيراد فواصل الصفحات. راجع الأسماء والصفحات ثم صدّر الملف على جهازك.",
         steps: [
           {
             name: "حمّل تطبيق سطح المكتب",
-            text: "احصل على مثبت Manent لأنظمة macOS أو Windows أو Linux من إصدارات GitHub، أو استنسخ المستودع وشغّل make demo من الشيفرة المصدرية.",
+            text: "ملفات تثبيت v0.1.1 غير موقّعة. اختيار اللغة عند أول تشغيل والاستوديوهات التجريبية بلغتك متاحان فقط في النسخة التجريبية المبنية من المصدر.",
           },
           {
             name: "ابدأ بمساحة فارغة أو استكشف الاستوديو التجريبي",
@@ -53,7 +53,7 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
           },
           {
             name: "اكتب في أي مكان وصدّر ملفات نظيفة",
-            text: "كل حرف يُحفظ على قرصك أولاً. صدّر ملفات PDF جاهزة للطباعة أو FDX أو Fountain أو Word أو EPUB 3 أو Markdown دون اتصال متى شئت.",
+            text: "نعم. اجمع الفصول وراجع الفهرس والصفحات المتقابلة وافحص الكتاب ثم صدّره دون اتصال. استخدم Word أو EPUB 3 للكتب من اليمين إلى اليسار. تتطلب الطباعة وملفات PDF المرقّمة نصاً من اليسار إلى اليمين.",
           },
         ],
       },
@@ -61,7 +61,7 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
     fa: {
       ogAlt: {
         index:
-          "کارت معرفی Manent به فارسی: استودیوی رایگان، متن‌باز و آفلاین فیلم‌نامه و کتاب با صفحه‌بندی یکسان و ۲۴ پوستهٔ استودیو.",
+          "فیلم‌نامه‌نویسی متن‌باز. آفلاین ویرایش کنید و برای خواننده PDF بفرستید.",
         compare:
           "مقایسهٔ قابلیت به قابلیت Manent در کنار ۱۱ ابزار فیلم‌نامه‌نویسی، ویرایش سند و تحریریهٔ خبر با ارجاع به منابع رسمی.",
         "design-system":
@@ -76,11 +76,11 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
       howTo: {
         name: "شروع نگارش آفلاین در Manent",
         description:
-          "Manent را روی Mac، Windows یا Linux نصب کنید و نخستین فیلم‌نامه یا کتابتان را با ذخیرهٔ محلی روی دیسک و صفحه‌بندی همسان با PDF بنویسید.",
+          "یک کپی از فیلم‌نامهٔ قفل‌نشدهٔ چپ‌به‌راست با قالب Fountain یا FDX باز کنید. ورود فایل ممکن است صفحه‌بندی را تغییر دهد. نام‌ها و صفحات را بررسی کنید و روی رایانهٔ خود خروجی بگیرید.",
         steps: [
           {
             name: "برنامهٔ دسکتاپ را دانلود کنید",
-            text: "نصب‌کنندهٔ Manent را برای Mac، Windows یا Linux از بخش انتشارهای GitHub بگیرید، یا مخزن را کلون کرده و دستور make demo را اجرا کنید.",
+            text: "نصب‌کننده‌های v0.1.1 امضای دیجیتال ندارند. انتخاب زبان در اولین اجرا و استودیوهای نمایشی بومی فقط در پیش‌نمایش ساخته‌شده از کد منبع در دسترس‌اند.",
           },
           {
             name: "با فضای کار پاکیزه یا استودیوی نمونه شروع کنید",
@@ -88,7 +88,7 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
           },
           {
             name: "هرجا بنویسید و خروجی پاکیزه بگیرید",
-            text: "هر کلیدی نخست روی دیسک خودتان ذخیره می‌شود. هر زمان خواستید آفلاین خروجی PDF آمادهٔ چاپ، FDX، Fountain، Word، EPUB 3 یا Markdown بگیرید.",
+            text: "بله. فصل‌ها را ترکیب کنید، فهرست و صفحات روبه‌رو را بررسی کنید و آفلاین خروجی بگیرید. برای کتاب راست‌به‌چپ از Word یا EPUB 3 استفاده کنید. چاپ و PDF صفحه‌بندی‌شده به متن چپ‌به‌راست نیاز دارند.",
           },
         ],
       },
@@ -96,7 +96,7 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
     fr: {
       ogAlt: {
         index:
-          "Carte de présentation Manent en français : studio gratuit, open-source et hors ligne pour scénarios et livres, pagination identique et 24 thèmes.",
+          "Écriture de scénario libre. Révisez hors ligne et envoyez un PDF de lecture.",
         compare:
           "Comparatif détaillé de Manent face à 11 outils de scénario, de traitement de texte et de rédaction télévisée, sources officielles à l’appui.",
         "design-system":
@@ -112,11 +112,11 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
       howTo: {
         name: "Commencer à écrire hors ligne dans Manent",
         description:
-          "Installez Manent sur Mac, Windows ou Linux et écrivez votre premier scénario ou livre avec sauvegarde locale et pagination PDF exacte.",
+          "Ouvrez une copie d’un scénario Fountain ou FDX non verrouillé, écrit de gauche à droite. L’import peut modifier les sauts de page. Vérifiez les crédits et les pages avant d’exporter sur votre ordinateur.",
         steps: [
           {
             name: "Téléchargez l’application de bureau",
-            text: "Récupérez l’installeur Manent pour Mac, Windows ou Linux depuis GitHub Releases, ou clonez le dépôt et lancez make demo.",
+            text: "Les programmes d’installation v0.1.1 ne sont pas signés. Seule la préversion compilée depuis les sources propose le choix de langue au démarrage et les studios de démo localisés.",
           },
           {
             name: "Ouvrez un espace vierge ou explorez la démo",
@@ -124,7 +124,7 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
           },
           {
             name: "Écrivez partout et exportez proprement",
-            text: "Chaque frappe s’enregistre d’abord sur votre disque. Exportez hors ligne en PDF prêt à imprimer, FDX, Fountain, Word, EPUB 3 ou Markdown.",
+            text: "Oui. Assemblez les chapitres, vérifiez la table des matières et les pages en vis-à-vis, lancez les contrôles et exportez hors ligne. Utilisez Word ou EPUB 3 pour les livres de droite à gauche. Impression et PDF paginé nécessitent un texte de gauche à droite.",
           },
         ],
       },
@@ -132,7 +132,7 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
     es: {
       ogAlt: {
         index:
-          "Tarjeta de Manent en español: estudio gratuito, abierto y sin conexión para guiones y libros, con paginación idéntica y 24 temas.",
+          "Guion de código abierto. Revisa sin conexión y envía un PDF de lectura.",
         compare:
           "Comparativa función a función de Manent junto a 11 herramientas de guion, edición de documentos y redacción informativa con fuentes oficiales.",
         "design-system":
@@ -148,11 +148,11 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
       howTo: {
         name: "Empieza a escribir sin conexión en Manent",
         description:
-          "Instala Manent en Mac, Windows o Linux y escribe tu primer guion o libro con guardado local y paginación exacta en PDF.",
+          "Abre una copia de un guion Fountain o FDX sin bloquear, escrito de izquierda a derecha. La importación puede cambiar los saltos de página. Revisa créditos y páginas antes de exportar en tu ordenador.",
         steps: [
           {
             name: "Descarga la aplicación de escritorio",
-            text: "Obtén el instalador de Manent para Mac, Windows o Linux en GitHub Releases, o clona el repositorio y ejecuta make demo desde el código fuente.",
+            text: "Los instaladores v0.1.1 no están firmados. El selector de idioma inicial y los estudios de prueba localizados solo están en la versión preliminar compilada desde el código fuente.",
           },
           {
             name: "Abre un espacio limpio o prueba la demo",
@@ -160,7 +160,7 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
           },
           {
             name: "Escribe donde quieras y exporta sin fricción",
-            text: "Cada tecla se guarda primero en tu disco. Exporta sin conexión a PDF listo para imprenta, FDX, Fountain, Word, EPUB 3 o Markdown.",
+            text: "Sí. Reúne capítulos, revisa el índice y las páginas enfrentadas, comprueba el libro y exporta sin conexión. Usa Word o EPUB 3 para libros de derecha a izquierda. La impresión y el PDF paginado requieren texto de izquierda a derecha.",
           },
         ],
       },

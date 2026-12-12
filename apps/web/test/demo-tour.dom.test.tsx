@@ -514,7 +514,7 @@ test("while the people load the chooser shows nothing, then six placeholder rows
     ...container.querySelectorAll("[data-placeholder]"),
   ];
   const heading =
-    "Choose who you arePick anyone. You can switch at any time, and each browser tab can be a different person.Manent has no features that write for you, and your scripts are never used to train AI.Read the AI pledge";
+    "Choose who you areWrite from this browser, try the tour or pick a demo person. Each tab can use a different person.Manent has no features that write for you, and your scripts are never used to train AI.Read the AI pledge";
   act(() => clock.advance(149));
   expect(placeholders()).toEqual([]);
   expect(container.textContent).toBe(heading);

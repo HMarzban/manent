@@ -19,6 +19,8 @@ import {
   storeVersion,
 } from "../src/index.ts";
 
+import { openDesktopStore } from "../src/store/open-store.ts";
+
 const trees = createTempTrees("manent-store-");
 let root: string;
 
@@ -231,4 +233,92 @@ test("a refused newer store is left exactly as it was", () => {
   const before = [digestOf(root), dirs()];
   openStore(root, { openFiles, version: 2 });
   expect([digestOf(root), dirs()]).toEqual(before);
+});
+
+test("desktop never switches between existing histories without a decision", async () => {
+  migrateToTwo();
+  const before = digestOf(root);
+  const calls: unknown[] = [];
+  expect(
+    await openDesktopStore(root, {
+      version: 1,
+      openFiles,
+      choose: async (...args) => {
+        calls.push(args);
+        return "quit";
+      },
+    }),
+  ).toEqual({ ok: false, reason: "quit" });
+  expect(calls).toEqual([
+    [join(root, "store-2"), join(root, "store-1"), false],
+  ]);
+  expect(digestOf(root)).toBe(before);
+  expect(
+    await openDesktopStore(root, {
+      version: 1,
+      openFiles,
+      choose: async () => "existing",
+    }),
+  ).toEqual({
+    ok: true,
+    dir: join(root, "store-1"),
+    version: 1,
+    migratedFrom: null,
+  });
+  writeSqlite(join(root, "store-1", "node", "a.sqlite"), "older edits");
+  const divergent = digestOf(root);
+  expect(await openDesktopStore(root, { version: 2, openFiles })).toEqual({
+    ok: false,
+    reason: "quit",
+  });
+  expect(digestOf(root)).toBe(divergent);
+  expect(
+    await openDesktopStore(root, {
+      version: 2,
+      openFiles,
+      choose: async (...args) => {
+        calls.push(args);
+        return "existing";
+      },
+    }),
+  ).toEqual({
+    ok: true,
+    dir: join(root, "store-2"),
+    version: 2,
+    migratedFrom: null,
+  });
+  expect(calls.at(-1)).toEqual([
+    join(root, "store-1"),
+    join(root, "store-2"),
+    true,
+  ]);
+  expect(readSqlite(join(root, "store-2", "node", "a.sqlite"))).toBe("two");
+  expect(readSqlite(join(root, "store-1", "node", "a.sqlite"))).toBe(
+    "older edits",
+  );
+});
+
+test("choosing the older edits preserves a recoverable copy of the newer ones", async () => {
+  migrateToTwo();
+  openStore(root, { version: 1, openFiles });
+  writeSqlite(join(root, "store-1", "node", "a.sqlite"), "older edits");
+  expect(
+    await openDesktopStore(root, {
+      version: 2,
+      openFiles,
+      now: () => NOW,
+      choose: async () => "copy",
+    }),
+  ).toEqual({
+    ok: true,
+    dir: join(root, "store-2"),
+    version: 2,
+    migratedFrom: 1,
+  });
+  expect(readSqlite(join(root, "store-2", "node", "a.sqlite"))).toBe(
+    "older edits",
+  );
+  expect(
+    readSqlite(join(root, `store-2.superseded-${NOW}`, "node", "a.sqlite")),
+  ).toBe("two");
 });

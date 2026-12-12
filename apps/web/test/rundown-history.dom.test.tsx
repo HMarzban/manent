@@ -287,6 +287,7 @@ function makeVersionRow(nowMs: number): HistoryRow {
 
 async function mountRundownHistory(options: {
   access: RundownAccess;
+  offline?: boolean;
   nowMs?: number;
   pageWidthPx?: number;
 }) {
@@ -323,13 +324,16 @@ async function mountRundownHistory(options: {
 
   const rowsSub = createValue({
     rows: [row],
-    state: { kind: "ready" as const },
+    state: {
+      kind: options.offline ? ("offline" as const) : ("ready" as const),
+    },
     othersCanOpen: true,
   });
 
   const history: HistorySource = {
     rows: () => rowsSub,
     more: () => {},
+    archiveDrafts: async () => [],
     content: async () => versionContent,
     name: async () => ({ ok: true }),
     save: async () => ({ ok: true }),
@@ -539,6 +543,31 @@ test("Side by side disables cleanly below 50rem with explicit reason", async () 
     sideRadio.getAttribute("aria-disabled") === "true" ||
       sideRadio.hasAttribute("data-disabled"),
   ).toBe(true);
+});
+
+test("an offline rundown restore dialog explains why the action is disabled", async () => {
+  const { restoredCalls } = await mountRundownHistory({
+    access: "edit",
+    offline: true,
+  });
+  await act(async () => {
+    openRundownRestore({
+      kind: "all",
+      docId: DOC_ID,
+      versionId: "v-rehearsal",
+      ref: "'Rehearsal cut'",
+    });
+  });
+  await until(() => document.querySelector('[role="alertdialog"]') !== null);
+  const dialog = document.querySelector('[role="alertdialog"]')!;
+  const confirm = [...dialog.querySelectorAll("button")].find(
+    (b) => b.textContent === "Restore 'Rehearsal cut'",
+  )!;
+  expect(dialog.textContent).toContain("needs a connection");
+  expect(
+    confirm.disabled || confirm.getAttribute("aria-disabled") === "true",
+  ).toBe(true);
+  expect(restoredCalls).toEqual([]);
 });
 
 test("full restore and row restore ConsequenceDialogs obey assertQuestionTitle and show air-window notice when live", async () => {

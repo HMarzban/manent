@@ -25,6 +25,8 @@ import type { HistoryHttp } from "./requests.ts";
 export interface VersionLists {
   /** The same value for a script while anyone listens; the first listener starts reading it, the last one keeps where the person was. */
   rows(docId: string): Subscribable<HistoryRows>;
+  /** The list already held by an open History pane, without starting a subscription. */
+  cached(docId: string): readonly VersionItem[];
   /** Asks for the next page of a listed script. */
   more(docId: string): void;
   /** Reads a listed script's device versions and first page again. */
@@ -379,6 +381,7 @@ export function createVersionLists(options: {
 
   return {
     rows: (docId) => entryOf(docId).rows,
+    cached: (docId) => entries.get(docId)?.items ?? [],
     more(docId) {
       const entry = entries.get(docId);
       if (entry === undefined || entry.paging || entry.next === null) return;

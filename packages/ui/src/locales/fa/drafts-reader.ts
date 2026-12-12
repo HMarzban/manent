@@ -134,6 +134,17 @@ export const FA_SEND: UiWordTables["send"] = Object.freeze({
   to: "به",
   colour: "رنگ",
   memo: "نامهٔ همراه",
+  credits: "صفحهٔ عنوان",
+  includeCredits: "افزودن",
+  omitCredits: "حذف از نسخه",
+  originalCredits: "اصلی",
+  keepOriginal:
+    "فایل صفحهٔ عنوان اصلی را همراه با جزئیاتی که اینجا دیده نمی‌شوند نگه می‌دارد.",
+  omitPdf: "بدون صفحهٔ عنوان، سربرگ و پابرگ. نام‌ها را در متن بررسی کنید.",
+  omitSource:
+    "بدون صفحهٔ عنوان، یادداشت‌ها و جزئیات دیگر فایل. نام‌ها را در متن بررسی کنید.",
+  includePage: "صفحهٔ عنوانی که اینجا می‌بینید در فایل می‌آید.",
+  withoutCredits: "فیلم‌نامه",
   pagesRegion: "صفحه‌ها همان‌گونه که ارسال می‌شوند",
   back: (place: string): string => iso(place),
   unavailableTitle: "در دسترس نیست",

@@ -141,7 +141,7 @@ async function renderChoose(options: {
   return { container, pathname: () => router.state.location.pathname };
 }
 
-test("CleanWorkspaceCta renders below PeopleGrid, updates PersonaSpotlight on focus, and hides in compact mode", async () => {
+test("CleanWorkspaceCta renders before PeopleGrid, updates PersonaSpotlight on focus, and hides in compact mode", async () => {
   const { container } = await renderChoose({
     api: fakeApi({ choices: async () => ROSTER }),
   });
@@ -154,14 +154,14 @@ test("CleanWorkspaceCta renders below PeopleGrid, updates PersonaSpotlight on fo
     "Removes the Demo bar and Tour — an empty workspace kept in this browser.",
   );
 
-  // Ordering: Dana card comes before the Clean Workspace CTA
+  // Ordering: the clean workspace leads the roster
   const allButtons = [...container.querySelectorAll("button")];
   const danaIndex = allButtons.findIndex((b) =>
     b.textContent?.includes("Dana Reyes"),
   );
   const ctaIndex = allButtons.indexOf(cta!);
-  expect(danaIndex).toBe(0);
-  expect(ctaIndex).toBeGreaterThan(danaIndex);
+  expect(ctaIndex).toBe(0);
+  expect(danaIndex).toBe(1);
 
   // Focusing the CTA previews the clean blank-page folio in PersonaSpotlight
   const aside = container.querySelector("aside");

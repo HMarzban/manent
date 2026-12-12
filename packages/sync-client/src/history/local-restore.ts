@@ -5,23 +5,22 @@ import type { CrdtDoc } from "@manent/crdt";
 import { planRestore } from "@manent/revisions";
 import type { RestoreScope } from "@manent/revisions";
 import type { DocJSON } from "@manent/schema";
-import type { Random } from "../ports/ports.ts";
+import type { Random, StoreError } from "../ports/ports.ts";
 
 /** The document a restore on the device writes, and how it keeps what that document held before. */
 export interface LocalRestoreHost {
   readonly doc: CrdtDoc;
+  readonly disposed?: boolean;
   /** Keeps the document as it is now as a device version; `stored` settles once it is written. */
   recordVersion(
     kind: "device",
     label: "before_restore",
-  ): { id: string; content: DocJSON; stored: Promise<void> };
+  ): { id: string; content: DocJSON; stored: Promise<void | StoreError> };
 }
 
 /**
- * Plans against the content kept as Before restore and writes the plan at
- * once, under ORIGIN_RESTORE, which no undo scope tracks; resolves once that
- * version is stored. A block copied into a restored scene from outside it
- * gets an ID from `random`.
+ * A restore is outside Undo. Keep the prior script first, and invalidate the plan
+ * on any intervening transaction (including deletions) or document replacement.
  */
 export async function restoreLocally(
   host: LocalRestoreHost,
@@ -29,11 +28,23 @@ export async function restoreLocally(
   scope: RestoreScope,
   random: Random,
 ): Promise<{ beforeVersionId: string; applied: number }> {
-  const before = host.recordVersion("device", "before_restore");
-  const plan = planRestore(before.content, target, scope, {
-    newId: () => random.bytes(16).toHex(),
+  const { doc } = host;
+  let changed = false;
+  const stop = doc.subscribe(() => {
+    changed = true;
   });
-  applyBlockOps(host.doc, plan.ops, ORIGIN_RESTORE);
-  await before.stored;
-  return { beforeVersionId: before.id, applied: plan.applied };
+  try {
+    const before = host.recordVersion("device", "before_restore");
+    const refusal = await before.stored;
+    if (refusal !== undefined) throw refusal;
+    if (changed || host.disposed || host.doc !== doc)
+      throw new RangeError("the script changed while saving the prior version");
+    const plan = planRestore(before.content, target, scope, {
+      newId: () => random.bytes(16).toHex(),
+    });
+    applyBlockOps(doc, plan.ops, ORIGIN_RESTORE);
+    return { beforeVersionId: before.id, applied: plan.applied };
+  } finally {
+    stop();
+  }
 }

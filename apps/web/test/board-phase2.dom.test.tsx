@@ -4,7 +4,7 @@ import type { EpisodeEntry } from "@manent/crdt";
 import type { BlockJSON } from "@manent/schema";
 import { ASSIGNMENT_WORDS, BOARD_WORDS } from "@manent/ui";
 import { afterEach, expect, test } from "bun:test";
-import { act } from "react";
+import { act, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { scenesFromBlocks } from "../src/board/episode-scenes.ts";
@@ -17,10 +17,17 @@ import {
   setCardFlagged,
   setCardLink,
 } from "../src/board/model.ts";
-import { AddCardInput } from "../src/screens/board/board-inputs.tsx";
+import {
+  AddCardInput,
+  AddStorylineInput,
+} from "../src/screens/board/board-inputs.tsx";
 import { BoardPrintHeader } from "../src/screens/board/board-print-header.tsx";
 import { BoardScenePeek } from "../src/screens/board/board-scene-peek.tsx";
-import { filterBoardCards } from "../src/screens/board/use-board-viewport.ts";
+import {
+  filterBoardCards,
+  useBoardViewport,
+} from "../src/screens/board/use-board-viewport.ts";
+import { useBoardLifecycle } from "../src/screens/board/use-board-shortcuts.ts";
 
 withDom();
 
@@ -161,6 +168,159 @@ test("scenesFromBlocks extracts synopsis, omitted state, progress, 3-line excerp
       characters: ["CAL", "IDA"],
     },
   ]);
+});
+
+for (const kind of ["card", "storyline"] as const) {
+  function draft() {
+    const actions: string[] = [];
+    const handlers = {
+      onCommit: (value: string) => actions.push(value),
+      onCancel: (reason: string) => actions.push(reason),
+    };
+    const host = mount(
+      <div onKeyDown={() => actions.push("bubbled")}>
+        {kind === "card" ? (
+          <AddCardInput {...handlers} />
+        ) : (
+          <AddStorylineInput
+            {...handlers}
+            episodeCount={2}
+            rowIndex={1}
+            lane={1}
+          />
+        )}
+      </div>,
+    );
+    const field = host.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+      "textarea,input",
+    )!;
+    const [cancel, add] = host.querySelectorAll("button");
+    act(() => {
+      Object.getOwnPropertyDescriptor(
+        Object.getPrototypeOf(field),
+        "value",
+      )!.set!.call(field, "Maybe");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true }));
+    });
+    expect(add!.disabled).toBe(false);
+    const outside = document.body.appendChild(document.createElement("button"));
+    return { actions, field, cancel: cancel!, add: add!, outside };
+  }
+
+  test(`Moving focus to Cancel does not commit a ${kind} draft`, () => {
+    const { actions, cancel } = draft();
+    act(() => cancel.focus());
+    expect(actions).toEqual([]);
+    act(() => cancel.click());
+    expect(actions).toEqual(["button"]);
+  });
+
+  for (const target of ["field", "cancel", "add"] as const) {
+    test(`Escape on ${target} cancels a ${kind} draft before a click away`, () => {
+      const composer = draft();
+      const key = new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => composer[target].focus());
+      expect(document.activeElement === composer[target]).toBe(true);
+      act(() => {
+        composer[target].dispatchEvent(key);
+      });
+      act(() => {
+        composer.outside.focus();
+        composer.outside.click();
+      });
+      expect([composer.actions, key.defaultPrevented]).toEqual([
+        ["escape"],
+        true,
+      ]);
+    });
+  }
+
+  test(`Leaving the ${kind} composer without cancelling still saves once`, () => {
+    const { actions, add, outside } = draft();
+    act(() => add.focus());
+    expect(actions).toEqual([]);
+    act(() => outside.focus());
+    expect(actions).toEqual(["Maybe"]);
+  });
+}
+
+test("Card arrival keeps focus in the open multi-card composer", () => {
+  const pendingFocusCardIdRef = { current: "c1" };
+  function Harness() {
+    const viewportRef = useRef<HTMLElement | null>(null);
+    useBoardLifecycle({
+      projectId: "project",
+      projectTitle: null,
+      userId: "writer",
+      notSeries: false,
+      boardLoaded: true,
+      focusedEpisodeId: null,
+      cards: [],
+      viewportRef,
+      pendingFocusCardIdRef,
+      scrolledToEpRef: useRef(null),
+      onRedirectHome: () => {},
+      onJumpEpisode: () => {},
+    });
+    return (
+      <main ref={viewportRef}>
+        <div tabIndex={0} data-board-card="c1" />
+        <AddCardInput onCommit={() => {}} onCancel={() => {}} />
+      </main>
+    );
+  }
+  const host = mount(<Harness />);
+  expect(pendingFocusCardIdRef.current).toBeNull();
+  expect(document.activeElement === host.querySelector("textarea")).toBe(true);
+});
+
+function BoardViewportHarness({ shown }: { shown: boolean }) {
+  const ref = useRef<HTMLElement | null>(null);
+  const board = useBoardViewport(ref, {
+    episodeCount: 4,
+    storylineCount: 2,
+    density: "fit",
+  });
+  return shown ? (
+    <main
+      ref={board.bindViewport}
+      data-scrolled={String(board.scrollState.scrolledX)}
+    />
+  ) : null;
+}
+const pan = () =>
+  Object.assign(new Event("wheel", { cancelable: true }), {
+    shiftKey: true,
+    deltaY: 110,
+    deltaX: 0,
+  });
+test("Board pan and edge controls follow the viewport through loading and no-match filters", () => {
+  const host = mount(<BoardViewportHarness shown={false} />);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    act(() => root!.render(<BoardViewportHarness shown />));
+    const viewport = host.querySelector("main")!;
+    expect(viewport.dataset.scrolled).toBe("false");
+    Object.defineProperties(viewport, {
+      scrollWidth: { value: 900 },
+      clientWidth: { value: 300 },
+    });
+    act(() => {
+      viewport.dispatchEvent(pan());
+    });
+    expect(viewport.scrollLeft).toBe(110);
+    act(() => {
+      viewport.dispatchEvent(new Event("scroll"));
+    });
+    expect(viewport.dataset.scrolled).toBe("true");
+    act(() => root!.render(<BoardViewportHarness shown={false} />));
+    viewport.dispatchEvent(pan());
+    expect(viewport.scrollLeft).toBe(110);
+  }
 });
 
 test("AddCardInput supports Mod+Enter rapid multi-card entry without closing", () => {

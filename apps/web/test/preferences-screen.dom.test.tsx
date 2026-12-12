@@ -694,7 +694,7 @@ test("This browser shows offline status, space used, backup button, Safari insta
     texts(container, "Ready — opens without a connection").length,
     texts(container, "Space used").length,
     texts(container, "12 MB").length,
-    buttonsNamed(container, "Back up everything in this browser").length,
+    buttonsNamed(container, "Back up script projects").length,
     texts(
       container,
       "Safari may clear data after 7 days without opening Manent unless it is installed.",

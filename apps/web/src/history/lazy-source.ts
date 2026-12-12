@@ -1,19 +1,19 @@
 // The history source, loaded apart from the entry the first time it is used: until it has loaded, every list is loading.
 import type { Subscribable } from "@manent/ui";
-import type { HistorySource } from "./source.ts";
+import type { HistorySource, createHistorySource } from "./source.ts";
 
 type Rows = ReturnType<HistorySource["rows"]>;
 type RowsValue = ReturnType<Rows["get"]>;
 
 /** A source whose every call waits for `load`, asked once; `rows` answers the loading state until then, then follows the loaded source's. */
-export function createLazySource(options: {
-  load: () => Promise<HistorySource>;
-  now: () => number;
-}): HistorySource {
+export function createLazySource(
+  options: Parameters<typeof createHistorySource>[0],
+): HistorySource {
   let loaded: HistorySource | null = null;
   let loading: Promise<HistorySource> | null = null;
   const source = (): Promise<HistorySource> => {
-    loading ??= options.load().then((real) => {
+    loading ??= import("./source.ts").then(({ createHistorySource }) => {
+      const real = createHistorySource(options);
       loaded = real;
       return real;
     });
@@ -56,6 +56,7 @@ export function createLazySource(options: {
       lists.set(docId, rows);
       return rows;
     },
+    archiveDrafts: async (docId) => (await source()).archiveDrafts(docId),
     more: (docId) => void source().then((real) => real.more(docId)),
     content: async (docId, at) => (await source()).content(docId, at),
     name: async (docId, name, fromVersionId) =>

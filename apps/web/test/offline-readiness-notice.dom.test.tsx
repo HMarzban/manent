@@ -115,6 +115,19 @@ test("stays completely silent on returning visits that jump directly to ready, a
   expect(desktopContainer.querySelector("aside")).toBeNull();
 });
 
+test("before sign-in the notice reserves space on narrow screens", () => {
+  const clock = createClock(10_000);
+  const fake = createFakeReadiness(
+    { status: "warming", cached: 1, total: 3 },
+    true,
+  );
+  const container = mountNotice({ readiness: fake.port, clock });
+  act(() => clock.advance(1_000));
+  const classes = container.querySelector("aside")!.classList;
+  expect(classes.contains("fixed")).toBe(false);
+  expect(classes.contains("sm:fixed")).toBe(true);
+});
+
 test("shows progress after quiet guard, morphs to Ready offline after dwell, pauses on hover, and auto-dismisses", () => {
   const clock = createClock(10_000);
   const fake = createFakeReadiness({ status: "idle", cached: 0, total: 0 });

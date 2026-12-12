@@ -84,11 +84,14 @@ export function useDraftNaming(docId: string): DraftNaming {
       historyActions.setNaming(false);
       setPending({ name: draft, fromVersionId, failed: false });
       working.current?.focus();
-      void history.name(docId, draft, fromVersionId).then((named) => {
-        setPending(
-          named.ok ? null : { name: draft, fromVersionId, failed: true },
-        );
-      });
+      void history
+        .name(docId, draft, fromVersionId)
+        .catch(() => ({ ok: false }))
+        .then((named) => {
+          setPending(
+            named.ok ? null : { name: draft, fromVersionId, failed: true },
+          );
+        });
     },
   };
 }
@@ -202,6 +205,9 @@ export function RundownRestoreDialog(props: {
   const { dom, now } = useEnvironment();
   const historyWords = useWords("history");
   const rundownHistoryWords = useWords("rundownHistory");
+  const writingWords = useWords("writing");
+  const offline =
+    useSubscribable(history.rows(props.docId)).state.kind === "offline";
   const view = useRundownView(props.docId);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -250,7 +256,7 @@ export function RundownRestoreDialog(props: {
     currentMs <= airWindow.endsAt;
 
   const runRestore = (): void => {
-    if (busy) return;
+    if (busy || offline) return;
     setBusy(true);
     setRefusal(null);
     void history
@@ -268,11 +274,28 @@ export function RundownRestoreDialog(props: {
           );
           return;
         }
-        setRefusal(historyWords.refused(target.ref));
+        if (result.reason === "unconfirmed") {
+          restoreTarget.set(null);
+          messages.push({
+            id: "history.restoreStopped",
+            text: historyWords.restoreUnconfirmed,
+            actions: [],
+            lifetime: "until_dismissed",
+            ownWork: true,
+          });
+          return;
+        }
+        setRefusal(
+          result.reason === "offline"
+            ? historyWords.rundownOffline
+            : result.reason === "unavailable"
+              ? historyWords.restoreUnavailable
+              : historyWords.refused(target.ref),
+        );
       })
       .catch(() => {
         setBusy(false);
-        setRefusal(historyWords.refused(target.ref));
+        setRefusal(historyWords.restoreUnconfirmed);
       });
   };
 
@@ -282,6 +305,7 @@ export function RundownRestoreDialog(props: {
       title={copy.title}
       body={copy.body}
       action={copy.action}
+      disabledReason={offline ? writingWords.needsConnection : undefined}
       busyLabel={busy ? copy.action : null}
       refusal={refusal}
       destructive={false}
