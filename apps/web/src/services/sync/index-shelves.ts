@@ -6,7 +6,12 @@ import { indexDocId, workspaceHome } from "@manent/sync-protocol";
 import type { WorkspaceRef } from "@manent/sync-protocol";
 import { createValue } from "@manent/ui";
 import type { Subscribable } from "@manent/ui";
-import type { ContinueItem, ProjectItem, ProjectKind } from "../ports.ts";
+import type {
+  ContinueItem,
+  LibraryLoadState,
+  ProjectItem,
+  ProjectKind,
+} from "../ports.ts";
 import type { PersonSync } from "./create-sync.ts";
 import { DRAIN_PARALLEL, createFetcher } from "./drain.ts";
 import {
@@ -31,7 +36,7 @@ type Value<T> = Subscribable<T> & { set(value: T): void };
 export interface Shelf {
   projects: Value<readonly ProjectItem[]>;
   continueList: Value<readonly ContinueItem[]>;
-  loadState: Value<"cached" | "problem">;
+  loadState: Value<LibraryLoadState>;
   handle: Promise<DocHandle>;
   /** Settles once the index has been read. */
   ready: Promise<void>;
@@ -93,7 +98,12 @@ function findIn(
 }
 
 /** Keeps `shelf` to its index, opened, and says when the person has no access to it; `read` is told each change. */
-function fill(shelf: Shelf, handle: DocHandle, read: () => void): void {
+function fill(
+  shelf: Shelf,
+  handle: DocHandle,
+  signedIn: boolean,
+  read: () => void,
+): void {
   const maps = {
     projects: liveMap(handle, "projects"),
     documents: liveMap(handle, "documents"),
@@ -103,8 +113,22 @@ function fill(shelf: Shelf, handle: DocHandle, read: () => void): void {
     read();
   };
   const access = (): void => {
-    const refused = handle.status.get().side.includes("access_removed");
-    shelf.loadState.set(refused ? "problem" : "cached");
+    const status = handle.status.get();
+    // A new browser store can be empty until the first sync. Offline and cached lists remain usable.
+    const opening =
+      signedIn &&
+      status.side.length === 0 &&
+      status.neverSynced &&
+      status.link !== "offline" &&
+      status.wentOfflineAt === null &&
+      status.nodeReady !== true;
+    shelf.loadState.set(
+      status.side.includes("access_removed")
+        ? "problem"
+        : opening
+          ? "opening"
+          : "cached",
+    );
   };
   access();
   handle.status.subscribe(access);
@@ -129,10 +153,10 @@ function openShelf(
   const shelf: Shelf = {
     projects: createValue<readonly ProjectItem[]>([]),
     continueList: createValue<readonly ContinueItem[]>([]),
-    loadState: createValue<"cached" | "problem">("cached"),
+    loadState: createValue<LibraryLoadState>("opening"),
     handle,
     ready: handle.then(
-      (opened) => fill(shelf, opened, read),
+      (opened) => fill(shelf, opened, sync.signedIn, read),
       () => shelf.loadState.set("problem"),
     ),
     opened: null,

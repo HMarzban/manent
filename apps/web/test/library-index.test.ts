@@ -10,6 +10,7 @@ import {
   readContinueMap,
   readWorkspace,
 } from "../src/services/sync/index-entries.ts";
+import { createLaterLibrary } from "../src/services/sync/later-index.ts";
 import { checkCleared } from "../src/services/sync/on-device.ts";
 import { openPrivateIndex } from "../src/services/sync/private-index.ts";
 import { DANA, SAM, createIndexWorld } from "./index.fixtures.ts";
@@ -59,6 +60,31 @@ test("a script Dana makes in the Writers' room is fetched to Sam's device while 
       place: { kind: "synced" },
     },
   ]);
+});
+
+test("a device that cannot open its index stops reporting a pending Library", async () => {
+  const start = Promise.withResolvers<null>();
+  const library = createLaterLibrary({
+    library: start.promise,
+    newId: () => "unused",
+  });
+  const state = library.loadState(MEDIUM);
+  expect(state.get()).toBe("opening");
+  start.resolve(null);
+  await library.readProjects(MEDIUM);
+  expect(state.get()).toBe("problem");
+});
+
+test("an unopened workspace distinguishes a pending list from a genuinely empty one", async () => {
+  const { sam, settleAll } = await writersRoom();
+  const state = sam.library.loadState(MEDIUM);
+  expect(state.get()).toBe("opening");
+  await settleAll();
+  expect(state.get()).toBe("cached");
+  expect(sam.library.projects(MEDIUM).get()).toEqual([]);
+  sam.sync.client.setOnline(false);
+  await settleAll();
+  expect(state.get()).toBe("cached");
 });
 
 test("a project made offline is in the Library at once and on the server after the next connection", async () => {

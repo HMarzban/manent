@@ -69,6 +69,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — Opening a shared Library no longer moves Import, New script and New project out of keyboard order while an empty device waits for its first project list. Cached and offline projects remain available.
+
 - 2026-12-12 — The 50-editor benchmark reads the memory of the server it started, including after a restart. Windows reports the working set in bytes and Unix systems report resident memory in kibibytes.
 
 - 2026-12-12 — The public demo, captions and share cards follow the sample script through to a reader PDF. Phone downloads now lead to the installer list. The website keeps the released app’s language metadata separate from the source preview until the new stable version and its downloads are available.

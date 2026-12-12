@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Distinguish an opening list from an empty one
+
+- Date: 2026-12-12
+
+### What happened
+
+The Library treated the first empty array on a new device as a complete workspace. It briefly moved three actions from the header to the empty view and announced that the writer had no scripts.
+
+### How it was caught
+
+A keyboard run in Firefox landed on Favourites instead of New project. Holding the first connection open reproduced the same five tab stops before any project arrived.
+
+### Rule
+
+Keep the header and its keyboard order stable while the list opens. Show local results immediately when available. End the wait when the list is accessible offline or cannot open.
+
+### Enforced by
+
+`apps/web/test/library-index.test.ts`, `apps/web/test/library.dom.test.tsx` and `e2e/interface/library.e2e.ts`.
+
 ## Measure the process that was started
 
 - Date: 2026-12-12

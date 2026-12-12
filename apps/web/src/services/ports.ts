@@ -104,12 +104,15 @@ export interface ImportedProject {
   record: ImportRecord;
 }
 
+/** An empty list is provisional until the index has opened and any first connection has answered. */
+export type LibraryLoadState = "opening" | "cached" | "problem";
+
 export interface LibraryIndex {
   continueList(workspaceId: string): Subscribable<readonly ContinueItem[]>;
   projects(workspaceId: string): Subscribable<readonly ProjectItem[]>;
   /** The projects once the workspace's index has been read from the device. */
   readProjects(workspaceId: string): Promise<readonly ProjectItem[]>;
-  loadState(workspaceId: string): Subscribable<"cached" | "problem">;
+  loadState(workspaceId: string): Subscribable<LibraryLoadState>;
   createProject(workspaceId: string, kind: ProjectKind): Promise<CreateResult>;
   /** A film project and its script, both titled `imported.title`, made on the device like `createProject`; rejects when the workspace's index is missing or its write throws. */
   importProject(

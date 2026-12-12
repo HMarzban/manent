@@ -87,6 +87,50 @@ test("focus moved elsewhere as the switcher closes stays there, and the field ta
   await expect(switcher).toHaveAttribute("data-reached", "0");
 });
 
+test("the first workspace list leaves keyboard focus on New project while the index arrives", async ({
+  page,
+  browserName,
+}) => {
+  const ticket = Promise.withResolvers<void>();
+  const requested = page.waitForRequest("**/api/ws-ticket");
+  await page.route("**/api/ws-ticket", async (route) => {
+    await ticket.promise;
+    await route.continue();
+  });
+  try {
+    await signedInAs(page, "priya");
+    await requested;
+    await expect(page.getByRole("heading", { name: "Library" })).toBeFocused();
+    await expect(
+      page.getByRole("button", { name: "Writers' room", exact: true }),
+    ).toBeVisible();
+    const order = [];
+    for (let press = 0; press < 5; press++) {
+      await page.keyboard.press(tabKey(browserName));
+      order.push(await focusedText(page));
+    }
+    expect(order).toEqual([
+      "Writers' room",
+      "Search this workspace",
+      "Import…",
+      "New script",
+      "New project",
+    ]);
+    await expect(page.getByText("No scripts yet")).toHaveCount(0);
+  } finally {
+    ticket.resolve();
+  }
+  await expect(
+    page
+      .getByRole("region", { name: "Projects", exact: true })
+      .locator(".mn-row")
+      .first(),
+  ).toBeVisible();
+  await expect(focused(page)).toHaveText("New project");
+  await page.keyboard.press("Enter");
+  await expect(focused(page)).toContainText("Film");
+});
+
 test("the Library is reached by keys alone", async ({ page, browserName }) => {
   const tab = tabKey(browserName);
   // a writer: a reader of the workspace cannot add a project to it

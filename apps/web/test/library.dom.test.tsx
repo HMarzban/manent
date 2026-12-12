@@ -312,6 +312,40 @@ const switcherButton = (): HTMLElement => {
   return found;
 };
 
+test("a workspace awaiting its first list keeps the header actions and avoids an empty announcement", async () => {
+  const state = createValue<"opening" | "cached">("opening");
+  const projects = createValue<readonly ProjectItem[]>([]);
+  await renderLibrary({
+    person: DANA,
+    api: meWith([ROOM]),
+    library: {
+      ...seededIndex({}),
+      projects: () => projects,
+      loadState: () => state,
+    },
+  });
+  const header = document.querySelector('[data-region="title_bar"]')!;
+  const actions = Array.from(header.querySelectorAll("button")).filter((b) =>
+    ["Import…", "New script", "New project"].includes(b.textContent ?? ""),
+  );
+  expect(actions.map((b) => b.textContent)).toEqual([
+    "Import…",
+    "New script",
+    "New project",
+  ]);
+  expect(document.body.textContent).not.toContain("No scripts yet");
+  const project = actions[2]!;
+  project.focus();
+  await act(async () => {
+    projects.set([LONG_NIGHT]);
+    state.set("cached");
+  });
+  expect(document.activeElement).toBe(project);
+  expect(rowsOf(region("Projects")).map(rowWords)).toEqual([
+    ["The Long Night", "Film", "Priya, 14 min ago", "Synced"],
+  ]);
+});
+
 test("an empty workspace teaches by doing", async () => {
   await renderLibrary({ person: YOU, library: seededIndex({}) });
   const projects = region("Projects");

@@ -21,7 +21,11 @@ import type { Api } from "../../api.ts";
 import { hasVisibleTourScenarios } from "../../demo/demo-bridge.ts";
 import { focusHeading } from "../../focus.ts";
 import { useServices } from "../../services/context.tsx";
-import type { ContinueItem, ProjectItem } from "../../services/ports.ts";
+import type {
+  ContinueItem,
+  LibraryLoadState,
+  ProjectItem,
+} from "../../services/ports.ts";
 import type { TabPerson } from "../../session.ts";
 import { ShellRegion } from "../../shell/regions.tsx";
 import { SidePosition } from "../../shell/side-position.tsx";
@@ -45,7 +49,7 @@ import { WorkspaceSwitcher } from "./workspace-switcher.tsx";
 
 // what the lists read while the workspace shown is not known yet
 const NO_ITEMS: Subscribable<readonly never[]> = createValue([]);
-const CACHED: Subscribable<"cached" | "problem"> = createValue("cached");
+const OPENING: Subscribable<LibraryLoadState> = createValue("opening");
 // a Tour that lists no scenario is not opened on its own
 const TOUR_EMPTY = !hasVisibleTourScenarios();
 
@@ -91,7 +95,7 @@ function useTourOnFirstVisit(): void {
 function useWorkspaceLists(workspaceId: string | null): {
   continueList: readonly ContinueItem[];
   projects: readonly ProjectItem[];
-  problem: boolean;
+  loadState: LibraryLoadState;
 } {
   const { library } = useServices();
   const known = workspaceId !== null;
@@ -100,9 +104,9 @@ function useWorkspaceLists(workspaceId: string | null): {
       known ? library.continueList(workspaceId) : NO_ITEMS,
     ),
     projects: useSubscribable(known ? library.projects(workspaceId) : NO_ITEMS),
-    problem:
-      useSubscribable(known ? library.loadState(workspaceId) : CACHED) ===
-      "problem",
+    loadState: useSubscribable(
+      known ? library.loadState(workspaceId) : OPENING,
+    ),
   };
 }
 
@@ -188,7 +192,7 @@ function Library(props: { api: Api; person: TabPerson }): ReactNode {
   const { api, person } = props;
   const { workspaceId, workspaces, serverProblem, preparingStudio } =
     useShownWorkspace(api, person);
-  const { continueList, projects, problem } = useWorkspaceLists(workspaceId);
+  const { continueList, projects, loadState } = useWorkspaceLists(workspaceId);
   const shown = workspaces?.find((ref) => ref.id === workspaceId) ?? null;
   usePublishWorkspace({
     api,
@@ -200,10 +204,12 @@ function Library(props: { api: Api; person: TabPerson }): ReactNode {
   // a signed-in person's switcher waits for the server to say which workspaces they have
   const switcher =
     workspaceId !== null && (person.token === null || workspaces !== null);
+  const noProjects = viewId === CONTINUE_VIEW.id && projects.length === 0;
+  const opening = noProjects && loadState === "opening";
   const actionsInEmptyView =
-    viewId === CONTINUE_VIEW.id &&
+    noProjects &&
+    loadState !== "opening" &&
     workspaceId !== null &&
-    projects.length === 0 &&
     preparingStudio === null &&
     shown?.seeding == null;
   const [navOpen, setNavOpen] = useState(false);
@@ -301,10 +307,10 @@ function Library(props: { api: Api; person: TabPerson }): ReactNode {
                 workspaces={workspaces}
               />
               <View
-                workspaceId={workspaceId}
+                workspaceId={opening ? null : workspaceId}
                 continueList={continueList}
                 projects={projects}
-                problem={problem || serverProblem}
+                problem={loadState === "problem" || serverProblem}
               />
             </>
           ) : (

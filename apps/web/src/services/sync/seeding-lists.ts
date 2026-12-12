@@ -3,7 +3,12 @@ import type { DocHandle } from "@manent/sync-client";
 import type { WorkspaceRef } from "@manent/sync-protocol";
 import { createValue } from "@manent/ui";
 import type { Subscribable } from "@manent/ui";
-import type { ContinueItem, LibraryIndex, ProjectItem } from "../ports.ts";
+import type {
+  ContinueItem,
+  LibraryIndex,
+  LibraryLoadState,
+  ProjectItem,
+} from "../ports.ts";
 import { cached } from "./cached.ts";
 import type { Shelf } from "./index-shelves.ts";
 
@@ -17,7 +22,7 @@ export function seedingShelf(): Shelf {
   return {
     projects: createValue<readonly ProjectItem[]>([]),
     continueList: createValue<readonly ContinueItem[]>([]),
-    loadState: createValue<"cached" | "problem">("cached"),
+    loadState: createValue<LibraryLoadState>("opening"),
     handle,
     ready: Promise.resolve(),
     opened: null,
@@ -71,7 +76,7 @@ export function createSeedingLists(
 ): Pick<LibraryIndex, "continueList" | "projects" | "loadState"> {
   const continued = new Map<string, Subscribable<readonly ContinueItem[]>>();
   const projects = new Map<string, Subscribable<readonly ProjectItem[]>>();
-  const states = new Map<string, Subscribable<"cached" | "problem">>();
+  const states = new Map<string, Subscribable<LibraryLoadState>>();
   return {
     continueList: (ws) =>
       cached(continued, ws, () =>
@@ -83,7 +88,7 @@ export function createSeedingLists(
       ),
     loadState: (ws) =>
       cached(states, ws, () =>
-        followSeeding(watch, ws, "cached", () => shelf(ws).loadState),
+        followSeeding(watch, ws, "opening", () => shelf(ws).loadState),
       ),
   };
 }

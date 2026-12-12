@@ -8,6 +8,7 @@ import type { Subscribable } from "@manent/ui";
 import type {
   ContinueItem,
   CreateResult,
+  LibraryLoadState,
   ProjectItem,
   ProjectKind,
 } from "../ports.ts";
@@ -61,10 +62,11 @@ export function createLaterMap(): LaterMap {
 function laterValue<T>(
   initial: T,
   source: Promise<Subscribable<T> | null>,
+  unavailable: T = initial,
 ): Subscribable<T> {
   const value = createValue(initial);
   void source.then((s) => {
-    if (s === null) return;
+    if (s === null) return value.set(unavailable);
     value.set(s.get());
     s.subscribe(() => value.set(s.get()));
   });
@@ -90,12 +92,14 @@ export function createLaterLibrary(options: {
   const later = <T>(
     initial: T,
     read: (l: SyncLibrary) => Subscribable<T>,
+    unavailable: T = initial,
   ): Subscribable<T> =>
     opened !== null
       ? read(opened)
       : laterValue(
           initial,
           library.then((l) => (l === null ? null : read(l))),
+          unavailable,
         );
   /** `start` once the library has opened, at once when it has, unless the returned function has run before. */
   const once = (start: (l: SyncLibrary) => () => void): (() => void) => {
@@ -117,7 +121,7 @@ export function createLaterLibrary(options: {
   const lists = {
     continueList: new Map<string, Subscribable<readonly ContinueItem[]>>(),
     projects: new Map<string, Subscribable<readonly ProjectItem[]>>(),
-    loadState: new Map<string, Subscribable<"cached" | "problem">>(),
+    loadState: new Map<string, Subscribable<LibraryLoadState>>(),
     titles: new Map<string, Subscribable<string | null>>(),
     kinds: new Map<string, Subscribable<ProjectKind | null>>(),
     docKinds: new Map<string, Subscribable<DocKind | null>>(),
@@ -136,7 +140,7 @@ export function createLaterLibrary(options: {
     },
     loadState: (ws) =>
       cached(lists.loadState, ws, () =>
-        later("cached", (l) => l.loadState(ws)),
+        later<LibraryLoadState>("opening", (l) => l.loadState(ws), "problem"),
       ),
     async createProject(ws, kind): Promise<CreateResult> {
       const l = await library;
