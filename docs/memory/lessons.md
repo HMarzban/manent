@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Recover a SQLite snapshot without copying its live index
+
+- Date: 2026-12-12
+
+### What happened
+
+On Windows the power-cut exercise stopped while copying the source’s locked shared-memory file. The recovery reader never got to check the acknowledged edits.
+
+### How it was caught
+
+The Windows run named the busy project file. A directory fixture exposed the extra index in both the project and control copies.
+
+### Rule
+
+Leave the live SQLite shared-memory index with its writer. Keep the database, write-ahead log and rollback journal, and propagate every other copy failure. A live directory copy models a cut and is unsuitable as a backup procedure.
+
+### Enforced by
+
+`bench/test/server-scenarios.test.ts` and the `server.power-loss` scenario.
+
 ## Keep keyboard focus visible and live announcements mounted
 
 - Date: 2026-12-12

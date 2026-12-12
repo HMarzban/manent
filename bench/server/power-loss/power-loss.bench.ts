@@ -17,6 +17,18 @@ const TYPING_MS = 5;
 const SEED = 4747;
 const READ_TIMEOUT_MS = 30_000;
 
+/** Copies the server's live files into the directory opened by the recovery reader. */
+export async function copyCut(
+  source: string,
+  destination: string,
+): Promise<void> {
+  await cp(source, destination, {
+    recursive: true,
+    // SQLite recreates this volatile WAL index on recovery. Windows locks it while in use.
+    filter: (file) => !file.endsWith(".sqlite-shm"),
+  });
+}
+
 /** Opens a fresh server on a snapshot directory and returns any acknowledged markers missing from it. */
 async function missingFromCopy(
   copyDir: string,
@@ -77,7 +89,7 @@ async function lostAcrossCuts(
       const acknowledged = bots.flatMap((bot) => bot.ledger.acknowledged());
       const copyDir = await mkdtemp(join(tmpdir(), "manent-power-loss-copy-"));
       try {
-        await cp(server.dataDir, copyDir, { recursive: true });
+        await copyCut(server.dataDir, copyDir);
         for (const marker of await missingFromCopy(
           copyDir,
           docId,

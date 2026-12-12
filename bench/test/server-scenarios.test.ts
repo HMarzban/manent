@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
+import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { createTempTrees } from "@manent/testkit";
 import { readBudgets } from "../budgets.ts";
@@ -7,6 +8,7 @@ import inkCompileScenario from "../client/ink/ink-compile.bench.ts";
 import { NotMeasured } from "../env.ts";
 import { runSuite } from "../harness.ts";
 import { readResultFile } from "../result.ts";
+import { copyCut } from "../server/power-loss/power-loss.bench.ts";
 import searchScenario, {
   waitForHeavySeed,
 } from "../server/search/search.bench.ts";
@@ -14,6 +16,35 @@ import searchScenario, {
 const repoRoot = join(import.meta.dir, "../..");
 const trees = createTempTrees("manent-bench-");
 afterAll(() => trees.removeAll());
+
+test("a power cut keeps the database and pending WAL, leaving the locked SQLite index behind", async () => {
+  const durable = {
+    "control.sqlite": "directory",
+    "control.sqlite-wal": "latest transaction",
+    "project.sqlite": "project",
+    "project.sqlite-wal": "acknowledged edit",
+    "user.sqlite-journal": "rollback",
+    "name-shm": "ordinary file",
+  };
+  const source = await trees.tree({
+    "data/control.sqlite-shm": "live index",
+    "data/project.sqlite-shm": "live index",
+    ...Object.fromEntries(
+      Object.entries(durable).map(([file, data]) => [join("data", file), data]),
+    ),
+  });
+  const copy = await trees.tree({});
+  await copyCut(source, copy);
+  const data = join(copy, "data");
+  expect((await readdir(data)).toSorted()).toEqual(
+    Object.keys(durable).toSorted(),
+  );
+  for (const [name, value] of Object.entries(durable))
+    expect(await Bun.file(join(data, name)).text()).toBe(value);
+  expect(
+    await Bun.file(join(source, "data", "control.sqlite-shm")).text(),
+  ).toBe("live index");
+});
 
 /** The sorted ids of the default exports of `dir`'s scenario files. */
 async function scenarioIds(dir: string): Promise<string[]> {

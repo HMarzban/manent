@@ -69,6 +69,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — The power-cut exercise can copy a live SQLite store without reading the shared-memory index locked by Windows. Each recovery still uses the database and its write-ahead log, and checks every marker acknowledged before the copy.
+
 - 2026-12-12 — Keyboard users can keep the chosen interface size in view as text grows, up to 200%. The command palette now announces the selected filter through a live region that survives the list changing. Browser checks cover all five languages, including right-to-left navigation, saving the size and returning focus on Escape.
 
 - 2026-12-12 — Desktop smoke reports now separate time to the local node from time to the first window frame. The same idle sample also shows memory by process role and measurement method, including any fallback to resident bytes. Reports leave out process commands, paths and identifiers. The budgets are unchanged.
