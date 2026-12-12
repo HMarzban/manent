@@ -163,21 +163,6 @@ export interface Redraw {
   readonly removed: ReadonlyMap<string, BlockEntry>;
 }
 
-// One step over the changed blocks, from the end of the block before them to the start of the block after them,
-// from `before` (the document `set` is in) to `index.doc`: the blocks outside are the same nodes, so their
-// decorations keep their places even where the transaction's own steps replaced them.
-function changeMapping(
-  before: Node,
-  index: BlockIndex,
-  change: ChangeHint,
-): Mapping {
-  const start =
-    change.first === 0 ? blockPos(index, 0) : blockEnd(index, change.first - 1);
-  const end = blockPos(index, change.newEnd);
-  const oldEnd = before.content.size - (index.doc.content.size - end);
-  return new Mapping([new StepMap([start, oldEnd - start, end - start])]);
-}
-
 /** `set`, in the document `before`, after `change`: the replaced blocks and the removed blocks placed drawn anew. */
 export function redrawChanges(
   set: DecorationSet,
@@ -186,10 +171,15 @@ export function redrawChanges(
   change: ChangeHint,
   redraw: Redraw,
 ): DecorationSet {
-  const mapped = set.map(changeMapping(before, index, change), index.doc);
-  const placed = new Set(redraw.placed.map(({ entry }) => entry.id));
-  const start = blockPos(index, change.first);
+  // Map and clear the same span. A removal can sit at the previous section's
+  // end, two positions before the first block in a newly pasted section.
+  const start =
+    change.first === 0 ? blockPos(index, 0) : blockEnd(index, change.first - 1);
   const end = blockPos(index, change.newEnd);
+  const oldEnd = before.content.size - (index.doc.content.size - end);
+  const step = new StepMap([start, oldEnd - start, end - start]);
+  const mapped = set.map(new Mapping([step]), index.doc);
+  const placed = new Set(redraw.placed.map(({ entry }) => entry.id));
   // the node decorations of the blocks before and after touch the range's ends
   const local = mapped
     .find(

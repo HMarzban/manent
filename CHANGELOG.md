@@ -71,6 +71,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — Pasting a section after deleting the final lines no longer shows those deletions twice during comparison. Independent record and benchmark test fixtures now run concurrently within their original deadlines.
+
 - 2026-12-12 — Switching people while an illustration is loading keeps the first person’s uploads pending and prevents a late request under a different session. Desktop tests now retry the removal of a briefly locked temporary directory without rerunning the test.
 
 - 2026-12-12 — Benchmark commands now exit unsuccessfully when a sample records missing edits, even on shared machines. Power-cut reports retain anonymous counts for each copy and the total number of distinct missing markers.

@@ -487,60 +487,87 @@ test("the standing rules stay short and point at the records", async () => {
   ).toEqual(["AGENTS.md:1 agents"]);
 });
 
-test("a record cites nothing its reader cannot open", async () => {
-  const said = async (text: string) => await check(edit(LESSONS, { 9: text }));
-  expect(await said("It broke, see section 5.2.")).toEqual([
+const cite = (text: string) => check(edit(LESSONS, { 9: text }));
+
+async function sectionReferences() {
+  expect(await cite("It broke, see section 5.2.")).toEqual([
     `${LESSONS}:9 section-ref`,
   ]);
-  expect(await said("It broke (§4).")).toEqual([`${LESSONS}:9 section-ref`]);
-  expect(await said("It broke in sections of 100 blocks.")).toEqual([]);
-  expect(await said("It broke, as the design says.")).toEqual([
+  expect(await cite("It broke (§4).")).toEqual([`${LESSONS}:9 section-ref`]);
+  expect(await cite("It broke in sections of 100 blocks.")).toEqual([]);
+}
+
+async function noteReferences() {
+  expect(await cite("It broke, as the design says.")).toEqual([
     `${LESSONS}:9 note-ref`,
   ]);
-  expect(await said("It broke The Spec.")).toEqual([`${LESSONS}:9 note-ref`]);
-  expect(await said("Task 14 found it, in plan 01.")).toEqual([
+  expect(await cite("It broke The Spec.")).toEqual([`${LESSONS}:9 note-ref`]);
+  expect(await cite("Task 14 found it, in plan 01.")).toEqual([
     `${LESSONS}:9 note-ref`,
   ]);
   expect(
-    await said("The design system and the specification were fine."),
+    await cite("The design system and the specification were fine."),
   ).toEqual([]);
-  expect(await said("It broke in /Users/sam/notes.")).toEqual([
+}
+
+async function homePaths() {
+  expect(await cite("It broke in /Users/sam/notes.")).toEqual([
     `${LESSONS}:9 home-path`,
   ]);
-  expect(await said("It broke in `C:\\Users\\sam\\notes`.")).toEqual([
+  expect(await cite("It broke in `C:\\Users\\sam\\notes`.")).toEqual([
     `${LESSONS}:9 home-path`,
   ]);
-  expect(await said("See https://example.com/home/page.")).toEqual([]);
-  expect(await said("Write to sam@example.org.")).toEqual([
+  expect(await cite("See https://example.com/home/page.")).toEqual([]);
+}
+
+async function emailAddresses() {
+  expect(await cite("Write to sam@example.org.")).toEqual([
     `${LESSONS}:9 email`,
   ]);
   expect(
     await check(edit(README, { 3: "Write to someone@example.org." })),
   ).toEqual(["README.md:3 email"]);
-  expect(await said("Pinned as bun@1.4.5, beside @manent/schema.")).toEqual([]);
-  expect(await said("Ask at https://github.com/someone.")).toEqual([
+  expect(await cite("Pinned as bun@1.4.5, beside @manent/schema.")).toEqual([]);
+}
+
+async function profileLinks() {
+  expect(await cite("Ask at https://github.com/someone.")).toEqual([
     `${LESSONS}:9 profile-link`,
   ]);
-  expect(await said("See https://github.com/someone/project.")).toEqual([]);
+  expect(await cite("See https://github.com/someone/project.")).toEqual([]);
   expect(
     await check(
       edit(README, { 3: "Get in touch: https://github.com/someone" }),
     ),
   ).toEqual(["README.md:3 profile-link"]);
-  expect(await said("See [the notes](../../notes/a.md).")).toEqual([
+}
+
+async function documentLinks() {
+  expect(await cite("See [the notes](../../notes/a.md).")).toEqual([
     `${LESSONS}:9 link`,
   ]);
-  expect(await said("See [it](../decisions/0009-gone.md).")).toEqual([
+  expect(await cite("See [it](../decisions/0009-gone.md).")).toEqual([
     `${LESSONS}:9 link`,
   ]);
-  expect(await said("See [it](../../../elsewhere/a.md).")).toEqual([
+  expect(await cite("See [it](../../../elsewhere/a.md).")).toEqual([
     `${LESSONS}:9 link`,
   ]);
   expect(
-    await said(
+    await cite(
       "See [one](../decisions/0001-use-one-thing.md#context), [two](#rule), [three](https://example.com/a) and [four](../../tools/test/a.test.ts).",
     ),
   ).toEqual([]);
+}
+
+test("a record cites nothing its reader cannot open", async () => {
+  await Promise.all([
+    sectionReferences(),
+    noteReferences(),
+    homePaths(),
+    emailAddresses(),
+    profileLinks(),
+    documentLinks(),
+  ]);
 });
 
 test("what this machine keeps private stays out of the records", async () => {

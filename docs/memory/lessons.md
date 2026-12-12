@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Include both sides of a section boundary when replacing comparison markers
+
+- Date: 2026-12-12
+
+### What happened
+
+After the final lines were deleted and a new section pasted, the live comparison drew each deleted line twice. The document and the comparison data were correct. The old deletion markers remained at the preceding section’s end, just outside the range cleared for the new section.
+
+### How it was caught
+
+A random editing check found a six-operation example. A shorter example reproduced it with a single paste after trailing removals. Comparing the entire drawing with a fresh comparison exposed two extra markers.
+
+### Rule
+
+Map and clear the same interval. Include removal markers at its boundaries and preserve neighbouring block decorations. Compare the rendered markers as well as the underlying changes.
+
+### Enforced by
+
+`packages/editor/test/changes-plugin.test.ts`.
+
+## Run independent fixtures together without sharing their state
+
+- Date: 2026-12-12
+
+### What happened
+
+Serial filesystem checks and repeated cold process launches exceeded the test deadline on two Windows runners. The last process could be terminated just as it produced its result.
+
+### How it was caught
+
+Separate controlled delays on each temporary directory and each child launch reproduced the timeouts. Running only independent groups together retained all the checks within the same deadline.
+
+### Rule
+
+Keep one root per case, run independent groups together and preserve the order of samples within a single measurement. Keep all samples, assertions and limits.
+
+### Enforced by
+
+`tools/test/check-records.test.ts` and `bench/test/harness.test.ts`.
+
 ## Recheck the asset owner after the last asynchronous step
 
 - Date: 2026-12-12

@@ -394,17 +394,22 @@ test("a timing scenario needs at least 5 processes", async () => {
     });
     return (await resultsOf(r))[0];
   };
-  expect(await run("p95")).toMatchObject({
+  const [timed, maximum, quick] = await Promise.all([
+    run("p95"),
+    run("max"),
+    run("p95", "quick"),
+  ]);
+  expect(timed).toMatchObject({
     outcome: "failed",
     exitCode: 0,
     output: "a: a timing scenario needs at least 5 processes, not 3",
   });
-  expect(await run("max")).toMatchObject({
+  expect(maximum).toMatchObject({
     outcome: "measured",
     processes: 3,
     metrics: [{ samples: 150, verdict: "pass", judgedStat: "max" }],
   });
-  expect(await run("p95", "quick")).toMatchObject({
+  expect(quick).toMatchObject({
     outcome: "measured",
     processes: 1,
     metrics: [{ samples: 50, verdict: "no_budget", judgedStat: null }],

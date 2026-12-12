@@ -4,7 +4,7 @@ import { changeCount, compareDocs } from "@manent/revisions";
 import { parseDoc } from "@manent/schema";
 import type { BlockJSON, DocJSON } from "@manent/schema";
 import fc from "fast-check";
-import { EditorState } from "prosemirror-state";
+import { EditorState, TextSelection } from "prosemirror-state";
 import { DecorationSet } from "prosemirror-view";
 import type { Decoration, EditorView } from "prosemirror-view";
 import {
@@ -13,12 +13,14 @@ import {
   changesPlugin,
   isDriftCandidate,
   paginationKey,
+  pasteSlice,
   setChanges,
 } from "../src/index.ts";
 import type { ChangesDisplay } from "../src/index.ts";
 import {
   arbTransactions,
   bid,
+  counter,
   ids,
   state as paginated,
   replaceWholeDoc,
@@ -558,4 +560,17 @@ test("removed blocks carry their screenplay element class and trailing removals 
   ]);
   // both trailing removals sit strictly before pb-last (side: 1) and stay in original order
   expect(sides[0]! < sides[1]! && sides[1]! < 1).toBe(true);
+});
+
+test("pasting a new section after trailing removals draws each removed line once", () => {
+  const baseline = doc(b(A, "Rain"), b(A, "Dusk"), b(A, "Night"));
+  const s = withChanges(doc(b(A, "Rain falls")), baseline);
+  const atEnd = s.apply(s.tr.setSelection(TextSelection.atEnd(s.doc)));
+  const pasted = parseDoc(doc(b(A, "Fog"), b(A, "Dawn")));
+  const after = atEnd.apply(
+    pasteSlice(atEnd, pasted.slice(0, pasted.content.size), counter("p")),
+  );
+  const fresh = withChanges(after.doc.toJSON(), baseline);
+  expect(after.doc.childCount).toBe(2);
+  expect(drawingOf(after)).toEqual(drawingOf(fresh));
 });
