@@ -6,6 +6,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Added
 
+- 2026-12-12 — A Windows release rehearsal now records which of the five language choices and the clean workspace button the installed window exposes to UI Automation. The report separates a complete reading from partial or unavailable results and keeps only recognised control names. A version mismatch on either launch reports a numeric version or an unrecognised page.
+
 - 2026-12-12 — A release rehearsal now installs the requested version on each desktop system without publishing. It checks a local script after an offline restart, compares three PDF copies and prepares checksums. The download instructions name the correct Windows archive for each channel.
 
 - 2026-12-08 — Five-language public site (`en`, GCC `ar`, `fa`, `fr`, `es`), self-hosted RTL typography with `0 KB` Latin cold boot, and interactive Global Studio Workbench (`site/`, `.github/workflows/pages.yml`, `tools/stamp-site.ts`, `tools/test/{site,stamp-site,ci-workflow}.test.ts`):

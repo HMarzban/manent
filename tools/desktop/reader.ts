@@ -9,9 +9,29 @@ import {
   launch,
   quit,
 } from "./installed-app.ts";
+import { observeNativeReader } from "./native-reader.ts";
+import type { NativeReaderObservation } from "./native-reader.ts";
 import { pageVersion } from "./node-client.ts";
 
-async function checkReader(app: string, version: string): Promise<void> {
+export function checkReaderVersion(
+  version: string,
+  actual: string | null,
+  phase: string,
+): void {
+  if (actual === version) return;
+  const observed =
+    actual !== null && /^\d+\.\d+\.\d+$/.test(actual)
+      ? actual
+      : "no valid version";
+  throw new Error(
+    `expected version ${version} during ${phase}, observed ${observed}`,
+  );
+}
+
+async function checkReader(
+  app: string,
+  version: string,
+): Promise<NativeReaderObservation | undefined> {
   const install = installOf(app);
   if (isRunning(install))
     throw new Error("close the installed app before the rehearsal");
@@ -21,13 +41,15 @@ async function checkReader(app: string, version: string): Promise<void> {
     port: 0,
     fetch: () => new Response("", { status: 503 }),
   });
+  let nativeReader: NativeReaderObservation | undefined;
   try {
     for (const phase of ["write", "read"]) {
       const { spawnedAt } = launch(app, dataDir, offline.url.origin);
       try {
         const node = await firstFrame(dataDir, spawnedAt);
-        if ((await pageVersion(node)) !== version)
-          throw new Error(`expected version ${version} during ${phase}`);
+        checkReaderVersion(version, await pageVersion(node), phase);
+        if (phase === "write" && process.platform === "win32")
+          nativeReader = await observeNativeReader(install, node);
         const check = Bun.spawn(
           [
             process.execPath,
@@ -43,6 +65,7 @@ async function checkReader(app: string, version: string): Promise<void> {
         await quit(install);
       }
     }
+    return nativeReader;
   } finally {
     await offline.stop(true);
     await rm(dataDir, {
@@ -58,7 +81,7 @@ if (import.meta.main) {
   const [app, version] = process.argv.slice(2);
   if (!app || !version)
     throw new RangeError("expected a launcher path and version");
-  await checkReader(app, version);
+  const nativeReader = await checkReader(app, version);
   const report = {
     version,
     platform: process.platform,
@@ -67,6 +90,7 @@ if (import.meta.main) {
     renderer: "Chromium on the installed local node",
     offlineRestart: true,
     readerCopies: ["default", "named", "omitted"],
+    ...(nativeReader === undefined ? {} : { nativeReader }),
   };
   await mkdir("results", { recursive: true });
   await writeFile(
