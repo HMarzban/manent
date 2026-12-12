@@ -343,6 +343,63 @@ test("clone is path-gated over classified OS targets and ci-gate aggregates all 
   }
 });
 
+test("all benchmark runners use the locked Chromium installer", async () => {
+  for (const dir of ["e2e", "bench"]) {
+    const manifest = await Bun.file(join(repoRoot, dir, "package.json")).json();
+    expect(manifest.devDependencies["@playwright/test"]).toBe("catalog:");
+  }
+  const { jobs } = await parseWorkflow("bench.yml");
+  for (const job of ["client-scenarios", "deterministic", "works"]) {
+    const steps = jobs[job]!.steps;
+    const install = steps.findIndex(
+      (step) => step.run === "bun install --frozen-lockfile",
+    );
+    expect(install).toBeGreaterThan(0);
+    expect(steps[install + 1]).toEqual({
+      uses: "./.github/actions/install-browser",
+      with: { browser: "chromium" },
+    });
+  }
+});
+
+test("all browser jobs install the engine from the same locked workspace that runs the tests, including on a cache hit", async () => {
+  const { jobs } = await parseWorkflow("e2e.yml");
+  for (const [job, browser] of [
+    ["e2e", "${{ matrix.browser }}"],
+    ["fresh-clone-demo", "chromium"],
+    ["demo", "chromium"],
+  ] as const) {
+    const steps = jobs[job]!.steps;
+    expect(steps.at(-3)?.run).toBe("bun install --frozen-lockfile");
+    expect(steps.at(-2)).toEqual({
+      uses: "./.github/actions/install-browser",
+      with: { browser },
+    });
+    expect(steps.some((step) => step.run?.includes("bun x playwright"))).toBe(
+      false,
+    );
+  }
+  const action = Bun.YAML.parse(
+    await Bun.file(
+      join(repoRoot, ".github/actions/install-browser/action.yml"),
+    ).text(),
+  ) as {
+    runs: { using: string; steps: (Step & { "working-directory"?: string })[] };
+  };
+  expect(action.runs.using).toBe("composite");
+  const [cache, install] = action.runs.steps;
+  expect(cache?.with?.key).toBe(
+    "${{ runner.os }}-${{ runner.arch }}-playwright-${{ inputs.browser }}-${{ hashFiles('bun.lock') }}",
+  );
+  expect(install?.if).toBeUndefined();
+  expect(install?.["working-directory"]).toBe("e2e");
+  expect(install?.env).toEqual({ MANENT_BROWSER: "${{ inputs.browser }}" });
+  expect(install?.run).toContain(
+    'bun --bun playwright install "${deps[@]}" "$MANENT_BROWSER"',
+  );
+  expect(install?.run).toContain("deps=(--with-deps)");
+});
+
 test("e2e workflow is manual on-demand with single web build, balanced 6-way ci:e2e sharding and split demo Tour", async () => {
   const e2e = await parseWorkflow("e2e.yml");
   expect(Object.keys(e2e.on)).toEqual([

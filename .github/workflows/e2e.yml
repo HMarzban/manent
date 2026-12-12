@@ -177,32 +177,9 @@ jobs:
           name: web-dist-test
           path: apps/web/dist
       - run: bun install --frozen-lockfile
-      - name: Cache Playwright browser
-        id: pw-cache
-        uses: actions/cache@v4
+      - uses: ./.github/actions/install-browser
         with:
-          path: |
-            ~/.cache/ms-playwright
-            ~/Library/Caches/ms-playwright
-            ~/AppData/Local/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ matrix.browser }}-${{ hashFiles('bun.lock') }}
-      - name: Install Playwright browser (Linux cache miss)
-        if: steps.pw-cache.outputs.cache-hit != 'true' && runner.os == 'Linux'
-        run: bun run --filter @manent/e2e install-browser ${{ matrix.browser }}
-      - name: Install Playwright browser (macOS/Windows cache miss)
-        if: steps.pw-cache.outputs.cache-hit != 'true' && runner.os != 'Linux'
-        run: bun x playwright install ${{ matrix.browser }}
-      - name: Ensure Playwright OS libraries (Linux cache hit)
-        if: steps.pw-cache.outputs.cache-hit == 'true' && runner.os == 'Linux'
-        run: |
-          if [[ "${{ matrix.browser }}" == "chromium" ]]; then
-            bin=$(find ~/.cache/ms-playwright -maxdepth 4 -type f -name chrome-headless-shell | head -n 1)
-            if [[ -n "$bin" ]] && ! ldd "$bin" | grep -q "not found"; then
-              echo "Chromium runtime libraries already present; skipping apt-get."
-              exit 0
-            fi
-          fi
-          bun x playwright install-deps ${{ matrix.browser }}
+          browser: ${{ matrix.browser }}
       - run: bun run --filter @manent/e2e test --project=${{ matrix.browser }} --grep-invert @frame-budget --shard=${{ matrix.shard }}/${{ needs.plan.outputs.shard_total }}
         env:
           MANENT_FLAVOUR: test
@@ -264,27 +241,9 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-bun-1.4.5-
       - run: bun install --frozen-lockfile
-      - name: Cache Playwright Chromium
-        id: pw-cache
-        uses: actions/cache@v4
+      - uses: ./.github/actions/install-browser
         with:
-          path: |
-            ~/.cache/ms-playwright
-            ~/Library/Caches/ms-playwright
-            ~/AppData/Local/ms-playwright
-          key: ${{ runner.os }}-playwright-chromium-${{ hashFiles('bun.lock') }}
-      - if: steps.pw-cache.outputs.cache-hit != 'true' && runner.os == 'Linux'
-        run: bun run --filter @manent/e2e install-browser chromium
-      - if: steps.pw-cache.outputs.cache-hit != 'true' && runner.os != 'Linux'
-        run: bun x playwright install chromium
-      - if: steps.pw-cache.outputs.cache-hit == 'true' && runner.os == 'Linux'
-        run: |
-          bin=$(find ~/.cache/ms-playwright -maxdepth 4 -type f -name chrome-headless-shell | head -n 1)
-          if [[ -n "$bin" ]] && ! ldd "$bin" | grep -q "not found"; then
-            echo "Chromium runtime libraries already present; skipping apt-get."
-            exit 0
-          fi
-          bun x playwright install-deps chromium
+          browser: chromium
       - run: bun run --filter @manent/e2e test --project=tour demo/fresh-clone-demo.e2e.ts
         env:
           MANENT_DEMO_SKIP_INSTALL: "1"
@@ -320,27 +279,9 @@ jobs:
           name: web-dist-prod
           path: apps/web/dist
       - run: bun install --frozen-lockfile
-      - name: Cache Playwright Chromium
-        id: pw-cache
-        uses: actions/cache@v4
+      - uses: ./.github/actions/install-browser
         with:
-          path: |
-            ~/.cache/ms-playwright
-            ~/Library/Caches/ms-playwright
-            ~/AppData/Local/ms-playwright
-          key: ${{ runner.os }}-playwright-chromium-${{ hashFiles('bun.lock') }}
-      - if: steps.pw-cache.outputs.cache-hit != 'true' && runner.os == 'Linux'
-        run: bun run --filter @manent/e2e install-browser chromium
-      - if: steps.pw-cache.outputs.cache-hit != 'true' && runner.os != 'Linux'
-        run: bun x playwright install chromium
-      - if: steps.pw-cache.outputs.cache-hit == 'true' && runner.os == 'Linux'
-        run: |
-          bin=$(find ~/.cache/ms-playwright -maxdepth 4 -type f -name chrome-headless-shell | head -n 1)
-          if [[ -n "$bin" ]] && ! ldd "$bin" | grep -q "not found"; then
-            echo "Chromium runtime libraries already present; skipping apt-get."
-            exit 0
-          fi
-          bun x playwright install-deps chromium
+          browser: chromium
       - run: bun run --filter @manent/e2e test --project=tour --project=tour-desktop --shard=${{ matrix.shard }}/3
         env:
           MANENT_DEMO_SKIP_INSTALL: "1"

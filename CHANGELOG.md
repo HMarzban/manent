@@ -67,6 +67,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — All end-to-end, Tour and benchmark jobs install the browser revision used by the test workspace, including after restoring a runner cache. macOS and Windows could previously fetch a different revision and stop before the first page opened.
+
 - 2026-12-12 — The macOS installer builder now retries a busy disk image creation with a fresh destination. Other refusals still stop the build immediately.
 
 - 2026-12-12 — Stopped repeated typing on one waiting line from scanning the entire browser journal for every key. Kept keyboard focus on the Ink panel divider when the first choices arrive. The clean workspace check now types into the focused script and inspects the saved words in both export formats.

@@ -47,7 +47,9 @@ jobs:
           restore-keys: |
             bench-corpus-cache-
       - run: bun install --frozen-lockfile
-      - run: bun x playwright install --with-deps chromium
+      - uses: ./.github/actions/install-browser
+        with:
+          browser: chromium
       - run: bun run build:web
         env:
           MANENT_FLAVOUR: test
@@ -92,7 +94,9 @@ jobs:
             bench-corpus-cache-d6-${{ matrix.shard }}-
             bench-corpus-cache-
       - run: bun install --frozen-lockfile
-      - run: bun x playwright install --with-deps chromium
+      - uses: ./.github/actions/install-browser
+        with:
+          browser: chromium
       - run: bun run build:web
         env:
           MANENT_FLAVOUR: test
@@ -170,7 +174,9 @@ jobs:
             bench-corpus-cache-w4-${{ matrix.shard }}-
             bench-corpus-cache-
       - run: bun install --frozen-lockfile
-      - run: bun x playwright install --with-deps chromium
+      - uses: ./.github/actions/install-browser
+        with:
+          browser: chromium
       - run: bun run build:web
         env:
           MANENT_FLAVOUR: test

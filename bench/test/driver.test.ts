@@ -231,7 +231,7 @@ test("missing display, missing browser, and null CDP are reported cleanly", asyn
   );
   expect(missingFf).toBeInstanceOf(NotMeasured);
   expect(missingFf?.message).toBe(
-    "firefox is not installed: run bun x playwright install firefox",
+    "A browser is missing. Run bun run --filter @manent/e2e install-browser firefox.",
   );
 
   const missingDisplay = driver.translateLaunchError(

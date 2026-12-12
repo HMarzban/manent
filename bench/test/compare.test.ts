@@ -227,7 +227,7 @@ const setupSteps = (corpusPrefix?: string) => [
     },
   },
   { run: "bun install --frozen-lockfile" },
-  { run: "bun x playwright install --with-deps chromium" },
+  { uses: "./.github/actions/install-browser", with: { browser: "chromium" } },
 ];
 
 test("the published workflow is manual on-demand, runs headless bench tests and frame budgets on Linux, and runs cross-OS works only when requested", async () => {

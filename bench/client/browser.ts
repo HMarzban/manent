@@ -35,7 +35,7 @@ export function translateLaunchError(
   const message = cause instanceof Error ? cause.message : String(cause);
   if (MISSING_BROWSER.test(message))
     return new NotMeasured(
-      `${browser} is not installed: run bun x playwright install ${browser}`,
+      `A browser is missing. Run bun run --filter @manent/e2e install-browser ${browser}.`,
     );
   if (headed && MISSING_DISPLAY.test(message))
     return new NotMeasured("no display for a headed browser");

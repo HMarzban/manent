@@ -1,0 +1,32 @@
+name: Install the locked browser
+description: Use the test workspace's Playwright even when a runner restores an incomplete cache.
+inputs:
+  browser:
+    description: Playwright engine
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v4
+      with:
+        path: |
+          ~/.cache/ms-playwright
+          ~/Library/Caches/ms-playwright
+          ~/AppData/Local/ms-playwright
+        key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ inputs.browser }}-${{ hashFiles('bun.lock') }}
+    - shell: bash
+      working-directory: e2e
+      env:
+        MANENT_BROWSER: ${{ inputs.browser }}
+      run: |
+        deps=()
+        if [[ "$RUNNER_OS" == Linux ]]; then
+          deps=(--with-deps)
+          if [[ "$MANENT_BROWSER" == chromium && -d ~/.cache/ms-playwright ]]; then
+            bin=$(find ~/.cache/ms-playwright -maxdepth 4 -type f -name chrome-headless-shell -print -quit)
+            if [[ -n "$bin" ]] && libs=$(ldd "$bin") && [[ "$libs" != *"not found"* ]]; then
+              deps=()
+            fi
+          fi
+        fi
+        bun --bun playwright install "${deps[@]}" "$MANENT_BROWSER"

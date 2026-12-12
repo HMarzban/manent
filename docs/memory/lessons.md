@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Install browsers with the test workspace
+
+- Date: 2026-12-12
+
+### What happened
+
+A browser installer invoked from the repository root resolved a newer Playwright than the locked test workspace. A successful download still left the expected executable absent.
+
+### How it was caught
+
+The macOS and Windows Chromium jobs downloaded revision 1259 and then looked for revision 1255.
+
+### Rule
+
+Run the installer in the same workspace as the tests on every host. Key the cache by operating system, architecture, browser and lockfile. Always let the locked installer check the restored files.
+
+### Enforced by
+
+`.github/actions/install-browser/action.yml` and `tools/test/ci-workflow.test.ts`.
+
 ## Keep retries specific to the packaging operation
 
 - Date: 2026-12-12
