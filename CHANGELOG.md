@@ -69,6 +69,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — The simulated collaborator now looks up a block by position without reading the whole script’s text for each key. This changes the overhead of two-writer benchmarks. The second writer still sends edits to the same live document at the same requested rate.
+
 - 2026-12-12 — The server can reuse old checkpoint space while keeping pinned copies. A checkpoint and its document measurements now commit together, late writes preserve newer measurements and shutting down drains accepted work once.
 
 - 2026-12-12 — Long offline sessions now keep a running count of pending edits. Switching lines checks the current browser records before using any earlier lookup, and pruning leaves unsent and unapplied edits intact. The existing database opens without an upgrade.

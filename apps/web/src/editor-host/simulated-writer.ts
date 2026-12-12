@@ -3,9 +3,9 @@ import {
   ORIGIN_REMOTE,
   encodeAwareness,
   loadDoc,
+  readBlockIdAt,
   scriptBody,
 } from "@manent/crdt";
-import { blocksOf } from "@manent/schema";
 import type { LocalSession } from "./editor-sessions.ts";
 
 export interface SimulatedWriter {
@@ -38,9 +38,8 @@ export function createSimulatedWriter(options: {
       encodeAwareness([{ clientId, clock: ++clock, state }]),
     );
   const blockId = (block: number): string => {
-    const id = blocksOf(scriptBody(doc).materialize())[block]?.attrs.id;
-    if (typeof id !== "string")
-      throw new RangeError(`the script has no block ${block}`);
+    const id = readBlockIdAt(doc, block);
+    if (id === null) throw new RangeError(`the script has no block ${block}`);
     return id;
   };
   return {

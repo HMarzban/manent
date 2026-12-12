@@ -5,6 +5,7 @@ import * as Y from "yjs";
 import {
   blockAuthors,
   readBlockExcluding,
+  readBlockIdAt,
   readBlocks,
   readStateVector,
   sceneOf,
@@ -65,6 +66,26 @@ const SAMPLE: DocJSON = {
 const UNSET = { omitted: false, synopsis: "", noContd: false, noTiming: false };
 
 const doc = scriptDocFromJSON(SAMPLE);
+
+test("a position reads only the block id across sections, tracking insertions and removals", () => {
+  const copy = scriptDocFromJSON(SAMPLE);
+  const toDelta = spyOn(Y.XmlText.prototype, "toDelta");
+  try {
+    expect([-1, 0, 1, 2, 3, 4, 1.5].map((i) => readBlockIdAt(copy, i))).toEqual(
+      [null, FIRST_HEADING, ACTION, SECOND_HEADING, DIALOGUE, null, null],
+    );
+    scriptBody(copy).write((w) =>
+      w.insertBlocks(null, [block(idOf(1), "Before")]),
+    );
+    expect(readBlockIdAt(copy, 2)).toBe(ACTION);
+    scriptBody(copy).write((w) => w.deleteBlock(ACTION));
+    expect(readBlockIdAt(copy, 2)).toBe(SECOND_HEADING);
+    expect(toDelta).toHaveBeenCalledTimes(0);
+  } finally {
+    toDelta.mockRestore();
+    copy.destroy();
+  }
+});
 
 test("blocks are read by id in one pass", () => {
   const read = readBlocks(doc, new Set([ACTION, DIALOGUE, "missing"]));

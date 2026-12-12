@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Separate the load generator from the editor
+
+- Date: 2026-12-12
+
+### What happened
+
+The simulated collaborator rebuilt every line of text on the editor’s own thread to look up one block. A two-writer timing included that extra work for every simulated key.
+
+### How it was caught
+
+A long-script profile isolated the cost to position lookup. A small multi-section script showed repeated reads of the underlying text even when only an identifier was needed.
+
+### Rule
+
+Preserve the remote editing rate, location, protocol and assertions. Read only the identifier in the other writer’s current document, following insertions and removals. Distinguish a change to benchmark overhead from a change to production code.
+
+### Enforced by
+
+`packages/crdt/test/block-reads.test.ts` and `apps/web/test/editor-sessions.test.ts`.
+
 ## Commit a checkpoint with the information that describes it
 
 - Date: 2026-12-12

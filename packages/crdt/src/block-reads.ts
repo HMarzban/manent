@@ -20,6 +20,18 @@ function* blocksIn(doc: CrdtDoc): Generator<Y.XmlElement> {
     yield* elementsNamed(section, "block");
 }
 
+/** The zero-based block in script order, without reading any text. */
+export function readBlockIdAt(doc: CrdtDoc, at: number): string | null {
+  if (!Number.isSafeInteger(at) || at < 0) return null;
+  let position = 0;
+  for (const block of blocksIn(doc)) {
+    if (position++ !== at) continue;
+    const id = block.getAttribute("id");
+    return typeof id === "string" ? id : null;
+  }
+  return null;
+}
+
 /** The first block with this id, in document order. */
 function findBlock(doc: CrdtDoc, blockId: string): Y.XmlElement | null {
   return findBlockElement(yXmlFragmentForBinding(doc), blockId);

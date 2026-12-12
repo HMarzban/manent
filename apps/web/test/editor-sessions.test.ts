@@ -113,6 +113,29 @@ test("a simulated writer's cursor arrives as awareness", () => {
   ]);
 });
 
+test("a second writer follows reordered blocks and refuses stale positions", () => {
+  const { s, frames, other } = withOther();
+  scriptBody(s.doc()).write((w) =>
+    w.insertBlocks(null, [
+      {
+        type: "block",
+        attrs: { id: "block-0002", type: "action" },
+        content: [{ type: "text", text: "Earlier." }],
+      },
+    ]),
+  );
+  other.type(1, 0, "Later.");
+  frames.fire();
+  expect(textOf(s)).toBe("Earlier.\nLater.");
+  scriptBody(s.doc()).write((w) => w.deleteBlock("block-0002"));
+  expect(() => other.type(1, 0, "No.")).toThrow("the script has no block 1");
+  expect(() => other.select(-1, 0)).toThrow("the script has no block -1");
+  other.type(0, 0, "Much ");
+  frames.fire();
+  expect(textOf(s)).toBe("Much Later.");
+  other.leave();
+});
+
 test("a simulated writer sees what was typed in the session before it types", () => {
   const { s, frames, other } = withOther();
   scriptBody(s.doc()).write((writer) =>
