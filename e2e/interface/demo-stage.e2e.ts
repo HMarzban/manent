@@ -4,6 +4,7 @@
 // zero page occlusion, responsive fit, Hide/Show top-centre tab, and Axe WCAG 2.2 AA audits in Light & Dark.
 import AxeBuilder from "@axe-core/playwright";
 import { DEMO_SHOWCASE_CHAPTERS, docPath } from "@manent/demo";
+import type { WritersResponse } from "@manent/sync-protocol";
 import {
   DEMO_WORDS,
   DOCUMENT_WORDS,
@@ -316,14 +317,20 @@ test("Unified Demo Tour Rail handles Idle and Active modes, DEMO badge, persona 
   }
 
   // Stop any demo writers from Ch. 03 via Controls, then test 1-click Offline, Copy link, session isolation & Go online
+  // The button can still be absent while the first poll after Pause is in flight.
+  const writersPoll = page.waitForResponse("**/api/demo/writers/running", {
+    timeout: 5_000,
+  });
   await controlsBtn.click();
   await expect(popover).toBeVisible();
   const stopWritersBtn = popover.getByRole("button", {
     name: DEMO_WORDS.stopWriters,
   });
-  if (await stopWritersBtn.isVisible().catch(() => false)) {
-    await stopWritersBtn.click();
-  }
+  const response = await writersPoll;
+  expect(response.ok()).toBe(true);
+  const writers: WritersResponse = await response.json();
+  if (writers.asked > 0) await stopWritersBtn.click();
+  await expect(stopWritersBtn).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(popover).toHaveCount(0);
 
@@ -628,17 +635,30 @@ test("Floating Chrome-style Find & Replace shifts page 0 px, clears Side Panel, 
   await searchInput.fill("Cal");
   await expect(findCard.getByRole("status")).toContainText(/^1 of \d+$/);
 
-  // Expand Replace cleanly inside the floating card with 0 px vertical page shift
-  // (measure after search jump to "Cal", plus confirm the page viewport container itself never shifts)
-  const pageBeforeReplace = await editorPage.boundingBox();
-  expect(pageBeforeReplace).not.toBeNull();
   const replaceToggle = findCard.locator("button[aria-expanded]");
   await expect(replaceToggle).toHaveText(FIND_WORDS.replace);
+  // The count can arrive while Find is still scrolling. Establish the baseline only
+  // once the current match is in view and the page has held still across two frames.
+  const match = editorPage.locator(".mn-find[data-current]");
+  await expect(match).toBeInViewport({ ratio: 1 });
+  const pageTop = () =>
+    editorPage.evaluate((el) => el.getBoundingClientRect().top);
+  await expect
+    .poll(async () => {
+      const before = await pageTop();
+      await settled(page);
+      return (await pageTop()) - before;
+    })
+    .toBe(0);
+  const pageBeforeReplace = await editorPage.boundingBox();
+  expect(pageBeforeReplace).not.toBeNull();
   await replaceToggle.click();
   await expect(replaceToggle).toHaveAttribute("aria-expanded", "true");
-  await expect(
-    findCard.getByRole("textbox", { name: FIND_WORDS.replaceWith }),
-  ).toBeVisible();
+  const replacement = findCard.getByRole("textbox", {
+    name: FIND_WORDS.replaceWith,
+  });
+  await expect(replacement).toBeVisible();
+  await expect(replacement).toBeFocused();
   await expect(
     findCard.getByRole("button", { name: FIND_WORDS.replaceAll, exact: true }),
   ).toBeVisible();

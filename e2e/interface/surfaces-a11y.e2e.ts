@@ -57,6 +57,11 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(
         page.locator("[data-tour='page'] .ProseMirror"),
       ).toBeVisible();
+      // The editor can be visible while the first sync is still changing the
+      // document and its status. Audit the Inspector against the loaded episode.
+      await expect(page.locator("[data-tour='status:server']")).toHaveText(
+        "Synced",
+      );
 
       // Open right side panel -> Details Inspector
       await togglePanel(page, "view.sidePanel");

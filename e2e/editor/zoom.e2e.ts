@@ -3,8 +3,9 @@ import { EDITOR_WORDS, PREFERENCES_WORDS } from "@manent/ui";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { openMadeScript } from "../support/made-script.ts";
+import { PAGE_VIEW, settled } from "./support.ts";
+import { zoomChecked, zoomTo } from "./zoom-menu.ts";
 
-const PAGE_VIEW = "[data-editor-host] .mn-page-view";
 // 2,400 paragraphs of action, each two lines long and a blank line before it: past 120 pages
 const LINES = Array.from(
   { length: 2400 },
@@ -29,15 +30,6 @@ async function pasteLines(page: Page, lines: readonly string[]): Promise<void> {
     lines.length,
   );
 }
-
-/** Two frames: what the page did before is laid out and drawn. */
-const settled = (page: Page): Promise<unknown> =>
-  page.evaluate(
-    () =>
-      new Promise((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(resolve)),
-      ),
-  );
 
 /** The percent the first sheet is drawn at, and the percent at which a sheet and the desk's padding fill the desk. */
 const sheetAndFit = (page: Page): Promise<{ drawn: number; fit: number }> =>
@@ -99,42 +91,6 @@ const lineTop = (page: Page, blockId: string): Promise<number> =>
     range.setEnd(text, 1);
     return range.getBoundingClientRect().top;
   }, blockId);
-
-/** Opens View ▾ and its submenu Zoom from the keyboard, which a pointer resting over a moving menu cannot upset. */
-async function openZoomMenu(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "View" }).click();
-  await page
-    .getByRole("menuitem", { name: "Zoom", exact: true })
-    .press("ArrowRight");
-}
-
-/** Closes Zoom, then View ▾: a checkbox item leaves both open, and a click on View would then close the menu, not open it. */
-async function closeZoomMenu(page: Page): Promise<void> {
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("menu")).toHaveCount(1);
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("menu")).toHaveCount(0);
-}
-
-/** Chooses `label` in View ▾ → Zoom ("150 %", "Fit width"); the menu is closed again. */
-async function zoomTo(page: Page, label: string): Promise<void> {
-  await openZoomMenu(page);
-  await page
-    .getByRole("menuitemcheckbox", { name: label, exact: true })
-    .press("Enter");
-  await closeZoomMenu(page);
-  await settled(page);
-}
-
-/** Whether View ▾ → Zoom shows `label` checked; the menu is closed again. */
-async function zoomChecked(page: Page, label: string): Promise<string | null> {
-  await openZoomMenu(page);
-  const checked = await page
-    .getByRole("menuitemcheckbox", { name: label, exact: true })
-    .getAttribute("aria-checked");
-  await closeZoomMenu(page);
-  return checked;
-}
 
 const PERCENT_150 = EDITOR_WORDS.zoom.percent(150);
 const { fitWidth: FIT_WIDTH } = EDITOR_WORDS.zoom;

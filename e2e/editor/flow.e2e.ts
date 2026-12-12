@@ -19,6 +19,7 @@ import {
   pagesMatch,
   settled,
 } from "./support.ts";
+import { zoomTo } from "./zoom-menu.ts";
 
 type Key = "enter" | "tabAtEnd" | "tabEmpty" | "enterEmpty";
 /** A block as the tables say it: element, kind and text. */
@@ -409,18 +410,6 @@ test("Mod+D pairs two speeches across a section boundary, drawn stacked while th
   });
 });
 
-/** Chooses `label` in View ▾ → Zoom ("50 %"), from the keyboard, which a pointer resting over a moving menu cannot upset. */
-async function zoomTo(page: Page, label: string): Promise<void> {
-  await page.getByRole("button", { name: "View", exact: true }).click();
-  await page
-    .getByRole("menuitem", { name: "Zoom", exact: true })
-    .press("ArrowRight");
-  await page
-    .getByRole("menuitemcheckbox", { name: label, exact: true })
-    .press("Enter");
-  await settled(page);
-}
-
 /** The names offered, and whether the list's top left corner lies within 2 px of the caret after block `blockId`'s text. */
 const offered = (
   page: Page,
@@ -473,6 +462,7 @@ test("autocomplete offers the script's names at 50 % and at 200 %", async ({
     [200, "S"],
   ] as const) {
     await zoomTo(page, EDITOR_WORDS.zoom.percent(percent));
+    await expect(page.getByRole("menu")).toHaveCount(0);
     await caretAt(page, cue, "end");
     await page.keyboard.type(typed);
     await expect(page.locator(EDITABLE)).toHaveAttribute(

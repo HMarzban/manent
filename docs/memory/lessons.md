@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Measure a page only after the preceding action has finished
+
+- Date: 2026-12-12
+
+### What happened
+
+A result count arrived while Find was still scrolling. The demo’s writer control could also be absent before a poll completed, and a zoom check left two menus open before typing.
+
+### How it was caught
+
+A Firefox run with smooth scrolling reproduced movement before the replacement field opened. A delayed poll left five writers active. The keyboard walk still found both menus after choosing zoom.
+
+### Rule
+
+Use a visible match and settled position as the baseline, keep the original layout tolerance and check focus on the target field. Verify the writer count and dismiss both levels of the zoom menu explicitly.
+
+### Enforced by
+
+`e2e/interface/demo-stage.e2e.ts`, `e2e/interface/surfaces-a11y.e2e.ts`, `e2e/editor/flow.e2e.ts` and `e2e/editor/zoom.e2e.ts`.
+
 ## Observe late Library rows and target the script body explicitly
 
 - Date: 2026-12-12
