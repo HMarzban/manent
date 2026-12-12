@@ -89,7 +89,6 @@ export function breakAllowed(text: string, at: number): boolean {
   const n = text.charCodeAt(at);
   if (isBlank(n)) return false;
   if (p === SPACE || p === TAB) return !HELD_AFTER_SPACE.has(n);
-  if (CLOSING.has(n) || OPENING.has(p)) return false;
   // Pure ASCII context: neither adjacent cluster can take two cells or be an en/em dash.
   if (
     p < 0x80 &&
@@ -101,9 +100,11 @@ export function breakAllowed(text: string, at: number): boolean {
       p === HYPHEN &&
       at >= 2 &&
       !isBlank(text.charCodeAt(at - 2)) &&
-      !isDigit(n)
+      !isDigit(n) &&
+      !CLOSING.has(n)
     );
   }
+  if (CLOSING.has(n) || OPENING.has(p)) return false;
   // The cluster at `at` first: inside a run of wide clusters it decides without a walk back.
   if (isTwoCells(text, at) || isTwoCells(text, clusterStartBefore(text, at)))
     return true;

@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Measure the observers that run on each keystroke
+
+- Date: 2026-12-12
+
+### What happened
+
+The outline prompt read the full script through both its live editor and its sync handle on each edit. The work grew with the script even when there was no linked outline.
+
+### How it was caught
+
+Profiling a long script put the cost in two outline readers. A count of whole-document reads caught both readers and a separate case where the editor displayed a different copy from the handle.
+
+### Rule
+
+Use the displayed document when it exists, detach old subscriptions on replacement and track changed blocks only while the prompt could be shown. If block identities are ambiguous, read the current document before deciding.
+
+### Enforced by
+
+`apps/web/test/outline-start.dom.test.tsx` and `packages/pagination/test/wrap.test.ts`.
+
 ## Distinguish an opening list from an empty one
 
 - Date: 2026-12-12

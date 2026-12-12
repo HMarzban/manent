@@ -1,5 +1,6 @@
-import { expect, mock, test } from "bun:test";
+import { expect, mock, spyOn, test } from "bun:test";
 import fc from "fast-check";
+import * as graphemes from "../src/engines/v1/graphemes.ts";
 import {
   BLOCK_SLACK_CELLS,
   STYLE,
@@ -107,6 +108,45 @@ test("a word too long for a line moves to its own line and is then cut", () => {
     [0, 4, 8],
     [0, 3, 7],
   ]);
+});
+
+test("printable ASCII wraps without walking each grapheme", () => {
+  const walk = spyOn(graphemes, "graphemeEnd");
+  try {
+    expect(w("the tide turns", 8)).toEqual([0, 9]);
+    expect(w("short", 12)).toEqual([0]);
+    expect(w("x".repeat(600), 60)).toEqual(
+      Array.from({ length: 10 }, (_, i) => i * 60),
+    );
+    expect(walk).toHaveBeenCalledTimes(0);
+  } finally {
+    walk.mockRestore();
+  }
+});
+
+test("printable ASCII gives the same line starts as the full walk", () => {
+  const ascii = fc
+    .array(
+      fc.constantFrom("a", "bc", " ", "   ", "!", ")", "0", "-", "/", "'", "."),
+      {
+        maxLength: 150,
+      },
+    )
+    .map((parts) => parts.join(""));
+  fc.assert(
+    fc.property(ascii, fc.integer({ min: 1, max: 24 }), (text, width) => {
+      // An offset at the end selects the walk that handles forced breaks but starts no line.
+      expect(w(text, width)).toEqual(w(text, width, { forced: [text.length] }));
+    }),
+    {
+      numRuns: 500,
+      examples: [
+        ["ab c             !", 4],
+        ["line with a well-known fact and -123", 7],
+        ["    a    /   )     ", 2],
+      ],
+    },
+  );
 });
 
 test("hyphens, dashes, slashes and quotes", () => {

@@ -70,6 +70,10 @@ export function wrap(
 ): Int32Array {
   const limit = Math.max(1, width);
   const rawForced = options.forced;
+  // Each printable ASCII unit is one cluster of one cell, even in capitals.
+  const ascii = (rawForced?.length ?? 0) === 0 && !/[^ -~]/.test(text);
+  if (ascii && text.length + (options.firstLineIndent ?? 0) <= limit)
+    return new Int32Array(1);
   const forced =
     rawForced !== undefined && rawForced.length > 0
       ? rawForced.length === 1
@@ -86,7 +90,7 @@ export function wrap(
   let lastBreak = 0; // the last place after the line's start where it may end; the start when none
   let nextForced = 0;
   for (let at = 0, end = 0; at < text.length; at = end) {
-    end = graphemeEnd(text, at);
+    end = ascii ? at + 1 : graphemeEnd(text, at);
     if (nextForced < forced.length) {
       let isForced = false;
       while (nextForced < forced.length && forced[nextForced]! < end) {
@@ -106,7 +110,7 @@ export function wrap(
       continue;
     }
     if (at > lineStart && breakAllowed(text, at)) lastBreak = at;
-    const cells = cellsOfCluster(text, at, end, options);
+    const cells = ascii ? 1 : cellsOfCluster(text, at, end, options);
     const space = isSpace(text, at, end);
     if (col + cells > limit && !(space && WRAP_MODE === "pre-wrap")) {
       if (!space && lastBreak > lineStart) {
@@ -114,7 +118,7 @@ export function wrap(
         lineStart = lastBreak;
         col =
           indentOfLine(starts.length - 1) +
-          cellsBetween(text, lastBreak, at, options);
+          (ascii ? at - lastBreak : cellsBetween(text, lastBreak, at, options));
       }
       if (col + cells > limit && at > lineStart) {
         starts.push(at);

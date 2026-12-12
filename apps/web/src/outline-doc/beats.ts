@@ -21,23 +21,25 @@ export function blocksOf(doc: CrdtDoc): readonly BlockJSON[] {
   );
 }
 
+/** Text or a synopsis makes even an otherwise blank block count. */
+export const hasContent = (block: BlockJSON) =>
+  block.content?.some((run) => run.text.trim() !== "") === true ||
+  blockSynopsis(block).trim() !== "";
+
+export const isBeat = (block: BlockJSON) =>
+  block.attrs?.type === "scene_heading" && hasContent(block);
+
 /** True while no block of `doc` holds text or a synopsis. */
 export function isDocEmpty(doc: CrdtDoc): boolean {
-  return blocksOf(doc).every(
-    (block) =>
-      blockText(block).trim() === "" && blockSynopsis(block).trim() === "",
-  );
+  return !blocksOf(doc).some(hasContent);
 }
 
 /** Each beat of an outline: every Scene Heading that holds heading text or a synopsis, in document order. */
 export function extractOutlineBeats(doc: CrdtDoc): readonly OutlineBeat[] {
   const beats: OutlineBeat[] = [];
   for (const block of blocksOf(doc)) {
-    if (block.attrs?.type !== "scene_heading") continue;
-    const text = blockText(block);
-    const synopsis = blockSynopsis(block);
-    if (text.trim() === "" && synopsis.trim() === "") continue;
-    beats.push({ text, synopsis });
+    if (isBeat(block))
+      beats.push({ text: blockText(block), synopsis: blockSynopsis(block) });
   }
   return beats;
 }
