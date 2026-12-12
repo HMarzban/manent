@@ -13,18 +13,10 @@ import {
 } from "node:fs";
 import type { Stats } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
-import { OPENED_FILE_LIMIT_BYTES } from "@manent/sync-protocol";
+import { OPENED_FILE_LIMIT_BYTES, isBase64 } from "@manent/sync-protocol";
 import type { ErrorResponse, HttpErrorCode } from "@manent/sync-protocol";
 import { readPerson } from "../auth/people.ts";
 import type { LocalRoute, LocalRouteContext } from "../http/local-routes.ts";
-
-const BASE64 = new RegExp(
-  "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
-);
-
-function isBase64(value: string): boolean {
-  return value.length % 4 === 0 && BASE64.test(value);
-}
 
 const FOLDER_LIMIT = 4096;
 const SUBFOLDER_LIMIT = 120;
@@ -114,7 +106,8 @@ function readExportFileBody(
     return { ok: false, status: 400, code: "bad_request" };
   if (bytes.length > MAX_BASE64_CHARS)
     return { ok: false, status: 413, code: "too_large" };
-  if (!isBase64(bytes)) return { ok: false, status: 400, code: "bad_request" };
+  if (bytes.length === 0 || !isBase64(bytes))
+    return { ok: false, status: 400, code: "bad_request" };
   if (decodedBase64Length(bytes) > MAX_DECODED_BYTES)
     return { ok: false, status: 413, code: "too_large" };
   return { ok: true, value: { folder, subfolder, name, bytes, newExport } };
@@ -123,8 +116,10 @@ function readExportFileBody(
 function lstatOrNull(path: string): Stats | null {
   try {
     return lstatSync(path);
-  } catch {
-    return null;
+  } catch (cause) {
+    if (cause instanceof Error && "code" in cause && cause.code === "ENOENT")
+      return null;
+    throw cause;
   }
 }
 
@@ -165,6 +160,7 @@ function writeAtomically(
     return false;
   const tempPath = join(targetDir, `.${name}${TEMP_SUFFIX}`);
   let fd: number | null = null;
+  let created = false;
   try {
     const existingDir = lstatOrNull(targetDir);
     if (existingDir !== null) {
@@ -173,17 +169,14 @@ function writeAtomically(
     } else {
       mkdirSync(targetDir, { recursive: true });
     }
-    const existingTarget = lstatOrNull(targetPath);
-    if (
-      existingTarget !== null &&
-      (existingTarget.isSymbolicLink() || existingTarget.isDirectory())
-    )
-      return false;
+    // The volume may consider two different project titles the same file.
+    if (lstatOrNull(targetPath) !== null) return false;
     fd = openSync(
       tempPath,
-      constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | NO_FOLLOW,
+      constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW,
       FILE_MODE,
     );
+    created = true;
     let offset = 0;
     while (offset < decoded.byteLength) {
       offset += writeSync(fd, decoded, offset, decoded.byteLength - offset);
@@ -202,7 +195,7 @@ function writeAtomically(
       }
     }
     try {
-      unlinkSync(tempPath);
+      if (created) unlinkSync(tempPath);
     } catch {
       // ignore missing temp file during cleanup
     }

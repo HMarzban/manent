@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { PRODUCT_SETTING_RULES } from "@manent/server-core";
 import type { Directory, RenderPdf, SignInProvider } from "@manent/server-core";
 import { openSqliteStorage } from "@manent/storage";
+import type { Storage } from "@manent/storage";
 import { createSyncClient, soloLeader } from "@manent/sync-client";
 import type { LocalStore } from "@manent/sync-client";
 import type {
@@ -22,7 +23,9 @@ import {
 } from "../lock/node-file.ts";
 import type { NodeFile } from "../lock/node-file.ts";
 import { openSqliteRecords } from "../records/sqlite.ts";
+import type { NodeRecords } from "../records/ports.ts";
 import { openDesktopStore } from "../store/open-store.ts";
+import type { OpenedStore } from "../store/open-store.ts";
 import { readStoreUsage } from "../store/usage.ts";
 import { httpCloudApi } from "../upstream/cloud-api.ts";
 import { bunUpstreamPorts } from "../upstream/ports.ts";
@@ -75,7 +78,8 @@ export type DesktopNodeStart =
   | { ok: true; node: DesktopNode }
   /** The lock is held; the running node's file, when readable. */
   | { ok: false; reason: "running"; running: NodeFile | null }
-  | { ok: false; reason: "newer_store" | "quit" };
+  | Extract<OpenedStore, { ok: false }>
+  | { ok: false; reason: "quit" };
 
 const sleep = (ms: number): Promise<void> =>
   new Promise((done) => setTimeout(done, ms));
@@ -195,29 +199,36 @@ export async function createDesktopNode(
     });
     return { ok: false, reason: "running", running };
   }
-  const opened = await openDesktopStore(root, {
-    openFiles,
-    choose: options.chooseStore,
-  }).catch((cause: unknown) => {
+  let storeDir: string;
+  let upstreamDir: string;
+  let storage: Storage | undefined;
+  let records: NodeRecords;
+  try {
+    const opened = await openDesktopStore(root, {
+      openFiles,
+      choose: options.chooseStore,
+    });
+    if (!opened.ok) {
+      held.lock.release();
+      return opened;
+    }
+    storeDir = opened.dir;
+    upstreamDir = join(storeDir, "upstream");
+    mkdirSync(upstreamDir, { recursive: true });
+    storage = openSqliteStorage({
+      dir: join(storeDir, "node"),
+      now: Date.now,
+    });
+    records = openSqliteRecords(
+      join(storeDir, "records.sqlite"),
+      Date.now,
+      randomBytes,
+    );
+  } catch {
+    storage?.close();
     held.lock.release();
-    throw cause;
-  });
-  if (!opened.ok) {
-    held.lock.release();
-    return opened;
+    return { ok: false, reason: "unavailable_store", dir: root };
   }
-  const storeDir = opened.dir;
-  const upstreamDir = join(storeDir, "upstream");
-  mkdirSync(upstreamDir, { recursive: true });
-  const storage = openSqliteStorage({
-    dir: join(storeDir, "node"),
-    now: Date.now,
-  });
-  const records = openSqliteRecords(
-    join(storeDir, "records.sqlite"),
-    Date.now,
-    randomBytes,
-  );
   const stores = new Map<string, LocalStore>();
   const storeOf = (userId: string): LocalStore => {
     const known = stores.get(userId);

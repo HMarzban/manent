@@ -329,6 +329,8 @@ export interface DocStatus {
   neverSynced: boolean;
   recovered: number;
   side: readonly SideState[];
+  /** Desktop only. The local node's snapshot has merged and it has acknowledged this window's edits. */
+  nodeReady?: boolean;
 }
 
 /** One document as the store holds it, read without opening it. */

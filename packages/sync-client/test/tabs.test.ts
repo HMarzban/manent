@@ -113,6 +113,17 @@ const SAMPLES: Record<TabBody["t"], TabBody> = {
   reserve: { t: "reserve", docId: DOC, clientId: 13 },
 };
 
+test("desktop readiness passes between windows and rejects non-boolean values", () => {
+  const message = tabMessage("t1", SAMPLES.status);
+  for (const nodeReady of [false, true]) {
+    const sent = { ...message, status: { ...STATUS, nodeReady } };
+    expect(readTabMessage(sent)).toEqual(sent);
+  }
+  expect(
+    readTabMessage({ ...message, status: { ...STATUS, nodeReady: "yes" } }),
+  ).toBeNull();
+});
+
 test("the channel's messages are pinned at version 1", () => {
   expect(TAB_PROTOCOL_VERSION).toBe(1);
   expect(

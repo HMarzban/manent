@@ -1,3 +1,4 @@
+export { uniqueZipName } from "./names.ts";
 export { writeArchive } from "./write.ts";
 export type {
   ArchiveAsset,

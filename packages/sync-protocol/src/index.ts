@@ -69,6 +69,7 @@ export {
   WRITER_PLACEMENTS,
   decodeReplayUpdates,
   encodeReplayUpdates,
+  isBase64,
   isHttpErrorCode,
   isReplayKey,
   isServerState,

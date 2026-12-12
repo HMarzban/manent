@@ -132,5 +132,11 @@ function nodeStatus(input: StatusInput): DocStatus {
     neverSynced: upstream.neverSynced,
     recovered: upstream.recovered.length + input.recovered,
     side: ordered(side),
+    nodeReady:
+      live &&
+      input.merged &&
+      input.upstream !== undefined &&
+      saved &&
+      side.size === 0,
   };
 }

@@ -21,7 +21,9 @@ export async function listArchiveDrafts(
       names.set(item.id, item.name);
   };
   const status = handle.status.get();
-  if (status.link !== "online") {
+  // A desktop node serves its own history locally until the document has been handed over.
+  const localHistory = status.nodeReady === true && status.neverSynced;
+  if (status.link !== "online" && !localHistory) {
     for (const item of opened()) add(item);
   } else {
     const seen = new Set<string>();
@@ -31,7 +33,12 @@ export async function listArchiveDrafts(
         "/api/versions",
         cursor === null ? { docId } : { docId, cursor },
       );
-      if (cursor === null && response.status === 404 && status.neverSynced)
+      if (
+        cursor === null &&
+        response.status === 404 &&
+        status.neverSynced &&
+        !localHistory
+      )
         break;
       const page = response.ok ? await readBody(response, isVersionList) : null;
       if (page === null) throw new Error("Incomplete version list");

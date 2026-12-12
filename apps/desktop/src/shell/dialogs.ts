@@ -1,4 +1,4 @@
-// The system's dialogs: the one alert, for scripts a newer build wrote, the chooser for files to open, and the folder chooser.
+// Native store alerts and choosers for files and folders.
 import { basename } from "node:path";
 import type { LocaleId } from "@manent/i18n";
 import {
@@ -54,6 +54,23 @@ export async function alertNewerStore(
   });
   if (response === 0)
     utils.openExternal(`https://github.com/${repository}/releases/latest`);
+}
+
+/** A missing folder or unreadable database is a reason to stop before opening a different history. */
+export async function alertUnavailableStore(
+  utils: Pick<DialogUtils, "showMessageBox">,
+  locale: LocaleId,
+  dir: string,
+): Promise<void> {
+  const words = shellWordsFor(locale);
+  await utils.showMessageBox({
+    type: "warning",
+    title: words.unavailableStoreTitle,
+    message: `${words.unavailableStoreBody}\n${dir}`,
+    buttons: [words.quit],
+    defaultId: 0,
+    cancelId: 0,
+  });
 }
 
 /** Both folders stay recoverable. Closing the dialog leaves the store marker alone. */

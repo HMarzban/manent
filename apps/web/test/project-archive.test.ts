@@ -4,6 +4,7 @@ import type { DocStatus } from "@manent/sync-client";
 import { readZipEntry } from "@manent/testkit";
 import { indexDocId } from "@manent/sync-protocol";
 import type { HistorySource } from "../src/history/source.ts";
+import { discoverCachedProjects } from "../src/archive/backup-projects.ts";
 import { writeProjectArchive } from "../src/archive/project-archive.ts";
 import { backupEverythingInBrowser } from "../src/pwa/export-all.ts";
 import { createDeviceMemory } from "../src/services/sync/device-memory.ts";
@@ -60,6 +61,31 @@ test("a Private-only offline backup contains the actual script in its project ZI
   expect((await writeProjectArchive(services, made.docId, now)).bytes).toEqual(
     zip,
   );
+});
+
+test("desktop discovery reads both indexes after a cold start with no scripts in the window's memory store", async () => {
+  const { services, made } = await privateFilm();
+  const film = await services.library.createProject("medium", "film");
+  const cold = {
+    ...services,
+    onDevice: async () => new Set<string>(),
+    library: { ...services.library, readProjects: async () => [] },
+  };
+  expect(await discoverCachedProjects(cold, "desktop")).toEqual({
+    projects: [
+      {
+        workspaceId: "medium",
+        projectId: film.projectId,
+        firstDocId: film.docId,
+      },
+      { workspaceId: null, projectId: made.projectId, firstDocId: made.docId },
+    ],
+    unreadableWorkspaceIds: [],
+  });
+  expect(await discoverCachedProjects(cold, "browser")).toEqual({
+    projects: [],
+    unreadableWorkspaceIds: [],
+  });
 });
 
 test("an unrelated unreadable workspace cannot block a standalone Private export", async () => {
@@ -127,6 +153,42 @@ test("a live rundown cannot count as a complete project ZIP with no rundown", as
   expect(
     JSON.parse(new TextDecoder().decode(manifest)).omittedProjectIds,
   ).toEqual([made.projectId]);
+});
+
+test("backup filenames remain distinct after normalisation and truncation, including pre-existing suffixes", async () => {
+  const services = await offlineWriter();
+  const long = "🎬".repeat(115);
+  const names = ["Café", "Café (2)", "Cafe\u0301", long + "A", long + "B"];
+  for (let i = 0; i < names.length; i++)
+    await services.library.createProject("medium", "film");
+  const downloads: Uint8Array<ArrayBuffer>[] = [];
+  let index = 0;
+  const result = await backupEverythingInBrowser({
+    services,
+    now,
+    download: (bytes) => downloads.push(bytes),
+    writeProject: async () => ({
+      name: `${names[index++]}.zip`,
+      bytes: new Uint8Array([index]),
+    }),
+  });
+  expect(result.kind).toBe("exported");
+  const zip = downloads[0]!;
+  const manifest = JSON.parse(
+    new TextDecoder().decode(readZipEntry(zip, "manifest.json")),
+  );
+  const expected = [
+    "Café.zip",
+    "Café (2).zip",
+    "Café (3).zip",
+    `${"🎬".repeat(49)}.zip`,
+    `${"🎬".repeat(48)} (2).zip`,
+  ];
+  expect(manifest.projects.map((item: { file: string }) => item.file)).toEqual(
+    expected,
+  );
+  for (const [i, name] of expected.entries())
+    expect(readZipEntry(zip, name)).toEqual(new Uint8Array([i + 1]));
 });
 
 test("an offline series with only a later episode cached is incomplete, never empty", async () => {

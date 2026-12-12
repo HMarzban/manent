@@ -235,6 +235,47 @@ test("a refused newer store is left exactly as it was", () => {
   expect([digestOf(root), dirs()]).toEqual(before);
 });
 
+test("an unavailable active folder cannot become an empty store or replace another history", async () => {
+  writeFileSync(join(root, "store.json"), JSON.stringify({ current: 1 }));
+  writeSqlite(join(root, "store-2", "node", "a.sqlite"), "two");
+  writeSqlite(join(root, "store-2.partial", "node", "a.sqlite"), "partial");
+  const before = [digestOf(root), dirs()];
+  const refused = {
+    ok: false,
+    reason: "unavailable_store",
+    dir: join(root, "store-1"),
+  } as const;
+  const choices: string[] = [];
+  for (const version of [1, 2, 3]) {
+    expect(
+      await openDesktopStore(root, {
+        version,
+        openFiles: killed,
+        choose: async (last) => {
+          choices.push(last);
+          return "copy";
+        },
+      }),
+    ).toEqual(refused);
+    expect(openStore(root, { version, openFiles: killed })).toEqual(refused);
+  }
+  expect(choices).toEqual([]);
+  expect([digestOf(root), dirs()]).toEqual(before);
+});
+
+test("a file in place of the active folder is refused without touching the marker", async () => {
+  writeFileSync(join(root, "store.json"), JSON.stringify({ current: 1 }));
+  const dir = join(root, "store-1");
+  writeFileSync(dir, "kept");
+  const before = [digestOf(root), dirs()];
+  expect(await openDesktopStore(root, { version: 1, openFiles })).toEqual({
+    ok: false,
+    reason: "unavailable_store",
+    dir,
+  });
+  expect([digestOf(root), dirs()]).toEqual(before);
+});
+
 test("desktop never switches between existing histories without a decision", async () => {
   migrateToTwo();
   const before = digestOf(root);

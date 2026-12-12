@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Verify the source of a desktop copy
+
+- Date: 2026-12-12
+
+### What happened
+
+A window could mistake its empty cache for the complete set of scripts or use the cloud state before the desktop copy arrived. A missing active folder could be treated as an empty migration. Equivalent project titles could refer to a single file on disk.
+
+### How it was caught
+
+A fresh offline desktop window reopened a Private script and a named draft in an existing SQLite store. A file test exercised a missing source, repeated exports and titles with equivalent Unicode spellings.
+
+### Rule
+
+Check the recorded source before copying. Distinguish a local acknowledgement from cloud progress. Wait for a merged snapshot, read each available draft and protect existing destinations even after assigning distinct names.
+
+### Enforced by
+
+`packages/local-node/test/open-store.test.ts`, `packages/local-node/test/export-files.test.ts`, `packages/formats/test/archive.test.ts`, `packages/sync-client/test/via-local-node.test.ts` and `apps/web/test/desktop-archive.test.ts`.
+
 ## Update only the readout that changed
 
 - Date: 2026-12-12

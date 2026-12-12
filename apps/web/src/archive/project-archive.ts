@@ -8,7 +8,11 @@ import {
   scriptBody,
 } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
-import { parseImportRecord, writeArchive } from "@manent/formats";
+import {
+  parseImportRecord,
+  uniqueZipName,
+  writeArchive,
+} from "@manent/formats";
 import type {
   ArchiveDocument,
   ArchiveDraft,
@@ -20,9 +24,12 @@ import type { DocHandle, SideState, ViewHandle } from "@manent/sync-client";
 import { LIBRARY_WORDS } from "@manent/ui";
 import type { HistorySource } from "../history/source.ts";
 import { loadArchiveAssetsForProject } from "../send/archive-assets.ts";
-import { fileName } from "../send/script-file.ts";
 import type { WrittenFile } from "../send/script-file.ts";
-import { backupWorkspaceIds, readArchiveIndex } from "./backup-projects.ts";
+import {
+  backupWorkspaceIds,
+  readArchiveIndex,
+  waitForArchiveNode,
+} from "./backup-projects.ts";
 import type { PersonServices } from "../services/ports.ts";
 
 /** What the archive is read with: the person's indexes and scripts, and history's drafts. */
@@ -124,6 +131,8 @@ function readingOf(handle: DocHandle, localPerson: boolean): Reading {
   }
   // a reader side with no reader: a tab that follows another tab's session is never given one
   if (status.side.length > 0) return { kind: "unreadable" };
+  if (status.nodeReady !== undefined)
+    return { kind: status.nodeReady && status.saved ? "doc" : "unreadable" };
   if (status.docSync === "synced") return { kind: "doc" };
   if (status.link !== "offline") return { kind: "waiting" };
   // a record never synced with nothing waiting holds none of the script: it was never fetched to this device
@@ -186,13 +195,14 @@ function contentOf(
  * blocks only, so a script the person may only read has no notes and no import record. Rejects when the device
  * cannot read it whole: never fetched while offline, or refused by the server.
  */
-async function scriptOf(
+async function documentOf(
   services: ArchiveServices,
   docId: string,
   title: string,
-): Promise<ScriptForExport> {
+): Promise<ArchiveDocument> {
   const handle = await services.openHandle(docId);
   try {
+    await waitForArchiveNode(handle);
     const reading = await settledReading(
       handle,
       services.userId === "you" && services.personSignedIn === false,
@@ -200,7 +210,7 @@ async function scriptOf(
     if (reading.kind === "unreadable")
       throw new Error(`${docId} cannot be read whole on this device`);
     const stored = handle.settings.get()["script.format"];
-    return {
+    const script: ScriptForExport = {
       title,
       // with no format of its own a script is a screenplay, the setting's default and the first format
       format: FORMATS.find((id) => id === stored) ?? FORMATS[0],
@@ -209,6 +219,11 @@ async function scriptOf(
         : contentOf(handle.doc())),
       production: null,
     };
+    if (handle.status.get().nodeReady && script.blocks.length === 0)
+      throw new Error(`${docId} cannot be read whole on this device`);
+    // Keep the shared handle open while History decides whether the local node holds named drafts.
+    const drafts = await draftsOf(services.history, docId);
+    return { docId, script, drafts };
   } finally {
     await handle.close();
   }
@@ -247,11 +262,7 @@ export async function writeProjectArchive(
   if (project === null) throw new Error(`no index lists ${docId}`);
   const documents: ArchiveDocument[] = [];
   for (const script of project.scripts)
-    documents.push({
-      docId: script.docId,
-      script: await scriptOf(services, script.docId, script.title),
-      drafts: await draftsOf(services.history, script.docId),
-    });
+    documents.push(await documentOf(services, script.docId, script.title));
   const assets = await loadArchiveAssetsForProject(
     services,
     project.projectId,
@@ -263,5 +274,5 @@ export async function writeProjectArchive(
     documents,
     assets,
   });
-  return { bytes, name: fileName(project.title, ".zip") };
+  return { bytes, name: uniqueZipName(`${project.title}.zip`) };
 }

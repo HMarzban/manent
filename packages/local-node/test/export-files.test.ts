@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import {
   chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -126,6 +127,47 @@ test("POST /api/local/export-file rejects missing, forged, or unknown auth token
   ]);
 });
 
+test("the native writer accepts an 8 MiB archive payload and preserves every byte", async () => {
+  const { token, post } = setup();
+  const folder = makeTempDir();
+  const subfolder = "Manent export";
+  const name = "Pictures.zip";
+  const payload = new Uint8Array(8 * 1024 * 1024).fill(0x7f);
+  payload.set([0x50, 0x4b, 0x03, 0x04]);
+  expect(
+    await post(
+      { folder, subfolder, name, bytes: payload.toBase64(), newExport: true },
+      token,
+    ),
+  ).toEqual([200, { subfolder }]);
+  expect(readFileSync(join(folder, subfolder, name)).equals(payload)).toBe(
+    true,
+  );
+});
+
+test("writing into an existing folder cannot replace a previous project or a temporary file", async () => {
+  const { token, post } = setup();
+  const folder = makeTempDir();
+  const subfolder = "Manent export";
+  const dir = join(folder, subfolder);
+  mkdirSync(dir);
+  for (const [name, existing] of [
+    ["First.zip", "First.zip"],
+    ["Second.zip", ".Second.zip.manent-tmp"],
+  ] as const) {
+    const path = join(dir, existing);
+    writeFileSync(path, "first copy");
+    expect(
+      await post({ folder, subfolder, name, bytes: "AQID" }, token),
+    ).toEqual([500, { error: "unreachable" }]);
+    expect(readFileSync(path, "utf8")).toBe("first copy");
+  }
+  expect(readdirSync(dir).toSorted()).toEqual([
+    ".Second.zip.manent-tmp",
+    "First.zip",
+  ]);
+});
+
 test("POST /api/local/export-file rejects invalid folders, path traversal, non-zip names, and malformed base64", async () => {
   const { token, post } = setup();
   const folder = makeTempDir();
@@ -184,6 +226,7 @@ test("POST /api/local/export-file rejects invalid folders, path traversal, non-z
       bytes: validBytes,
     },
     { folder, subfolder: "sub", name: "a.zip", bytes: "not!valid!base64" },
+    { folder, subfolder: "sub", name: "a.zip", bytes: "" },
   ];
 
   for (const body of badBodies) {

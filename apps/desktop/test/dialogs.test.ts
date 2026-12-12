@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { OPENED_FILE_LIMIT_BYTES } from "@manent/sync-protocol";
 import {
   alertNewerStore,
+  alertUnavailableStore,
   chooseStore,
   chooseDirectory,
   chooseFiles,
@@ -182,4 +183,29 @@ test("the native store choice defaults to quitting and identifies both folders",
   expect(boxes.map((b) => [b.defaultId, b.cancelId])).toEqual(
     Array.from({ length: 5 }, () => [0, 0]),
   );
+});
+
+test("an unavailable desktop store names the affected path and only offers to quit", async () => {
+  const boxes: unknown[] = [];
+  await alertUnavailableStore(
+    {
+      showMessageBox: async (options) => {
+        boxes.push(options);
+        return { response: 0 };
+      },
+    },
+    "en",
+    "/Manent/store-1",
+  );
+  expect(boxes).toEqual([
+    {
+      type: "warning",
+      title: "Manent couldn’t open your data folder",
+      message:
+        "Keep all copies of your work. Check that this folder is available and that you have enough free space, then try again.\n/Manent/store-1",
+      buttons: ["Quit"],
+      defaultId: 0,
+      cancelId: 0,
+    },
+  ]);
 });

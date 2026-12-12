@@ -95,6 +95,8 @@ export interface DesktopWords {
   readonly editMenu: string;
   readonly windowMenu: string;
   readonly aboutWindowTitle: string;
+  readonly unavailableStoreTitle: string;
+  readonly unavailableStoreBody: string;
 }
 
 export const CORE_PALETTE_IDS = [

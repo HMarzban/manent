@@ -233,6 +233,9 @@ function readStatus(value: unknown): DocStatus {
     neverSynced: readBoolean(fields.neverSynced),
     recovered: readNumber(fields.recovered),
     side: listOf(readSide)(fields.side),
+    ...(fields.nodeReady === undefined
+      ? {}
+      : { nodeReady: readBoolean(fields.nodeReady) }),
   };
 }
 

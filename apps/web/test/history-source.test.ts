@@ -843,6 +843,30 @@ test("archive draft discovery walks past 500 versions, deduplicates and leaves t
   expect(source.rows(DOC).get().state.kind).toBe("loading");
 });
 
+test("the desktop's own named drafts stay available when the cloud is offline", async () => {
+  const status = {
+    link: "offline",
+    synced: false,
+    neverSynced: true,
+    nodeReady: true,
+  } as const;
+  const { source, calls } = sourceOver(handleWith([], status), () =>
+    json(list([item("kept", NOW, { kind: "named", name: "Kept here" })])),
+  );
+  expect(await source.archiveDrafts(DOC)).toEqual([
+    { id: "kept", name: "Kept here" },
+  ]);
+  expect(calls.map((call) => call.path)).toEqual([
+    `/api/versions?docId=${DOC}`,
+  ]);
+  const relayed = sourceOver(
+    handleWith([], { ...status, neverSynced: false }),
+    () => json({}, 503),
+  );
+  expect(await relayed.source.archiveDrafts(DOC)).toEqual([]);
+  expect(relayed.calls).toEqual([]);
+});
+
 test("offline archive reads named versions from the device without polling", async () => {
   const { source, calls } = sourceOver(
     handleWith(

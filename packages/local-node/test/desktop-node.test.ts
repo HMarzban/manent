@@ -209,6 +209,51 @@ test("a store from a newer version is refused and left as it was", async () => {
   expect(digest(root)).toBe(before);
 });
 
+test("an unreadable SQLite source releases the desktop lock and preserves the last store", async () => {
+  const root = await trees.tree({});
+  const current = STORE_VERSION - 1;
+  const dir = join(root, `store-${current}`, "node");
+  mkdirSync(dir, { recursive: true });
+  const source = join(dir, "control.sqlite");
+  writeFileSync(source, "unreadable SQLite file");
+  writeFileSync(join(root, "store.json"), JSON.stringify({ current }));
+  expect(await createDesktopNode(options(root))).toEqual({
+    ok: false,
+    reason: "unavailable_store",
+    dir: root,
+  });
+  const lock = acquireInstanceLock(root);
+  expect(lock.ok).toBe(true);
+  if (lock.ok) lock.lock.release();
+  expect(readFileSync(source, "utf8")).toBe("unreadable SQLite file");
+  expect(readFileSync(join(root, "store.json"), "utf8")).toBe(
+    JSON.stringify({ current }),
+  );
+  expect(readdirSync(root)).not.toContain(`store-${STORE_VERSION}`);
+});
+
+test("a damaged folder cannot take over from a working history when selected", async () => {
+  const root = await trees.tree({});
+  const current = STORE_VERSION - 1;
+  mkdirSync(join(root, `store-${current}`));
+  const dir = join(root, `store-${STORE_VERSION}`, "node");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "control.sqlite"), "unreadable SQLite file");
+  writeFileSync(join(root, "store.json"), JSON.stringify({ current }));
+  expect(
+    await createDesktopNode({
+      ...options(root),
+      chooseStore: async () => "existing",
+    }),
+  ).toEqual({ ok: false, reason: "unavailable_store", dir: root });
+  expect(readFileSync(join(root, "store.json"), "utf8")).toBe(
+    JSON.stringify({ current }),
+  );
+  const lock = acquireInstanceLock(root);
+  expect(lock.ok).toBe(true);
+  if (lock.ok) lock.lock.release();
+});
+
 test(
   "the page carries the chosen person's session, and the first frame is written down",
   async () => {

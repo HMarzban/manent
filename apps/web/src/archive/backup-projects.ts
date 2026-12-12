@@ -1,6 +1,7 @@
-// Shared discovery and file naming for the browser and desktop project exports.
+// Shared discovery and outcome reporting for the browser and desktop project exports.
 import { jsonMap } from "@manent/crdt";
 import { LOCALE_IDS } from "@manent/i18n";
+import type { DocHandle } from "@manent/sync-client";
 import { indexDocId } from "@manent/sync-protocol";
 import type { MessageQueue, UiWordTables } from "@manent/ui";
 import { storageOfServices } from "../services/api-cache.ts";
@@ -12,9 +13,9 @@ import {
 import { readWorkspace } from "../services/sync/index-entries.ts";
 import type { WorkspaceEntries } from "../services/sync/index-entries.ts";
 
-const ZIP_EXTENSION = ".zip";
-const NAME_LIMIT = 200;
-const REFUSED_IN_NAME = new RegExp('[/\\\\:*?"<>|]', "g");
+const NODE_WAIT_MS = 15_000;
+type Source = "desktop" | "browser";
+
 interface BackupProject {
   /** Null for a project in the person's Private folder. */
   readonly workspaceId: string | null;
@@ -28,41 +29,6 @@ export interface PartialBackup {
   /** Number of eligible projects in the workspaces we could read. */
   readonly expected: number;
   readonly unreadableWorkspaces: number;
-}
-
-function stripControlChars(value: string): string {
-  let out = "";
-  for (let i = 0; i < value.length; i += 1) {
-    const code = value.charCodeAt(i);
-    if (code > 0x1f && code !== 0x7f) out += value[i];
-  }
-  return out;
-}
-
-export function uniqueZipName(
-  suggested: string,
-  usedLower: Set<string>,
-): string {
-  const withoutExt = suggested.endsWith(ZIP_EXTENSION)
-    ? suggested.slice(0, -ZIP_EXTENSION.length)
-    : suggested;
-  const cleaned = stripControlChars(withoutExt)
-    .replace(REFUSED_IN_NAME, "-")
-    .trim();
-  const base =
-    cleaned.length === 0 || cleaned === "." || cleaned === ".."
-      ? "Untitled"
-      : cleaned;
-  for (let index = 1; ; index += 1) {
-    const suffix = index === 1 ? ZIP_EXTENSION : ` (${index})${ZIP_EXTENSION}`;
-    const trimmedBase = [...base].slice(0, NAME_LIMIT - suffix.length).join("");
-    const candidate = `${trimmedBase}${suffix}`;
-    const key = candidate.toLowerCase();
-    if (!usedLower.has(key)) {
-      usedLower.add(key);
-      return candidate;
-    }
-  }
 }
 
 /** Each locale remembers its own workspaces for this person. Read each workspace only once. */
@@ -88,6 +54,27 @@ export async function backupWorkspaceIds(
   return new Set([...available, services.userId]);
 }
 
+/** An offline cloud can answer before the desktop window has received its actual local data. */
+export function waitForArchiveNode(handle: DocHandle): Promise<void> {
+  const settled = (): boolean => {
+    const { nodeReady, saved, side } = handle.status.get();
+    return nodeReady === undefined || (nodeReady && saved) || side.length > 0;
+  };
+  if (settled()) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      stop();
+      reject(new Error("Unavailable desktop snapshot"));
+    }, NODE_WAIT_MS);
+    const stop = handle.status.subscribe(() => {
+      if (!settled()) return;
+      clearTimeout(timer);
+      stop();
+      resolve();
+    });
+  });
+}
+
 /** Private projects and documents share one map, separate from the personal workspace. */
 export async function readArchiveIndex(
   services: Pick<PersonServices, "openHandle" | "userId">,
@@ -99,15 +86,16 @@ export async function readArchiveIndex(
       : indexDocId("workspace", workspaceId);
   const handle = await services.openHandle(id);
   try {
+    await waitForArchiveNode(handle);
+    const status = handle.status.get();
     if (
-      handle.status
-        .get()
-        .side.some(
-          (side) =>
-            side === "access_removed" ||
-            side === "deleted" ||
-            side === "not_saved",
-        )
+      status.nodeReady === false ||
+      status.side.some(
+        (side) =>
+          side === "access_removed" ||
+          side === "deleted" ||
+          side === "not_saved",
+      )
     )
       throw new Error("Unavailable project index");
     const doc = handle.doc();
@@ -134,6 +122,7 @@ export async function readArchiveIndex(
 async function projectsIn(
   services: PersonServices,
   workspaceId: string | null,
+  source: Source,
 ): Promise<BackupProject[]> {
   const projects: BackupProject[] = [];
   if (workspaceId !== null) {
@@ -146,13 +135,21 @@ async function projectsIn(
       if (place.kind === "not_on_device") missing = true;
       else projects.push({ workspaceId, projectId, firstDocId });
     }
-    if (!missing) return projects;
+    if (source === "browser" && !missing) return projects;
   }
   const index = await readArchiveIndex(services, workspaceId);
   if (index.documents.size === 0) return projects;
-  const cached = await services.onDevice([...index.documents.keys()]);
+  // Desktop windows keep only a transient memory store. The node checks each document when opened.
+  const cached =
+    source === "desktop"
+      ? null
+      : await services.onDevice([...index.documents.keys()]);
   for (const [docId, doc] of index.documents) {
-    if (doc.trashedAt !== null || doc.kind === "outline" || !cached.has(docId))
+    if (
+      doc.trashedAt !== null ||
+      doc.kind === "outline" ||
+      cached?.has(docId) === false
+    )
       continue;
     projects.push({ workspaceId, projectId: doc.projectId, firstDocId: docId });
   }
@@ -161,6 +158,7 @@ async function projectsIn(
 
 export async function discoverCachedProjects(
   services: PersonServices,
+  source: Source,
 ): Promise<{ projects: BackupProject[]; unreadableWorkspaceIds: string[] }> {
   const workspaceIds = await backupWorkspaceIds(services);
   const seen = new Set<string>();
@@ -168,7 +166,7 @@ export async function discoverCachedProjects(
   const unreadableWorkspaceIds: string[] = [];
   for (const workspaceId of [...workspaceIds, null]) {
     try {
-      for (const project of await projectsIn(services, workspaceId)) {
+      for (const project of await projectsIn(services, workspaceId, source)) {
         if (seen.has(project.projectId)) continue;
         seen.add(project.projectId);
         found.push(project);

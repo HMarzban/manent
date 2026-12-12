@@ -108,6 +108,53 @@ test("Saved on the desktop is the node's acknowledgement, Synced is the cloud's"
   });
 });
 
+test("a desktop snapshot is ready only after the local merge and acknowledgement, independently of cloud sync", async () => {
+  const w = await setup();
+  w.server.answer.subscribe = false;
+  const client = w.makeClient({
+    store: createMemoryStore("dana"),
+    via: "local_node",
+  });
+  const offline: UpstreamStatus = {
+    ...UP,
+    link: "offline",
+    synced: false,
+    neverSynced: true,
+  };
+  const h = await client.open(DOC);
+  await w.online();
+  await upstream(w, offline);
+  expect(h.status.get().nodeReady).toBe(false);
+  w.server.subscribedWithState(DOC, seedState());
+  await w.settle();
+  expect(h.status.get()).toMatchObject({
+    nodeReady: true,
+    saved: true,
+    synced: false,
+    waiting: 0,
+    neverSynced: true,
+  });
+  type(h, "a");
+  await w.settle();
+  expect(h.status.get().nodeReady).toBe(false);
+  w.server.ackAll(DOC);
+  await w.settle();
+  expect(h.status.get().nodeReady).toBe(true);
+  client.setOnline(false);
+  await w.settle();
+  expect(h.status.get().nodeReady).toBe(false);
+  client.setOnline(true);
+  await w.online();
+  await upstream(w, offline);
+  expect(h.status.get().nodeReady).toBe(false);
+  w.server.subscribedWithState(DOC, w.server.doc(DOC).encodeState());
+  await w.settle();
+  expect(h.status.get().nodeReady).toBe(true);
+  await upstream(w, { ...offline, side: ["access_removed"] });
+  expect(h.status.get().nodeReady).toBe(false);
+  await client.close();
+});
+
 test("seed 3: Synced on the desktop waits until the cloud holds the edit", async () => {
   const { w, h } = await windowOnNode();
   await upstream(w, UP);
@@ -131,6 +178,7 @@ test("seed 3: Synced on the desktop waits until the cloud holds the edit", async
       neverSynced: false,
       recovered: 0,
       side: [],
+      nodeReady: true,
     },
     true,
   ]);
@@ -157,6 +205,7 @@ test("a window on the desktop says synced only once it holds what the node holds
       neverSynced: false,
       recovered: 0,
       side: [],
+      nodeReady: false,
     },
     true,
   ]);
@@ -218,6 +267,7 @@ test("the upstream's offline time, never-synced state and sides reach the window
       neverSynced: false,
       recovered: 0,
       side: [],
+      nodeReady: false,
     },
     null,
     {
@@ -230,6 +280,7 @@ test("the upstream's offline time, never-synced state and sides reach the window
       neverSynced: true,
       recovered: 0,
       side: ["sign_in"],
+      nodeReady: false,
     },
     offline,
   ]);

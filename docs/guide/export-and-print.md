@@ -32,6 +32,8 @@ The Clean PDF preview shows up to eight sheets, starting with the title page whe
 
 In **Preferences → This browser**, choose **Back up script projects**. In a clean workspace you can do this without signing in. Wait for **Saved** before leaving the script. The browser downloads a ZIP containing a manifest and individual project ZIPs. **Preferences → This device → Export script projects…** on desktop writes a ZIP per completed project into a fresh folder, even on a second attempt that day.
 
+After reopening the desktop app offline, allow time for the local copy to open. A script the app cannot read in full can leave that project out of the export. If the app cannot find its data folder, check that the original drive is connected and the folder is available before opening it again.
+
 The export covers this person’s locally stored script projects, including Private, with available named drafts and cached images. Connect before exporting to include available server drafts beyond those already opened. Other people’s work, outlines, full history and projects containing live rundowns are outside this format. Export each such rundown from its own **Export…** screen and export any linked scripts separately.
 
 1. Check the completion message and open the resulting archives. In the browser, compare `projects` with `expected` in `manifest.json` and check `omittedProjectIds` and `unreadableWorkspaceIds`. An unreadable workspace can contain additional projects.

@@ -42,6 +42,7 @@ import { ABOUT_WINDOW_KEY, createAboutWindow } from "./about-window.ts";
 import type { AboutWindow } from "./about-window.ts";
 import {
   alertNewerStore,
+  alertUnavailableStore,
   chooseDirectory,
   chooseFiles,
   chooseStore,
@@ -212,15 +213,14 @@ async function refuse(
   repository: string,
   locale: LocaleId,
 ): Promise<void> {
-  if (start.reason !== "newer_store") {
-    if (start.reason === "running" && start.running !== null)
-      await askToFocus(start.running, fetch);
-    process.exit(0);
-    return;
-  }
-  console.error(shellWordsFor(locale).newerStoreLine);
-  await alertNewerStore(repository, Utils, locale);
-  process.exit(1);
+  if (start.reason === "newer_store") {
+    console.error(shellWordsFor(locale).newerStoreLine);
+    await alertNewerStore(repository, Utils, locale);
+  } else if (start.reason === "unavailable_store")
+    await alertUnavailableStore(Utils, locale, start.dir);
+  else if (start.reason === "running" && start.running !== null)
+    await askToFocus(start.running, fetch);
+  process.exit(start.reason === "running" || start.reason === "quit" ? 0 : 1);
 }
 
 /** Opens the window on the node's page and wires the page's messages, the menus and the focus requests to it. */

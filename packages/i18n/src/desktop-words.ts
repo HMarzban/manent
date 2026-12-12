@@ -21,6 +21,9 @@ export const DESKTOP_WORDS_EN: DesktopWords = Object.freeze({
   editMenu: "Edit",
   windowMenu: "Window",
   aboutWindowTitle: "About Manent",
+  unavailableStoreTitle: "Manent couldn’t open your data folder",
+  unavailableStoreBody:
+    "Keep all copies of your work. Check that this folder is available and that you have enough free space, then try again.",
 });
 
 export const DESKTOP_WORDS_BY_LOCALE: Readonly<Record<LocaleId, DesktopWords>> =
@@ -46,6 +49,9 @@ export const DESKTOP_WORDS_BY_LOCALE: Readonly<Record<LocaleId, DesktopWords>> =
       editMenu: "تحرير",
       windowMenu: "نافذة",
       aboutWindowTitle: "حول Manent",
+      unavailableStoreTitle: "تعذّر على Manent فتح مجلد بياناتك",
+      unavailableStoreBody:
+        "احتفظ بجميع نسخ عملك. تأكّد من أن هذا المجلد متاح ومن وجود مساحة كافية، ثم حاول مرة أخرى.",
     }),
     fr: Object.freeze({
       twoFolders:
@@ -69,6 +75,10 @@ export const DESKTOP_WORDS_BY_LOCALE: Readonly<Record<LocaleId, DesktopWords>> =
       editMenu: "Édition",
       windowMenu: "Fenêtre",
       aboutWindowTitle: "À propos de Manent",
+      unavailableStoreTitle:
+        "Manent n’a pas pu ouvrir votre dossier de données",
+      unavailableStoreBody:
+        "Conservez toutes les copies de votre travail. Vérifiez que ce dossier est accessible et que vous disposez de suffisamment d’espace libre, puis réessayez.",
     }),
     es: Object.freeze({
       twoFolders: "Dos carpetas pueden contener cambios distintos",
@@ -91,6 +101,9 @@ export const DESKTOP_WORDS_BY_LOCALE: Readonly<Record<LocaleId, DesktopWords>> =
       editMenu: "Edición",
       windowMenu: "Ventana",
       aboutWindowTitle: "Acerca de Manent",
+      unavailableStoreTitle: "Manent no pudo abrir tu carpeta de datos",
+      unavailableStoreBody:
+        "Conserva todas las copias de tu trabajo. Comprueba que puedas acceder a esta carpeta y que tengas suficiente espacio libre. Luego vuelve a intentarlo.",
     }),
     fa: Object.freeze({
       twoFolders: "ممکن است دو پوشه ویرایش‌های متفاوتی داشته باشند",
@@ -112,6 +125,9 @@ export const DESKTOP_WORDS_BY_LOCALE: Readonly<Record<LocaleId, DesktopWords>> =
       editMenu: "ویرایش",
       windowMenu: "پنجره",
       aboutWindowTitle: "دربارهٔ Manent",
+      unavailableStoreTitle: "Manent نتوانست پوشهٔ داده‌های شما را باز کند",
+      unavailableStoreBody:
+        "همهٔ نسخه‌های کارتان را نگه دارید. مطمئن شوید که این پوشه در دسترس است و فضای خالی کافی دارید، سپس دوباره تلاش کنید.",
     }),
   });
 

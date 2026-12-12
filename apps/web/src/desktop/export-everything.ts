@@ -1,10 +1,7 @@
 // "Export everything on this device…": asks the desktop shell for a folder, builds each project's zip sequentially
 // through the one project archive writer, and writes each file via the local node's authenticated export route.
 import { formatDate } from "@manent/ui";
-import {
-  discoverCachedProjects,
-  uniqueZipName,
-} from "../archive/backup-projects.ts";
+import { discoverCachedProjects } from "../archive/backup-projects.ts";
 import type { PartialBackup } from "../archive/backup-projects.ts";
 import type { PersonServices } from "../services/ports.ts";
 import type { DesktopHost } from "./host.ts";
@@ -92,13 +89,16 @@ export async function exportEverythingOnDevice(options: {
   const folder = await chooseDirectory(host, signal);
   if (folder === null || signal.aborted) return { kind: "cancelled" };
   try {
-    const { projects, unreadableWorkspaceIds } =
-      await discoverCachedProjects(services);
+    const { projects, unreadableWorkspaceIds } = await discoverCachedProjects(
+      services,
+      "desktop",
+    );
     if (projects.length === 0) return { kind: "refused" };
     onCount(projects.length);
     let subfolder = exportSubfolderName(now(), formatDateFn);
     const { writeProjectArchive } =
       await import("../archive/project-archive.ts");
+    const { uniqueZipName } = await import("@manent/formats");
     const usedNames = new Set<string>();
     const headers: Record<string, string> = {
       "Content-Type": "application/json",

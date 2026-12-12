@@ -7,20 +7,34 @@ import {
   readdirSync,
   renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { STORE_MIGRATIONS, STORE_VERSION } from "./migrations.ts";
 
+type UnavailableStore = { ok: false; reason: "unavailable_store"; dir: string };
+
 export type OpenedStore =
   | { ok: true; dir: string; version: number; migratedFrom: number | null }
-  | { ok: false; reason: "newer_store" };
+  | { ok: false; reason: "newer_store" }
+  | UnavailableStore;
 
 const STORE_FILE = "store.json";
 const STORE_DIR = new RegExp("^store-([1-9][0-9]*)$");
 
 const storeDir = (root: string, version: number): string =>
   join(root, `store-${version}`);
+
+/** A recorded store must still be a directory. Never treat its absence as a first launch. */
+function unavailableStore(dir: string): UnavailableStore | null {
+  try {
+    if (statSync(dir).isDirectory()) return null;
+  } catch {
+    // Missing or inaccessible. Leave every history and the marker in place.
+  }
+  return { ok: false, reason: "unavailable_store", dir };
+}
 
 /** The `current` of store.json; null when it is missing or not well formed. */
 function readCurrent(root: string): number | null {
@@ -70,7 +84,6 @@ function copyDatabase(from: string, to: string): void {
 /** Copies every `.sqlite` file under `from`, keeping the folders; nothing else is copied. */
 function copyDatabases(from: string, to: string): void {
   mkdirSync(to, { recursive: true });
-  if (!existsSync(from)) return;
   for (const entry of readdirSync(from, { withFileTypes: true })) {
     const source = join(from, entry.name);
     if (entry.isDirectory()) copyDatabases(source, join(to, entry.name));
@@ -100,6 +113,8 @@ export async function openDesktopStore(
   if (!existsSync(root)) return openStore(root, options);
   const last = readCurrent(root) ?? newestUpTo(root, Number.MAX_SAFE_INTEGER);
   if (last === null || last === version) return openStore(root, options);
+  const unavailable = unavailableStore(storeDir(root, last));
+  if (unavailable) return unavailable;
   if (!existsSync(dir)) {
     if (last > version) return { ok: false, reason: "newer_store" };
     return openStore(root, options);
@@ -110,6 +125,10 @@ export async function openDesktopStore(
     last < version,
   );
   if (choice === "existing") {
+    const missing = unavailableStore(dir);
+    if (missing) return missing;
+    // Only change the active history once this build can actually open it.
+    options.openFiles(dir);
     writeCurrent(root, version);
     return { ok: true, dir, version, migratedFrom: null };
   }
@@ -135,6 +154,10 @@ export function openStore(
   mkdirSync(root, { recursive: true });
   const current = readCurrent(root) ?? newestUpTo(root, version);
   const dir = storeDir(root, version);
+  if (current !== null) {
+    const unavailable = unavailableStore(storeDir(root, current));
+    if (unavailable) return unavailable;
+  }
   if (current !== null && current > version && !existsSync(dir))
     return { ok: false, reason: "newer_store" };
   const partial = `${dir}.partial`;

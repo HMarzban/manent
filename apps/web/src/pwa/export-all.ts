@@ -2,10 +2,7 @@
 import { formatDate } from "@manent/ui";
 import type { WrittenFile } from "../send/script-file.ts";
 import type { PersonServices } from "../services/ports.ts";
-import {
-  discoverCachedProjects,
-  uniqueZipName,
-} from "../archive/backup-projects.ts";
+import { discoverCachedProjects } from "../archive/backup-projects.ts";
 import type { PartialBackup } from "../archive/backup-projects.ts";
 const ZIP_EXTENSION = ".zip";
 const UTF8_FLAG = 0x0800;
@@ -161,8 +158,10 @@ export async function backupEverythingInBrowser(options: {
 }): Promise<BrowserBackupOutcome> {
   const { services, now, onCount } = options;
   try {
-    const { projects, unreadableWorkspaceIds } =
-      await discoverCachedProjects(services);
+    const { projects, unreadableWorkspaceIds } = await discoverCachedProjects(
+      services,
+      "browser",
+    );
     const expected = projects.length;
     const omittedProjectIds: string[] = [];
     if (expected === 0)
@@ -175,6 +174,7 @@ export async function backupEverythingInBrowser(options: {
       (await import("../archive/project-archive.ts")).writeProjectArchive;
     const download =
       options.download ?? (await import("../send/script-file.ts")).save;
+    const { uniqueZipName } = await import("@manent/formats");
     const usedNames = new Set<string>(["manifest.json"]);
     const entries: ZipEntry[] = [];
     const manifestProjects: {

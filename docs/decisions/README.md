@@ -148,3 +148,4 @@ The evidence or event that would reopen this.
 - [0100. Choose a task first and review credits before export](0100-choose-a-task-and-check-credits.md)
 - [0101. Test the tagged source before packaging](0101-test-the-release-candidate.md)
 - [0102. Confirm local writes before showing Saved](0102-confirm-local-writes.md)
+- [0103. Read desktop archives from the local store](0103-desktop-archive-readiness.md)
