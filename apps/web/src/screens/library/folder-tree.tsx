@@ -329,6 +329,7 @@ export function FolderTree(props: FolderTreeProps): ReactNode {
     <div
       data-tour="library:folders"
       data-ring="inset"
+      tabIndex={-1}
       className="flex min-h-0 flex-1 flex-col overflow-auto px-1.5 pb-2"
     >
       {ctx === null

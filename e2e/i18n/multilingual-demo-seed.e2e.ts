@@ -914,6 +914,10 @@ test("switching from Farsi to Spanish via Switch person, Back link or Browser Ba
         waitUntil: "domcontentloaded",
         timeout: 15_000,
       });
+      // The address changes before the Library finishes opening the selected studio.
+      await expect(
+        page.locator("[data-tour='workspace_switcher']"),
+      ).toContainText(faSpec.studioName, { timeout: 15_000 });
       await page.goto(`/s/${faSpec.extraDocId}?panels=closed`, {
         waitUntil: "domcontentloaded",
       });

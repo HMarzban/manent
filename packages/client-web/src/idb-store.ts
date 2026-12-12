@@ -27,22 +27,14 @@ import {
   readRecord,
   transact,
 } from "./idb-tx.ts";
-import { WaitingSummary } from "./idb-waiting.ts";
-import type {
-  Durability,
-  EntryRecord,
-  MetaRecord,
-  StoreName,
-} from "./idb-tx.ts";
+import { WaitingSummary, legacyCounts } from "./idb-waiting.ts";
+import type { Durability, MetaRecord, StoreName } from "./idb-tx.ts";
 
 export { LOCAL_STORE_VERSION, localDatabaseName, openLocalDatabase };
 
 interface CheckpointRecord extends NonNullable<LoadedDocument["checkpoint"]> {
   docId: string;
 }
-
-const isWaitingEntry = (entry: StoredEntry): boolean =>
-  !entry.acked && (entry.kind === "set" || entry.own);
 
 /** Every write takes a copy of what it is given when it is called. */
 class IdbStore implements LocalStore {
@@ -52,9 +44,11 @@ class IdbStore implements LocalStore {
     readonly userId: string,
     private readonly db: IDBDatabase,
     private readonly leaseTabId: string | null,
+    private readonly webLock: boolean,
   ) {}
 
   load(docId: string): Promise<LoadedDocument | null> {
+    this.waiting.seal();
     return transact(this.db, DOC_STORES, "readonly", (tx) => {
       let meta: MetaRecord | null = null;
       let checkpoint: CheckpointRecord | null = null;
@@ -96,8 +90,8 @@ class IdbStore implements LocalStore {
   }
 
   append(docId: string, entry: StoredEntry): Promise<void> {
-    const stored: EntryRecord = { docId, ...structuredClone(entry) };
-    if (!isWaitingEntry(stored)) {
+    const stored = { docId, ...structuredClone(entry) };
+    if (stored.acked || (stored.kind === "update" && !stored.own)) {
       return this.write(
         ["meta", "entries"],
         (tx, fail) => {
@@ -116,8 +110,8 @@ class IdbStore implements LocalStore {
         "relaxed",
       );
     }
-    return this.write(["meta", "entries"], (tx) =>
-      this.waiting.append(tx, stored),
+    return this.waiting.append(stored, this.webLock, (body) =>
+      this.write(["meta", "entries"], body),
     );
   }
 
@@ -317,12 +311,14 @@ class IdbStore implements LocalStore {
   }
 
   async documents(): Promise<DocMeta[]> {
+    this.waiting.seal();
     return (await readAllRecords<MetaRecord>(this.db, "meta", null)).map(
       docMetaOf,
     );
   }
 
   async summaries(): Promise<readonly DocSummary[]> {
+    this.waiting.seal();
     const { metas, recovered } = await transact(
       this.db,
       ["meta", "recovered"],
@@ -336,7 +332,8 @@ class IdbStore implements LocalStore {
       },
     );
     const legacy = metas.filter((m) => m.waitingCount === undefined);
-    const computed = legacy.length === 0 ? null : await this.waitingFor(legacy);
+    const computed =
+      legacy.length === 0 ? null : await legacyCounts(this.db, legacy);
     return metas.map((m) => ({
       docId: m.docId,
       neverSynced: m.neverSynced,
@@ -347,20 +344,8 @@ class IdbStore implements LocalStore {
   }
 
   async close(): Promise<void> {
+    this.waiting.seal();
     this.db.close();
-  }
-
-  private waitingFor(
-    records: readonly MetaRecord[],
-  ): Promise<Map<string, number>> {
-    return transact(this.db, ["entries"], "readonly", (tx) => {
-      const counts = new Map<string, number>();
-      for (const { docId } of records)
-        collectEntries(tx, docId, (entries) =>
-          counts.set(docId, waitingCount(entries)),
-        );
-      return () => counts;
-    });
   }
 
   private write(
@@ -368,6 +353,7 @@ class IdbStore implements LocalStore {
     body: (tx: IDBTransaction, fail: (error: Error) => void) => void,
     durability: Durability = "strict",
   ): Promise<void> {
+    this.waiting.seal();
     const { leaseTabId } = this;
     const fenced: readonly StoreName[] =
       leaseTabId === null ? stores : [...stores, "lease"];
@@ -394,7 +380,14 @@ export async function openIdbStore(options: {
   userId: string;
   indexedDb: IDBFactory;
   leaseTabId?: string;
+  /** Only the browser client with a single writer elected by Web Locks can share commits. */
+  webLock?: boolean;
 }): Promise<LocalStore> {
   const db = await openLocalDatabase(options.indexedDb, options.userId);
-  return new IdbStore(options.userId, db, options.leaseTabId ?? null);
+  return new IdbStore(
+    options.userId,
+    db,
+    options.leaseTabId ?? null,
+    options.webLock === true && options.leaseTabId === undefined,
+  );
 }

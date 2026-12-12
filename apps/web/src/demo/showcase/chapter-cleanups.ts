@@ -203,12 +203,24 @@ export const CHAPTER_CLEANUPS: Readonly<
   },
   "showcase-book-studio": (ctx) => {
     const store = ctx.services.openScriptStore(SALT_DOC_ID);
-    const prevEngine = store.get("script.engineVersion");
-    const prevPaper = store.get("script.paper");
+    // The manuscript can arrive after the chapter starts. Its settings, including any
+    // later remote edits, replace the defaults we saw while the book was opening.
+    const remember = (key: "script.engineVersion" | "script.paper") => {
+      let original = store.get(key);
+      const stop = store.subscribe(key, (origin) => {
+        if (origin === "remote") original = store.get(key);
+      });
+      return () => {
+        stop();
+        if (store.get(key) !== original) store.set(key, original);
+      };
+    };
+    const restoreEngine = remember("script.engineVersion");
+    const restorePaper = remember("script.paper");
     return () => {
       closePanelIf("side", "details");
-      store.set("script.engineVersion", prevEngine);
-      store.set("script.paper", prevPaper);
+      restoreEngine();
+      restorePaper();
     };
   },
   "showcase-broadcast-prompter": (ctx) => {

@@ -1,12 +1,10 @@
 // The main window: hidden until the page has drawn, placed where it was left, and closed once the page agrees.
 import { MIN_FRAME, frameToRestore, initialFrame } from "../frames.ts";
 import type { Frame } from "../frames.ts";
-import { mainWindowChrome } from "../window-chrome.ts";
+import { mainWindowChrome, showOnFrame } from "../window-chrome.ts";
 import type { WindowRecord } from "../window-state.ts";
 import { BrowserWindow, Screen } from "./sdk.ts";
 
-/** The window is shown after the page's first frame, or after this. */
-const SHOW_AFTER_MS = 2_000;
 /** The window closes anyway when the page has not answered `close_requested` by then. */
 const CLOSE_ANSWER_MS = 2_000;
 
@@ -90,8 +88,10 @@ export function primaryWorkArea(): Pick<Frame, "width" | "height"> | null {
   }
 }
 
-/** Opens the hidden main window on `url`, shown at the latest `SHOW_AFTER_MS` later. */
+/** Give native creation, placement and the hidden renderer one shared wait.
+ * Showing on timeout does not mark a frame. Only the page can report that. */
 export function openMainWindow(options: MainWindowOptions): MainWindow {
+  const started = performance.now();
   const chrome = mainWindowChrome(options.platform);
   const frame = initialFrame(primaryWorkArea());
   const win = new BrowserWindow({
@@ -115,16 +115,11 @@ export function openMainWindow(options: MainWindowOptions): MainWindow {
   const notifyState = (): void => {
     options.onStateChange?.(readState());
   };
-  let shown = false;
-  const show = (): void => {
-    if (shown) return;
-    shown = true;
-    clearTimeout(showing);
+  const show = showOnFrame(started, () => {
     win.show();
     notifyState();
     options.onShown();
-  };
-  const showing = setTimeout(show, SHOW_AFTER_MS);
+  });
   const placed = (): void => {
     options.onPlaced({
       frame: win.getFrame(),

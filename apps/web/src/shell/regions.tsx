@@ -130,6 +130,8 @@ export function createShellDom(doc: Document): ShellDom {
   const focusPage = (): boolean => {
     const page = regionElement("page");
     if (page === null || page.querySelector("[inert]") !== null) return false;
+    // A mounted but hidden editor cannot take focus. Its observer picks it up from the region when shown.
+    if (page.querySelector("[data-fonts='loading']")) return holdFocus(page);
     const editor = page.querySelector("[contenteditable='true']");
     if (editor instanceof HTMLElement && editor.closest("[inert]") === null) {
       editor.focus({ preventScroll: true });

@@ -316,18 +316,8 @@ export async function scanTracked(
       ? productPageTerms(compareHtml, terms, documents.get(README))
       : terms;
   const found: Violation[] = [];
-  for (const file of [...files].toSorted()) {
-    if (
-      documents.has(file) ||
-      UNSCANNED.includes(file) ||
-      untrackable([file]).length > 0
-    )
-      continue;
-    const text =
-      file === PRODUCT_PAGE
-        ? compareHtml
-        : await readScannable(join(root, file));
-    if (text === null) continue;
+  const inspect = (file: string, text: string | null): void => {
+    if (text === null) return;
     const barred =
       file === PRODUCT_PAGE || PRODUCT_PAGE_PACK.test(file)
         ? compareBarred
@@ -341,6 +331,25 @@ export async function scanTracked(
       for (const hit of [localPath(line, paths), localTerm(line, lineTerms)])
         if (hit !== null) found.push({ file, line: i + 1, ...hit });
     }
+  };
+  // Bound simultaneous reads and report every hit in file order, even on a busy host.
+  const pathsToScan = [...files]
+    .toSorted()
+    .filter(
+      (file) =>
+        !documents.has(file) &&
+        !UNSCANNED.includes(file) &&
+        untrackable([file]).length === 0,
+    );
+  const batch = 12;
+  for (let i = 0; i < pathsToScan.length; i += batch) {
+    const names = pathsToScan.slice(i, i + batch);
+    const texts = await Promise.all(
+      names.map((file) =>
+        file === PRODUCT_PAGE ? compareHtml : readScannable(join(root, file)),
+      ),
+    );
+    for (const [index, text] of texts.entries()) inspect(names[index]!, text);
   }
   return found;
 }

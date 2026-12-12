@@ -394,3 +394,32 @@ test("signIn, me and ensureDemoLocaleSeed forward non-English locale and omit it
     }).ensureDemoLocaleSeed?.("ar"),
   ).toEqual({ ok: false, reason: "unavailable" });
 });
+
+test("leaving a chapter queues Stop after a late writer start with the original person", async () => {
+  const start = Promise.withResolvers<Response>();
+  const calls: (string | null)[] = [];
+  let token = "dana";
+  const api = createApi({
+    getToken: () => token,
+    fetch: (async (_input, init) => {
+      calls.push(new Headers(init?.headers).get("Authorization"));
+      if (calls.length === 1) return start.promise;
+      return Response.json({ count: 0 });
+    }) as typeof fetch,
+  });
+  const request = {
+    docId: "slack",
+    afterBlockId: null,
+    placement: "own_scenes",
+  } as const;
+  const spawn = api.writers({ ...request, count: 5 });
+  const stop = api.writers({ ...request, count: 0 });
+  token = "sam";
+  const other = api.writers({ ...request, docId: "night", count: 0 });
+  await other;
+  expect(calls).toEqual(["Bearer dana", "Bearer sam"]);
+  start.resolve(Response.json({ count: 5 }));
+  expect((await spawn).count).toBe(5);
+  expect((await stop).count).toBe(0);
+  expect(calls).toEqual(["Bearer dana", "Bearer sam", "Bearer dana"]);
+});

@@ -264,23 +264,29 @@ export function createShelves(options: {
     fetcher.fetch(eager);
     options.drawn();
   };
+  // Opening a new script waits for a fresh listing. Later background fetches share the
+  // next read, so they cannot keep that opening waiting until the whole Library is quiet.
   let reading: Promise<void> | null = null;
-  let again = false;
-  const refresh = (): Promise<void> => {
-    again = reading !== null;
-    reading ??= (async () => {
-      try {
-        do {
-          again = false;
-          const listed = await sync.client.documents();
-          summaries = new Map(listed.map((s) => [s.docId, s]));
-        } while (again);
-      } finally {
-        reading = null;
-      }
+  let queued: Promise<void> | null = null;
+  const readSummaries = async (): Promise<void> => {
+    try {
+      const listed = await sync.client.documents();
+      summaries = new Map(listed.map((s) => [s.docId, s]));
       show();
-    })();
+    } finally {
+      reading = null;
+    }
+  };
+  const start = (): Promise<void> => {
+    queued = null;
+    reading = readSummaries();
     return reading;
+  };
+  const refresh = (): Promise<void> => {
+    if (queued !== null) return queued;
+    if (reading === null) return start();
+    queued = reading.then(start, start);
+    return queued;
   };
   const read = (): void => {
     show();

@@ -232,8 +232,11 @@ class DocSession implements Session {
   edit(edit: UnsavedEdit, generation: number): Promise<boolean> {
     const { left } = this.subscription;
     const refused = (): boolean => this.refusing();
-    if (left?.generation !== generation)
-      return this.copy.edit(edit).then(refused);
+    if (left?.generation !== generation) {
+      const written = this.copy.edit(edit);
+      this.refresh();
+      return written.then(refused);
+    }
     left.edit(edit.update);
     return this.journal.written().then(refused);
   }

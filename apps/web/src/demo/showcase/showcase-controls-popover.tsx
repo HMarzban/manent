@@ -142,6 +142,7 @@ export function ShowcaseControlsPopover(
   return (
     <PopoverContent
       data-surface="demo"
+      data-demo-controls=""
       align="end"
       alignOffset={props.sideTab !== null ? 232 : 0}
       className="max-h-[82dvh] w-[min(25rem,calc(100vw-1.5rem))] overflow-y-auto p-3.5 data-closed:hidden"

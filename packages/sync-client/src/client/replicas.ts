@@ -3,6 +3,7 @@
 // about them.
 import { createDoc } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
+import { StoreError } from "../ports/ports.ts";
 import type { DocMeta } from "../ports/ports.ts";
 import type { DocHandle } from "../session/doc-handle.ts";
 import type { UnsavedEdit } from "../session/edits.ts";
@@ -10,7 +11,9 @@ import { openSession } from "../session/session.ts";
 import type { Session } from "../session/session.ts";
 import { readTabMessage, tabMessage } from "../tabs/messages.ts";
 import type { TabBody, TabMessage } from "../tabs/messages.ts";
+import { editReceipts } from "./edit-receipts.ts";
 import { createFollower } from "./follower.ts";
+import { leaderProbe } from "./leader-probe.ts";
 import { createRelayHandle } from "./relay.ts";
 import type { RelayHandle } from "./relay.ts";
 import { eventBody } from "./replica.ts";
@@ -36,9 +39,12 @@ class TabReplicas implements Replicas {
   readonly sessions = new Map<string, Session>();
   readonly opening = new Map<string, Promise<Session>>();
   private readonly replicas = new Map<string, Replica>();
-  private leaderKnown = false;
-  /** Per following tab and document, the highest `n` of an edit stored; dropped when that tab closes the document. */
-  private readonly storedEdits = new Map<string, number>();
+  private readonly leader: ReturnType<typeof leaderProbe>;
+  private closing = false;
+  private readonly receipts = new WeakMap<
+    Session,
+    ReturnType<typeof editReceipts>
+  >();
   /**
    * Per document, the last `n` this tab gave an edit. `n` is unique per tab and
    * document for the client's whole life, so a document opened again, or
@@ -49,9 +55,13 @@ class TabReplicas implements Replicas {
 
   constructor(options: ReplicasOptions) {
     this.options = options;
+    this.leader = leaderProbe(options.ports.clock, () =>
+      this.post({ t: "who" }),
+    );
   }
 
   hold(docId: string, create: DocMeta["create"]): Promise<DocHandle> {
+    if (this.closing) return Promise.reject(new StoreError("unavailable"));
     const replica = this.replica(docId, create);
     const { tabId } = this.options.ports.leader;
     if (!replica.holders.has(tabId)) {
@@ -63,6 +73,8 @@ class TabReplicas implements Replicas {
   }
 
   elected(): void {
+    if (this.closing) return;
+    this.leader.reset();
     this.post({ t: "leader" });
     for (const [docId, replica] of this.replicas) {
       const follower = replica.follower;
@@ -74,7 +86,7 @@ class TabReplicas implements Replicas {
   }
 
   deposed(): void {
-    this.leaderKnown = false;
+    this.leader.reset();
     for (const [docId, replica] of this.replicas) {
       const session = this.sessions.get(docId);
       if (session === undefined) continue;
@@ -85,6 +97,7 @@ class TabReplicas implements Replicas {
   }
 
   heard(value: unknown): void {
+    if (this.closing) return;
     const m = readTabMessage(value);
     const { tabId } = this.options.ports.leader;
     if (m === null || m.from === tabId) return;
@@ -92,19 +105,29 @@ class TabReplicas implements Replicas {
     if (m.t === "who") {
       if (leading) this.post({ t: "leader" });
     } else if (m.t === "leader") {
-      if (leading) return;
-      this.leaderKnown = true;
+      if (leading || !this.leader.accept(m.from)) return;
       for (const replica of this.replicas.values())
         replica.follower?.announce();
     } else if (leading) this.host(m);
-    else if ("docId" in m && (!("to" in m) || m.to === tabId))
+    else if (
+      (m.t === "event" || m.from === this.leader.current()) &&
+      "docId" in m &&
+      (!("to" in m) || m.to === tabId)
+    )
       this.replicas.get(m.docId)?.follower?.receive(m);
   }
 
-  close(): Promise<unknown> {
+  async close(): Promise<void> {
+    this.closing = true;
+    this.leader.reset();
+    // Local opens can still use the store. Never wait on a remote tab to
+    // deliver an initial state before closing an unlinked follower.
+    await Promise.allSettled(this.opening.values());
     const replicas = [...this.replicas.values()];
     for (const replica of replicas) replica.holders.clear();
-    return Promise.all(replicas.map((replica) => replica.relay?.close()));
+    await Promise.all(
+      replicas.map((r) => (r.relay ?? r.follower?.handle)?.close()),
+    );
   }
 
   /** What is behind the replica's handle; null while its session is being opened. */
@@ -176,6 +199,7 @@ class TabReplicas implements Replicas {
   }
 
   private forget(docId: string): void {
+    this.replicas.get(docId)?.unwire();
     this.replicas.delete(docId);
     this.sessions.delete(docId);
   }
@@ -207,7 +231,7 @@ class TabReplicas implements Replicas {
       void follower.loaded.then(() =>
         this.show(docId, replica, follower.handle),
       );
-    if (!this.leaderKnown) this.post({ t: "who" });
+    if (this.leader.current() === null) this.post({ t: "who" });
     follower.announce();
   }
 
@@ -261,7 +285,10 @@ class TabReplicas implements Replicas {
 
   private wire(docId: string, replica: Replica, session: Session): () => void {
     const h = session.handle;
+    const receipts = editReceipts(session, (body) => this.post(body));
+    this.receipts.set(session, receipts);
     const offs = [
+      receipts.dispose,
       h.status.subscribe((status) => this.post({ t: "status", docId, status })),
       h.on((event) => {
         const body = eventBody(docId, event, session);
@@ -302,6 +329,10 @@ class TabReplicas implements Replicas {
       m.t !== "reserve"
     )
       return;
+    // A successor may hear a new edit before the author hears the election.
+    // Its open will replay that edit and the missing prefix together.
+    if (m.t === "edit" && !this.replicas.get(m.docId)?.holders.has(m.from))
+      return;
     const replica = this.replica(m.docId, m.t === "open" ? m.create : null);
     if (m.t === "open") replica.holders.add(m.from);
     if (m.t === "open" || m.t === "opened")
@@ -338,17 +369,7 @@ class TabReplicas implements Replicas {
       }
       // made in a document a recovery replaced, in the generation it kept: the tab filed it as Recovered text on loading the replacement
       if (replica.replaced.get(m.clientId) === m.generation) return;
-      const saved = (refused: boolean): void =>
-        this.post({ t: "saved", to: m.from, docId: m.docId, n: m.n, refused });
-      const key = `${m.from}:${m.docId}`;
-      // an edit sent again after a change of leader, already stored: it is saved
-      if (m.n <= (this.storedEdits.get(key) ?? 0)) {
-        saved(false);
-        return;
-      }
-      this.storedEdits.set(key, m.n);
-      // stored now, answered once the write settles, so that a slow write holds up no other request
-      void session.edit(m, m.generation).then(saved);
+      this.receipts.get(session)?.append(m);
     });
   }
 
@@ -364,8 +385,11 @@ class TabReplicas implements Replicas {
     replica.clients.delete(tabId);
     replica.queue = replica.queue.then(async () => {
       await replica.ready.promise;
-      this.sessions.get(docId)?.released(tabId);
-      this.storedEdits.delete(`${tabId}:${docId}`);
+      const session = this.sessions.get(docId);
+      if (session) {
+        session.released(tabId);
+        this.receipts.get(session)?.forget(tabId);
+      }
       await this.release(docId, replica);
     });
   }

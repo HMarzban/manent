@@ -48,3 +48,18 @@ export function presentWindowChrome(
   if (platform === "win32") return { titleBarStyle: "hiddenInset" };
   return { titleBarStyle: "default" };
 }
+
+/** Native construction and placement count towards the hidden window's two seconds.
+ * Expiry only shows the window. The renderer still reports its own first frame. */
+export function showOnFrame(started: number, reveal: () => void): () => void {
+  let shown = false;
+  const show = () => {
+    if (shown) return;
+    shown = true;
+    clearTimeout(fallback);
+    reveal();
+  };
+  const remaining = 2_000 - (performance.now() - started);
+  const fallback = setTimeout(show, Math.max(0, remaining));
+  return show;
+}

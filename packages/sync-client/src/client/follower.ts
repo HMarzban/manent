@@ -25,6 +25,7 @@ import type { TabBody } from "../tabs/messages.ts";
 import { readEvent } from "../upstream/events.ts";
 import type { UpstreamStatus } from "../upstream/status.ts";
 import type { ViewHandle } from "../view/view.ts";
+import { holdsEdit } from "./edit-receipts.ts";
 import { TabRecovered } from "./tab-recovered.ts";
 
 /** One document of a tab that does not lead, as its client drives it. */
@@ -81,7 +82,10 @@ class TabFollower implements Follower {
   private generation = 0;
   /** Each unsaved edit under its `n`, with the generation and the client ID of the document it was made in. */
   private readonly unsaved = new Map<number, Unsaved>();
-  private refused = false;
+  private readonly refused = new Set<number>();
+  private readonly replayed = new Set<number>();
+  private checking = false;
+  private checkAgain = false;
   private leaderStatus: DocStatus = OFFLINE;
   private readonly recovered: TabRecovered;
   private readonly status = createSubscribable<DocStatus>(OFFLINE);
@@ -123,8 +127,40 @@ class TabFollower implements Follower {
       clientId: this.doc.clientId,
       create,
     });
-    for (const [n, edit] of this.unsaved)
+    for (const [n, edit] of this.unsaved) {
+      this.replayed.add(n);
       this.options.post({ t: "edit", docId, n, ...edit });
+    }
+  }
+
+  private confirm(n: number): void {
+    this.unsaved.delete(n);
+    this.replayed.delete(n);
+    this.refused.delete(n);
+  }
+
+  /** Only a replay or a legacy refusal needs a second source of evidence.
+   * Coalesce replies received during the same store read. */
+  private async checkStore(): Promise<void> {
+    this.checkAgain = true;
+    if (this.checking) return;
+    this.checking = true;
+    try {
+      while (this.checkAgain) {
+        this.checkAgain = false;
+        const loaded = await this.options.ports.store.load(this.options.docId);
+        if (!loaded) continue;
+        for (const n of [...this.replayed, ...this.refused]) {
+          const edit = this.unsaved.get(n);
+          if (edit && holdsEdit(loaded, edit.update)) this.confirm(n);
+        }
+        this.show();
+      }
+    } catch {
+      // Without confirmation the tab must retain every outstanding edit.
+    } finally {
+      this.checking = false;
+    }
   }
 
   receive(body: TabBody): void {
@@ -136,9 +172,13 @@ class TabFollower implements Follower {
         this.show();
         return;
       case "saved":
-        for (const n of this.unsaved.keys())
-          if (n <= body.n) this.unsaved.delete(n);
-        this.refused ||= body.refused;
+        // Older leaders could send a later receipt before an earlier write
+        // committed. Only retire the numbered edit, never a whole prefix.
+        if (!this.unsaved.has(body.n)) return;
+        if (body.refused) this.refused.add(body.n);
+        else if (this.replayed.has(body.n) || this.refused.has(body.n))
+          void this.checkStore();
+        else this.confirm(body.n);
         this.show();
         return;
       case "remote":
@@ -146,6 +186,7 @@ class TabFollower implements Follower {
         return;
       case "status":
         this.leaderStatus = body.status;
+        if (body.status.saved && this.refused.size > 0) void this.checkStore();
         if (body.status.docSync === "local") this.viewers.ended();
         this.show();
         return;
@@ -231,6 +272,8 @@ class TabFollower implements Follower {
     );
     this.recovered.fileUnsaved(previous, this.doc, touched);
     this.unsaved.clear();
+    this.refused.clear();
+    this.replayed.clear();
     this.announce();
     this.show();
     this.emit({ type: "replaced", reason: "rejected" });
@@ -271,12 +314,13 @@ class TabFollower implements Follower {
   /** The leader's facts, saved only once the leader saved every edit made here. */
   private show(): void {
     const base = this.leaderStatus;
-    const side: SideState[] = this.refused
-      ? [...new Set([...base.side, "not_saved" as const])]
-      : [...base.side];
+    const side: SideState[] =
+      this.refused.size > 0
+        ? [...new Set([...base.side, "not_saved" as const])]
+        : [...base.side];
     this.status.set({
       ...base,
-      saved: base.saved && this.unsaved.size === 0 && !this.refused,
+      saved: base.saved && this.unsaved.size === 0,
       side,
     });
     this.settings.set(scriptSettings(this.doc).entries());

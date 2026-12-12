@@ -23,6 +23,7 @@ import {
   moveLibraryProjectToFolder,
   resolveTargetElement,
   scrollAndMeasure,
+  waitForDemoControls,
   shortAccessibleLabel,
   toggleDomElement,
   typeIntoDomControl,
@@ -143,7 +144,9 @@ export function createShowcasePorts(
     const el = await movePointerToDom(target, ms, signal, { label });
     if (signal.aborted || (requireEl && !el)) return null;
     await getPointer()?.press(signal);
-    if (signal.aborted) return null;
+    const wait = waitForDemoControls(signal);
+    if (wait) await wait;
+    if (!live(signal)) return null;
     return el && !el.isConnected ? resolveTargetElement(target) : el;
   };
 
@@ -261,6 +264,9 @@ export function createShowcasePorts(
       });
     },
     async pressKey(key, target, signal) {
+      if (!live(signal)) return false;
+      const wait = waitForDemoControls(signal);
+      if (wait) await wait;
       if (!live(signal)) return false;
       const el = target
         ? resolveTargetElement(target, { forTyping: true })

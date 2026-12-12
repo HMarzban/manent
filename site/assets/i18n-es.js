@@ -312,8 +312,8 @@
         "Mientras estabas sin conexión, Lucía emitió Azul. Tus cambios desde entonces quedan marcados en Rosa.",
       "prod.call1.title": "Bloquea las páginas. Emite Azul. Sigue escribiendo.",
       "prod.call2.body":
-        "Cada sesión, borrador con nombre (⌘⇧S) y emisión de producción se abre en un Historial de versiones de solo lectura con Esquema del historial. Compara En la página, Lado a lado o Tal como estaba, comprueba Quién escribió esto o abre el Historial de escaleta (En la cuadrícula, Lado a lado, Tal como estaba): tu borrador actual siempre se guarda como «Antes de restaurar».",
-      "prod.call2.title": "Cada borrador a salvo. Cualquier línea de vuelta.",
+        "Guarda un borrador con nombre (⌘⇧S) antes de reescribir el texto. Con el tiempo, el servidor conserva menos versiones automáticas. En el Historial de versiones, localiza los cambios en el Esquema del historial y compara borradores en las vistas En la página, Lado a lado o Tal como estaba. En el Historial de escaleta, compara las filas en la vista En la cuadrícula. Necesitas conexión para guardar, nombrar o restaurar una versión de la escaleta.",
+      "prod.call2.title": "Pon nombre al borrador que quieras conservar.",
       "prod.eyebrow": "Producción e historial",
       "prod.h2.a": "Cuando el guion llega al set,",
       "prod.h2.b": "nada se descuadra.",
@@ -325,7 +325,7 @@
       "prod.hist.mSide": "Lado a lado",
       "prod.hist.matL":
         "HISTORIAL DE VERSIONES Y ESCALETAS DE SOLO LECTURA · ESQUEMA",
-      "prod.hist.matR": "CADA SESIÓN GUARDADA",
+      "prod.hist.matR": "BORRADORES CON NOMBRE",
       "prod.hist.rdGrid": "En la cuadrícula",
       "prod.hist.rdSnapTitle":
         "Informativo Nocturno · Instantánea de ensayo 20:45",

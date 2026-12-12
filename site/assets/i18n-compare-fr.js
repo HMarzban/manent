@@ -152,7 +152,7 @@
       "cmp.n.028":
         "Le mode Révision suit les changements « avec couleur et étoiles en marge » (couleurs et astérisques). Aucun verrouillage de pages ni pages A documentés ; le guide de migration de l’éditeur recommande Final Draft ou Fade In pour les pages verrouillées et les révisions colorées.",
       "cmp.n.029":
-        "Chaque session et chaque version nommée, Changements depuis, restauration d’une scène ou du scénario entier, plus l’Historique complet du conducteur (Dans la grille, Côte à côte, Tel qu’il était, badges de différence indépendants de la couleur, et restauration du conducteur entier ou d’une ligne avec sauvegardes « Avant restauration » et garde-fou de fenêtre d’antenne).",
+        "Nommez une version pour la conserver. Avec le temps, le serveur conserve moins de versions automatiques. Consultez les Changements depuis une version ou restaurez une scène ou le scénario entier. L’Historique du conducteur propose les vues Dans la grille, Côte à côte et Tel quel. Vous devez être en ligne pour enregistrer, nommer ou restaurer une version du conducteur. Avant de restaurer une ligne ou le conducteur entier, Manent enregistre une copie « Avant restauration ».",
       "cmp.n.030":
         "FD13 : enregistrement automatique et sauvegardes automatiques horodatées en .fdx (1 000 conservées par défaut). Final Draft Cloud : Versions horaires automatiques avec restauration, plus Instantanés nommés (Cloud uniquement, absents de FD13 et FD Go).",
       "cmp.n.031":

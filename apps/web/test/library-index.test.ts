@@ -3,6 +3,7 @@ import { createDoc, jsonMap, scriptBody } from "@manent/crdt";
 import type { JsonMapView } from "@manent/crdt";
 import type { DocHandle } from "@manent/sync-client";
 import { indexDocId, projectHome } from "@manent/sync-protocol";
+import { createValue } from "@manent/ui";
 import fc from "fast-check";
 import {
   continueItems,
@@ -10,6 +11,7 @@ import {
   readContinueMap,
   readWorkspace,
 } from "../src/services/sync/index-entries.ts";
+import { createShelves } from "../src/services/sync/index-shelves.ts";
 import { createLaterLibrary } from "../src/services/sync/later-index.ts";
 import { checkCleared } from "../src/services/sync/on-device.ts";
 import { openPrivateIndex } from "../src/services/sync/private-index.ts";
@@ -60,6 +62,44 @@ test("a script Dana makes in the Writers' room is fetched to Sam's device while 
       place: { kind: "synced" },
     },
   ]);
+});
+
+test("a Library refresh finishes before later background reads, which share one next read", async () => {
+  const { dana, settleAll } = await writersRoom();
+  await dana.ready;
+  await settleAll();
+  const { sync, userId } = dana;
+  const privateIndex = await openPrivateIndex({
+    sync,
+    userId,
+    memory: sync.memory,
+  });
+  const reads = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
+  let started = 0;
+  let drawn = 0;
+  const shelves = createShelves({
+    sync,
+    userId,
+    privateIndex,
+    workspaces: createValue([]),
+    localWorkspaceId: null,
+    drawn: () => drawn++,
+  });
+  sync.client.documents = async () => {
+    await reads[started++]?.promise;
+    return [];
+  };
+  const first = shelves.refresh();
+  const later = [shelves.refresh(), shelves.refresh()];
+  expect(started).toBe(1);
+  reads[0]!.resolve();
+  await until(() => started === 2);
+  expect(drawn).toBe(1);
+  await first;
+  reads[1]!.resolve();
+  await Promise.all(later);
+  expect([started, drawn]).toEqual([2, 2]);
+  await privateIndex.close();
 });
 
 test("a device that cannot open its index stops reporting a pending Library", async () => {

@@ -15,7 +15,7 @@ import {
   pressKeyOf,
   setDemoConnection,
 } from "../support/interface.ts";
-import { openMadeScript } from "../support/made-script.ts";
+import { makeScript } from "../support/made-script.ts";
 import { signedInAs, waitForDemoRail } from "../support/tour.ts";
 import { openHarness, until } from "../sync/support.ts";
 
@@ -48,7 +48,19 @@ async function lines(page: Page): Promise<string[]> {
 async function samsScript(page: Page): Promise<string> {
   const docId = crypto.randomUUID();
   await keepEveryHooks(page);
-  await openMadeScript(page, "sam", docId);
+  // Making the first block before the server's welcome also keeps an offline device version.
+  const welcome = page
+    .waitForEvent(
+      "websocket",
+      (socket) => new URL(socket.url()).pathname === "/ws",
+    )
+    .then((socket) => socket.waitForEvent("framereceived"));
+  await signedInAs(page, "sam", "/preferences/writing");
+  await waitForDemoRail(page);
+  await welcome;
+  await makeScript(page, docId);
+  await page.goto(`/s/${docId}`);
+  await expect(statusOf(page, "Synced")).toBeVisible();
   await page.locator("[data-editor-host] [data-id]").first().click();
   await typeLine(page, HEADING);
   await page.keyboard.press("Enter");
@@ -202,9 +214,19 @@ async function rowMenu(page: Page, text: string, item: string): Promise<void> {
 test("every version is kept, by day, with who and how much", async ({
   page,
 }) => {
+  // Exercise a cold connection where the demo rail is ready before the first ticket.
+  await page.route(
+    "**/api/ws-ticket",
+    async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+      await route.continue();
+    },
+    { times: 1 },
+  );
   const docId = await samsScript(page);
   await leave(page);
   await reopen(page, docId);
+  await expect(statusOf(page, "Synced")).toBeVisible();
   await typeLater(page);
   await expect(statusOf(page, "Synced")).toBeVisible();
   await leave(page);

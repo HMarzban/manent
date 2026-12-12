@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { loadDoc, scriptBody } from "@manent/crdt";
 import { memoryTabs } from "../src/testing/index.ts";
 import type { MemoryTabs } from "../src/testing/index.ts";
-import { StoreError } from "../src/index.ts";
+import { STORE_RETRY_MS, StoreError, tabMessage } from "../src/index.ts";
 import type { LocalStore, SyncClient } from "../src/index.ts";
 import {
   B1,
@@ -60,7 +60,11 @@ const pushedText = (w: World): string[] =>
  */
 function gatedStore(
   store: LocalStore,
-  gates: { reading: Promise<void> | null; fenced: boolean },
+  gates: {
+    reading: Promise<void> | null;
+    fenced: boolean;
+    writing?: Promise<void>;
+  },
 ): LocalStore {
   return new Proxy(store, {
     get(target, key) {
@@ -72,6 +76,7 @@ function gatedStore(
         };
       if (key === "append" && gates.fenced)
         return () => Promise.reject(new StoreError("lost_lead"));
+      if (key === "append" && gates.writing) return () => gates.writing;
       const value: unknown = Reflect.get(target, key);
       return typeof value === "function" ? value.bind(target) : value;
     },
@@ -145,6 +150,53 @@ test("text typed while a follower takes the lead and reads the store is saved an
     hb.status.get().saved,
     pushedText(w).some((text) => text.includes("typed as the lead changed")),
   ]).toEqual([true, true]);
+});
+
+test("closing a leader waits for its pending local open before releasing the store", async () => {
+  const { w, tabs } = await tabWorld();
+  const held = Promise.withResolvers<void>();
+  const a = w.makeClient({
+    leader: tabs.port("a"),
+    store: gatedStore(w.store, { reading: held.promise, fenced: false }),
+  });
+  await w.turn();
+  const opened = a.open(DOC);
+  await w.turn();
+  let closed = false;
+  const closing = a.close().then(() => {
+    closed = true;
+  });
+  await w.turn();
+  expect([closed, tabs.leader()]).toEqual([false, "a"]);
+  held.resolve();
+  await Promise.all([opened, closing]);
+  expect([closed, tabs.leader()]).toEqual([true, null]);
+});
+
+test("closing a follower never waits for a missing leader's first state", async () => {
+  const { w, tabs, tab } = await tabWorld();
+  const [a, b] = [tab("a"), tab("b")];
+  await a.open(DOC);
+  tabs.dropMessagesTo("a");
+  void b.open(DOC);
+  await w.turn();
+  await b.close();
+  expect(
+    tabs
+      .posted()
+      .flatMap((m) => (m.t === "close" && m.from === "b" ? [m.docId] : [])),
+  ).toEqual([DOC]);
+});
+
+test("a background open cannot start another local session once shutdown begins", async () => {
+  const { w, tab } = await tabWorld();
+  const a = tab("a");
+  await a.open(DOC);
+  await w.online();
+  const closing = a.close();
+  await expect(a.open(DOC)).rejects.toMatchObject({ code: "unavailable" });
+  await closing;
+  await expect(a.open(DOC)).rejects.toMatchObject({ code: "unavailable" });
 });
 
 test("a tab that loses the lead while a script is opening follows it, and what it types is saved and sent", async () => {
@@ -305,6 +357,345 @@ const ownText = async (w: World): Promise<string> =>
   );
 const allPushed = (w: World): string =>
   textAfter(w.server.got("PUSH").map((p) => p.update));
+
+for (const outcome of ["retry", "takeover", "resend and takeover"]) {
+  test(`a refused offline follower edit survives ${outcome} and reports the actual commit`, async () => {
+    const { w, tabs, tab } = await tabWorld();
+    const [a, b] = [tab("a"), tab("b")];
+    await a.open(DOC);
+    const hb = await b.open(DOC);
+    await w.online();
+    a.setOnline(false);
+    b.setOnline(false);
+    await w.settle();
+    w.store.refuseWrites("quota");
+    type(hb, "before dawn");
+    await w.settle();
+    expect(hb.status.get()).toMatchObject({
+      saved: false,
+      side: ["not_saved"],
+    });
+    expect(await ownText(w)).toBe("\n");
+    // Earlier followers discard a numbered edit even on a negative receipt.
+    expect(tabs.posted().filter((m) => m.t === "saved")).toEqual([]);
+    if (outcome === "resend and takeover") {
+      // A third client asks who leads. A repeated edit is still unsaved.
+      await tab("c").open(DOC);
+      await w.settle();
+    }
+    w.store.refuseWrites(null);
+    if (outcome === "retry") w.fake.advance(STORE_RETRY_MS);
+    else tabs.closeTab("a");
+    await w.settle();
+    expect(b.link.get().leader).toBe(outcome !== "retry");
+    expect(await ownText(w)).toBe("before dawn\n");
+    expect(hb.status.get()).toMatchObject({
+      saved: true,
+      side: [],
+      waiting: 1,
+    });
+  });
+}
+
+test("a duplicate request for an unfinished follower edit cannot pre-empt its write", async () => {
+  const { w, tabs, tab } = await tabWorld();
+  const a = pausedWrites(w, tabs, "a");
+  const b = tab("b");
+  await a.client.open(DOC);
+  const hb = await b.open(DOC);
+  await w.online();
+  // The dead tab's write never reaches the shared store.
+  a.pause();
+  type(hb, "held");
+  await w.settle();
+  await tab("c").open(DOC);
+  await w.settle();
+  expect(hb.status.get().saved).toBe(false);
+  tabs.closeTab("a");
+  await w.settle();
+  expect(await ownText(w)).toBe("held\n");
+  expect(hb.status.get().saved).toBe(true);
+});
+
+function pausedWrites(w: World, tabs: MemoryTabs, id: string) {
+  const gates = {
+    reading: null,
+    fenced: false,
+    writing: undefined as Promise<void> | undefined,
+  };
+  const client = w.makeClient({
+    leader: tabs.port(id),
+    store: gatedStore(w.store, gates),
+  });
+  return {
+    client,
+    pause() {
+      gates.writing = new Promise<void>(() => {});
+    },
+    resume() {
+      gates.writing = undefined;
+    },
+  };
+}
+
+test("a previous build can acknowledge a duplicate even before its original write", async () => {
+  const { w, tabs, tab } = await tabWorld();
+  const a = pausedWrites(w, tabs, "a");
+  const b = tab("b");
+  await a.client.open(DOC);
+  const hb = await b.open(DOC);
+  await w.online();
+  a.pause();
+  type(hb, "before dawn");
+  await w.settle();
+  tabs.port("x").post(tabMessage("x", { t: "who" }));
+  await w.settle();
+  tabs.port("a").post(
+    tabMessage("a", {
+      t: "saved",
+      to: "b",
+      docId: DOC,
+      n: 1,
+      refused: false,
+    }),
+  );
+  await w.settle();
+  tabs.closeTab("a");
+  await w.settle();
+  expect(await ownText(w)).toBe("before dawn\n");
+});
+
+test("an older leader's status after retry requires matching bytes in the journal", async () => {
+  const { w, tabs, tab } = await tabWorld();
+  const a = tab("a");
+  const port = tabs.port("b");
+  const b = w.makeClient({
+    leader: {
+      ...port,
+      listen: (hear) =>
+        port.listen((m) => {
+          if (
+            Reflect.get(Object(m), "t") !== "saved" ||
+            Reflect.get(Object(m), "refused")
+          )
+            hear(m);
+        }),
+    },
+  });
+  await a.open(DOC);
+  const hb = await b.open(DOC);
+  await w.online();
+  a.setOnline(false);
+  b.setOnline(false);
+  await w.settle();
+  w.store.refuseWrites("quota");
+  type(hb, "retry");
+  await w.settle();
+  const refusal = tabMessage("a", {
+    t: "saved",
+    to: "b",
+    docId: DOC,
+    n: 1,
+    refused: true,
+  });
+  tabs.port("a").post(refusal);
+  await w.settle();
+  expect(hb.status.get().side).toEqual(["not_saved"]);
+  w.store.refuseWrites(null);
+  w.fake.advance(STORE_RETRY_MS);
+  await w.settle();
+  expect(await ownText(w)).toBe("retry\n");
+  expect(hb.status.get().saved).toBe(true);
+});
+
+test("a later commit cannot acknowledge a follower's earlier unfinished edit", async () => {
+  const { w, tabs, tab } = await tabWorld();
+  const a = pausedWrites(w, tabs, "a");
+  const b = tab("b");
+  await a.client.open(DOC);
+  const hb = await b.open(DOC);
+  await w.online();
+  a.client.setOnline(false);
+  b.setOnline(false);
+  await w.settle();
+  a.pause();
+  type(hb, "first");
+  await w.settle();
+  a.resume();
+  type(hb, " second");
+  await w.settle();
+  expect(tabs.posted().filter((m) => m.t === "saved")).toEqual([]);
+  tabs.closeTab("a");
+  await w.settle();
+  expect(await ownText(w)).toBe("first second\n");
+  expect(hb.status.get().saved).toBe(true);
+});
+
+test("the leader publishes a follower's local write immediately, until it commits", async () => {
+  const { w, tabs, tab } = await tabWorld();
+  const a = pausedWrites(w, tabs, "a");
+  const b = tab("b");
+  const ha = await a.client.open(DOC);
+  const hb = await b.open(DOC);
+  await w.online();
+  a.pause();
+  type(hb, "pending");
+  await w.settle();
+  expect(textOf(ha.doc())).toBe("pending\n");
+  expect(ha.status.get().saved).toBe(false);
+});
+
+for (const delayed of ["success", "refusal"] as const) {
+  test(`a previous leader's delayed ${delayed} cannot change the new leader's save`, async () => {
+    const { w, tabs, tab } = await tabWorld();
+    const a = tab("a");
+    const c = pausedWrites(w, tabs, "c");
+    const b = tab("b");
+    await a.open(DOC);
+    const hb = await b.open(DOC);
+    await w.online();
+    for (const client of [a, b, c.client]) client.setOnline(false);
+    await w.settle();
+    const oldSuccess = tabs
+      .posted()
+      .findLast((m) => m.t === "status" && m.from === "a" && m.status.saved);
+    w.store.refuseWrites("quota");
+    type(hb, "still here");
+    await w.settle();
+    const oldRefusal = tabs
+      .posted()
+      .findLast((m) => m.t === "status" && m.from === "a" && !m.status.saved);
+    w.store.refuseWrites(null);
+    if (delayed === "success") c.pause();
+    tabs.closeTab("a");
+    await w.settle();
+    tabs.port("a").post(delayed === "success" ? oldSuccess : oldRefusal);
+    await w.settle();
+    expect(hb.status.get().saved).toBe(delayed === "refusal");
+    tabs.closeTab("c");
+    await w.settle();
+    expect(await ownText(w)).toBe("still here\n");
+  });
+}
+
+test("an initial status from a re-elected leader and a stranger's receipt prove no commit", async () => {
+  const { w, tabs } = await tabWorld();
+  const a = pausedWrites(w, tabs, "a");
+  const b = w.makeClient({
+    leader: { ...tabs.port("b"), campaign: () => () => {} },
+  });
+  const hb = await b.open(DOC);
+  await w.online();
+  a.client.setOnline(false);
+  b.setOnline(false);
+  await w.settle();
+  w.store.refuseWrites("quota");
+  type(hb, "original");
+  await w.settle();
+  a.pause();
+  w.store.refuseWrites(null);
+  tabs.depose();
+  await w.settle();
+  expect(tabs.leader()).toBe("a");
+  expect(hb.status.get().saved).toBe(false);
+  tabs.port("x").post(
+    tabMessage("x", {
+      t: "saved",
+      docId: DOC,
+      to: "b",
+      n: 1,
+      refused: false,
+    }),
+  );
+  await w.settle();
+  expect(hb.status.get().saved).toBe(false);
+  expect(await ownText(w)).toBe("\n");
+});
+
+test("typing before a successor announces itself replays the missing prefix first", async () => {
+  const { w, tabs, tab } = await tabWorld();
+  const a = tab("a");
+  const c = tab("c");
+  const port = tabs.port("b");
+  let wait = false;
+  const queued: (() => void)[] = [];
+  const b = w.makeClient({
+    leader: {
+      ...port,
+      listen: (hear) =>
+        port.listen((message) => {
+          if (wait && Reflect.get(Object(message), "from") === "c")
+            queued.push(() => hear(message));
+          else hear(message);
+        }),
+    },
+  });
+  await a.open(DOC);
+  const hb = await b.open(DOC);
+  await w.online();
+  for (const client of [a, b, c]) client.setOnline(false);
+  await w.settle();
+  wait = true;
+  tabs.dropMessagesTo("a");
+  type(hb, "first");
+  await w.settle();
+  tabs.closeTab("a");
+  await w.settle();
+  type(hb, " second");
+  await w.settle();
+  wait = false;
+  for (const deliver of queued) deliver();
+  await w.settle();
+  expect(await ownText(w)).toBe("first second\n");
+  expect(hb.status.get().saved).toBe(true);
+});
+
+test("a delayed election announcement cannot suppress the actual leader's receipts", async () => {
+  const { w, tabs, tab } = await tabWorld();
+  const a = tab("a");
+  const c = tab("c");
+  const b = tab("b");
+  await a.open(DOC);
+  const hb = await b.open(DOC);
+  await w.online();
+  for (const client of [a, b, c]) client.setOnline(false);
+  await w.settle();
+  tabs.closeTab("a");
+  await w.settle();
+  expect(tabs.leader()).toBe("c");
+  tabs.port("a").post(tabMessage("a", { t: "leader" }));
+  await w.settle();
+  type(hb, "after the election");
+  await w.settle();
+  expect(await ownText(w)).toBe("after the election\n");
+  expect(hb.status.get().saved).toBe(true);
+});
+
+test("two answers during a lease handover cannot cause a loop of immediate leader probes", async () => {
+  const { w, tabs, tab } = await tabWorld();
+  const a = tab("a");
+  const b = tab("b");
+  await a.open(DOC);
+  await b.open(DOC);
+  await w.settle();
+  const second = tabs.port("c");
+  const claim = () => second.post(tabMessage("c", { t: "leader" }));
+  let probes = 0;
+  const stop = second.listen((m) => {
+    if (Reflect.get(Object(m), "t") === "who" && ++probes < 8) claim();
+  });
+  claim();
+  await w.settle();
+  expect(probes).toBe(1);
+  w.fake.advance(500);
+  await w.settle();
+  expect(probes).toBe(2);
+  await b.close();
+  w.fake.advance(1000);
+  await w.settle();
+  expect(probes).toBe(2);
+  stop();
+});
 
 test("a following tab that closes a script and opens it again has every later edit stored", async () => {
   const { w, tab } = await tabWorld();

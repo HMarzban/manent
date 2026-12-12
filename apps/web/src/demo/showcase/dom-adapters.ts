@@ -291,6 +291,9 @@ export async function typeIntoDomControl(options: {
           "input, textarea",
         );
   if (!input || options.signal.aborted) return false;
+  const wait = waitForDemoControls(options.signal);
+  if (wait) await wait;
+  if (options.signal.aborted || !input.isConnected) return false;
   input.focus();
   let current = options.replace ? "" : input.value;
   if (options.replace && input.value !== "") setControlledInputValue(input, "");
@@ -335,6 +338,31 @@ export function dispatchShowcaseKey(
       cancelable: true,
     }),
   );
+}
+
+const demoControlsOpen = () =>
+  document.querySelector("[data-demo-controls]:not([data-closed])");
+
+/** Scripted clicks and Escape must leave the visitor's Controls popover alone.
+ * Continue as soon as it closes, or release the observer on a chapter change. */
+export function waitForDemoControls(signal: AbortSignal): Promise<void> | null {
+  if (signal.aborted || !demoControlsOpen()) return null;
+  return new Promise((resolve) => {
+    const done = () => {
+      observer.disconnect();
+      signal.removeEventListener("abort", done);
+      resolve();
+    };
+    const observer = new MutationObserver(() => {
+      if (!demoControlsOpen()) done();
+    });
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ["data-closed"],
+    });
+    signal.addEventListener("abort", done, { once: true });
+  });
 }
 
 /** Moves a seeded project to a workspace folder (or root when `folderId === null`) via real CRDT `services.folders.moveProject`. */

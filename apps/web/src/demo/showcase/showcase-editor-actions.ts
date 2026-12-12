@@ -16,7 +16,11 @@ import type {
   EditorDemoPort,
 } from "../../editor-host/demo-port.ts";
 import type { Environment } from "../../services/ports.ts";
-import { measureEditorBlockPoint, runTypingSteps } from "./dom-adapters.ts";
+import {
+  measureEditorBlockPoint,
+  runTypingSteps,
+  waitForDemoControls,
+} from "./dom-adapters.ts";
 import type { ShowcasePointerHandle } from "./pointer-overlay.tsx";
 import { waitWithSignal } from "./showcase-entry.ts";
 import type { Scheduler } from "./showcase-entry.ts";
@@ -208,6 +212,9 @@ export function createShowcaseEditorActions(deps: {
         await runtime.captureOriginalIda(found.blockId);
         if (signal.aborted) return false;
       }
+      const wait = waitForDemoControls(signal);
+      if (wait) await wait;
+      if (signal.aborted || !isEpochCurrent()) return false;
       const pt = port.placeCaret(
         found.blockId,
         target.edge ?? "end",

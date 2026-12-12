@@ -1,7 +1,7 @@
 import { afterAll, afterEach, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { existsSync, rmSync } from "node:fs";
-import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   ORIGIN_LOAD,
@@ -580,6 +580,19 @@ test(
           name: bundle.workspace.name,
           seeding: null,
         });
+        // Adoption moves one self-contained file per database before the first live read.
+        const adopted = new Set(await readdir(liveDataDir));
+        for (const home of [
+          workspaceHome(bundle.workspace.id),
+          ...bundle.projects.map((project) =>
+            projectHome(localeProjectId(locale, project.slug)),
+          ),
+        ]) {
+          const names = filesOf(home);
+          expect(names.filter((name) => adopted.has(name))).toEqual(
+            names.filter((name) => name.endsWith(".sqlite")),
+          );
+        }
         expect(seeder.isHomeReady(workspaceHome(bundle.workspace.id))).toBe(
           true,
         );
@@ -1054,8 +1067,282 @@ test(
   { timeout: 30_000 },
 );
 
+for (const legacy of [false, true]) {
+  test(
+    `an interrupted adoption stays hidden and retries ${legacy ? "over an empty legacy index" : "from a fresh studio"}`,
+    async () => {
+      const dataDir = await trees.tree({});
+      const liveDataDir = join(dataDir, "data");
+      const options = {
+        dataDir,
+        renderPdf: await readServerRenderPdf(),
+        seedAt: () => 1_767_225_600_000,
+        loadBundle: async () => richArabicFixture(),
+      };
+      const index = indexDocId("workspace", "demo-ws-ar");
+      const film = localeDocId("ar", "rimal-al-khor", "script");
+      if (legacy) {
+        const old = openSqliteStorage({ dir: liveDataDir, now: Date.now });
+        const home = { kind: "project", id: index } as const;
+        try {
+          old.directory.place(index, home, "index", "you");
+          old.directory.setRole(index, "you", "owner", OWNER_CAPABILITIES);
+          old.open(home).log.create({
+            id: index,
+            kind: "index",
+            ownerUserId: null,
+            schemaVersion: 1,
+            engineVersion: null,
+          });
+        } finally {
+          old.close();
+        }
+      }
+      const first = openSqliteStorage({ dir: liveDataDir, now: Date.now });
+      try {
+        const interrupted = createLocaleSeeder({
+          ...options,
+          storage: {
+            ...first,
+            transaction: (write) =>
+              first.transaction(() => {
+                write();
+                throw new Error("stop before committing the directory");
+              }),
+          },
+        });
+        await expect(interrupted.ensure("ar", "dana")).rejects.toThrow();
+        if (legacy)
+          expect(first.directory.roleOf(index, "you")?.role).toBe("owner");
+        else expect(first.directory.placeOf(index)).toBeNull();
+        expect(first.directory.placeOf(film)).toBeNull();
+        expect(existsSync(join(liveDataDir, `project-${index}.sqlite`))).toBe(
+          true,
+        );
+      } finally {
+        first.close();
+      }
+      const storage = openSqliteStorage({ dir: liveDataDir, now: Date.now });
+      try {
+        await sweepStaleLocaleStaging(dataDir);
+        const retry = createLocaleSeeder({ ...options, storage });
+        expect(retry.workspaceOf("dana", "ar")).toBeNull();
+        await retry.ensure("ar", "dana");
+        expect(storage.directory.roleOf(index, "you")).toBeNull();
+        const doc = readDocFromStorage(storage, film);
+        try {
+          expect(blockText(blocksOf(scriptBody(doc).materialize())[3]!)).toBe(
+            "هذه السفينة تحفظ ذاكرة البحر كلها.",
+          );
+        } finally {
+          doc.destroy();
+        }
+      } finally {
+        storage.close();
+      }
+    },
+    { timeout: 30_000 },
+  );
+}
+
+for (const previous of [
+  "empty",
+  "open",
+  "edited",
+  "orphan",
+  "deleted",
+  "deleted project",
+] as const) {
+  test(
+    `locale adoption protects existing data when a home is ${previous}`,
+    async () => {
+      const dataDir = await trees.tree({});
+      const dir = join(dataDir, "data");
+      const index = indexDocId("workspace", "demo-ws-ar");
+      const deleted =
+        previous === "deleted project"
+          ? localeDocId("ar", "rimal-al-khor", "script")
+          : index;
+      const home = { kind: "project", id: index } as const;
+      const initial = openSqliteStorage({ dir, now: Date.now });
+      try {
+        if (previous !== "orphan") {
+          initial.directory.place(index, home, "index", "you");
+          initial.directory.setRole(index, "you", "owner", OWNER_CAPABILITIES);
+        }
+        if (previous.startsWith("deleted"))
+          initial.directory.tombstone(deleted, "you");
+        else {
+          const { log } = initial.open(home);
+          log.create({
+            id: index,
+            kind: "index",
+            ownerUserId: null,
+            schemaVersion: 1,
+            engineVersion: null,
+          });
+          if (previous !== "empty" && previous !== "open")
+            log.append({
+              docId: index,
+              generation: 1,
+              update: Uint8Array.of(1, 2, 3),
+              userId: "you",
+              origin: "edit",
+              clocks: [],
+            });
+        }
+      } finally {
+        initial.close();
+      }
+      const storage = openSqliteStorage({ dir, now: Date.now });
+      try {
+        if (previous === "open") storage.open(home);
+        const seeder = createLocaleSeeder({
+          dataDir,
+          storage,
+          renderPdf: await readServerRenderPdf(),
+          seedAt: () => 1_767_225_600_000,
+          loadBundle: async () => richArabicFixture(),
+        });
+        if (previous === "empty") {
+          expect((await seeder.ensure("ar", "dana"))?.id).toBe("demo-ws-ar");
+          expect(storage.directory.roleOf(index, "you")).toBeNull();
+          expect(storage.open(home).log.get(index)?.headSeq).toBeGreaterThan(0);
+        } else {
+          await expect(seeder.ensure("ar", "dana")).rejects.toThrow(RangeError);
+          expect(seeder.workspaceOf("dana", "ar")).toBeNull();
+          if (previous !== "orphan")
+            expect(storage.directory.roleOf(index, "you")?.role).toBe("owner");
+          if (previous.startsWith("deleted"))
+            expect(
+              storage.directory.tombstoneOf(deleted)?.deletedByUserId,
+            ).toBe("you");
+          else if (previous === "open")
+            expect(storage.open(home).log.get(index)?.headSeq).toBe(0);
+          else
+            expect(
+              storage
+                .open(home)
+                .log.tail(index, 1, 0)
+                .rows.map(({ update }) => Array.from(update)),
+            ).toEqual([[1, 2, 3]]);
+        }
+      } finally {
+        storage.close();
+      }
+    },
+    { timeout: 30_000 },
+  );
+}
+
+test("adoption rejects incomplete or unrelated homes before moving any files", async () => {
+  const liveDataDir = await trees.tree({});
+  const stagingDir = await trees.tree({});
+  const workspaceId = "demo-ws-ar";
+  const index = indexDocId("workspace", workspaceId);
+  const wsHome = workspaceHome(workspaceId);
+  const project = localeProjectId("ar", "rimal-al-khor");
+  const seed = openSqliteStorage({
+    dir: stagingDir,
+    now: Date.now,
+    durability: "scratch",
+  });
+  try {
+    const home = { kind: "project", id: index } as const;
+    seed.directory.place(index, home, "index", "dana");
+    seed.open(home);
+  } finally {
+    seed.close();
+  }
+  const workspaceFile = `project-${index}.sqlite`;
+  const old = join(liveDataDir, workspaceFile);
+  await writeFile(old, "previous file");
+  const live = openSqliteStorage({ dir: liveDataDir, now: Date.now });
+  try {
+    const adopt = (...homes: string[]) =>
+      adoptLocaleStaging({
+        live,
+        stagingDir,
+        liveDataDir,
+        workspaceId,
+        homes: new Set([wsHome, ...homes]),
+      });
+    expect(() => adopt(projectHome(project))).toThrow(
+      "missing staged database",
+    );
+    expect(() => adopt("user:dana")).toThrow("unrelated locale home");
+    expect(() =>
+      adopt(projectHome(localeProjectId("fa", "istgah-e-baran"))),
+    ).toThrow("unrelated locale home");
+    await writeFile(join(stagingDir, workspaceFile + "-wal"), "abandoned log");
+    expect(() => adopt()).toThrow("staged database still has a journal");
+    expect(await readFile(old, "utf8")).toBe("previous file");
+    expect(existsSync(join(stagingDir, workspaceFile))).toBe(true);
+    expect(live.directory.placeOf(index)).toBeNull();
+  } finally {
+    live.close();
+  }
+});
+
+for (const collision of ["studio", "private"] as const) {
+  test(`a second seeder cannot replace a registered ${collision} document`, async () => {
+    const liveDataDir = await trees.tree({});
+    const stagingDir = await trees.tree({});
+    const workspaceId = "demo-ws-ar";
+    const index = indexDocId("workspace", workspaceId);
+    const project = localeProjectId("ar", "rimal-al-khor");
+    const doc = localeDocId("ar", "rimal-al-khor", "script");
+    const wsHome = { kind: "project", id: index } as const;
+    const home = { kind: "project", id: project } as const;
+    const seed = openSqliteStorage({
+      dir: stagingDir,
+      now: Date.now,
+      durability: "scratch",
+    });
+    try {
+      seed.directory.place(index, wsHome, "index", "dana");
+      seed.directory.place(doc, home, "script", "dana");
+      seed.open(wsHome);
+      seed.open(home);
+    } finally {
+      seed.close();
+    }
+    const live = openSqliteStorage({ dir: liveDataDir, now: Date.now });
+    try {
+      live.directory.place(
+        doc,
+        collision === "studio" ? home : { kind: "user", id: "sam" },
+        "script",
+        "sam",
+      );
+      live.directory.setRole(doc, "sam", "owner", OWNER_CAPABILITIES);
+      expect(() =>
+        adoptLocaleStaging({
+          live,
+          stagingDir,
+          liveDataDir,
+          workspaceId,
+          homes: new Set([workspaceHome(workspaceId), projectHome(project)]),
+        }),
+      ).toThrow(RangeError);
+      expect(live.directory.roleOf(doc, "sam")).toEqual({
+        role: "owner",
+        capabilities: [...OWNER_CAPABILITIES],
+      });
+      expect(existsSync(join(stagingDir, `project-${index}.sqlite`))).toBe(
+        true,
+      );
+      expect(existsSync(join(stagingDir, `project-${project}.sqlite`))).toBe(
+        true,
+      );
+    } finally {
+      live.close();
+    }
+  });
+}
+
 test(
-  "adoptLocaleStaging unlinks stale live -wal and -shm residuals before renaming staged DB files on re-adopt",
+  "adoptLocaleStaging unlinks stale live -wal, -shm and rollback journals before renaming staged DB files on re-adopt",
   async () => {
     const root = await trees.tree({});
     const liveDataDir = join(root, "data");
@@ -1110,6 +1397,15 @@ test(
       .filter((name) => name.endsWith("-wal") || name.endsWith("-shm"))
       .map((name) => join(liveDataDir, name));
     expect(staleSidecars).toHaveLength(4);
+    const staleCache = join(
+      liveDataDir,
+      `project-${wsIndexId}.checkpoints.sqlite`,
+    );
+    await writeFile(staleCache, "previous checkpoint");
+    staleSidecars.push(
+      `${staleCache}-journal`,
+      join(liveDataDir, `project-${wsIndexId}.sqlite-journal`),
+    );
     for (const file of staleSidecars) {
       await writeFile(file, "STALE-LIVE-WAL-RESIDUAL");
     }
@@ -1124,7 +1420,8 @@ test(
         homes: new Set([wsHome]),
       });
 
-      // All four stale live -wal and -shm residuals must be unlinked before staged .sqlite moves in
+      // A previous attempt's cache is unsafe when the fresh seed has none.
+      expect(existsSync(staleCache)).toBe(false);
       for (const file of staleSidecars) {
         expect(existsSync(file)).toBe(false);
       }

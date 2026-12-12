@@ -2,6 +2,7 @@
 // demo can, and otherwise by laying a fact over the real sync through the test build's hooks.
 import { expect } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
+import { expectQueuedMessage } from "../support/messages.ts";
 import {
   TITLE,
   choose,
@@ -273,6 +274,13 @@ const TRUST_ROWS: readonly TrustRow[] = [
     undone: false,
     async reach(browser: Browser) {
       const page = await synced(browser);
+      // An earlier successful reconnect can already occupy the message slot.
+      if (replayed === 0) {
+        await inject(page, {
+          event: { type: "receipt", sent: 3, overlaps: 0, setAside: 0 },
+        });
+        await expect(message(page, "3 changes synced")).toBeVisible();
+      }
       await inject(page, {
         event: { type: "rejected", code: 4400, replayed, setAside: 1 },
       });
@@ -327,7 +335,8 @@ for (const row of TRUST_ROWS)
   test(`the message reads "${row.sentence}"`, async ({ browser }) => {
     const page = await row.reach(browser);
     const shown = message(page, row.sentence);
-    await expect(shown).toBeVisible({ timeout: 30_000 });
+    await expectQueuedMessage(page, row.sentence, 30_000);
+    await expect(shown).toBeVisible();
     if (!row.undone) return;
     await shown.getByRole("button", { name: "Undo" }).click();
     await expect

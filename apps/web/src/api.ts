@@ -93,10 +93,7 @@ function bearer(token: string | null): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-/**
- * The body of a success from this build's own server: the shared contract
- * fixes its shape, so it is trusted. Throws when the body is not JSON.
- */
+/** A JSON response from this build's server follows the shared contract. */
 async function readAs<T>(response: Response): Promise<T> {
   const body: unknown = await response.json();
   return body as T;
@@ -169,9 +166,8 @@ export function createApi(options: {
   onBuildId?: (buildId: string) => void;
   cachedChoices?: CachedChoicesStore;
 }): Api {
-  // called as a plain function: a browser's fetch refuses another `this`
-  const fetchFn = options.fetch;
-  const { getToken, onBuildId, cachedChoices } = options;
+  const { fetch: fetchFn, getToken, onBuildId, cachedChoices } = options;
+  const writers = new Map<string, Promise<WritersResponse>>();
   const request = async (
     path: string,
     init: RequestInit = {},
@@ -331,10 +327,21 @@ export function createApi(options: {
       return readAs<TourPrepareResponse>(response);
     },
 
-    async writers(body) {
+    writers(body) {
+      // A chapter's stop must reach the server after its start, even across a person switch.
+      const token = getToken();
       const path = "/api/demo/writers";
-      const response = await request(path, jsonPost(body));
-      return readOk<WritersResponse>(response, `POST ${path}`);
+      const send = async () =>
+        readOk<WritersResponse>(
+          await request(path, jsonPost(body), { token }),
+          `POST ${path}`,
+        );
+      const previous = writers.get(body.docId);
+      const next = previous ? previous.then(send, send) : send();
+      writers.set(body.docId, next);
+      return next.finally(() => {
+        if (writers.get(body.docId) === next) writers.delete(body.docId);
+      });
     },
 
     async runningWriters(docId) {
@@ -349,9 +356,7 @@ export function createServerControl(options: {
   fetch: typeof fetch;
   endpoint: ControlEndpoint;
 }): ServerControl {
-  // called as a plain function: a browser's fetch refuses another `this`
-  const fetchFn = options.fetch;
-  const { endpoint } = options;
+  const { fetch: fetchFn, endpoint } = options;
   const send = (method: "GET" | "POST", path: string) =>
     fetchFn(`${endpoint.url}${path}`, {
       method,

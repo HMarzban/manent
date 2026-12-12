@@ -450,13 +450,25 @@ test("a paste of fifty pages", async ({ page }) => {
     return at - 1;
   });
   // the script's first 1,250 blocks, twelve whole sections and half of the thirteenth, copied
-  const source = await page.evaluate(() => {
+  const { source, sourceEnd } = await page.evaluate(() => {
     const probe = window["__mn"];
     const { doc } = probe.view.state;
     let to = 0;
     for (let k = 0; k < 12; k++) to += doc.child(k).nodeSize;
     to += 1;
     for (let i = 0; i < 50; i++) to += doc.child(12).child(i).nodeSize;
+    const expected = doc.textBetween(2, to - 1, "\n\n");
+    for (const kind of ["copy", "paste"] as const)
+      document.addEventListener(
+        kind,
+        (event) => {
+          const text = event.clipboardData?.getData("text/plain");
+          document.body.dataset[kind] = String(
+            event.isTrusted && text?.replaceAll("\r\n", "\n") === expected,
+          );
+        },
+        { once: true },
+      );
     probe.select(2, to - 1);
     const texts: string[] = [];
     doc.nodesBetween(0, to, (node) => {
@@ -464,11 +476,19 @@ test("a paste of fifty pages", async ({ page }) => {
       texts.push(node.textContent);
       return false;
     });
-    return texts;
+    return { source: texts, sourceEnd: to - 1 };
   });
+  const editor = page.locator(".mn-page-view");
+  await expect(editor).toBeFocused();
+  await expect.poll(() => selection(page)).toEqual([2, sourceEnd]);
   await page.keyboard.press("ControlOrMeta+c");
+  await expect(page.locator("body")).toHaveAttribute("data-copy", "true");
   await place(page, caret);
+  await page.evaluate(() => window["__mn"].idle());
+  await expect(editor).toBeFocused();
+  await expect.poll(() => selection(page)).toEqual([caret, caret]);
   await page.keyboard.press("ControlOrMeta+v");
+  await expect(page.locator("body")).toHaveAttribute("data-paste", "true");
   await expect
     .poll(async () => (await sectionIds(page)).flat().length)
     .toBe(before.flat().length + source.length);

@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Storage, VersionRow } from "../src/index.ts";
 import { openSqliteStorage, StorageError } from "../src/index.ts";
@@ -137,6 +138,107 @@ test("storage connections default to full durability and set cache and temporary
         ?.temp_store,
     ).toBe(2);
     direct.close();
+  }
+});
+
+test("a scratch seed rolls back in memory and reopens as a full WAL database", async () => {
+  const dir = await trees.tree();
+  const seed = openSqliteStorage({ dir, now, durability: "scratch" });
+  const state = new Uint8Array([1, 2]);
+  try {
+    const file = seed.open(HOME);
+    file.log.create(doc(DOC));
+    file.log.append(item(1));
+    file.checkpoints.put(DOC, 1, 1, state);
+    expect(() =>
+      file.transaction(() => {
+        file.log.append(item(2));
+        throw new Error("abandon this edit");
+      }),
+    ).toThrow(StorageError);
+    const db = connectionOf(file)!;
+    expect(db.query("PRAGMA journal_mode").get()).toEqual({
+      journal_mode: "memory",
+    });
+    expect(db.query("PRAGMA locking_mode").get()).toEqual({
+      locking_mode: "exclusive",
+    });
+    expect(db.query("PRAGMA synchronous").get()).toEqual({ synchronous: 0 });
+    expect((await readdir(dir)).toSorted()).toEqual([
+      "control.sqlite",
+      `project-${HOME.id}.checkpoints.sqlite`,
+      `project-${HOME.id}.sqlite`,
+    ]);
+  } finally {
+    seed.close();
+  }
+
+  const live = openSqliteStorage({ dir, now });
+  try {
+    const file = live.open(HOME);
+    const db = connectionOf(file)!;
+    expect(db.query("PRAGMA journal_mode").get()).toEqual({
+      journal_mode: "wal",
+    });
+    expect(db.query("PRAGMA locking_mode").get()).toEqual({
+      locking_mode: "normal",
+    });
+    expect(db.query("PRAGMA synchronous").get()).toEqual({ synchronous: 2 });
+    expect(file.log.tail(DOC, 1, 0).rows.map((row) => row.seq)).toEqual([1]);
+    expect(file.checkpoints.newest(DOC, 1)).toEqual({ seq: 1, state });
+    expect(rawRows(checkpointsPath(dir, HOME), "PRAGMA journal_mode")).toEqual([
+      { journal_mode: "wal" },
+    ]);
+  } finally {
+    live.close();
+  }
+});
+
+test("scratch storage refuses to overwrite an existing database", async () => {
+  const dir = await trees.tree();
+  const live = openSqliteStorage({ dir, now });
+  live.close();
+  expect(() => {
+    openSqliteStorage({ dir, now, durability: "scratch" }).close();
+  }).toThrow(RangeError);
+  expect(rawRows(join(dir, "control.sqlite"), "PRAGMA journal_mode")).toEqual([
+    { journal_mode: "wal" },
+  ]);
+});
+
+test("scratch storage leaves abandoned journals and unrelated files untouched", async () => {
+  for (const name of [
+    "control.sqlite-wal",
+    "control.sqlite-shm",
+    "control.sqlite-journal",
+    "other.sqlite",
+  ]) {
+    const dir = await trees.tree();
+    await writeFile(join(dir, name), "previous run");
+    expect(() =>
+      openSqliteStorage({ dir, now, durability: "scratch" }).close(),
+    ).toThrow(RangeError);
+    expect(await readdir(dir)).toEqual([name]);
+    expect(await readFile(join(dir, name), "utf8")).toBe("previous run");
+  }
+});
+
+test("scratch storage reserves each lazy database before opening it", async () => {
+  const dir = await trees.tree();
+  const seed = openSqliteStorage({ dir, now, durability: "scratch" });
+  const other = { ...HOME, id: DOC2 };
+  try {
+    const file = seed.open(HOME);
+    const cache = checkpointsPath(dir, HOME);
+    const primary = docPath(dir, other);
+    await writeFile(cache, "existing cache");
+    await writeFile(primary, "existing primary");
+    expect(() => file.checkpoints.newest(DOC, 1)).toThrow(RangeError);
+    expect(() => seed.open(other)).toThrow(RangeError);
+    expect(await readFile(cache, "utf8")).toBe("existing cache");
+    expect(await readFile(primary, "utf8")).toBe("existing primary");
+  } finally {
+    seed.close();
   }
 });
 

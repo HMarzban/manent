@@ -149,7 +149,7 @@
       "cmp.n.028":
         "El modo Revisión registra cambios «con color y estrellas al margen» (colores y asteriscos). No se documentan páginas bloqueadas ni páginas A; la propia guía de migración del proveedor señala que las páginas bloqueadas y revisiones en color se trabajan mejor en Final Draft o Fade In.",
       "cmp.n.029":
-        "Cada sesión y borrador con nombre, Cambios desde, restauración de una escena o del guion completo, más Historial de escaleta completo (En la cuadrícula, Lado a lado, Tal como estaba, insignias de cambio independientes del color y restauración total o por fila con copias «Antes de restaurar» y protección de ventana de emisión).",
+        "Pon nombre al borrador para conservarlo. Con el tiempo, el servidor conserva menos versiones automáticas. Consulta los cambios con Cambios desde o restaura una escena o el guion entero. El Historial de escaleta ofrece las vistas En la cuadrícula, Lado a lado y Tal como estaba. Necesitas conexión para guardar, nombrar o restaurar una versión de la escaleta. Antes de restaurar una fila o toda la escaleta, Manent guarda una copia llamada «Antes de restaurar».",
       "cmp.n.030":
         "FD13: autoguardado y copia automática de archivos .fdx con marca horaria (1000 copias por defecto). Final Draft Cloud: versiones horarias automáticas con restauración e instantáneas con nombre (solo en Cloud, no en FD13 ni en FD Go).",
       "cmp.n.031":

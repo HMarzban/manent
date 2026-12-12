@@ -4,7 +4,7 @@ import type { CrdtDoc } from "@manent/crdt";
 import type { DocJSON } from "@manent/schema";
 import type { DocumentRow, HealingRow } from "@manent/storage";
 import type { Message } from "@manent/sync-protocol";
-import { admitsForeign, verifiedHead } from "../src/index.ts";
+import { admitsForeign, createHealing, verifiedHead } from "../src/index.ts";
 import {
   BLOCK,
   DOC,
@@ -23,6 +23,7 @@ import {
   subscribe,
 } from "./service-world.ts";
 import type { ServiceOptions, ServiceWorld } from "./service-world.ts";
+import { createWorld } from "./write-world.ts";
 
 const DELETED_WORD = "Thunder";
 
@@ -106,6 +107,40 @@ const threeEdits = (typist: Typist) => [
 ];
 
 const file = (world: ServiceWorld) => world.storage.open(HOME);
+
+test("only the first flagged heal reads the document head inside the commit", () => {
+  const { storage, room, clock } = createWorld();
+  const { beforeAppend } = createHealing({
+    storage,
+    modeOf: () => room.mode,
+    now: clock.clock.now,
+    ids: () => "safety-copy",
+  }).ports;
+  const { log, versions } = room.file;
+  const { healing, get } = log;
+  const reads: string[] = [];
+  log.healing = (id) => {
+    reads.push("flag");
+    return healing(id);
+  };
+  log.get = (id) => {
+    reads.push("head");
+    return get(id);
+  };
+  const before = (heal: boolean, mode = room.mode) => {
+    room.file.transaction(() => beforeAppend({ ...room, mode }, "sam", heal));
+    return reads.splice(0);
+  };
+  expect(before(false)).toEqual([]);
+  expect(before(true, "relay")).toEqual([]);
+  expect(before(true)).toEqual(["flag"]);
+  log.flagHealing(DOC, "behind", 0);
+  expect(before(true)).toEqual(["flag", "head"]);
+  expect(before(true)).toEqual(["flag"]);
+  expect(
+    versions.list(DOC).map(({ id, kind, seq }) => [id, kind, seq]),
+  ).toEqual([["safety-copy", "pre_heal", 0]]);
+});
 
 test("the heal rule admits only what the ledger shows was acknowledged", () => {
   const ledger = new Map([

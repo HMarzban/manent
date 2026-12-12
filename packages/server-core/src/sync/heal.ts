@@ -78,16 +78,11 @@ export function createHealing(options: {
         ),
       // the first accepted heal on a flagged document keeps what the log held before it
       beforeAppend({ file, docId, mode }, userId, heal) {
+        if (mode === "relay" || !heal) return;
         const healing = file.log.healing(docId);
+        if (healing === null || healing.preHealVersionId !== null) return;
         const row = file.log.get(docId);
-        if (
-          mode === "relay" ||
-          !heal ||
-          healing === null ||
-          healing.preHealVersionId !== null ||
-          row === null
-        )
-          return;
+        if (row === null) return;
         const id = ids();
         file.versions.add({
           id,

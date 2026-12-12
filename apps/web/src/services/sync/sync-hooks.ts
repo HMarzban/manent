@@ -89,6 +89,7 @@ function refusingStore(store: LocalStore, refusal: () => Refusal): LocalStore {
     recovered: (docId) => store.recovered(docId),
     dismissRecovered: (...args) => refused() ?? store.dismissRecovered(...args),
     documents: () => store.documents(),
+    ...(store.summaries && { summaries: store.summaries.bind(store) }),
     close: () => store.close(),
   };
 }

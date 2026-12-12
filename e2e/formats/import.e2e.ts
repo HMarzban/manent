@@ -6,11 +6,11 @@ import {
   IMPORT_WORDS,
   KEPT_LABELS,
   MENU_WORDS,
-  formatDate,
 } from "@manent/ui";
 import { expect, test } from "@playwright/test";
 import { blocks } from "../editor/support.ts";
 import { labelOf, pressKeyOf } from "../support/interface.ts";
+import { expectQueuedMessage } from "../support/messages.ts";
 import {
   dropFiles,
   fixtureFile,
@@ -83,21 +83,29 @@ test("the same file again opens the earlier script, and Import again makes a sec
   await dropFiles(page, [fixtureFile("fdx/elements.fdx")]);
   const first = await openedScript(page);
   const slot = messageSlot(page);
-  await expect(slot.getByText(ELEMENTS_SUMMARY)).toBeVisible();
+  await expect(slot.getByText(ELEMENTS_SUMMARY, { exact: true })).toBeVisible();
+  // The import is dated on this device. The runner or the later visit can be on another day.
+  const day = await page.evaluate(() =>
+    new Date().toLocaleDateString(document.documentElement.lang, {
+      day: "numeric",
+      month: "short",
+    }),
+  );
   await page.getByRole("button", { name: DOCUMENT_WORDS.back }).click();
   await page.waitForURL((at) => at.pathname === "/");
   await dropFiles(page, [fixtureFile("fdx/elements.fdx")]);
   await page.waitForURL((at) => at.pathname === `/s/${first}`);
-  const day = formatDate(await page.evaluate(() => Date.now()));
-  await expect(
-    slot.getByText(IMPORT_WORDS.reopened("elements", day)),
-  ).toBeVisible({ timeout: QUEUED_MS });
-  await slot.getByRole("button", { name: IMPORT_WORDS.importAgain }).click();
+  await expectQueuedMessage(
+    page,
+    IMPORT_WORDS.reopened("elements", day),
+    QUEUED_MS,
+  );
+  await slot
+    .getByRole("button", { name: IMPORT_WORDS.importAgain, exact: true })
+    .click();
   const second = await openedScript(page, first);
   expect(second).not.toBe(first);
-  await expect(slot.getByText(ELEMENTS_SUMMARY)).toBeVisible({
-    timeout: QUEUED_MS,
-  });
+  await expectQueuedMessage(page, ELEMENTS_SUMMARY, QUEUED_MS);
 });
 
 test("the browser's own XML parser reads every XML fixture as the tests do", async ({

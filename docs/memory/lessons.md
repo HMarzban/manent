@@ -4,6 +4,146 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Distinguish a refused open from a refused close
+
+- Date: 2026-12-12
+
+### What happened
+
+A project index could still be opening when a person left. The requester handled a refusal, then the clean-up path awaited the same rejected promise and reported it again.
+
+### How it was caught
+
+A test that changed screens while Export and Print were loading reported an unhandled rejection after the sync client began rejecting opens during shutdown. A separate fixture refused the open and then allowed a new one.
+
+### Rule
+
+Report a refused acquisition to its caller. Release only a handle that was acquired. Keep a genuine close refusal observable and allow the next open to start afresh.
+
+### Enforced by
+
+`apps/web/test/project-index.test.ts` and `apps/web/test/send-forms.dom.test.tsx`.
+
+## A refused or repeated tab message proves nothing about storage
+
+- Date: 2026-12-12
+
+### What happened
+
+A following tab forgot an edit after the leader refused it. If the leader closed, the remaining tab could still display the text and call it saved even though reopening the store returned an empty line.
+
+### How it was caught
+
+Two simulated offline tabs shared a store. Tests refused an append, replaced the leader, delayed an earlier write and delivered a duplicate before completion. The checks compared the reopened text with the editor and its save status.
+
+### Rule
+
+Retain unconfirmed edits across elections. Require an ordered storage receipt from the active leader. A generic status or a newer message number cannot establish that an earlier write completed. Drain local opens before closing the store.
+
+### Enforced by
+
+`packages/sync-client/test/multi-tab.test.ts`.
+
+## Wait for the right source before changing shared settings
+
+- Date: 2026-12-12
+
+### What happened
+
+Entering and immediately leaving the book demonstration could write provisional paper and engine values back to a manuscript. A tab that could edit text but could not request settings showed a device warning.
+
+### How it was caught
+
+Rapid navigation produced an export prompt. A delayed manuscript test showed the controls writing settings the chapter had never changed.
+
+### Rule
+
+Track the values supplied by the manuscript and preserve later remote changes. Restore only changed values. Confirm the tab can request a setting before offering to change it. Exercise the browser store’s summary path in the instrumented build as well as the production build.
+
+### Enforced by
+
+`apps/web/test/showcase-runner.dom.test.tsx` and `apps/web/test/sync-services.test.ts`.
+
+## Keep a local edit alive until its write completes
+
+- Date: 2026-12-12
+
+### What happened
+
+A worker could activate while the device was still committing a script. Closing the editor removed the status listener. A reload could then leave the last words out of the script.
+
+### How it was caught
+
+A browser check held a real IndexedDB transaction across an offline edit and an update request. Closing the editor and switching people exposed separate ways to lose track of the pending write.
+
+### Rule
+
+Follow local writes through editor teardown and recheck them at activation. Keep a refused edit available for retry or export. Let a busy peer decline a reload and require an explicit retry after a refusal.
+
+### Enforced by
+
+`apps/web/test/sw-lifecycle.test.ts`, `apps/web/test/close-guard.dom.test.tsx` and `e2e/offline/pwa.e2e.ts`.
+
+## Keep a shared commit inside one writer’s ordering boundary
+
+- Date: 2026-12-12
+
+### What happened
+
+An early optimisation let a later append join a transaction ahead of another connection’s read, acknowledgement or lease transfer.
+
+### How it was caught
+
+Two connections queued a read and acknowledgement between consecutive appends. The second edit appeared in the earlier read. A separate lease handoff also let a deposed writer’s next edit through.
+
+### Rule
+
+Share commits only for an exclusive writer. Seal a group before a journal read or a different write. Bound both bytes and entries. Check replacements, aborts and lease changes with multiple connections.
+
+### Enforced by
+
+`packages/client-web/test/idb-store.test.ts`.
+
+## Check the destination before adopting a disposable studio
+
+- Date: 2026-12-12
+
+### What happened
+
+A new database name could have an old journal alongside it. An incomplete studio or an existing document in another home could be mistaken for an unused destination.
+
+### How it was caught
+
+Tests supplied an orphaned journal, a missing project, an existing private document and an interrupted registration. A new primary file alone could not establish a safe destination.
+
+### Rule
+
+Create a private staging directory per attempt. Validate all expected homes, registrations, tombstones and sidecars before moving closed files. Flush the files before committing visibility. Exercise interrupted adoption and a normal live reopen.
+
+### Enforced by
+
+`apps/server/test/locale-seed.test.ts` and `packages/storage/test/queries.test.ts`.
+
+## Give the visitor’s controls priority over scripted input
+
+- Date: 2026-12-12
+
+### What happened
+
+A scripted key or focus change could close the Demo controls while a visitor was using them. A request to stop simulated writers could also arrive ahead of a delayed start.
+
+### How it was caught
+
+A browser check found another popover blocking the controls. A clock-driven chapter and a delayed response reproduced the competing inputs and out-of-order requests.
+
+### Rule
+
+Let the visitor finish with the controls before a scripted action takes focus. Release pending actions on a chapter change. Send writer changes in order for each script with the identity that requested them.
+
+### Enforced by
+
+`apps/web/test/showcase-runner.dom.test.tsx`, `apps/web/test/api.test.ts` and `e2e/interface/showcase-controls-and-resilience.e2e.ts`.
+
 ## Measure a page only after the preceding action has finished
 
 - Date: 2026-12-12

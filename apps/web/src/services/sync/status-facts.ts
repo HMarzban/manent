@@ -41,7 +41,9 @@ function serverOf(input: StatusInput): StatusFacts["server"] {
   const live = status.docSync === "synced" && status.synced;
   const viewed = side.includes("view_only") && input.viewLive;
   if (status.waiting === 0 && (live || viewed)) return "synced";
-  return link.state === "offline" ? "unreachable" : "syncing";
+  // Starting a retry is not an answer from the server. Keep the waiting count until it responds.
+  const retrying = link.state === "connecting" && link.wentOfflineAt !== null;
+  return link.state === "offline" || retrying ? "unreachable" : "syncing";
 }
 
 export function toStatusFacts(input: StatusInput): StatusFacts {

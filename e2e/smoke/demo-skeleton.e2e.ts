@@ -165,12 +165,18 @@ test("two tabs are two people", async ({ context }) => {
   ).toBeVisible();
 });
 
+async function openLeosChooser(page: Page): Promise<void> {
+  await signedInAs(page, "leo");
+  // The demo rail appears over the loading placeholders, before the Library takes initial focus.
+  await expect(page.getByRole("heading", { name: "Library" })).toBeFocused();
+  await page.getByRole("button", { name: "Person: Leo Marsh" }).click();
+  await page.getByRole("button", { name: "All demo people…" }).click();
+}
+
 test("switching person marks the chosen one and comes back to the same place", async ({
   page,
 }) => {
-  await signedInAs(page, "leo");
-  await page.getByRole("button", { name: "Person: Leo Marsh" }).click();
-  await page.getByRole("button", { name: "All demo people…" }).click();
+  await openLeosChooser(page);
   await expect(page).toHaveURL(/\/choose\?next=%2F$/);
   await expect(
     page.getByRole("button", {
@@ -189,6 +195,36 @@ test("switching person marks the chosen one and comes back to the same place", a
   await page.getByRole("button", { name: "All demo people…" }).click();
   await page.getByRole("button", { name: /^Ana Costa/ }).click();
   await expect(page.getByRole("heading", { name: "Library" })).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Person: Ana Costa" }),
+  ).toBeVisible();
+});
+
+test("a shorter desk preview keeps the last row of people under the pointer", async ({
+  page,
+}) => {
+  await openLeosChooser(page);
+  await expect(
+    page.getByRole("heading", { name: "Choose who you are" }),
+  ).toBeFocused();
+  const desk = page.getByRole("complementary", { name: "Desk" });
+  await expect(desk.getByText("Leo Marsh", { exact: true })).toBeVisible();
+  const ana = page.getByRole("button", { name: /^Ana Costa/ });
+  const point = await ana.evaluate((card) => {
+    card.scrollIntoView({ block: "center", behavior: "instant" });
+    const box = card.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  });
+  // Keep the same screen position through the change, as a held pointer does.
+  await page.mouse.move(point.x, point.y);
+  await expect(desk.getByText("Ana Costa", { exact: true })).toBeVisible();
+  expect(
+    await ana.evaluate(
+      (card, { x, y }) => card.contains(document.elementFromPoint(x, y)),
+      point,
+    ),
+  ).toBe(true);
+  await page.mouse.click(point.x, point.y);
   await expect(
     page.getByRole("button", { name: "Person: Ana Costa" }),
   ).toBeVisible();

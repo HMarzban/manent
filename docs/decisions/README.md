@@ -151,3 +151,6 @@ The evidence or event that would reopen this.
 - [0103. Read desktop archives from the local store](0103-desktop-archive-readiness.md)
 - [0104. Rehearse installers before publishing](0104-rehearse-installers-before-publishing.md)
 - [0105. Install only newer desktop updates](0105-only-install-newer-desktop-updates.md)
+- [0106. Confirm local writes across web updates and person switches](0106-confirm-writes-across-web-updates.md)
+- [0107. Isolate disposable demo seeds from live storage](0107-isolate-disposable-demo-seeds.md)
+- [0108. Require storage receipts for forwarded edits](0108-receipts-for-forwarded-edits.md)

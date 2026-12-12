@@ -35,6 +35,7 @@ import type { PersonServices } from "../src/services/ports.ts";
 import { createPersonSync } from "../src/services/sync/create-sync.ts";
 import type { PersonSync } from "../src/services/sync/create-sync.ts";
 import { closeDialog } from "../src/services/sync/close-dialog.ts";
+import { tabLocalSave } from "../src/services/sync/close-guard.ts";
 import { CloseQuestion } from "../src/services/sync/close-question.tsx";
 import { createDeviceMemory } from "../src/services/sync/device-memory.ts";
 import { chooseUrl } from "../src/session.ts";
@@ -67,14 +68,21 @@ const FIREFOX: Where = {
 };
 
 /** `store`, refusing every change while `refusing.now` is true. */
-function refusing(store: LocalStore, refusal: { now: boolean }): LocalStore {
+function refusing(
+  store: LocalStore,
+  refusal: { now: boolean; hold?: Promise<void> },
+): LocalStore {
   return new Proxy(store, {
     get(target, key) {
       if (key === "append")
-        return (docId: string, entry: Parameters<LocalStore["append"]>[1]) =>
-          refusal.now
-            ? Promise.reject(new StoreError("quota"))
-            : target.append(docId, entry);
+        return async (
+          docId: string,
+          entry: Parameters<LocalStore["append"]>[1],
+        ) => {
+          if (refusal.hold) await refusal.hold;
+          if (refusal.now) throw new StoreError("quota");
+          return target.append(docId, entry);
+        };
       const value: unknown = Reflect.get(target, key);
       return typeof value === "function" ? value.bind(target) : value;
     },
@@ -89,7 +97,7 @@ function youOn(options: {
 }) {
   const clock = createClock(options.startAt);
   const storage = new MemoryStorage();
-  const refusal = { now: false };
+  const refusal = { now: false, hold: undefined as Promise<void> | undefined };
   let started: Promise<PersonSync> | null = null;
   const environment = testEnvironment({
     now: clock.now,
@@ -261,6 +269,193 @@ function question(): {
     buttons: [...shown.querySelectorAll("button")].map((b) => b.textContent),
   };
 }
+
+test("closing a script waits for the write and follows a refusal through retry", async () => {
+  const { navigation } = appRouter();
+  const you = youOn({ startAt: 1000, router: navigation });
+  const { services, refusal } = you;
+  const { documents, closing } = services;
+  const held = Promise.withResolvers<void>();
+  try {
+    const { docId } = await services.library.createProject("you", "film");
+    documents.open(docId);
+    await until(() => closing.localSave.get() === "ok");
+    refusal.hold = held.promise;
+    await you.change(docId);
+    expect(closing.localSave.get()).toBe("saving");
+    documents.close(docId);
+    expect(closing.localSave.get()).toBe("saving");
+    refusal.now = true;
+    held.resolve();
+    await until(() => closing.localSave.get() === "failing");
+    refusal.now = false;
+    you.clock.advance(STORE_RETRY_MS);
+    await until(() => closing.localSave.get() === "ok");
+    expect(closing.guard.failing()).toBeNull();
+  } finally {
+    held.resolve();
+    services.dispose();
+  }
+});
+
+test("the tab follows both people's writes across a service switch", async () => {
+  const { navigation } = appRouter();
+  const you = youOn({ startAt: 1000, router: navigation });
+  const next = youOn({ startAt: 2000, router: navigation });
+  const people = you.environment.personServices;
+  const tab = tabLocalSave(people);
+  const { services, refusal } = you;
+  const { documents, closing } = services;
+  people.set(services);
+  const { docId } = await services.library.createProject("you", "film");
+  documents.open(docId);
+  await until(() => closing.localSave.get() === "ok");
+  const other = await next.services.library.createProject("you", "film");
+  next.services.documents.open(other.docId);
+  await until(() => next.services.closing.localSave.get() === "ok");
+  const held = Promise.withResolvers<void>();
+  refusal.hold = held.promise;
+  await you.change(docId);
+  people.set(null);
+  services.dispose();
+  expect(closing.localSave.get()).toBe("saving");
+  expect(tab.get()).toBe("saving");
+  people.set(next.services);
+  expect(tab.get()).toBe("saving");
+  const second = Promise.withResolvers<void>();
+  next.refusal.hold = second.promise;
+  await next.change(other.docId);
+  held.resolve();
+  await until(() => closing.localSave.get() === "ok");
+  expect(tab.get()).toBe("saving");
+  second.resolve();
+  await until(() => tab.get() === "ok");
+  next.services.dispose();
+});
+
+test("a write refused after disposal keeps the outgoing script until the retry succeeds", async () => {
+  const { navigation } = appRouter();
+  const you = youOn({ startAt: 1000, router: navigation });
+  const { services, refusal, environment } = you;
+  environment.personServices.set(services);
+  const tab = tabLocalSave(environment.personServices);
+  const { docId } = await services.library.createProject("you", "film");
+  services.documents.open(docId);
+  await until(() => tab.get() === "ok");
+  const held = Promise.withResolvers<void>();
+  refusal.hold = held.promise;
+  await you.change(docId);
+  environment.personServices.set(null);
+  services.dispose();
+  refusal.now = true;
+  held.resolve();
+  await until(() => tab.get() !== "saving");
+  expect(tab.get()).toBe("failing");
+  const warning = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(warning);
+  expect(warning.defaultPrevented).toBe(true);
+  refusal.now = false;
+  you.clock.advance(STORE_RETRY_MS);
+  await until(() => tab.get() === "ok");
+  const after = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(after);
+  expect(after.defaultPrevented).toBe(false);
+});
+
+test("a person switch waits for local writes and offers recovery if one is refused", async () => {
+  const { router, navigation } = appRouter();
+  const you = youOn({ startAt: 1000, router: navigation });
+  const { services, refusal } = you;
+  const held = Promise.withResolvers<void>();
+  try {
+    const { docId } = await services.library.createProject("you", "film");
+    await mount(router, you);
+    const script = `/s/${docId}`;
+    await go(router, script);
+    services.documents.open(docId);
+    await until(() => services.closing.localSave.get() === "ok");
+    refusal.hold = held.promise;
+    await you.change(docId);
+    await go(router, chooseUrl(script));
+    expect(at(router)).toBe(script);
+    refusal.now = true;
+    held.resolve();
+    await act(() => until(() => question() !== null));
+    expect(question()?.title).toBe("Export a copy before closing?");
+    await press("Cancel");
+    expect(at(router)).toBe(script);
+    expect(services.closing.localSave.get()).toBe("failing");
+    await go(router, chooseUrl(script));
+    await press("Close without exporting");
+    expect(at(router)).toBe("/choose");
+    services.documents.close(docId);
+    expect(services.closing.localSave.get()).toBe("ok");
+  } finally {
+    held.resolve();
+    services.dispose();
+  }
+});
+
+test("a stalled write declines the switch without waiting for the network", async () => {
+  const { navigation } = appRouter();
+  const you = youOn({ startAt: 1000, router: navigation });
+  const { services, refusal } = you;
+  const held = Promise.withResolvers<void>();
+  try {
+    const { docId } = await services.library.createProject("you", "film");
+    services.documents.open(docId);
+    await until(() => services.closing.localSave.get() === "ok");
+    refusal.hold = held.promise;
+    await you.change(docId);
+    const decision = services.closing.guard.ask();
+    you.clock.advance(STORE_RETRY_MS);
+    expect(await decision).toBe("stay");
+    const retry = services.closing.guard.ask();
+    held.resolve();
+    expect(await retry).toBe("leave");
+  } finally {
+    held.resolve();
+    services.dispose();
+  }
+});
+
+test("the reload decision includes the local writes of every open script even while offline", async () => {
+  const { navigation } = appRouter();
+  const you = youOn({ startAt: 1000, router: navigation });
+  const { services } = you;
+  const { documents, closing } = services;
+  try {
+    const first = await services.library.createProject("you", "film");
+    you.clock.advance(1); // the test device draws the same UUID bytes at each time
+    const second = await services.library.createProject("you", "film");
+    expect(second.docId).not.toBe(first.docId);
+    expect(closing.localSave.get()).toBe("ok");
+    const one = documents.open(first.docId);
+    expect(closing.localSave.get()).toBe("saving");
+    await until(() => one.status.get().device === "ok");
+    expect(closing.localSave.get()).toBe("ok");
+    const two = documents.open(second.docId);
+    expect(closing.localSave.get()).toBe("saving");
+    await until(() => two.status.get().device === "ok");
+    const changes: string[] = [];
+    const stop = closing.localSave.subscribe((state) => changes.push(state));
+    you.refusal.now = true;
+    await you.change(second.docId);
+    await until(() => two.status.get().device === "failing");
+    expect(changes).toEqual(["saving", "failing"]);
+    documents.close(first.docId);
+    expect(closing.localSave.get()).toBe("failing");
+    you.refusal.now = false;
+    you.clock.advance(STORE_RETRY_MS);
+    await until(() => two.status.get().device === "ok");
+    expect(closing.localSave.get()).toBe("ok");
+    stop();
+    documents.close(second.docId);
+    expect(closing.localSave.get()).toBe("ok");
+  } finally {
+    services.dispose();
+  }
+});
 
 test("leaving a script the device cannot save asks first, and the browser asks when the tab closes", async () => {
   const { router, navigation } = appRouter();

@@ -379,6 +379,11 @@ test("the test hooks exist only in the test flavour", async () => {
   const doc = source.open(DOC);
   await settle(world.network);
   expect([said(doc), page.sync?.connections()]).toEqual(["Saved · Synced", 1]);
+  const wrapped = (await sync).store;
+  expect(typeof wrapped.summaries).toBe("function");
+  expect(await wrapped.summaries?.()).toEqual(
+    await world.ports().store.summaries?.(),
+  );
   page.sync?.refuseStore("quota");
   const handle = await (await sync).client.open(DOC);
   scriptBody(handle.doc()).write((w) =>
@@ -551,4 +556,25 @@ test("closing a shared handle while another holder keeps it open waits for local
   await shutdownShared.close();
   await closingS1;
   expect(s1Closed).toBe(true);
+});
+
+test("known followers cannot send setting requests while opening or following an editable script", async () => {
+  const world = createSyncWorld();
+  const handle = fakeHandle(DOC, createDoc());
+  const link = createValue<LinkFacts>({ ...ONLINE_LINK, leader: false });
+  const sync = { ...fakeSync(fakeClient(() => handle)), link };
+  const { source } = sourceOver(world, Promise.resolve(sync));
+  const { scriptBag, status } = source.open(DOC);
+  // The initial synchronous open can queue preferences before a client exists.
+  expect(scriptBag.canWrite("script.paper")).toBe(true);
+  await Promise.resolve();
+  const opening = scriptBag.canWrite("script.paper");
+  await until(() => status.get().device === "ok");
+  expect(status.get().access).toBe("edit");
+  expect([opening, scriptBag.canWrite("script.paper")]).toEqual([false, false]);
+  link.set(ONLINE_LINK);
+  expect(scriptBag.canWrite("script.paper")).toBe(true);
+  link.set({ ...ONLINE_LINK, leader: false });
+  expect(scriptBag.canWrite("script.paper")).toBe(false);
+  source.close(DOC);
 });

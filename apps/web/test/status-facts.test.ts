@@ -82,6 +82,24 @@ test("a local document is only Saved once the device acknowledges it", () => {
   );
 });
 
+test("a pending retry keeps the waiting count visible until the server answers", () => {
+  const status: DocStatus = {
+    ...S,
+    link: "connecting",
+    docSync: "local",
+    synced: false,
+    waiting: 1,
+  };
+  const retry: LinkFacts = { ...OFFLINE_LINK, state: "connecting" };
+  expect(said({ status, link: retry })).toBe(
+    "Saved · Can't reach Manent, 1 waiting",
+  );
+  expect(said({ status, link: { ...retry, wentOfflineAt: null } })).toBe(
+    "Saved · Syncing…",
+  );
+  expect(said({ status, link: ONLINE_LINK })).toBe("Saved · Syncing…");
+});
+
 test("each fact of the sync client says its sentence", () => {
   expect(said({})).toBe("Saved · Synced");
   expect(

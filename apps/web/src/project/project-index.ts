@@ -35,7 +35,10 @@ export function openProjectIndex(options: {
     async close() {
       const closing = opened;
       opened = null;
-      if (closing !== null) await (await closing).close();
+      // The caller of handle() already receives an opening refusal. In that
+      // case there is no handle to release. Propagate any actual close refusal.
+      const acquired = await closing?.catch(() => null);
+      await acquired?.close();
     },
   };
 }

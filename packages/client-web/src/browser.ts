@@ -53,7 +53,9 @@ export async function browserPorts(options: {
   // undefined where the page is not a secure context
   const leasing = navigator.locks === undefined;
   const store = await openIdbStore(
-    leasing ? { userId, indexedDb, leaseTabId: tabId } : { userId, indexedDb },
+    leasing
+      ? { userId, indexedDb, leaseTabId: tabId }
+      : { userId, indexedDb, webLock: true },
   );
   const leader: LeaderPort = leasing
     ? leaseLeader({ userId, tabId, indexedDb, clock: browserClock })

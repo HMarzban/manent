@@ -58,6 +58,35 @@ test("as Dana the switcher shows both workspaces, and New script opens an untitl
   );
 });
 
+test("a new script holds focus on the page while its fonts load, then takes the first keys", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ serviceWorkers: "block" });
+  try {
+    const page = await context.newPage();
+    await page.route("**/courier-prime-*.woff2", () => {});
+    await signedInAs(page, "dana");
+    await page
+      .locator('[data-region="title_bar"]')
+      .getByRole("button", { name: "New script", exact: true })
+      .click();
+    await expect(page).toHaveURL(DOCUMENT_PATH);
+    const region = page.locator("[data-region='page']");
+    await expect(region.locator(".mn-pages")).toHaveAttribute(
+      "data-fonts",
+      "loading",
+    );
+    // Escape returns to the page even if the editor has already mounted but is still hidden.
+    await page.getByRole("button", { name: "‹ Library" }).press("Escape");
+    await expect(region).toBeFocused();
+    await expect(editable(page)).toBeFocused();
+    await page.keyboard.type("The tide turns.");
+    await expect(editable(page)).toHaveText(/the tide turns\./i);
+  } finally {
+    await context.close();
+  }
+});
+
 test("focus moved elsewhere as the switcher closes stays there, and the field takes what is typed", async ({
   page,
 }) => {
@@ -129,6 +158,24 @@ test("the first workspace list leaves keyboard focus on New project while the in
   await expect(focused(page)).toHaveText("New project");
   await page.keyboard.press("Enter");
   await expect(focused(page)).toContainText("Film");
+});
+
+test("a scrolling folder list takes Tab straight to the first folder", async ({
+  page,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 380 });
+  await signedInAs(page, "priya");
+  const tree = page.locator("[data-tour='library:folders']");
+  await expect(tree).toContainText("Broadcast");
+  await expect
+    .poll(() => tree.evaluate((el) => el.scrollHeight > el.clientHeight))
+    .toBe(true);
+  const rail = page.locator("[data-region='left_panel']");
+  await rail
+    .getByRole("button", { name: /^Private/ })
+    .press(tabKey(browserName));
+  await expect(focused(page)).toHaveText("Broadcast2");
 });
 
 test("the Library is reached by keys alone", async ({ page, browserName }) => {

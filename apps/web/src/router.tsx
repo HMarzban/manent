@@ -195,9 +195,8 @@ export function CloseBlocker(): null {
   useBlocker({
     shouldBlockFn: async ({ next }) => {
       const failing = guard.failing();
-      if (failing === null) return false;
       const ownSend = (form: (typeof SEND_FORM_IDS)[number]) =>
-        next.pathname === sendPath(failing.docId, form);
+        failing !== null && next.pathname === sendPath(failing.docId, form);
       if (SEND_FORM_IDS.some(ownSend)) return false;
       return (await guard.ask()) !== "leave";
     },

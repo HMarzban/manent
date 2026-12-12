@@ -1,5 +1,6 @@
 // Where each file lives, how a connection to it is opened, and how it reaches the current schema.
 import { Database, SQLiteError } from "bun:sqlite";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { wellFormedKey } from "../home.ts";
 import type { Home } from "../ports/index.ts";
@@ -8,8 +9,9 @@ import { MIGRATIONS } from "./migrations.ts";
 
 export const CONTROL_FILE = "control.sqlite";
 
-/** Write durability for a SQLite WAL connection: "full" (default) for primary files, "normal" for derived caches, "off" for disposable staging. */
-export type SqliteDurability = "full" | "normal" | "off";
+/** WAL durability is full for primary files, normal for caches and off for disposable staging.
+ * Scratch is only for a new, private seed discarded on interruption and closed before adoption. */
+export type SqliteDurability = "full" | "normal" | "off" | "scratch";
 
 /** `project-<uuid>.sqlite` or `user-<userId>.sqlite`, in `dir`. */
 export const docFilePath = (dir: string, home: Home): string =>
@@ -25,10 +27,21 @@ function applyDurability(db: Database, durability: SqliteDurability): void {
       db.run("PRAGMA synchronous = NORMAL");
       return;
     case "off":
+    case "scratch":
       db.run("PRAGMA synchronous = OFF");
       return;
     default:
       durability satisfies never;
+  }
+}
+
+function reserveScratchFile(path: string): void {
+  try {
+    writeFileSync(path, "", { flag: "wx" });
+  } catch (cause) {
+    if (cause instanceof Error && "code" in cause && cause.code === "EEXIST")
+      throw new RangeError("a scratch database needs a new file");
+    throw new StorageError("corrupt", { cause });
   }
 }
 
@@ -37,14 +50,22 @@ export function openDatabase(
   path: string,
   options?: { durability?: SqliteDurability },
 ): Database {
+  const durability = options?.durability ?? "full";
+  if (durability === "scratch") reserveScratchFile(path);
   let db: Database | null = null;
   try {
     db = new Database(path, { create: true, strict: true });
-    const mode = db
-      .query<{ journal_mode: string }, []>("PRAGMA journal_mode")
-      .get()?.journal_mode;
-    if (mode !== "wal") db.run("PRAGMA journal_mode = WAL");
-    applyDurability(db, options?.durability ?? "full");
+    if (durability === "scratch") {
+      // A sole writer keeps its lock and can roll back without creating any sidecar files.
+      db.run("PRAGMA locking_mode = EXCLUSIVE");
+      db.run("PRAGMA journal_mode = MEMORY");
+    } else {
+      const mode = db
+        .query<{ journal_mode: string }, []>("PRAGMA journal_mode")
+        .get()?.journal_mode;
+      if (mode !== "wal") db.run("PRAGMA journal_mode = WAL");
+    }
+    applyDurability(db, durability);
     db.run("PRAGMA cache_size = -16000");
     db.run("PRAGMA temp_store = MEMORY");
     db.run("PRAGMA foreign_keys = ON");

@@ -161,6 +161,8 @@ function wirePerson(options: Options) {
   const { question, dialog } = createCloseQuestion();
   const guard = createCloseGuard({
     documents: sync.documents,
+    web: options.where.shell === "web",
+    schedule: options.schedule,
     dialog,
     run: (commandId) => void commands.run(commandId, "control"),
     now: options.now,
@@ -212,7 +214,7 @@ function wirePerson(options: Options) {
       paletteUsage.dispose();
       stop();
     },
-    closing: { guard, question },
+    closing: { guard, question, localSave: guard.localSave },
   };
 }
 
@@ -371,7 +373,6 @@ export function createPersonServices(options: Options): PersonServices {
     dispose() {
       session.abort();
       invalidateApiCache({ api: options.api, token: scoped.person.token });
-      stopListening();
       wired.stop();
       kept.dispose();
       wired.scripts.clear();
@@ -382,7 +383,10 @@ export function createPersonServices(options: Options): PersonServices {
       void import("../editor-host/asset-pool.ts").then((m) =>
         m.disposeProjectAssetUploaders(id),
       );
-      sync.dispose();
+      wired.closing.guard.retire(() => {
+        stopListening();
+        sync.dispose();
+      });
     },
   };
   registerServicesMeta(services, {

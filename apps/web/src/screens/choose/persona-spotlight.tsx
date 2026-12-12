@@ -13,6 +13,7 @@ import type {
 import { initialsOf } from "../../initials.ts";
 import { useEnvironment } from "../../services/context.tsx";
 import { StudioPillars } from "./studio-pillars.tsx";
+import { useStablePreview } from "./use-stable-preview.ts";
 
 const ASCII_LABEL = /^[A-Za-z0-9.\s:-]+$/;
 const BIDI_ISOLATES = /[\u2066-\u2069]/g;
@@ -262,6 +263,7 @@ export function PersonaSpotlight(props: {
   const { locale, dir } = useI18n();
   const words = useWords("choose");
   const folio = useActiveLocaleFolio(locale);
+  const preview = useStablePreview(locale);
 
   const copy = cleanSpotlight
     ? onDesktop
@@ -305,7 +307,7 @@ export function PersonaSpotlight(props: {
         </span>
       </div>
 
-      <div className="mn-choose-folio">
+      <div ref={preview} className="mn-choose-folio">
         <div className="flex items-center justify-between gap-2 border-b border-line bg-chrome px-3.5 py-2">
           <div className="flex min-w-0 items-center gap-2">
             <span aria-hidden="true" className="flex shrink-0 gap-1">

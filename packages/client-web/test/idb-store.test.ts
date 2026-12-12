@@ -578,3 +578,154 @@ test("a device version keeps its name", async () => {
   await store.addVersion(named);
   expect(await store.versions(DOC)).toEqual([{ ...older, name: null }, named]);
 });
+
+test("a burst on one line shares bounded strict commits, keeping every sequence and read barrier", async () => {
+  const seen: unknown[] = [];
+  const store = await openIdbStore({
+    webLock: true,
+    userId: "dana",
+    indexedDb: recordingFactory(seen),
+  });
+  await store.create(blankMeta(DOC));
+  seen.length = 0;
+  const edits = Array.from({ length: 65 }, (_, i) => edit(i + 1, "a"));
+  const pending = edits.map((entry) => store.append(DOC, entry));
+  const before = store.load(DOC);
+  const next = edit(66, "a");
+  const last = store.append(DOC, next);
+  await Promise.all([...pending, last]);
+  const strict = {
+    stores: ["meta", "entries"],
+    mode: "readwrite",
+    options: { durability: "strict" },
+  };
+  expect(seen).toEqual([
+    strict,
+    strict,
+    strict,
+    {
+      stores: ["meta", "entries", "checkpoints", "bases"],
+      mode: "readonly",
+      options: {},
+    },
+    strict,
+  ]);
+  expect((await before)?.entries).toEqual(edits);
+  expect((await store.load(DOC))?.entries).toEqual([...edits, next]);
+  expect((await store.summaries?.())?.[0]?.waiting).toBe(1);
+  await store.close();
+});
+
+test("a later replacement in a burst recounts waiting lines and never crosses an acknowledgement", async () => {
+  const store = await openIdbStore({
+    webLock: true,
+    userId: "dana",
+    indexedDb: new IDBFactory(),
+  });
+  await store.create(blankMeta(DOC));
+  await store.append(DOC, edit(3, "b"));
+  await Promise.all([1, 2, 3].map((n) => store.append(DOC, edit(n, "a"))));
+  expect((await store.summaries?.())?.[0]?.waiting).toBe(1);
+  await Promise.all([
+    store.append(DOC, edit(4, "a")),
+    store.acknowledge(DOC, 5, {}),
+    store.append(DOC, edit(5, "a")),
+  ]);
+  expect((await store.load(DOC))?.entries.map((e) => e.acked)).toEqual([
+    true,
+    true,
+    true,
+    true,
+    false,
+  ]);
+  await store.close();
+});
+
+test("every edit in a refused burst rejects and no edit reaches the store", async () => {
+  let abort = false;
+  const indexedDb = wrappedFactory((tx, _, mode) => {
+    if (abort && mode === "readwrite") queueMicrotask(() => tx.abort());
+    return tx;
+  });
+  const store = await openIdbStore({
+    webLock: true,
+    userId: "dana",
+    indexedDb,
+  });
+  await store.create(blankMeta(DOC));
+  abort = true;
+  const refused = await Promise.allSettled(
+    [1, 2, 3].map((n) => store.append(DOC, edit(n, "a"))),
+  );
+  expect(refused.map((r) => r.status)).toEqual([
+    "rejected",
+    "rejected",
+    "rejected",
+  ]);
+  expect((await store.load(DOC))?.entries).toEqual([]);
+  abort = false;
+  await store.append(DOC, edit(4, "a"));
+  expect((await store.load(DOC))?.entries).toEqual([edit(4, "a")]);
+  await store.close();
+});
+
+test("independent stores keep transaction order across a read and an acknowledgement", async () => {
+  const options = { indexedDb: new IDBFactory(), userId: "dana" };
+  const a = await openIdbStore(options);
+  const b = await openIdbStore(options);
+  await a.create(blankMeta(DOC));
+  const first = a.append(DOC, edit(1, "a"));
+  const snapshot = b.load(DOC);
+  const ack = b.acknowledge(DOC, 2, {});
+  await Promise.all([first, ack, a.append(DOC, edit(2, "a"))]);
+  expect((await snapshot)?.entries).toEqual([edit(1, "a")]);
+  expect((await a.load(DOC))?.entries.map((e) => e.acked)).toEqual([
+    true,
+    false,
+  ]);
+  await Promise.all([a.close(), b.close()]);
+});
+
+test("a queued lease transfer fences the next edit even on the same line", async () => {
+  const indexedDb = new IDBFactory();
+  const lease = await openLocalDatabase(indexedDb, "dana");
+  const appoint = (tabId: string) =>
+    new Promise<void>((resolve) => {
+      const tx = lease.transaction(["lease"], "readwrite");
+      tx.objectStore("lease").put({ name: "leader", tabId });
+      tx.oncomplete = () => resolve();
+    });
+  await appoint("leader");
+  const store = await openIdbStore({
+    userId: "dana",
+    indexedDb,
+    leaseTabId: "leader",
+  });
+  await store.create(blankMeta(DOC));
+  const first = store.append(DOC, edit(1, "a"));
+  const transfer = appoint("next");
+  await expect(store.append(DOC, edit(2, "a"))).rejects.toMatchObject({
+    code: "lost_lead",
+  });
+  await Promise.all([first, transfer]);
+  expect((await store.load(DOC))?.entries).toEqual([edit(1, "a")]);
+  lease.close();
+  await store.close();
+});
+
+test("large updates never share a strict commit above one MiB", async () => {
+  const seen: unknown[] = [];
+  const store = await openIdbStore({
+    userId: "dana",
+    indexedDb: recordingFactory(seen),
+    webLock: true,
+  });
+  await store.create(blankMeta(DOC));
+  seen.length = 0;
+  const update = new Uint8Array(524289);
+  await Promise.all(
+    [1, 2].map((n) => store.append(DOC, { ...edit(n, "a"), update })),
+  );
+  expect(seen.length).toBe(2);
+  await store.close();
+});

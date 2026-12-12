@@ -823,6 +823,52 @@ test("site backups cover the selected person's script projects in the FAQ, metad
   expect(compare.toLowerCase()).not.toContain("export everything");
 });
 
+test("history distinguishes named drafts from automatic versions in every language", async () => {
+  const claims = {
+    en: [
+      "NAMED DRAFTS",
+      "The server keeps fewer automatic versions as they age.",
+    ],
+    fr: [
+      "VERSIONS NOMMÉES",
+      "Avec le temps, le serveur conserve moins de versions automatiques.",
+    ],
+    es: [
+      "BORRADORES CON NOMBRE",
+      "Con el tiempo, el servidor conserva menos versiones automáticas.",
+    ],
+    ar: [
+      "مسودات مسمّاة",
+      "يحتفظ الخادم بعدد أقل من الإصدارات التلقائية بمرور الوقت.",
+    ],
+    fa: [
+      "پیش‌نویس‌های نام‌گذاری‌شده",
+      "سرور به‌مرور زمان نسخه‌های خودکار کمتری نگه می‌دارد.",
+    ],
+  } as const;
+  for (const loc of SITE_LOCALES) {
+    const folder = loc === "en" ? site : join(site, loc);
+    const landing = await Bun.file(join(folder, "index.html")).text();
+    const comparison = await Bun.file(join(folder, "compare.html")).text();
+    const [label, limit] = claims[loc];
+    expect(await textOf(landing, '[data-i18n="prod.hist.matR"]'), loc).toEqual([
+      label,
+    ]);
+    const [history] = await textOf(landing, '[data-i18n="prod.call2.body"]');
+    expect(history, loc).toContain(limit);
+    const app = graphOf(readJsonLd(landing)).find(
+      (n) => n["@type"] === "SoftwareApplication",
+    )!;
+    expect((app.featureList as string[]).join(" "), loc).toContain(limit);
+    const notes = await textOf(comparison, '[data-i18n="cmp.n.029"]');
+    expect(notes, loc).toHaveLength(4);
+    for (const note of notes) expect(note, loc).toContain(limit);
+  }
+  expect(index.toLowerCase()).not.toContain("every draft kept");
+  for (const html of [index, compare])
+    expect(html.toLowerCase()).not.toContain("every session");
+});
+
 test("each comparison ties server retention to the measured run and links the conditions", async () => {
   for (const loc of SITE_LOCALES) {
     const html =

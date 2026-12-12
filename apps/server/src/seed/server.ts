@@ -159,13 +159,15 @@ export async function createSeedServer(options: {
   seedAt: number;
   rng: Rng;
   renderPdf?: RenderPdf;
+  /** A new private directory discarded on interruption and adopted only after close. */
+  scratch?: boolean;
 }): Promise<SeedServer> {
   const { rng } = options;
   const clock = createSeedClock(options.seedAt);
   const storage = openSqliteStorage({
     dir: options.dataDir,
     now: clock.now,
-    durability: "off",
+    durability: options.scratch ? "scratch" : "off",
   });
   const ids = () => docIdV7(clock.now(), rngBytes(rng, V7_RANDOM_BYTES));
   const sessions = createSignedSessionStore({

@@ -284,6 +284,7 @@ export interface PersonServices {
   ready: Promise<void>;
   /** Leaving a document this device cannot save asks `question`, which the screen draws while it is not null. */
   closing: {
+    localSave: Subscribable<StatusFacts["device"]>;
     guard: CloseGuard;
     question: Subscribable<ConsequenceDialogProps | null>;
   };

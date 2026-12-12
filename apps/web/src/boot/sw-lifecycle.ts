@@ -1,30 +1,23 @@
 // Service worker registration, debounced update discovery, and coordinated multi-tab reloads.
 import type { UpdateState } from "@manent/sync-protocol";
-import type { Subscribable } from "@manent/ui";
+import type { StatusFacts, Subscribable } from "@manent/ui";
+import {
+  defaultChannel,
+  isApplyingMessage,
+  watchActivation,
+} from "./update-channel.ts";
+import type { BroadcastChannelLike } from "./update-channel.ts";
+export type { BroadcastChannelLike } from "./update-channel.ts";
 
 export const SW_UPDATE_CHANNEL = "manent:sw-update";
 export const UPDATE_CHECK_DEBOUNCE_MS = 60_000;
 export const UPDATE_POLL_INTERVAL_MS = 30 * 60 * 1_000;
 const TYPING_IDLE_MS = 2_000;
-const APPLY_RELOAD_FALLBACK_MS = 1_500;
 
 export interface WebUpdateController {
   check(): Promise<void>;
   apply(): Promise<void>;
   isReady(): boolean;
-}
-
-export interface BroadcastChannelLike {
-  postMessage(message: unknown): void;
-  addEventListener(
-    type: "message",
-    listener: (event: MessageEvent<unknown>) => void,
-  ): void;
-  removeEventListener(
-    type: "message",
-    listener: (event: MessageEvent<unknown>) => void,
-  ): void;
-  close(): void;
 }
 
 export type SwInstallPhase =
@@ -39,7 +32,7 @@ export interface SwLifecycleOptions {
   readonly schedule: (fn: () => void, delayMs: number) => () => void;
   readonly online: () => boolean;
   readonly lastKeyAt: () => number | null;
-  readonly hasBlockingSave?: () => boolean;
+  readonly localSave?: Subscribable<StatusFacts["device"]>;
   readonly currentBuildId?: string | null;
   readonly reload?: () => void;
   readonly onInstallPhase?: (phase: SwInstallPhase) => void;
@@ -88,23 +81,6 @@ export function readMetaBuildId(
   return content && content.length > 0 ? content : null;
 }
 
-function defaultChannel(name: string): BroadcastChannelLike | null {
-  if (typeof BroadcastChannel !== "function") return null;
-  try {
-    return new BroadcastChannel(name);
-  } catch {
-    return null;
-  }
-}
-
-function isApplyingMessage(data: unknown): boolean {
-  return (
-    typeof data === "object" &&
-    data !== null &&
-    Reflect.get(data, "type") === "UPDATE_APPLYING"
-  );
-}
-
 /**
  * Registers `/sw.js` with `updateViaCache: "none"`, tracks waiting workers in `updateState`,
  * checks for updates on visibility/pageshow/online/30m interval/build-id mismatch (debounced >= 60s),
@@ -151,8 +127,8 @@ export function startSwLifecycle(
   // Capture BEFORE register() so first-install clientsClaim() never reloads the page;
   // once that initial claim fires controllerchange, flip hadController so a later update reloads cleanly.
   let hadController = container.controller !== null;
-  let updateRequested = false;
-  let applying = false;
+  let request: "self" | "peer" | "declined" | null = null;
+  let activated = false;
   let reloading = false;
   let disposed = false;
   let lastCheckAt = -Infinity;
@@ -177,7 +153,7 @@ export function startSwLifecycle(
     const at = lastKeyAt();
     return (
       (at === null || now() - at > TYPING_IDLE_MS) &&
-      options.hasBlockingSave?.() !== true
+      (options.localSave?.get() ?? "ok") === "ok"
     );
   };
 
@@ -214,16 +190,45 @@ export function startSwLifecycle(
     listen(reg, "updatefound", () => watchInstalling(reg.installing, reg));
   };
 
+  // Another tab can begin typing after the broadcast. An explicit update also
+  // has to wait for any local write begun while the new worker was taking over.
+  let stopWatching: (() => void) | null = null;
+  const cancelRequest = (): void => {
+    stopWatching?.();
+    stopWatching = null;
+    request = null;
+  };
+  cleanups.push(cancelRequest);
   const triggerReload = (): void => {
-    if (disposed || reloading) return;
+    if (disposed || reloading || !request) return;
     hadController = true;
+    activated = true;
+    const device = options.localSave?.get();
+    if (
+      request === "declined" ||
+      (request === "peer" && !canInterrupt()) ||
+      device === "failing"
+    )
+      return cancelRequest();
+    if (device === "saving") return;
+    cancelRequest();
     reloading = true;
     reload();
   };
+  if (options.localSave)
+    cleanups.push(
+      options.localSave.subscribe((state) => {
+        if (!request) return;
+        if (state === "failing" || request === "peer") {
+          cancelRequest();
+          if (!activated) request = "declined";
+        } else if (activated && state === "ok") triggerReload();
+      }),
+    );
 
   const onControllerChange = (): void => {
     if (disposed || reloading) return;
-    if (updateRequested) {
+    if (request) {
       triggerReload();
       return;
     }
@@ -237,8 +242,13 @@ export function startSwLifecycle(
   const channel = (options.createChannel ?? defaultChannel)(SW_UPDATE_CHANNEL);
   if (channel !== null) {
     listen(channel, "message", (event: MessageEvent<unknown>) => {
-      if (!disposed && isApplyingMessage(event.data) && canInterrupt())
-        updateRequested = true;
+      if (
+        !disposed &&
+        !request &&
+        hadController &&
+        isApplyingMessage(event.data)
+      )
+        request = canInterrupt() ? "peer" : "declined";
     });
     cleanups.push(() => channel.close());
   }
@@ -293,32 +303,34 @@ export function startSwLifecycle(
   };
 
   const apply = async (): Promise<void> => {
-    if (disposed || reloading || applying || options.hasBlockingSave?.())
+    if (
+      disposed ||
+      reloading ||
+      request === "self" ||
+      options.localSave?.get() === "failing"
+    )
       return;
-    applying = true;
+    request = "self";
+    if (activated) return triggerReload();
     const reg = registration ?? (await ready);
-    const waiting = disposed ? null : (reg?.waiting ?? null);
+    if (disposed || request !== "self") return;
+    const waiting = reg?.waiting ?? null;
     if (waiting === null) {
-      applying = false;
+      // A busy peer may have declined the broadcast while the worker took over.
+      if (updateState.get() === "ready") return triggerReload();
+      request = null;
       return;
     }
-    updateRequested = true;
-    // WebKit can activate or promote a skipped-waiting worker without firing controllerchange; watch state and fall back cleanly.
-    const onWaitingState = (): void => {
-      if (disposed || reloading || !updateRequested) return;
-      if (waiting.state === "activated" || waiting.state === "redundant")
-        triggerReload();
-    };
-    listen(waiting, "statechange", onWaitingState);
-    if (waiting.state === "activated") {
-      triggerReload();
+    try {
+      // ServiceWorker.postMessage takes no targetOrigin
+      // oxlint-disable-next-line unicorn/require-post-message-target-origin
+      waiting.postMessage({ type: "SKIP_WAITING" });
+    } catch {
+      request = null;
       return;
     }
-    cleanups.push(
-      schedule(() => {
-        if (!disposed && !reloading && updateRequested) triggerReload();
-      }, APPLY_RELOAD_FALLBACK_MS),
-    );
+    if (waiting.state === "activated") return triggerReload();
+    stopWatching = watchActivation(waiting, schedule, triggerReload);
     try {
       // BroadcastChannel.postMessage takes no targetOrigin
       // oxlint-disable-next-line unicorn/require-post-message-target-origin
@@ -326,9 +338,6 @@ export function startSwLifecycle(
     } catch {
       // ignore closed or blocked channel
     }
-    // ServiceWorker.postMessage takes no targetOrigin
-    // oxlint-disable-next-line unicorn/require-post-message-target-origin
-    waiting.postMessage({ type: "SKIP_WAITING" });
   };
 
   const schedulePoll = (): void => {

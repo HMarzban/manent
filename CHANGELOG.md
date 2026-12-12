@@ -71,6 +71,16 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — Leaving Export or Print while a project opens no longer reports the same refusal twice. A problem closing an open project still reaches its caller.
+
+- 2026-12-12 — A second tab now keeps refused offline edits through a change of leader. The Book studio demo leaves unchanged settings alone. Browser checks use the same Library summaries as the app. Ordinary server writes avoid looking up recovery records they cannot use, and the records check reads files in bounded groups.
+
+- 2026-12-12 — The site now explains that automatic versions become less frequent as they age and recommends naming drafts to keep them. It distinguishes online rundown version actions from offline writing.
+
+- 2026-12-12 — **Reload to update** now waits for local edits, including writes from a closing script. A busy tab can decline a reload requested elsewhere. Switching people waits for the device and keeps a refused edit available for recovery. Consecutive edits to one line can share a strict browser commit. The desktop window now counts native setup towards its wait for the first frame.
+- 2026-12-12 — Opening a new script no longer waits for unrelated Library refreshes. The editor holds focus while fonts load, person choices stay under the pointer and a retry keeps the waiting count visible. The live Tour gives the visitor’s controls priority and sends writer changes in order. Browser checks now distinguish ordinary sync receipts from recovery notices, check real paste input and establish an online session before counting automatic versions.
+- 2026-12-12 — A translated demo studio now starts in a fresh, private directory. Adoption checks for missing databases and occupied homes before moving files and keeps the usual durability settings for live scripts.
+
 - 2026-12-12 — Browser checks now confirm the selected zoom and close both menus before typing. The demo checks wait for the writer count and the current search match before measuring page movement. The accessibility scan waits for the opened episode to finish its initial sync.
 
 - 2026-12-12 — Open beside now follows the current language’s workspaces and updates an open list when projects arrive. Choosing a script puts the caret on its writing surface even when the title fields appear first.

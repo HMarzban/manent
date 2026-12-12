@@ -1,8 +1,15 @@
 // Lazy staged seeding for non-English demo studios (ADR 0098): staged createSeedServer + atomic adoption,
 // single-flight per-locale deduplication and stale staging cleanup on startup.
-import { randomUUID } from "node:crypto";
-import { existsSync, renameSync, rmSync } from "node:fs";
-import { mkdir, readdir, rm } from "node:fs/promises";
+import {
+  closeSync,
+  existsSync,
+  fsyncSync,
+  openSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+} from "node:fs";
+import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import {
   DEMO_LOCALE_IDS,
@@ -12,6 +19,7 @@ import {
   isDemoLocaleId,
   loadLocaleSeedBundle,
   localeForDemoEntityId,
+  localeForWorkspaceId,
   localeProjectId,
   localeWorkspaceId,
   localeWorkspaceMeta,
@@ -23,7 +31,12 @@ import type {
   LocaleWorkspaceId,
 } from "@manent/demo";
 import type { DemoLocaleSeed, RenderPdf } from "@manent/server-core";
-import { openSqliteStorage, parseHome } from "@manent/storage";
+import {
+  canAdoptSqliteHome,
+  openSqliteStorage,
+  parseHome,
+  releaseEmptySqliteIndex,
+} from "@manent/storage";
 import type { Storage } from "@manent/storage";
 import { indexDocId, projectHome, workspaceHome } from "@manent/sync-protocol";
 import type { WorkspaceRef } from "@manent/sync-protocol";
@@ -82,58 +95,138 @@ export async function sweepStaleLocaleStaging(dataDir: string): Promise<void> {
   }
 }
 
-const isWalSidecar = (name: string): boolean =>
-  name.endsWith("-wal") || name.endsWith("-shm");
+function flush(path: string, directory = false): void {
+  const fd = openSync(path, directory ? "r" : "r+");
+  try {
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
 
-/**
- * Moves a staged locale studio into `<dataDir>/data` and registers its directory entries in one live transaction,
- * placing the workspace index last as the atomic visibility marker. Never touches `user:*` files.
- */
-export function adoptLocaleStaging(options: {
+/** Check the whole set before touching a destination. Only an empty workspace index
+ * from before reserved homes were guarded may already have a directory entry. */
+function checkLocaleFiles(options: LocaleStaging, staged: Storage) {
+  const { live, stagingDir, liveDataDir, workspaceId, homes } = options;
+  const locale = localeForWorkspaceId(workspaceId);
+  const index = indexDocId("workspace", workspaceId);
+  const entries = new Map(
+    readdirSync(stagingDir, { withFileTypes: true }).map((entry) => [
+      entry.name,
+      entry,
+    ]),
+  );
+  const databases: string[] = [];
+  const stale: string[] = [];
+  if (!homes.has(workspaceHome(workspaceId)))
+    throw new RangeError("missing workspace home");
+  for (const key of homes) {
+    const home = parseHome(key);
+    if (
+      home?.kind !== "project" ||
+      locale === null ||
+      localeForReservedHome(key) !== locale
+    )
+      throw new RangeError("unrelated locale home");
+    if (live.directory.documentsIn(home).some((id) => id !== index))
+      throw new RangeError("locale home already in use");
+    for (const docId of staged.directory.documentsIn(home)) {
+      if (live.directory.tombstoneOf(docId) !== null)
+        throw new RangeError("deleted locale document");
+      const existing = live.directory.placeOf(docId);
+      if (
+        existing !== null &&
+        (docId !== index ||
+          existing.kind !== "index" ||
+          existing.home.kind !== "project" ||
+          existing.home.id !== index)
+      )
+        throw new RangeError("locale document already in use");
+    }
+    for (const name of filesOf(key)) {
+      if (!name.endsWith(".sqlite")) {
+        stale.push(name);
+        continue;
+      }
+      stale.push(`${name}-journal`);
+      const entry = entries.get(name);
+      if (!entry && name.endsWith(".checkpoints.sqlite")) stale.push(name);
+      else if (!entry?.isFile())
+        throw new RangeError("missing staged database");
+      else databases.push(name);
+    }
+  }
+  if (stale.some((name) => entries.has(name)))
+    throw new RangeError("staged database still has a journal");
+  for (const key of homes) {
+    if (!canAdoptSqliteHome(live, liveDataDir, parseHome(key)!))
+      throw new RangeError("existing locale data");
+  }
+  return { databases, stale };
+}
+
+function moveLocaleFiles(options: LocaleStaging, staged: Storage): void {
+  const { liveDataDir, stagingDir } = options;
+  const { databases, stale } = checkLocaleFiles(options, staged);
+  for (const name of stale) {
+    const path = join(liveDataDir, name);
+    if (existsSync(path)) retryTransientFs(() => rmSync(path, { force: true }));
+  }
+  // Scratch commits skip disk flushes. Flush the closed files and their new names
+  // before the live directory transaction can make the studio visible.
+  for (const name of databases) {
+    const path = join(liveDataDir, name);
+    retryTransientFs(() => renameSync(join(stagingDir, name), path));
+    retryTransientFs(() => flush(path));
+  }
+  if (process.platform !== "win32") flush(liveDataDir, true);
+}
+
+interface LocaleStaging {
   live: Storage;
   stagingDir: string;
   liveDataDir: string;
   workspaceId: LocaleWorkspaceId;
   homes: ReadonlySet<string>;
-}): void {
-  const { live, stagingDir, liveDataDir, workspaceId, homes } = options;
-  for (const home of homes) {
-    const names = filesOf(home);
-    // Unlink stale live WAL/SHM residuals first so re-adoption never replays an older WAL onto a newly renamed DB.
-    for (const name of names) {
-      if (!isWalSidecar(name)) continue;
-      const stale = join(liveDataDir, name);
-      if (existsSync(stale))
-        retryTransientFs(() => rmSync(stale, { force: true }));
-    }
-    for (const name of names) {
-      const from = join(stagingDir, name);
-      if (existsSync(from))
-        retryTransientFs(() => renameSync(from, join(liveDataDir, name)));
-    }
-  }
+}
+
+/**
+ * Moves a staged locale studio into `<dataDir>/data` and registers its directory entries in one live transaction,
+ * placing the workspace index last as the atomic visibility marker. Never touches `user:*` files.
+ */
+export function adoptLocaleStaging(options: LocaleStaging): void {
+  const { live, stagingDir, workspaceId, homes } = options;
   const staged = openSqliteStorage({ dir: stagingDir, now: () => 0 });
   const wsIndexId = indexDocId("workspace", workspaceId);
   try {
+    const indexPlace = staged.directory.placeOf(wsIndexId);
+    if (
+      indexPlace?.kind !== "index" ||
+      indexPlace.home.kind !== "project" ||
+      indexPlace.home.id !== wsIndexId
+    )
+      throw new RangeError("missing staged workspace index");
+    if (live.directory.placeOf(wsIndexId) !== null) {
+      checkLocaleFiles(options, staged);
+      releaseEmptySqliteIndex(live, indexPlace.home);
+    }
     live.transaction(() => {
+      if (live.directory.placeOf(wsIndexId) !== null)
+        throw new RangeError("workspace index already in use");
+      moveLocaleFiles(options, staged);
       for (const key of homes) {
         const home = parseHome(key);
         if (home === null) continue;
         for (const docId of staged.directory.documentsIn(home)) {
           if (docId === wsIndexId) continue;
-          for (const existing of live.directory.rolesOf(docId))
-            live.directory.removeRole(docId, existing.userId);
           placeAs(staged, live, docId, home);
         }
       }
       for (const row of staged.trash.listByWorkspace(wsIndexId))
         live.trash.put(row);
-      const indexPlace = staged.directory.placeOf(wsIndexId);
-      if (indexPlace !== null) {
-        for (const existing of live.directory.rolesOf(wsIndexId))
-          live.directory.removeRole(wsIndexId, existing.userId);
-        placeAs(staged, live, wsIndexId, indexPlace.home);
-      }
+      for (const existing of live.directory.rolesOf(wsIndexId))
+        live.directory.removeRole(wsIndexId, existing.userId);
+      placeAs(staged, live, wsIndexId, indexPlace.home);
     });
   } finally {
     staged.close();
@@ -202,17 +295,17 @@ export function createLocaleSeeder(options: LocaleSeederOptions): LocaleSeeder {
     const meta = localeWorkspaceMeta(locale);
     const bundle = await loadBundle(locale);
     const liveDataDir = join(dataDir, "data");
-    const stagingDir = join(
-      liveDataDir,
-      "staging",
-      `${LOCALE_STAGING_PREFIX}${locale}-${randomUUID()}`,
+    const stagingRoot = join(liveDataDir, "staging");
+    await mkdir(stagingRoot, { recursive: true });
+    const stagingDir = await mkdtemp(
+      join(stagingRoot, `${LOCALE_STAGING_PREFIX}${locale}-`),
     );
-    await mkdir(stagingDir, { recursive: true });
     let seedServer: Awaited<ReturnType<typeof createSeedServer>> | null = null;
     try {
       const now = seedAt();
       seedServer = await createSeedServer({
         dataDir: stagingDir,
+        scratch: true,
         seedAt: now,
         rng: createRng(meta.prngSeed),
         renderPdf,

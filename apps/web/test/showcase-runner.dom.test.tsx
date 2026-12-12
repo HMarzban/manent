@@ -3,6 +3,11 @@ import { afterEach, expect, test } from "bun:test";
 import { readBlocks, scriptBody, scriptDocFromJSON } from "@manent/crdt";
 import { DEMO_SHOWCASE_CHAPTERS, seedDoc, seedProject } from "@manent/demo";
 import { clearMarks, mark, setMarksEnabled } from "@manent/perf";
+import {
+  SETTINGS,
+  createMemoryBag,
+  createSettingsStore,
+} from "@manent/settings";
 import { indexDocId } from "@manent/sync-protocol";
 import type { DemoResponse, WritersRequest } from "@manent/sync-protocol";
 import { SHOWCASE_WORDS, createValue } from "@manent/ui";
@@ -458,7 +463,11 @@ test("dom-adapters resolves all semantic targets, observes async mounts, toggles
   const keysSeen: string[] = [];
   input.addEventListener("input", () => inputsSeen.push(input.value));
   input.addEventListener("keydown", (e) => keysSeen.push(e.key));
-  const typed = await typeIntoDomControl({
+  const controls = document.createElement("button");
+  controls.dataset.demoControls = "";
+  document.body.append(controls);
+  controls.focus();
+  const typing = typeIntoDomControl({
     element: input,
     text: "Harbour",
     seedKey: "test-typing",
@@ -469,6 +478,10 @@ test("dom-adapters resolves all semantic targets, observes async mounts, toggles
     sleep: async () => {},
     signal: new AbortController().signal,
   });
+  const keptFocus = document.activeElement === controls;
+  controls.remove();
+  const typed = await typing;
+  expect(keptFocus).toBe(true);
   expect(typed).toBe(true);
   expect(input.value).toBe("Harbour");
   expect(inputsSeen.at(-1)).toBe("Harbour");
@@ -1080,8 +1093,13 @@ test("Ch. 03 opens closed Comments panel immediately, auto-opens wheelhouse thre
     }
   });
 
+  let placed = 0;
   const unregister = registerEditorDemoPort(
     createStubEditorPort(slackWaterDocId, {
+      placeCaret: () => {
+        placed++;
+        return { x: 100, y: 120 };
+      },
       findBlock: (match) =>
         match.afterCharacter === "IDA"
           ? {
@@ -1135,8 +1153,18 @@ test("Ch. 03 opens closed Comments panel immediately, auto-opens wheelhouse thre
   });
 
   // Run Ch. 03 (index 2: showcase-writers-room) to completion under fake clock
+  const controls = document.createElement("div");
+  controls.dataset.demoControls = "";
+  document.body.append(controls);
   await act(async () => {
     controller?.goTo(2);
+    for (let i = 0; i < 20; i++) {
+      clock.advance(250);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    const before = placed;
+    controls.remove();
+    expect(before).toBe(0);
     for (
       let i = 0;
       i < 160 && showcaseSelectors.get().phase !== "ambient";
@@ -1147,6 +1175,7 @@ test("Ch. 03 opens closed Comments panel immediately, auto-opens wheelhouse thre
     }
   });
 
+  expect(placed).toBe(1);
   expect(popoverOpenedViaThreadRow).toBe(true);
   expect(commentResolved).toBe(true);
   expect(
@@ -2033,6 +2062,75 @@ test("Chapter 11 Replay with async document.startViewTransition restores synchro
   }
 });
 
+const bookBag = () => createMemoryBag({ initial: {}, writable: () => true });
+
+function enterBookStudio() {
+  bindGuard(createGuard({ flavour: "test" }));
+  const writes: string[] = [];
+  const script = bookBag();
+  const store = createSettingsStore({
+    registry: SETTINGS,
+    bags: { script, personal: bookBag(), device: bookBag(), project: null },
+    beforeWrite: (key) => writes.push(key),
+    deferRemote: (apply) => apply(),
+    locked: () => false,
+  });
+  const services = testServices({ userId: "dana" });
+  const cleanup = CHAPTER_CLEANUPS["showcase-book-studio"]({
+    services: { ...services, openScriptStore: () => store },
+    now: Date.now,
+    getConnection: () => null,
+    hasOverride: () => false,
+    queueFlush: () => {},
+    setCaptureOriginalIda: () => {},
+  });
+  return {
+    store,
+    script,
+    writes,
+    leave() {
+      cleanup?.();
+      services.dispose();
+    },
+  };
+}
+
+test("a rapid Prev from Book studio before the manuscript opens queues no setting writes", () => {
+  const book = enterBookStudio();
+  book.leave();
+  expect(book.writes).toEqual([]);
+});
+
+test("Book studio restores only changed settings to the values loaded with the manuscript", () => {
+  const { script, store, writes, leave } = enterBookStudio();
+  script.receive(
+    { "script.engineVersion": 2, "script.paper": "trade_6x9" },
+    null,
+  );
+  store.set("script.engineVersion", 3);
+  store.set("script.paper", "trade_5_5x8_5");
+  store.set("script.paper", "trade_6x9");
+  writes.length = 0;
+  leave();
+  expect(writes).toEqual(["script.engineVersion"]);
+  expect(store.get("script.engineVersion")).toBe(2);
+  expect(store.get("script.paper")).toBe("trade_6x9");
+});
+
+test("Book studio keeps a later remote change when leaving during the trim preview", () => {
+  const { script, store, writes, leave } = enterBookStudio();
+  script.receive(
+    { "script.engineVersion": 3, "script.paper": "trade_6x9" },
+    null,
+  );
+  store.set("script.paper", "trade_5_5x8_5");
+  script.receive({ "script.paper": "a4" }, "sam");
+  writes.length = 0;
+  leave();
+  expect(writes).toEqual([]);
+  expect(store.get("script.paper")).toBe("a4");
+});
+
 test("CHAPTER_CLEANUPS covers all 11 chapters, withHeldHandle prevents late-resolve leaks, and isHandleFlushed honours saved & synced", async () => {
   expect(Object.keys(CHAPTER_CLEANUPS).toSorted()).toEqual(
     DEMO_SHOWCASE_CHAPTERS.map((c) => c.id).toSorted(),
@@ -2368,7 +2466,7 @@ test("runTypingSteps types char-by-char on fast writes and batches behind-schedu
   expect(slowChunks.some((c) => c.length > 1)).toBe(true);
 });
 
-test("createShowcasePorts.runCommand waits until a temporarily disabled command becomes ready", async () => {
+function commandPorts() {
   const clock = createClock();
   const environment = testEnvironment({
     now: clock.now,
@@ -2428,6 +2526,52 @@ test("createShowcasePorts.runCommand waits until a temporarily disabled command 
     closePopovers: () => {},
   });
 
+  return {
+    ports,
+    ran,
+    enable: () => {
+      enabled = true;
+      for (const listener of listeners) listener();
+    },
+    disable: () => {
+      enabled = false;
+    },
+  };
+}
+
+test("a scripted Escape waits for the open Demo controls and cancels on chapter change", async () => {
+  const { ports } = commandPorts();
+  const panel = document.createElement("div");
+  panel.dataset.demoControls = "";
+  document.body.append(panel);
+  const seen: string[] = [];
+  const onKey = (event: KeyboardEvent) => {
+    seen.push(event.key);
+  };
+  document.addEventListener("keydown", onKey);
+  try {
+    const first = new AbortController();
+    const aborted = ports.pressKey("Escape", undefined, first.signal);
+    first.abort();
+    expect(await aborted).toBe(false);
+    const next = ports.pressKey(
+      "Escape",
+      undefined,
+      new AbortController().signal,
+    );
+    await Promise.resolve();
+    expect(seen).toEqual([]);
+    panel.remove();
+    expect(await next).toBe(true);
+    expect(seen).toEqual(["Escape"]);
+  } finally {
+    panel.remove();
+    document.removeEventListener("keydown", onKey);
+  }
+});
+
+test("createShowcasePorts.runCommand waits until a temporarily disabled command becomes ready", async () => {
+  const { ports, ran, enable, disable } = commandPorts();
   const controller = new AbortController();
   const pending = ports.runCommand(
     "production.issue",
@@ -2437,13 +2581,12 @@ test("createShowcasePorts.runCommand waits until a temporarily disabled command 
   await Promise.resolve();
   expect(ran).toEqual([]);
 
-  enabled = true;
-  for (const listener of listeners) listener();
+  enable();
   expect(await pending).toBe(true);
   expect(ran).toEqual(["production.issue"]);
 
   // Aborting while still disabled returns false without invoking commands.run
-  enabled = false;
+  disable();
   const abortController = new AbortController();
   const aborted = ports.runCommand(
     "production.issue",

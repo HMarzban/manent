@@ -55,7 +55,9 @@ const loadParts = async () => {
 type Listener = Parameters<Bag["subscribe"]>[0];
 
 /** A bag that holds what is written until the script's own bag arrives, then passes everything to it. */
-function createLaterBag(): Bag & { attach(bag: Bag): () => void } {
+function createLaterBag(
+  canRequest: () => boolean,
+): Bag & { attach(bag: Bag): () => void } {
   let target: Bag | null = null;
   const queued = new Map<string, unknown>();
   const listeners = new Set<Listener>();
@@ -78,7 +80,8 @@ function createLaterBag(): Bag & { attach(bag: Bag): () => void } {
         listeners.delete(listener);
       };
     },
-    canWrite: (key) => target?.canWrite(key) ?? true,
+    // A following tab can send text edits, but the settings protocol needs the leader.
+    canWrite: (key) => canRequest() && (target?.canWrite(key) ?? true),
     attach(bag) {
       const loaded = Object.keys(bag.read()).filter((key) => !queued.has(key));
       target = bag;
@@ -106,12 +109,14 @@ export function createSyncDocumentSource(options: Options): DocumentSource {
       stateFacts: createValue<readonly StateFact[]>([]),
       viewers: createValue(0),
     };
-    const scriptBag = createLaterBag();
+    let link: PersonSync["link"] | null = null;
+    const scriptBag = createLaterBag(() => link?.get().leader ?? true);
     let closed = false;
     let stop = noop;
     let stopTarget = noop;
     (async () => {
       const sync = await options.sync;
+      link = sync.link;
       // what the editor session shows, so status, settings and content describe one document
       const bound = writingActions.boundTarget(docId);
       let target = bound.get() ?? writingActions.openTarget(docId);

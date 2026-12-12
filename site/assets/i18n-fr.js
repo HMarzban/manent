@@ -315,8 +315,8 @@
       "prod.call1.title":
         "Verrouillez les pages. Diffusez la Bleue. Continuez d’écrire.",
       "prod.call2.body":
-        "Chaque session, brouillon nommé (⌘⇧S) et diffusion de production s’ouvre dans un Historique des versions en lecture seule avec Minimap des changements. Comparez Sur la page, Côte à côte, Tel quel, vérifiez Qui a écrit ceci, ou ouvrez l’Historique du conducteur (Dans la grille, Côte à côte, Tel quel) — le brouillon du jour est toujours gardé sous « Avant restauration ».",
-      "prod.call2.title": "Chaque version gardée. Chaque ligne retrouvable.",
+        "Avant de retravailler le texte, nommez votre version (⌘⇧S). Avec le temps, le serveur conserve moins de versions automatiques. Dans l’Historique des versions, repérez les changements avec la Minimap et comparez les versions en mode Sur la page, Côte à côte ou Tel quel. Dans l’Historique du conducteur, comparez les lignes en mode Dans la grille. Vous devez être en ligne pour enregistrer, nommer ou restaurer une version du conducteur.",
+      "prod.call2.title": "Donnez un nom à la version à conserver.",
       "prod.eyebrow": "Production et historique",
       "prod.h2.a": "Une fois sur le plateau,",
       "prod.h2.b": "rien ne cède.",
@@ -325,7 +325,7 @@
       "prod.hist.kScript": "Scénario",
       "prod.hist.mAswas": "Tel quel",
       "prod.hist.matL": "HISTORIQUE DES VERSIONS ET CONDUCTEURS · MINIMAP",
-      "prod.hist.matR": "CHAQUE SESSION CONSERVÉE",
+      "prod.hist.matR": "VERSIONS NOMMÉES",
       "prod.hist.mPage": "Sur la page",
       "prod.hist.mSide": "Côte à côte",
       "prod.hist.rdGrid": "Dans la grille",

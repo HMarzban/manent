@@ -20,6 +20,7 @@ import { readNavigator } from "./platform.ts";
 import { createAppRouter } from "./router.tsx";
 import { EnvironmentProvider } from "./services/context.tsx";
 import { browserStorage } from "./services/local-map.ts";
+import { tabLocalSave } from "./services/sync/close-guard.ts";
 import { INITIAL_SHELL_STATE } from "./services/ports.ts";
 import type {
   Environment,
@@ -139,6 +140,7 @@ function createEnvironment(desktop: DesktopHost | null): Environment {
   if (desktop === null && desktopGlobal === undefined) {
     const swContainer =
       "serviceWorker" in navigator ? navigator.serviceWorker : null;
+    const localSave = tabLocalSave(personServices);
     const offlineWarm = createOfflineWarm({
       container: swContainer,
       now,
@@ -157,8 +159,7 @@ function createEnvironment(desktop: DesktopHost | null): Environment {
         online: () => navigator.onLine,
         lastKeyAt: () => lastKeyAt,
         onInstallPhase: offlineWarm.notifyInstallPhase,
-        hasBlockingSave: () =>
-          personServices.get()?.closing.guard.failing() !== null,
+        localSave,
       });
       if (pendingBuildId !== null) {
         swLifecycle.notifyBuildId(pendingBuildId);

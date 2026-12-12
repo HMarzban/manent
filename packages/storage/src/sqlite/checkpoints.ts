@@ -174,7 +174,9 @@ export function createCheckpointsFile(options: {
   let opened: Database | null = null;
   // Checkpoints are rebuildable caches, so they never force fullfsync.
   const durability: SqliteDurability =
-    options.durability === "off" ? "off" : "normal";
+    options.durability === "off" || options.durability === "scratch"
+      ? options.durability
+      : "normal";
   const open = (): Database => {
     if (opened !== null) return opened;
     const db = openDatabase(options.path, { durability });

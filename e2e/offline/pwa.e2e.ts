@@ -1,9 +1,11 @@
 // Mature PWA delivery: manifest and icons, 404 anti-poisoning, zero CSP violations,
 // true cold airplane-mode launch without sessionStorage injection, and safe one-click update reload.
 import { join } from "node:path";
+import { localDatabaseName } from "@manent/client-web";
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { keepEveryHooks } from "../support/editor-hooks.ts";
+import { expectQueuedMessage } from "../support/messages.ts";
 import {
   SPEECH,
   goOffline,
@@ -11,6 +13,8 @@ import {
   launchProfile,
   pageText,
   personIn,
+  readStatus,
+  setConnection,
   test,
   typeIn,
   writeScript,
@@ -130,6 +134,21 @@ test("cold airplane-mode relaunch opens directly into Library without sessionSto
 
 test.afterAll(() => buildWeb("test"));
 
+async function offerUpdate(page: Page) {
+  await buildWeb("production");
+  await page.evaluate(async () =>
+    (await navigator.serviceWorker.getRegistration())?.update(),
+  );
+  // A positive sync receipt may be ahead of the action in the message slot.
+  const deadline = Date.now() + 30_000;
+  await expectQueuedMessage(page, "An update is ready.", 30_000);
+  const button = page.getByRole("button", { name: "Reload to update" });
+  await expect(button).toBeVisible({
+    timeout: Math.max(1, deadline - Date.now()),
+  });
+  return button;
+}
+
 test("an update waiting in the background surfaces a calm reload action and activates cleanly", async ({
   browserName,
 }) => {
@@ -142,14 +161,8 @@ test("an update waiting in the background surfaces a calm reload action and acti
   expect(await testBuild()).toBe("object");
 
   await typeIn(page, SPEECH, " kept safe");
-  await buildWeb("production");
-  await page.evaluate(async () =>
-    (await navigator.serviceWorker.getRegistration())?.update(),
-  );
-
   // Update notice appears calmly without interrupting typing.
-  const reloadButton = page.getByRole("button", { name: "Reload to update" });
-  await expect(reloadButton).toBeVisible({ timeout: 30_000 });
+  const reloadButton = await offerUpdate(page);
   expect(await pageText(page)).toContain("The boats are in kept safe");
   expect(await testBuild()).toBe("object");
 
@@ -166,4 +179,70 @@ test("an update waiting in the background surfaces a calm reload action and acti
       timeout: 20_000,
     },
   );
+  await buildWeb("test");
+});
+
+/** Keep a real transaction ahead of the editor's journal writes until released. */
+async function holdJournal(page: Page) {
+  return page.evaluateHandle(
+    (name) =>
+      new Promise<() => void>((resolve, reject) => {
+        const opening = indexedDB.open(name);
+        opening.addEventListener("error", () => reject(opening.error));
+        opening.addEventListener("success", () => {
+          const db = opening.result;
+          const tx = db.transaction("entries", "readwrite");
+          const entries = tx.objectStore("entries");
+          let held = true;
+          const next = () => {
+            if (held) entries.getKey(0).addEventListener("success", next);
+          };
+          tx.addEventListener("complete", () => db.close());
+          tx.addEventListener("abort", () => {
+            db.close();
+            reject(tx.error);
+          });
+          entries.getKey(0).addEventListener("success", () => {
+            next();
+            resolve(() => {
+              held = false;
+            });
+          });
+        });
+      }),
+    localDatabaseName("dana"),
+  );
+}
+
+test("an offline edit survives Reload to update with a delayed IndexedDB write", async ({
+  browserName,
+}) => {
+  const context = await launchProfile(browserName);
+  const page = await personIn(context, "dana");
+  await writeScript(page);
+  await controlled(page);
+  await setConnection(page, "offline");
+  const reload = await offerUpdate(page);
+  const journal = await holdJournal(page);
+  await typeIn(page, SPEECH, " before dawn");
+  await expect
+    .poll(() => readStatus(page))
+    .toBe("Saving… · Offline, 1 waiting");
+  await reload.click();
+  await page.waitForFunction(async () => {
+    const reg = await navigator.serviceWorker.getRegistration();
+    return reg?.waiting === null && reg.active?.state === "activated";
+  });
+  expect(await readStatus(page)).toBe("Saving… · Offline, 1 waiting");
+  await journal.evaluate((release) => release());
+  await page.waitForFunction(
+    () => typeof Reflect.get(window, "__manent") === "undefined",
+    undefined,
+    { timeout: 30_000 },
+  );
+  await expect(page.locator("[data-editor-host]")).toContainText(
+    "The boats are in before dawn",
+    { timeout: 20_000 },
+  );
+  await expect.poll(() => readStatus(page)).toBe("Saved · Offline, 1 waiting");
 });

@@ -115,6 +115,191 @@ function createChannelBus(): (name: string) => BroadcastChannelLike {
   };
 }
 
+function updateWithWrite() {
+  const container = new FakeContainer(new FakeWorker("activated"));
+  const waiting = new FakeWorker("installed");
+  container.registration.waiting = waiting;
+  const clock = createClock(100_000);
+  const device = createValue<"ok" | "saving" | "failing">("ok");
+  let reloads = 0;
+  let typed: number | null = null;
+  const channel = createChannelBus();
+  const handle = startSwLifecycle({
+    container: container as unknown as ServiceWorkerContainer,
+    updateState: createValue<UpdateState | null>(null),
+    now: clock.now,
+    schedule: clock.schedule,
+    online: () => true,
+    lastKeyAt: () => typed,
+    localSave: device,
+    reload: () => {
+      reloads += 1;
+    },
+    win: null,
+    doc: null,
+    createChannel: channel,
+  });
+  const peer = channel("manent:sw-update");
+  return {
+    handle,
+    container,
+    device,
+    waiting,
+    clock,
+    peerApply: () => {
+      // BroadcastChannel.postMessage takes no targetOrigin
+      // oxlint-disable-next-line unicorn/require-post-message-target-origin
+      peer.postMessage({ type: "UPDATE_APPLYING" });
+    },
+    reloads: () => reloads,
+    key: () => {
+      typed = clock.now();
+    },
+  };
+}
+
+test("an update waits for the last local write across activation, controller change and fallback", async () => {
+  for (const when of ["before", "during"]) {
+    const { handle, container, device, waiting, clock, reloads } =
+      updateWithWrite();
+    await handle.ready;
+    if (when === "before") device.set("saving");
+    await handle.controller.apply();
+    device.set("saving");
+    waiting.state = "activated";
+    waiting.dispatch("statechange");
+    container.dispatch("controllerchange");
+    clock.advance(5_000);
+    expect(reloads()).toBe(0);
+    device.set("ok");
+    expect(reloads()).toBe(1);
+    container.dispatch("controllerchange");
+    expect(reloads()).toBe(1);
+    handle.dispose();
+  }
+});
+
+test("a refused write after activation waits for recovery and another explicit update", async () => {
+  const { handle, container, device, waiting, clock, reloads } =
+    updateWithWrite();
+  await handle.ready;
+  device.set("failing");
+  await handle.controller.apply();
+  expect(waiting.posted).toEqual([]);
+  device.set("ok");
+  await handle.controller.apply();
+  device.set("saving");
+  container.registration.waiting = null;
+  container.dispatch("controllerchange");
+  device.set("failing");
+  device.set("ok");
+  clock.advance(5_000);
+  expect(reloads()).toBe(0);
+  await handle.controller.apply();
+  expect(reloads()).toBe(1);
+  handle.dispose();
+});
+
+test("a write refused before activation cancels the request even if it recovers first", async () => {
+  const { handle, container, device, clock, reloads } = updateWithWrite();
+  await handle.ready;
+  await handle.controller.apply();
+  device.set("saving");
+  device.set("failing");
+  device.set("ok");
+  container.registration.waiting = null;
+  container.dispatch("controllerchange");
+  clock.advance(5_000);
+  expect(reloads()).toBe(0);
+  await handle.controller.apply();
+  expect(reloads()).toBe(1);
+  handle.dispose();
+});
+
+test("a busy tab can apply after declining a peer's request and missing the waiting worker", async () => {
+  const { handle, container, device, peerApply, reloads } = updateWithWrite();
+  await handle.ready;
+  device.set("saving");
+  peerApply();
+  container.registration.waiting = null;
+  container.dispatch("controllerchange");
+  device.set("ok");
+  expect(reloads()).toBe(0);
+  await handle.controller.apply();
+  expect(reloads()).toBe(1);
+  handle.dispose();
+});
+
+test("a worker that rejects the message leaves no fallback and allows another attempt", async () => {
+  const { handle, container, waiting, clock, reloads } = updateWithWrite();
+  await handle.ready;
+  waiting.postMessage = () => {
+    throw new Error("worker replaced");
+  };
+  await handle.controller.apply();
+  clock.advance(5_000);
+  expect(reloads()).toBe(0);
+  const replacement = new FakeWorker("installed");
+  container.registration.waiting = replacement;
+  await handle.controller.apply();
+  expect(replacement.posted).toEqual([{ type: "SKIP_WAITING" }]);
+  container.dispatch("controllerchange");
+  expect(reloads()).toBe(1);
+  handle.dispose();
+});
+
+test("neither a cancelled timeout nor a superseded worker can trigger the next request", async () => {
+  const { handle, container, waiting, clock, device, reloads } =
+    updateWithWrite();
+  await handle.ready;
+  await handle.controller.apply();
+  clock.advance(1_000);
+  device.set("failing");
+  device.set("ok");
+  const next = new FakeWorker("installed");
+  container.registration.waiting = next;
+  await handle.controller.apply();
+  waiting.state = "redundant";
+  waiting.dispatch("statechange");
+  clock.advance(500);
+  expect(reloads()).toBe(0);
+  container.registration.waiting = null;
+  next.state = "activated";
+  next.dispatch("statechange");
+  expect(reloads()).toBe(1);
+  handle.dispose();
+});
+
+test("an update from another tab rechecks the current tab for typing and pending writes", async () => {
+  for (const reason of ["typing", "saving", "failing"] as const) {
+    const { handle, container, device, peerApply, key, clock, reloads } =
+      updateWithWrite();
+    await handle.ready;
+    peerApply();
+    if (reason === "typing") key();
+    else device.set(reason);
+    container.dispatch("controllerchange");
+    device.set("ok");
+    clock.advance(5_000);
+    container.dispatch("controllerchange");
+    expect(reloads()).toBe(0);
+    await handle.controller.apply();
+    expect(reloads()).toBe(1);
+    handle.dispose();
+  }
+});
+
+test("disposing the window cancels a reload waiting on a local write", async () => {
+  const { handle, container, device, reloads } = updateWithWrite();
+  await handle.ready;
+  await handle.controller.apply();
+  device.set("saving");
+  container.dispatch("controllerchange");
+  handle.dispose();
+  device.set("ok");
+  expect(reloads()).toBe(0);
+});
+
 test("first install (controller === null) never reloads on controllerchange", async () => {
   const container = new FakeContainer(null);
   const updateState = createValue<UpdateState | null>(null);
