@@ -11,12 +11,32 @@ import { join, resolve } from "node:path";
 import { expect, test } from "bun:test";
 import {
   installOf,
+  launchedFrame,
   isEmbeddedCloudProcess,
   parseLinuxPssBytes,
   parseMacFootprintBytes,
   sumDesktopRss,
 } from "../desktop/installed-app.ts";
 import { installedVersion } from "../desktop/smoke.ts";
+
+test("the offline restart cannot reuse the previous window's first frame", () => {
+  const frame = {
+    startedAt: 90,
+    firstFrameAt: 110,
+    nodeUrl: "http://127.0.0.1",
+    pid: 7,
+    launchToken: "test",
+  };
+  expect(launchedFrame(null, 100)).toBeNull();
+  expect(launchedFrame(frame, 100)).toBeNull();
+  expect(
+    launchedFrame({ ...frame, startedAt: 100, firstFrameAt: null }, 100),
+  ).toBeNull();
+  expect(launchedFrame({ ...frame, startedAt: 100 }, 100)).toEqual({
+    ...frame,
+    startedAt: 100,
+  });
+});
 
 test("installOf resolves symlinked install roots to their canonical path and falls back to resolve when absent", () => {
   const base = mkdtempSync(join(tmpdir(), "manent-installed-app-"));

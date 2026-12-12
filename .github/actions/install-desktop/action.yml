@@ -1,0 +1,57 @@
+name: Install the desktop build
+description: Install on a clean runner and set MANENT_SMOKE_APP to the installed launcher.
+inputs:
+  prefix:
+    description: Versioned installer prefix including the release channel
+    required: true
+runs:
+  using: composite
+  steps:
+    - if: runner.os == 'Linux'
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install -y dbus libgtk-3-0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1 librsvg2-2 libnss3 libgbm1 libasound2t64 xvfb
+    - name: Install (macOS)
+      if: runner.os == 'macOS'
+      shell: bash
+      env:
+        MANENT_PREFIX: ${{ inputs.prefix }}
+      run: |
+        volume=$(hdiutil attach -nobrowse apps/desktop/artifacts/"$MANENT_PREFIX"-*.dmg | grep -o '/Volumes/.*' | head -n 1)
+        cp -R "$volume"/*.app /Applications/
+        hdiutil detach "$volume"
+        echo "MANENT_SMOKE_APP=$(ls -d /Applications/Manent*.app)/Contents/MacOS/launcher" >> "$GITHUB_ENV"
+    - name: Install (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        MANENT_PREFIX: ${{ inputs.prefix }}
+      run: |
+        $env:ELECTROBUN_INSTALLER_UI_AUTOCLOSE = "1"
+        $setup = Join-Path $env:RUNNER_TEMP "setup"
+        Expand-Archive (Get-Item "apps/desktop/artifacts/${env:MANENT_PREFIX}-*.zip") -DestinationPath $setup
+        $exe = Get-ChildItem $setup -Recurse -Filter *.exe | Select-Object -First 1
+        if (-not $exe) { throw "No setup executable found in $setup" }
+        $run = Start-Process $exe.FullName -PassThru
+        if (-not $run.WaitForExit(300000)) {
+          $run.Kill()
+          throw "Windows installer timed out after 5 minutes"
+        }
+        if ($run.ExitCode -ne 0) {
+          throw "Windows installer exited with code $($run.ExitCode)"
+        }
+        $installRoot = Join-Path $env:LOCALAPPDATA "app.manent.desktop"
+        $app = Get-ChildItem $installRoot -Recurse -Filter launcher.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $app) { throw "launcher.exe not found under $installRoot" }
+        Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($installRoot) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        "MANENT_SMOKE_APP=$($app.FullName)" >> $env:GITHUB_ENV
+    - name: Install (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      env:
+        MANENT_PREFIX: ${{ inputs.prefix }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/setup"
+        tar -xzf apps/desktop/artifacts/"$MANENT_PREFIX"-*.tar.gz -C "$RUNNER_TEMP/setup"
+        "$(find "$RUNNER_TEMP/setup" -name installer -type f | head -n 1)"
+        app=$(find "$HOME/.local/share/app.manent.desktop" -name launcher -type f | head -n 1)
+        echo "MANENT_SMOKE_APP=$app" >> "$GITHUB_ENV"

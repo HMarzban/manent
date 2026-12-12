@@ -3,9 +3,15 @@ name: release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Version to rehearse without publishing (vX.Y.Z or vX.Y.Z-canary)
+        required: true
+        type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -13,6 +19,9 @@ concurrency:
 
 jobs:
   preflight:
+    outputs:
+      version: ${{ steps.target.outputs.version }}
+      channel: ${{ steps.target.outputs.channel }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -28,6 +37,19 @@ jobs:
           key: ${{ runner.os }}-bun-1.4.5-${{ hashFiles('bun.lock') }}
           restore-keys: |
             ${{ runner.os }}-bun-1.4.5-
+      - id: target
+        env:
+          MANENT_TAG: ${{ inputs.candidate || github.ref_name }}
+        run: |
+          if ! [[ "$MANENT_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-canary)?$ ]]; then
+            echo "Choose vX.Y.Z or vX.Y.Z-canary."
+            exit 1
+          fi
+          tag="${MANENT_TAG#v}"
+          channel=stable
+          if [[ "$tag" == *-canary ]]; then channel=canary; fi
+          echo "version=${tag%-canary}" >> "$GITHUB_OUTPUT"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
       - id: hutch-cache
         uses: actions/cache@v4
         with:
@@ -45,7 +67,7 @@ jobs:
       - run: bun run build:web
         env:
           MANENT_FLAVOUR: test
-      - run: bun run --filter @manent/e2e test --project=chromium i18n/rtl-and-locales.e2e.ts i18n/multilingual-demo-seed.e2e.ts interface/clean-workspace.e2e.ts history/history-flows.e2e.ts offline/reload.e2e.ts
+      - run: bun run --filter @manent/e2e test --project=chromium i18n/rtl-and-locales.e2e.ts i18n/multilingual-demo-seed.e2e.ts interface/clean-workspace.e2e.ts history/history-flows.e2e.ts offline/reload.e2e.ts offline/candidate-handoff.e2e.ts
         env:
           MANENT_FLAVOUR: test
           MANENT_DEMO_SKIP_INSTALL: "1"
@@ -78,6 +100,9 @@ jobs:
           retention-days: 1
 
   build:
+    env:
+      MANENT_VERSION: ${{ needs.preflight.outputs.version }}
+      CHANNEL: ${{ needs.preflight.outputs.channel }}
     needs: [preflight, web]
     timeout-minutes: 60
     strategy:
@@ -121,17 +146,39 @@ jobs:
       - name: Build the tag's version
         env:
           MANENT_PREBUILT_WEB_DIR: apps/web/dist
-        run: |
-          tag="${GITHUB_REF_NAME#v}"
-          channel=stable
-          if [[ "$tag" == *-canary ]]; then channel=canary; fi
-          bun run desktop:build --channel "$channel" --version "${tag%-canary}"
+        run: bun run desktop:build --channel "$CHANNEL" --version "$MANENT_VERSION"
       - name: Check installer size against budget
         run: |
           shopt -s nullglob
           installers=(apps/desktop/artifacts/Manent-*.dmg apps/desktop/artifacts/Manent-*-setup.zip apps/desktop/artifacts/Manent-*.tar.gz)
           test "${#installers[@]}" -gt 0
           for f in "${installers[@]}"; do bun tools/desktop/check-size.ts "$f"; done
+      - if: github.event_name == 'workflow_dispatch'
+        uses: ./.github/actions/install-desktop
+        with:
+          prefix: Manent-${{ env.MANENT_VERSION }}-${{ env.CHANNEL }}
+      - if: github.event_name == 'workflow_dispatch'
+        uses: ./.github/actions/install-browser
+        with:
+          browser: chromium
+      - name: Check the installed candidate
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GTK_USE_PORTAL: "0"
+          NO_AT_BRIDGE: "1"
+        run: |
+          display=()
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            display=(dbus-run-session -- xvfb-run -a -s "-screen 0 1440x940x24")
+          fi
+          "${display[@]}" bun run desktop:smoke --app "$MANENT_SMOKE_APP" --expect-version "$MANENT_VERSION"
+          "${display[@]}" bun tools/desktop/reader.ts "$MANENT_SMOKE_APP" "$MANENT_VERSION"
+      - if: always() && github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: installed-${{ matrix.os }}
+          path: results/
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.os }}
@@ -169,11 +216,41 @@ jobs:
           name: server
           path: server/
 
-  publish:
-    needs: [build, server]
+  rehearse:
+    if: github.event_name == 'workflow_dispatch'
+    needs: [preflight, build, server]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
+      CHANNEL: ${{ needs.preflight.outputs.channel }}
+      MANENT_VERSION: ${{ needs.preflight.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: ./.github/actions/prepare-release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-report
+          path: |
+            artifacts/SHA256SUMS.txt
+            artifacts/*-update*.json
+            release-notes.md
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    needs: [preflight, build, server]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CHANNEL: ${{ needs.preflight.outputs.channel }}
+      MANENT_VERSION: ${{ needs.preflight.outputs.version }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
@@ -183,40 +260,9 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: release-*
-          path: artifacts
-          merge-multiple: true
-      - uses: actions/download-artifact@v4
-        with:
-          name: server
-          path: artifacts
-      - name: Choose the channel
-        run: |
-          channel=stable
-          if [[ "$GITHUB_REF_NAME" == *-canary ]]; then channel=canary; fi
-          echo "CHANNEL=$channel" >> "$GITHUB_ENV"
-      - name: Add stable unversioned download aliases
-        if: env.CHANNEL == 'stable'
-        run: |
-          shopt -s nullglob
-          for f in artifacts/Manent-*-stable-macos-arm64.dmg; do cp "$f" artifacts/Manent-macos-arm64.dmg; done
-          for f in artifacts/Manent-*-stable-windows-x64-setup.zip; do cp "$f" artifacts/Manent-windows-x64-setup.zip; done
-          for f in artifacts/Manent-*-stable-linux-x64.tar.gz; do cp "$f" artifacts/Manent-linux-x64.tar.gz; done
-          test -f artifacts/Manent-macos-arm64.dmg
-          test -f artifacts/Manent-windows-x64-setup.zip
-          test -f artifacts/Manent-linux-x64.tar.gz
-      - name: Write SHA-256 checksums
-        run: |
-          cd artifacts
-          shopt -s nullglob
-          files=(Manent-* manent-*)
-          test "${#files[@]}" -gt 0
-          printf '%s\n' "${files[@]}" | LC_ALL=C sort | xargs -d '\n' sha256sum > SHA256SUMS.txt
+      - uses: ./.github/actions/prepare-release
       - name: Create the release with the installers and the server
         run: |
-          bun -e 'import { RELEASE_NOTES } from "./tools/desktop/release-notes.ts"; await Bun.write("release-notes.md", RELEASE_NOTES);'
           prerelease=()
           if [[ "$CHANNEL" == canary ]]; then prerelease=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" "${prerelease[@]}" --notes-file release-notes.md artifacts/Manent-* artifacts/manent-* artifacts/SHA256SUMS.txt

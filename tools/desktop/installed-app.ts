@@ -2,6 +2,8 @@
 // executable path (the launcher can outlive the app), launching it, quitting it and measuring it.
 import { readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { readNodeFile } from "@manent/local-node";
+import type { NodeFile } from "@manent/local-node";
 
 const QUIT_WAIT_MS = 15_000;
 const EMBEDDED_CLOUD_ENTRY = join("app", "cloud", "main.js");
@@ -149,14 +151,38 @@ export async function waitFor<T>(
   throw new Error(`${what}: not within ${ms} ms`);
 }
 
+/** A forcibly stopped instance can leave node.json behind until the next startup. */
+export function launchedFrame(
+  node: NodeFile | null,
+  spawnedAt: number,
+): (NodeFile & { firstFrameAt: number }) | null {
+  if (!node || node.startedAt < spawnedAt || node.firstFrameAt === null)
+    return null;
+  return { ...node, firstFrameAt: node.firstFrameAt };
+}
+
+export function firstFrame(
+  dataDir: string,
+  spawnedAt: number,
+): Promise<NodeFile & { firstFrameAt: number }> {
+  return waitFor("the first frame", 60_000, () =>
+    launchedFrame(readNodeFile(dataDir), spawnedAt),
+  );
+}
+
 /** Starts the app's executable on `dataDir`; its spawn time and its exit code. */
 export function launch(
   app: string,
   dataDir: string,
+  cloudUrl?: string,
 ): { spawnedAt: number; exited: Promise<number> } {
   const spawnedAt = Date.now();
   const child = Bun.spawn([canonicalPath(app)], {
-    env: { ...process.env, MANENT_DATA_DIR: dataDir },
+    env: {
+      ...process.env,
+      MANENT_DATA_DIR: dataDir,
+      ...(cloudUrl ? { MANENT_CLOUD_URL: cloudUrl } : {}),
+    },
     stdio: ["ignore", "inherit", "inherit"],
   });
   return { spawnedAt, exited: child.exited };

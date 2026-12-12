@@ -12,51 +12,57 @@ import { join, resolve } from "node:path";
 
 /** Plain-text first-launch guide bundled at the root of Windows .zip and Linux .tar.gz installers. */
 export function installerReadme(
-  system: "win32" | "linux",
-  channel: "stable" | "canary",
+  ...[system, channel, filename]:
+    | [system: "win32", channel: "stable" | "canary", filename: string]
+    | [system: "linux", channel: "stable" | "canary"]
 ): string {
   const name = channel === "canary" ? "Manent Canary" : "Manent";
-  if (system === "win32") {
-    const lines = [
-      `${name} Desktop (Windows)`,
-      "=".repeat(`${name} Desktop (Windows)`.length),
-      "",
-      "1. Extract all files from this archive before running Setup.",
-      "2. Double-click the Setup installer (.exe) to install Manent.",
-      "3. Because this build is unsigned, Windows Defender SmartScreen shows",
-      '   "Windows protected your PC". Choose "More info", then "Run anyway".',
-      "4. Launch Manent from the Start menu. Your scripts are kept outside the app,",
-      "   so updates never touch your work.",
-      "",
-      "Verify this download (optional, PowerShell):",
-      "  Get-FileHash .\\Manent-windows-x64-setup.zip -Algorithm SHA256",
-      "  Compare the hash with SHA256SUMS.txt on the GitHub release page.",
-      "",
-      "Opening files:",
-      "  Use File -> Open... or drop a script file onto the Manent window.",
-      "",
-    ];
-    return lines.join("\r\n");
-  }
-
-  const lines = [
-    `${name} Desktop (Linux)`,
-    "=".repeat(`${name} Desktop (Linux)`.length),
+  const title =
+    name + (system === "win32" ? " Desktop (Windows)" : " Desktop (Linux)");
+  const header = [
+    title,
+    "=".repeat(title.length),
     "",
-    "1. Extract this archive and run the `installer` executable inside it.",
-    "2. Required system libraries (Debian / Ubuntu):",
-    "   sudo apt-get install libgtk-3-0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1",
-    "3. Launch Manent from your application launcher or ~/.local/share/app.manent.desktop/.",
-    "   Your scripts are kept outside the app, so updates never touch your work.",
-    "",
-    "Verify this download (optional):",
-    "  sha256sum -c SHA256SUMS.txt --ignore-missing",
-    "",
-    "Opening files:",
-    "  Use File -> Open... or drop a script file onto the Manent window.",
+    "This build is unsigned. Check the archive against SHA256SUMS.txt from",
+    "the same release. Only continue if you trust the source and the hash",
+    "matches. Keep a separate copy of your work before changing versions.",
     "",
   ];
-  return lines.join("\n");
+  const open = [
+    "",
+    "Use File -> Open... or drop a script file onto the Manent window.",
+    "",
+  ];
+  if (system === "win32") {
+    return [
+      ...header,
+      "In PowerShell, from the folder containing the ZIP, run",
+      "  Get-FileHash .\\" + filename + " -Algorithm SHA256",
+      ...(channel === "stable"
+        ? [
+            "If you downloaded Manent-windows-x64-setup.zip, use that name instead.",
+          ]
+        : []),
+      "",
+      "1. Extract all files from this archive before running Setup.",
+      "2. Double-click the Setup installer (.exe).",
+      '3. If you see "Windows protected your PC", review "More info" before',
+      '   choosing "Run anyway".',
+      "4. Launch " + name + " from the Start menu.",
+      ...open,
+    ].join("\r\n");
+  }
+  return [
+    ...header,
+    "From the folder containing the archive and checksum file, run",
+    "  sha256sum -c SHA256SUMS.txt --ignore-missing",
+    "",
+    "1. Install the required libraries (Debian / Ubuntu).",
+    "   sudo apt-get install libgtk-3-0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1",
+    "2. Extract this archive and run the installer executable inside it.",
+    "3. Open " + name + " from your application launcher.",
+    ...open,
+  ].join("\n");
 }
 
 async function runArchiveCmd(

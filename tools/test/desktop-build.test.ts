@@ -274,9 +274,17 @@ test("DMG cleanup refuses ambiguous disks and never forces a replacement", async
 });
 
 test("Windows and Linux installer README guides stay clear, platform-accurate and free of banned words", () => {
-  const win = installerReadme("win32", "stable");
+  const win = installerReadme(
+    "win32",
+    "stable",
+    "Manent-0.1.2-stable-windows-x64-setup.zip",
+  );
   const linux = installerReadme("linux", "stable");
-  const winCanary = installerReadme("win32", "canary");
+  const winCanary = installerReadme(
+    "win32",
+    "canary",
+    "Manent-0.1.2-canary-windows-x64-setup.zip",
+  );
 
   expect(win).toContain("\r\n");
   expect(win).toContain("Windows protected your PC");
@@ -286,6 +294,19 @@ test("Windows and Linux installer README guides stay clear, platform-accurate an
   expect(win).not.toMatch(/\b(generation|rebuild|conflict|error|failed)\b/i);
 
   expect(winCanary).toContain("Canary");
+  expect(winCanary).toContain(
+    "Get-FileHash .\\Manent-0.1.2-canary-windows-x64-setup.zip",
+  );
+  expect(win).toContain(
+    "Get-FileHash .\\Manent-0.1.2-stable-windows-x64-setup.zip",
+  );
+  expect(winCanary).not.toContain("Manent-windows-x64-setup.zip");
+  for (const guide of [win, winCanary, linux]) {
+    expect(guide).not.toContain("never touch");
+    expect(guide.indexOf("SHA256SUMS.txt")).toBeLessThan(
+      guide.indexOf("Extract"),
+    );
+  }
   expect(winCanary).not.toMatch(
     /\b(generation|rebuild|conflict|error|failed)\b/i,
   );
@@ -353,7 +374,11 @@ test("addReadmeToTarGz and addReadmeToZip preserve installer entries and add REA
       expect(zipCreate.exitCode).toBe(0);
     }
 
-    const winReadme = installerReadme("win32", "stable");
+    const winReadme = installerReadme(
+      "win32",
+      "stable",
+      "Manent-0.1.2-stable-windows-x64-setup.zip",
+    );
     await addReadmeToZip(srcZip, outZip, winReadme);
 
     const zipOutDir = join(scratch, "zip-out");

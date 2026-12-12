@@ -8,6 +8,7 @@ on:
       - packages/local-node/**
       - tools/desktop/**
       - .github/workflows/desktop.yml
+      - .github/actions/install-desktop/**
   pull_request:
     types: [opened, synchronize, reopened, labeled]
     paths:
@@ -15,6 +16,7 @@ on:
       - packages/local-node/**
       - tools/desktop/**
       - .github/workflows/desktop.yml
+      - .github/actions/install-desktop/**
   workflow_dispatch:
 
 permissions:
@@ -168,8 +170,6 @@ jobs:
             apps/desktop/.hutch-cli
             apps/desktop/.hutch-home
           key: ${{ runner.os }}-${{ runner.arch }}-hutch-${{ hashFiles('tools/desktop/devkit.ts') }}
-      - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y dbus libgtk-3-0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1 librsvg2-2 libnss3 libgbm1 libasound2t64 xvfb
       - run: bun install --frozen-lockfile
       - if: steps.hutch-cache.outputs.cache-hit != 'true'
         run: bun tools/desktop/devkit.ts
@@ -186,43 +186,9 @@ jobs:
       - run: bun tools/desktop/check-size.ts apps/desktop/artifacts/Manent-0.0.1-canary-*
       - name: Keep the installer
         run: mkdir -p "$RUNNER_TEMP/installers" && cp apps/desktop/artifacts/Manent-0.0.1-canary-* "$RUNNER_TEMP/installers/"
-      - name: Install (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          volume=$(hdiutil attach -nobrowse apps/desktop/artifacts/Manent-0.0.1-canary-*.dmg | grep -o '/Volumes/.*' | head -n 1)
-          cp -R "$volume"/*.app /Applications/
-          hdiutil detach "$volume"
-          echo "MANENT_SMOKE_APP=$(ls -d /Applications/Manent*.app)/Contents/MacOS/launcher" >> "$GITHUB_ENV"
-      - name: Install (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $env:ELECTROBUN_INSTALLER_UI_AUTOCLOSE = "1"
-          $setup = Join-Path $env:RUNNER_TEMP "setup"
-          Expand-Archive (Get-Item "apps/desktop/artifacts/Manent-0.0.1-canary-*.zip") -DestinationPath $setup
-          $exe = Get-ChildItem $setup -Recurse -Filter *.exe | Select-Object -First 1
-          if (-not $exe) { throw "No setup executable found in $setup" }
-          $run = Start-Process $exe.FullName -PassThru
-          if (-not $run.WaitForExit(300000)) {
-            $run.Kill()
-            throw "Windows installer timed out after 5 minutes"
-          }
-          if ($run.ExitCode -ne 0) {
-            throw "Windows installer exited with code $($run.ExitCode)"
-          }
-          $installRoot = Join-Path $env:LOCALAPPDATA "app.manent.desktop"
-          $app = Get-ChildItem $installRoot -Recurse -Filter launcher.exe -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $app) { throw "launcher.exe not found under $installRoot" }
-          Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($installRoot) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-          "MANENT_SMOKE_APP=$($app.FullName)" >> $env:GITHUB_ENV
-      - name: Install (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          mkdir -p "$RUNNER_TEMP/setup"
-          tar -xzf apps/desktop/artifacts/Manent-0.0.1-canary-*.tar.gz -C "$RUNNER_TEMP/setup"
-          "$(find "$RUNNER_TEMP/setup" -name installer -type f | head -n 1)"
-          app=$(find "$HOME/.local/share/app.manent.desktop" -name launcher -type f | head -n 1)
-          echo "MANENT_SMOKE_APP=$app" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/install-desktop
+        with:
+          prefix: Manent-0.0.1-canary
       - name: Libraries the install root links (Linux)
         if: runner.os == 'Linux'
         run: |

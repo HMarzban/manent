@@ -16,6 +16,7 @@ import { scriptBody } from "@manent/crdt";
 import { readNodeFile } from "@manent/local-node";
 import type { NodeFile } from "@manent/local-node";
 import {
+  firstFrame,
   idleRss,
   installOf,
   isRunning,
@@ -94,16 +95,6 @@ const IDLE_AFTER_MS = 30_000;
 const SYNC_WAIT_MS = 30_000;
 const OFFLINE_WAIT_MS = 5_000;
 const UPDATE_WAIT_MS = 300_000;
-
-/** The node's file once the page has drawn its first frame. */
-const firstFrame = (
-  dataDir: string,
-): Promise<NodeFile & { firstFrameAt: number }> =>
-  waitFor("the first frame", NODE_WAIT_MS, () => {
-    const node = readNodeFile(dataDir);
-    if (node === null || node.firstFrameAt === null) return null;
-    return { ...node, firstFrameAt: node.firstFrameAt };
-  });
 
 /** The version the update files in `dir` carry, read from its update manifest. */
 function offeredVersion(dir: string): string {
@@ -256,7 +247,7 @@ async function smoke(
   const dataDir = mkdtempSync(join(tmpdir(), "manent-smoke-"));
   try {
     const { spawnedAt } = launch(app, dataDir);
-    const node = await firstFrame(dataDir);
+    const node = await firstFrame(dataDir, spawnedAt);
     const version = (await pageVersion(node)) ?? "";
     if (expectVersion !== null && version !== expectVersion)
       throw new Error(

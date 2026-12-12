@@ -1,19 +1,50 @@
-// The body of every desktop release: what each system shows the first time an unsigned build opens.
+// The archive name in the instructions comes from the same rule as the installer.
+import { INSTALLER_NAMES } from "./package-dmg.ts";
+import type { InstallerChannel } from "./package-dmg.ts";
 
-export const RELEASE_NOTES = `These builds are unsigned, so your system warns you the first time you open Manent.
+const patchNotes = `## What changed in 0.1.2
 
-macOS: open the disk image and drag Manent into Applications first (do not open it directly inside the disk image), then eject the disk image and launch Manent from Applications. The first time you open it, the system says the app "cannot be opened because Apple cannot check it for malicious software". Open System Settings → Privacy & Security and choose Open Anyway.
-Windows: the system shows "Windows protected your PC". Choose More info → Run anyway.
-Linux: the system shows nothing. Manent needs GTK 3, WebKitGTK 4.1 and the Ayatana app-indicator library installed.
+- Choose English, Arabic, Persian, French or Spanish before you explore a sample studio or start with an empty Library.
+- Review the title page and credits before sharing a screenplay PDF. You can also leave the credits out.
+- A desktop project export can include local scripts and available named drafts offline. Check the list of omitted items. A project export does not restore a whole workspace.
+- If Manent cannot find a recorded data folder, it stops before opening a new one in its place.
 
-On macOS, a manent:// link opens its script in the app. On Windows and Linux, links do not open the app: open a file with File → Open… or by dropping it on the window.
+For Arabic and Persian books, write in Reflow and export to Word or EPUB. Exact right-to-left print and PDF layout is still pending.
 
-Nothing here is signed: not the app, the installers or the update files. Manent updates itself from these releases, checks each download against the checksum published with it, and installs an update only when you start the app. If an update is interrupted, the version you have keeps working, and Manent tries again the next time it starts. Your scripts are kept outside the app, so an update or a return to an older version does not touch them; an older version opens the copy it made before the update.
+`;
 
-Verify your download against \`SHA256SUMS.txt\` before opening it:
+export function releaseNotes(
+  version: string,
+  channel: InstallerChannel,
+): string {
+  const zip = INSTALLER_NAMES.win32(version, channel, "x64");
+  const canary = channel === "canary";
+  return `# Manent ${version} · ${canary ? "Canary" : "Stable"}
+
+${canary ? "This is a preview. Use a copy of your work.\n\n" : ""}${version === "0.1.2" ? patchNotes : ""}## Before you open the installer
+
+The app, installers and updates are unsigned. Download your installer and \`SHA256SUMS.txt\` from this release into one folder. Run the command there and check that the line for your download matches. Stop if the file is missing or the numbers differ.
 
 - macOS: \`shasum -a 256 -c SHA256SUMS.txt --ignore-missing\`
+- Windows: \`Get-FileHash .\\${zip} -Algorithm SHA256\` in PowerShell. Compare the result with the entry for the same filename in \`SHA256SUMS.txt\`.${canary ? "" : " If you downloaded the shorter filename from the site, use `Manent-windows-x64-setup.zip` in the command instead."}
 - Linux: \`sha256sum -c SHA256SUMS.txt --ignore-missing\`
-- Windows (PowerShell): \`Get-FileHash .\\Manent-windows-x64-setup.zip -Algorithm SHA256\` and compare with \`SHA256SUMS.txt\`
+
+## First launch
+
+Only continue if you trust the source. Keep a separate copy of important work before changing versions.
+
+- macOS: on Apple Silicon, open the disk image and drag Manent into Applications first. Eject the image and open the app from Applications. If macOS cannot check the app, review the warning in System Settings → Privacy & Security before choosing Open Anyway.
+- Windows: on x64, extract the ZIP before running Setup. If Windows shows “Windows protected your PC”, review More info before choosing Run anyway.
+- Linux: on x64, install GTK 3, WebKitGTK 4.1 and the Ayatana app-indicator library. Extract the archive and run \`installer\`.
+
+On macOS a manent:// link opens the script. On Windows and Linux use File → Open… or drop a file on the window. The desktop app keeps scripts outside the installation and applies downloaded updates when you restart.
 
 The licences of the software Manent includes are in THIRD-PARTY-NOTICES.txt inside the app.`;
+}
+
+if (import.meta.main) {
+  const { MANENT_VERSION: version, CHANNEL: channel } = process.env;
+  if (!version || (channel !== "stable" && channel !== "canary"))
+    throw new RangeError("expected a release version and channel");
+  await Bun.write("release-notes.md", releaseNotes(version, channel));
+}

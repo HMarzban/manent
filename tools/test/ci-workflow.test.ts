@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { RELEASE_NOTES } from "../desktop/release-notes.ts";
+import { releaseNotes } from "../desktop/release-notes.ts";
 
 const repoRoot = join(import.meta.dir, "..", "..");
 
@@ -15,6 +15,8 @@ type Step = {
 };
 
 interface Job {
+  permissions?: Record<string, string>;
+  env?: Record<string, string>;
   if?: string;
   needs?: string | string[];
   "runs-on": string;
@@ -36,6 +38,15 @@ const parseWorkflow = async (name: string) =>
     concurrency: { group: string; "cancel-in-progress": string | boolean };
     jobs: Record<string, Job>;
   };
+
+async function actionSteps(name: string): Promise<Step[]> {
+  const path = join(repoRoot, ".github/actions", name, "action.yml");
+  const action = Bun.YAML.parse(await Bun.file(path).text()) as {
+    runs: { using: string; steps: Step[] };
+  };
+  expect(action.runs.using).toBe("composite");
+  return action.runs.steps;
+}
 
 const ci = await parseWorkflow("ci.yml");
 
@@ -659,7 +670,12 @@ test("desktop workflow runs a shared Linux prepare job with desktop:check and po
     );
   }
 
-  const aptStep = steps.find(
+  const installStep = steps.find(
+    (s) => s.uses === "./.github/actions/install-desktop",
+  );
+  expect(installStep?.with).toEqual({ prefix: "Manent-0.0.1-canary" });
+  const installSteps = await actionSteps("install-desktop");
+  const aptStep = installSteps.find(
     (s) =>
       s.if === "runner.os == 'Linux'" && s.run?.includes("apt-get install"),
   );
@@ -678,9 +694,86 @@ test("desktop workflow runs a shared Linux prepare job with desktop:check and po
     NO_AT_BRIDGE: "1",
   });
 
-  const winInstall = steps.find((s) => s.name === "Install (Windows)");
+  const winInstall = installSteps.find((s) => s.name === "Install (Windows)");
   expect(winInstall?.run).toContain("ELECTROBUN_INSTALLER_UI_AUTOCLOSE");
   expect(winInstall?.run).not.toContain('"/S"');
+});
+
+test("a manual release rehearsal uses production packaging with read-only access and cannot publish", async () => {
+  const release = await parseWorkflow("release.yml");
+  expect(release.on.push).toEqual({ tags: ["v*"] });
+  expect(release.on.workflow_dispatch).toMatchObject({
+    inputs: { candidate: { required: true, type: "string" } },
+  });
+  expect(release.permissions).toEqual({ contents: "read" });
+  const { preflight, build, rehearse, publish } = release.jobs;
+  expect(preflight?.outputs).toEqual({
+    channel: "${{ steps.target.outputs.channel }}",
+    version: "${{ steps.target.outputs.version }}",
+  });
+  const target = preflight!.steps.find((s) => s.id === "target")!;
+  expect(target.env).toEqual({
+    MANENT_TAG: "${{ inputs.candidate || github.ref_name }}",
+  });
+  expect(target.run).toContain('[[ "$MANENT_TAG" =~');
+  expect(build?.env).toEqual({
+    MANENT_VERSION: "${{ needs.preflight.outputs.version }}",
+    CHANNEL: "${{ needs.preflight.outputs.channel }}",
+  });
+  expect(rehearse?.if).toBe("github.event_name == 'workflow_dispatch'");
+  expect(publish?.if).toBe(
+    "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')",
+  );
+  for (const [name, job] of Object.entries(release.jobs)) {
+    expect(job.permissions).toEqual(
+      name === "publish" ? { contents: "write" } : undefined,
+    );
+    if (name !== "publish") {
+      expect(job.env?.GH_TOKEN).toBeUndefined();
+      expect(job.steps.some((step) => step.run?.includes("gh release"))).toBe(
+        false,
+      );
+    }
+  }
+  for (const job of [rehearse!, publish!]) {
+    expect(job.needs).toEqual(["preflight", "build", "server"]);
+    expect(job.env?.CHANNEL).toBe("${{ needs.preflight.outputs.channel }}");
+    expect(job.steps[2]).toEqual({ uses: "./.github/actions/prepare-release" });
+  }
+  const report = rehearse!.steps.at(-1)!;
+  expect(report.uses).toBe("actions/upload-artifact@v4");
+  expect(report.with?.name).toBe("candidate-report");
+  expect(report.with?.path).toContain("artifacts/SHA256SUMS.txt");
+  expect(report.with?.path).toContain("release-notes.md");
+});
+
+test("the candidate installer must launch on its labelled version, reopen offline and produce the sample PDFs", async () => {
+  const { jobs } = await parseWorkflow("release.yml");
+  const steps = jobs.build!.steps;
+  const install = steps.findIndex(
+    (s) => s.uses === "./.github/actions/install-desktop",
+  );
+  expect(install).toBeGreaterThan(
+    steps.findIndex((s) => s.run?.includes("check-size.ts")),
+  );
+  expect(steps[install]?.with).toEqual({
+    prefix: "Manent-${{ env.MANENT_VERSION }}-${{ env.CHANNEL }}",
+  });
+  expect(steps[install]?.if).toBe("github.event_name == 'workflow_dispatch'");
+  const check = steps.find((s) => s.name === "Check the installed candidate")!;
+  expect(check.if).toBe("github.event_name == 'workflow_dispatch'");
+  expect(check.run).toContain(
+    'desktop:smoke --app "$MANENT_SMOKE_APP" --expect-version "$MANENT_VERSION"',
+  );
+  expect(check.run).toContain(
+    'bun tools/desktop/reader.ts "$MANENT_SMOKE_APP" "$MANENT_VERSION"',
+  );
+  expect(check.run).toContain("dbus-run-session");
+  expect(steps.indexOf(check)).toBeGreaterThan(install);
+  const report = steps.find(
+    (s) => s.with?.name === "installed-${{ matrix.os }}",
+  );
+  expect(report?.with?.path).toBe("results/");
 });
 
 test("release workflow tests the tag, builds production web once, reuses it across desktop and server, publishes SHA256SUMS and marks canary prereleases", async () => {
@@ -694,19 +787,26 @@ test("release workflow tests the tag, builds production web once, reuses it acro
     "web",
     "build",
     "server",
+    "rehearse",
     "publish",
   ]);
 
   const preflightSteps = release.jobs.preflight!.steps;
   expectSetupSteps(preflightSteps);
-  expect(preflightSteps.map((s) => s.run).filter(Boolean)).toEqual([
+  expect(preflightSteps[3]?.id).toBe("target");
+  expect(
+    preflightSteps
+      .slice(4)
+      .map((s) => s.run)
+      .filter(Boolean),
+  ).toEqual([
     "bun install --frozen-lockfile",
     "bun run verify",
     "bun tools/desktop/devkit.ts",
     "bun run desktop:check",
     "bun run --filter @manent/e2e install-browser chromium",
     "bun run build:web",
-    "bun run --filter @manent/e2e test --project=chromium i18n/rtl-and-locales.e2e.ts i18n/multilingual-demo-seed.e2e.ts interface/clean-workspace.e2e.ts history/history-flows.e2e.ts offline/reload.e2e.ts",
+    "bun run --filter @manent/e2e test --project=chromium i18n/rtl-and-locales.e2e.ts i18n/multilingual-demo-seed.e2e.ts interface/clean-workspace.e2e.ts history/history-flows.e2e.ts offline/reload.e2e.ts offline/candidate-handoff.e2e.ts",
   ]);
   expect(preflightSteps.at(-2)?.env).toEqual({ MANENT_FLAVOUR: "test" });
   expect(preflightSteps.at(-1)?.env).toEqual({
@@ -773,7 +873,10 @@ test("release workflow tests the tag, builds production web once, reuses it acro
     MANENT_PREBUILT_WEB_DIR: "apps/web/dist",
   });
 
-  const publishSteps = release.jobs.publish!.steps;
+  const publishSteps = [
+    ...(await actionSteps("prepare-release")),
+    ...release.jobs.publish!.steps.slice(3),
+  ];
   expect(
     publishSteps.some(
       (s) =>
@@ -811,6 +914,12 @@ test("release workflow tests the tag, builds production web once, reuses it acro
     (s) => s.name === "Upload the channel's update manifests",
   );
   expect(sumsIdx).toBeGreaterThan(0);
+  const checks = publishSteps[sumsIdx]!.run!;
+  expect(checks).toContain("macos-arm64 win-x64 linux-x64");
+  for (const manifest of ["update-v2.json", "update.json"])
+    expect(checks).toContain('test -s "$CHANNEL-$platform-' + manifest + '"');
+  expect(checks).toContain('test -s "${bundles[0]}"');
+  expect(checks).toContain("sha256sum -c SHA256SUMS.txt");
   expect(createIdx).toBeGreaterThan(sumsIdx);
   expect(channelReleaseIdx).toBeGreaterThan(createIdx);
   expect(bundlesIdx).toBeGreaterThan(channelReleaseIdx);
@@ -836,6 +945,7 @@ test("release workflow tests the tag, builds production web once, reuses it acro
 });
 
 test("release notes explain unsigned first-open steps, SHA256SUMS verification and avoid banned words", () => {
+  const RELEASE_NOTES = releaseNotes("0.1.2", "stable");
   expect(RELEASE_NOTES).toContain("unsigned");
   expect(RELEASE_NOTES).toContain("macOS:");
   expect(RELEASE_NOTES).toContain("drag Manent into Applications first");
@@ -849,4 +959,29 @@ test("release notes explain unsigned first-open steps, SHA256SUMS verification a
   expect(RELEASE_NOTES).not.toMatch(
     /\b(generation|rebuild|conflict|error|failed)\b/i,
   );
+});
+
+test("the download instructions name only installers published in this channel and describe scope accurately", () => {
+  for (const channel of ["stable", "canary"] as const) {
+    const notes = releaseNotes("0.1.2", channel);
+    expect(notes).toContain("Manent 0.1.2");
+    expect(notes).toContain(channel === "canary" ? "Canary" : "Stable");
+    expect(notes).toContain(
+      "Get-FileHash .\\Manent-0.1.2-" +
+        channel +
+        "-windows-x64-setup.zip -Algorithm SHA256",
+    );
+    expect(notes).toContain("Arabic and Persian");
+    expect(notes).toContain("Word or EPUB");
+    expect(notes).toContain("named drafts");
+    expect(notes).toContain("credits");
+    expect(notes).not.toContain("an older version opens");
+    expect(notes).not.toMatch(
+      /\b(generation|rebuild|conflict|error|failed)\b/i,
+    );
+  }
+  expect(releaseNotes("0.1.2", "canary")).not.toContain(
+    "Manent-windows-x64-setup.zip",
+  );
+  expect(releaseNotes("0.1.3", "stable")).not.toContain("0.1.2");
 });

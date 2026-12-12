@@ -1,0 +1,50 @@
+name: Prepare the release
+description: Gather all three installers, update files, server targets and the web archive before any upload.
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: release-*
+        path: artifacts
+        merge-multiple: true
+    - uses: actions/download-artifact@v4
+      with:
+        name: server
+        path: artifacts
+    - name: Add stable unversioned download aliases
+      if: env.CHANNEL == 'stable'
+      shell: bash
+      run: |
+        shopt -s nullglob
+        for f in artifacts/Manent-*-stable-macos-arm64.dmg; do cp "$f" artifacts/Manent-macos-arm64.dmg; done
+        for f in artifacts/Manent-*-stable-windows-x64-setup.zip; do cp "$f" artifacts/Manent-windows-x64-setup.zip; done
+        for f in artifacts/Manent-*-stable-linux-x64.tar.gz; do cp "$f" artifacts/Manent-linux-x64.tar.gz; done
+        test -f artifacts/Manent-macos-arm64.dmg
+        test -f artifacts/Manent-windows-x64-setup.zip
+        test -f artifacts/Manent-linux-x64.tar.gz
+    - name: Write SHA-256 checksums
+      shell: bash
+      run: |
+        cd artifacts
+        shopt -s nullglob
+        files=(Manent-* manent-*)
+        for platform in macos-arm64 windows-x64-setup linux-x64; do
+          installers=(Manent-"$MANENT_VERSION"-"$CHANNEL"-"$platform".*)
+          test "${#installers[@]}" -eq 1
+        done
+        for platform in macos-arm64 win-x64 linux-x64; do
+          test -s "$CHANNEL-$platform-update-v2.json"
+          test -s "$CHANNEL-$platform-update.json"
+          bundles=("$CHANNEL-$platform-"*.tar.zst)
+          test "${#bundles[@]}" -eq 1
+          test -s "${bundles[0]}"
+        done
+        for server in darwin-arm64 darwin-x64 linux-arm64 linux-x64 windows-arm64.exe windows-x64.exe web.tar.gz; do
+          test -s "manent-$server"
+        done
+        printf '%s\n' "${files[@]}" | LC_ALL=C sort | xargs -d '\n' sha256sum > SHA256SUMS.txt
+        sha256sum -c SHA256SUMS.txt
+    - name: Write the download instructions
+      shell: bash
+      run: bun tools/desktop/release-notes.ts

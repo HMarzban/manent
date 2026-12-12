@@ -149,3 +149,4 @@ The evidence or event that would reopen this.
 - [0101. Test the tagged source before packaging](0101-test-the-release-candidate.md)
 - [0102. Confirm local writes before showing Saved](0102-confirm-local-writes.md)
 - [0103. Read desktop archives from the local store](0103-desktop-archive-readiness.md)
+- [0104. Rehearse installers before publishing](0104-rehearse-installers-before-publishing.md)

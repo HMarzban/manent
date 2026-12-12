@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Match the download instructions to the installer
+
+- Date: 2026-12-12
+
+### What happened
+
+The canary instructions asked Windows users to verify an archive name only the stable release supplied. A stale desktop marker could also look like a successful restart.
+
+### How it was caught
+
+Comparing the release file lists with the first-open guides exposed the missing filename. A test supplied a first frame from a previous launch.
+
+### Rule
+
+Use the same filename rule as the packaging step. Prove that an observed frame belongs to the current launch before reading the version or reporting success.
+
+### Enforced by
+
+`tools/test/ci-workflow.test.ts`, `tools/test/desktop-build.test.ts` and `tools/test/desktop-installed-app.test.ts`.
+
 ## Verify the source of a desktop copy
 
 - Date: 2026-12-12

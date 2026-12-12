@@ -362,7 +362,7 @@ export async function finalizeInstaller(
     await addReadmeToZip(
       sourceInstaller,
       outputInstaller,
-      installerReadme("win32", channel),
+      installerReadme("win32", channel, basename(outputInstaller)),
     );
     return;
   }
