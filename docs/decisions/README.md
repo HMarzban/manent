@@ -150,3 +150,4 @@ The evidence or event that would reopen this.
 - [0102. Confirm local writes before showing Saved](0102-confirm-local-writes.md)
 - [0103. Read desktop archives from the local store](0103-desktop-archive-readiness.md)
 - [0104. Rehearse installers before publishing](0104-rehearse-installers-before-publishing.md)
+- [0105. Install only newer desktop updates](0105-only-install-newer-desktop-updates.md)

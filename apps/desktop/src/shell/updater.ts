@@ -4,6 +4,8 @@ import type { ShellMessage, UpdateState } from "@manent/sync-protocol";
 import {
   LAUNCH_UPDATE_WAIT_MS,
   PERIODIC_UPDATE_CHECK_MS,
+  applyPreparedUpdate,
+  checkAndDownload,
   createPeriodicUpdateScheduler,
   mayApplyUpdate,
   nextUpdateState,
@@ -21,20 +23,9 @@ export interface RunningUpdates {
   applyNow(): Promise<boolean>;
 }
 
-/**
- * True when the apply began: this app's quit has started, and its helper opens the new version once
- * the quit ends. `applyUpdate` resolves whether it began or not, so the last status it logged tells which.
- */
+/** While running, an update waits for an explicit restart or the next launch. */
 async function applyStaged(moment: UpdateMoment): Promise<boolean> {
-  if (!Updater.updateInfo().updateReady || !mayApplyUpdate(moment))
-    return false;
-  try {
-    await Updater.applyUpdate();
-  } catch {
-    // the installed version goes on, and the next launch tries the staged update again
-    return false;
-  }
-  return Updater.getStatusHistory().at(-1)?.status === "launching-new-version";
+  return mayApplyUpdate(moment) && applyPreparedUpdate(Updater);
 }
 
 /**
@@ -44,25 +35,13 @@ async function applyStaged(moment: UpdateMoment): Promise<boolean> {
  */
 export async function updateAtLaunch(): Promise<boolean> {
   const answered = await Promise.race([
-    Updater.checkForUpdate().then(() => true),
+    Updater.checkForUpdate().then(
+      (found) => found.error === "" && found.updateReady,
+      () => false,
+    ),
     Bun.sleep(LAUNCH_UPDATE_WAIT_MS).then(() => false),
   ]);
   return answered && (await applyStaged("launch"));
-}
-
-/** The answer of one check and, when it finds an update, of its download. */
-async function checkAndDownload(): Promise<"none" | "downloaded" | "failed"> {
-  const found = await Updater.checkForUpdate();
-  if (found.error !== "") return "failed";
-  if (found.updateReady) return "downloaded";
-  if (!found.updateAvailable) return "none";
-  try {
-    await Updater.downloadUpdate();
-  } catch {
-    // a download that could not start is answered as one that failed
-    return "failed";
-  }
-  return Updater.updateInfo().updateReady ? "downloaded" : "failed";
 }
 
 /**
@@ -85,7 +64,7 @@ export function createRunningUpdates(
   };
   const check = (): void => {
     if (tell("check")) return;
-    void checkAndDownload().then(async (answer) => {
+    void checkAndDownload(Updater).then(async (answer) => {
       tell(answer);
       await applyStaged("running");
     });
@@ -104,19 +83,13 @@ export function createRunningUpdates(
     startPeriodic: periodic.start,
     stop: periodic.stop,
     async applyNow() {
-      if (applying || !Updater.updateInfo().updateReady) return false;
+      if (applying) return false;
       applying = true;
       try {
-        await beforeApply?.();
-        await Updater.applyUpdate();
-      } catch {
-        return false;
+        return await applyPreparedUpdate(Updater, beforeApply);
       } finally {
         applying = false;
       }
-      return (
-        Updater.getStatusHistory().at(-1)?.status === "launching-new-version"
-      );
     },
   };
 }

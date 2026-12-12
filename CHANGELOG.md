@@ -69,6 +69,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — The desktop app now checks that an update is newer than the installed version before downloading it or restarting. It also checks the version and build hash after download and after saving work for an explicit restart. An older channel offer or a different build of the same version leaves the installed app in place.
+
 - 2026-12-12 — The power-cut exercise can copy a live SQLite store without reading the shared-memory index locked by Windows. Each recovery still uses the database and its write-ahead log, and checks every marker acknowledged before the copy.
 
 - 2026-12-12 — Keyboard users can keep the chosen interface size in view as text grows, up to 200%. The command palette now announces the selected filter through a live region that survives the list changing. Browser checks cover all five languages, including right-to-left navigation, saving the size and returning focus on Escape.

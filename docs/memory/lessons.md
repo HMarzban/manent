@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Never infer update order from a changed build hash
+
+- Date: 2026-12-12
+
+### What happened
+
+A release rehearsal started on the requested version, downloaded a bundle from a channel still offering the previous version, then missed the version check on the next launch. A different hash was enough to offer an update.
+
+### How it was caught
+
+The first frame and the fresh reader disagreed on macOS and Linux. An updater fixture reproduced downloads and restarts on older and equal version offers.
+
+### Rule
+
+Compare the three decimal version components before downloading and applying. Recheck the prepared version and hash after asynchronous work. Exercise a real newer release as well as a channel behind the installer.
+
+### Enforced by
+
+`apps/desktop/test/update-policy.test.ts`, the synthetic desktop upgrade and the installed reader in a release rehearsal.
+
 ## Recover a SQLite snapshot without copying its live index
 
 - Date: 2026-12-12
