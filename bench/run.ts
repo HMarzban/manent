@@ -189,7 +189,23 @@ async function runInside(
   return run.file;
 }
 
-/** Prints what a run recorded; true when it is broken: a scenario could not finish, or a row is unproved or has no scenario. */
+/** A single observed loss breaks the run on every tier, even without a budget or baseline. */
+function reportLosses(file: ResultFile): boolean {
+  let lost = false;
+  for (const scenario of file.scenarios) {
+    if (scenario.outcome !== "measured") continue;
+    for (const { metric, raw } of scenario.metrics) {
+      if (metric !== "acked_lost" && metric !== "changes_lost") continue;
+      const sample = raw.flat().find((value) => value !== 0);
+      if (sample === undefined) continue;
+      console.log(`${scenario.id} ${metric} recorded ${sample}`);
+      lost = true;
+    }
+  }
+  return lost;
+}
+
+/** Prints what a run recorded and returns whether the run is broken. */
 function printRun(path: string, file: ResultFile): boolean {
   const { tier, throttle, mode } = file.environment;
   const count = (outcome: ScenarioResult["outcome"]): number =>
@@ -207,9 +223,13 @@ function printRun(path: string, file: ResultFile): boolean {
     console.log(
       `${row.scenario} ${row.metric} cannot fail its budget: its samples do not pass through the shared measuring path`,
     );
+  const lost = reportLosses(file);
   console.log(`Results: ${path}`);
   return (
-    count("failed") > 0 || file.unproved.length > 0 || file.unmatched.length > 0
+    lost ||
+    count("failed") > 0 ||
+    file.unproved.length > 0 ||
+    file.unmatched.length > 0
   );
 }
 
@@ -221,22 +241,20 @@ async function printRuns(paths: readonly string[]): Promise<number> {
   return broken ? 1 : 0;
 }
 
-/** Prints each metric of `candidate` that regressed from `baseline`; 1 when any did. */
+/** A loss in the candidate or a regression against the baseline exits with 1. */
 async function compare(files: readonly string[]): Promise<number> {
   const [baseline, candidate] = files;
   if (baseline === undefined || candidate === undefined || files.length > 2)
     throw new Error("compare needs a baseline file and a candidate file");
-  const rows = compareRuns(
-    await readResultFile(baseline),
-    await readResultFile(candidate),
-    TOLERANCE,
-  );
+  const before = await readResultFile(baseline);
+  const after = await readResultFile(candidate);
+  const rows = compareRuns(before, after, TOLERANCE);
   const regressed = rows.filter((r) => r.regressed);
   for (const r of regressed)
     console.log(
       `${r.scenario} ${r.metric} regressed from ${r.baseline} to ${r.candidate}`,
     );
-  return regressed.length > 0 ? 1 : 0;
+  return reportLosses(after) || regressed.length > 0 ? 1 : 0;
 }
 
 async function writeBaseline(files: readonly string[]): Promise<number> {

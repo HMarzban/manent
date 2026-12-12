@@ -5,11 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRng } from "@manent/demo";
 import { blockText, blockView } from "@manent/schema";
+import type { DocHandle } from "@manent/sync-client";
 import { createBot, startTestServer } from "@manent/testkit";
 import type { Bot, TestServer } from "@manent/testkit";
 import { benchMode } from "../../env.ts";
 import type { Measurement, Scenario } from "../../harness.ts";
 import { delay, docIdOf, shareScript, until } from "../support.ts";
+import { createCutReport } from "./report.ts";
 
 const CUTS_BY_MODE = { quick: 5, standard: 50, full: 50 } as const;
 const EDITORS = ["dana", "sam", "priya"] as const;
@@ -29,12 +31,12 @@ export async function copyCut(
   });
 }
 
-/** Opens a fresh server on a snapshot directory and returns any acknowledged markers missing from it. */
-async function missingFromCopy(
+/** Opens a fresh server on a snapshot directory and records the first live view. */
+async function readCopy(
   copyDir: string,
   docId: string,
-  acknowledged: readonly string[],
-): Promise<string[]> {
+  record: (held: ReadonlySet<string>) => void,
+): Promise<void> {
   const copyServer = await startTestServer({ dataDir: copyDir });
   let reader: Bot | null = null;
   try {
@@ -48,7 +50,7 @@ async function missingFromCopy(
     const held = new Set(
       view.blocks.get().map((block) => blockText(blockView(block))),
     );
-    return acknowledged.filter((marker) => !held.has(marker));
+    record(held);
   } finally {
     await reader?.close();
     await copyServer.stop();
@@ -59,11 +61,15 @@ async function missingFromCopy(
 async function lostAcrossCuts(
   server: TestServer,
   cuts: number,
-): Promise<number> {
+): Promise<Measurement[]> {
   const docId = docIdOf(0);
   await shareScript(server, docId, EDITORS.slice(1));
   const bots: Bot[] = [];
   const timers: Timer[] = [];
+  const handles: DocHandle[] = [];
+  const stops: (() => void)[] = [];
+  let rejected = 0;
+  let recovered = 0;
   try {
     for (const userId of EDITORS) {
       const bot = createBot({
@@ -73,6 +79,13 @@ async function lostAcrossCuts(
       });
       bots.push(bot);
       const handle = await bot.open(docId);
+      handles.push(handle);
+      stops.push(
+        handle.on((event) => {
+          if (event.type === "rejected") rejected++;
+          if (event.type === "recovered") recovered += event.items.length;
+        }),
+      );
       let typed = 0;
       timers.push(
         setInterval(
@@ -82,27 +95,34 @@ async function lostAcrossCuts(
       );
     }
     const rng = createRng(SEED);
-    const lost = new Set<string>();
+    const report = createCutReport();
     for (let round = 0; round < cuts; round++) {
       // the snapshot lands at an arbitrary step of the write path while the server keeps running
       await delay(rng.int(5, 400));
       const acknowledged = bots.flatMap((bot) => bot.ledger.acknowledged());
+      // Sample at the same instant as the ledger. This sequence is a high-water mark,
+      // not proof that an individual line received a wire acknowledgement.
+      const writers = {
+        maxServerSeq: Math.max(
+          ...handles.map((handle) => handle.lastServerSeq() ?? 0),
+        ),
+        rejected,
+        recovered,
+      };
       const copyDir = await mkdtemp(join(tmpdir(), "manent-power-loss-copy-"));
       try {
         await copyCut(server.dataDir, copyDir);
-        for (const marker of await missingFromCopy(
-          copyDir,
-          docId,
-          acknowledged,
-        ))
-          lost.add(marker);
+        await readCopy(copyDir, docId, (held) =>
+          report.record(acknowledged, held, writers),
+        );
       } finally {
         await removeCutTree(copyDir);
       }
     }
-    return lost.size;
+    return report.measurements();
   } finally {
     for (const timer of timers) clearInterval(timer);
+    for (const stop of stops) stop();
     await Promise.all(bots.map((bot) => bot.close()));
   }
 }
@@ -135,13 +155,7 @@ const scenario: Scenario = {
     const dataDir = await mkdtemp(join(tmpdir(), "manent-power-loss-"));
     const server = await startTestServer({ dataDir });
     try {
-      return [
-        {
-          metric: "acked_lost",
-          unit: "count",
-          samples: [await lostAcrossCuts(server, cuts)],
-        },
-      ];
+      return await lostAcrossCuts(server, cuts);
     } finally {
       await server.stop();
       await removeCutTree(dataDir);

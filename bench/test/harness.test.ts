@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { bootstrapInterval } from "@manent/perf";
 import { createTempTrees } from "@manent/testkit";
@@ -741,3 +741,61 @@ test("a budget applies on the tier that judges its area, at 1x, outside quick mo
     ["server.soak", "hard_fail"],
   ]);
 }, 30_000);
+
+test.each([
+  ["server.power-loss", "acked_lost", 165, 1],
+  ["storage-quota-120", "changes_lost", 1, 1],
+  ["server.durability", "acked_lost", 0, 0],
+] as const)(
+  "the CLI preserves and checks %s loss samples even without a budget",
+  async (id, metric, lost, code) => {
+    const cwd = await trees.tree({
+      "bench/server/check.bench.ts": scenarioFile(
+        id,
+        1,
+        `
+      return [
+        { metric: "${metric}", unit: "count", samples: [0, 0, ${lost}] },
+        { metric: "latency", unit: "ms", samples: [9999] },
+      ];
+    `,
+      ),
+    });
+    const run = (...args: string[]) =>
+      Bun.spawnSync(
+        [process.execPath, join(import.meta.dir, "../run.ts"), ...args],
+        { cwd },
+      );
+    const direct = run("--tier", "ci-shared", "--quick", "--shard", "1/1");
+    const results = join(cwd, "bench/results");
+    const [name] = await readdir(results);
+    const file = join(results, name!);
+    const [counts] = await metricsOf({ file });
+    expect(counts).toMatchObject({
+      metric,
+      raw: [[0, 0, lost]],
+      verdict: "no_budget",
+    });
+    const merged = join(cwd, "merged.json");
+    const baseline = join(cwd, "baseline.json");
+    await Bun.write(
+      baseline,
+      JSON.stringify({ ...(await readResultFile(file)), scenarios: [] }),
+    );
+    const outcomes = [
+      direct,
+      run("merge", merged, file),
+      run("compare", baseline, merged),
+    ];
+    expect(outcomes.map((result) => result.exitCode)).toEqual([
+      code,
+      code,
+      code,
+    ]);
+    if (lost > 0)
+      for (const outcome of outcomes)
+        expect(outcome.stdout.toString()).toContain(
+          `${id} ${metric} recorded ${lost}`,
+        );
+  },
+);

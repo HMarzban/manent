@@ -71,6 +71,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — Benchmark commands now exit unsuccessfully when a sample records missing edits, even on shared machines. Power-cut reports retain anonymous counts for each copy and the total number of distinct missing markers.
+
 - 2026-12-12 — The long-script warning waits for other messages and counts as shown when its own message reaches the screen. Leaving the script clears only its own warning. The recovery check now distinguishes consecutive sync receipts before checking the recovery notice.
 
 - 2026-12-12 — Switching people in the Tour no longer asks for a new script’s details or active writers through the previous person’s session. Opening Send keeps the current script in place. Client benchmarks and frame checks now run independently, with both results required.

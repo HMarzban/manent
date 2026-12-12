@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Separate integrity checks from timing judgements
+
+- Date: 2026-12-12
+
+### What happened
+
+A quick Windows run recorded 165 distinct markers absent from at least one of five recovery copies. The job succeeded because a shared runner judges no timing budgets and the deterministic baseline contains no recovery row.
+
+### How it was caught
+
+Inspection of the raw samples exposed the count. Replaying a non-zero sample through the command, merge and comparison paths showed all three returning success. An isolated database and log copied on opposite sides of an automatic checkpoint could also pass a structural check while omitting earlier rows.
+
+### Rule
+
+Check every measured loss sample independently of timing and baseline selection. Keep the original union of missing markers and the per-cut counts. Diagnose the capture separately from the live store. A clean later copy or a valid file structure cannot clear an earlier discrepancy.
+
+### Enforced by
+
+`bench/test/harness.test.ts` and `bench/test/power-loss-evidence.test.ts`.
+
 ## Record a warning only when its slot renders it
 
 - Date: 2026-12-12

@@ -159,3 +159,4 @@ The evidence or event that would reopen this.
 - [0111. Require a complete history before restoring a draft](0111-require-complete-history-before-restore.md)
 - [0112. Keep a direct Ink export open while the document loads](0112-keep-direct-ink-exports-open.md)
 - [0113. Keep a pending script out of the outgoing session](0113-keep-a-pending-script-out-of-the-outgoing-session.md)
+- [0114. Fail benchmark runs on observed loss](0114-fail-benchmarks-on-observed-loss.md)
