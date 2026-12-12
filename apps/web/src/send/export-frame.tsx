@@ -312,15 +312,16 @@ export function LiveExport(props: SendFormProps): ReactNode {
     type?.id === "sides" && whatId !== "sides_scenes"
       ? null
       : (type?.pagesOf ?? null);
+  const credits = useExportCredits(docId, type?.id);
+  const page = credits?.page;
   const { p, pages, title, tiles, back } = useSendPages(
     docId,
     what?.option ?? null,
     pagesOf,
     what?.revision ?? 0,
+    type?.id === "pdf" ? page : undefined,
   );
   const inkReady = isInk && type !== null && type.docKinds.includes("ink");
-  const credits = useExportCredits(docId, type?.id);
-  const page = credits?.page;
   const exportTitle =
     page === null ? sendWords.withoutCredits : page?.title.trim() || title;
   const { row: checks, notice } = useChecksRow(

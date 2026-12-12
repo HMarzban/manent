@@ -11,7 +11,14 @@ import { importedTitlePage, parseImportRecord } from "@manent/formats";
 import { TITLE_PAGE_FIELDS } from "@manent/schema";
 import type { TitlePageFields } from "@manent/schema";
 import { Button, Segmented, Textarea, useWords } from "@manent/ui";
-import { useEffect, useMemo, useReducer, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { liveEditor } from "../editor-host/live-editor.ts";
 import type { SendRow } from "../screens/send/send-frame.tsx";
 
@@ -33,6 +40,15 @@ export function useExportCredits(
   const doc = editor?.doc;
   const [choice, choose] = useState<string | null>(null);
   const [draft, setDraft] = useState<TitlePageFields | null>(null);
+  const titleInput = useRef<HTMLTextAreaElement>(null);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const editing = draft !== null;
+  const wasEditing = useRef(false);
+  useLayoutEffect(() => {
+    if (editing) titleInput.current?.focus();
+    else if (wasEditing.current) editButton.current?.focus();
+    wasEditing.current = editing;
+  }, [editing]);
   const [revision, refresh] = useReducer((n: number) => n + 1, 0);
   const fields = useMemo(() => doc && titlePage(doc), [doc]);
   const imported = useMemo(() => {
@@ -94,6 +110,7 @@ export function useExportCredits(
             <label key={key} className="text-meta text-fg-muted">
               {labels[key]}
               <Textarea
+                ref={key === "title" ? titleInput : undefined}
                 dir="auto"
                 rows={key === "contact" ? 3 : 1}
                 aria-label={labels[key]}
@@ -136,7 +153,12 @@ export function useExportCredits(
             onChange={choose}
           />
           {editor.editable ? (
-            <Button size="sm" variant="outline" onClick={() => setDraft(page)}>
+            <Button
+              ref={editButton}
+              size="sm"
+              variant="outline"
+              onClick={() => setDraft(page)}
+            >
               {edit}
             </Button>
           ) : null}
@@ -161,6 +183,6 @@ export function useExportCredits(
   return {
     row: { id: "credits", content },
     page: mode === "original" ? undefined : mode === "omit" ? null : page,
-    editing: draft !== null,
+    editing,
   };
 }

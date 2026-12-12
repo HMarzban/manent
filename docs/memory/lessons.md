@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Update only the readout that changed
+
+- Date: 2026-12-12
+
+### What happened
+
+Showing a pending write immediately also replaced the unchanged server text and icon and reset the status tone. A typing check grouped all these changes under the same element name.
+
+### How it was caught
+
+The browser trace identified writes to both slots. A focused test counted five changes for a single device transition.
+
+### Rule
+
+Compare each displayed value with its previous value before writing. Check every transition from Saved to Saving and back, including its icon. Continue to reject every unrelated change outside the editor.
+
+### Enforced by
+
+`apps/web/test/document-status.test.ts` and `e2e/editor/typing.e2e.ts`.
+
 ## Install browsers with the test workspace
 
 - Date: 2026-12-12

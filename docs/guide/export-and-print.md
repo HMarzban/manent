@@ -22,6 +22,8 @@ If the script holds a character that the script font cannot draw, the **Checks**
 
 For a screenplay with a recognised title page, **Export…** shows the credits under **Title page** for Clean PDF, Fountain and FDX. Check the byline and contact block carefully. FDX uses free-form paragraphs, so suggested fields can need adjustment.
 
+The Clean PDF preview shows up to eight sheets, starting with the title page when included. Use **Edit** to move to the title field. **Save** and **Cancel** return to **Edit**.
+
 - **Include** uses the displayed details for this file. **Edit → Save** stores your changes in the script for later exports.
 - **Original** keeps the imported page for the matching source format. This can include older details, even after you save edits.
 - **Leave out** omits the title page and uses a neutral file name. It also removes PDF headers and footers or source notes and other retained file details. Read the script itself for names before sharing. Check the final download. Print, revision packets and project archives have separate settings.

@@ -87,33 +87,23 @@ export const isStatusSettled = (facts: StatusFacts): boolean =>
   !isBusy(facts) &&
   facts.toReview === 0;
 
-const isSameWords = (a: StatusWords, b: StatusWords): boolean =>
-  a.device === b.device &&
-  a.server === b.server &&
-  a.tone === b.tone &&
-  a.spans === b.spans;
-
-/** `last`: what was written before, null before the first. */
 function paint(
   shown: Shown,
   last: Shown | null,
   nodes: { device: Text; server: Text; root: HTMLElement },
 ): void {
-  // a change of facts that keeps the words, such as one more waiting while syncing, touches nothing on the page
-  if (
-    last !== null &&
-    isSameWords(shown.words, last.words) &&
-    shown.device === last.device &&
-    shown.server === last.server
-  )
-    return;
   const { words } = shown;
-  nodes.device.data = words.device ?? "";
-  nodes.server.data = words.server;
+  if (words.device !== last?.words.device)
+    nodes.device.data = words.device ?? "";
+  if (words.server !== last?.words.server) nodes.server.data = words.server;
+  if (words.spans !== last?.words.spans)
+    nodes.root.toggleAttribute("data-spans", words.spans);
+  if (shown.device !== last?.device)
+    nodes.root.dataset.deviceShape = shown.device ?? "";
+  if (shown.server !== last?.server)
+    nodes.root.dataset.serverShape = shown.server;
+  if (words.tone === last?.words.tone) return;
   nodes.root.dataset.tone = words.tone;
-  nodes.root.toggleAttribute("data-spans", words.spans);
-  nodes.root.dataset.deviceShape = shown.device ?? "";
-  nodes.root.dataset.serverShape = shown.server;
   // the device alert is the one status said at once; every other status is read when asked for
   if (words.tone === "alert") nodes.root.setAttribute("role", "alert");
   else nodes.root.removeAttribute("role");

@@ -1,5 +1,5 @@
-// Typing in the real editor reaches the page and nothing else: no change outside it, no interface store written, a
-// fact's readout the only thing a fact changes, and no animation.
+// A keystroke can change the editor, its device acknowledgement and the readout of a changed fact.
+// No other interface writes or animations are permitted.
 import type { CommandId, SurfaceId } from "@manent/commands";
 import { corpusDoc } from "@manent/pagination/testing";
 import { DOCUMENT_WORDS, SURFACES } from "@manent/ui";
@@ -108,6 +108,11 @@ const watchOutside = (page: Page): Promise<void> =>
   page.evaluate(() => {
     const outside: string[] = [];
     Reflect.set(window, "__outside", outside);
+    const saves: string[] = [];
+    Reflect.set(window, "__saves", saves);
+    const device = document.querySelector("[data-tour='status:device']");
+    const text = device?.lastElementChild?.firstChild;
+    const icon = device?.closest("[data-device-shape]");
     new MutationObserver((records) => {
       for (const record of records) {
         const at =
@@ -115,6 +120,17 @@ const watchOutside = (page: Page): Promise<void> =>
             ? record.target
             : record.target.parentElement;
         if (at === null || at.closest("[data-editor-host]") !== null) continue;
+        if (record.target === text && record.type === "characterData") {
+          saves.push(`text: ${record.oldValue}`);
+          continue;
+        }
+        if (
+          record.target === icon &&
+          record.attributeName === "data-device-shape"
+        ) {
+          saves.push(`icon: ${record.oldValue}`);
+          continue;
+        }
         const live = at.closest("[aria-live]")?.getAttribute("aria-live");
         const button = at.closest("button")?.getAttribute("aria-label");
         outside.push(
@@ -127,9 +143,33 @@ const watchOutside = (page: Page): Promise<void> =>
       subtree: true,
       childList: true,
       attributes: true,
+      attributeOldValue: true,
       characterData: true,
+      characterDataOldValue: true,
     });
   });
+
+/** A burst can share one journal write. Every cycle must clear the tick and then restore it, with no other writes. */
+async function checkSaves(page: Page): Promise<void> {
+  const device = page.locator("[data-tour='status:device']");
+  await expect(device).toHaveText("Saved");
+  await expect(page.locator("[data-device-shape]")).toHaveAttribute(
+    "data-device-shape",
+    "saved",
+  );
+  const saves: unknown = await page.evaluate(() =>
+    Reflect.get(window, "__saves"),
+  );
+  if (!Array.isArray(saves)) throw new Error("no device trace");
+  expect(saves.length).toBeGreaterThan(0);
+  for (let i = 0; i < saves.length; i += 4)
+    expect(saves.slice(i, i + 4)).toEqual([
+      "text: Saved",
+      "icon: saved",
+      "text: Saving…",
+      "icon: saving",
+    ]);
+}
 
 /** Where the page changed outside the host since `watchOutside`, each place once, and the stores written in a transaction. */
 const outsideAndViolations = (
@@ -152,7 +192,7 @@ const outsideAndViolations = (
     };
   });
 
-test("typing in the page changes nothing outside it and writes no interface store", async ({
+test("typing in the page changes only its save indicator outside it and writes no interface store", async ({
   page,
 }) => {
   const action = await scriptAt(page, "action");
@@ -174,6 +214,7 @@ test("typing in the page changes nothing outside it and writes no interface stor
   await watchOutside(page);
   await page.keyboard.type(LINE);
   await settled(page);
+  await checkSaves(page);
   expect(await outsideAndViolations(page)).toEqual({
     outside: [],
     violations: 0,
@@ -189,6 +230,7 @@ test("a keystroke that changes a fact changes only its readout", async ({
   await watchOutside(page);
   await page.keyboard.press("Enter");
   await settled(page);
+  await checkSaves(page);
   const said = await page
     .locator("[data-announcer] [aria-live='polite']")
     .textContent();

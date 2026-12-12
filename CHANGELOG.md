@@ -67,6 +67,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — The Clean PDF preview now includes the chosen title page and removes personal headers with **Leave out**. Editing credits moves focus to the title and back to **Edit** on save or cancellation. A local save changes only the parts of the status that actually changed. The first-use checks now exercise the five interface languages and a full offline restart with three reader copies.
+
 - 2026-12-12 — All end-to-end, Tour and benchmark jobs install the browser revision used by the test workspace, including after restoring a runner cache. macOS and Windows could previously fetch a different revision and stop before the first page opened.
 
 - 2026-12-12 — The macOS installer builder now retries a busy disk image creation with a fresh destination. Other refusals still stop the build immediately.

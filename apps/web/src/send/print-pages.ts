@@ -57,8 +57,8 @@ function runSpan(run: LineRun): HTMLSpanElement {
   return span;
 }
 
-// `lines` on a sheet of the paper, in points, in the script or book font with ligatures and kerning off.
-function sheetOf(
+/** The lines on one sheet, in points, in the script or book font with ligatures and kerning off. */
+export function sheetOf(
   profile: PageProfile,
   lines: readonly PositionedLine[],
   pageIndex = 0,

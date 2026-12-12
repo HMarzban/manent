@@ -49,6 +49,29 @@ function writer(
   };
 }
 
+test("a pending write and its acknowledgement each touch only the device text and icon", () => {
+  const src = createValue(facts({ neverSynced: true }));
+  const { root, nodes } = writer(createClock(), src);
+  const observer = new MutationObserver(() => {});
+  for (const node of nodes) observer.observe(node, { characterData: true });
+  observer.observe(root, { attributes: true });
+  const writes = () =>
+    observer
+      .takeRecords()
+      .map((record) =>
+        record.target === nodes[0]
+          ? "device"
+          : record.target === nodes[1]
+            ? "server"
+            : record.attributeName,
+      );
+  src.set(facts({ neverSynced: true, device: "saving" }));
+  expect(writes()).toEqual(["device", "data-device-shape"]);
+  src.set(facts({ neverSynced: true }));
+  expect(writes()).toEqual(["device", "data-device-shape"]);
+  observer.disconnect();
+});
+
 test("the device check mark clears immediately for a pending write, without a refusal alert", () => {
   const clock = createClock();
   const src = createValue(facts({ neverSynced: true }));

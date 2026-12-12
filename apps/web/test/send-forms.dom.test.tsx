@@ -5,6 +5,7 @@ import {
   jsonMap,
   IMPORT_MAP,
   IMPORT_RECORD_KEY,
+  ORIGIN_TITLE_PAGE,
   titlePage,
   loadDoc,
 } from "@manent/crdt";
@@ -462,6 +463,47 @@ test("while the script's editor is still opening, Export and Print offer a disab
   ]);
 });
 
+test("the PDF preview includes the chosen credits and hides both the title page and running header on Leave out", async () => {
+  const p = numbered(8);
+  const editor = liveOf("d1", p);
+  const fields = titlePage(editor.doc);
+  fields.set("title", "Night Crossing", ORIGIN_TITLE_PAGE);
+  fields.set("authors", "Sam Green", ORIGIN_TITLE_PAGE);
+  const { container } = await renderApp("/s/d1/send/export", {
+    p,
+    editor: {
+      ...editor,
+      editable: true,
+      furniture: () => ({
+        header: {
+          left: { kind: "none" },
+          center: { kind: "title" },
+          right: { kind: "none" },
+          firstPage: true,
+          rule: false,
+        },
+      }),
+    },
+  });
+  const preview = () =>
+    [...container.querySelectorAll(".mn-tile")].map((tile) => tile.textContent);
+  const body = Array.from(
+    { length: 8 },
+    (_, i) => `The lamp is lit on page ${i + 1}.`,
+  );
+  expect(preview()).toEqual([
+    "Night CrossingSam Green",
+    ...body.slice(0, 7).map((line) => "Night Crossing" + line),
+  ]);
+  const omit = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent === "Leave out",
+  )!;
+  act(() => omit.click());
+  expect(preview()).toEqual(
+    body.map((line, i) => (i === 0 ? line : `${i + 1}.` + line)),
+  );
+});
+
 test("Export previews and saves edited credits on the script for a reopened Fountain download", async () => {
   const p = numbered(1);
   const doc = createDoc();
@@ -498,6 +540,11 @@ test("Export previews and saves edited credits on the script for a reopened Foun
   expect(container.textContent).toContain("Dana Reyes");
   expect(container.textContent).toContain("Quay Road");
   expect(titlePage(doc).get("authors")).toBe("");
+  act(() => button("Edit").focus());
+  act(() => button("Edit").click());
+  expect(document.activeElement?.getAttribute("aria-label")).toBe("Title");
+  act(() => button("Cancel").click());
+  expect(document.activeElement === button("Edit")).toBe(true);
   act(() => button("Edit").click());
   const authors = container.querySelector<HTMLTextAreaElement>(
     'textarea[aria-label="Authors"]',
@@ -510,6 +557,7 @@ test("Export previews and saves edited credits on the script for a reopened Foun
     authors.dispatchEvent(new Event("input", { bubbles: true }));
   });
   act(() => button("Save").click());
+  expect(document.activeElement === button("Edit")).toBe(true);
   const reopened = loadDoc(doc.encodeState());
   expect(titlePage(reopened).get("authors")).toBe("Sam Green");
   expect(
