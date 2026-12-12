@@ -69,6 +69,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — Long offline sessions now keep a running count of pending edits. Switching lines checks the current browser records before using any earlier lookup, and pruning leaves unsent and unapplied edits intact. The existing database opens without an upgrade.
+
 - 2026-12-12 — The outline prompt now follows the blocks that change and leaves unlinked scripts alone. Pagination checks plain, printable ASCII in one pass while retaining the same line breaks for styled, multilingual and forced lines.
 
 - 2026-12-12 — Opening a shared Library no longer moves Import, New script and New project out of keyboard order while an empty device waits for its first project list. Cached and offline projects remain available.

@@ -105,6 +105,48 @@ test("a device that only reads a script still keeps the day it last synced", asy
   expect(w.server.got("PUSH")).toEqual([]);
 });
 
+test("offline status changes reuse the pending line count after a reload", async () => {
+  const w = await setup();
+  const client = w.makeClient();
+  client.setOnline(false);
+  const first = await client.open(DOC);
+  type(first, "a");
+  await first.close();
+  await client.close();
+
+  let reads = 0;
+  const load = w.store.load.bind(w.store);
+  w.store.load = async (docId) => {
+    const loaded = await load(docId);
+    for (const update of updatesOf(loaded?.entries ?? [])) {
+      const ids = update.elements;
+      Object.defineProperty(update, "elements", {
+        get() {
+          reads += 1;
+          return ids;
+        },
+      });
+    }
+    return loaded;
+  };
+  const reopened = w.makeClient({ store: w.store });
+  reopened.setOnline(false);
+  const current = await reopened.open(DOC);
+  expect(current.status.get().waiting).toBe(1);
+  expect(reads).toBe(1);
+  reads = 0;
+  for (let i = 0; i < 32; i++) type(current, "b");
+  expect(current.status.get()).toMatchObject({ saved: false, waiting: 1 });
+  await w.settle();
+  expect(current.status.get()).toMatchObject({
+    saved: true,
+    synced: false,
+    waiting: 1,
+  });
+  expect(reads).toBe(0);
+  await reopened.close();
+});
+
 test("the socket connects in parallel while the local copy loads, and subscribes only after it loads", async () => {
   const w = await setup();
   const log: string[] = [];

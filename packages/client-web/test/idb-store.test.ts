@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import type { StoredSetting, StoredUpdate } from "@manent/sync-client";
 import { blankMeta, localStoreContract } from "@manent/sync-client/testing";
-import { IDBFactory } from "fake-indexeddb";
-import { openIdbStore } from "../src/index.ts";
+import { IDBFactory, IDBKeyRange as FakeRange } from "fake-indexeddb";
+import { openIdbStore, openLocalDatabase } from "../src/index.ts";
 
 const DOC = "01a1e81d-c6f2-7301-a0f6-5c345eb6c7cd";
 
@@ -162,9 +162,8 @@ test("any other abort is a refused write", async () => {
 
 const edit = (n: number, ...elements: string[]) => ({ ...own(n), elements });
 
-test("consecutive edits to a waiting line keep every edit without scanning the journal again", async () => {
-  let scans = 0;
-  const indexedDb = wrappedFactory((tx, _stores, mode) =>
+function watchJournalWrites(watch: (key: string | symbol) => void): IDBFactory {
+  return wrappedFactory((tx, _stores, mode) =>
     mode !== "readwrite"
       ? tx
       : forwarding(tx, (key) => {
@@ -174,12 +173,19 @@ test("consecutive edits to a waiting line keep every edit without scanning the j
             return name !== "entries"
               ? store
               : forwarding(store, (method) => {
-                  if (method === "openCursor" || method === "getAll") scans++;
+                  watch(method);
                   return undefined;
                 });
           };
         }),
   );
+}
+
+test("consecutive edits to a waiting line keep every edit without scanning the journal again", async () => {
+  let scans = 0;
+  const indexedDb = watchJournalWrites((method) => {
+    if (method === "openCursor" || method === "getAll") scans++;
+  });
   const store = await openIdbStore({ userId: "dana", indexedDb });
   await store.create(blankMeta(DOC));
   const pending = async () => (await store.summaries?.())?.[0]?.waiting;
@@ -200,6 +206,167 @@ test("consecutive edits to a waiting line keep every edit without scanning the j
   await store.append(DOC, edit(35, "a"));
   expect(await pending()).toBe(1);
   await store.close();
+});
+
+test("first edits, settings and edits without a line maintain their summary without scans", async () => {
+  let scans = 0;
+  const indexedDb = watchJournalWrites((method) => {
+    if (method === "openCursor" || method === "getAll") scans++;
+  });
+  const store = await openIdbStore({ userId: "dana", indexedDb });
+  await store.create(blankMeta(DOC));
+  await store.append(DOC, edit(1, "a", "a", "b"));
+  await store.append(DOC, edit(2));
+  await store.append(DOC, {
+    kind: "set",
+    localSeq: 3,
+    key: "paper",
+    value: '"a4"',
+    acked: false,
+  });
+  expect((await store.summaries?.())?.[0]?.waiting).toBe(3);
+  expect(scans).toBe(0);
+  await store.close();
+});
+
+test("line switches reuse only rows that still witness the full pending count in this transaction", async () => {
+  let scans = 0;
+  const indexedDb = watchJournalWrites((method) => {
+    if (method === "openCursor" || method === "getAll") scans++;
+  });
+  const open = () => openIdbStore({ userId: "dana", indexedDb });
+  const first = await open();
+  const other = await open();
+  const pending = async () => (await first.summaries?.())?.[0]?.waiting;
+  await first.create(blankMeta(DOC));
+  await first.append(DOC, edit(1, "a"));
+  await first.append(DOC, edit(2, "a"));
+  await first.append(DOC, edit(3, "b"));
+  expect(await pending()).toBe(2);
+  expect(scans).toBe(0);
+
+  // A peer acknowledged only the first edit of line a. The old witness no
+  // longer counts, so the other edit of a has to be found in the journal.
+  await other.acknowledge(DOC, 1, {});
+  scans = 0;
+  await first.append(DOC, edit(4, "c"));
+  expect(scans).toBe(1);
+  expect(await pending()).toBe(3);
+
+  // Replace a line as a v2 writer would, leaving the numeric count unchanged.
+  const legacy = await openLocalDatabase(indexedDb, "dana");
+  const tx = legacy.transaction("entries", "readwrite");
+  tx.objectStore("entries").put({ docId: DOC, ...edit(2, "d") });
+  await new Promise<void>((resolve, reject) => {
+    tx.addEventListener("complete", () => resolve());
+    tx.addEventListener("abort", () => reject(tx.error));
+  });
+  legacy.close();
+  scans = 0;
+  await first.append(DOC, edit(5, "a"));
+  expect(await pending()).toBe(4);
+  expect(scans).toBe(0);
+  await Promise.all([
+    first.append(DOC, edit(6, "d")),
+    other.append(DOC, edit(7, "e")),
+  ]);
+  expect(await pending()).toBe(5);
+  await first.append(DOC, edit(7, "d"));
+  expect(await pending()).toBe(4);
+  // A removed sequence comes back out of order. Reading its newly written
+  // value as an old witness would miss the peer's pending edit.
+  await first.create(blankMeta("retry"));
+  await first.append("retry", {
+    kind: "set",
+    localSeq: 1,
+    key: "paper",
+    value: '"a4"',
+    acked: false,
+  });
+  await other.refuse("retry", 1);
+  await other.append("retry", edit(2, "b"));
+  await first.append("retry", edit(1, "a"));
+  expect((await first.summaries?.())?.map((s) => s.waiting)).toEqual([4, 2]);
+  await first.close();
+  await other.close();
+});
+
+test("replacing a pending row with a settled update removes its line from the summary", async () => {
+  const indexedDb = new IDBFactory();
+  const store = await openIdbStore({ userId: "dana", indexedDb });
+  await store.create(blankMeta(DOC));
+  await store.append(DOC, edit(1, "a"));
+  await store.append(DOC, edit(2, "b"));
+  const settled = { ...edit(1, "a"), acked: true };
+  await store.append(DOC, settled);
+  expect((await store.summaries?.())?.[0]?.waiting).toBe(1);
+  await store.append(DOC, edit(3, "a"));
+  expect((await store.summaries?.())?.[0]?.waiting).toBe(2);
+  expect((await store.load(DOC))?.entries).toEqual([
+    settled,
+    edit(2, "b"),
+    edit(3, "a"),
+  ]);
+  await store.close();
+});
+
+test("switching lines and pruning read bounded pages, preserving pending updates and neighbouring documents", async () => {
+  const savedRange = Object.getOwnPropertyDescriptor(globalThis, "IDBKeyRange");
+  Reflect.set(globalThis, "IDBKeyRange", FakeRange);
+  try {
+    const scans = { cursors: 0, pages: 0, deletes: 0 };
+    const indexedDb = watchJournalWrites((method) => {
+      if (method === "openCursor") scans.cursors++;
+      if (method === "getAll") scans.pages++;
+      if (method === "delete") scans.deletes++;
+    });
+    const store = await openIdbStore({ userId: "dana", indexedDb });
+    for (const id of ["0", DOC, "1"]) {
+      await store.create(blankMeta(id));
+      await store.append(id, edit(1, "a"));
+    }
+    const rest = Array.from({ length: 514 }, (_, i) => edit(i + 2, "a"));
+    await Promise.all(rest.map((entry) => store.append(DOC, entry)));
+    await store.close();
+    const cold = await openIdbStore({ userId: "dana", indexedDb });
+    const last = edit(516, "a", "b", "c");
+    await cold.append(DOC, last);
+    expect(scans).toEqual({ cursors: 0, pages: 3, deletes: 0 });
+    await cold.acknowledge(DOC, 256, { neverSynced: false });
+    await cold.checkpoint(DOC, new Uint8Array([1]), 516, false);
+    expect(scans).toEqual({ cursors: 0, pages: 9, deletes: 1 });
+    await cold.close();
+    const reopened = await openIdbStore({ userId: "dana", indexedDb });
+    expect((await reopened.load(DOC))?.entries).toEqual([
+      ...rest.slice(255),
+      last,
+    ]);
+    for (const id of ["0", "1"])
+      expect((await reopened.load(id))?.entries).toEqual([edit(1, "a")]);
+    expect((await reopened.summaries?.())?.map((s) => s.waiting)).toEqual([
+      1, 3, 1,
+    ]);
+    // Two settled runs have a pending edit between them. The last server
+    // update is outside the checkpoint and must survive as well.
+    const remote = (n: number) => ({ ...edit(n), own: false, acked: true });
+    const middle = edit(518, "a");
+    const beyond = remote(520);
+    for (const row of [remote(517), middle, remote(519), beyond])
+      await reopened.append(DOC, row);
+    await reopened.checkpoint(DOC, new Uint8Array([2]), 519, false);
+    expect(scans.deletes).toBe(3);
+    expect((await reopened.load(DOC))?.entries).toEqual([
+      ...rest.slice(255),
+      last,
+      middle,
+      beyond,
+    ]);
+    await reopened.close();
+  } finally {
+    if (savedRange)
+      Object.defineProperty(globalThis, "IDBKeyRange", savedRange);
+    else Reflect.deleteProperty(globalThis, "IDBKeyRange");
+  }
 });
 
 test("outbox writes ask for strict durability and resolve on completion", async () => {

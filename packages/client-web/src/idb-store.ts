@@ -15,7 +15,6 @@ import type {
 import {
   DOC_STORES,
   LOCAL_STORE_VERSION,
-  appendWaiting,
   collectEntries,
   countRecoveredByDoc,
   docMetaOf,
@@ -23,10 +22,12 @@ import {
   localDatabaseName,
   openLocalDatabase,
   patchMetaRecord,
+  pruneEntries,
   readAllRecords,
   readRecord,
   transact,
 } from "./idb-tx.ts";
+import { WaitingSummary } from "./idb-waiting.ts";
 import type {
   Durability,
   EntryRecord,
@@ -45,6 +46,8 @@ const isWaitingEntry = (entry: StoredEntry): boolean =>
 
 /** Every write takes a copy of what it is given when it is called. */
 class IdbStore implements LocalStore {
+  private readonly waiting = new WaitingSummary();
+
   constructor(
     readonly userId: string,
     private readonly db: IDBDatabase,
@@ -96,12 +99,26 @@ class IdbStore implements LocalStore {
     const stored: EntryRecord = { docId, ...structuredClone(entry) };
     if (!isWaitingEntry(stored)) {
       return this.write(
-        ["entries"],
-        (tx) => void tx.objectStore("entries").put(stored),
+        ["meta", "entries"],
+        (tx, fail) => {
+          const entries = tx.objectStore("entries");
+          const replaced = entries.getKey([docId, stored.localSeq]);
+          entries.put(stored);
+          replaced.addEventListener("success", () => {
+            if (replaced.result === undefined) return;
+            collectEntries(tx, docId, (remaining) =>
+              patchMetaRecord(tx, docId, fail, () => ({
+                waitingCount: waitingCount(remaining),
+              })),
+            );
+          });
+        },
         "relaxed",
       );
     }
-    return this.write(["meta", "entries"], (tx) => appendWaiting(tx, stored));
+    return this.write(["meta", "entries"], (tx) =>
+      this.waiting.append(tx, stored),
+    );
   }
 
   acknowledge(
@@ -117,9 +134,9 @@ class IdbStore implements LocalStore {
         eachEntry(
           tx,
           docId,
-          (record, cursor) => {
+          (record) => {
             if (!record.acked && record.localSeq <= throughLocalSeq)
-              cursor.update({ ...record, acked: true });
+              tx.objectStore("entries").put({ ...record, acked: true });
             else remaining.push(record);
           },
           () =>
@@ -159,11 +176,17 @@ class IdbStore implements LocalStore {
       ["entries", "recovered"],
       (tx) => {
         if (throughLocalSeq > 0)
-          eachEntry(tx, docId, (record, cursor) => {
-            const waiting = record.kind === "update" && !record.applied;
-            if (waiting && record.localSeq <= throughLocalSeq)
-              cursor.update({ ...record, applied: true });
-          });
+          eachEntry(
+            tx,
+            docId,
+            (record) => {
+              const waiting = record.kind === "update" && !record.applied;
+              if (waiting)
+                tx.objectStore("entries").put({ ...record, applied: true });
+            },
+            undefined,
+            throughLocalSeq,
+          );
         for (const item of items) tx.objectStore("recovered").put(item);
       },
       items.length > 0 ? "strict" : "relaxed",
@@ -189,11 +212,7 @@ class IdbStore implements LocalStore {
           throughLocalSeq,
         });
         if (synced) tx.objectStore("bases").put({ docId, state: copy });
-        eachEntry(tx, docId, (entry, cursor) => {
-          const settled =
-            entry.acked && (entry.kind === "set" || entry.applied);
-          if (settled && entry.localSeq <= throughLocalSeq) cursor.delete();
-        });
+        pruneEntries(tx, docId, throughLocalSeq);
       },
       "relaxed",
     );
@@ -226,9 +245,10 @@ class IdbStore implements LocalStore {
         eachEntry(
           tx,
           docId,
-          (entry, cursor) => {
+          (entry) => {
             raise(entry.localSeq);
-            if (entry.kind !== "set" || entry.acked) cursor.delete();
+            if (entry.kind !== "set" || entry.acked)
+              tx.objectStore("entries").delete([docId, entry.localSeq]);
             else keptSettings += 1;
           },
           () => {

@@ -1,5 +1,5 @@
 // Low-level IndexedDB layout, transactions, bounded entry cursor and metadata helpers for the local store.
-import { StoreError, waitingCount } from "@manent/sync-client";
+import { StoreError } from "@manent/sync-client";
 import type { DocMeta, StoredEntry } from "@manent/sync-client";
 
 /** The IndexedDB database version. A later one adds stores or indexes by `oldVersion`, and never deletes or rekeys one of these. */
@@ -234,39 +234,47 @@ export function transact<T>(
   });
 }
 
-/** Opens a cursor bounded to `docId`'s entries when the global IDBKeyRange works with this factory. */
-function openEntryCursor(
-  store: IDBObjectStore,
-  docId: string,
-): IDBRequest<IDBCursorWithValue | null> {
-  if (typeof IDBKeyRange === "function") {
-    try {
-      return store.openCursor(
-        IDBKeyRange.bound(
-          [docId, Number.NEGATIVE_INFINITY],
-          [docId, Number.POSITIVE_INFINITY],
-        ),
-      );
-    } catch {
-      // an injected factory may not accept the global IDBKeyRange
-    }
-  }
-  return store.openCursor();
-}
+const PAGE_ENTRIES = 256;
 
-/** Visits one document's entries in `localSeq` order, then runs `end`. */
+/** Visits one document's entries in order, then runs `end`. Read bounded pages
+ * in the same transaction so a long journal incurs no per-record round trips. */
 export function eachEntry(
   tx: IDBTransaction,
   docId: string,
-  visit: (record: EntryRecord, cursor: IDBCursorWithValue) => void,
+  visit: (record: EntryRecord, cursor?: IDBCursorWithValue) => void,
   end?: () => void,
+  through = Number.POSITIVE_INFINITY,
 ): void {
-  const request = openEntryCursor(tx.objectStore("entries"), docId);
+  const store = tx.objectStore("entries");
+  function readPage(after: number): void {
+    const range = IDBKeyRange.bound([docId, after], [docId, through], true);
+    const request: IDBRequest<EntryRecord[]> = store.getAll(
+      range,
+      PAGE_ENTRIES,
+    );
+    request.addEventListener("success", () => {
+      const page = request.result;
+      for (const entry of page) visit(entry);
+      const last = page.at(-1);
+      if (page.length === PAGE_ENTRIES && last && last.localSeq < through)
+        readPage(last.localSeq);
+      else end?.();
+    });
+  }
+  if (typeof IDBKeyRange === "function") {
+    try {
+      return readPage(Number.NEGATIVE_INFINITY);
+    } catch {
+      // An injected factory may not accept the global IDBKeyRange.
+    }
+  }
+  const request = store.openCursor();
   request.addEventListener("success", () => {
     const cursor = request.result;
     const record: EntryRecord | null = cursor?.value ?? null;
     if (cursor === null || record === null || record.docId > docId) end?.();
     else if (record.docId < docId) cursor.continue([docId]);
+    else if (record.localSeq > through) end?.();
     else {
       visit(record, cursor);
       cursor.continue();
@@ -285,7 +293,7 @@ export function readRecord<T>(
   request.addEventListener("success", () => then(request.result ?? null));
 }
 
-/** Collects every entry of `docId` into `then` using the bounded cursor. */
+/** Collects every entry of `docId` for a summary, without copying its fields. */
 export function collectEntries(
   tx: IDBTransaction,
   docId: string,
@@ -295,44 +303,41 @@ export function collectEntries(
   eachEntry(
     tx,
     docId,
-    ({ docId: _id, ...entry }) => entries.push(entry),
+    (entry) => entries.push(entry),
     () => then(entries),
   );
 }
 
-/** Save the edit and maintain its summary in one strict transaction. */
-export function appendWaiting(tx: IDBTransaction, entry: EntryRecord): void {
-  const { docId, localSeq } = entry;
+/** Remove only contiguous runs that are both settled and covered by this checkpoint. */
+export function pruneEntries(
+  tx: IDBTransaction,
+  docId: string,
+  through: number,
+): void {
   const store = tx.objectStore("entries");
-  // Queue both reads before put. The meta request below runs after all three.
-  const replaced = store.getKey([docId, localSeq]);
-  const previous: IDBRequest<EntryRecord | undefined> = store.get([
+  let first: number | null = null;
+  let last = 0;
+  const flush = (): void => {
+    if (first === null) return;
+    store.delete(IDBKeyRange.bound([docId, first], [docId, last]));
+    first = null;
+  };
+  eachEntry(
+    tx,
     docId,
-    localSeq - 1,
-  ]);
-  store.put(entry);
-  readRecord<MetaRecord>(tx, "meta", docId, (found) => {
-    if (found === null) return;
-    const prior = previous.result;
-    // A new keystroke on a line already waiting cannot add a distinct line.
-    if (
-      found.waitingCount !== undefined &&
-      replaced.result === undefined &&
-      prior?.kind === "update" &&
-      prior.own &&
-      !prior.acked &&
-      entry.kind === "update" &&
-      entry.elements.length === 1 &&
-      prior.elements.includes(entry.elements[0]!)
-    )
-      return;
-    collectEntries(tx, docId, (entries) => {
-      tx.objectStore("meta").put({
-        ...found,
-        waitingCount: waitingCount(entries),
-      });
-    });
-  });
+    (entry, cursor) => {
+      if (!entry.acked || (entry.kind === "update" && !entry.applied))
+        return flush();
+      if (cursor) {
+        cursor.delete();
+        return;
+      }
+      first ??= entry.localSeq;
+      last = entry.localSeq;
+    },
+    flush,
+    through,
+  );
 }
 
 /** Counts recovered items per `docId` through the `byDoc` key cursor without loading values. */

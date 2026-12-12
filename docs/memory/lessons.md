@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Count pending lines from the current journal
+
+- Date: 2026-12-12
+
+### What happened
+
+The browser reread every waiting edit on a line change. The session also recounted all lines and searched for the earliest unapplied update on each save. Keeping only the previous count would miss a replacement by another tab.
+
+### How it was caught
+
+An offline session with line changes exposed the repeated reads. A second browser store replaced a line without changing the count, then acknowledged part of the journal before a restart.
+
+### Rule
+
+Keep sequence numbers as hints. Read those records in the same transaction as the new edit and verify that they account for the whole earlier count. Otherwise read bounded pages for this document. Remove a line from a session’s count only when its last pending edit settles.
+
+### Enforced by
+
+`packages/client-web/test/idb-store.test.ts`, `packages/sync-client/test/journal.test.ts` and `packages/sync-client/test/session.test.ts`.
+
 ## Measure the observers that run on each keystroke
 
 - Date: 2026-12-12

@@ -2,8 +2,9 @@
 // refused write leaves the session working in memory, and one refused because another tab now
 // leads gives the lead up.
 import { updateMeta } from "@manent/crdt";
-import { planOutbox, waitingCount } from "../outbox/plan.ts";
+import { planOutbox } from "../outbox/plan.ts";
 import type { OutboxItem } from "../outbox/plan.ts";
+import { WaitingChanges } from "../outbox/waiting.ts";
 import { LOCAL_CHECKPOINT_EVERY } from "../ports/defaults.ts";
 import { StoreError } from "../ports/ports.ts";
 import type {
@@ -106,6 +107,8 @@ class StoreJournal implements Journal {
   private leadLost = false;
   private readonly pending = new Set<Promise<void | StoreError>>();
   private sinceCheckpoint = 0;
+  private readonly changes = new WaitingChanges();
+  private firstUnapplied: number | null = null;
   private readonly docId: string;
   private readonly store: LocalStore;
   private readonly options: JournalOptions;
@@ -122,7 +125,10 @@ class StoreJournal implements Journal {
         : meta;
     this.entries = loaded?.entries ?? [];
     let maxSeq = loaded?.checkpoint?.throughLocalSeq ?? 0;
-    for (const e of this.entries) if (e.localSeq > maxSeq) maxSeq = e.localSeq;
+    for (const e of this.entries) {
+      if (e.localSeq > maxSeq) maxSeq = e.localSeq;
+      this.track(e);
+    }
     this.nextLocalSeq = maxSeq + 1;
   }
 
@@ -217,9 +223,11 @@ class StoreJournal implements Journal {
       if (e.kind === "update" && e.own && isNew(e))
         for (const { clientId, toClock } of updateMeta(e.update))
           ackedClocks[clientId] = Math.max(ackedClocks[clientId] ?? 0, toClock);
-    this.entries = this.entries.map((e) =>
-      isNew(e) ? { ...e, acked: true } : e,
-    );
+    this.entries = this.entries.map((e) => {
+      if (!isNew(e)) return e;
+      this.changes.remove(e);
+      return { ...e, acked: true };
+    });
     this.prune();
     const patch: Partial<DocMeta> = {
       lastServerSeq: Math.max(this.meta.lastServerSeq, serverSeq),
@@ -239,15 +247,22 @@ class StoreJournal implements Journal {
     );
     if (entry === undefined) return null;
     this.entries = this.entries.filter((e) => e !== entry);
+    this.changes.remove(entry);
     void this.persist(() => this.store.refuse(this.docId, clientSeq));
     return entry;
   }
 
   applied(through: number): boolean {
+    if (this.firstUnapplied === null || this.firstUnapplied > through)
+      return false;
+    this.firstUnapplied = null;
     let changed = false;
     this.entries = this.entries.map((e) => {
-      if (e.kind !== "update" || e.own || e.applied || e.localSeq > through)
+      if (e.kind !== "update" || e.applied) return e;
+      if (e.own || e.localSeq > through) {
+        this.firstUnapplied ??= e.localSeq;
         return e;
+      }
       changed = true;
       return { ...e, applied: true };
     });
@@ -265,6 +280,8 @@ class StoreJournal implements Journal {
     void this.persist(() => this.store.reset(this.docId, state, meta));
     this.meta = meta;
     this.entries = this.entries.filter((e) => e.kind === "set" && !e.acked);
+    this.changes.keepSettings();
+    this.firstUnapplied = null;
   }
 
   addVersion(version: DeviceVersion): Promise<void | StoreError> {
@@ -293,7 +310,7 @@ class StoreJournal implements Journal {
   }
 
   waiting(): number {
-    return waitingCount(this.entries);
+    return this.changes.count;
   }
 
   waitingUpdates(): StoredUpdate[] {
@@ -322,9 +339,16 @@ class StoreJournal implements Journal {
     );
   }
 
+  private track(entry: StoredEntry): void {
+    this.changes.add(entry);
+    if (entry.kind === "update" && !entry.applied)
+      this.firstUnapplied ??= entry.localSeq;
+  }
+
   /** Stored at once and resolved once the write has settled; every update is told to `stored`. */
   private append(entry: StoredEntry): Promise<void> {
     this.entries.push(entry);
+    this.track(entry);
     if (entry.kind === "update") this.options.stored(entry.update);
     const waits = entry.kind === "set" || entry.own;
     if (waits) this.unsettled.add(entry.localSeq);
@@ -336,10 +360,8 @@ class StoreJournal implements Journal {
     if (++this.sinceCheckpoint < LOCAL_CHECKPOINT_EVERY) return settled;
     this.sinceCheckpoint = 0;
     // the state holds every entry up to the first server update not yet applied
-    let through = entry.localSeq;
-    for (const e of this.entries)
-      if (e.kind === "update" && !e.applied && e.localSeq - 1 < through)
-        through = e.localSeq - 1;
+    const through =
+      this.firstUnapplied === null ? entry.localSeq : this.firstUnapplied - 1;
     const { state, synced } = this.options.checkpoint();
     void this.persist(() =>
       this.store.checkpoint(this.docId, state, through, synced),

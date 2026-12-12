@@ -8,6 +8,7 @@ import type {
 import type { UpstreamStatus } from "../upstream/status.ts";
 import type { Via } from "../upstream/window.ts";
 import { waitingCount } from "./plan.ts";
+import { isWaiting } from "./waiting.ts";
 
 /**
  * `merged`: the server's step 2 has been applied. `unsavedWrites`: edits not yet
@@ -30,6 +31,8 @@ export interface StatusInput {
   upstream?: UpstreamStatus;
   /** With `via` "local_node": the node acknowledged an entry after it sent `upstream`, which says nothing of that entry. */
   upstreamOutdated?: boolean;
+  /** Distinct lines and settings counted by the journal. A change with no line still blocks sync. */
+  waiting?: number;
 }
 
 // the order side states are listed in
@@ -64,11 +67,6 @@ const NO_UPSTREAM: Pick<
   recovered: [],
 });
 
-// planOutbox's test of an entry: an own update or a setting the server has not acknowledged
-function isWaiting(entry: StoredEntry): boolean {
-  return !entry.acked && (entry.kind === "set" || entry.own);
-}
-
 function ordered(side: Iterable<SideState>): SideState[] {
   return [...side].toSorted((a, b) => SIDE_ORDER[a] - SIDE_ORDER[b]);
 }
@@ -93,7 +91,7 @@ function serverStatus(input: StatusInput): DocStatus {
   return {
     saved: !input.storeRefusing && input.unsavedWrites === 0,
     synced: docSync === "synced",
-    waiting: waitingCount(input.entries),
+    waiting: input.waiting ?? waitingCount(input.entries),
     link: input.link,
     docSync,
     wentOfflineAt: input.wentOfflineAt,
@@ -125,7 +123,7 @@ function nodeStatus(input: StatusInput): DocStatus {
   return {
     saved,
     synced,
-    waiting: waitingCount(input.entries) + upstream.waiting,
+    waiting: (input.waiting ?? waitingCount(input.entries)) + upstream.waiting,
     link: upstream.link,
     docSync: synced ? "synced" : live ? "syncing" : "local",
     wentOfflineAt: upstream.wentOfflineAt,

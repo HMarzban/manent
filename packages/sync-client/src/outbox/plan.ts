@@ -2,16 +2,12 @@
 import { mergeUpdates } from "@manent/crdt";
 import { BATCH_BYTES, BATCH_ENTRIES } from "../ports/defaults.ts";
 import type { StoredEntry, StoredUpdate } from "../ports/ports.ts";
+import { WaitingChanges, isWaiting } from "./waiting.ts";
 
 /** `clientSeq`: the `localSeq` of the last entry the item carries. `entries`: how many it carries. */
 export type OutboxItem =
   | { kind: "push"; clientSeq: number; update: Uint8Array; entries: number }
   | { kind: "set"; clientSeq: number; key: string; value: string };
-
-/** An entry the server has not acknowledged and this device must send: an own update or a setting. */
-function isWaiting(entry: StoredEntry): boolean {
-  return !entry.acked && (entry.kind === "set" || entry.own);
-}
 
 /**
  * The waiting entries of `entries` (in `localSeq` order) as items, in the same
@@ -69,14 +65,17 @@ function pushOf(run: readonly StoredUpdate[]): OutboxItem {
   };
 }
 
-/** Distinct element IDs over the waiting own updates, plus one per waiting setting. */
-export function waitingCount(entries: readonly StoredEntry[]): number {
-  const elements = new Set<string>();
-  let settings = 0;
+/** Distinct element IDs over the waiting own updates, plus one per waiting setting.
+ * `counted` receives the sequence of each entry that added to this count. */
+export function waitingCount(
+  entries: readonly StoredEntry[],
+  counted?: (localSeq: number) => void,
+): number {
+  const waiting = new WaitingChanges();
   for (const entry of entries) {
-    if (!isWaiting(entry)) continue;
-    if (entry.kind === "set") settings += 1;
-    else for (const id of entry.elements) elements.add(id);
+    const before = waiting.count;
+    waiting.add(entry);
+    if (waiting.count > before) counted?.(entry.localSeq);
   }
-  return elements.size + settings;
+  return waiting.count;
 }

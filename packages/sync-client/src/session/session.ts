@@ -346,6 +346,7 @@ class DocSession implements Session {
       subscribed: this.handshake.subscribed() || this.subscription.moving,
       merged: this.handshake.merged() && !this.subscription.moving,
       entries: journal.entries,
+      waiting: journal.waiting(),
       unsavedWrites: journal.unsavedWrites(),
       storeRefusing: this.refusing(),
       wentOfflineAt: this.facts.wentOfflineAt,
