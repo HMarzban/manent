@@ -40,7 +40,7 @@ import type {
 import { createDeviceMemory } from "../src/services/sync/device-memory.ts";
 import { createPersonServices } from "../src/services/services.ts";
 import type { TabPerson } from "../src/session.ts";
-import { AppShell } from "../src/shell/app-shell.tsx";
+import { AppShell, preloadShellPalette } from "../src/shell/app-shell.tsx";
 import { createShellDom } from "../src/shell/regions.tsx";
 import { dialogActions } from "../src/state/dialog.store.ts";
 import { bindGuard } from "../src/state/guard.ts";
@@ -344,6 +344,50 @@ test("a workspace awaiting its first list keeps the header actions and avoids an
   expect(rowsOf(region("Projects")).map(rowWords)).toEqual([
     ["The Long Night", "Film", "Priya, 14 min ago", "Synced"],
   ]);
+});
+
+const paletteChoices = () =>
+  Array.from(
+    document.querySelectorAll('[role="option"]'),
+    (row) => row.textContent,
+  );
+
+test("Open beside picks up a list that arrives after the chooser opens without moving focus", async () => {
+  const projects = createValue<readonly ProjectItem[]>([]);
+  const client = appClient();
+  const script = createValue("script" as const);
+  const empty = seededIndex({});
+  await preloadShellPalette();
+  await renderLibrary({
+    person: DANA,
+    client,
+    path: "/s/" + NEW_DOC,
+    library: {
+      ...empty,
+      projects: (ws) => (ws === ROOM.id ? projects : empty.projects(ws)),
+      docKindOf: () => script,
+    },
+  });
+  await act(async () => paletteActions.open("beside"));
+  const field = document.querySelector('[role="combobox"]');
+  expect(field).not.toBeNull();
+  expect(paletteChoices()).toEqual([]);
+  await act(async () => {
+    client.setQueryData(["me", DANA.userId], [ROOM]);
+  });
+  await act(async () => projects.set([LONG_NIGHT]));
+  expect(paletteChoices()).toEqual(["The Long Night"]);
+  expect(document.activeElement).toBe(field);
+  await act(async () => {
+    client.setQueryData(["me", DANA.userId], []);
+  });
+  expect(paletteChoices()).toEqual([]);
+  await act(async () => {
+    client.setQueryData(["me", DANA.userId], [ROOM]);
+  });
+  expect(paletteChoices()).toEqual(["The Long Night"]);
+  await act(async () => projects.set([]));
+  expect(paletteChoices()).toEqual([]);
 });
 
 test("an empty workspace teaches by doing", async () => {

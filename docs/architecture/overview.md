@@ -210,6 +210,8 @@ sequenceDiagram
 
 ## Pages
 
+Open beside follows the Library’s project and Continue lists while the chooser is open. It uses the current interface language to look up workspaces. A second script takes focus on its writing surface, even when the title fields arrive first.
+
 The Ink player opens beside the script. When choices arrive, the player leaves keyboard focus on the panel divider if the writer is resizing it.
 
 The page engine (`packages/pagination`) is a pure function from a document's blocks, a page profile and the locks to positioned lines on pages. Engines v1 and v2 measure Courier Prime on a fixed grid from precomputed tables, and opt-in Engine v3 (Book Publishing) measures bundled Source Serif 4 from precomputed FUnit tables across five trim sizes with mirrored margins, alternating running heads and optional right-hand chapter starts, so the same input gives the same pages in every browser and in Bun (including French narrow non-breaking spaces `U+202F`, guillemets `«»` and `Ÿ` table runs). Engines are versioned, so a script keeps its layout when the engine changes.

@@ -102,9 +102,18 @@ function holdFocus(element: Element): boolean {
   return element.ownerDocument.activeElement === element;
 }
 
+/** A script opens at its writing surface, even if a title-page field appears first. */
+function firstControl(element: Element): Element | null {
+  return element.querySelector(
+    element.matches("[data-beside='script'] [data-beside-body]")
+      ? ".mn-page-view[role='textbox']"
+      : FOCUSABLE_SELECTOR,
+  );
+}
+
 /** Focuses the first control inside `element`, or `element` itself when it holds none; false when neither can take focus. */
 function focusInside(element: Element): boolean {
-  const control = element.querySelector(FOCUSABLE_SELECTOR);
+  const control = firstControl(element);
   if (control === null) return holdFocus(element);
   if (!(control instanceof HTMLElement) || element.closest("[inert]") !== null)
     return false;
@@ -140,9 +149,7 @@ export function createShellDom(doc: Document): ShellDom {
     // the part, once it holds a control
     const drawnPart = (): Element | null => {
       const part = within === undefined ? tab : tab.querySelector(within);
-      return part !== null && part.querySelector(FOCUSABLE_SELECTOR) !== null
-        ? part
-        : null;
+      return part !== null && firstControl(part) !== null ? part : null;
     };
     const part = drawnPart();
     if (part !== null) {

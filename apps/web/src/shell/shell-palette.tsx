@@ -7,7 +7,6 @@ import {
   contextBoost,
   recommendPalette,
 } from "@manent/commands";
-import type { WorkspaceRef } from "@manent/sync-protocol";
 import {
   CommandPalette,
   createCommandSource,
@@ -16,7 +15,6 @@ import {
   useWords,
 } from "@manent/ui";
 import type { PaletteFilter, PaletteRow } from "@manent/ui";
-import { QueryClientContext } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -25,6 +23,7 @@ import { BESIDE_BODY } from "../beside/open-beside.ts";
 import { livePagination } from "../editor-host/live-editor.ts";
 import { setPendingNumericInitial } from "../handlers/numeric-settings.ts";
 import { useEnvironment, useServices } from "../services/context.tsx";
+import { useListedWorkspaces } from "../services/use-workspaces.ts";
 import { readPerson } from "../session.ts";
 import {
   FactsContext,
@@ -57,15 +56,6 @@ const KNOWN_COMMAND_IDS: ReadonlySet<string> = new Set(
 
 const BODY_SEARCH_DEBOUNCE_MS = 150;
 
-/** The workspaces the person's scripts are in: those the server listed for the Library, if it was asked. */
-function useKnownWorkspaces(userId: string): () => readonly WorkspaceRef[] {
-  const queries = useContext(QueryClientContext);
-  return useCallback(
-    () => queries?.getQueryData<readonly WorkspaceRef[]>(["me", userId]) ?? [],
-    [queries, userId],
-  );
-}
-
 /**
  * The palette over commands, settings, the open script's places, the person's scripts (titles + async body matches)
  * and the people present; a setting reads the open document's store, so its script settings show. Filtered to Beside,
@@ -89,18 +79,45 @@ export function ShellPalette(props: {
   const outline = useContext(OutlineContext);
   const people = useContext(PeopleContext);
   const facts = useContext(FactsContext);
-  const knownWorkspaces = useKnownWorkspaces(services.userId);
+  const filter = usePaletteOpen();
+  const listScripts = filter === "beside" || filter === "all";
+  const workspaces = useListedWorkspaces(services.userId, listScripts);
+  const knownWorkspaces = useCallback(() => workspaces, [workspaces]);
   const workspaceIds = useCallback(
     () => [
       ...new Set([...knownWorkspaces().map((w) => w.id), services.userId]),
     ],
     [knownWorkspaces, services.userId],
   );
-  const filter = usePaletteOpen();
   const ask = usePaletteAsk();
   const inTitlePage = usePaletteInTitlePage();
   const isOpen = filter !== null || ask !== null;
   const [, setSearchVersion] = useState(0);
+
+  // Lists can arrive after the chooser opens. Refresh after the index finishes publishing
+  // titles and kinds for the same rows, including an update between render and subscribe.
+  useEffect(() => {
+    if (!listScripts) return;
+    let active = true;
+    let pending = false;
+    const refresh = () => {
+      if (pending) return;
+      pending = true;
+      queueMicrotask(() => {
+        pending = false;
+        if (active) setSearchVersion((v) => v + 1);
+      });
+    };
+    const stops = workspaceIds().flatMap((id) => [
+      services.library.projects(id).subscribe(refresh),
+      services.library.continueList(id).subscribe(refresh),
+    ]);
+    refresh();
+    return () => {
+      active = false;
+      for (const stop of stops) stop();
+    };
+  }, [listScripts, services.library, workspaceIds]);
 
   const usageStore = useMemo(
     () =>

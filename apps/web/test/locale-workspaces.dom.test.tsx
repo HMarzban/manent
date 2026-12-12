@@ -43,7 +43,10 @@ import type {
   ProjectItem,
 } from "../src/services/ports.ts";
 import { createDeviceMemory } from "../src/services/sync/device-memory.ts";
-import { useWorkspaces } from "../src/services/use-workspaces.ts";
+import {
+  useListedWorkspaces,
+  useWorkspaces,
+} from "../src/services/use-workspaces.ts";
 import { writePerson } from "../src/session.ts";
 import { bindGuard, createGuard } from "../src/state/guard.ts";
 import {
@@ -158,8 +161,10 @@ test("useWorkspaces defaults locale from useI18n().locale and preserves explicit
     overrideEnIds: readonly string[] | null;
   } = { defaultIds: null, overrideFaIds: null, overrideEnIds: null };
 
+  let listed: string[] = [];
   function Probe(): ReactNode {
     const def = useWorkspaces(api, "dana", true);
+    listed = useListedWorkspaces("dana", true).map((w) => w.id);
     const fa = useWorkspaces(api, "dana", true, { locale: "fa" });
     const en = useWorkspaces(api, "dana", true, { locale: null });
     seen.defaultIds = def.data?.map((w) => w.id) ?? null;
@@ -200,6 +205,15 @@ test("useWorkspaces defaults locale from useI18n().locale and preserves explicit
   expect(seen.defaultIds).toEqual(["demo-ws-ar", "medium"]);
   expect(seen.overrideFaIds).toEqual(["demo-ws-fa", "medium"]);
   expect(seen.overrideEnIds).toEqual(["medium"]);
+  expect(listed).toEqual(["demo-ws-ar", "medium"]);
+  await act(async () => {
+    queries.setQueryData(["me", "dana", "fa"], []);
+  });
+  expect(listed).toEqual(["demo-ws-ar", "medium"]);
+  await act(async () => {
+    queries.setQueryData(["me", "dana", "ar"], [AR_STUDIO]);
+  });
+  expect(listed).toEqual(["demo-ws-ar"]);
 
   // Outside <I18nProvider>, useWorkspaces falls back safely to canonical English
   act(() => mounted?.unmount());

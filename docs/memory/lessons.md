@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Observe late Library rows and target the script body explicitly
+
+- Date: 2026-12-12
+
+### What happened
+
+Open beside read the workspace cache once under the default language. A script could be absent until the chooser reopened. With both editors mounted, the first title field could also take focus ahead of the writing surface.
+
+### How it was caught
+
+A delayed project list left an open chooser empty. Keyboard tests then opened the indexed script by its actual contents, and a delayed editor test drew the title field first.
+
+### Rule
+
+Follow the same workspace key as the Library and observe its project and Continue lists only while needed. Resolve a script’s initial focus by its writing surface and preserve any deliberate move elsewhere as it loads.
+
+### Enforced by
+
+`apps/web/test/library.dom.test.tsx`, `apps/web/test/locale-workspaces.dom.test.tsx`, `apps/web/test/shell.dom.test.tsx` and `e2e/interface/focus.e2e.ts`.
+
 ## Never infer update order from a changed build hash
 
 - Date: 2026-12-12

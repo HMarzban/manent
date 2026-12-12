@@ -1,11 +1,42 @@
 // The person's workspaces as the server lists them: one query, which the Library, its switcher and the Tour all read.
 import type { WorkspaceRef } from "@manent/sync-protocol";
 import { useI18n } from "@manent/ui";
-import { useQuery } from "@tanstack/react-query";
+import { QueryClientContext, useQuery } from "@tanstack/react-query";
 import type { UseQueryResult } from "@tanstack/react-query";
+import { useCallback, useContext, useSyncExternalStore } from "react";
 import type { Api } from "../api.ts";
 import { POLL_MS } from "../demo/use-demo.ts";
 import { browserStores, createDeviceMemory } from "./sync/device-memory.ts";
+
+const NO_WORKSPACES: readonly WorkspaceRef[] = [];
+
+const workspaceLocale = (requested: string | null) =>
+  requested && requested !== "en" ? requested : null;
+
+function workspaceKey(userId: string, locale: string | null) {
+  return locale === null ? ["me", userId] : ["me", userId, locale];
+}
+
+/** Follow the Library's list for this person and language without issuing a request. */
+export function useListedWorkspaces(
+  userId: string,
+  enabled: boolean,
+): readonly WorkspaceRef[] {
+  const client = useContext(QueryClientContext);
+  const { locale } = useI18n();
+  const cache = enabled ? client?.getQueryCache() : undefined;
+  const subscribe = useCallback(
+    (notify: () => void) => cache?.subscribe(notify) ?? (() => {}),
+    [cache],
+  );
+  return useSyncExternalStore(subscribe, () =>
+    enabled
+      ? (client?.getQueryData<readonly WorkspaceRef[]>(
+          workspaceKey(userId, workspaceLocale(locale)),
+        ) ?? NO_WORKSPACES)
+      : NO_WORKSPACES,
+  );
+}
 
 /** The person's workspaces; a server that cannot list them throws, so the query keeps the last list it heard. */
 function listWorkspaces(
@@ -47,10 +78,7 @@ export function useWorkspaces(
   const { locale: activeLocale } = useI18n();
   const requested =
     options?.locale !== undefined ? options.locale : activeLocale;
-  const locale =
-    requested !== null && requested !== "" && requested !== "en"
-      ? requested
-      : null;
+  const locale = workspaceLocale(requested);
   const remembered =
     options?.cached !== undefined
       ? options.cached
@@ -60,7 +88,7 @@ export function useWorkspaces(
   const fallback =
     remembered !== null && remembered.length > 0 ? remembered : undefined;
   return useQuery({
-    queryKey: locale === null ? ["me", userId] : ["me", userId, locale],
+    queryKey: workspaceKey(userId, locale),
     queryFn: listWorkspaces(api, userId, locale, options?.onListed),
     enabled,
     initialData: fallback,

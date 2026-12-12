@@ -69,6 +69,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — Open beside now follows the current language’s workspaces and updates an open list when projects arrive. Choosing a script puts the caret on its writing surface even when the title fields appear first.
+
 - 2026-12-12 — The desktop app now checks that an update is newer than the installed version before downloading it or restarting. It also checks the version and build hash after download and after saving work for an explicit restart. An older channel offer or a different build of the same version leaves the installed app in place.
 
 - 2026-12-12 — The power-cut exercise can copy a live SQLite store without reading the shared-memory index locked by Windows. Each recovery still uses the database and its write-ahead log, and checks every marker acknowledged before the copy.

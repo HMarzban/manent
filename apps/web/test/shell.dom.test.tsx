@@ -248,6 +248,38 @@ test("switching person rebuilds the services and applies the new person's theme 
   expect(before?.userId).toBe("leo");
 });
 
+test("Open beside waits for the script body even when its title field loads first", async () => {
+  const dom = createShellDom(document);
+  const panel = document.createElement("div");
+  panel.dataset.region = "side_panel";
+  panel.dataset.beside = "script";
+  const body = document.createElement("div");
+  body.dataset.besideBody = "";
+  const title = document.createElement("div");
+  title.setAttribute("contenteditable", "plaintext-only");
+  title.setAttribute("role", "textbox");
+  title.tabIndex = 0;
+  const page = document.createElement("div");
+  page.className = "mn-page-view";
+  page.setAttribute("role", "textbox");
+  page.tabIndex = 0;
+  panel.append(body);
+  body.append(title);
+  document.body.append(panel);
+  try {
+    dom.focusSidePanel("[data-beside-body]");
+    expect(document.activeElement === panel).toBe(true);
+    body.append(page);
+    await Promise.resolve();
+    expect(document.activeElement === page).toBe(true);
+    title.focus();
+    dom.focusSidePanel("[data-beside-body]");
+    expect(document.activeElement === page).toBe(true);
+  } finally {
+    panel.remove();
+  }
+});
+
 test("a side panel tab drawn after its command gives focus to its first control once drawn, unless focus moved on", async () => {
   const dom = createShellDom(document);
   const panel = document.createElement("div");

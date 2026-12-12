@@ -5,6 +5,7 @@ import { docPath } from "@manent/demo";
 import type { Platform } from "@manent/settings";
 import {
   DOCUMENT_WORDS,
+  LIBRARY_WORDS,
   MATERIAL_WORDS,
   PROJECT_WORDS,
   REGIONS,
@@ -26,12 +27,15 @@ import {
   runs,
 } from "../support/interface.ts";
 import { makeScript } from "../support/made-script.ts";
-import { closeFirstTour, signedInAs } from "../support/tour.ts";
+import {
+  closeFirstTour,
+  committedOnDevice,
+  signedInAs,
+} from "../support/tour.ts";
 
 const DOC_ID = "6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b";
 const DOC = `/s/${DOC_ID}`;
 // the script Open beside lists: another of the person's, by the title a new one has
-const OTHER_ID = "7a2e3d4c-5b6f-4a71-9b8c-0d1e2f3a4b5c";
 const OTHER_TITLE = "Untitled script";
 // a popover is drawn at the end of the page; only one is open at a time
 const POPUP = "[role='dialog'][data-open]";
@@ -96,19 +100,30 @@ async function writeAlternate(page: Page): Promise<void> {
   ).toHaveCount(1);
 }
 
-/** Makes the other script and opens it, which puts it among those the person continues, then comes back to the first. */
+/** Open the indexed script the first visit left in Continue, then return to the separate test script. */
 async function openOther(page: Page): Promise<void> {
-  await makeScript(page, OTHER_ID);
-  for (const docId of [OTHER_ID, DOC_ID]) {
-    await page.goto(`/s/${docId}`);
-    await expect(editorOf(page)).toBeFocused();
-  }
+  await page.goto("/");
+  const row = page
+    .getByRole("region", { name: LIBRARY_WORDS.continueHeading })
+    .locator(".mn-row");
+  await expect(row).toContainText(OTHER_TITLE);
+  await row.click();
+  await expect(editorOf(page)).toBeFocused();
+  await expect(editorOf(page)).toContainText(/the tide turns/i);
+  await committedOnDevice(page, "you");
+  await page.goto(DOC);
+  await expect(editorOf(page)).toBeFocused();
 }
 
 /** Chooses the other script in Open beside's list, which holds nothing else. */
 async function chooseOther(page: Page): Promise<void> {
   await expect(page.getByRole("option")).toHaveText([OTHER_TITLE]);
   await page.keyboard.press("Enter");
+  const script = page
+    .locator(BESIDE)
+    .getByRole("textbox", { name: OTHER_TITLE, exact: true });
+  await expect(script).toContainText(/the tide turns/i);
+  await expect(script).toBeFocused();
 }
 
 /** Opens a new script from the Library and types a line so its project stays when navigating to Project settings. */
