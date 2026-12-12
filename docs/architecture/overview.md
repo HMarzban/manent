@@ -171,7 +171,7 @@ sequenceDiagram
 ```
 
 1. **In the editor.** `createScriptEditor` (`packages/editor`) is bound to the script's Yjs document by `bindDocument` (`packages/crdt-binding`). y-prosemirror writes each transaction into the document; remote updates are held back while a person composes text with an input method.
-2. **On the device.** The sync client sees the local update and the journal stores it with "own, not acknowledged" (`packages/sync-client/src/session/journal.ts`). In a browser the store is IndexedDB, one database per person (`packages/client-web/src/idb-store.ts`). The document status shows **Saving…** while a local write is outstanding. **Saved** requires the device to confirm the write. A storage refusal has its own warning.
+2. **On the device.** The sync client sees the local update and the journal stores it with "own, not acknowledged" (`packages/sync-client/src/session/journal.ts`). In a browser the store is IndexedDB, one database per person (`packages/client-web/src/idb-store.ts`). The browser appends each local edit in a strict transaction. For a new edit to a single line already counted by the preceding waiting edit, it reuses the waiting count. The document status shows **Saving…** while a local write is outstanding. **Saved** requires the device to confirm the write. A storage refusal has its own warning.
 3. **One tab talks.** Only one tab per person holds the connection, chosen by a Web Lock or, where there are none, a lease in IndexedDB. Other tabs pass their changes to it over a BroadcastChannel.
 4. **To the server.** The link asks `POST /api/ws-ticket` for a single-use ticket and opens `/ws`. For each script it subscribes, exchanges state vectors, then sends the outbox in batches as `PUSH` frames, each waiting for its acknowledgement.
 5. **The write path** (`packages/server-core/src/sync/write-path.ts`): admission (edit rights, current document, rate and size limits), client-id ownership, apply to the room's live document, validate the touched blocks and refuse writes to the server-only settings maps, then queue.
@@ -209,6 +209,8 @@ sequenceDiagram
 - **Production.** The production service locks a script's page and scene numbers, changes pages and layout on a locked script, issues a revision once and starts the next, and recalls one within a day; only the server writes issued scene numbers.
 
 ## Pages
+
+The Ink player opens beside the script. When choices arrive, the player leaves keyboard focus on the panel divider if the writer is resizing it.
 
 The page engine (`packages/pagination`) is a pure function from a document's blocks, a page profile and the locks to positioned lines on pages. Engines v1 and v2 measure Courier Prime on a fixed grid from precomputed tables, and opt-in Engine v3 (Book Publishing) measures bundled Source Serif 4 from precomputed FUnit tables across five trim sizes with mirrored margins, alternating running heads and optional right-hand chapter starts, so the same input gives the same pages in every browser and in Bun (including French narrow non-breaking spaces `U+202F`, guillemets `«»` and `Ÿ` table runs). Engines are versioned, so a script keeps its layout when the engine changes.
 

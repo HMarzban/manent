@@ -119,8 +119,8 @@ test("Start in a clean workspace removes Demo and Tour, lands on an empty Librar
     await expect(page.locator("[data-surface='demo']")).toHaveCount(0);
 
     const script = page.locator(".ProseMirror[contenteditable=true]").first();
-    await script.click();
-    await page.keyboard.insertText("INT. THE PIER - DAY");
+    await expect(script).toBeFocused();
+    await page.keyboard.type("INT. THE PIER - DAY");
     await expect(script).toContainText("THE PIER");
     await expect(page.locator("[data-tour='status:device']")).toHaveText(
       "Saved",

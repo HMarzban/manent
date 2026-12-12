@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Keep the local journal fast while offline
+
+- Date: 2026-12-12
+
+### What happened
+
+Each key made the browser traverse the document journal to count pending lines, even when the previous edit already counted the same line. The saving indicator exposed the backlog on long offline edits.
+
+### How it was caught
+
+The Chromium offline reload test typed 200 words on one line. The local write was still pending at the five-second check. A separate IndexedDB test counted 32 journal scans for 32 additional edits to the same line.
+
+### Rule
+
+Keep each local write durable. Reuse the waiting count only when a new edit cannot alter it. Cover entries that replace an existing sequence, different lines and edits following an acknowledgement.
+
+### Enforced by
+
+`packages/client-web/test/idb-store.test.ts` and `e2e/offline/reload.e2e.ts`.
+
+## Preserve a keyboard action when a panel finishes loading
+
+- Date: 2026-12-12
+
+### What happened
+
+The Ink compiler could finish before the first passage arrived. The first choice then took keyboard focus from the resize divider.
+
+### How it was caught
+
+A WebKit keyboard check left the panel at its original width. Holding the first passage until after the divider took focus reproduced the interruption in a component test.
+
+### Rule
+
+Check focus just before moving it to an asynchronous result. If the user is resizing the panel, keep focus on the divider. Test both delayed content and the usual initial focus.
+
+### Enforced by
+
+`apps/web/test/ink-player.dom.test.tsx` and `e2e/interface/ux-maturity.e2e.ts`.
+
 ## Check the words inside a backup immediately after the document says Saved
 
 - Date: 2026-12-12

@@ -96,6 +96,8 @@ export function InkPlayerBeside(props: {
 
   useEffect(() => {
     if (snap === null || snap.workerStopped) return;
+    // The first passage can arrive after the user has started resizing Beside.
+    if (document.activeElement?.matches('[role="separator"]')) return;
     if (snap.fault !== null && snap.choices.length === 0) {
       transcriptEndRef.current?.scrollIntoView?.({ block: "nearest" });
       faultRef.current?.focus();

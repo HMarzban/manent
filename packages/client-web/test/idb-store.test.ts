@@ -160,6 +160,48 @@ test("any other abort is a refused write", async () => {
   });
 });
 
+const edit = (n: number, ...elements: string[]) => ({ ...own(n), elements });
+
+test("consecutive edits to a waiting line keep every edit without scanning the journal again", async () => {
+  let scans = 0;
+  const indexedDb = wrappedFactory((tx, _stores, mode) =>
+    mode !== "readwrite"
+      ? tx
+      : forwarding(tx, (key) => {
+          if (key !== "objectStore") return undefined;
+          return (name: string) => {
+            const store = tx.objectStore(name);
+            return name !== "entries"
+              ? store
+              : forwarding(store, (method) => {
+                  if (method === "openCursor" || method === "getAll") scans++;
+                  return undefined;
+                });
+          };
+        }),
+  );
+  const store = await openIdbStore({ userId: "dana", indexedDb });
+  await store.create(blankMeta(DOC));
+  const pending = async () => (await store.summaries?.())?.[0]?.waiting;
+  const first = edit(1, "a", "b");
+  await store.append(DOC, first);
+  scans = 0;
+  const rest = Array.from({ length: 32 }, (_, i) => edit(i + 2, "a"));
+  await Promise.all(rest.map((entry) => store.append(DOC, entry)));
+  expect(scans).toBe(0);
+  expect(await pending()).toBe(2);
+  expect((await store.load(DOC))?.entries).toEqual([first, ...rest]);
+  await store.append(DOC, edit(34, "a", "c"));
+  expect(await pending()).toBe(3);
+  await store.append(DOC, edit(34, "a"));
+  expect(await pending()).toBe(2);
+  await store.acknowledge(DOC, 34, {});
+  expect(await pending()).toBe(0);
+  await store.append(DOC, edit(35, "a"));
+  expect(await pending()).toBe(1);
+  await store.close();
+});
+
 test("outbox writes ask for strict durability and resolve on completion", async () => {
   const seen: unknown[] = [];
   const store = await openIdbStore({

@@ -1,5 +1,5 @@
 // Low-level IndexedDB layout, transactions, bounded entry cursor and metadata helpers for the local store.
-import { StoreError } from "@manent/sync-client";
+import { StoreError, waitingCount } from "@manent/sync-client";
 import type { DocMeta, StoredEntry } from "@manent/sync-client";
 
 /** The IndexedDB database version. A later one adds stores or indexes by `oldVersion`, and never deletes or rekeys one of these. */
@@ -298,6 +298,41 @@ export function collectEntries(
     ({ docId: _id, ...entry }) => entries.push(entry),
     () => then(entries),
   );
+}
+
+/** Save the edit and maintain its summary in one strict transaction. */
+export function appendWaiting(tx: IDBTransaction, entry: EntryRecord): void {
+  const { docId, localSeq } = entry;
+  const store = tx.objectStore("entries");
+  // Queue both reads before put. The meta request below runs after all three.
+  const replaced = store.getKey([docId, localSeq]);
+  const previous: IDBRequest<EntryRecord | undefined> = store.get([
+    docId,
+    localSeq - 1,
+  ]);
+  store.put(entry);
+  readRecord<MetaRecord>(tx, "meta", docId, (found) => {
+    if (found === null) return;
+    const prior = previous.result;
+    // A new keystroke on a line already waiting cannot add a distinct line.
+    if (
+      found.waitingCount !== undefined &&
+      replaced.result === undefined &&
+      prior?.kind === "update" &&
+      prior.own &&
+      !prior.acked &&
+      entry.kind === "update" &&
+      entry.elements.length === 1 &&
+      prior.elements.includes(entry.elements[0]!)
+    )
+      return;
+    collectEntries(tx, docId, (entries) => {
+      tx.objectStore("meta").put({
+        ...found,
+        waitingCount: waitingCount(entries),
+      });
+    });
+  });
 }
 
 /** Counts recovered items per `docId` through the `byDoc` key cursor without loading values. */

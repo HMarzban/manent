@@ -92,11 +92,16 @@ for (const scheme of ["light", "dark"] as const) {
       });
       await expect(separator).toBeVisible();
       const beforeWidth = Number(await separator.getAttribute("aria-valuenow"));
-      await separator.press("ArrowLeft");
+      expect(beforeWidth).toBe(50);
+      await separator.focus();
+      await expect(separator).toBeFocused();
+      await page.keyboard.press("ArrowLeft");
       await expect(separator).not.toHaveAttribute(
         "aria-valuenow",
         String(beforeWidth),
       );
+      await expect(separator).toHaveAttribute("aria-valuenow", "55");
+      await expect(separator).toBeFocused();
       await settleAnimations(page, "body");
       expect(await violationsOf(page)).toEqual([]);
 

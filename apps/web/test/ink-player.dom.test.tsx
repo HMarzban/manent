@@ -20,7 +20,10 @@ import type {
   InkWorkerRequest,
   InkWorkerResponse,
 } from "../src/ink/compile.worker.ts";
-import { createInkPlayerController } from "../src/ink/player/controller.ts";
+import {
+  createInkPlayerController,
+  triggerInkPlay,
+} from "../src/ink/player/controller.ts";
 import { InkPlayerBeside } from "../src/ink/player/ink-player.tsx";
 import { createInkPlaythroughStore } from "../src/ink/player/storage.ts";
 import {
@@ -118,6 +121,37 @@ function dispatchInputValue(input: HTMLInputElement, value: string): void {
 }
 
 describe("InkPlayerBeside empty/recovery states, resilience, and WCAG 2.2 accessibility", () => {
+  test("a late first passage leaves keyboard focus on the Beside resize separator", async () => {
+    const docId = "ink-resize";
+    openDocIds.push(docId);
+    const pending = Promise.withResolvers<void>();
+    const worker = createInkWorkerHandler();
+    const client = openInkCompileClient(docId, {
+      createTransport: () => ({
+        async send(req) {
+          if (req.kind === "proceed") await pending.promise;
+          return worker(req);
+        },
+        close() {},
+      }),
+    });
+    await client.compileNow("Start.\n* [Go] Next.");
+    triggerInkPlay(docId);
+    const root = await mountPlayer(docId);
+    expect(root.textContent).toContain(INK_WORDS.upToDate);
+    const choices = '[data-tour="ink:choices"] button';
+    expect(root.querySelector(choices)).toBeNull();
+    const separator = document.createElement("div");
+    separator.setAttribute("role", "separator");
+    separator.tabIndex = 0;
+    root.before(separator);
+    separator.focus();
+    await act(async () => pending.resolve());
+    await flushUi();
+    expect(root.querySelectorAll(choices).length).toBe(1);
+    expect(document.activeElement === separator).toBe(true);
+  });
+
   test("renders compact EmptyHeroCard for ready and nothingCompiled states and bg-raised choices", async () => {
     const docBad = "ink-bad-1";
     openDocIds.push(docBad);
@@ -158,6 +192,7 @@ describe("InkPlayerBeside empty/recovery states, resilience, and WCAG 2.2 access
       '[data-tour="ink:choices"] button',
     );
     expect(choiceButtons.length).toBe(2);
+    expect(document.activeElement === choiceButtons[0]).toBe(true);
     expect(choiceButtons[0]!.className).toContain("bg-raised");
     expect(choiceButtons[0]!.className).not.toContain("bg-surface");
 

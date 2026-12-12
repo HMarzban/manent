@@ -15,6 +15,7 @@ import type {
 import {
   DOC_STORES,
   LOCAL_STORE_VERSION,
+  appendWaiting,
   collectEntries,
   countRecoveredByDoc,
   docMetaOf,
@@ -100,18 +101,7 @@ class IdbStore implements LocalStore {
         "relaxed",
       );
     }
-    return this.write(["meta", "entries"], (tx) => {
-      tx.objectStore("entries").put(stored);
-      readRecord<MetaRecord>(tx, "meta", docId, (found) => {
-        if (found === null) return;
-        collectEntries(tx, docId, (entries) => {
-          tx.objectStore("meta").put({
-            ...found,
-            waitingCount: waitingCount(entries),
-          });
-        });
-      });
-    });
+    return this.write(["meta", "entries"], (tx) => appendWaiting(tx, stored));
   }
 
   acknowledge(
