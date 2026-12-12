@@ -221,3 +221,42 @@ test("a line added on a page with room at its foot leaves the block that opens t
   expect([before.pages[1]!.block, after.pages[1]!.block]).toEqual([11, 12]);
   expect(anchorShiftPx(before, after, engine, edit.change, 12)).toBe(0);
 });
+
+test("a one-line edit above a book reader moves the anchor by the printed line height", () => {
+  const book = engineFor(3)!;
+  const profile = book.profileFor("manuscript")!;
+  const blocks = [block("body", "Start."), block("body", "End.")];
+  const before = book.paginate(blocks, profile);
+  const change = { first: 1, oldEnd: 1, newEnd: 2 };
+  const after = book.repaginate(
+    before,
+    blocks.toSpliced(1, 0, block("body", "Added.")),
+    change,
+  );
+  expect([
+    blockTopPx(after, book, 1, 2),
+    anchorShiftPx(before, after, book, change, 2),
+  ]).toEqual([20, 20]);
+});
+
+test("a chapter's scroll position includes every sheet before it, including a blank verso", () => {
+  const book = engineFor(3)!;
+  const blocks = [
+    block("chapter", "One"),
+    block("body", "Start."),
+    block("chapter", "Two"),
+    block("body", "End."),
+  ];
+  for (const rectoChapters of [false, true]) {
+    const p = book.paginate(
+      blocks,
+      book.profileFor("manuscript", { rectoChapters })!,
+    );
+    expect(p.pages.map((page) => page.block)).toEqual(
+      rectoChapters ? [0, 2, 2] : [0, 2],
+    );
+    // At 100%, a Letter sheet spans 1,056 px with a 24 px gap.
+    expect(blockTopPx(p, book, 0, 2)).toBe(rectoChapters ? 2160 : 1080);
+    expect(blockTopPx(p, book, 2, 3)).toBe(140);
+  }
+});

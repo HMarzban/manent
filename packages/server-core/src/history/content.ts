@@ -115,16 +115,25 @@ function docAt(
   file: DocFile,
   row: DocumentRow,
   position: VersionPosition,
+  requireComplete: boolean,
 ): CrdtDoc | null {
   const { generation, seq } = position;
   const last = lastSeqOf(file, row, generation);
   if (last === null || seq > last) return null;
   const checkpoint = file.checkpoints.atOrBefore(row.id, generation, seq);
-  const tail = file.log.tail(row.id, generation, checkpoint?.seq ?? 0, {
+  const after = checkpoint?.seq ?? 0;
+  const tail = file.log.tail(row.id, generation, after, {
     quarantine: false,
     throughSeq: seq,
   });
   if (tail.corrupt.length > 0) throw corruptError();
+  // An earlier quarantine can leave a hole even though all remaining rows verify.
+  if (
+    requireComplete &&
+    (tail.rows.length !== seq - after ||
+      tail.rows.some((entry, i) => entry.seq !== after + i + 1))
+  )
+    return null;
   const doc = checkpoint === null ? createDoc() : loadDoc(checkpoint.state);
   for (const { update } of tail.rows) doc.applyUpdate(update, ORIGIN_LOAD);
   return doc;
@@ -152,12 +161,14 @@ function contentFromLog(
   docId: string,
   position: VersionPosition,
   author: VersionAuthor | null,
+  requireComplete = true,
 ): VersionContent | null {
   const row = file.log.get(docId);
   if (row === null) return null;
-  const doc = docAt(file, row, position);
+  const doc = docAt(file, row, position, requireComplete);
   if (doc === null) return null;
   try {
+    if (requireComplete && doc.hasPendingStructs()) return null;
     const content = contentOfDoc(doc, row, {});
     const previous = snapshotBefore(file, docId, position);
     const authors =
@@ -171,7 +182,7 @@ function contentFromLog(
 }
 
 /**
- * The document at `position`; null past the head, or once that generation's log is purged. Its
+ * The document at `position`; null past the head, for a missing dependency or after a log gap. Its
  * authors are those of the newest snapshot before it, for the blocks it holds unchanged; none
  * when that snapshot does not read.
  * Throws StorageError("corrupt") (`corruptError`) for a row in reach that does not verify.
@@ -187,7 +198,8 @@ export function contentAt(
 /**
  * A snapshot version from its chunks; a log version from its position, each block it changed
  * written by its summary's one author, else by its maker, at its time. Null for a version that
- * has neither, or whose position `contentAt` cannot reach.
+ * has neither, or whose position `contentAt` cannot reach. The copy before healing records
+ * the remaining readable state by design. Every other version needs the complete log.
  */
 export function materializeVersion(
   file: DocFile,
@@ -204,6 +216,7 @@ export function materializeVersion(
     docId,
     { generation, seq },
     { userId, at: version.createdAt },
+    version.kind !== "pre_heal",
   );
 }
 
@@ -234,10 +247,12 @@ export function uploadedContent(
   const row = file.log.get(docId);
   if (row === null) return null;
   const head = { generation: row.generation, seq: row.headSeq };
+  const current = contentAt(file, docId, head);
+  if (current === null) return null;
   return {
     v: 1,
     blocks: canonicalBlocksOf(uploaded.content),
-    settings: contentAt(file, docId, head)?.settings ?? {},
+    settings: current.settings,
     schemaVersion: uploaded.schemaVersion,
     engineVersion: row.engineVersion,
     locks: locksAt(file, docId, head),

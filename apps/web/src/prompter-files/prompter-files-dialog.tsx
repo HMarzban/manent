@@ -11,7 +11,7 @@ import {
 } from "@manent/ui";
 import { useEffect, useId, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { useDocumentTitle } from "../screens/document/title-bar.tsx";
+import { useDocumentTitle } from "../screens/document/use-document-title.ts";
 import { useEnvironment } from "../services/context.tsx";
 import { startPrompterFiles } from "./store.ts";
 import type { PrompterFilesEncoding } from "./store.ts";

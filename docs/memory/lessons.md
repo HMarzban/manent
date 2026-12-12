@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Check sequence continuity even after quarantine
+
+- Date: 2026-12-12
+
+### What happened
+
+An incomplete historical draft could replace Working. A previous quarantine had removed a row. The remaining rows passed their checksums, so replay could return a plausible script. Converting the draft to a snapshot could make the omission permanent.
+
+### How it was caught
+
+A service fixture removed a dependency before a restore. The restore applied two changes and advanced the head. A second fixture used independent writers and reproduced a partial checkpoint with no pending edits. An earlier checkpoint covering the gap still retained both writers’ text.
+
+### Rule
+
+Verify sequence continuity and resolved dependencies at historical reads and before publishing checkpoints. Withhold incomplete drafts, keep their pins and confirm the working head is unchanged on refusal. Check recovery safety copies separately.
+
+### Enforced by
+
+`packages/server-core/test/history-restore.test.ts`, `packages/server-core/test/history-maintenance.test.ts` and `packages/server-core/test/checkpoint-sequences.test.ts`.
+
+## Keep an active Tour’s working panel visible
+
+- Date: 2026-12-12
+
+### What happened
+
+The initial Tour opener could stall after another side tab was restored. A correction reopened the Tour during an active scenario too. That could cover a Hand in button or a setting while the floating controls were still loading.
+
+### How it was caught
+
+A production browser trace showed another click on the all-checks button after opening History. The same sequence broke format, header and outline exercises.
+
+### Rule
+
+Check whether a scenario is active before recovering the Tour panel. An unstarted scenario can reopen it. During an active scenario wait for the floating controls without replacing the working panel.
+
+### Enforced by
+
+`e2e/interface/demo.e2e.ts`, `e2e/support/tour.ts` and `e2e/tour/together-private.e2e.ts`.
+
 ## Bind an open menu to its draft
 
 - Date: 2026-12-12

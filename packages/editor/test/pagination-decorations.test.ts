@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
-import { profileFor } from "@manent/pagination";
-import { corpusDoc } from "@manent/pagination/testing";
+import { paginate, profileFor } from "@manent/pagination";
+import { block, corpusDoc } from "@manent/pagination/testing";
 import { parseDoc } from "@manent/schema";
 import fc from "fast-check";
 import type { EditorState } from "prosemirror-state";
 import { DecorationSet } from "prosemirror-view";
+import { affectedBlocks } from "../src/pagination/decorations.ts";
 import {
   blockPos,
   decorationsFor,
@@ -168,4 +169,26 @@ test("scene numbers follow a scene added above them", () => {
     ["A", null, "B", "C"],
     ["A", null, "B", "C"],
   ]);
+});
+
+test("a manuscript edit never searches the rest of the book for a speaker", () => {
+  const blocks = Array.from({ length: 128 }, () => block("body", "Rain."));
+  const pagination = paginate(blocks, profileFor("manuscript")!);
+  const next = blocks.with(0, block("body", "Snow."));
+  const after = paginate(next, pagination.profile);
+  let read = false;
+  Object.defineProperty(next, 100, {
+    get() {
+      read = true;
+      return blocks[100];
+    },
+  });
+  expect(
+    affectedBlocks(
+      pagination,
+      { ...after, blocks: next },
+      { first: 0, oldEnd: 1, newEnd: 1 },
+    ),
+  ).toEqual({ from: 0, to: 2 });
+  expect(read).toBe(false);
 });

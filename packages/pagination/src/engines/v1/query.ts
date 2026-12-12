@@ -80,6 +80,29 @@ export function breaksIn(p: Pagination, from: number, to: number): number {
   );
 }
 
+// All pages before the last one contributing to this prefix are complete.
+// Their placed lines, continuation furniture and fill together take exactly
+// one page each. Only the boundary page needs a walk, even for a split block.
+function unitsBefore(p: Pagination, block: number): number {
+  const k = firstPageFrom(p, block) - 1;
+  if (k < 0) return 0;
+  let units =
+    k * p.profile.linesPerPage * UNITS_PER_LINE +
+    p.pages[k]!.topUnits -
+    p.pages[0]!.topUnits;
+  walkPage(
+    walkOf(
+      p,
+      k,
+      () => {},
+      (i, placed) => {
+        if (i < block) units += placed;
+      },
+    ),
+  );
+  return units;
+}
+
 /**
  * Units blocks [from, to) take in the continuous scroll: each block's lines and its space as placed
  * (its drop where it is first on a page; a dual run with its first block on each page), and, for
@@ -88,6 +111,11 @@ export function breaksIn(p: Pagination, from: number, to: number): number {
  * height of the pages.
  */
 export function flowUnits(p: Pagination, from: number, to: number): number {
+  if (from >= to) return 0;
+  if (p.locks.anchors.length === 0)
+    return unitsBefore(p, to) - unitsBefore(p, from);
+  // Imported locks can merge overflow onto the preceding sheet, changing
+  // the space before a whole block. Count the actual placement in that case.
   let units = 0;
   const count = (block: number, placed: number) => {
     if (block >= from && block < to) units += placed;

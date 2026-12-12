@@ -2,7 +2,13 @@
 // the calling thread for tests or on one long-lived worker thread for the server.
 import { ORIGIN_LOAD, createDoc, loadDoc, measureDoc } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
-import type { DocFile, Home, Storage } from "@manent/storage";
+import type {
+  DocFile,
+  DocumentRow,
+  Home,
+  Storage,
+  UpdateRow,
+} from "@manent/storage";
 import type { Checkpointer } from "./ports.ts";
 
 /** Maximum warm CRDT documents kept across consecutive checkpoint jobs on the worker thread. */
@@ -22,22 +28,40 @@ interface CachedWorkerDoc {
 const docKeyOf = (job: Job): string =>
   `${job.home.kind}:${job.home.id}:${job.docId}`;
 
+// A row already quarantined is absent from both arrays. Independent edits
+// can still apply across that gap, so check the sequence before replaying.
+function checkpointTail(
+  file: DocFile,
+  row: DocumentRow,
+  from: number,
+): UpdateRow[] | null {
+  const { rows, corrupt } = file.log.tail(row.id, row.generation, from, {
+    quarantine: false,
+  });
+  if (corrupt.length > 0 || rows.some((entry, i) => entry.seq !== from + i + 1))
+    return null;
+  return rows;
+}
+
 // A later job with no new rows skips this sequence, so publish both together.
 function writeCheckpoint(
   file: DocFile,
-  docId: string,
-  generation: number,
-  seq: number,
+  row: DocumentRow,
   doc: CrdtDoc,
-): void {
+  rows: readonly UpdateRow[],
+): { seq: number } | null {
+  for (const { update } of rows) doc.applyUpdate(update, ORIGIN_LOAD);
+  if (doc.hasPendingStructs()) return null;
+  const seq = rows.at(-1)!.seq;
   const state = doc.encodeState();
   file.checkpoints.put(
-    docId,
-    generation,
+    row.id,
+    row.generation,
     seq,
     state,
     measureDoc(doc, state.byteLength),
   );
+  return { seq };
 }
 
 /**
@@ -73,16 +97,18 @@ function runWorkerCheckpointJob(
     from = checkpoint?.seq ?? 0;
     doc = checkpoint === null ? createDoc() : loadDoc(checkpoint.state);
   }
-  const tail = file.log.tail(job.docId, row.generation, from, {
-    quarantine: false,
-  });
-  const last = tail.rows.at(-1);
-  if (last === undefined || tail.corrupt.length > 0) {
+  const rows = checkpointTail(file, row, from);
+  if (rows?.length === 0) {
     if (cached === undefined) doc.destroy();
     return null;
   }
-  for (const { update } of tail.rows) doc.applyUpdate(update, ORIGIN_LOAD);
-  writeCheckpoint(file, job.docId, row.generation, last.seq, doc);
+  const last = rows === null ? null : writeCheckpoint(file, row, doc, rows);
+  if (last === null) {
+    // A later job must start from a verified checkpoint, never a partial replay.
+    cache.delete(key);
+    doc.destroy();
+    return null;
+  }
   if (cached !== undefined) {
     cached.seq = last.seq;
   } else {
@@ -94,13 +120,13 @@ function runWorkerCheckpointJob(
       cache.delete(oldestKey);
     }
   }
-  return { seq: last.seq };
+  return last;
 }
 
 /**
  * Builds the document from its newest valid checkpoint and the tail after it, and stores its state
- * and its measure at the last sequence read. Null when nothing is new, or when a row does not
- * verify: the row is left for the serving thread to quarantine on its next load.
+ * and its measure at the last sequence read. Null when nothing is new or the tail is incomplete.
+ * A damaged row is left for the serving thread to quarantine on its next load.
  */
 export function runCheckpointJob(
   storage: Storage,
@@ -113,16 +139,11 @@ export function runCheckpointJob(
   // checkpoint's sequence, and the tail is one read, so a commit is wholly in it or wholly after it
   const checkpoint = file.checkpoints.newest(job.docId, row.generation);
   const from = checkpoint?.seq ?? 0;
-  const tail = file.log.tail(job.docId, row.generation, from, {
-    quarantine: false,
-  });
-  const last = tail.rows.at(-1);
-  if (last === undefined || tail.corrupt.length > 0) return null;
+  const rows = checkpointTail(file, row, from);
+  if (rows === null || rows.length === 0) return null;
   const doc = checkpoint === null ? createDoc() : loadDoc(checkpoint.state);
   try {
-    for (const { update } of tail.rows) doc.applyUpdate(update, ORIGIN_LOAD);
-    writeCheckpoint(file, job.docId, row.generation, last.seq, doc);
-    return { seq: last.seq };
+    return writeCheckpoint(file, row, doc, rows);
   } finally {
     doc.destroy();
   }

@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import {
   breaksIn,
+  engineFor,
+  UNITS_PER_LINE,
   fillUnits,
   flowUnits,
   layoutPage,
@@ -11,6 +13,7 @@ import {
   profileFor,
   toLayoutBlock,
 } from "../src/index.ts";
+import { walkOf, walkPage } from "../src/engines/v1/walk.ts";
 import type { Pagination, PositionedLine } from "../src/index.ts";
 import {
   block,
@@ -160,4 +163,65 @@ test("every line of the script is on exactly one page, in order, and the scroll 
       pageOf(p, p.pages[k]!.block, p.pages[k]!.offset),
     ),
   ).toEqual([0, 5, p.pages.length - 1]);
+});
+
+test("scroll distance reads only the pages at the edges of a long range", () => {
+  const p = paginate(
+    Array.from({ length: 12 }, () => A(54)),
+    sp,
+  );
+  expect(p.pages.map((page) => page.block)).toEqual(
+    Array.from({ length: 12 }, (_, i) => i),
+  );
+  const metrics = [...p.metrics];
+  let read = false;
+  Object.defineProperty(metrics, 5, {
+    get() {
+      read = true;
+      return p.metrics[5];
+    },
+  });
+  expect(flowUnits({ ...p, metrics }, 1, 11)).toBe(10 * 108);
+  expect(read).toBe(false);
+});
+
+const chapter = (title: string) => [
+  block("chapter", title),
+  block("body", "Rain."),
+];
+
+test("flow ranges match line placement across split speeches, columns and blank book pages", () => {
+  const book = engineFor(3)!;
+  const layouts = [
+    paginate([A(49), cueBlock("JANE"), filledBlock("dialogue", 140), A(8)], sp),
+    paginate([A(40), ...run(98, 138), A(8)], sp),
+    book.paginate(
+      [...chapter("One"), ...chapter("Two"), ...chapter("Three")],
+      book.profileFor("manuscript", { rectoChapters: true })!,
+    ),
+  ];
+  expect(layouts[2]!.pages.some((page) => page.blank)).toBe(true);
+  for (const p of layouts) {
+    const heights = p.blocks.map(() => 0);
+    const add = (at: number, units: number) => {
+      heights[at] = heights[at]! + units;
+    };
+    p.pages.forEach((page, k) => {
+      walkPage(walkOf(p, k, () => {}, add));
+      if (k > 0)
+        add(
+          page.block,
+          fillUnits(p, k - 1) +
+            (p.pages[k - 1]!.more ? UNITS_PER_LINE : 0) +
+            page.topUnits,
+        );
+    });
+    for (let from = 0; from < heights.length; from++) {
+      let total = 0;
+      for (let to = from; to <= heights.length; to++) {
+        expect(flowUnits(p, from, to)).toBe(total);
+        total += heights[to] ?? 0;
+      }
+    }
+  }
 });

@@ -687,3 +687,80 @@ test("a retry is answered as stored only when the stored answer reads as one", a
     { numRuns: 200 },
   );
 });
+
+test("a version missing a quarantined edit cannot replace Working or become a named draft", async () => {
+  const { sam, file, head, storage, run, history, restore, textOf } =
+    restoreWorld();
+  sam.join();
+  sam.type(A, " Before.");
+  sam.type(A, " At draft.");
+  const at = { generation: 1, seq: head() };
+  file.versions.add({
+    ...at,
+    id: "draft",
+    docId: DOC,
+    createdAt: T0,
+    createdByUserId: "sam",
+    kind: "saved",
+    name: null,
+    deviceId: null,
+  });
+  sam.type(B, " After.");
+  const before = head();
+  expect((await textOf("draft")).find(([id]) => id === A)).toEqual([
+    A,
+    "Gulls 1. Before. At draft.",
+  ]);
+  storage.corruptRow(DOC, 2);
+  expect(file.log.tail(DOC, 1, 0).corrupt).toEqual([2]);
+  const answer = await restore("sam", "draft", 99);
+  expect(answer).toEqual({ ok: false, code: "not_restorable" });
+  expect(head()).toBe(before);
+  const unavailable = { ok: false, code: "not_found" } as const;
+  expect(
+    await run(history.content("sam", DOC, { versionId: "draft" })),
+  ).toEqual(unavailable);
+  expect(await run(history.content("sam", DOC, { position: at }))).toEqual(
+    unavailable,
+  );
+  expect(
+    await run(
+      history.name("sam", {
+        docId: DOC,
+        key: key(100),
+        name: "Partial",
+        fromVersionId: "draft",
+      }),
+    ),
+  ).toEqual(unavailable);
+  expect(
+    await run(history.since("sam", DOC, { generation: 1, seq: 1 })),
+  ).toEqual(unavailable);
+  expect(file.versions.list(DOC).map((v) => v.id)).toEqual(["draft"]);
+});
+
+test("a device draft waits for verified head settings instead of storing empty settings", async () => {
+  const { sam, storage, file, history, run } = restoreWorld();
+  sam.join();
+  sam.type(A, " On the server.");
+  storage.corruptRow(DOC, 2);
+  expect(file.log.tail(DOC, 1, 0).corrupt).toEqual([2]);
+  const result = await run(
+    history.upload("sam", {
+      docId: DOC,
+      version: {
+        id: "device-draft",
+        kind: "named",
+        name: "Device draft",
+        deviceId: "laptop",
+        content: {
+          type: "doc",
+          content: [{ type: "section", content: SCRIPT_BLOCKS }],
+        },
+        schemaVersion: 1,
+      },
+    }),
+  );
+  expect(result).toEqual({ ok: false, code: "not_found" });
+  expect(file.history.get("device-draft")).toBeNull();
+});

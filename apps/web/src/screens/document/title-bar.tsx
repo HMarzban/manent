@@ -12,9 +12,9 @@ import {
 } from "@manent/ui";
 import { useRouter } from "@tanstack/react-router";
 import { Share2Icon } from "lucide-react";
-import { useId, useLayoutEffect, useMemo, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
-import { useEnvironment, useServices } from "../../services/context.tsx";
+import { useEnvironment } from "../../services/context.tsx";
 import type { DocumentServices } from "../../services/ports.ts";
 import { ShellRegion } from "../../shell/regions.tsx";
 import {
@@ -30,6 +30,9 @@ import { InlineRename } from "./inline-rename.tsx";
 import { MenuFace } from "./menu-face.tsx";
 import { People } from "./people.tsx";
 import { StatusButton } from "./status-button.tsx";
+import { useDocumentTitle } from "./use-document-title.ts";
+
+export { useDocumentTitle };
 
 /** When a rename ends, however it ends, focus returns to what had it when the rename began. */
 function useFocusAfterRename(renaming: boolean): void {
@@ -39,17 +42,6 @@ function useFocusAfterRename(renaming: boolean): void {
     if (was.current && !renaming) dom.restoreFocus();
     was.current = renaming;
   }, [renaming, dom]);
-}
-
-/** The title of `docId` as the Library holds it, or `Untitled script` before it has one. */
-export function useDocumentTitle(docId: string): string {
-  const { library } = useServices();
-  const libraryWords = useWords("library");
-  const titleSource = useMemo(
-    () => library.documentTitle(docId),
-    [library, docId],
-  );
-  return useSubscribable(titleSource) ?? libraryWords.untitledScript;
 }
 
 /**

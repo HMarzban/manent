@@ -71,6 +71,9 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — The server refuses ordinary historical versions with missing updates and keeps a previous checkpoint when a new one would omit an edit. Only a committed snapshot releases its version’s pin.
+- 2026-12-12 — Opening the studio no longer loads the PDF and Ink engines through the Prompter files dialog. A remote edit in a long manuscript checks the edges of the page range without reading every intervening line. Book scroll positions include the selected line height and blank left pages. An active Tour keeps the working panel open while its floating controls load.
+
 - 2026-12-12 — A frame that exceeds its hard limit now blocks the benchmark job. The local and hosted checks use the same assertions.
 
 - 2026-12-12 — An open History menu stays with its draft as older versions arrive. Restore checks its target across a change of selection. Library and episode rows retain their controls when the list changes. The History benchmark now checks the selected draft and every restored line, and the saving benchmark measures each device save.

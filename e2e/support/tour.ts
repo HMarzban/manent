@@ -423,9 +423,14 @@ export async function selectTourStep(
     if (
       !(await panel.isVisible()) &&
       !(await floating.isVisible()) &&
-      pathnameHasTourPanel(new URL(page.url()).pathname)
+      pathnameHasTourPanel(new URL(page.url()).pathname) &&
+      (await page.evaluate(
+        (key) => sessionStorage.getItem(key) === null,
+        TOUR_ACTIVE_KEY,
+      ))
     ) {
-      // Restoring a document can select another tab in an already open panel.
+      // Before a scenario starts, a restored side tab can hide the Tour.
+      // During a scenario, keep the working panel open while the floating bar loads.
       await openTourPanel(page);
     }
     await expect(panel.or(floating)).toBeVisible({ timeout: 2_000 });

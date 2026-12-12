@@ -310,6 +310,10 @@ export function affectedBlocks(
     if (old.pages[k]!.right !== null) cover(now(old.pages[k]!.right!.block));
   }
   for (let i = change.newEnd; i < n; i++) {
+    // Without speaker suffixes, only a right column immediately following
+    // the change can still depend on the blocks before it.
+    if (!p.profile.furniture.speakerContinued && p.blocks[i]!.dual !== "right")
+      break;
     if (
       engine.contdSuffix(p, i) !== engine.contdSuffix(old, i - shift) ||
       columnOf(p.blocks, i) !== columnOf(old.blocks, i - shift)

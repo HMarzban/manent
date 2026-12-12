@@ -269,9 +269,10 @@ function changedSince(
     generation: row.generation,
     seq: row.headSeq,
   });
+  if (head === null) return null;
   if (row.kind === "rundown")
     return rundownChangedSince(file, row, userId, position, then, head);
-  const ids = compareDocs(docOf(then.blocks), docOf(head?.blocks ?? []))
+  const ids = compareDocs(docOf(then.blocks), docOf(head.blocks))
     .entries.filter((entry) => entry.kind !== "unchanged" || entry.moved)
     .map((entry) => entry.id);
   const others = [...lastChanges(file, docId, new Set(ids), position).values()]

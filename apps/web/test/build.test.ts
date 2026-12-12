@@ -256,6 +256,20 @@ test("the build writes a service worker holding the whole shell, fonts included"
     expect(await Bun.file(join(outDir, file)).text()).not.toContain("Serwist");
 }, 60_000);
 
+test("the entry leaves PDF and Ink engines out of the first frame", async () => {
+  const { outDir, built } = await productionBuild();
+  const chunks = chunksOf(built, outDir);
+  const entry = chunks.find((chunk) => chunk.entry);
+  if (entry === undefined) throw new TypeError("no entry chunk");
+  const inputs = staticReachOf(chunks, entry).flatMap((chunk) => chunk.inputs);
+  const engines = ["pdfkit", "fontkit", "inkjs"];
+  expect(
+    engines.filter((name) =>
+      inputs.some((file) => file.includes(`node_modules/${name}/`)),
+    ),
+  ).toEqual([]);
+}, 30_000);
+
 test("the entry and its static chunks hold none of the editor's code", async () => {
   const { outDir, built } = await testBuild();
   const chunks = chunksOf(built, outDir);

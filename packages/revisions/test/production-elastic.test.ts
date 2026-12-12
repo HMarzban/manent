@@ -327,3 +327,16 @@ test("the elastic engine wraps once and unwraps to the engine it wrapped", () =>
     e.version,
   ]).toEqual([true, true, true, 1]);
 });
+
+test("scroll height includes the gap before a whole block merged from an imported overflow page", () => {
+  const blocks = [
+    b(P1, filledText(60, 54)),
+    b(P2, filledText(60, 2)),
+    b(P3, filledText(60, 1)),
+  ];
+  const { pagination } = elasticPages(
+    paged(blocks, recordsFor(["1", "2"], "import", [P1, P3])),
+  );
+  expect(pagination.pages.map((page) => page.usedUnits)).toEqual([112, 2]);
+  expect(v1.flowUnits(pagination, 0, 3)).toBe(112);
+});

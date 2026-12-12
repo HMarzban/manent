@@ -156,3 +156,4 @@ The evidence or event that would reopen this.
 - [0108. Require storage receipts for forwarded edits](0108-receipts-for-forwarded-edits.md)
 - [0109. Keep version actions bound to the selected draft](0109-keep-version-actions-bound-to-the-selected-draft.md)
 - [0110. Report frame limit breaches in the benchmark job](0110-report-frame-limit-breaches-in-the-benchmark-job.md)
+- [0111. Require a complete history before restoring a draft](0111-require-complete-history-before-restore.md)

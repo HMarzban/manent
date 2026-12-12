@@ -52,16 +52,22 @@ function fix(
   const inLogOrder = due.toSorted(
     (a, b) => a.at.generation - b.at.generation || a.at.seq - b.at.seq,
   );
-  for (const { version, at } of inLogOrder) {
-    const content = materializeVersion(file, version);
-    if (content === null) continue;
-    const locks = locksAt(file, docId, at);
-    file.transaction(() => {
-      const ref = writeSnapshot(file, { ...content, locks });
-      file.history.setSnapshot(version.id, ref, content.engineVersion);
-    });
+  const committed: string[] = [];
+  try {
+    for (const { version, at } of inLogOrder) {
+      const content = materializeVersion(file, version);
+      if (content === null) continue;
+      const locks = locksAt(file, docId, at);
+      file.transaction(() => {
+        const ref = writeSnapshot(file, { ...content, locks });
+        file.history.setSnapshot(version.id, ref, content.engineVersion);
+      });
+      committed.push(version.id);
+    }
+  } finally {
+    // The checkpoint store is separate. Release pins only after the snapshot commit.
+    if (committed.length > 0) file.checkpoints.unpin(committed);
   }
-  file.checkpoints.unpin(due.map(({ version }) => version.id));
 }
 
 /** Purges each frozen generation past its keep whose log versions all have snapshots. */
