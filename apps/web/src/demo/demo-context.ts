@@ -15,6 +15,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import { useEnvironment, useServices } from "../services/context.tsx";
 import type { ProjectKind, ShellState } from "../services/ports.ts";
+import { useRouteDocument } from "../shell/route-document.ts";
 import { LISTED_TOUR_SCENARIOS } from "./use-tour-progress.ts";
 
 type DemoScreenMode =
@@ -203,15 +204,7 @@ export function useDemoContext(options: {
   const routeId = useRouterState({
     select: (state): string => state.matches.at(-1)?.routeId ?? "/",
   });
-  const routeDocId = useRouterState({
-    select: (state): string | null => {
-      const match = state.matches.at(-1);
-      const raw: unknown = match?.params
-        ? Reflect.get(match.params, "docId")
-        : null;
-      return typeof raw === "string" ? raw : null;
-    },
-  });
+  const routeDocId = useRouteDocument();
   const activeDocId = routeId === "/__stand-in" ? shell.docId : routeDocId;
   const docKind = useDocKind(activeDocId);
   const projectKind = useDocProjectKind(activeDocId);

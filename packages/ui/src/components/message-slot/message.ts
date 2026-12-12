@@ -10,6 +10,8 @@ export interface Message {
   actions: readonly { label: string; commandId: string }[];
   lifetime: MessageLifetime;
   ownWork: boolean;
+  /** Called after a slot commits this current message, including on remount. */
+  onShown?(): void;
 }
 
 export interface MessageQueue {

@@ -7,8 +7,11 @@ import {
 } from "@manent/i18n";
 import {
   I18nProvider,
+  createValue,
+  MessageSlot,
   SettingsProvider,
   loadUiLocale,
+  messageFor,
   resolveWordDomain,
 } from "@manent/ui";
 import type { Message } from "@manent/ui";
@@ -88,13 +91,22 @@ function render(node: ReactNode): Root {
 function notices(
   services: PersonServices,
   facts: ReturnType<typeof factsRig>,
+  docId = "d1",
+  withSlot = true,
 ): ReactNode {
   return (
     <ServicesProvider services={services}>
       <SettingsProvider store={services.settings}>
         <FactsContext value={facts.selectors}>
           <AnnouncerRegion />
-          <WritingNotices docId="d1" />
+          {withSlot && (
+            <MessageSlot
+              queue={services.messages}
+              run={() => {}}
+              registered={() => false}
+            />
+          )}
+          <WritingNotices docId={docId} />
         </FactsContext>
       </SettingsProvider>
     </ServicesProvider>
@@ -142,10 +154,11 @@ const NOTICE =
 const plain = (count: number): string[] =>
   Array.from({ length: count }, (_, k) => String(k + 1));
 
-/** Draws d1's pages with these labels and publishes their count; resolves once the notices have read them. */
+/** Draws the document's pages with these labels and publishes their count; resolves once the notices have read them. */
 async function pages(
   facts: ReturnType<typeof factsRig>,
   labels: readonly string[],
+  docId = "d1",
 ): Promise<void> {
   leaveLive();
   const pagination = {
@@ -153,6 +166,7 @@ async function pages(
   } as unknown as ReturnType<LiveEditor["pagination"]>;
   leaveLive = registerLiveEditor({
     ...UNDRAWN,
+    docId,
     pagination: () => pagination,
   });
   facts.publish({ pageCount: labels.length });
@@ -307,4 +321,153 @@ test("WritingNotices announces page starts, presence, and past-comfort-limit not
       [arEditor.splitIntoParts],
     ],
   ]);
+});
+
+test("an already published long script is checked against its own live editor on mount", async () => {
+  const { services, pushed } = servicesRig();
+  const facts = factsRig();
+  await pages(facts, plain(121));
+  render(notices(services, facts));
+  await act(() => import("../src/editor-host/live-editor.ts"));
+  expect(pushed.map((m) => m.text)).toEqual([NOTICE]);
+});
+
+test("a live editor arriving after its count is checked without a second count change", async () => {
+  const { services, pushed } = servicesRig();
+  const facts = factsRig();
+  render(notices(services, facts));
+  facts.publish({ pageCount: 121 });
+  await act(() => import("../src/editor-host/live-editor.ts"));
+  expect(pushed).toEqual([]);
+  await pages(facts, plain(121));
+  expect(pushed.map((m) => m.text)).toEqual([NOTICE]);
+});
+
+test("an earlier sync receipt stays visible and a waiting comfort notice is not marked seen", async () => {
+  const { services, pushed } = servicesRig();
+  const facts = factsRig();
+  const receipt = messageFor({
+    kind: "reconnected",
+    synced: 1,
+    overlaps: 0,
+    unplaced: 0,
+  });
+  services.messages.push(receipt);
+  render(notices(services, facts));
+  await pages(facts, plain(121));
+  await pages(facts, plain(123));
+  expect(services.messages.current()).toBe(receipt);
+  expect(services.place.noticeShown("d1")).toBe(false);
+  act(() => services.messages.dismiss(receipt.id));
+  await act(() => import("../src/editor-host/live-editor.ts"));
+  expect(services.messages.current()?.text).toBe(NOTICE);
+  expect(services.place.noticeShown("d1")).toBe(true);
+  expect(pushed.map((m) => m.id)).toEqual([receipt.id, "past_comfort_limit"]);
+});
+
+test("a pending comfort check cannot announce or mark a script after its screen closes", async () => {
+  const { services, pushed } = servicesRig();
+  const facts = factsRig();
+  const screen = render(notices(services, facts));
+  const pending = pages(facts, plain(121));
+  act(() => screen.unmount());
+  await pending;
+  expect(pushed).toEqual([]);
+  expect(services.place.noticeShown("d1")).toBe(false);
+});
+
+test("the device flag is written only once the message slot renders the notice", async () => {
+  const { services } = servicesRig();
+  const facts = factsRig();
+  const shown: (string | null | undefined)[] = [];
+  const tracked = {
+    ...services,
+    place: {
+      ...services.place,
+      markNoticeShown(docId: string) {
+        shown.push(
+          document.querySelector('[data-tour="message_slot"] p')?.textContent,
+        );
+        services.place.markNoticeShown(docId);
+      },
+    },
+  };
+  render(notices(tracked, facts));
+  await pages(facts, plain(121));
+  expect(shown).toEqual([NOTICE]);
+});
+
+test("leaving a long script behind a review message cannot queue a warning for the next screen", async () => {
+  const { services, pushed } = servicesRig();
+  const facts = factsRig();
+  const review = messageFor({
+    kind: "reconnected",
+    synced: 1,
+    overlaps: 1,
+    unplaced: 0,
+  });
+  services.messages.push(review);
+  const screen = render(notices(services, facts));
+  await pages(facts, plain(121));
+  act(() => screen.unmount());
+  expect(services.messages.current()).toBe(review);
+  expect(pushed.map((m) => m.id)).toEqual([review.id]);
+  expect(services.place.noticeShown("d1")).toBe(false);
+});
+
+test("leaving a displayed notice releases the slot to the next script, then to its queued review", async () => {
+  const { services } = servicesRig();
+  const facts = factsRig();
+  const named = {
+    ...services,
+    library: {
+      ...services.library,
+      documentTitle: (id: string) => createValue<string | null>(id),
+    },
+  };
+  const root = render(notices(named, facts));
+  await pages(facts, plain(121));
+  expect(services.messages.current()?.text).toBe(
+    NOTICE.replace("Untitled script", "d1"),
+  );
+  await pages(facts, plain(121), "d2");
+  await act(async () => root.render(notices(named, facts, "d2")));
+  expect(services.messages.current()?.text).toBe(
+    NOTICE.replace("Untitled script", "d2"),
+  );
+  const review = messageFor({
+    kind: "reconnected",
+    synced: 2,
+    overlaps: 1,
+    unplaced: 0,
+  });
+  act(() => services.messages.push(review));
+  act(() => root.unmount());
+  expect(services.messages.current()).toBe(review);
+});
+
+test("a different message sharing the warning id survives unmount", async () => {
+  const { services } = servicesRig();
+  const facts = factsRig();
+  const root = render(notices(services, facts));
+  await pages(facts, plain(121));
+  const first = services.messages.current()!;
+  const second = messageFor({ kind: "past_comfort_limit", title: "Other" });
+  act(() => {
+    services.messages.push(second);
+    services.messages.dismiss(first.id);
+  });
+  act(() => root.unmount());
+  expect(services.messages.current()).toBe(second);
+});
+
+test("posting without a message slot never marks a warning as seen", async () => {
+  const { services } = servicesRig();
+  const facts = factsRig();
+  const root = render(notices(services, facts, "d1", false));
+  await pages(facts, plain(121));
+  expect(services.messages.current()?.text).toBe(NOTICE);
+  expect(services.place.noticeShown("d1")).toBe(false);
+  act(() => root.render(notices(services, facts)));
+  expect(services.place.noticeShown("d1")).toBe(true);
 });

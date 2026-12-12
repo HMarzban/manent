@@ -276,6 +276,10 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
         if: "github.event_name != 'pull_request' || github.event.label.name == 'ci:bench' || github.event.label.name == 'ci:full-matrix'",
         "runs-on": "ubuntu-24.04",
         "timeout-minutes": 30,
+        strategy: {
+          "fail-fast": false,
+          matrix: { check: ["drivers", "frames"] },
+        },
         steps: [
           ...setupSteps(),
           {
@@ -283,12 +287,14 @@ test("the published workflow is manual on-demand, runs headless bench tests and 
             env: { MANENT_FLAVOUR: "test" },
           },
           {
+            if: "matrix.check == 'drivers'",
             run: "bun run test:bench:client",
             env: {
               MANENT_BENCH_WEB_DIR: "${{ github.workspace }}/apps/web/dist",
             },
           },
           {
+            if: "matrix.check == 'frames'",
             run: "bun run --filter @manent/e2e test --project=chromium --grep @frame-budget",
             "continue-on-error": false,
             env: {

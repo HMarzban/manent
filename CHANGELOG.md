@@ -71,6 +71,10 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-12 — The long-script warning waits for other messages and counts as shown when its own message reaches the screen. Leaving the script clears only its own warning. The recovery check now distinguishes consecutive sync receipts before checking the recovery notice.
+
+- 2026-12-12 — Switching people in the Tour no longer asks for a new script’s details or active writers through the previous person’s session. Opening Send keeps the current script in place. Client benchmarks and frame checks now run independently, with both results required.
+
 - 2026-12-12 — Opening an Ink project export directly keeps the form in place while the Library and format load, including offline. The command palette and demo controls no longer pull in the PDF and Ink engines when they preload.
 - 2026-12-12 — A remote edit keeps suggestion and dialogue markers on unchanged sections and the active section markers around the current selection. A whole-document replacement no longer needs to inspect every unchanged block for these markers.
 - 2026-12-12 — The Library checks wait for the palette module. The undo check keeps each line in a single typing burst. The boundary check reads files in bounded batches. A power-cut check retries removing a busy temporary directory without repeating the capture or recovery.

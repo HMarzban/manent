@@ -274,12 +274,12 @@ const TRUST_ROWS: readonly TrustRow[] = [
     undone: false,
     async reach(browser: Browser) {
       const page = await synced(browser);
-      // An earlier successful reconnect can already occupy the message slot.
+      // The injected receipt can itself be queued behind an earlier success.
       if (replayed === 0) {
         await inject(page, {
           event: { type: "receipt", sent: 3, overlaps: 0, setAside: 0 },
         });
-        await expect(message(page, "3 changes synced")).toBeVisible();
+        await expectQueuedMessage(page, "3 changes synced", 5_000);
       }
       await inject(page, {
         event: { type: "rejected", code: 4400, replayed, setAside: 1 },

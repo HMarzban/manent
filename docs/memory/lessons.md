@@ -4,6 +4,66 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Record a warning only when its slot renders it
+
+- Date: 2026-12-12
+
+### What happened
+
+A long script could miss its warning if pagination had already finished when the listener started. A warning queued behind another message could be marked as shown before it appeared. Leaving a script could also leave its warning on another script.
+
+### How it was caught
+
+The checks held a review message at the front, delayed the editor registration and changed scripts with a warning showing. A test recorded the slot text at the instant the flag was written.
+
+### Rule
+
+Check the current live document as well as later updates. Wait for a free slot. Confirm the specific message after the slot renders it. On departure, clear only that instance and keep all unrelated messages.
+
+### Enforced by
+
+`apps/web/test/writing-notices.dom.test.tsx` and `e2e/editor/announce.e2e.ts`.
+
+## Check the committed person and document together
+
+- Date: 2026-12-12
+
+### What happened
+
+A document could become visible in pending route parameters before the person switch was committed. The previous session requested the new script’s details and active writers. Rechecking the old session did not help because it was still active.
+
+### How it was caught
+
+Two refused requests named the same incoming script. Holding a real route loader open reproduced both requests while the previous person was still selected.
+
+### Rule
+
+Keep a new document out of shell and demo subscriptions until the route commits. Exercise the pending state, the final requests and a cancelled transition to Send that should keep its existing script.
+
+### Enforced by
+
+`apps/web/test/atomic-person-route.dom.test.tsx`.
+
+## Run independent performance checks in separate jobs
+
+- Date: 2026-12-12
+
+### What happened
+
+A long History restore stopped the client driver step before the frame checks could run. The job correctly reported the first problem but supplied no frame result.
+
+### How it was caught
+
+Two separate runs stopped at the same History assertion. The later step was skipped on each.
+
+### Rule
+
+Give the driver suite and frame checks separate runners with the same locked browser, build and commands. Keep both outcomes required and never cancel one when the other stops.
+
+### Enforced by
+
+`bench/test/compare.test.ts` and `tools/test/ci-workflow.test.ts`.
+
 ## Confirm readiness at the point of use
 
 - Date: 2026-12-12

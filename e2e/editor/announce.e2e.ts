@@ -4,6 +4,7 @@ import { EDITOR_WORDS, LIBRARY_WORDS } from "@manent/ui";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { openMadeScript } from "../support/made-script.ts";
+import { expectQueuedMessage } from "../support/messages.ts";
 import { committedOnDevice } from "../support/tour.ts";
 
 const PAGE_VIEW = "[data-editor-host] .mn-page-view";
@@ -158,12 +159,12 @@ test("a script past the comfort limit says so once", async ({ page }) => {
   // a long script takes a slow engine more than the default time to fill and draw
   test.setTimeout(120_000);
   const lines = actionLines(2400);
-  const notice = page.getByText(
-    EDITOR_WORDS.pastComfortLimit(LIBRARY_WORDS.untitledScript),
-  );
+  const text = EDITOR_WORDS.pastComfortLimit(LIBRARY_WORDS.untitledScript);
+  const notice = page.getByText(text);
   await openScript(page, "dana");
   await pasteLines(page, lines);
-  await expect(notice).toBeVisible();
+  await expectQueuedMessage(page, text, 5_000);
+  expect(await pageCount(page)).toBeGreaterThan(120);
   // the paste is read back from the device, so its write ends before the page goes
   await committedOnDevice(page, "dana");
   await page.reload();

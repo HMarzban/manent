@@ -48,7 +48,7 @@ A scenario is a `*.bench.ts` file whose default export is a `Scenario` (`bench/h
 
 ## Interpreting a run
 
-The benchmark workflow installs all three locked engines and fetches the five hash-checked editing traces. Linux runs the sharded benchmark under a virtual display for headed spellcheck. A quick run exercises the workloads without judging reference timings. Inspect the raw scenario outcomes even when the job passes.
+The client driver suite and the Chromium frame checks run on separate Linux jobs. Both are required, so a driver interruption leaves the frame checks running and visible. The benchmark workflow installs all three locked engines and fetches the five hash-checked editing traces. Linux runs the sharded benchmark under a virtual display for headed spellcheck. A quick run exercises the workloads without judging reference timings. Inspect the raw scenario outcomes even when the job passes.
 
 The power-cut exercise copies a live database and its log in separate file reads. A checkpoint can move data between these reads. Keep a discrepant copy for comparison with the source before attributing the difference to either storage or the copy. A fresh reader checks all markers acknowledged before that copy. Every cut has to complete. A killed process, a busy host or a missing measurement cannot establish durability.
 

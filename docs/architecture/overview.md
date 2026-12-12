@@ -180,6 +180,8 @@ sequenceDiagram
 
 **Offline.** Steps 1 to 3 happen as before. The change stays in the outbox, across reloads, until a connection returns. Then the client subscribes again, the two sides exchange what each lacks, and the outbox is sent; a change the server already has is acknowledged again, not applied twice. If the server refuses a change for good, the client keeps its copy as a version on the device, reloads the server's state and merges its own changes back block by block; text that cannot be placed is kept as recovered text. If the document was reorganised meanwhile, waiting changes are replayed once through `POST /api/docs/replay`.
 
+The shell and demo controls [withhold a different script](../decisions/0113-keep-a-pending-script-out-of-the-outgoing-session.md) while its route is pending. The current editor can stay mounted when Send opens for the same script.
+
 ## Storage
 
 - **Project exports.** Discovery includes the current person’s Private index and cached workspace lists across languages. The clean workspace can export a saved script written entirely on this device without a server session. A signed-in person whose session has expired cannot use this route. The browser ZIP records expected and omitted projects and unreadable indexes. Desktop reserves a separate folder per attempt. It discovers projects through the local node and waits for a merged and acknowledged snapshot before archiving each script. Named drafts for scripts still held locally come from the same node. ZIP names are bounded and disambiguated after normalisation. Archive reads follow server cursors independently of visible history. A known missing script or named draft, or a live rundown, prevents that project from being counted as complete.

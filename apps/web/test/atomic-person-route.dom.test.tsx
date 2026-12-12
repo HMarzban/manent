@@ -9,7 +9,7 @@ import { indexDocId } from "@manent/sync-protocol";
 import type { SignInChoice } from "@manent/sync-protocol";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createMemoryHistory } from "@tanstack/react-router";
-import { afterEach, beforeAll, expect, test } from "bun:test";
+import { afterEach, beforeAll, expect, spyOn, test } from "bun:test";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
@@ -144,12 +144,11 @@ function wrapTarget<T extends object>(
   });
 }
 
-function recordingEnvironment() {
+function recordingEnvironment(tabStorage: Storage = new MemoryStorage()) {
   const clock = createClock(1_000);
   const stores = createMemoryStoreSpace();
   const network = createMemoryNetwork({ random: () => 0 });
   const local = new MemoryStorage();
-  const tabStorage = new MemoryStorage();
   const opens: { readonly userId: string; readonly docId: string }[] = [];
   const tick = async (): Promise<void> => {
     clock.advance(50);
@@ -205,6 +204,7 @@ function tokenCheckedFetch(options?: {
   gateMe?: (token: string | null) => Promise<void>;
   seedingUser?: string;
   poll?: (token: string | null, docId: string) => Response;
+  onDescribe?: (token: string | null, docId: string) => void;
 }) {
   const meTokens: (string | null)[] = [];
   const fakeFetch = (async (
@@ -253,7 +253,10 @@ function tokenCheckedFetch(options?: {
       return Response.json({ demo: true, seedId: "seed-1", control: null });
     if (url === "/api/demo/writers/running" && options?.poll)
       return options.poll(token, JSON.parse(String(init?.body)).docId);
-    if (url === "/api/docs/describe") return Response.json({ role: "edit" });
+    if (url === "/api/docs/describe") {
+      options?.onDescribe?.(token, JSON.parse(String(init?.body)).docId);
+      return Response.json({ role: "edit" });
+    }
     return new Response(null, { status: 404 });
   }) as typeof fetch;
   return { fetch: fakeFetch, meTokens };
@@ -262,6 +265,7 @@ function tokenCheckedFetch(options?: {
 async function mountRouter(
   entry: string,
   options?: {
+    tabStorage?: Storage;
     person?: TabPerson | null;
     api?: Api;
     fetchOpts?: Parameters<typeof tokenCheckedFetch>[0];
@@ -270,7 +274,7 @@ async function mountRouter(
 ) {
   const checked = tokenCheckedFetch(options?.fetchOpts);
   const buildIds: string[] = [];
-  const usePerson = createPersonStore(null);
+  const usePerson = createPersonStore(options?.tabStorage ?? null);
   if (options?.person !== null)
     usePerson.getState().setPerson(options?.person ?? DANA);
   const unsub = options?.onPersonChange
@@ -354,6 +358,84 @@ test("cross-route ?person= switches off / and /s/:docId commit atomically withou
     ),
   ).toEqual([]);
 }, 15_000);
+
+test("a pending script must not open or poll before its person commits", async () => {
+  const { environment, opens, tick } = recordingEnvironment(
+    window.sessionStorage,
+  );
+  bindGuard(environment.guard);
+  const polls: [string | null, string][] = [];
+  const wrongPerson: (string | null)[] = [];
+  const describe = spyOn(globalThis, "fetch").mockImplementation(
+    tokenCheckedFetch().fetch,
+  );
+  const described = () =>
+    describe.mock.calls.flatMap(([input, init]) => {
+      if (!String(input).endsWith("/api/docs/describe")) return [];
+      const docId: unknown = JSON.parse(String(init?.body)).docId;
+      return docId === DOC_SAM
+        ? [[new Headers(init?.headers).get("Authorization"), docId]]
+        : [];
+    });
+  try {
+    const { router, usePerson } = await mountRouter("/", {
+      tabStorage: window.sessionStorage,
+      fetchOpts: {
+        onDescribe(token, docId) {
+          if (docId === DOC_SAM && token !== "tok-sam") wrongPerson.push(token);
+        },
+        poll(token, docId) {
+          polls.push([token, docId]);
+          return Response.json({
+            asked: 0,
+            count: 0,
+            names: [],
+            endsAt: null,
+            placement: null,
+          });
+        },
+      },
+    });
+    await renderApp(environment, router);
+    await waitOpen(opens, "dana", wsDoc("dana"), tick);
+    // A slow route publishes the destination's match before onBeforeRouteMount.
+    const gate = Promise.withResolvers<void>();
+    const route = router.routesById["/s/$docId"];
+    if (!route) throw new Error("missing document route");
+    route.update({ loader: () => gate.promise });
+    let navigation!: Promise<void>;
+    try {
+      await act(async () => {
+        navigation = router.navigate({ href: `/s/${DOC_SAM}?person=sam` });
+        await until(
+          () => router.state.matches.at(-1)?.status === "pending",
+          tick,
+        );
+      });
+      await act(tick);
+      expect(usePerson.getState().person?.userId).toBe("dana");
+      expect(described()).toEqual([]);
+      expect(environment.shellState.get().docId).toBeNull();
+      expect(opens.filter((o) => o.docId === DOC_SAM)).toEqual([]);
+      expect(polls).toEqual([]);
+    } finally {
+      await act(async () => {
+        gate.resolve();
+        await navigation;
+      });
+    }
+    await waitOpen(opens, "sam", DOC_SAM, tick);
+    await act(() =>
+      until(() => polls.length > 0 && described().length > 0, tick),
+    );
+    expect(environment.shellState.get().docId).toBe(DOC_SAM);
+    expect(polls).toEqual([["tok-sam", DOC_SAM]]);
+    expect(described()).toEqual([["Bearer tok-sam", DOC_SAM]]);
+    expect(wrongPerson).toEqual([]);
+  } finally {
+    describe.mockRestore();
+  }
+});
 
 test("a late writers poll cannot pair Sam's script with Dana's Library or a replacement session", async () => {
   const { environment, opens, tick } = recordingEnvironment();
@@ -554,4 +636,33 @@ test("AppShell publishes --demobar-active-h on its grid container for PrompterMo
   expect(demobarActiveH(container)).toBe("0px");
   act(() => root.unmount());
   mountedRoots.pop();
+});
+test("a pending Send route keeps the committed script", async () => {
+  const { environment, opens, tick } = recordingEnvironment();
+  bindGuard(environment.guard);
+  const { router } = await mountRouter(`/s/${DOC_DANA}`);
+  await renderApp(environment, router);
+  await waitOpen(opens, "dana", DOC_DANA, tick);
+  const route = router.routesById["/s/$docId/send/$form"];
+  if (!route) throw new Error("missing send route");
+  const gate = Promise.withResolvers<void>();
+  route.update({ loader: () => gate.promise });
+  let navigation!: Promise<void>;
+  try {
+    await act(async () => {
+      navigation = router.navigate({ href: `/s/${DOC_DANA}/send/export` });
+      await until(
+        () => router.state.matches.at(-1)?.status === "pending",
+        tick,
+      );
+    });
+    expect(environment.shellState.get().docId).toBe(DOC_DANA);
+  } finally {
+    await act(async () => {
+      const back = router.navigate({ href: `/s/${DOC_DANA}` });
+      gate.resolve();
+      await Promise.all([navigation, back]);
+    });
+  }
+  expect(environment.shellState.get().docId).toBe(DOC_DANA);
 });

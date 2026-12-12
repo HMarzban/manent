@@ -1,6 +1,6 @@
 // The one place that says what just happened, in the status bar of every screen.
 import { cn } from "cn";
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { useWords } from "../../i18n-react/context.tsx";
 import { CloseButton } from "../panel-tabs/close-button.tsx";
@@ -25,6 +25,9 @@ export function MessageSlot({
     [queue],
   );
   const message = useSyncExternalStore(subscribe, () => queue.current());
+  useEffect(() => {
+    if (message?.onShown && queue.current() === message) message.onShown();
+  }, [message, queue]);
   return (
     <div
       role="status"

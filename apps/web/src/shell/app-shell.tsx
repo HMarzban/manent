@@ -41,6 +41,7 @@ import { AnnouncerRegion } from "./announcer-region.tsx";
 import { useEscapeHandler } from "./escape-handler.ts";
 import { useMenuChoiceFocus } from "./menu-focus.ts";
 import { ShellRegion } from "./regions.tsx";
+import { useRouteDocument } from "./route-document.ts";
 import { SaveTemplateDialogHost, TourFloatingHost } from "./shell-overlays.tsx";
 import { SHELL_SCREENS, isPageCovered } from "./shell-screens.ts";
 import type { ShellScreen } from "./shell-screens.ts";
@@ -111,10 +112,7 @@ function useShellRoute(): {
   const { flavour } = useEnvironment();
   const { routeId, screen, page, covered } = useShellScreen();
   // the Send screen keeps its document under it, covered
-  const routeDocId = useRouterState({
-    select: (state): string | null =>
-      state.matches.at(-1)?.params.docId ?? null,
-  });
+  const routeDocId = useRouteDocument();
   const standIn = flavour === "test" && routeId === STAND_IN_ROUTE;
   const standInOutsideTest = routeId === STAND_IN_ROUTE && !standIn;
   return {

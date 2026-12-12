@@ -1,7 +1,7 @@
 // What the open script says without being asked: the element, the page and the people as they change, and, once,
 // that it is longer than this device handles comfortably.
 import { messageFor, useI18n, useSetting, useWords } from "@manent/ui";
-import type { UiLocaleCatalog, UiWordTables } from "@manent/ui";
+import type { Message, UiLocaleCatalog, UiWordTables } from "@manent/ui";
 import { useContext, useEffect, useRef } from "react";
 import { pastComfortLimit } from "../../editor-host/comfort.ts";
 import type { LiveEditor } from "../../editor-host/live-editor.ts";
@@ -106,64 +106,74 @@ function pagesLocked(docId: string): boolean | null {
   return (readPerson(tabStorage())?.token ?? null) === null ? false : null;
 }
 
-/** Pushes the comfort notice unless this device has shown it for `docId`. */
-function showComfort(
-  docId: string,
-  services: PersonServices,
-  untitledScript: string,
-  catalog: UiLocaleCatalog,
-): void {
-  if (services.place.noticeShown(docId)) return;
-  services.place.markNoticeShown(docId);
-  const title = services.library.documentTitle(docId).get() ?? untitledScript;
-  services.messages.push(
-    messageFor({ kind: "past_comfort_limit", title }, { words: catalog }),
-  );
-}
-
-/**
- * Shows the comfort notice the first time `docId`'s pages, the lettered ones not counted, are past the limit on this
- * device; returns the stop. They are judged when their count changes and when it becomes known whether they are locked:
- * a locked script opens on plain pages until this device has its locks. The count held may be another script's, so one
- * past the limit only has the open editor's pages counted.
- */
+/** Only the live editor can confirm a count left in the shared facts. Wait for
+ * the locks and a free slot, then recheck the current document before posting. */
 function noticeComfort(
   facts: FactsSelectors,
   docId: string,
   services: PersonServices,
   getLocale: () => { untitledScript: string; catalog: UiLocaleCatalog },
 ): () => void {
-  const judge = (): void => {
-    if (
-      !pastComfortLimit(facts.get("pageCount")) ||
-      pagesLocked(docId) === null ||
-      services.place.noticeShown(docId)
-    )
-      return;
-    void import("../../editor-host/live-editor.ts").then((registry) => {
-      if (pastComfortLimit(registry.liveContentPageCount(docId))) {
-        const { untitledScript, catalog } = getLocale();
-        showComfort(docId, services, untitledScript, catalog);
-      }
-    });
-  };
-  let locked = pagesLocked(docId);
+  let stopped = false;
+  let owned: Message | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const followLocks = (): void => {
-    const now = pagesLocked(docId);
-    if (now === locked) return;
-    locked = now;
-    clearTimeout(timer);
-    // the editor lays its pages out under the locks only once this update has ended
-    timer = setTimeout(judge);
-  };
-  const stops = [
-    facts.subscribe("pageCount", judge),
-    productionContextActions.subscribe(followLocks),
-  ];
+  const stops: (() => void)[] = [];
+  void import("../../editor-host/live-editor.ts").then((registry) => {
+    if (stopped) return;
+    let locked = pagesLocked(docId);
+    const judge = (): void => {
+      if (
+        stopped ||
+        timer !== undefined ||
+        locked === null ||
+        !pastComfortLimit(facts.get("pageCount")) ||
+        services.messages.current() !== null ||
+        services.place.noticeShown(docId) ||
+        !pastComfortLimit(registry.liveContentPageCount(docId))
+      )
+        return;
+      const { untitledScript, catalog } = getLocale();
+      const title =
+        services.library.documentTitle(docId).get() ?? untitledScript;
+      owned = {
+        ...messageFor(
+          { kind: "past_comfort_limit", title },
+          { words: catalog },
+        ),
+        onShown() {
+          if (!stopped && !services.place.noticeShown(docId))
+            services.place.markNoticeShown(docId);
+        },
+      };
+      services.messages.push(owned);
+    };
+    const check = () => queueMicrotask(judge);
+    const followLocks = (): void => {
+      const now = pagesLocked(docId);
+      if (now === locked) return;
+      locked = now;
+      clearTimeout(timer);
+      // The editor lays its pages out under the locks once this update ends.
+      timer = setTimeout(() => {
+        timer = undefined;
+        judge();
+      });
+    };
+    stops.push(
+      facts.subscribe("pageCount", check),
+      productionContextActions.subscribe(followLocks),
+      registry.subscribeLiveEditors(check),
+      services.messages.subscribe(check),
+    );
+    judge();
+  });
   return () => {
+    stopped = true;
     for (const stop of stops) stop();
     clearTimeout(timer);
+    // The id names a kind of message, not the instance owned by this screen.
+    if (owned !== null && services.messages.current() === owned)
+      services.messages.dismiss(owned.id);
   };
 }
 

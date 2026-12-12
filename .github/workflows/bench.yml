@@ -27,6 +27,10 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.label.name == 'ci:bench' || github.event.label.name == 'ci:full-matrix'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [drivers, frames]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -53,11 +57,12 @@ jobs:
       - run: bun run build:web
         env:
           MANENT_FLAVOUR: test
-      - run: bun run test:bench:client
+      - if: matrix.check == 'drivers'
+        run: bun run test:bench:client
         env:
           MANENT_BENCH_WEB_DIR: ${{ github.workspace }}/apps/web/dist
-      # Shared multi-tenant VMs never enforce millisecond timing budgets (ci-shared); run advisory and keep hard-fail locally.
-      - run: bun run --filter @manent/e2e test --project=chromium --grep @frame-budget
+      - if: matrix.check == 'frames'
+        run: bun run --filter @manent/e2e test --project=chromium --grep @frame-budget
         continue-on-error: false
         env:
           MANENT_FLAVOUR: test
