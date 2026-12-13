@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Keep a refused edit outside the acknowledged copy
+
+- Date: 2026-12-13
+
+### What happened
+
+A setting could be acknowledged after an earlier change to the script was refused. The cumulative acknowledgement then covered both entries in storage. If the application stopped before receiving the fresh copy, the next session could treat the missing words as an intentional deletion.
+
+### How it was caught
+
+The desktop fault simulation stopped after a setting acknowledgement. A focused test opened the same store again, checked the original writing and replayed the remaining changes into a fresh copy.
+
+### Rule
+
+While waiting for a replacement after a refusal, retire only the settings that were accepted. Keep the refused edits, their clocks and the starting copy together until recovery can replace them.
+
+### Enforced by
+
+`packages/sync-client/test/recovery.test.ts` and `packages/testkit/test/desktop-simulation.test.ts`.
+
+## Check the studio before sending an old draft or clearing local work
+
+- Date: 2026-12-13
+
+### What happened
+
+Changing demo studios could clear a script kept only on the desktop when another person signed in. On restart a pending hand-off could also send the first studio’s text to its replacement. Forgetting the source when hiding the demo made it impossible to distinguish a return to the same studio from a different one.
+
+### How it was caught
+
+Tests changed the studio after a local save, after a refused hand-off, while offline and during a delayed reply. Two more cases restored the demo after restarting in a clean workspace. An older desk with no source, an empty project directory with pending upstream settings and a project containing only an image exposed gaps in checking the document list alone.
+
+### Rule
+
+Keep a dormant source identity separately from active demo visibility. Verify a remembered identity before cloud access. Recheck the whole desk, including upstream records, images and held writes, before replacing a disposable cache. Keep unassessed work on the device and make sure local export still works.
+
+### Enforced by
+
+`packages/local-node/test/legacy-source.test.ts`, `packages/local-node/test/reseed-keeps-private.test.ts`, `packages/local-node/test/reseed-unknown.test.ts`, `packages/local-node/test/seed-association.test.ts` and `packages/local-node/test/user-switch-reseed.test.ts`.
+
 ## Trust the retained page when measuring a remote edit
 
 - Date: 2026-12-13

@@ -221,17 +221,81 @@ export function firstFrame(
   );
 }
 
+const isTime = (n: unknown): n is number =>
+  typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+
+/** Anonymous durations for this app process only. Missing or inconsistent marks have no bearing on the verdict. */
+export function startupTimings(
+  dir: string,
+  id: string,
+  spawnedAt: number,
+  node: Pick<NodeFile, "pid" | "startedAt"> & { firstFrameAt: number },
+) {
+  try {
+    const marker: unknown = JSON.parse(
+      readFileSync(join(dir, `.startup-${id}-${node.pid}.json`), "utf8"),
+    );
+    if (marker === null || typeof marker !== "object") return null;
+    const {
+      entry,
+      checking,
+      checked,
+      opening,
+      opened,
+      received,
+      shown,
+    }: Record<string, unknown> = { ...marker };
+    const { startedAt, firstFrameAt } = node;
+    if (
+      !isTime(entry) ||
+      !isTime(checking) ||
+      !isTime(checked) ||
+      !isTime(opening) ||
+      !isTime(opened) ||
+      !isTime(received) ||
+      !isTime(shown) ||
+      entry < spawnedAt ||
+      checking < entry ||
+      checked < checking ||
+      startedAt < checked ||
+      opening < startedAt ||
+      opened < opening ||
+      received < opened ||
+      received > firstFrameAt ||
+      shown < opened ||
+      shown > firstFrameAt
+    )
+      return null;
+    return {
+      launcherMs: entry - spawnedAt,
+      shellSetupMs: checking - entry,
+      updateAtLaunchMs: checked - checking,
+      nodeSetupMs: startedAt - checked,
+      windowSetupMs: opening - startedAt,
+      openWindowMs: opened - opening,
+      pageWaitMs: received - opened,
+      frameHandlingMs: firstFrameAt - received,
+      // Overlaps the page wait when the fallback showed the window first.
+      shownBeforeFrameMs: Math.max(0, received - shown),
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** Starts the app's executable on `dataDir`; its spawn time and its exit code. */
 export function launch(
   app: string,
   dataDir: string,
   cloudUrl?: string,
+  smokeStartupId?: string,
 ): { spawnedAt: number; exited: Promise<number> } {
   const spawnedAt = Date.now();
   const child = Bun.spawn([canonicalPath(app)], {
     env: {
       ...process.env,
       MANENT_DATA_DIR: dataDir,
+      MANENT_SMOKE_STARTUP: smokeStartupId,
       ...(cloudUrl ? { MANENT_CLOUD_URL: cloudUrl } : {}),
     },
     stdio: ["ignore", "inherit", "inherit"],

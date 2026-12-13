@@ -1,3 +1,4 @@
+import { demoSeed } from "./seed.ts";
 // The node's records in records.sqlite: one statement per question, every change of two rows in one transaction.
 import type { Database } from "bun:sqlite";
 import type { RecoveredItem } from "@manent/sync-client";
@@ -228,6 +229,8 @@ function peopleRecords(
   | "current"
   | "setCurrent"
   | "seedId"
+  | "sourceSeed"
+  | "followSeed"
   | "setSeedId"
   | "demoDismissed"
   | "setDemoDismissed"
@@ -257,10 +260,10 @@ function peopleRecords(
     setCurrent(userId, nodeToken) {
       sql.setCurrent.run(userId, nodeToken);
     },
-    seedId: () => sql.seedId.get()?.seedId ?? null,
-    setSeedId(seedId) {
-      sql.setSeedId.run(seedId);
-    },
+    ...demoSeed(
+      () => sql.seedId.get()?.seedId ?? null,
+      (seedId) => sql.setSeedId.run(seedId),
+    ),
     demoDismissed: () => sql.demoDismissed.get()?.demoDismissed === 1,
     setDemoDismissed(dismissed) {
       sql.setDemoDismissed.run(dismissed ? 1 : 0);

@@ -61,7 +61,13 @@ export interface NodeRecords {
   refuseHandoff(docId: string, reason: HandoffRefusal): void;
   /** Removes the row and sets state "synced" with the server's generation, in one transaction. */
   finishHandoff(docId: string, generation: number): void;
+  /** A raw store starts at its source. The node clears this active ID when the demo stops. */
   seedId(): string | null;
+  /** The last known source of the desk, also while demo tracking is off. */
+  sourceSeed(): string | null;
+  /** Attach the runtime to its source or clear its active ID without deleting that source. */
+  followSeed(active: boolean): void;
+  /** Remember a confirmed source, or explicitly forget it with null. */
   setSeedId(seedId: string | null): void;
   demoDismissed(): boolean;
   setDemoDismissed(dismissed: boolean): void;

@@ -8,6 +8,7 @@ import type {
   DescribeResponse,
   DocRole,
 } from "@manent/sync-protocol";
+import { privateSource, unseededSource } from "../records/seed.ts";
 import type { CloudApi } from "../node/ports.ts";
 import {
   call,
@@ -96,13 +97,16 @@ export function httpCloudApi(options: {
     async demo() {
       const url = `${baseUrl}/api/demo`;
       const answer = await call(fetch, url, { method: "GET", token: null });
+      if (answer.status === 404)
+        return { seedId: null, unseeded: unseededSource(url, "ordinary") };
       const body = await readBody(answer);
       const seedId = isFields(body) ? body.seedId : undefined;
-      if (
-        answer.status === 200 &&
-        (seedId === null || typeof seedId === "string")
-      )
-        return { seedId };
+      if (answer.status === 200) {
+        if (seedId === null)
+          return { seedId, unseeded: unseededSource(url, "blank") };
+        if (typeof seedId === "string" && !privateSource(seedId))
+          return { seedId };
+      }
       throw unreadable();
     },
     async describe(token, request) {

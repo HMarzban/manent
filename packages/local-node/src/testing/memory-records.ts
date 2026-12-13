@@ -1,3 +1,4 @@
+import { demoSeed } from "../records/seed.ts";
 // The node's records in memory, for tests: the SQLite driver's behaviour, a step that crashes, and snapshots.
 import type { RecoveredItem } from "@manent/sync-client";
 import type {
@@ -62,6 +63,8 @@ function peopleRecords(
   | "current"
   | "setCurrent"
   | "seedId"
+  | "sourceSeed"
+  | "followSeed"
   | "setSeedId"
   | "demoDismissed"
   | "setDemoDismissed"
@@ -87,10 +90,12 @@ function peopleRecords(
     setCurrent(userId, nodeToken) {
       held.state.current = { userId, nodeToken };
     },
-    seedId: () => held.state.seedId,
-    setSeedId(seedId) {
-      held.state.seedId = seedId;
-    },
+    ...demoSeed(
+      () => held.state.seedId,
+      (seedId) => {
+        held.state.seedId = seedId;
+      },
+    ),
     demoDismissed: () => held.state.demoDismissed,
     setDemoDismissed(dismissed) {
       held.state.demoDismissed = dismissed;
@@ -195,8 +200,9 @@ export function createMemoryRecords(options?: {
   crashOn?: CrashStep;
 }): NodeRecords & { snapshot(): unknown; restore(s: unknown): void } {
   const held: Held = { state: emptyState() };
+  const people = peopleRecords(held);
   return {
-    ...peopleRecords(held),
+    ...people,
     ...docRecords(held),
     ...handoffRecords(held, options?.crashOn ?? null),
     close() {},
@@ -211,6 +217,7 @@ export function createMemoryRecords(options?: {
       if (kept === undefined)
         throw new TypeError("only a snapshot of these records can be restored");
       held.state = structuredClone(kept);
+      people.followSeed(!people.demoDismissed());
     },
   };
 }

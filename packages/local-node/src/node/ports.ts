@@ -29,7 +29,7 @@ export interface CloudApi {
   signIn(
     userId: string,
   ): Promise<{ ok: true; token: string } | { ok: false; code: "unknown_user" }>;
-  demo(): Promise<{ seedId: string | null }>;
+  demo(): Promise<{ seedId: string | null; unseeded?: string }>;
   describe(
     token: string,
     request: DescribeRequest,
@@ -52,7 +52,11 @@ export interface CloudApi {
 
 /** One upstream client per person. */
 export interface UpstreamFactory {
-  create(userId: string, token: () => string | null): SyncClient;
+  create(
+    userId: string,
+    token: () => string | null,
+    beforeSend?: () => Promise<void>,
+  ): SyncClient;
   /** The store that person's upstream client keeps its documents in. */
   store(userId: string): LocalStore;
 }

@@ -294,7 +294,7 @@ class Cloud {
   readonly pushedIds = new Map<string, Set<number>>();
   readonly refusing = new Set<string>();
   /** What the cloud's /api/demo names as its seed. */
-  seedId = "seed-1";
+  seedId: string | null = "seed-1";
   private versionIds = 0;
 
   constructor(

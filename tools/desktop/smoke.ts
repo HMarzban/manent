@@ -22,6 +22,7 @@ import {
   isRunning,
   launch,
   quit,
+  startupTimings,
   stopCloud,
   waitFor,
 } from "./installed-app.ts";
@@ -61,6 +62,7 @@ export interface SmokeResult {
   noticesBeside: boolean;
   /** From spawn until the local node was listening. The rest of the cold start is firstFrameMs. */
   nodeStartMs: number;
+  startupTimings: ReturnType<typeof startupTimings>;
   idleMemoryBreakdown: IdleMemorySample["idleMemoryBreakdown"];
 }
 
@@ -249,7 +251,8 @@ async function smoke(
   await unpack(app, install);
   const dataDir = mkdtempSync(join(tmpdir(), "manent-smoke-"));
   try {
-    const { spawnedAt } = launch(app, dataDir);
+    const id = crypto.randomUUID().replaceAll("-", "");
+    const { spawnedAt } = launch(app, dataDir, undefined, id);
     const node = await firstFrame(dataDir, spawnedAt);
     const version = (await pageVersion(node)) ?? "";
     if (expectVersion !== null && version !== expectVersion)
@@ -260,6 +263,7 @@ async function smoke(
       Math.max(0, node.firstFrameAt + IDLE_AFTER_MS - Date.now()),
     );
     const { idleRssBytes, idleMemoryBreakdown } = idleMemorySample(install);
+    const timings = startupTimings(dataDir, id, spawnedAt, node);
     const client = await openClient(node);
     const handle = await client.create({
       kind: "script",
@@ -307,6 +311,7 @@ async function smoke(
         join(install.resources, "app", "THIRD-PARTY-NOTICES.txt"),
       ),
       nodeStartMs: node.startedAt - spawnedAt,
+      startupTimings: timings,
       idleMemoryBreakdown,
     };
   } finally {

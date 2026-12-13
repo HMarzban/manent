@@ -14,7 +14,6 @@ import { createHandover } from "../handoff/handoff.ts";
 import { createLaunchGuard } from "../http/launch-guard.ts";
 import { localRoutes } from "../http/local-routes.ts";
 import { workspaceNamed } from "../http/workspace-named.ts";
-import { createShellChannel } from "../http/shell-channel.ts";
 import type { ShellEnd } from "../http/shell-channel.ts";
 import { createCloudSessions, createNodeSignIn } from "../auth/node-sign-in.ts";
 import { createRelayBridge } from "../relay/bridge.ts";
@@ -26,7 +25,6 @@ import {
   mirrorBeforeCreate,
 } from "../relay/mirror.ts";
 import type { Editor } from "../relay/mirror.ts";
-import { createCloudStatus } from "./cloud-status.ts";
 import type { ConnectionMode } from "./cloud-status.ts";
 import {
   closeNodeParts,
@@ -43,9 +41,8 @@ import {
 import { createNodeLocaleSeed } from "./locale-seed.ts";
 import type { NodeCoreOptions } from "./ports.ts";
 import { createReseed, watchUpstream } from "./reseed.ts";
+import { hasDeviceWork, hasOutbox, deskConnection } from "./reseed-safety.ts";
 import { composeNodeServices } from "./services.ts";
-
-const SSE_HEARTBEAT_MS = 30_000;
 
 export interface NodeCore {
   /** The launch guard, then the node's own routes, then server-core. */
@@ -60,30 +57,19 @@ export interface NodeCore {
 /** Composes the node's parts, and nothing else. */
 export function createNodeCore(options: NodeCoreOptions): NodeCore {
   const { storage, records, clock, defer, random } = options;
+  records.followSeed(!records.demoDismissed());
   const url = new URL(options.nodeUrl);
   const hosts = [`127.0.0.1:${url.port}`, `localhost:${url.port}`];
   const sessions = createSignedSessionStore({
     secret: records.secret(),
     now: clock.now,
   });
-  const cloudStatus = createCloudStatus({
-    cloud: options.cloud,
-    clock,
-    onOnlineChange: (online) =>
-      shell.shell.send({ v: 1, t: "cloud_state", online }),
-    onRecovered: () => recover(),
-  });
-  const { cloud } = cloudStatus;
-  const cloudMsg = () =>
-    ({ v: 1, t: "cloud_state", online: cloudStatus.status().online }) as const;
-  const shell = createShellChannel({
-    clock,
-    heartbeatMs: SSE_HEARTBEAT_MS,
-    onOpen: (send) => send(cloudMsg()),
-  });
-  shell.shell.onMessage((m) => {
-    if (m.t === "first_frame") shell.shell.send(cloudMsg());
-  });
+  const beforeSend = () => reseed.beforeSend();
+  const { cloud, cloudStatus, shell } = deskConnection(
+    options,
+    () => reseed,
+    recover,
+  );
   const tokenOf = (userId: string): string | null =>
     records.person(userId)?.cloudToken ?? null;
   const focus = new Set<() => void>();
@@ -123,6 +109,7 @@ export function createNodeCore(options: NodeCoreOptions): NodeCore {
     upstream: options.upstream,
     records,
     reauthenticate: cloudSessions.reauthenticate,
+    beforeSend,
     onConnected: connected,
     onReachability: (up) =>
       up ? cloudStatus.reportReachable() : cloudStatus.reportUnreachable(),
@@ -152,6 +139,7 @@ export function createNodeCore(options: NodeCoreOptions): NodeCore {
       ),
   });
   const setConnection = (mode: ConnectionMode, delayMs: number): void => {
+    if (reseed.protected) return;
     rawRelay.setConnection(mode, delayMs);
     cloudStatus.setMode(mode);
   };
@@ -232,6 +220,14 @@ export function createNodeCore(options: NodeCoreOptions): NodeCore {
     service,
     sessions: cloudSessions,
     wipe: options.wipe,
+    safety: {
+      hasDeviceWork: () => hasDeviceWork(options, service, rawRelay),
+      hasOutbox: (check) => hasOutbox(options, check),
+      pause: () => {
+        rawRelay.setOnline(false);
+        cloudStatus.setMode("offline");
+      },
+    },
     onWiped() {
       localeSeed?.clear();
       composed.config.search?.catchUpNow();
@@ -285,8 +281,12 @@ export function createNodeCore(options: NodeCoreOptions): NodeCore {
   });
   watched = guarded;
   function handOver(userId: string): void {
+    if (reseed.protected || tokenOf(userId) === null) return;
     if (device === "failing") return void afterDisk.add(userId);
-    handover.run(userId).catch(() => {});
+    reseed
+      .beforeSend(true)
+      .then(() => handover.run(userId))
+      .catch(() => {});
   }
   function connected(userId: string): void {
     handOver(userId);
@@ -329,9 +329,9 @@ export function createNodeCore(options: NodeCoreOptions): NodeCore {
     setConnection,
     async setDemoMode(dismissed) {
       records.setDemoDismissed(dismissed);
+      records.followSeed(!dismissed);
       if (!dismissed) return;
       localeSeed?.clear();
-      records.setSeedId(null);
       await rawRelay.close();
     },
   });

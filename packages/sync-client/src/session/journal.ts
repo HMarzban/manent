@@ -57,7 +57,9 @@ export interface Journal {
     serverSeq: number,
     syncedAt: number | null,
   ): void;
-  /** Drops a setting refused for good; null when no setting has that sequence. */
+  /** During recovery only the settings covered by the acknowledgement can be retired. */
+  acknowledgeSettings(through: number): void;
+  /** Removes one settled setting, without notifying the caller's listeners. */
   refuse(clientSeq: number): StoredSetting | null;
   /** Every server update up to `through` is in the document; true when any was still unapplied. */
   applied(through: number): boolean;
@@ -235,6 +237,12 @@ class StoreJournal implements Journal {
     void this.persist(() =>
       this.store.acknowledge(this.docId, clientSeq, patch),
     );
+  }
+
+  acknowledgeSettings(through: number): void {
+    for (const e of this.entries)
+      if (e.kind === "set" && !e.acked && e.localSeq <= through)
+        this.refuse(e.localSeq);
   }
 
   refuse(clientSeq: number): StoredSetting | null {

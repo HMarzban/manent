@@ -1,7 +1,7 @@
 # 0090. Clean workspace mode and dismissing Demo and Tour
 
 - Date: 2026-11-28
-- Status: Accepted
+- Status: Superseded by 0119
 - Decided by: project owner and engineering lead
 
 ## Context

@@ -230,10 +230,11 @@ class DocSubscription implements Subscription {
 
   acknowledged(clientSeq: number, serverSeq: number): void {
     const { journal, copy } = this.options;
-    // one that comes while a recovery waits may cover the refused push: the fresh state is the base
-    if (this.recovery.fresh === null)
+    // A late acknowledgement can cover a refused push. Keep both bases unchanged until the fresh state arrives.
+    if (this.recovery.fresh === null) {
       this.base.acknowledged(clientSeq, journal.waitingUpdates());
-    journal.acknowledge(clientSeq, serverSeq, this.options.syncedAt());
+      journal.acknowledge(clientSeq, serverSeq, this.options.syncedAt());
+    } else journal.acknowledgeSettings(clientSeq);
     copy.acknowledged(clientSeq);
     this.recovery.acknowledged(clientSeq);
     this.settled();

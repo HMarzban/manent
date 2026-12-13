@@ -296,7 +296,7 @@ function createHarness(options: { holdWipe?: boolean } = {}) {
       forward: (token, request) => cloudApi.forward(token, request),
     },
     upstream: {
-      create(userId, token) {
+      create(userId, token, beforeSend) {
         const deviceId = `node-${userId}`;
         const inner = cloudNet.transport(userId);
         return createSyncClient({
@@ -308,14 +308,17 @@ function createHarness(options: { holdWipe?: boolean } = {}) {
           ports: {
             transport: {
               async connect(handlers) {
+                await beforeSend?.();
                 await verifyCloudToken(token());
                 return inner.connect(handlers);
               },
               async createDocument(request) {
+                await beforeSend?.();
                 await verifyCloudToken(token());
                 return inner.createDocument(request);
               },
               async replay(request) {
+                await beforeSend?.();
                 await verifyCloudToken(token());
                 return inner.replay(request);
               },
@@ -596,12 +599,16 @@ function createHarness(options: { holdWipe?: boolean } = {}) {
     return handle;
   }
 
-  async function reseedCloud(nextSeedId: string, text: string): Promise<void> {
+  async function reseedCloud(
+    nextSeedId: string,
+    text: string,
+    rotate = true,
+  ): Promise<void> {
     for (const peer of cloudPeers) peer.close(1006, "reseed");
     cloudPeers.clear();
     cloudDeferred.length = 0;
     cloudStorage.restore(emptyCloud);
-    secretByte += 1;
+    if (rotate) secretByte += 1;
     seedId = nextSeedId;
     startCloud();
     await seedCloudDoc(text);
@@ -611,6 +618,7 @@ function createHarness(options: { holdWipe?: boolean } = {}) {
     core,
     records,
     nodeStorage,
+    cloudStorage,
     seedCloudDoc,
     chooses,
     openInWindow,
@@ -827,4 +835,48 @@ test("reseed.perform re-reads records.current() after wipe so a mid-wipe user sw
 
   expect(records.seedId()).toBe("seed-2");
   expect(chosen).toEqual(["dana"]);
+});
+
+test("a cloud reseed cannot wipe offline writing in a relayed script or heal it onto the replacement", async () => {
+  const h = createHarness();
+  await h.seedCloudDoc("Original.");
+  await h.chooses("sam");
+  const sam = await h.openInWindow("sam");
+  expect(linesOf(sam)).toEqual(["Original."]);
+  h.core.relay.setConnection("offline", 0);
+  writeText(sam, "b000000000000099", "Offline.");
+  await h.settle();
+  expect(sam.status.get()).toMatchObject({ saved: true, synced: false });
+  await h.reseedCloud("seed-2", "Replacement.");
+  h.core.relay.setConnection("online", 0);
+  await h.chooses("dana");
+  await h.settle();
+  expect(h.records.seedId()).toBe("seed-1");
+  expect(h.nodeStorage.directory.placeOf(DOC)).not.toBeNull();
+  expect(linesOf(sam)).toEqual(["Offline.", "Original."]);
+  expect(sam.status.get()).toMatchObject({ saved: true, synced: false });
+  const place = h.cloudStorage.directory.placeOf(DOC)!;
+  expect(h.cloudStorage.open(place.home).log.get(DOC)?.headSeq).toBe(1);
+  await h.close();
+});
+test("an automatic reconnect checks the demo identity even when the old token still works", async () => {
+  const h = createHarness();
+  await h.seedCloudDoc("Original.");
+  await h.chooses("sam");
+  const sam = await h.openInWindow("sam");
+  expect(linesOf(sam)).toEqual(["Original."]);
+  h.core.relay.setOnline(false);
+  writeText(sam, "b000000000000099", "Offline.");
+  await h.settle();
+  expect(sam.status.get()).toMatchObject({ saved: true, synced: false });
+  await h.reseedCloud("seed-next", "Replacement.", false);
+  h.core.relay.setOnline(true);
+  await h.settle();
+  expect(h.records.seedId()).toBe("seed-1");
+  expect(h.nodeStorage.directory.placeOf(DOC)).not.toBeNull();
+  expect(linesOf(sam)).toEqual(["Offline.", "Original."]);
+  expect(sam.status.get()).toMatchObject({ saved: true, synced: false });
+  const place = h.cloudStorage.directory.placeOf(DOC)!;
+  expect(h.cloudStorage.open(place.home).log.get(DOC)?.headSeq).toBe(1);
+  await h.close();
 });

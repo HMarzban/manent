@@ -18,19 +18,14 @@ import {
   readScriptFonts,
   serveWithBun,
 } from "@manent/server-core";
-import type {
-  Clock,
-  Listener,
-  ManentServer,
-  RenderPdf,
-} from "@manent/server-core";
+import type { Clock, ManentServer, RenderPdf } from "@manent/server-core";
 import type {
   DesktopGlobal,
   PageMessage,
   ShellMessage,
 } from "@manent/sync-protocol";
 import { readBuildFile } from "../build-file.ts";
-import type { CloudProcess } from "../cloud.ts";
+import { smokeStartup } from "../smoke-startup.ts";
 import {
   createWindowStateWriter,
   explicitLocaleFromFirstPaint,
@@ -52,12 +47,13 @@ import { createNativeMenu } from "./menus.ts";
 import type { NativeMenuHandle } from "./menus.ts";
 import { createPresentWindows } from "./present-window.ts";
 import type { PresentWindows } from "./present-window.ts";
+import { quitCleanly } from "./quit.ts";
 import { BrowserWindow, Electrobun, PATHS, Updater, Utils } from "./sdk.ts";
 import { createRunningUpdates, updateAtLaunch } from "./updater.ts";
 import type { RunningUpdates } from "./updater.ts";
 import { createUrlSchemeHandler } from "./url-scheme.ts";
 import type { UrlSchemeHandler } from "./url-scheme.ts";
-import { hold, openMainWindow, primaryWorkArea } from "./window.ts";
+import { openMainWindow, primaryWorkArea } from "./window.ts";
 import type { MainWindow } from "./window.ts";
 
 const FONT_FILES = "cloud/node_modules/@fontsource/courier-prime/files";
@@ -173,40 +169,6 @@ function answer(app: App, message: PageMessage): void {
   }
 }
 
-/** What is closed at quit, in this order. */
-interface Held {
-  stopUpdates(): void;
-  closePresentWindows(): void;
-  flush(): void;
-  node: DesktopNode;
-  listener: Listener;
-  /** Started beside the node, so the window never waits for it. */
-  cloud: Promise<CloudProcess | null>;
-}
-
-/** Vetoes the first quit, closes what runs, then quits for good. Returns the deduplicated shutdown helper. */
-function quitCleanly(held: Held): () => Promise<void> {
-  let closed = false;
-  let shutdown: Promise<void> | null = null;
-  const closeAll = (): Promise<void> =>
-    (shutdown ??= (async () => {
-      held.stopUpdates();
-      held.closePresentWindows();
-      held.flush();
-      await held.node.close();
-      await held.listener.stop();
-      await (await held.cloud)?.stop();
-      closed = true;
-    })());
-  Electrobun.events.on("before-quit", (event: unknown) => {
-    if (closed) return;
-    hold(event);
-    if (shutdown !== null) return;
-    void closeAll().then(() => Utils.quit());
-  });
-  return closeAll;
-}
-
 /** In the app process.exit starts a graceful quit and returns, so each outcome returns after it. */
 async function refuse(
   start: Extract<DesktopNodeStart, { ok: false }>,
@@ -225,6 +187,7 @@ async function refuse(
 
 /** Opens the window on the node's page and wires the page's messages, the menus and the focus requests to it. */
 function openApp(options: {
+  startup: ReturnType<typeof smokeStartup>;
   root: string;
   cloudUrl: string;
   node: DesktopNode;
@@ -271,6 +234,7 @@ function openApp(options: {
           send,
           onAbout: () => aboutWindow.open(),
         });
+  options.startup?.recordPhase("opening");
   const window = openMainWindow({
     url: options.urlScheme.initialUrl(options.nodeUrl, node.launchToken),
     platform: process.platform,
@@ -279,10 +243,12 @@ function openApp(options: {
     onStateChange: (state) => send({ v: 1, t: "window_state", ...state }),
     onCloseRequested: () => send({ v: 1, t: "close_requested" }),
     onShown: () => {
+      options.startup?.recordPhase("shown");
       updates.check();
       updates.startPeriodic();
     },
   });
+  options.startup?.recordPhase("opened");
   options.urlScheme.attach(options.nodeUrl, window, send);
   let marked = false;
   const app: App = {
@@ -302,17 +268,25 @@ function openApp(options: {
     urlScheme: options.urlScheme,
     send,
   };
-  core.shell.onMessage((message) => answer(app, message));
+  core.shell.onMessage((message) => {
+    const first = message.t === "first_frame" && !marked;
+    if (first) options.startup?.recordPhase("received");
+    answer(app, message);
+    if (first) options.startup?.finish();
+  });
   core.onFocusRequest(() => window.focus());
   return { windowState, presentWindows, aboutWindow, updates };
 }
 
 async function launch(): Promise<void> {
+  const startup = smokeStartup(process.env);
   const urlScheme = createUrlSchemeHandler(process.platform, Electrobun.events);
   const root = appDataDir(process.platform, process.env, homedir());
   const { version, channel } = await Updater.getLocalInfo();
   // the app is quitting and the new version opens in its place
+  startup?.recordPhase("checking");
   if (await updateAtLaunch()) return;
+  startup?.recordPhase("checked");
   const resources = join(PATHS.RESOURCES_FOLDER, "app");
   const build = readBuildFile(join(resources, "build.json"));
   const statePath = join(root, "window-state.json");
@@ -374,6 +348,7 @@ async function launch(): Promise<void> {
   core = node.listening(nodeUrl);
   let closeHeld: (() => Promise<void>) | null = null;
   const { windowState, presentWindows, aboutWindow, updates } = openApp({
+    startup,
     root,
     cloudUrl,
     node,

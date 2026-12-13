@@ -246,7 +246,7 @@ export async function createDesktopNode(
     bytes: randomBytes,
   });
   const upstream: UpstreamFactory = {
-    create: (userId, token) =>
+    create: (userId, token, beforeSend) =>
       createSyncClient({
         userId,
         deviceId,
@@ -255,7 +255,13 @@ export async function createDesktopNode(
         minServer: options.versions.min,
         ports: {
           ...ports,
-          transport: bunTransport({ baseUrl: cloudUrl, token, fetch, socket }),
+          transport: bunTransport({
+            baseUrl: cloudUrl,
+            token,
+            fetch,
+            socket,
+            beforeSend,
+          }),
           store: storeOf(userId),
           leader: soloLeader(`desktop-${userId}`),
         },

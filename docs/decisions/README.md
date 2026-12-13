@@ -135,7 +135,7 @@ The evidence or event that would reopen this.
 - [0087. Book authoring Phase 2: craft elements, footnotes, EPUB 3 and opt-in Layout Engine v3](0087-book-phase-2-craft-epub-and-layout-engine-v3.md)
 - [0088. Book Phase 3: front/back matter, cover, Engine 3 spreads, Markdown, book checks and multi-part compile](0088-book-phase-3-publishing-matter-spreads-markdown-and-compile.md)
 - [0089. Custom desktop window chrome, display-aware studio sizing and offline-first cloud reachability](0089-desktop-window-chrome-studio-sizing-and-offline-status.md)
-- [0090. Clean workspace mode and dismissing Demo and Tour](0090-clean-workspace-mode-and-demo-dismissal.md)
+- [0090. Clean workspace mode and dismissing Demo and Tour](0090-clean-workspace-mode-and-demo-dismissal.md) — superseded by 0119
 - [0091. Landing-page motion stack and asset isolation](0091-landing-page-motion-stack-and-asset-isolation.md)
 - [0092. Unified live Demo Tour and declarative behavioural engine](0092-unified-live-demo-tour-and-behavioural-engine.md)
 - [0093. Bun 1.4.5 toolchain, zero-redundancy CI split and on-demand E2E and benchmarks](0093-bun-145-zero-redundancy-ci-and-manual-e2e.md)
@@ -164,3 +164,4 @@ The evidence or event that would reopen this.
 - [0116. Protect the embedded desktop store](0116-protect-the-embedded-desktop-store.md)
 - [0117. Publish the first desktop script transfer](0117-publish-the-first-desktop-script-transfer.md)
 - [0118. Reuse verified history within one pass](0118-reuse-verified-history-within-one-pass.md)
+- [0119. Keep the source of desktop writing](0119-keep-the-source-of-desktop-writing.md)

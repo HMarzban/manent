@@ -4,6 +4,7 @@ import {
   deletionsOf,
   loadDoc,
   scriptBody,
+  scriptSettings,
   updateMeta,
 } from "@manent/crdt";
 import type { BlockWriter, CrdtDoc } from "@manent/crdt";
@@ -956,4 +957,64 @@ test("resuming a replaying recovery scales past spread argument limits for waiti
   expect(recovery.active).toBe(false);
   expect(patches).toEqual([{ recovering: null }]);
   expect(shown).toEqual([false]);
+});
+
+test("seed 6: restarting after a later setting acknowledgement keeps the refused edit out of the synced base", async () => {
+  const w = await setup();
+  const base = stateOf([[B, "rain"]]);
+  await seed2(w, base, base);
+  const { server, store, network } = w;
+  const client = w.makeClient();
+  const h = await client.open(DOC2);
+  await w.online();
+  const clocks = (await store.load(DOC2))!.meta.ackedClocks;
+  typeIn(h, B, " falls");
+  await w.settle();
+  h.setSetting("script.paper", "a4");
+  h.setSetting("script.moresAtBreaks", false);
+  await w.settle();
+  const [accepted, waiting] = server.got("SET");
+  server.answer.subscribe = false;
+  const refused = lastPush(w).clientSeq;
+  refuse(w, DOC2, refused);
+  server.change(DOC2, (doc) =>
+    scriptSettings(doc).set("script.paper", "a4", {
+      userId: "dana",
+      setAt: 0,
+      replaced: null,
+    }),
+  );
+  server.head = 11;
+  server.ack(DOC2, accepted!.clientSeq, server.head);
+  await w.settle();
+  network.partition(true);
+  await w.settle();
+  await client.close();
+  const saved = (await store.load(DOC2))!;
+  expect(saved.meta.recovering?.replaying).toBe(false);
+  network.partition(false);
+  server.answer.subscribe = true;
+  const next = w.makeClient();
+  const reopened = await next.open(DOC2);
+  const prior = server.got("PUSH").length;
+  await w.online();
+  const replayed = server.got("PUSH").slice(prior);
+  expect(textOf(reopened.doc())).toBe("rain falls");
+  expect(saved.entries.find((e) => e.localSeq === refused)?.acked).toBe(false);
+  expect(saved.meta.ackedClocks).toEqual(clocks);
+  expect(server.got("SET")).toEqual([accepted!, waiting!, waiting!]);
+  expect(scriptSettings(reopened.doc()).entries()).toEqual({
+    "script.paper": "a4",
+  });
+  expect(replayed).toHaveLength(1);
+  expect(
+    textAfter2(
+      w,
+      replayed.map((p) => p.update),
+    ),
+  ).toBe("rain falls");
+  server.ack(DOC2, replayed[0]!.clientSeq, 12);
+  await w.settle();
+  expect(reopened.recovered.get()).toEqual([]);
+  expect((await store.load(DOC2))!.meta.recovering).toBeNull();
 });

@@ -117,17 +117,19 @@ export function bunTransport(options: {
   token: () => string | null;
   fetch: typeof fetch;
   socket: (url: string, origin: string) => WebSocket;
+  beforeSend?: () => Promise<void>;
 }): Transport {
   const { baseUrl, fetch } = options;
   const origin = new URL(baseUrl).origin;
-  const session = (): string => {
+  const session = async (): Promise<string> => {
+    await options.beforeSend?.();
     const token = options.token();
     if (token === null) throw new ConnectError("sign_in");
     return token;
   };
   return {
     async connect(handlers) {
-      const token = session();
+      const token = await session();
       const url = `${baseUrl}/api/ws-ticket`;
       const answer = await call(fetch, url, { method: "POST", token });
       if (answer.status !== 200) throw refusal(answer.status);
@@ -140,7 +142,7 @@ export function bunTransport(options: {
       );
     },
     async createDocument({ workspaceId, ...request }) {
-      const token = session();
+      const token = await session();
       const body = workspaceId === null ? request : { ...request, workspaceId };
       const url = `${baseUrl}/api/docs`;
       const { status } = await call(fetch, url, {
@@ -154,7 +156,7 @@ export function bunTransport(options: {
       throw refusal(status);
     },
     async replay({ updates, ...request }) {
-      const token = session();
+      const token = await session();
       const body = { ...request, updates: encodeReplayUpdates(updates) };
       const url = `${baseUrl}/api/docs/replay`;
       const answer = await call(fetch, url, { method: "POST", token, body });
@@ -171,7 +173,7 @@ export function bunTransport(options: {
     },
     driver: {
       async current(docId): Promise<DriverCurrentOutcome> {
-        const token = session();
+        const token = await session();
         const url = `${baseUrl}/api/driver/current?docId=${encodeURIComponent(docId)}`;
         const answer = await call(fetch, url, { method: "GET", token });
         if (answer.status === 403) return { ok: false, code: "forbidden" };
@@ -182,7 +184,7 @@ export function bunTransport(options: {
         return { ok: true, driver: parsed.driver };
       },
       async take(body): Promise<DriverTakeOutcome> {
-        const token = session();
+        const token = await session();
         const url = `${baseUrl}/api/driver/take`;
         const answer = await call(fetch, url, { method: "POST", token, body });
         if (answer.status === 403) return { ok: false, code: "forbidden" };
@@ -203,7 +205,7 @@ export function bunTransport(options: {
         throw refusal(answer.status);
       },
       async release(body): Promise<DriverReleaseOutcome> {
-        const token = session();
+        const token = await session();
         const url = `${baseUrl}/api/driver/release`;
         const answer = await call(fetch, url, { method: "POST", token, body });
         if (answer.status === 403) return { ok: false, code: "forbidden" };
