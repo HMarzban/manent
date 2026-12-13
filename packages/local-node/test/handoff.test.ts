@@ -4,7 +4,7 @@ import {
   indexDocId,
   workspaceHome,
 } from "@manent/sync-protocol";
-import { DOC, DOC2, HOME, world } from "./relay-world.ts";
+import { DOC, DOC2, HOME, typeInto, world } from "./relay-world.ts";
 import type { WorldOptions } from "./relay-world.ts";
 
 const PAPER = "script.paper";
@@ -223,4 +223,46 @@ test("a comments document made on the device is handed over with its scriptDocId
     state: "synced",
     generation: 1,
   });
+});
+
+test("retrying an adoption after the cloud moved keeps newer edits on both sides exactly once", async () => {
+  const w = handoffWorld({ drop: "response" });
+  await w.windowWritesLine("you", DOC, "Dawn");
+  await w.settle();
+  await w.signInToSync("you");
+  await w.flush();
+  expect(w.adoptCalls).toBe(1);
+  expect(w.cloudText(DOC)).toEqual(["Dawn"]);
+
+  const changed = w.cloud.service.authorityWrite(DOC, {
+    userId: "you",
+    origin: "restore",
+    edit(doc) {
+      typeInto(doc, " later");
+      return { ok: true };
+    },
+    inTransaction() {},
+  });
+  w.cloud.deferred.run();
+  expect(await changed).toEqual({ ok: true, generation: 1, seq: 2 });
+
+  // The first retry cannot reach the cloud. Its next response follows the move.
+  w.cloudRebuilds(DOC);
+  w.cloudDown(true);
+  w.clock.advance(5_000);
+  await w.flush();
+  w.clock.advance(5_000);
+  w.cloud.deferred.run();
+  w.cloudDown(false);
+  expect(w.cloud.service.stats().rebuilds).toBe(1);
+  await w.windowWritesLine("you", DOC, "Footnote");
+  await w.settle();
+
+  expect(w.records.docState(DOC)).toEqual({
+    userId: "you",
+    state: "synced",
+    generation: 2,
+  });
+  expect(w.cloudText(DOC)).toEqual(["Dawn later", "Footnote"]);
+  expect(w.nodeText(DOC)).toEqual(["Dawn later", "Footnote"]);
 });

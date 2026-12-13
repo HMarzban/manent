@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Pair a retried reply with the original write position
+
+- Date: 2026-12-13
+
+### What happened
+
+A desktop handed a script to the server and missed the reply. After another edit and a reorganisation, the server answered the same request with the original row number but the current generation. The device treated an old snapshot as current and sent an obsolete line back alongside the revised one.
+
+### How it was caught
+
+A handover test dropped the reply, changed the cloud text, moved the log and added a local line. Both copies reported that the transfer had finished. Comparing the complete lines exposed the extra copy.
+
+### Rule
+
+Keep the generation and sequence of an accepted write together on every retry. Adoption at an empty head occurs only in the initial generation. Revisit that invariant before allowing an empty later log. Assert the exact content of both replicas after a retry with intervening edits.
+
+### Enforced by
+
+`packages/local-node/test/handoff.test.ts`.
+
+## Observe the offered service worker taking control
+
+- Date: 2026-12-13
+
+### What happened
+
+A browser test supplied an asynchronous predicate to the page poller. The wait could return a handle to false while the new worker was still waiting. Releasing the blocked journal then exercised only one possible ordering of the update.
+
+### How it was caught
+
+A separate browser assertion compared the returned value with the waiting worker, the active registration and the controller. The page still belonged to the previous worker.
+
+### Rule
+
+Capture the offered worker before the click. Use a synchronous predicate for its activation and control of the page, and check the returned value. Exercise both prompt release of the pending write and release after control changes. Confirm the edited text and the offline queue after reload.
+
+### Enforced by
+
+`e2e/offline/pwa.e2e.ts`.
+
 ## Include both sides of a section boundary when replacing comparison markers
 
 - Date: 2026-12-12

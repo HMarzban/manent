@@ -214,35 +214,84 @@ async function holdJournal(page: Page) {
   );
 }
 
-test("an offline edit survives Reload to update with a delayed IndexedDB write", async ({
-  browserName,
-}) => {
+/** Exercise both sides of the race. The original case releases as soon as the
+ * action returns. The other keeps the journal blocked through the handover. */
+async function delayedWrite(
+  browserName: string,
+  releaseAt: "early" | "activated",
+): Promise<void> {
   const context = await launchProfile(browserName);
   const page = await personIn(context, "dana");
   await writeScript(page);
   await controlled(page);
   await setConnection(page, "offline");
   const reload = await offerUpdate(page);
+  const buildHook = () =>
+    page.evaluate(() => typeof Reflect.get(window, "__manent"));
+  expect(await buildHook()).toBe("object");
+  const offered =
+    releaseAt === "early"
+      ? null
+      : await page.evaluateHandle(async () => {
+          const registration = await navigator.serviceWorker.getRegistration();
+          const waiting = registration?.waiting;
+          if (
+            !registration ||
+            !waiting ||
+            waiting === navigator.serviceWorker.controller
+          )
+            throw new Error("an update worker must be waiting");
+          return { registration, waiting };
+        });
   const journal = await holdJournal(page);
   await typeIn(page, SPEECH, " before dawn");
   await expect
     .poll(() => readStatus(page))
     .toBe("Saving… · Offline, 1 waiting");
+  const deadline = Date.now() + 30_000;
+  const remaining = (): number => {
+    const left = deadline - Date.now();
+    if (left <= 0) throw new Error("the update did not reload in 30 seconds");
+    return left;
+  };
   await reload.click();
-  await page.waitForFunction(async () => {
-    const reg = await navigator.serviceWorker.getRegistration();
-    return reg?.waiting === null && reg.active?.state === "activated";
-  });
+  if (offered !== null) {
+    // Keep this predicate synchronous. A promise can stop polling even if it resolves to false.
+    const activated = await page.waitForFunction(
+      ({ registration, waiting }) =>
+        registration.waiting === null &&
+        registration.active === waiting &&
+        waiting.state === "activated" &&
+        navigator.serviceWorker.controller === waiting,
+      offered,
+      { timeout: remaining() },
+    );
+    expect(await activated.jsonValue()).toBe(true);
+  }
   expect(await readStatus(page)).toBe("Saving… · Offline, 1 waiting");
   await journal.evaluate((release) => release());
   await page.waitForFunction(
     () => typeof Reflect.get(window, "__manent") === "undefined",
     undefined,
-    { timeout: 30_000 },
+    { timeout: remaining() },
   );
   await expect(page.locator("[data-editor-host]")).toContainText(
     "The boats are in before dawn",
     { timeout: 20_000 },
   );
   await expect.poll(() => readStatus(page)).toBe("Saved · Offline, 1 waiting");
+  expect(await buildHook()).toBe("undefined");
+}
+
+test("an offline edit survives Reload to update with a delayed IndexedDB write", async ({
+  browserName,
+}) => {
+  await delayedWrite(browserName, "early");
+  await buildWeb("test");
+});
+
+test("an offline edit survives Reload to update while the new worker takes control before IndexedDB commits", async ({
+  browserName,
+}) => {
+  await delayedWrite(browserName, "activated");
 });

@@ -220,7 +220,9 @@ function recorded(
     docId,
     kind: place.kind,
     home: keyOf(place.home),
-    generation: doc.generation,
+    // Only the initial generation can accept an adoption at an empty head.
+    // A retry must pair the original position with the original snapshot.
+    generation: 1,
     adoptedSeq: row.seq,
     created: false,
   };
