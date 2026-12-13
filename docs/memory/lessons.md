@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Keep evidence from before a recovery reader opens the copy
+
+- Date: 2026-12-13
+
+### What happened
+
+A copy made during writing could contain an older database with a newer write-ahead log. Some readers returned an earlier draft and others could not read the copy. Opening and closing a reader can itself change the files. A later complete copy cannot explain an earlier omission.
+
+### How it was caught
+
+Replaying retained synthetic copies on Linux showed two distinct outcomes. An earlier update table could remain reachable behind a newer document head. A replacement table could instead point at absent pages. Comparing header samples from before opening the reader with the closed writer’s journal distinguished these observations.
+
+### Rule
+
+Record the relationship between the live and copied headers before opening a reader. Compare replay on disposable copies after shutdown. Keep the original missing count, preserve interruption as a failure and leave an unreadable view’s missing count unknown. A log rotation alone establishes neither loss nor correct recovery.
+
+### Enforced by
+
+`bench/test/power-loss-readout.test.ts` and `bench/test/power-loss-evidence.test.ts`.
+
+## Confirm the state that the next browser action consumes
+
+- Date: 2026-12-13
+
+### What happened
+
+A hard navigation could cancel script creation before the server placed it. A cut could also read an earlier editor selection even when the browser’s selection already contained the intended pages.
+
+### How it was caught
+
+A delayed placement left the script unavailable after navigation in Firefox. With a delayed selection notification in WebKit, a cut transferred nothing and the proposed move left all thirty blocks in their old positions.
+
+### Rule
+
+Before leaving a newly created script, check the server reply for that script. Before editing a selected range, check both endpoints and offsets in the editor. Keep the later checks of sync status, exact line order and issued PDF content.
+
+### Enforced by
+
+`e2e/history/history-flows.e2e.ts` and `e2e/production/screen-pdf.e2e.ts`.
+
 ## Check active writers and readers before the first transfer
 
 - Date: 2026-12-13

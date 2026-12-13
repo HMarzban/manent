@@ -7,6 +7,7 @@ import {
   readBlockExcluding,
   readBlockIdAt,
   readBlocks,
+  readLastBlockId,
   readStateVector,
   sceneOf,
   scenesOf,
@@ -84,6 +85,47 @@ test("a position reads only the block id across sections, tracking insertions an
   } finally {
     toDelta.mockRestore();
     copy.destroy();
+  }
+});
+
+test("the append anchor follows remote edits past empty sections without reading any text", () => {
+  const [local, remote] = twoReplicasOf({
+    type: "doc",
+    content: [...(SAMPLE.content ?? []), { type: "section" }],
+  });
+  const toDelta = spyOn(Y.XmlText.prototype, "toDelta");
+  try {
+    expect(readLastBlockId(local)).toBe(DIALOGUE);
+    scriptBody(remote).write((w) =>
+      w.insertBlocks(DIALOGUE, [block(idOf(4), "Later")]),
+    );
+    local.applyUpdate(remote.diff(local.encodeStateVector()));
+    expect(readLastBlockId(local)).toBe(idOf(4));
+    scriptBody(local).write((w) => {
+      w.deleteBlock(idOf(4));
+      w.deleteBlock(DIALOGUE);
+      w.deleteBlock(SECOND_HEADING);
+    });
+    expect(readLastBlockId(local)).toBe(ACTION);
+    scriptBody(local).write((w) => {
+      w.deleteBlock(ACTION);
+      w.deleteBlock(FIRST_HEADING);
+    });
+    expect(readLastBlockId(local)).toBeNull();
+    expect(toDelta).toHaveBeenCalledTimes(0);
+  } finally {
+    toDelta.mockRestore();
+    local.destroy();
+    remote.destroy();
+  }
+});
+
+test("a malformed final id cannot turn an append into an insert at the start", () => {
+  const invalid = scriptDocFromJSON(sectionize([block("!", "Line")]));
+  try {
+    expect(() => readLastBlockId(invalid)).toThrow(TypeError);
+  } finally {
+    invalid.destroy();
   }
 });
 

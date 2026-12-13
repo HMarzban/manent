@@ -1,0 +1,302 @@
+import { afterAll, expect, spyOn, test } from "bun:test";
+import { existsSync } from "node:fs";
+import * as fs from "node:fs/promises";
+import { join } from "node:path";
+import { createDoc, scriptBody } from "@manent/crdt";
+import { openSqliteStorage } from "@manent/storage";
+import { createTempTrees } from "@manent/testkit";
+import { HOME, docIdOf } from "../server/support.ts";
+import { createCutAudit } from "../server/power-loss/report.ts";
+
+const docId = docIdOf(0);
+const trees = createTempTrees("manent-private-");
+afterAll(() => trees.removeAll());
+const first = "private marker one";
+const second = "private marker two";
+const closed = (dataDir: string) => ({ dataDir, stop: async () => {} });
+const writers = { maxServerSeq: 2, rejected: 0, recovered: 0 };
+const file = `project-${HOME.id}.sqlite`;
+
+function edits(opening = first) {
+  const doc = createDoc({ clientId: 17 });
+  const updates: Uint8Array[] = [];
+  doc.subscribe((bytes) => updates.push(bytes));
+  for (const [i, text] of [opening, second].entries())
+    scriptBody(doc).write((writer) =>
+      writer.insertBlocks(null, [
+        {
+          type: "block",
+          attrs: { id: "b" + String(i).padStart(15, "0"), type: "action" },
+          content: [{ type: "text", text }],
+        },
+      ]),
+    );
+  doc.destroy();
+  return updates;
+}
+
+async function saved(updates: Uint8Array[]) {
+  const dir = await trees.tree({});
+  const store = openSqliteStorage({ dir: join(dir, "data"), now: () => 10 });
+  try {
+    const log = store.open(HOME).log;
+    log.create({
+      id: docId,
+      kind: "script",
+      ownerUserId: null,
+      schemaVersion: 1,
+      engineVersion: 0,
+    });
+    for (const update of updates)
+      log.append({
+        docId,
+        generation: 1,
+        userId: "private author",
+        update,
+        origin: "edit",
+        clocks: [],
+      });
+  } finally {
+    store.close();
+  }
+  return dir;
+}
+
+async function header(dir: string, pages: number, cycle: number) {
+  const db = Buffer.alloc(100),
+    wal = Buffer.alloc(32);
+  db.write("SQLite format 3\0");
+  db.writeUInt32BE(pages, 28);
+  wal.writeUInt32BE(0x377f0682);
+  wal.writeUInt32BE(cycle, 12);
+  wal.writeUInt32BE(cycle + 37, 16);
+  await Bun.write(join(dir, "data", file), db);
+  await Bun.write(join(dir, "data", file + "-wal"), wal);
+}
+
+test("a shorter reader log is checked against the closed writer without changing either input", async () => {
+  const rows = edits();
+  const source = await saved(rows),
+    target = await saved(rows.slice(0, 1));
+  const bytes = () =>
+    Promise.all(
+      [source, target].map((dir) => Bun.file(join(dir, "data", file)).bytes()),
+    );
+  const before = await bytes();
+  const audit = createCutAudit(docId);
+  const run = (lines: string[]) =>
+    audit.observe({
+      source,
+      target,
+      acknowledged: [first, second],
+      writers,
+      copy: async () => {},
+      read: async (record) => record(new Set(lines)),
+    });
+  await run([first]);
+  await run([first, second]);
+  const result = await audit.finish(closed(source));
+  const counts = Object.fromEntries(result.map((m) => [m.metric, m.samples]));
+  expect(counts.acked_lost).toEqual([1]);
+  expect(counts.cut_missing).toEqual([1, 0]);
+  expect(counts.first_miss_cut).toEqual([1]);
+  expect(counts.first_miss_reader_rows).toEqual([1]);
+  expect(counts.first_miss_writer_rows).toEqual([2]);
+  expect(counts.first_miss_matching_prefix).toEqual([1]);
+  expect(counts.first_miss_absent_from_writer).toEqual([0]);
+  expect(counts.first_miss_absent_from_reader_log).toEqual([1]);
+  expect(JSON.stringify(result)).not.toContain("private");
+  expect(await bytes()).toEqual(before);
+});
+
+test("reader failure preserves its cause and original pre-open page and WAL observations", async () => {
+  const source = await trees.tree({}),
+    target = await trees.tree({});
+  await header(source, 97, 2);
+  const audit = createCutAudit(docId);
+  const failure = Object.assign(new Error("private path"), {
+    code: "SQLITE_CORRUPT",
+  });
+  const calls: string[] = [];
+  await expect(
+    audit.observe({
+      source,
+      target,
+      acknowledged: [first, second],
+      writers,
+      async copy() {
+        calls.push("copy");
+        await header(target, 97, 3);
+        await header(source, 117, 3);
+      },
+      async read() {
+        calls.push("read");
+        await header(target, 118, 4);
+        throw failure;
+      },
+    }),
+  ).rejects.toBe(failure);
+  const lines: string[] = [];
+  await audit.finish(closed(source), (s: string) => lines.push(s));
+  expect(calls).toEqual(["copy", "read"]);
+  expect(lines.length).toBe(1);
+  expect(JSON.parse(lines[0]!)).toMatchObject({
+    cut: 1,
+    phase: "reader",
+    acknowledged: 2,
+    max_server_seq: 2,
+    missing: null,
+    pages_before: 97,
+    pages_copy: 97,
+    pages_after: 117,
+    wal_changed: 1,
+    wal_matches_after: 1,
+    reader_rows: null,
+    writer_rows: null,
+  });
+  expect(lines[0]).not.toContain("private");
+});
+
+test("a failed staging copy is never retried and records no fictitious reader loss", async () => {
+  const source = await trees.tree({}),
+    target = await trees.tree({});
+  const audit = createCutAudit(docId);
+  const cause = new Error("private staging path");
+  let copies = 0,
+    reads = 0;
+  await expect(
+    audit.observe({
+      source,
+      target,
+      acknowledged: [first],
+      writers,
+      async copy() {
+        copies++;
+        throw cause;
+      },
+      async read() {
+        reads++;
+      },
+    }),
+  ).rejects.toBe(cause);
+  const lines: string[] = [];
+  await audit.finish(closed(source), (s: string) => lines.push(s));
+  expect([copies, reads]).toEqual([1, 0]);
+  expect(JSON.parse(lines[0]!)).toMatchObject({
+    cut: 1,
+    phase: "copy",
+    missing: null,
+    pages_copy: null,
+    reader_rows: null,
+    writer_rows: null,
+  });
+  expect(lines[0]).not.toContain("private");
+});
+
+test("an unreadable later cut keeps its known head and the earlier loss union", async () => {
+  const source = await saved(edits());
+  const broken = await saved([new Uint8Array([255])]);
+  const read = new Error("private read");
+  const audit = createCutAudit(docId);
+  const options = {
+    source,
+    target: source,
+    acknowledged: [first, second],
+    writers,
+    copy: async () => {},
+  };
+  await audit.observe({
+    ...options,
+    read: async (record) => record(new Set([first])),
+  });
+  await expect(
+    audit.observe({
+      ...options,
+      target: broken,
+      async read() {
+        throw read;
+      },
+    }),
+  ).rejects.toBe(read);
+  const lines: string[] = [];
+  const results = await audit.finish(closed(source), (line) =>
+    lines.push(line),
+  );
+  expect(results[0]).toEqual({
+    metric: "acked_lost",
+    unit: "count",
+    samples: [1],
+  });
+  expect(lines).toHaveLength(2);
+  expect(JSON.parse(lines[0]!)).toMatchObject({
+    cut: 1,
+    missing: 1,
+    reader_head: 2,
+    absent_from_reader_log: 0,
+    absent_from_writer: 0,
+  });
+  expect(JSON.parse(lines[1]!)).toMatchObject({
+    cut: 2,
+    phase: "reader",
+    reader_head: 1,
+    absent_from_reader_log: null,
+    matching_prefix: null,
+    writer_rows: 2,
+    absent_from_writer: 0,
+    missing: null,
+    recorded_union: 1,
+  });
+  expect(lines.join("")).not.toContain("private");
+});
+
+test("equal row counts cannot hide a different journal or a missing writer marker", async () => {
+  const source = await saved(edits().slice(0, 1)),
+    target = await saved(edits(second).slice(0, 1));
+  const audit = createCutAudit(docId);
+  await audit.observe({
+    source,
+    target,
+    acknowledged: [second],
+    writers,
+    copy: async () => {},
+    read: async (record) => record(new Set()),
+  });
+  const counts = Object.fromEntries(
+    (await audit.finish(closed(source))).map((m) => [m.metric, m.samples]),
+  );
+  expect(counts.acked_lost).toEqual([1]);
+  expect(counts.first_miss_absent_from_writer).toEqual([1]);
+  expect(counts.first_miss_matching_prefix).toEqual([0]);
+  expect(counts.first_miss_absent_from_reader_log).toEqual([0]);
+});
+
+test("a stop refusal keeps its cause and still removes the disposable project", async () => {
+  const source = await saved(edits());
+  const audit = createCutAudit(docId);
+  const problem = new Error("stop refused");
+  const remove = spyOn(fs, "rm");
+  try {
+    await audit.observe({
+      source,
+      target: source,
+      acknowledged: [first],
+      writers,
+      copy: async () => {},
+      read: async (record) => record(new Set()),
+    });
+    await expect(
+      audit.finish({
+        dataDir: source,
+        async stop() {
+          throw problem;
+        },
+      }),
+    ).rejects.toBe(problem);
+    const removed = remove.mock.calls.map(([path]) => String(path));
+    expect(removed).toHaveLength(1);
+    expect(existsSync(removed[0]!)).toBe(false);
+    expect(existsSync(source)).toBe(true);
+  } finally {
+    remove.mockRestore();
+  }
+});

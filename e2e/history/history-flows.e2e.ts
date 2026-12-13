@@ -58,7 +58,19 @@ async function samsScript(page: Page): Promise<string> {
   await signedInAs(page, "sam", "/preferences/writing");
   await waitForDemoRail(page);
   await welcome;
-  await makeScript(page, docId);
+  // A hard navigation can cancel the new script’s placement request.
+  const [created] = await Promise.all([
+    page.waitForResponse((response) => {
+      const request = response.request();
+      return (
+        request.method() === "POST" &&
+        new URL(response.url()).pathname === "/api/docs" &&
+        request.postDataJSON()?.docId === docId
+      );
+    }),
+    makeScript(page, docId),
+  ]);
+  expect(created.status()).toBe(200);
   await page.goto(`/s/${docId}`);
   await expect(statusOf(page, "Synced")).toBeVisible();
   await page.locator("[data-editor-host] [data-id]").first().click();

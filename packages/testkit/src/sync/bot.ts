@@ -2,7 +2,7 @@
 // of which of them the server has acknowledged.
 import { browserClock, browserRandom, webTransport } from "@manent/client-web";
 import type { SocketLike } from "@manent/client-web";
-import { scriptBody } from "@manent/crdt";
+import { readLastBlockId, scriptBody } from "@manent/crdt";
 import { blockText, blocksOf, randomBlockId } from "@manent/schema";
 import type { BlockJSON } from "@manent/schema";
 import {
@@ -55,12 +55,6 @@ export function bunSocket(url: string, origin: string): SocketLike {
   socket.addEventListener("close", (event) => like.onclose?.(event));
   socket.addEventListener("error", () => like.onerror?.());
   return like;
-}
-
-function lastBlockId(handle: DocHandle): string | null {
-  return (
-    blocksOf(scriptBody(handle.doc()).materialize()).at(-1)?.attrs.id ?? null
-  );
 }
 
 /** A block of the element `action` holding `marker`, under a fresh id. */
@@ -153,7 +147,7 @@ export function createBot(options: {
     ledger,
     open: (docId) => client.open(docId),
     typeLine(handle, marker) {
-      const after = lastBlockId(handle);
+      const after = readLastBlockId(handle.doc());
       acknowledgements.typed(handle, marker);
       scriptBody(handle.doc()).write((writer) =>
         writer.insertBlocks(after, [actionLine(marker)]),

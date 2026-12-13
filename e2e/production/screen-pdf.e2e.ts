@@ -4,6 +4,7 @@ import { corpusDoc, generateBlocks } from "@manent/pagination/testing";
 import { expect, test } from "@playwright/test";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { EDITABLE, blocks, caretAt, transfer } from "../editor/support.ts";
+import type { Block } from "../editor/support.ts";
 import { editorHook, keepEveryHooks } from "../support/editor-hooks.ts";
 import { labelOf } from "../support/interface.ts";
 import { signedInAs } from "../support/tour.ts";
@@ -64,11 +65,11 @@ async function openAsPriya(page: Page): Promise<string> {
   return String(docId);
 }
 
-/** Selects from the end of block `fromId` to the end of block `toId`, as a drag between them does. */
+/** Selects from the end of one block to the end of another, as a drag between them does. */
 async function selectAfter(
   page: Page,
-  fromId: string,
-  toId: string,
+  first: Block,
+  last: Block,
 ): Promise<void> {
   await page.evaluate(
     ([from, to, editable]) => {
@@ -90,8 +91,15 @@ async function selectAfter(
           end.childNodes.length,
         );
     },
-    [fromId, toId, EDITABLE] as const,
+    [first.id, last.id, EDITABLE] as const,
   );
+  // ProseMirror reads the DOM selection asynchronously. A cut uses the range in the editor.
+  await expect
+    .poll(() => editorHook(page, "place"))
+    .toMatchObject({
+      anchor: { blockId: first.id, offset: first.text.length },
+      head: { blockId: last.id, offset: last.text.length },
+    });
 }
 
 interface HardCase {
@@ -118,7 +126,7 @@ const HARD_CASES: readonly HardCase[] = [
     async edit(page) {
       const all = await blocks(page);
       const [from, to] = [await startOf(page, "13"), await startOf(page, "14")];
-      await selectAfter(page, all[from - 1]!.id, all[to - 1]!.id);
+      await selectAfter(page, all[from - 1]!, all[to - 1]!);
       await page.keyboard.press("Backspace");
     },
     labels: [...numbered(1, 12), "13–14", ...numbered(15, 47)],
@@ -132,7 +140,7 @@ const HARD_CASES: readonly HardCase[] = [
         await startOf(page, "14"),
         await startOf(page, "31"),
       ];
-      await selectAfter(page, all[from - 1]!.id, all[to - 1]!.id);
+      await selectAfter(page, all[from - 1]!, all[to - 1]!);
       const { held } = await transfer(page, "cut", {});
       await caretAt(page, all[end - 1]!.id, "end");
       await transfer(page, "paste", held);

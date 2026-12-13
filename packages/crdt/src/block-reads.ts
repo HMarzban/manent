@@ -1,5 +1,5 @@
 // Blocks read by id: as they stand, without some typing, with who wrote in them and the scene they are in.
-import { canonicalBlock } from "@manent/schema";
+import { canonicalBlock, isBlockId } from "@manent/schema";
 import type { BlockJSON, RawElement, RawText } from "@manent/schema";
 import * as Y from "yjs";
 import { yDocOf } from "./doc.ts";
@@ -28,6 +28,19 @@ export function readBlockIdAt(doc: CrdtDoc, at: number): string | null {
     if (position++ !== at) continue;
     const id = block.getAttribute("id");
     return typeof id === "string" ? id : null;
+  }
+  return null;
+}
+
+/** The last block in script order, ignoring empty sections without reading any text. */
+export function readLastBlockId(doc: CrdtDoc): string | null {
+  const sections = elementsNamed(yXmlFragmentForBinding(doc), "section");
+  for (const section of sections.toReversed()) {
+    const last = elementsNamed(section, "block").at(-1);
+    if (last === undefined) continue;
+    const id = last.getAttribute("id");
+    if (!isBlockId(id)) throw new TypeError("invalid last block id");
+    return id;
   }
   return null;
 }

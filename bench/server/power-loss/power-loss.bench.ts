@@ -11,7 +11,7 @@ import type { Bot, TestServer } from "@manent/testkit";
 import { benchMode } from "../../env.ts";
 import type { Measurement, Scenario } from "../../harness.ts";
 import { delay, docIdOf, shareScript, until } from "../support.ts";
-import { createCutReport } from "./report.ts";
+import { createCutAudit } from "./report.ts";
 
 const CUTS_BY_MODE = { quick: 5, standard: 50, full: 50 } as const;
 const EDITORS = ["dana", "sam", "priya"] as const;
@@ -52,17 +52,21 @@ async function readCopy(
     );
     record(held);
   } finally {
-    await reader?.close();
-    await copyServer.stop();
+    try {
+      await reader?.close();
+    } finally {
+      await copyServer.stop();
+    }
   }
 }
 
-/** Every marker acknowledged before a live data-directory copy that a fresh server on the copy does not find. */
-async function lostAcrossCuts(
+/** Keep the writers running across every copy and its fresh-server read. */
+async function observeCuts(
   server: TestServer,
   cuts: number,
-): Promise<Measurement[]> {
-  const docId = docIdOf(0);
+  docId: string,
+  audit: ReturnType<typeof createCutAudit>,
+): Promise<void> {
   await shareScript(server, docId, EDITORS.slice(1));
   const bots: Bot[] = [];
   const timers: Timer[] = [];
@@ -95,7 +99,6 @@ async function lostAcrossCuts(
       );
     }
     const rng = createRng(SEED);
-    const report = createCutReport();
     for (let round = 0; round < cuts; round++) {
       // the snapshot lands at an arbitrary step of the write path while the server keeps running
       await delay(rng.int(5, 400));
@@ -111,15 +114,18 @@ async function lostAcrossCuts(
       };
       const copyDir = await mkdtemp(join(tmpdir(), "manent-power-loss-copy-"));
       try {
-        await copyCut(server.dataDir, copyDir);
-        await readCopy(copyDir, docId, (held) =>
-          report.record(acknowledged, held, writers),
-        );
+        await audit.observe({
+          source: server.dataDir,
+          target: copyDir,
+          acknowledged,
+          writers,
+          copy: () => copyCut(server.dataDir, copyDir),
+          read: (record) => readCopy(copyDir, docId, record),
+        });
       } finally {
         await removeTempTree(copyDir);
       }
     }
-    return report.measurements();
   } finally {
     for (const timer of timers) clearInterval(timer);
     for (const stop of stops) stop();
@@ -135,12 +141,19 @@ const scenario: Scenario = {
     const cuts = CUTS_BY_MODE[benchMode()];
     const dataDir = await mkdtemp(join(tmpdir(), "manent-power-loss-"));
     const server = await startTestServer({ dataDir });
+    const docId = docIdOf(0);
+    const audit = createCutAudit(docId);
+    let result: Measurement[];
     try {
-      return await lostAcrossCuts(server, cuts);
+      await observeCuts(server, cuts, docId, audit);
     } finally {
-      await server.stop();
-      await removeTempTree(dataDir);
+      try {
+        result = await audit.finish(server);
+      } finally {
+        await removeTempTree(dataDir);
+      }
     }
+    return result;
   },
 };
 
