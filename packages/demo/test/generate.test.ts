@@ -184,3 +184,61 @@ test("generated text never repeats a line across calls that share their used set
     .map((b) => b.text);
   expect(lines.filter((line, i) => lines.indexOf(line) !== i)).toEqual([]);
 });
+
+test("a beat filters actions for its cast once and still draws each line in seed order", () => {
+  let checks = 0;
+  const guide = {
+    ...TINY,
+    cast: TINY.cast.map((person) => ({
+      ...person,
+      get name() {
+        if (person.cue === "ORLA") checks++;
+        return person.name;
+      },
+    })),
+  };
+  const rng = createRng(3);
+  const lines = generateScenes(guide, guide.beats[0]!, rng, createUsedLines());
+  expect(
+    lines.filter((line) => line.element === "action").map((line) => line.text),
+  ).toEqual([
+    "The kettle begins to rattle on the stove.",
+    "The wire groans away into the dark.",
+    "The telephone on the wall stays silent.",
+    "Jane checks the levers one by one, lips moving.",
+    "The clock on the wall jumps a minute forward.",
+    "The gate lamps swing in the wind below.",
+    "Headlamps sweep the cutting and are gone.",
+    "Jane rings three, pause, one on the bell.",
+  ]);
+  expect(rng.next()).toBe(0.5708813143428415);
+  expect(checks).toBe(1);
+});
+
+test("choosing a speech checks the previous speaker's turn only once", () => {
+  const used = createUsedLines();
+  // The first draw is a statement after Jane. A question can tell us
+  // whether Tom still has a line, but is never a candidate for that draw.
+  const question = TINY.dialogue[0]!.text;
+  let first = true;
+  let checks = 0;
+  const lines = generateScenes(
+    TINY,
+    TINY.beats[0]!,
+    createRng(4),
+    {
+      ...used,
+      has(text, window) {
+        if (first && text === question) checks++;
+        return used.has(text, window);
+      },
+      addDialogue(text) {
+        first = false;
+        used.addDialogue(text);
+      },
+    },
+    "JANE",
+  );
+  expect(lines[1]?.text).toBe("TOM");
+  expect(checks).toBe(1);
+});

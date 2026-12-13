@@ -2,6 +2,7 @@
 import type { BlockType, FormatId } from "@manent/schema";
 import type { SeedBlock } from "../content/markup.ts";
 import type { Rng } from "../seed/rng.ts";
+import { castActions } from "./cast-actions.ts";
 import { SeedBuildError } from "./guide.ts";
 import { numberInWords } from "./number-words.ts";
 import type {
@@ -103,27 +104,13 @@ export function createUsedOnce(): UsedLines {
   return { ...lines, has: (text) => lines.has(text, Infinity) };
 }
 
-const WORD = new RegExp("[\\p{L}\\p{N}'’.-]+", "gu");
-const WORD_EDGES = new RegExp("^[.'’-]+|[.'’-]+$", "g");
-const POSSESSIVE = new RegExp("['’]s$");
-
-// a word without the punctuation at its edges or a final 's, so "Orla's" is "Orla"
-const wordsOf = (text: string): string[] =>
-  (text.match(WORD) ?? []).map((word) =>
-    word.replace(WORD_EDGES, "").replace(POSSESSIVE, ""),
-  );
-
-const castWords = (cast: StyleGuide["cast"]): string[] =>
-  cast.flatMap((member) =>
-    wordsOf(`${member.cue} ${member.name}`).map((word) => word.toLowerCase()),
-  );
-
 /** One beat's draw: what it may use, how many of its lines carry a tag, and who spoke last in the scene. */
 interface Draw {
   guide: StyleGuide;
   beat: Beat;
   rng: Rng;
   used: UsedLines;
+  action(): string | null;
   lines: number;
   tagged: number;
   /** The cue of the scene's last speech; null before the scene's first. */
@@ -148,21 +135,22 @@ export function freeAction(
   rng: Rng,
   used: Pick<UsedLines, "has">,
 ): string | null {
+  return actionPicker(guide, cues, rng, used)();
+}
+
+// The cast is fixed for a beat. Only the recent lines change between draws.
+function actionPicker(
+  guide: StyleGuide,
+  cues: readonly string[],
+  rng: Rng,
+  used: Pick<UsedLines, "has">,
+) {
   const window = repeatWindow(guide.format);
-  const present = new Set(
-    castWords(guide.cast.filter((member) => cues.includes(member.cue))),
-  );
-  const absent = new Set(
-    castWords(guide.cast).filter((word) => !present.has(word)),
-  );
-  const free = guide.action.filter(
-    (text) =>
-      !used.has(text, window) &&
-      !wordsOf(text).some(
-        (word) => /^\p{Lu}/u.test(word) && absent.has(word.toLowerCase()),
-      ),
-  );
-  return free.length === 0 ? null : rng.pick(free);
+  const eligible = castActions(guide, cues);
+  return () => {
+    const free = eligible.filter((text) => !used.has(text, window));
+    return free.length === 0 ? null : rng.pick(free);
+  };
 }
 
 // the pages of action after which the scene's last speaker may speak again: half a page while someone else in the
@@ -192,12 +180,14 @@ function freeLine(
   intent: LineIntent,
   not: string | null,
 ): Line | null {
+  // Every candidate in this draw shares the same last speaker and quiet interval.
+  let repeat: boolean | undefined;
   const speakers = (entry: DialogueEntry): readonly string[] =>
     draw.beat.cast.filter(
       (cue) =>
         cue !== not &&
         (entry.speaker === null || entry.speaker === cue) &&
-        (cue !== draw.speaker || mayGoOn(draw)),
+        (cue !== draw.speaker || (repeat ??= mayGoOn(draw))),
     );
   const free = draw.guide.dialogue.filter(
     (entry) =>
@@ -229,7 +219,7 @@ function speak(draw: Draw, { entry, cue }: Line): SeedBlock[] {
 const UNIT_WRITERS: Readonly<Record<Unit, (draw: Draw) => SeedBlock[] | null>> =
   {
     action: (draw) => {
-      const text = freeAction(draw.guide, draw.beat.cast, draw.rng, draw.used);
+      const text = draw.action();
       return text === null ? null : [block("action", text)];
     },
     exchange: (draw) => {
@@ -240,7 +230,7 @@ const UNIT_WRITERS: Readonly<Record<Unit, (draw: Draw) => SeedBlock[] | null>> =
     },
     instruction: (draw) => {
       const line = freeLine(draw, "instruct", null);
-      const text = freeAction(draw.guide, draw.beat.cast, draw.rng, draw.used);
+      const text = draw.action();
       if (line === null || text === null) return null;
       return [...speak(draw, line), block("action", text)];
     },
@@ -295,6 +285,7 @@ export function generateScenes(
     beat,
     rng,
     used,
+    action: actionPicker(guide, beat.cast, rng, used),
     lines: 0,
     tagged: 0,
     speaker: null,

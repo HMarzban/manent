@@ -68,6 +68,17 @@ test("seeded IDs repeat for the same seed and look like block IDs", () => {
   for (const id of first) expect(id).toMatch(/^[A-Za-z0-9_-]{16}$/);
 });
 
+test("seeded IDs keep their spelling and leave the next draw in place", () => {
+  const rng = createRng(4747);
+  const id = seededIdSource(rng);
+  expect([id(), id(), id()]).toEqual([
+    "kL-BaxgRPzcDzO2B",
+    "nnI5DjehgUiQDS-6",
+    "kCNEtOo-uEjR1_li",
+  ]);
+  expect(rng.next()).toBe(0.053802965907379985);
+});
+
 test("a seed with no steps holds the six people and the four empty workspaces", async () => {
   expect(await buildSeed({ steps: [] })).toEqual({
     formatVersion: 1,

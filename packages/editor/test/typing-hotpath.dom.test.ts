@@ -98,3 +98,56 @@ test("pages feed skips scheduling timers when the script is outside production",
     host.remove();
   }
 });
+
+test("a remote edit can reuse the caret measurement only on a retained page", () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const view = new EditorView(host, {
+    state: EditorState.create({
+      doc: docOf([
+        ["First"],
+        Array.from({ length: 92 }, () => "An action."),
+        ["Last"],
+      ]),
+      plugins: [
+        paginationPlugin({
+          profile: sp,
+          defer: () => {},
+          offFontNote: "note",
+          scroller: () => host,
+          isRemote: (tr) => tr.getMeta("remote") === true,
+        }),
+      ],
+    }),
+  });
+  try {
+    let reads = 0;
+    view.coordsAtPos = () => {
+      reads++;
+      return { left: 10, right: 10, top: 100, bottom: 116 };
+    };
+    const original = paginationKey.getState(view.state)!;
+    const pos = blockPos(original.index, 0) + 2;
+    view.dispatch(
+      view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)),
+    );
+    expect(reads).toBe(1);
+    const insert = (at: number) =>
+      view.dispatch(view.state.tr.insertText("x", at).setMeta("remote", true));
+    insert(blockPos(original.index, 93) + 1);
+    const distant = paginationKey.getState(view.state)!;
+    expect(distant.pagination.pages[0]).toBe(original.pagination.pages[0]);
+    expect(view.state.selection.head).toBe(pos);
+    expect(reads).toBe(1);
+    insert(blockPos(distant.index, 1) + 1);
+    expect(paginationKey.getState(view.state)!.pagination.pages[0]).not.toBe(
+      distant.pagination.pages[0],
+    );
+    expect(reads).toBe(2);
+    insert(pos);
+    expect(reads).toBe(3);
+  } finally {
+    view.destroy();
+    host.remove();
+  }
+});

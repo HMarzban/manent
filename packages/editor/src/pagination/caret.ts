@@ -87,6 +87,29 @@ function isSameCaretLine(a: CaretLocation | null, b: CaretLocation): boolean {
   );
 }
 
+/** Pagination keeps the same page object only outside its reflow. A later
+ * edit can reach back through a cast list, a dual speech or a lock. */
+function retainedPage(
+  prev: EditorState,
+  next: EditorState,
+  loc: CaretLocation,
+): boolean {
+  const was = paginationKey.getState(prev);
+  const now = paginationKey.getState(next);
+  return (
+    was !== undefined &&
+    now !== undefined &&
+    !was.frozen &&
+    !now.frozen &&
+    now.settings === was.settings &&
+    now.engineRuns === was.engineRuns + 1 &&
+    now.change !== null &&
+    now.change.first > loc.block &&
+    was.pagination.pages[loc.page] !== undefined &&
+    was.pagination.pages[loc.page] === now.pagination.pages[loc.page]
+  );
+}
+
 /**
  * Keeps the caret's line where it was when a local edit carries the caret to another page.
  * Intra-line edits never force a layout; line changes refresh the baseline synchronously so page crossings stay accurate.
@@ -142,7 +165,12 @@ export function createCaretKeeper(
         lastLoc = loc;
         return;
       }
-      if (!remote && before !== null && isSameCaretLine(lastLoc, loc)) return;
+      if (
+        before !== null &&
+        isSameCaretLine(lastLoc, loc) &&
+        (!remote || retainedPage(prev, view.state, loc))
+      )
+        return;
       measure(loc);
     },
     destroy() {},

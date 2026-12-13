@@ -1,7 +1,17 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
+import * as crdt from "@manent/crdt";
 import { blockText, blockView } from "@manent/schema";
 import type { BlockJSON } from "@manent/schema";
-import { B1, B2, DOC, setup, typeIn } from "./scripted-server.ts";
+import { createMemoryStore } from "../src/testing/index.ts";
+import {
+  B1,
+  B2,
+  DOC,
+  setup,
+  subscribed,
+  textOf as scriptText,
+  typeIn,
+} from "./scripted-server.ts";
 import type { World } from "./scripted-server.ts";
 
 /** The Yjs client ID of Dana's device. */
@@ -99,5 +109,58 @@ test("a scene number the server writes into a block changed here is not an overl
   );
   w.server.syncUpdate(DOC, update);
   await shown(w);
+  expect(h.recovered.get()).toEqual([]);
+});
+
+test("a first sync validates the update once for the handshake and keeps its words in later overlaps", async () => {
+  const w = await setup();
+  w.server.writeAs(DOC, DANA, (writer) => writer.insertText(B1, 0, "first "));
+  const client = w.makeClient({ store: createMemoryStore("dana") });
+  const h = await client.open(DOC);
+  const read = spyOn(crdt, "updateMeta");
+  try {
+    await w.settle();
+    expect(h.status.get().synced).toBe(true);
+    expect(h.recovered.get()).toEqual([]);
+    expect(read).toHaveBeenCalledTimes(1);
+  } finally {
+    read.mockRestore();
+  }
+  typeIn(h, B1, "mine");
+  remoteTypingIn(w, B1, "theirs");
+  await shown(w);
+  expect(
+    h.recovered
+      .get()
+      .map((item) => [
+        textOf(item.mine),
+        textOf(item.theirs),
+        item.otherClientIds,
+      ]),
+  ).toEqual([["first mine", "first theirs", [DANA]]]);
+});
+
+test("a truncated first step 2 is refused before any overlap is possible", async () => {
+  const w = await setup();
+  w.server.answer.subscribe = false;
+  const client = w.makeClient({ store: createMemoryStore("dana") });
+  const h = await client.open(DOC);
+  await w.settle();
+  const state = w.server.doc(DOC).encodeState();
+  w.server.send(subscribed(DOC, w.server.head));
+  w.server.send({
+    type: "SYNC",
+    docId: DOC,
+    generation: 1,
+    step: "step2",
+    data: state.slice(0, -1),
+  });
+  await w.settle();
+  expect([w.closes(), client.link.get().state, h.status.get().synced]).toEqual([
+    1,
+    "offline",
+    false,
+  ]);
+  expect(scriptText(h.doc())).toBe("");
   expect(h.recovered.get()).toEqual([]);
 });

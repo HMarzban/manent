@@ -48,9 +48,10 @@ export function createRng(seed: number): Rng {
 /** IDs in the shape of a block ID (16 characters of [A-Za-z0-9_-]), drawn from `rng`. */
 export function seededIdSource(rng: Rng): IdSource {
   return () => {
-    let id = "";
+    // Join once so a large plan retains one string per ID.
+    const letters: string[] = [];
     for (let i = 0; i < ID_LENGTH; i += 1)
-      id += ID_ALPHABET[rng.int(0, ID_ALPHABET.length - 1)];
-    return id;
+      letters[i] = ID_ALPHABET[rng.int(0, ID_ALPHABET.length - 1)]!;
+    return letters.join("");
   };
 }

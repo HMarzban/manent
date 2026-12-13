@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Trust the retained page when measuring a remote edit
+
+- Date: 2026-12-13
+
+### What happened
+
+A remote edit far below the caret could measure its line again, forcing a layout of text outside the visible area. Comparing only the changed block with the caret would also skip measurement when the same page was filled again. A later cue or lock can affect an earlier line.
+
+### How it was caught
+
+A test counted caret measurements while changing a later page, the current page and the caret’s own block. The original code measured all three. The first optimisation missed a change on the current page.
+
+### Rule
+
+Reuse the measurement only when the caret line and settings match, a single complete pagination update starts after the caret’s block and the engine retained the same page. Keep the normal measurement for a page that was filled again.
+
+### Enforced by
+
+`packages/editor/test/typing-hotpath.dom.test.ts`.
+
 ## Carry work forward in log order when preparing history
 
 - Date: 2026-12-13

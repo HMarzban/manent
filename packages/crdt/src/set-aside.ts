@@ -199,9 +199,7 @@ export function applyRemote(
   ownClientIds: ReadonlySet<number>,
   origin: unknown = ORIGIN_REMOTE,
 ): SetAside[] {
-  const { structs, ds: explicit } = withWholeUpdate(update, () =>
-    Y.decodeUpdate(update),
-  );
+  const { structs, ds: explicit } = withWholeUpdate(update, (value) => value);
   const typed = structs.filter(
     (struct): struct is Y.Item =>
       struct instanceof Y.Item && ownClientIds.has(struct.id.client),

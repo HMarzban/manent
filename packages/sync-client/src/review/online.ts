@@ -90,6 +90,8 @@ export class OverlapWindow {
    * only `own` clients made is none.
    */
   remote(report: TransactionReport, own: ReadonlySet<number>): void {
+    // This report is already applied. Only a block written here can overlap it.
+    if (this.touched.size === 0) return;
     const others = updateMeta(report.update)
       .map((m) => m.clientId)
       .filter((clientId) => !own.has(clientId))

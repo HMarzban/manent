@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { sectionize } from "@manent/schema";
 import * as Y from "yjs";
 import {
@@ -262,4 +262,20 @@ test("resolving pre-existing pending structs with a custom origin emits all newl
   expect(scriptBody(follower).materialize()).toEqual(
     scriptBody(relay).materialize(),
   );
+});
+
+test("reading a remote deletion reuses the checked update before applying it", () => {
+  const { a, b, own } = replicas();
+  const remove = capture(a, (w) => w.deleteBlock(ID_A));
+  scriptBody(b).write((w) => w.insertText(ID_A, 4, " typed"));
+  const decode = spyOn(Y, "decodeUpdate");
+  try {
+    expect(applyRemote(b, remove, own)).toEqual([
+      { blockId: ID_A, nearBlockId: ID_K, text: " typed" },
+    ]);
+    // Once for set-aside and once for applyUpdate's independent validation.
+    expect(decode).toHaveBeenCalledTimes(2);
+  } finally {
+    decode.mockRestore();
+  }
 });
