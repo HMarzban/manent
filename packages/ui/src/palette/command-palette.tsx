@@ -6,8 +6,11 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { useI18n, useWords } from "../i18n-react/index.ts";
 import { menuLabelsFor } from "./menu-labels.ts";
-import { PaletteAskView, useOutsidePress } from "./palette-ask.tsx";
-import type { PaletteAsk } from "./palette-ask.tsx";
+import { useOutsidePress } from "./palette-outside.ts";
+import { PaletteAskView } from "./palette-ask.tsx";
+import { usePaletteOpening } from "./palette-opening.ts";
+import type { PaletteProps } from "./palette-opening.ts";
+export type { PaletteOpening } from "./palette-opening.ts";
 import {
   availableScopes,
   entriesOf,
@@ -29,34 +32,7 @@ import type {
   PaletteFilter,
   PaletteRow,
   PaletteScope,
-  PaletteSource,
 } from "./palette-sources.ts";
-
-interface PaletteProps {
-  open: boolean;
-  filter: PaletteFilter;
-  sources: readonly PaletteSource[];
-  /** The field's placeholder outside a menu; none when not given. */
-  placeholder?: string;
-  /** When set, switches the open palette to the interactive ask step. */
-  ask?: PaletteAsk | null;
-  onRun(row: PaletteRow, query?: string): void;
-  onClose(): void;
-  /** Ids of the commands run last, most recent first. */
-  recent: readonly string[];
-  /** Calm context caption describing where the palette was opened (e.g. "Screenplay · Scene 4"). */
-  context?: string | null;
-  /** Runnable contextual command ids for Smart Home's "Suggested here" section. */
-  suggested?: readonly string[];
-  /** Contextual quick-jump row ids (scripts, next character line, collaborators) for "Jump to". */
-  jumpTo?: readonly string[];
-  /** Runnable real setting ids for Smart Home's "Settings here" section. */
-  quickSettings?: readonly string[];
-  /** Optional contextual + frecency boost used inside query ranking. */
-  boost?: (row: PaletteRow) => number;
-  /** When true, renders the scope filter strip and enables Tab and prefix shortcuts. */
-  enableScopes?: boolean;
-}
 
 /** The palette's box: the search field, optional scope strip, the list of entries, and the footer. */
 function PaletteFrame(props: {
@@ -207,7 +183,7 @@ function OpenPalette(props: Omit<PaletteProps, "open">): ReactNode {
   } = props;
   const { dir } = useI18n();
   const scopeNames = useWords("palette").scopes;
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(props.opening?.query ?? "");
   const [menu, setMenu] = useState<MenuId | null>(null);
   const [scope, setScope] = useState<PaletteScope>("all");
   const [keyed, setKeyed] = useState<string | null>(null);
@@ -251,6 +227,7 @@ function OpenPalette(props: Omit<PaletteProps, "open">): ReactNode {
     query,
   });
 
+  usePaletteOpening(surface, props.opening, entries, activate);
   const handleKeyDown: PaletteInputKeyDown = (event) => {
     // while an input method composes, Enter, Escape and the arrows are its own
     if (event.nativeEvent.isComposing || event.keyCode === 229) {

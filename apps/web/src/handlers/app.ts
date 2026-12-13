@@ -1,6 +1,6 @@
 // The app's own commands: the palette, regions, the Library, the Sync centre, signing in and the person.
 import type { CommandHandlers } from "@manent/commands";
-import { chooseUrl } from "../session.ts";
+import { chooseUrl, personalDeskHeld } from "../session.ts";
 import { dialogActions } from "../state/dialog.store.ts";
 import {
   paletteActions,
@@ -48,6 +48,10 @@ export function appHandlers(
       // on desktop the node signs the person in, and the window's own token stays the node's
       if (nodeCloud !== null) {
         void nodeCloud.signIn();
+        return;
+      }
+      if (services.userId === "you" && personalDeskHeld()) {
+        router.navigate("/preferences/device");
         return;
       }
       void api.signIn(services.userId).then((result) => {

@@ -130,6 +130,8 @@ export const ES_PREFERENCES: UiWordTables["preferences"] = Object.freeze({
     }
     return `${fmtCount(Math.round(bytes / 1_000_000))} MB`;
   },
+  personalRecovery:
+    "No se pudo confirmar el estudio de origen. Este espacio se mantiene sin conexión. Exporta tus guiones y abre las copias en un espacio limpio con un perfil nuevo del navegador.",
   backupBrowser: "Guardar copia de los proyectos de guion",
   backupScope:
     "Se exportan los guiones de este perfil guardados aquí, con los borradores con nombre y las imágenes disponibles. Se excluyen los esquemas, el historial completo y los proyectos con escaletas. Exporta cada escaleta por separado.",

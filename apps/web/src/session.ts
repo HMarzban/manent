@@ -10,6 +10,25 @@ export const LAST_PERSON_KEY = "manent.last.session";
 export const SIGN_IN_CHOICES_KEY = "manent.sign-in.choices";
 export const CLEAN_WORKSPACE_KEY = "manent.workspace.clean";
 const SEED_KEY = "manent.seed";
+// Empty marks a previous studio's personal journal, kept for local export only.
+export const PERSONAL_SEED_KEY = "manent.seed.you";
+export function personalDeskHeld(): boolean {
+  try {
+    if (
+      typeof window !== "undefined" &&
+      Reflect.get(window, "manentDesktop") !== undefined
+    )
+      return false;
+    return safeLocalStorage()?.getItem(PERSONAL_SEED_KEY) === "";
+  } catch {
+    return false;
+  }
+}
+export function localPerson(person: TabPerson | null): TabPerson | null {
+  return person?.userId === "you" && person.token !== null && personalDeskHeld()
+    ? { ...person, token: null }
+    : person;
+}
 const DEMO_CONNECTION_KEY = "manent.demo.connection";
 const TOUR_ACTIVE_STORAGE_KEY = "manent.demo.tour.active";
 
@@ -107,7 +126,7 @@ export function readPerson(
   fallback?: TabStorage | null,
 ): TabPerson | null {
   const own = parsePerson(readJsonAt(storage, SESSION_KEY));
-  if (own !== null) return own;
+  if (own !== null) return localPerson(own);
   const seedStorage =
     fallback !== undefined
       ? fallback
@@ -115,7 +134,9 @@ export function readPerson(
         ? safeLocalStorage()
         : null;
   if (seedStorage === null || seedStorage === storage) return null;
-  const seeded = parsePerson(readJsonAt(seedStorage, LAST_PERSON_KEY));
+  const seeded = localPerson(
+    parsePerson(readJsonAt(seedStorage, LAST_PERSON_KEY)),
+  );
   if (seeded !== null) {
     try {
       storage?.setItem(SESSION_KEY, serializePerson(seeded));
@@ -229,6 +250,9 @@ export function clearDemoStorageState(options?: {
   const session =
     options?.session !== undefined ? options.session : tabStorage();
   try {
+    const seed = local?.getItem(SEED_KEY);
+    if (seed && local?.getItem(PERSONAL_SEED_KEY) === null)
+      local.setItem(PERSONAL_SEED_KEY, seed);
     local?.removeItem(SEED_KEY);
   } catch {
     // storage refused

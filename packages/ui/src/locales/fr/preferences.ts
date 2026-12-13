@@ -129,6 +129,8 @@ export const FR_PREFERENCES: UiWordTables["preferences"] = Object.freeze({
     }
     return `${frCount(Math.round(bytes / 1_000_000))}\u00a0Mo`;
   },
+  personalRecovery:
+    "Impossible de confirmer le studio d’origine. Cet espace reste hors ligne. Exportez vos scénarios, puis ouvrez les copies dans un espace vierge avec un nouveau profil de navigateur.",
   backupBrowser: "Sauvegarder les projets de scénario",
   backupScope:
     "Seuls les scénarios de ce profil enregistrés ici sont exportés avec les versions nommées et les images disponibles. Les séquenciers, l’historique complet et les projets avec conducteur sont exclus. Exportez chaque conducteur séparément.",

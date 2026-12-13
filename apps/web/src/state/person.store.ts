@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import type { StoreApi, UseBoundStore } from "zustand";
-import { readPerson, writePerson } from "../session.ts";
+import { localPerson, readPerson, writePerson } from "../session.ts";
 import type { TabPerson, TabStorage } from "../session.ts";
 
 export interface PersonState {
@@ -16,7 +16,8 @@ export type PersonStore = UseBoundStore<StoreApi<PersonState>>;
 export function createPersonStore(storage: TabStorage | null): PersonStore {
   return create<PersonState>((set) => ({
     person: readPerson(storage),
-    setPerson(person) {
+    setPerson(next) {
+      const person = localPerson(next);
       writePerson(storage, person);
       set({ person });
     },

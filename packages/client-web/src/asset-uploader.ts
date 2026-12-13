@@ -35,7 +35,11 @@ export interface AssetUploaderOptions {
   readonly fetch?: AssetFetch;
   readonly headers?: () =>
     Record<string, string> | Promise<Record<string, string>>;
-  readonly isOnline?: () => boolean;
+  /** Checked again with the prepared headers immediately before a request. */
+  readonly isOnline?: (
+    method: "GET" | "PUT",
+    headers?: Readonly<Record<string, string>>,
+  ) => boolean;
   readonly timers?: AssetUploaderTimers;
   readonly createObjectURL?: (blob: Blob) => string;
   readonly revokeObjectURL?: (url: string) => void;
@@ -169,7 +173,7 @@ export function createAssetUploader(
   ): Promise<"uploaded" | "refused" | "retry"> => {
     try {
       const extra = (await options.headers?.()) ?? {};
-      if (destroyed || !isOnline()) return "retry";
+      if (destroyed || !isOnline("PUT", extra)) return "retry";
       const body = new Uint8Array(record.bytes.byteLength);
       body.set(record.bytes);
       const response = await fetchFn(assetUrlFor(record.assetId), {
@@ -194,13 +198,13 @@ export function createAssetUploader(
     if (destroyed) return { uploaded, pending: 0, refused };
     const queue = await store.listPendingAssets(projectId);
     const actionable = queue.filter((row) => !refusedIds.has(row.assetId));
-    if (!isOnline() || actionable.length === 0) {
+    if (!isOnline("PUT") || actionable.length === 0) {
       return { uploaded, pending: actionable.length, refused };
     }
     clearRetryTimer();
     let remaining = actionable.length;
     for (const record of actionable) {
-      if (destroyed || !isOnline()) break;
+      if (destroyed || !isOnline("PUT")) break;
       const outcome = await uploadOne(record);
       if (outcome === "uploaded") {
         await store.markAssetUploaded(record.assetId);
@@ -234,10 +238,10 @@ export function createAssetUploader(
     if (destroyed) return null;
     if (local !== null)
       return cacheObjectUrl(local.assetId, local.bytes, local.mime);
-    if (!isOnline()) return null;
+    if (!isOnline("GET")) return null;
     try {
       const extra = (await options.headers?.()) ?? {};
-      if (destroyed || !isOnline()) return null;
+      if (destroyed || !isOnline("GET", extra)) return null;
       const response = await fetchFn(assetUrlFor(assetId), {
         method: "GET",
         headers: extra,
@@ -278,7 +282,7 @@ export function createAssetUploader(
         bytes,
       });
       const url = cacheObjectUrl(assetId, stored.bytes, stored.mime) ?? "";
-      if (!destroyed && isOnline()) void drainPending();
+      if (!destroyed && isOnline("PUT")) void drainPending();
       return { ...valid, assetId, url };
     },
 

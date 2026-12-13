@@ -68,7 +68,7 @@ export interface ShellDom {
   /** Keeps the element that holds focus, for `restoreFocus`. */
   rememberFocus(): void;
   /** Focus goes back to the element kept last, else to the page, else to the screen's heading; never to the body. */
-  restoreFocus(): void;
+  restoreFocus(move?: boolean): void;
   announce(text: string): void;
 }
 
@@ -200,7 +200,9 @@ export function createShellDom(doc: Document): ShellDom {
     rememberFocus() {
       origin.push(doc.activeElement);
     },
-    restoreFocus() {
+    restoreFocus(move = true) {
+      // A dismissal after focus has moved elsewhere still consumes its opener.
+      if (!move) return origin.pop();
       origin.restore(() => {
         if (!focusPage()) focusHeading(doc);
       });

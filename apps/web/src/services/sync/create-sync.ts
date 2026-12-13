@@ -197,6 +197,21 @@ async function portsOf(
       session: () => person.token,
       userId: person.userId,
     }));
+  if (
+    !options.ports &&
+    options.via !== "local_node" &&
+    person.userId === "you" &&
+    person.token !== null
+  ) {
+    const { personalTransport } = await import("./personal-desk.ts");
+    return {
+      given: {
+        ...given,
+        transport: personalTransport(given.transport, options.baseUrl),
+      },
+      hadDatabase,
+    };
+  }
   return { given, hadDatabase };
 }
 
@@ -223,6 +238,11 @@ function startClient(
   );
   const ports = test?.ports ?? given;
   const overlay = test?.overlay ?? NO_OVERLAY;
+  const upload = createUploader({
+    fetch,
+    token: () => person.token,
+    deviceId: options.deviceId,
+  });
   const raw = createSyncClient({
     userId: person.userId,
     deviceId: options.deviceId,
@@ -230,11 +250,22 @@ function startClient(
     versions: options.versions,
     minServer: options.minServer,
     ports,
-    uploadVersion: createUploader({
-      fetch,
-      token: () => person.token,
-      deviceId: options.deviceId,
-    }),
+    async uploadVersion(version) {
+      if (
+        !options.ports &&
+        options.via !== "local_node" &&
+        person.userId === "you"
+      ) {
+        if (!person.token) return false;
+        const { checkPersonalStudio } = await import("./personal-desk.ts");
+        try {
+          await checkPersonalStudio(options.baseUrl);
+        } catch {
+          return false;
+        }
+      }
+      return upload(version);
+    },
     via: options.via,
   });
   const link = overlay.link(raw.link);

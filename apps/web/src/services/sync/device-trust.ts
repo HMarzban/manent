@@ -150,24 +150,43 @@ export function tellCleared<T extends ClearedIndexes>(
   };
 }
 
-/** Checks the demo's seed; when it differs from the remembered seed, runs `beforeClear`, clears this browser's data and reloads. */
+/** A changed demo seed clears the studio and reloads, leaving the personal desk intact. */
 export async function followSeed(
-  options: Pick<CommandsOptions, "api" | "storage">,
+  options: Pick<CommandsOptions, "api" | "storage"> &
+    Partial<Pick<CommandsOptions, "where">>,
   beforeClear?: () => Promise<void>,
 ): Promise<void> {
   if (isCleanWorkspace()) return;
   const device = await import("./device-memory.ts");
+  const stores = device.browserStores();
+  const personal =
+    options.where?.shell === "desktop"
+      ? null
+      : await import("./personal-desk.ts");
   await followDemoSeed({
-    demo: () => readDemoCached(options.api),
+    demo: async () => {
+      const before = personal?.deskBinding(stores.local);
+      const answer = await readDemoCached(options.api);
+      if (isCleanWorkspace() || !answer?.seedId?.trim()) return null;
+      if (personal && before !== undefined && before !== "") {
+        const current = await personal.confirmPersonalSeed(
+          stores,
+          answer.seedId,
+          before,
+        );
+        if (!current && personal.deskBinding(stores.local) !== "") return null;
+      }
+      return answer;
+    },
     memory: device.createDeviceMemory({
       local: options.storage,
       session: null,
     }),
     clear: async () => {
       await beforeClear?.();
-      await (
-        await import("@manent/client-web")
-      ).clearManentData(device.browserStores());
+      const web = await import("@manent/client-web");
+      if (!personal) return web.clearManentData(stores);
+      await web.clearDemoData(stores, "you");
     },
     reload: () => reloadAtHome(location),
   });

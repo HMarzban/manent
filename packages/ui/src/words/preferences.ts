@@ -125,6 +125,8 @@ export const PREFERENCES_WORDS = {
     }
     return `${formatCount(Math.round(bytes / 1_000_000))} MB`;
   },
+  personalRecovery:
+    "Manent cannot check the original studio. This workspace stays offline. Export your scripts, then open the copies in a clean workspace in another browser.",
   backupBrowser: "Back up script projects",
   backupScope:
     "Export scripts stored here for this person, with available named drafts and images. No outlines, full history or projects with rundowns. Export each rundown on its own.",

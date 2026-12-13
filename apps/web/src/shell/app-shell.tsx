@@ -12,13 +12,12 @@ import {
 } from "@manent/ui";
 import type { Subscribable } from "@manent/ui";
 import { useRouterState } from "@tanstack/react-router";
-import { Suspense, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { EditorHost } from "../editor-host/editor-host.tsx";
 import { standInMount } from "../editor-host/stand-in-mount.ts";
 import { focusHeading } from "../focus.ts";
 import { useFileDrop } from "../import/file-drop.ts";
-import { loadApart } from "../load-apart.ts";
 import { PrompterFilesHost } from "../prompter-files/prompter-files-host.tsx";
 import { useWebPwa } from "../pwa/use-web-pwa.ts";
 import { historyTab } from "../screens/document/history-tab.tsx";
@@ -40,6 +39,7 @@ import { createPeopleStore } from "../state/people.store.ts";
 import { AnnouncerRegion } from "./announcer-region.tsx";
 import { useEscapeHandler } from "./escape-handler.ts";
 import { useMenuChoiceFocus } from "./menu-focus.ts";
+import { paletteLoader } from "./palette-opening.tsx";
 import { ShellRegion } from "./regions.tsx";
 import { useRouteDocument } from "./route-document.ts";
 import { SaveTemplateDialogHost, TourFloatingHost } from "./shell-overlays.tsx";
@@ -175,7 +175,7 @@ export function ScreenArea(props: { children: ReactNode }): ReactNode {
 }
 
 // the palette is loaded apart from the entry, which it would push over its size budget
-const palette = loadApart(
+const palette = paletteLoader(
   async () => (await import("./shell-palette.tsx")).ShellPalette,
 );
 const ShellPalette = palette.Component;
@@ -306,7 +306,10 @@ export function AppShell(props: {
     [facts, outline],
   );
   const paletteOpen = usePaletteOpen() !== null;
-  const closePalette = (): void => (paletteActions.close(), dom.restoreFocus());
+  const closePalette = (restore = true): void => (
+    paletteActions.close(),
+    dom.restoreFocus(restore)
+  );
   usePublishShellState(screen, docId, facts.selectors);
   useEscapeHandler({ dom, paletteOpen, closePalette });
   useMenuChoiceFocus();
@@ -358,11 +361,9 @@ export function AppShell(props: {
                 </div>
                 {page === "bare" || screen === "reader" ? null : (
                   <>
-                    {/* a palette whose code cannot load leaves the shell as it is */}
+                    {/* a broken palette leaves the shell around it usable */}
                     <SurfaceBoundary fallback={() => null}>
-                      <Suspense fallback={null}>
-                        <ShellPalette docId={docId} close={closePalette} />
-                      </Suspense>
+                      <ShellPalette docId={docId} close={closePalette} />
                     </SurfaceBoundary>
                     <GlobalKeys />
                     <TrashConfirmDialog />

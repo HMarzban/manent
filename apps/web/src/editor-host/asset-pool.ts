@@ -11,7 +11,7 @@ import type {
 } from "@manent/client-web";
 import type { MessageQueue, Subscribable } from "@manent/ui";
 import { browserStores } from "../services/sync/device-memory.ts";
-import { readPerson, tabStorage } from "../session.ts";
+import { readPerson, tabStorage, personalDeskHeld } from "../session.ts";
 import { pushGraphicRefusal } from "./graphic-refusal.ts";
 
 export interface PooledUploader {
@@ -45,9 +45,24 @@ export function assetAuthHeaders(userId: string): Record<string, string> {
 
 /** A local lookup can finish after the tab has changed people. Leave that
  * person's uploads pending and still serve anything already held locally. */
-function canTransfer(userId: string, overrides?: AssetPoolOverrides): boolean {
+function canTransfer(
+  userId: string,
+  overrides?: AssetPoolOverrides,
+  method: "GET" | "PUT" = "PUT",
+  headers?: Readonly<Record<string, string>>,
+): boolean {
   const person = readPerson(tabStorage());
   if (person !== null && person.userId !== userId) return false;
+  if (userId === "you") {
+    if (!person || personalDeskHeld()) return false;
+    // A local lookup may be anonymous. Uploads wait for the owner to sign in.
+    if (method === "PUT" && !person.token) return false;
+    if (
+      headers &&
+      headers.Authorization !== assetAuthHeaders(userId).Authorization
+    )
+      return false;
+  }
   return (
     overrides?.isOnline?.() ??
     (typeof navigator === "undefined" || navigator.onLine)
@@ -77,10 +92,22 @@ export function getProjectAssetUploader(
       projectId,
       store,
       fetch: overrides?.fetch,
-      isOnline: () => canTransfer(services.userId, overrides),
+      isOnline: (method, headers) =>
+        canTransfer(services.userId, overrides, method, headers),
       createObjectURL: overrides?.createObjectURL,
       revokeObjectURL: overrides?.revokeObjectURL,
-      headers: () => assetAuthHeaders(services.userId),
+      headers: async () => {
+        if (
+          services.userId === "you" &&
+          readPerson(tabStorage())?.token &&
+          Reflect.get(window, "manentDesktop") === undefined
+        ) {
+          const { checkPersonalStudio } =
+            await import("../services/sync/personal-desk.ts");
+          await checkPersonalStudio(location.origin);
+        }
+        return assetAuthHeaders(services.userId);
+      },
       onUploadRefused(_assetId, status) {
         if (status === 413 && services.messages)
           pushGraphicRefusal(services.messages, "quota_exceeded");

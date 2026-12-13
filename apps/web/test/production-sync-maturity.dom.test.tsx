@@ -164,3 +164,32 @@ describe("Section 2 production & sync maturity", () => {
     }
   });
 });
+
+test("a separated personal desk offers export instead of a stale sign-in", async () => {
+  const { PERSONAL_SEED_KEY } = await import("../src/session.ts");
+  window.localStorage.setItem(PERSONAL_SEED_KEY, "");
+  try {
+    const frame = await renderFrame({
+      status: {
+        ...NEW_SCRIPT,
+        neverSynced: false,
+        network: "offline",
+        server: "sign_in",
+      },
+    });
+    await click(
+      frame.container.querySelector<HTMLButtonElement>(
+        "[data-tour='app.syncCentre']",
+      )!,
+    );
+    const popup = document.querySelector("[data-slot='popover-content']");
+    expect(popup?.textContent).toContain(
+      "Manent cannot check the original studio. This workspace stays offline.",
+    );
+    expect(popup?.textContent).not.toContain("Sign in to sync");
+    expect(popup?.querySelectorAll("[data-tour='doc.export']").length).toBe(1);
+  } finally {
+    await unmountFrame();
+    window.localStorage.removeItem(PERSONAL_SEED_KEY);
+  }
+});

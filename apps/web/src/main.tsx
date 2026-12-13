@@ -29,6 +29,8 @@ import type {
 } from "./services/ports.ts";
 import {
   readCachedChoices,
+  PERSONAL_SEED_KEY,
+  personalDeskHeld,
   tabStorage,
   writeCachedChoices,
 } from "./session.ts";
@@ -221,6 +223,17 @@ function createEnvironment(desktop: DesktopHost | null): Environment {
 }
 
 const usePerson = createPersonStore(tabStorage());
+if (desktopGlobal === undefined) {
+  const separate = () => {
+    const { person, setPerson } = usePerson.getState();
+    if (person?.userId === "you" && person.token !== null && personalDeskHeld())
+      setPerson({ ...person, token: null });
+  };
+  window.addEventListener(PERSONAL_SEED_KEY, separate);
+  window.addEventListener("storage", (e) => {
+    if (e.key === PERSONAL_SEED_KEY) separate();
+  });
+}
 const api = createApi({
   fetch,
   getToken: () => usePerson.getState().person?.token ?? null,

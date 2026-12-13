@@ -22,6 +22,7 @@ import type { InstallHint } from "../../platform.ts";
 import { backupEverythingInBrowser } from "../../pwa/export-all.ts";
 import { useEnvironment, useServices } from "../../services/context.tsx";
 import type { Environment } from "../../services/ports.ts";
+import { personalDeskHeld } from "../../session.ts";
 import { SettingsCard } from "../../settings-shell/settings-card.tsx";
 import { DesktopGroups } from "./desktop-device.tsx";
 import { DemoRestoreGroup } from "./demo-restore-group.tsx";
@@ -314,6 +315,11 @@ function StoredHere(props: {
       )}
       {props.hint !== "none" && !props.standalone ? (
         <p className="text-meta text-fg-muted">{words.safariEvictionNote}</p>
+      ) : null}
+      {services.userId === "you" && personalDeskHeld() ? (
+        <p role="status" className="text-ui">
+          {words.personalRecovery}
+        </p>
       ) : null}
       <ProjectExport
         label={words.backupBrowser}

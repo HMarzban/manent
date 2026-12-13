@@ -61,16 +61,15 @@ export const DEMO_WORDS = {
   nothingMeasured: "—",
   /** The control and its tooltip; its consequence dialog's title, its confirming button (drawn destructive) and its body. */
   reset: "Reset",
-  resetHint:
-    "Every workspace goes back to its seeded state, for everyone using this demo.",
+  resetHint: "Reset the demo workspaces for everyone.",
   resetTitle: "Reset the demo?",
   resetAction: "Reset the demo",
   /** The server line, and the heading of what stands in for the screen, from the press until the demo is back. */
   resetting: "Resetting the demo…",
   resettingBody:
-    "Every workspace goes back to its seeded state. This tab reloads once the demo is ready.",
+    "The demo workspaces are being reset. This tab will reload when the demo is ready.",
   resetBody:
-    "Every workspace goes back to its seeded state for everyone using this demo. Changes made since it was seeded are not kept. Each browser and the desktop app clear their copies when they next connect.",
+    "Resetting the demo affects everyone. As a demo character, you may lose edits and imports made online or offline. Export your work before resetting.",
   /** The workspace switcher's second line for a workspace whose seed stopped. */
   seedingFailed: "Couldn't get ready. Reset the demo to try again.",
   /** Demo rail, live timings instrument and three-tier Demo controls. */

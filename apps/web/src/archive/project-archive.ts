@@ -4,6 +4,8 @@ import {
   IMPORT_MAP,
   IMPORT_RECORD_KEY,
   NOTES_MAP,
+  ORIGIN_LOAD,
+  createDoc,
   jsonMap,
   scriptBody,
 } from "@manent/crdt";
@@ -18,10 +20,14 @@ import type {
   ArchiveDraft,
   ScriptForExport,
 } from "@manent/formats";
+import { openIdbStore } from "@manent/client-web";
+import { projectHome } from "@manent/sync-protocol";
 import { FORMATS, isScriptNote } from "@manent/schema";
 import type { BlockJSON } from "@manent/schema";
 import type { DocHandle, SideState, ViewHandle } from "@manent/sync-client";
 import { LIBRARY_WORDS } from "@manent/ui";
+import { personalDeskHeld } from "../session.ts";
+import { browserStores } from "../services/sync/device-memory.ts";
 import type { HistorySource } from "../history/source.ts";
 import { loadArchiveAssetsForProject } from "../send/archive-assets.ts";
 import type { WrittenFile } from "../send/script-file.ts";
@@ -44,6 +50,7 @@ type ArchiveServices = Pick<
 
 /** A project as its workspace's index lists it: its id, title and scripts, oldest first. */
 interface ListedProject {
+  personal: boolean;
   projectId: string;
   title: string;
   scripts: readonly { docId: string; title: string }[];
@@ -88,7 +95,14 @@ async function projectOf(
         title: entry.title === "" ? LIBRARY_WORDS.untitledScript : entry.title,
       }));
     if (scripts.length === 0) throw new Error("Incomplete project archive");
-    return { projectId, title: project.title, scripts };
+    return {
+      projectId,
+      title: project.title,
+      scripts,
+      personal:
+        (workspaceId === null || workspaceId === "you") &&
+        project.createdByUserId === "you",
+    };
   }
   return null;
 }
@@ -190,6 +204,67 @@ function contentOf(
   };
 }
 
+function readableOffline(handle: DocHandle): boolean {
+  const status = handle.status.get();
+  return (
+    status.nodeReady === undefined &&
+    status.saved &&
+    (!status.neverSynced || status.waiting > 0) &&
+    status.docSync === "local" &&
+    status.link === "offline" &&
+    handle.readOnly.get() === null &&
+    status.side.every((side) => side === "sign_in")
+  );
+}
+
+/** A separated, unsigned personal desk can recover its own previously synced draft.
+ * Confirm the saved journal belongs to this project and reproduces the whole open script. */
+async function personalCopy(
+  handle: DocHandle,
+  project: ListedProject,
+): Promise<boolean> {
+  if (!project.personal || !readableOffline(handle)) return false;
+  const indexedDb = browserStores().indexedDb;
+  if (!indexedDb) return false;
+  const store = await openIdbStore({ userId: "you", indexedDb });
+  try {
+    const saved = await store.load(handle.docId);
+    if (!saved) return false;
+    const { meta } = saved;
+    if (
+      meta.create?.kind !== "script" ||
+      meta.create.home !== projectHome(project.projectId) ||
+      (meta.create.workspaceId !== null && meta.create.workspaceId !== "you") ||
+      meta.parked ||
+      meta.recovering ||
+      meta.moving ||
+      meta.neverSynced !== handle.status.get().neverSynced
+    )
+      return false;
+    const held = createDoc();
+    try {
+      if (saved.checkpoint)
+        held.applyUpdate(saved.checkpoint.state, ORIGIN_LOAD);
+      for (const entry of saved.entries)
+        if (entry.kind === "update")
+          held.applyUpdate(entry.update, ORIGIN_LOAD);
+      if (held.hasPendingStructs()) return false;
+      const current = handle.doc().encodeState(),
+        bytes = held.encodeState();
+      return (
+        personalDeskHeld() &&
+        readableOffline(handle) &&
+        current.length === bytes.length &&
+        bytes.every((v, i) => v === current[i])
+      );
+    } finally {
+      held.destroy();
+    }
+  } finally {
+    await store.close();
+  }
+}
+
 /**
  * The script `docId` as it is now, read whole: its blocks, notes and import record, out of production. A reader holds
  * blocks only, so a script the person may only read has no notes and no import record. Rejects when the device
@@ -199,14 +274,19 @@ async function documentOf(
   services: ArchiveServices,
   docId: string,
   title: string,
+  project: ListedProject,
 ): Promise<ArchiveDocument> {
   const handle = await services.openHandle(docId);
   try {
     await waitForArchiveNode(handle);
-    const reading = await settledReading(
-      handle,
-      services.userId === "you" && services.personSignedIn === false,
-    );
+    const localPerson =
+      services.userId === "you" && services.personSignedIn === false;
+    const held = services.userId === "you" && personalDeskHeld();
+    const reading: Reading = held
+      ? localPerson && (await personalCopy(handle, project).catch(() => false))
+        ? { kind: "doc" }
+        : { kind: "unreadable" }
+      : await settledReading(handle, localPerson);
     if (reading.kind === "unreadable")
       throw new Error(`${docId} cannot be read whole on this device`);
     const stored = handle.settings.get()["script.format"];
@@ -219,7 +299,7 @@ async function documentOf(
         : contentOf(handle.doc())),
       production: null,
     };
-    if (handle.status.get().nodeReady && script.blocks.length === 0)
+    if ((held || handle.status.get().nodeReady) && script.blocks.length === 0)
       throw new Error(`${docId} cannot be read whole on this device`);
     // Keep the shared handle open while History decides whether the local node holds named drafts.
     const drafts = await draftsOf(services.history, docId);
@@ -262,7 +342,9 @@ export async function writeProjectArchive(
   if (project === null) throw new Error(`no index lists ${docId}`);
   const documents: ArchiveDocument[] = [];
   for (const script of project.scripts)
-    documents.push(await documentOf(services, script.docId, script.title));
+    documents.push(
+      await documentOf(services, script.docId, script.title, project),
+    );
   const assets = await loadArchiveAssetsForProject(
     services,
     project.projectId,

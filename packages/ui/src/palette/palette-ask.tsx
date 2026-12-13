@@ -13,6 +13,7 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { useOptionalCommands } from "../commands-react/commands-context.tsx";
 import { keyLabel } from "../commands-react/key-labels.ts";
 import { useI18n, useWords } from "../i18n-react/index.ts";
+import { useOutsidePress } from "./palette-outside.ts";
 import { KeyHint } from "./palette-footer.tsx";
 import { matchedRuns, matchesQuery, normalizeDigits } from "./palette-rank.ts";
 
@@ -31,30 +32,6 @@ export interface PaletteAsk {
 export interface PaletteAskViewProps {
   readonly ask: PaletteAsk;
   onClose(): void;
-}
-
-const OPENER = '[data-tour="app.palette"]';
-
-/** Calls `close` on a press outside `surface`, as on any popover, but not on the palette's own control. */
-export function useOutsidePress(
-  surface: { current: HTMLElement | null },
-  close: () => void,
-): void {
-  const latest = useRef(close);
-  latest.current = close;
-  useEffect(() => {
-    const onPointerDown = (event: PointerEvent): void => {
-      const target = event.target;
-      if (target instanceof Element && target.closest(OPENER) !== null) return;
-      if (target instanceof Node && surface.current?.contains(target)) return;
-      latest.current();
-    };
-    document.addEventListener("pointerdown", onPointerDown, { capture: true });
-    return () =>
-      document.removeEventListener("pointerdown", onPointerDown, {
-        capture: true,
-      });
-  }, [surface]);
 }
 
 const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;

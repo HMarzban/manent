@@ -49,7 +49,7 @@ import {
 } from "../src/send/pdf-assets.ts";
 import { ServicesProvider } from "../src/services/context.tsx";
 import type { PersonServices, ProjectKind } from "../src/services/ports.ts";
-import { tabStorage, writePerson } from "../src/session.ts";
+import { PERSONAL_SEED_KEY, tabStorage, writePerson } from "../src/session.ts";
 
 withDom();
 
@@ -829,6 +829,54 @@ describe("auth headers, drop isolation, pool disposal and project scoping", () =
       expect(await pooled.uploader.resolveAssetUrl(id)).toBeNull();
       expect(requested).toEqual([false]);
     } finally {
+      await disposeProjectAssetUploaders(userId);
+    }
+  });
+
+  test("the unsigned personal desk reads anonymously but cannot send pending images or fetch for a held desk", async () => {
+    const tab = tabStorage();
+    const userId = "you";
+    writePerson(tab, { userId, token: null, name: "You" });
+    const requests: unknown[] = [];
+    const pooled = await getProjectAssetUploader({ userId }, "local", {
+      indexedDb: new IDBFactory(),
+      onlineTarget: null,
+      isOnline: () => true,
+      createObjectURL: () => "blob:local",
+      revokeObjectURL: () => {},
+      fetch: async (_input, init) => {
+        requests.push([
+          init?.method,
+          new Headers(init?.headers).has("Authorization"),
+        ]);
+        return new Response(null, { status: 401 });
+      },
+    });
+    if (!pooled) throw new Error("no asset store");
+    try {
+      const local = await pooled.uploader.stageAsset(makePng(32, 32));
+      const missing = await computeSha256Hex(makePng(64, 64));
+      expect(await pooled.uploader.drainPending()).toEqual({
+        uploaded: [],
+        pending: 1,
+        refused: [],
+      });
+      expect(await pooled.uploader.resolveAssetUrl(missing)).toBeNull();
+      expect(requests).toEqual([["GET", false]]);
+      window.localStorage.setItem(PERSONAL_SEED_KEY, "");
+      expect(await pooled.uploader.resolveAssetUrl(missing)).toBeNull();
+      expect(await pooled.uploader.resolveAssetUrl(local.assetId)).toBe(
+        "blob:local",
+      );
+      expect(await pooled.uploader.notifyOnline()).toEqual({
+        uploaded: [],
+        pending: 1,
+        refused: [],
+      });
+      expect(requests).toEqual([["GET", false]]);
+    } finally {
+      window.localStorage.removeItem(PERSONAL_SEED_KEY);
+      writePerson(tab, null);
       await disposeProjectAssetUploaders(userId);
     }
   });

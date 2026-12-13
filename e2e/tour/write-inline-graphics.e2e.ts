@@ -51,6 +51,19 @@ tourScenario("write-inline-graphics", async ({ page, scenario, step }) => {
 
     await graphicBlock.click();
     await settled(page);
+    // The non-editable graphic box and its editable caption share one block.
+    const caret = await graphicBlock.evaluate((block) => {
+      const doc = block.ownerDocument;
+      const selection = doc.getSelection();
+      const caption = block.querySelector(".mn-graphic-caption");
+      return {
+        focused:
+          doc.activeElement === block.closest("[contenteditable='true']"),
+        collapsed: selection?.isCollapsed,
+        inCaption: caption?.contains(selection?.anchorNode ?? null),
+      };
+    });
+    expect(caret).toEqual({ focused: true, collapsed: true, inCaption: true });
     await page.keyboard.type(CAPTION_TEXT);
     await settled(page);
     await expect(graphicBlock).toContainText(CAPTION_TEXT);

@@ -133,8 +133,13 @@ test("Details → Script → Import lists what is kept but not shown", async ({
   await onLibrary(page, "dana");
   await dropFiles(page, [fixtureFile("fdx/kept.fdx")]);
   await openedScript(page);
+  const command = labelOf("doc.scriptSettings");
   await pressKeyOf(page, "app.palette");
-  await page.keyboard.type(labelOf("doc.scriptSettings"));
+  await expect(page.getByRole("combobox", { name: "Commands" })).toBeFocused();
+  await page.keyboard.type(command);
+  await expect(page.locator("[role='option'][data-highlighted]")).toContainText(
+    command,
+  );
   await page.keyboard.press("Enter");
   const group = page.locator("section", {
     has: page.getByRole("heading", {

@@ -14,6 +14,8 @@ import {
   SERIES_WORDS,
   SYNC_CENTRE_WORDS,
   TOUR_WORDS,
+  loadUiLocale,
+  resolveWordDomain,
   messageFor,
 } from "../src/index.ts";
 import type { TrustEvent } from "../src/index.ts";
@@ -602,15 +604,14 @@ test("the screens' words are the design's", () => {
     bytes: ["50 KB", "9.3 KB"],
     nothingMeasured: "—",
     reset: "Reset",
-    resetHint:
-      "Every workspace goes back to its seeded state, for everyone using this demo.",
+    resetHint: "Reset the demo workspaces for everyone.",
     resetTitle: "Reset the demo?",
     resetAction: "Reset the demo",
     resetting: "Resetting the demo…",
     resettingBody:
-      "Every workspace goes back to its seeded state. This tab reloads once the demo is ready.",
+      "The demo workspaces are being reset. This tab will reload when the demo is ready.",
     resetBody:
-      "Every workspace goes back to its seeded state for everyone using this demo. Changes made since it was seeded are not kept. Each browser and the desktop app clear their copies when they next connect.",
+      "Resetting the demo affects everyone. As a demo character, you may lose edits and imports made online or offline. Export your work before resetting.",
     seedingFailed: "Couldn't get ready. Reset the demo to try again.",
     chooseStageHint:
       "Pick a person to start — open a second tab at any time to see changes merge live.",
@@ -937,4 +938,36 @@ test("project settings and series words match the wording sheet", () => {
     changedCount: "▲3",
     changedSinceOpened: "Changed since you opened",
   });
+});
+
+test("each translated reset notice warns about offline work and offers export", async () => {
+  const expected = {
+    ar: [
+      "إعادة ضبط مساحات العمل التجريبية للجميع.",
+      "تجري إعادة ضبط مساحات العمل التجريبية. سيُعاد تحميل علامة التبويب هذه عند الانتهاء.",
+      "تؤثر إعادة ضبط العرض التجريبي في الجميع. قد تفقد ما أنجزته باسم إحدى شخصيات العرض، بما في ذلك التعديلات والملفات التي استوردتها دون اتصال. صدّر ما تريد الاحتفاظ به قبل إعادة الضبط.",
+    ],
+    fa: [
+      "بازنشانی فضاهای کار آزمایشی برای همه",
+      "فضاهای کار آزمایشی در حال بازنشانی‌اند. پس از پایان کار، این زبانه دوباره بارگذاری می‌شود.",
+      "بازنشانی نمایش آزمایشی روی همه اثر می‌گذارد. ممکن است کارهایی را که در نقش یکی از شخصیت‌های نمایش انجام داده‌اید از دست بدهید، از جمله ویرایش‌ها و فایل‌هایی که در حالت آفلاین وارد کرده‌اید. پیش از بازنشانی، از هرچه می‌خواهید نگه دارید خروجی بگیرید.",
+    ],
+    fr: [
+      "Réinitialiser les espaces de démo pour tout le monde.",
+      "Réinitialisation des espaces de démo en cours. Cet onglet se rechargera dès qu’ils seront prêts.",
+      "La réinitialisation de la démo concerne tout le monde. Vous risquez de perdre le travail effectué sous le nom d’un personnage de la démo, y compris les modifications et les importations hors ligne. Exportez ce que vous souhaitez garder avant de réinitialiser la démo.",
+    ],
+    es: [
+      "Restablecer los espacios de la demo para todos.",
+      "Se están restableciendo los espacios de la demo. Esta pestaña se volverá a cargar cuando estén listos.",
+      "Restablecer la demo afecta a todos. Puedes perder el trabajo que hayas hecho como un personaje de la demo, incluidas las ediciones e importaciones sin conexión. Antes de restablecerla, exporta lo que quieras conservar.",
+    ],
+  };
+  for (const locale of ["ar", "fa", "fr", "es"] as const) {
+    const { resetHint, resettingBody, resetBody } = resolveWordDomain(
+      await loadUiLocale(locale),
+      "demo",
+    );
+    expect([resetHint, resettingBody, resetBody]).toEqual(expected[locale]);
+  }
 });

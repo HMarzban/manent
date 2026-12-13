@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Separate a personal journal from a disposable demo
+
+- Date: 2026-12-13
+
+### What happened
+
+A demo reset detected under another account could discard local writing. Keeping the journal alone allowed an old session to reconnect. Older clean workspaces sometimes lacked both studio markers.
+
+### How it was caught
+
+Browser tests changed the studio in a second tab and reopened an older profile. A remote placement, private index, image or earlier journal could still belong to the old studio. A first draft also had to connect to an empty studio.
+
+### Rule
+
+Check the journal’s own studio before any transfer. Preserve a desk with unknown ownership for local recovery. Before exporting, verify the person, project, saved bytes and permission to read the script, including changes while the read was pending.
+
+### Enforced by
+
+`apps/web/test/personal-seed.dom.test.ts`, `apps/web/test/personal-connection.dom.test.ts`, `apps/web/test/personal-upgrade.dom.test.ts` and `apps/web/test/held-export.dom.test.ts`.
+
+## Keep a pending command with its original person and script
+
+- Date: 2026-12-13
+
+### What happened
+
+Opening the command list could leave focus in a draft until the code loaded. Early typing reached the script. A pending selection could also run under another person after a change of session on the same script.
+
+### How it was caught
+
+Tests delayed the list, entered a command, moved focus, switched accounts and checked the executed action.
+
+### Rule
+
+Take focus when the list opens. Keep input, selection and composition together. Check both the active person’s services and the script before handing over a pending action. An interruption cancels the handover.
+
+### Enforced by
+
+`apps/web/test/palette-opening.dom.test.tsx` and `e2e/formats/import.e2e.ts`.
+
 ## Compare original writes before merging a resumed draft
 
 - Date: 2026-12-13

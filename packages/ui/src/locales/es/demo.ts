@@ -51,15 +51,14 @@ export const ES_DEMO: UiWordTables["demo"] = Object.freeze({
     `${kb < 10 ? kb.toFixed(1) : fmtCount(Math.round(kb))} KB`,
   nothingMeasured: "—",
   reset: "Restablecer",
-  resetHint:
-    "Todos los espacios de trabajo vuelven a su estado inicial para todas las personas que usan esta demo.",
+  resetHint: "Restablecer los espacios de la demo para todos.",
   resetTitle: "¿Restablecer la demo?",
   resetAction: "Restablecer la demo",
   resetting: "Restableciendo la demo…",
   resettingBody:
-    "Todos los espacios de trabajo vuelven a su estado inicial. Esta pestaña se recargará cuando la demo esté lista.",
+    "Se están restableciendo los espacios de la demo. Esta pestaña se volverá a cargar cuando estén listos.",
   resetBody:
-    "Todos los espacios de trabajo vuelven a su estado inicial para todas las personas que usan esta demo. Los cambios hechos desde entonces no se conservan. Cada navegador y la aplicación de escritorio limpian sus copias al reconectarse.",
+    "Restablecer la demo afecta a todos. Puedes perder el trabajo que hayas hecho como un personaje de la demo, incluidas las ediciones e importaciones sin conexión. Antes de restablecerla, exporta lo que quieras conservar.",
   seedingFailed:
     "No se pudo preparar. Restablece la demo para intentarlo de nuevo.",
   chooseStageHint:

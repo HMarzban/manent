@@ -40,6 +40,7 @@ import {
   formatPaletteContext,
   snapshotPaletteSignals,
 } from "./palette-context.ts";
+import type { ShellPaletteProps } from "./palette-opening.tsx";
 import { createDocumentSource } from "./palette-documents.ts";
 import { computeQuickJumps } from "./palette-jumps.ts";
 import {
@@ -61,10 +62,7 @@ const BODY_SEARCH_DEBOUNCE_MS = 150;
  * and the people present; a setting reads the open document's store, so its script settings show. Filtered to Beside,
  * it lists only what can open beside the open script.
  */
-export function ShellPalette(props: {
-  docId: string | null;
-  close(): void;
-}): ReactNode {
+export function ShellPalette(props: ShellPaletteProps): ReactNode {
   const { docId, close } = props;
   const services = useServices();
   const env = useEnvironment();
@@ -316,6 +314,7 @@ export function ShellPalette(props: {
   return (
     <CommandPalette
       open={isOpen}
+      opening={props.opening ?? null}
       filter={filter ?? "all"}
       sources={sources}
       placeholder={placeholders[filter ?? "all"]}

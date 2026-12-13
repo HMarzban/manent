@@ -21,6 +21,7 @@ import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { useServices } from "../../services/context.tsx";
 import type { DocumentServices } from "../../services/ports.ts";
+import { personalDeskHeld } from "../../session.ts";
 import { CommandAction } from "./status-bar.tsx";
 import { isStatusSettled } from "./status-writer.ts";
 
@@ -66,7 +67,8 @@ function Part(props: { className?: string; children: ReactNode }): ReactNode {
 /** In the design's order: the heading and its explanation, the alert, signing in, to review, what waits, the receipts. */
 export function SyncCentre(props: { doc: DocumentServices }): ReactNode {
   const { doc } = props;
-  const { messages } = useServices();
+  const { messages, userId } = useServices();
+  const recovery = useWords("preferences").personalRecovery;
   const statusWords = useWords("status");
   const syncCentreWords = useWords("syncCentre");
   const { formatters } = useI18n();
@@ -109,7 +111,11 @@ export function SyncCentre(props: { doc: DocumentServices }): ReactNode {
           />
         </Part>
       ) : null}
-      {facts.neverSynced ? (
+      {facts.shell === "web" && userId === "you" && personalDeskHeld() ? (
+        <Part>
+          <p>{recovery}</p>
+        </Part>
+      ) : facts.neverSynced ? (
         <Part>
           <div className="flex items-start gap-2">
             <MonitorDotIcon

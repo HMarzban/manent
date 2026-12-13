@@ -50,49 +50,81 @@ export function deleteDatabase(
 
 async function clearDatabases(
   indexedDb: IDBFactory,
+  kept: string | null,
   options?: DeleteDatabaseOptions,
-): Promise<void> {
+): Promise<Set<string>> {
   const names = (await indexedDb.databases()).flatMap(({ name }) =>
-    name?.startsWith(DATABASE_PREFIX) ? [name] : [],
+    name?.startsWith(DATABASE_PREFIX) && name !== kept ? [name] : [],
   );
   // a database that cannot be deleted is passed over; the others are still deleted
-  await Promise.allSettled(
+  const results = await Promise.allSettled(
     names.map((name) => deleteDatabase(indexedDb, name, options)),
   );
+  const retained = new Set(kept === null ? [] : [kept]);
+  results.forEach((result, index) => {
+    if (result.status === "rejected") retained.add(names[index]!);
+  });
+  return retained;
 }
 
-function clearKeys(storage: Storage): void {
+function clearKeys(
+  storage: Storage,
+  retained?: ReadonlySet<string> | null,
+): void {
   const keys = Array.from({ length: storage.length }, (_, index) =>
     storage.key(index),
   );
-  for (const key of keys)
-    if (key?.startsWith(KEY_PREFIX) && !KEPT_KEYS.has(key))
-      storage.removeItem(key);
+  const prefix = "manent.seed.";
+  for (const key of keys) {
+    if (!key?.startsWith(KEY_PREFIX) || KEPT_KEYS.has(key)) continue;
+    if (
+      key.startsWith(prefix) &&
+      (retained === null ||
+        retained?.has(localDatabaseName(key.slice(prefix.length))))
+    )
+      continue;
+    storage.removeItem(key);
+  }
 }
 
-/**
- * Deletes every person's database and every `manent.` key of both storages but the
- * device's identity. A store that is null or throws is passed over, so the call never rejects.
- */
-export async function clearManentData(options: {
+interface BrowserData extends DeleteDatabaseOptions {
   indexedDb: IDBFactory | null;
   local: Storage | null;
   session: Storage | null;
-  onBlocked?: (event: IDBVersionChangeEvent) => void;
-  createChannel?: (name: string) => IdbBroadcastChannelLike | null;
-}): Promise<void> {
+}
+
+/** Explicitly clearing this device removes every person's database. */
+export function clearManentData(options: BrowserData): Promise<void> {
+  return clear(options, null);
+}
+
+/** A studio reset leaves the personal journal on this device, including its pending assets. */
+export function clearDemoData(
+  options: BrowserData,
+  personalUserId: string,
+): Promise<void> {
+  return clear(options, localDatabaseName(personalUserId));
+}
+
+/** A store that is missing or refuses is passed over. */
+async function clear(options: BrowserData, kept: string | null): Promise<void> {
   const { indexedDb, local, session, onBlocked, createChannel } = options;
+  let retained: ReadonlySet<string> | null = null;
+  try {
+    if (indexedDb)
+      retained = await clearDatabases(indexedDb, kept, {
+        onBlocked,
+        createChannel,
+      });
+  } catch {
+    // a browser that cannot list its databases leaves none that can be found
+  }
+  // Keep the original binding until any tabs holding the journal have closed.
   for (const storage of [local, session]) {
     try {
-      if (storage) clearKeys(storage);
+      if (storage) clearKeys(storage, storage === local ? retained : undefined);
     } catch {
       // a storage the browser blocks holds nothing Manent can clear
     }
-  }
-  try {
-    if (indexedDb)
-      await clearDatabases(indexedDb, { onBlocked, createChannel });
-  } catch {
-    // a browser that cannot list its databases leaves none that can be found
   }
 }

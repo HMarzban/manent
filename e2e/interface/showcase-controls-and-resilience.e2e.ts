@@ -10,6 +10,7 @@ import {
 } from "@manent/ui";
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
+import { demoControl, serverTo } from "../offline/support.ts";
 import {
   countOccurrences,
   demoPopovers,
@@ -65,22 +66,6 @@ async function readRunningWriters(page: Page, docId: string): Promise<number> {
   const count: unknown = Reflect.get(Object(body), "count");
   expect(typeof count).toBe("number");
   return count as number;
-}
-
-async function ensureServerRunning(page: Page): Promise<void> {
-  const demoRes = await page.request.get("/api/demo").catch(() => null);
-  if (demoRes === null || !demoRes.ok()) return;
-  const body: unknown = await demoRes.json().catch(() => null);
-  const control: unknown = Reflect.get(Object(body), "control");
-  const url: unknown = Reflect.get(Object(control), "url");
-  const token: unknown = Reflect.get(Object(control), "token");
-  if (typeof url === "string" && typeof token === "string") {
-    await page.request
-      .post(`${url}/start-server`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      .catch(() => {});
-  }
 }
 
 async function waitForViewTransitionEnd(page: Page): Promise<void> {
@@ -311,7 +296,8 @@ test("handles 10x rapid Prev/Next mash, mid-chapter Controls, companion isolatio
     await expect(writersGroup).toBeVisible({ timeout: 2_500 });
   }).toPass({ timeout: 15_000 });
 
-  // Flip Server Stop -> Start mid-chapter, guaranteed recovery in finally
+  // Read the supervisor address while the demo server can still answer.
+  await demoControl(page.request);
   try {
     errors.setServerStopped(true);
     await clickInControls(
@@ -329,8 +315,8 @@ test("handles 10x rapid Prev/Next mash, mid-chapter Controls, companion isolatio
       rail.getByRole("button", { name: DEMO_WORDS.timings }),
     ).toBeVisible({ timeout: 25_000 });
   } finally {
-    await ensureServerRunning(page);
     errors.setServerStopped(false);
+    await serverTo(page.request, "running");
   }
 
   // Restore Light theme and 1x speed

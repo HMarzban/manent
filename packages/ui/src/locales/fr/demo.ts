@@ -61,15 +61,14 @@ export const FR_DEMO: UiWordTables["demo"] = Object.freeze({
     `${kb < 10 ? frDecimal(kb) : frCount(Math.round(kb))}\u00a0ko`,
   nothingMeasured: "—",
   reset: "Réinitialiser",
-  resetHint:
-    "Chaque espace retrouve son état initial, pour toutes les personnes utilisant cette démo.",
+  resetHint: "Réinitialiser les espaces de démo pour tout le monde.",
   resetTitle: "Réinitialiser la démo\u202f?",
   resetAction: "Réinitialiser la démo",
   resetting: "Réinitialisation de la démo…",
   resettingBody:
-    "Chaque espace retrouve son état initial. Cet onglet se rechargera dès que la démo sera prête.",
+    "Réinitialisation des espaces de démo en cours. Cet onglet se rechargera dès qu’ils seront prêts.",
   resetBody:
-    "Chaque espace retrouve son état initial pour toutes les personnes utilisant cette démo. Les modifications effectuées depuis le départ ne sont pas conservées. Chaque navigateur et l’application de bureau effacent leur copie à la prochaine connexion.",
+    "La réinitialisation de la démo concerne tout le monde. Vous risquez de perdre le travail effectué sous le nom d’un personnage de la démo, y compris les modifications et les importations hors ligne. Exportez ce que vous souhaitez garder avant de réinitialiser la démo.",
   seedingFailed:
     "Impossible de préparer l’espace. Réinitialisez la démo pour réessayer.",
   chooseStageHint:
