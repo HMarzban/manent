@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Keep desktop data when a setup marker disappears
+
+- Date: 2026-12-13
+
+### What happened
+
+The embedded server treated a missing demo marker as a new installation. Copying the packaged demo could replace an existing database. Preparing a fresh demo could also remove files that arrived during setup. Two overlapping launches could discard each other’s unfinished copies.
+
+### How it was caught
+
+A desktop test created a script through the embedded server and read it as its owner. After the server stopped, removing only the marker and starting it again left the same owner unable to read the script. Separate tests put a project in the destination during preparation and held one launch open while another exited.
+
+### Rule
+
+Check for the directory database before preparing any demo. Refuse an unrecognised occupied destination. Give each launch a private staging directory and never clear the destination to make a rename succeed.
+
+### Enforced by
+
+`apps/desktop/test/cloud.test.ts`.
+
 ## Pair a retried reply with the original write position
 
 - Date: 2026-12-13

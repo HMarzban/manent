@@ -1,6 +1,15 @@
 // The installed demo's own server: the web server's entry run as a child process on a free loopback port.
-import { cp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import {
+  cp,
+  mkdtemp,
+  readFile,
+  rename,
+  rm,
+  rmdir,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
+import { CONTROL_FILE } from "@manent/storage";
 
 /** Each start takes a newly chosen free port. */
 const CLOUD_START_ATTEMPTS = 3;
@@ -108,19 +117,6 @@ async function attempt(
   );
 }
 
-/**
- * Copies beside `dataDir` and renames the copy into place, so `dataDir` holds a whole seed or
- * nothing; what an interrupted copy left is removed first. A `dataDir` without `data/seed.json`
- * has never been served, so nothing in it is lost.
- */
-async function copySeed(seedDir: string, dataDir: string): Promise<void> {
-  const partial = `${dataDir}.partial`;
-  await rm(partial, { recursive: true, force: true });
-  await cp(seedDir, partial, { recursive: true });
-  await rm(dataDir, { recursive: true, force: true });
-  await rename(partial, dataDir);
-}
-
 const isFields = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
@@ -152,17 +148,12 @@ function readSeedAnswer(stdout: string): Record<string, unknown> {
   }
 }
 
-/**
- * The embedded server's own foreground seed into `dataDir`, its data folder deleted first; then the
- * packaged seed.json with a new seed id and this seed's moment, renamed into place last. A seed that
- * does not finish leaves no data and rejects with the sentence the terminal shows.
- */
+/** Populate the private staging folder with current demo dates and a new seed identity. */
 async function seedAgain(
   options: EmbeddedCloudOptions,
   packaged: Record<string, unknown>,
 ): Promise<void> {
   const data = join(options.dataDir, "data");
-  await rm(data, { recursive: true, force: true });
   const child = Bun.spawn(
     [
       ...cloudCommand(options.execPath, options.entry),
@@ -187,7 +178,6 @@ async function seedAgain(
     typeof answer.failed === "string" ||
     !Number.isSafeInteger(answer.seedAt)
   ) {
-    await rm(data, { recursive: true, force: true });
     const reason =
       typeof answer.failed === "string" ? answer.failed : UNEXPECTED;
     throw new Error(
@@ -205,29 +195,49 @@ async function seedAgain(
   await rename(`${path}.tmp`, path);
 }
 
-/** A first launch: the packaged seed copied in, or seeded again when it is older than PACKAGED_SEED_MAX_AGE_MS. */
+/**
+ * Prepare either kind of seed beside the destination. Only staging folders
+ * are disposable. A concurrent non-empty destination prevents the rename.
+ */
 async function firstSeed(options: EmbeddedCloudOptions): Promise<void> {
+  try {
+    await rmdir(options.dataDir);
+  } catch (cause) {
+    if (!isFields(cause) || cause.code !== "ENOENT")
+      throw new Error("Cannot replace existing desktop data", { cause });
+  }
   const packaged = await readSeedFile(options.seedDir);
   const seedAt = packaged?.seedAt;
   const now = options.now ?? Date.now;
   const old =
     typeof seedAt === "number" && now() - seedAt > PACKAGED_SEED_MAX_AGE_MS;
-  if (old && packaged !== null) await seedAgain(options, packaged);
-  else await copySeed(options.seedDir, options.dataDir);
+  // Collect the fixed-name scratch folder left by older installations.
+  await rm(`${options.dataDir}.partial`, { recursive: true, force: true });
+  const partial = await mkdtemp(`${options.dataDir}.partial-`);
+  try {
+    if (old && packaged !== null)
+      await seedAgain({ ...options, dataDir: partial }, packaged);
+    else await cp(options.seedDir, partial, { recursive: true });
+    await rename(partial, options.dataDir);
+  } catch (cause) {
+    await rm(partial, { recursive: true, force: true });
+    throw cause;
+  }
 }
 
 /**
- * Copies `seedDir` into `dataDir` when `dataDir` has no `data/seed.json` (or, when the packaged seed
- * is older than six hours, seeds `dataDir` again with the server's own seed command), then runs the
- * server there and resolves once `/health` answers. A server that exits before it answers (its port
- * was taken in between) is started again on another port, up to three times; the rejection
- * names the last exit code. Rejects as well when nothing answers within 30 seconds, and with the
- * seed's own sentence when a seed again does not finish.
+ * Reopen the existing cloud even if its demo marker is missing. Only an empty
+ * destination may receive a packaged or freshly prepared seed. Resolve on
+ * health, retrying an early child exit on another port up to three times.
  */
 export async function startEmbeddedCloud(
   options: EmbeddedCloudOptions,
 ): Promise<CloudProcess> {
-  if (!(await Bun.file(join(options.dataDir, "data", "seed.json")).exists()))
+  const data = join(options.dataDir, "data");
+  if (
+    !(await Bun.file(join(data, "seed.json")).exists()) &&
+    !(await Bun.file(join(data, CONTROL_FILE)).exists())
+  )
     await firstSeed(options);
   const deadlineAt = Date.now() + CLOUD_START_LIMIT_MS;
   let code = 0;

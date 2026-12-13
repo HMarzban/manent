@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -202,6 +203,184 @@ test(
     expect(await readdir(dirname(dataDir))).toEqual(["cloud"]);
     expect(await Bun.file(join(dataDir, "data", "beside.txt")).text()).toBe(
       "kept",
+    );
+  },
+  TIMEOUT,
+);
+
+async function post(url: string, path: string, body: object) {
+  const signIn = await fetch(url + "/api/sign-in", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userId: "dana" }),
+  });
+  const credentials: unknown = await signIn.json();
+  if (
+    !credentials ||
+    typeof credentials !== "object" ||
+    !("token" in credentials) ||
+    typeof credentials.token !== "string"
+  )
+    throw new TypeError("missing token");
+  const { token } = credentials;
+  return fetch(url + path, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+test(
+  "losing the demo marker cannot replace a desktop script with the packaged seed",
+  async () => {
+    const dataDir = join(await tree({}), "cloud");
+    const options = {
+      execPath: process.execPath,
+      entry: SERVER_MAIN,
+      dataDir,
+      webDir: await tree({}),
+      seedDir: await tree(seed(SEED_ID)),
+      freePort,
+      fetch,
+    };
+    const docId = "01a1e81d-c6f2-7301-a0f6-5c345eb6c7cd";
+    const home = "project:3b8e5d27-91c4-4f0a-a6d2-7e15c09b4f38";
+    const first = await startEmbeddedCloud(options);
+    try {
+      const created = await post(first.url, "/api/docs", {
+        docId,
+        kind: "script",
+        home,
+      });
+      expect(created.status).toBe(200);
+      expect(
+        (await post(first.url, "/api/docs/describe", { docId })).status,
+      ).toBe(200);
+    } finally {
+      await first.stop();
+    }
+    await rm(join(dataDir, "data", "seed.json"));
+    const reopened = await startEmbeddedCloud(options);
+    try {
+      const found = await post(reopened.url, "/api/docs/describe", { docId });
+      expect(found.status).toBe(200);
+      expect(await found.json()).toMatchObject({
+        docId,
+        kind: "script",
+        home,
+        role: "owner",
+      });
+      expect(await demoBody(reopened.url)).toMatchObject({ seedId: null });
+    } finally {
+      await reopened.stop();
+    }
+  },
+  TIMEOUT,
+);
+
+test("a missing marker and directory database cannot erase an existing project", async () => {
+  const dataDir = await tree({
+    "data/project-left.sqlite": "preserve these bytes",
+  });
+  const started = startEmbeddedCloud({
+    execPath: process.execPath,
+    entry: SERVER_MAIN,
+    dataDir,
+    webDir: await tree({}),
+    seedDir: await tree(seed(SEED_ID)),
+    freePort: async () => {
+      throw new Error("unexpected start");
+    },
+    fetch,
+  });
+  await expect(started).rejects.toThrow("existing desktop data");
+  expect(await readdir(join(dataDir, "data"))).toEqual(["project-left.sqlite"]);
+  expect(
+    await Bun.file(join(dataDir, "data", "project-left.sqlite")).text(),
+  ).toBe("preserve these bytes");
+});
+
+for (const age of [0, 24 * 60 * 60 * 1000]) {
+  test(`data arriving while a ${age === 0 ? "packaged" : "fresh"} seed is prepared survives`, async () => {
+    const dataDir = join(await tree({}), "cloud");
+    const data = join(dataDir, "data");
+    const project = join(data, "project-left.sqlite");
+    const seedDir = await tree({
+      "data/seed.json": JSON.stringify({ seedId: SEED_ID, seedAt: 1 }),
+    });
+    const entry = join(
+      await tree({ "seed.ts": "process.exit(3);\n" }),
+      "seed.ts",
+    );
+    const start = startEmbeddedCloud({
+      execPath: process.execPath,
+      entry,
+      dataDir,
+      webDir: await tree({}),
+      seedDir,
+      fetch,
+      freePort: async () => {
+        throw new Error("unexpected start");
+      },
+      now() {
+        mkdirSync(data, { recursive: true });
+        writeFileSync(project, "later data");
+        return 1 + age;
+      },
+    });
+    await expect(start).rejects.toThrow();
+    expect(await readdir(data)).toEqual(["project-left.sqlite"]);
+    expect(await Bun.file(project).text()).toBe("later data");
+  });
+}
+
+test(
+  "a second launch cannot remove a first launch's unfinished seed",
+  async () => {
+    const parent = await tree({
+      "wait.ts": [
+        'import { join } from "node:path";',
+        'const dir = process.argv[process.argv.indexOf("--data-dir") + 1];',
+        'await Bun.write(join(dir,"data","draft"), "original");',
+        'await Bun.write(join(import.meta.dir, "ready"), "ready");',
+        'while (!await Bun.file(join(import.meta.dir,"resume")).exists()) await Bun.sleep(10);',
+        "console.log(JSON.stringify({seedAt:50}));",
+      ].join("\n"),
+      "stop.ts": "process.exit(3);\n",
+    });
+    const dataDir = join(parent, "cloud");
+    const opts = {
+      execPath: process.execPath,
+      entry: join(parent, "wait.ts"),
+      dataDir,
+      webDir: await tree({}),
+      seedDir: await tree({
+        "data/seed.json": JSON.stringify({ seedId: SEED_ID, seedAt: 1 }),
+      }),
+      fetch,
+      freePort: async () => {
+        throw new Error("seed installed");
+      },
+    };
+    const first = startEmbeddedCloud(opts).catch((e: Error) => e.message);
+    try {
+      const deadline = Date.now() + 10_000;
+      while (!(await Bun.file(join(parent, "ready")).exists())) {
+        if (Date.now() > deadline) throw new Error("seed did not start");
+        await Bun.sleep(10);
+      }
+      await expect(
+        startEmbeddedCloud({ ...opts, entry: join(parent, "stop.ts") }),
+      ).rejects.toThrow("demo data");
+    } finally {
+      await writeFile(join(parent, "resume"), "resume");
+    }
+    expect(await first).toBe("seed installed");
+    expect(await Bun.file(join(dataDir, "data", "draft")).text()).toBe(
+      "original",
     );
   },
   TIMEOUT,
