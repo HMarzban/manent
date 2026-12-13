@@ -5,6 +5,7 @@ import {
   createDoc,
   findTyped,
   loadDoc,
+  mergeUpdates,
   scriptBody,
   scriptSettings,
   updateMeta,
@@ -14,6 +15,7 @@ import { blockText, blocksOf } from "@manent/schema";
 import type { BlockJSON } from "@manent/schema";
 import { REPLAY_REFUSALS, encodeReplayUpdates } from "@manent/sync-protocol";
 import type { ReplayRequest } from "@manent/sync-protocol";
+import { PRODUCT_SETTING_RULES } from "../src/index.ts";
 import type { SyncLimits } from "../src/index.ts";
 import type { FakePeer } from "../src/testing/index.ts";
 import { DOC, DOC2, HOME, PROJECT, rawEdit } from "./seed.ts";
@@ -24,6 +26,7 @@ import {
   SAM_CLIENT,
   clientOf,
   createServiceWorld,
+  set,
   stepTwoOf,
 } from "./service-world.ts";
 
@@ -95,8 +98,15 @@ function needsMoreOf(clientId: number): Uint8Array {
  * The service over FORCE (or FORCE and `limits`). Dana is online and has written B1 and B2 in
  * generation 1; Sam then joined, so his copy is acknowledged at the head, and went on offline.
  */
-function replayWorld(limits: Partial<SyncLimits> = {}) {
-  const world = createServiceWorld({ limits: { ...FORCE, ...limits } });
+function replayWorld(
+  limits: Partial<SyncLimits> = {},
+  secondText = B2_TEXT,
+  withSettings = false,
+) {
+  const world = createServiceWorld({
+    limits: { ...FORCE, ...limits },
+    ...(withSettings ? { registry: PRODUCT_SETTING_RULES } : {}),
+  });
   const { service, clock, storage, sam, dana } = world;
   const file = storage.open(HOME);
   let clientSeq = 0;
@@ -135,7 +145,7 @@ function replayWorld(limits: Partial<SyncLimits> = {}) {
     dana.take();
   };
   danaEdit((w) =>
-    w.insertBlocks(null, [action(B1, B1_TEXT), action(B2, B2_TEXT)]),
+    w.insertBlocks(null, [action(B1, B1_TEXT), action(B2, secondText)]),
   );
   const samDoc = join(sam);
   const acked = file.log.get(DOC)?.headSeq ?? 0;
@@ -751,3 +761,249 @@ test("any body ends in an answer or one of the declared refusals, and never thro
     "unknown_generation",
   ]);
 });
+
+for (const packed of [false, true]) {
+  for (const sender of ["same", "tablet", "collaborator"] as const) {
+    test(`replay after a missed acknowledgement distinguishes ${sender} edits (${packed ? "packed" : "separate"})`, async () => {
+      const world = replayWorld({}, "a");
+      const {
+        service,
+        sam,
+        samDoc,
+        file,
+        clock,
+        samOffline,
+        requestOf,
+        replayed,
+      } = world;
+      service.receive(sam, {
+        type: "SUBSCRIBE",
+        docId: DOC,
+        generation: 1,
+        mode: "edit",
+        clientIds: [SAM_CLIENT, 12345],
+        lastServerSeq: 1,
+      });
+      sam.take();
+      const tablet = loadDoc(samDoc.encodeState(), { clientId: 12345 });
+      const [first] = samOffline(typeInto(B2, "a"));
+      const [second] = samOffline(typeInto(B2, "b"));
+      if (sender === "collaborator") world.danaEdit(typeInto(B2, "a"));
+      else {
+        service.receive(sam, {
+          type: "PUSH",
+          docId: DOC,
+          generation: 1,
+          clientSeq: 1,
+          update:
+            sender === "same" ? first! : written(tablet, typeInto(B2, "a")),
+          heal: false,
+        });
+        clock.runDeferred();
+        expect(sam.take().filter((m) => m.type === "ACK")).toHaveLength(1);
+      }
+      tablet.destroy();
+      expect(file.log.get(DOC)?.headSeq).toBe(2);
+      world.rebuildNow();
+      const edits = [first!, second!];
+      const request = requestOf(packed ? [mergeUpdates(edits)] : edits, {
+        generation: 1,
+        key: KEY,
+        lastServerSeq: 1,
+      });
+      const result = await replayed("sam", request);
+      expect(result.ok).toBe(true);
+      expect(world.textOfRoom(B2)).toBe(sender === "same" ? "baa" : "baaa");
+      const head = file.log.get(DOC)?.headSeq;
+      expect(await replayed("sam", request)).toEqual(result);
+      expect(file.log.get(DOC)?.headSeq).toBe(head);
+    });
+  }
+}
+
+for (const clientId of [998, 12345])
+  for (const packed of [false, true])
+    test(`divergent writes sharing a clock stay distinct with a second client ${clientId} (${packed ? "packed" : "separate"})`, async () => {
+      const world = replayWorld({}, "x");
+      const { service, sam, samDoc, clock, requestOf, replayed } = world;
+      service.receive(sam, {
+        type: "SUBSCRIBE",
+        docId: DOC,
+        generation: 1,
+        mode: "edit",
+        clientIds: [SAM_CLIENT, clientId],
+        lastServerSeq: 1,
+      });
+      sam.take();
+      const older = loadDoc(samDoc.encodeState(), { clientId: SAM_CLIENT });
+      const extra = loadDoc(samDoc.encodeState(), { clientId });
+      service.receive(sam, {
+        type: "PUSH",
+        docId: DOC,
+        generation: 1,
+        clientSeq: 1,
+        update: written(samDoc, typeInto(B2, "z")),
+        heal: false,
+      });
+      clock.runDeferred();
+      expect(sam.take().filter((m) => m.type === "ACK")).toHaveLength(1);
+      const edits = [
+        written(older, typeInto(B2, "a")),
+        written(older, typeInto(B2, "b")),
+        written(extra, (w) => w.insertText(B2, 1, "A")),
+      ];
+      older.destroy();
+      extra.destroy();
+      world.rebuildNow();
+      const result = await replayed(
+        "sam",
+        requestOf(packed ? [mergeUpdates(edits)] : edits, {
+          generation: 1,
+          key: KEY,
+        }),
+      );
+      expect(world.textOfRoom(B2)).toBe("zx");
+      expect(result).toEqual({
+        ok: true,
+        response: {
+          docId: DOC,
+          generation: 2,
+          applied: 0,
+          overlaps: [{ blockId: B2, text: "baxA" }],
+          setAside: [],
+          serverSeq: 1,
+        },
+      });
+    });
+
+for (const packed of [false, true]) {
+  for (const inserted of ["a", "z"]) {
+    test(`deletion after typing ${inserted} at the clock of an accepted z (${packed ? "packed" : "separate"})`, async () => {
+      const world = replayWorld({}, "x");
+      const { service, sam, samDoc, clock, requestOf, replayed } = world;
+      const older = loadDoc(samDoc.encodeState(), { clientId: SAM_CLIENT });
+      service.receive(sam, {
+        type: "PUSH",
+        docId: DOC,
+        generation: 1,
+        clientSeq: 1,
+        update: written(samDoc, typeInto(B2, "z")),
+        heal: false,
+      });
+      clock.runDeferred();
+      expect(sam.take().filter((m) => m.type === "ACK")).toHaveLength(1);
+      const queue = [
+        written(older, typeInto(B2, inserted)),
+        written(older, (w) => w.deleteText(B2, 0, 1)),
+      ];
+      older.destroy();
+      world.rebuildNow();
+      const request = requestOf(packed ? [mergeUpdates(queue)] : queue, {
+        generation: 1,
+        key: KEY,
+      });
+      expect((await replayed("sam", request)).ok).toBe(true);
+      expect(world.textOfRoom(B2)).toBe(inserted === "z" ? "x" : "zx");
+    });
+  }
+
+  for (const when of ["before", "between", "after"]) {
+    test(`a collaborator writes ${when} two unacknowledged pushes (${packed ? "packed" : "separate"})`, async () => {
+      const world = replayWorld({}, "a");
+      const { service, sam, samDoc, clock, requestOf, replayed } = world;
+      const queue = ["a", "a", "b"].map((letter) =>
+        written(samDoc, typeInto(B2, letter)),
+      );
+      function push(clientSeq: number) {
+        service.receive(sam, {
+          type: "PUSH",
+          docId: DOC,
+          generation: 1,
+          clientSeq,
+          update: queue[clientSeq - 1]!,
+          heal: false,
+        });
+        clock.runDeferred();
+        expect(sam.take().filter((m) => m.type === "ACK")).toHaveLength(1);
+      }
+      if (when === "before") world.danaEdit(typeInto(B1, "D"));
+      push(1);
+      if (when === "between") world.danaEdit(typeInto(B1, "D"));
+      push(2);
+      if (when === "after") world.danaEdit(typeInto(B1, "D"));
+      world.rebuildNow();
+      const request = requestOf(packed ? [mergeUpdates(queue)] : queue, {
+        generation: 1,
+        key: KEY,
+      });
+      expect((await replayed("sam", request)).ok).toBe(true);
+      expect(world.textOfRoom(B1)).toBe("D" + B1_TEXT);
+      expect(world.textOfRoom(B2)).toBe("baaa");
+    });
+  }
+}
+
+for (const when of ["before", "between", "after"])
+  for (const change of ["insert", "delete", "setting"])
+    test(`an unrelated device writes a separate ${change} ${when} two waiting edits`, async () => {
+      const world = replayWorld({}, "a", change === "setting");
+      const { service, sam, samDoc, clock, requestOf, replayed } = world;
+      service.receive(sam, {
+        type: "SUBSCRIBE",
+        docId: DOC,
+        generation: 1,
+        mode: "edit",
+        clientIds: [SAM_CLIENT, 12345],
+        lastServerSeq: 1,
+      });
+      sam.take();
+      const tablet = loadDoc(samDoc.encodeState(), { clientId: 12345 });
+      const extra = written(
+        tablet,
+        change === "insert" ? typeInto(B1, "D") : (w) => w.deleteText(B1, 0, 1),
+      );
+      tablet.destroy();
+      const edits = ["a", "a", "b"].map((word) =>
+        written(samDoc, typeInto(B2, word)),
+      );
+      let clientSeq = 0;
+      function push(update: Uint8Array) {
+        service.receive(sam, {
+          type: "PUSH",
+          docId: DOC,
+          generation: 1,
+          clientSeq: ++clientSeq,
+          update,
+          heal: false,
+        });
+        clock.runDeferred();
+        expect(sam.take().filter((m) => m.type === "ACK")).toHaveLength(1);
+      }
+      function intervene() {
+        if (change !== "setting") return push(extra);
+        service.receive(world.dana, set(DOC, 2, "script.paper", "a4"));
+        clock.runDeferred();
+        expect(world.dana.take().filter((m) => m.type === "ACK")).toHaveLength(
+          1,
+        );
+      }
+      if (when === "before") intervene();
+      push(edits[0]!);
+      if (when === "between") intervene();
+      push(edits[1]!);
+      if (when === "after") intervene();
+      world.rebuildNow();
+      const result = await replayed(
+        "sam",
+        requestOf(edits, { generation: 1, key: KEY }),
+      );
+      expect(result.ok).toBe(true);
+      expect(world.textOfRoom(B1)).toBe(
+        change === "insert"
+          ? "D" + B1_TEXT
+          : change === "delete"
+            ? B1_TEXT.slice(1)
+            : B1_TEXT,
+      );
+      expect(world.textOfRoom(B2)).toBe("baaa");
+    });

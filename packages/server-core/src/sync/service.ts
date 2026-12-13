@@ -14,6 +14,7 @@ import { createDocumentAccess } from "./access.ts";
 import { createAwarenessHub } from "./awareness.ts";
 import { createInlineCheckpointer } from "./checkpointer.ts";
 import { combineHooks } from "./combine-hooks.ts";
+import { upstreamOf } from "./commit.ts";
 import { countingCommits } from "./counted-storage.ts";
 import { createDeletions } from "./deletions.ts";
 import { refusalError, syncError } from "./errors.ts";
@@ -355,6 +356,13 @@ export function createSyncService(
     modeChanged(docId) {
       const room = rooms.find(docId);
       if (room !== null) room.mode = modeOf(docId);
+    },
+    offerHeldEdits(docId) {
+      if (!options.upstream || intake.isPaused(docId)) return;
+      for (const item of heldQueue.windowEdits(docId)) {
+        const edit = upstreamOf(item);
+        if (edit?.kind === "update") options.upstream.enqueue(edit);
+      }
     },
     pauseRelay: intake.pauseRelay,
     follow: intake.follow,

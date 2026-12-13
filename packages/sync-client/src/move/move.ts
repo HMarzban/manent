@@ -13,7 +13,6 @@ import {
   scriptBody,
 } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
-import { canonicalDoc } from "@manent/schema";
 import type { DocJSON } from "@manent/schema";
 import type { ReplayRefusal, ReplayResponse } from "@manent/sync-protocol";
 import { backoffDelayMs } from "../link/backoff.ts";
@@ -25,6 +24,7 @@ import type { HandshakeHost } from "../session/handshake.ts";
 import type { Journal } from "../session/journal.ts";
 import type { LocalCopy } from "../session/local-copy.ts";
 import { filedOnLoad } from "./filed-on-load.ts";
+import { laterTyping, sentBeforeRestart } from "./resumed.ts";
 
 type Moving = NonNullable<DocMeta["moving"]>;
 type ParkReason = NonNullable<DocMeta["parked"]>["reason"];
@@ -154,7 +154,7 @@ export class Move {
    * The content the replay was made from, against which typing meanwhile is found; server updates
    * still buffered are applied first, so that they never count as typing.
    */
-  private sent: DocJSON;
+  private sent: DocJSON | null;
   private response: ReplayResponse | null = null;
   private clientId: number | null = null;
   private attempt = 0;
@@ -207,7 +207,8 @@ export class Move {
   }
 
   /** A move found in the stored meta when the document opened. */
-  resume(): void {
+  resume(state: Uint8Array | null): void {
+    this.sent = sentBeforeRestart(state, this.host, this.moving);
     if (this.moving.key === null) this.load();
     else this.phase = "replay";
   }
@@ -251,14 +252,12 @@ export class Move {
       );
     const next = loadDoc(update, { clientId });
     const before = copy.mine();
-    // compared in canonical form, so that two spellings of one content are the same
-    const typed =
-      JSON.stringify(canonicalDoc(this.sent)) !==
-      JSON.stringify(canonicalDoc(before));
     const theirs = scriptBody(next).materialize();
-    const local = typed ? mergeMine(this.sent, before, theirs, "merge") : null;
+    const through = this.moving.throughLocalSeq;
+    const local = laterTyping(this.sent, before, theirs, this.host, through);
     const removed = hasDeletedOwn(next, new Set(journal.meta.clientIds));
-    const { response: answer, sent } = this;
+    const answer = this.response;
+    const sent = this.sent ?? before;
     const load = { answer, synced, sent, local, theirs, removed };
     const items = copy.items(filedOnLoad(load));
     const { to } = this.moving;
@@ -350,18 +349,24 @@ export class Move {
         return;
       case "past_window":
       case "rejected": {
-        const versionId = copy.recordVersion("recovered", refused.kind).id;
-        if (refused.kind === "past_window")
-          copy.emit({ type: "past_window", versionId });
-        else {
-          const code = refused.status;
-          copy.emit({ type: "rejected", code, replayed: 0, setAside: 0 });
-        }
-        // as if nothing were waiting: the reset drops the old entries, whose text is in the version
+        // A listener can write synchronously. Keep the old key until its exact version is safe.
+        this.inFlight = true;
         this.sent = copy.mine();
-        this.moving = { ...this.moving, key: null };
-        journal.patch({ moving: this.moving });
-        this.load();
+        const throughLocalSeq = journal.waitingUpdates().at(-1)?.localSeq ?? 0;
+        const version = copy.recordVersion("recovered", refused.kind);
+        void version.stored.then((failure) => {
+          this.inFlight = false;
+          if (this.stopped || failure !== undefined) return;
+          this.moving = { ...this.moving, key: null, throughLocalSeq };
+          journal.patch({ moving: this.moving });
+          if (refused.kind === "past_window")
+            copy.emit({ type: "past_window", versionId: version.id });
+          else {
+            const code = refused.status;
+            copy.emit({ type: "rejected", code, replayed: 0, setAside: 0 });
+          }
+          if (!this.stopped) this.load();
+        });
         return;
       }
       case "current":

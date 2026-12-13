@@ -187,6 +187,9 @@ export function createHandover(options: {
     await keptSynced(userId, handoff, body);
     records.finishHandoff(docId, body.generation);
     await relay.open(userId, docId);
+    // While the response was in flight, a full disk could hold window edits
+    // outside the log that the opening relay used to catch up.
+    service.offerHeldEdits(docId);
     for (const listener of listeners) listener(docId);
   }
 

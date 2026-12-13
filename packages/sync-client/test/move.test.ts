@@ -13,6 +13,7 @@ import type {
   SyncClient,
   SyncClientPorts,
 } from "../src/index.ts";
+import { LOCAL_CHECKPOINT_EVERY } from "../src/ports/defaults.ts";
 import { Move } from "../src/move/move.ts";
 import type { MoveHost } from "../src/move/move.ts";
 import { freshMeta } from "../src/session/journal-meta.ts";
@@ -814,4 +815,270 @@ test("starting a move scales past spread argument limits for journal entries and
       },
     },
   ]);
+});
+
+for (const replay of [false, true])
+  test(`seed 234: after a restart, typing past the stored move boundary survives with ${replay ? "a replay key" : "no replay"}`, async () => {
+    const { w, client, h } = await (replay ? waitingEdits() : opened());
+    const { server, store } = w;
+    server.answer.subscribe = false;
+    server.moved(DOC, 1, 2);
+    await w.settle();
+    const first = server.replays()[0];
+    const boundary = (await store.load(DOC))!.meta.moving!;
+    expect(boundary.key).toBe(first?.key ?? null);
+    typeIn(h, B1, " after");
+    await w.settle();
+    const later = (await waitingEntries(w)).at(-1)!;
+    expect(later.localSeq > boundary.throughLocalSeq).toBe(true);
+    await client.close();
+    const client2 = w.makeClient();
+    const reopened = await client2.open(DOC);
+    const expected = replay ? "draftx after\ny" : "draft after\n";
+    expect(textOf(reopened.doc())).toBe(expected);
+    await w.online();
+    expect(server.replays()).toEqual(first ? [first, first] : []);
+    if (first) {
+      server.answerReplay(NO_CHANGE_ANSWER);
+      server.answerReplay(NO_CHANGE_ANSWER);
+      await w.settle();
+    }
+    const state = rebuilt(w, first?.updates);
+    server.subscribedWithState(DOC, state, { generation: 2, headSeq: 3 });
+    await w.settle();
+    expect(textOf(reopened.doc())).toBe(expected);
+    const pushes = server.got("PUSH").filter((p) => p.generation === 2);
+    expect(pushes).toHaveLength(1);
+    const check = loadDoc(state);
+    check.applyUpdate(pushes[0]!.update);
+    expect(textOf(check)).toBe(expected);
+    server.ack(DOC, pushes[0]!.clientSeq, 4);
+    await w.settle();
+    expect((await store.load(DOC))!.meta.moving).toBeNull();
+    expect(reopened.recovered.get()).toEqual([]);
+  });
+
+test("a late checkpoint without a complete move base preserves later wording for review", async () => {
+  const { w, client, h } = await opened();
+  const { server, store } = w;
+  server.answer.subscribe = false;
+  server.moved(DOC, 1, 2);
+  await w.settle();
+  typeIn(h, B1, " after");
+  await w.settle();
+  const late = (await waitingEntries(w)).at(-1)!;
+  // The older synced snapshot now lacks the acknowledged prefix of this line.
+  await store.checkpoint(DOC, h.doc().encodeState(), late.localSeq, false);
+  await client.close();
+  const reopened = await w.makeClient().open(DOC);
+  await w.online();
+  server.subscribedWithState(DOC, rebuilt(w), { generation: 2, headSeq: 1 });
+  await w.settle();
+  expect(reopened.recovered.get().map((i) => [i.cause, i.text])).toEqual([
+    ["merge", "draft after"],
+  ]);
+  expect(textOf(reopened.doc())).toBe("draft\n");
+  expect(server.got("PUSH").filter((p) => p.generation === 2)).toEqual([]);
+});
+
+test("restarting after a refused replay never publishes words kept only in the recovered draft", async () => {
+  const { w, client, h } = await waitingEdits();
+  const { server, store } = w;
+  server.moved(DOC, 1, 2);
+  await w.settle();
+  typeIn(h, B1, " before refusal");
+  await w.settle();
+  const kept = scriptBody(h.doc()).materialize();
+  server.answerReplay({ ok: false, code: "past_window" });
+  await w.settle();
+  expect((await store.versions(DOC)).at(-1)!.content).toEqual(kept);
+  await client.close();
+  const reopened = await w.makeClient().open(DOC);
+  await w.online();
+  server.subscribedWithState(DOC, rebuilt(w), { generation: 2, headSeq: 1 });
+  await w.settle();
+  expect(textOf(reopened.doc())).toBe("draft\n");
+  expect(server.got("PUSH").filter((p) => p.generation === 2)).toEqual([]);
+  expect(reopened.recovered.get()).toEqual([]);
+});
+
+for (const another of [false, true])
+  test(`a checkpoint can save later typing while an append is refused and ${another ? "another edit" : "only a setting"} reaches the journal`, async () => {
+    const { w, client, h } = await opened();
+    const { store, server } = w;
+    // The first edit is already in the log. Leave two writes before the next checkpoint.
+    for (let i = 0; i < LOCAL_CHECKPOINT_EVERY - 3; i++)
+      h.setSetting("script.paper", i % 2 ? "a4" : "letter");
+    await w.settle();
+    server.answer.subscribe = false;
+    server.moved(DOC, 1, 2);
+    await w.settle();
+    store.refuseWrites("quota");
+    typeIn(h, B1, " visible");
+    store.refuseWrites(null);
+    // The next write starts in this same turn, before the rejected append can be retried.
+    if (another) typeIn(h, B2, "other");
+    else h.setSetting("script.moresAtBreaks", false);
+    await w.settle();
+    expect(h.status.get().saved).toBe(false);
+    await client.close();
+    const saved = (await store.load(DOC))!;
+    expect(saved.checkpoint?.throughLocalSeq).toBe(LOCAL_CHECKPOINT_EVERY);
+    expect((await waitingEntries(w)).map((e) => e.elements)).toEqual(
+      another ? [[B2]] : [],
+    );
+    const reopened = await w.makeClient().open(DOC);
+    await w.online();
+    expect(reopened.status.get().saved).toBe(true);
+    expect(textOf(reopened.doc())).toBe(
+      another ? "draft visible\nother" : "draft visible\n",
+    );
+    server.subscribedWithState(DOC, rebuilt(w), { generation: 2, headSeq: 2 });
+    await w.settle();
+    expect(textOf(reopened.doc())).toBe("draft\n");
+    const kept = another ? ["draft visible", "other"] : ["draft visible"];
+    expect(reopened.recovered.get().map((i) => i.text)).toEqual(kept);
+    expect((await store.recovered(DOC)).map((i) => i.text)).toEqual(kept);
+    expect(server.got("PUSH").filter((p) => p.generation === 2)).toEqual([]);
+  });
+
+for (const code of ["past_window", "invalid"] as const)
+  test(`typing in the ${code} replay listener comes after the saved version and survives restart`, async () => {
+    const { w, client, h } = await waitingEdits();
+    const { server, store } = w;
+    const kept = scriptBody(h.doc()).materialize();
+    h.on((event) => {
+      if (event.type === (code === "past_window" ? "past_window" : "rejected"))
+        typeIn(h, B1, " after");
+    });
+    server.moved(DOC, 1, 2);
+    await w.settle();
+    server.answerReplay({ ok: false, code });
+    await w.settle();
+    expect((await store.versions(DOC)).at(-1)!.content).toEqual(kept);
+    expect(textOf(h.doc())).toBe("draftx after\ny");
+    await client.close();
+    const reopened = await w.makeClient().open(DOC);
+    await w.online();
+    expect(textOf(reopened.doc())).toBe("draftx after\ny");
+    server.subscribedWithState(DOC, rebuilt(w), { generation: 2, headSeq: 2 });
+    await w.settle();
+    expect(textOf(reopened.doc())).toBe("draft\n");
+    expect(server.got("PUSH").filter((p) => p.generation === 2)).toEqual([]);
+    expect(reopened.recovered.get().map((i) => i.text)).toEqual([
+      "draftx after",
+    ]);
+  });
+
+test("more typing after a restart and another reconnect arrives once", async () => {
+  const { w, client, h } = await opened();
+  const { server } = w;
+  server.answer.subscribe = false;
+  server.moved(DOC, 1, 2);
+  await w.settle();
+  typeIn(h, B1, " late");
+  await w.settle();
+  await client.close();
+  const next = w.makeClient();
+  const reopened = await next.open(DOC);
+  await w.online();
+  next.setOnline(false);
+  typeIn(reopened, B1, " later");
+  await w.settle();
+  next.setOnline(true);
+  await w.online();
+  server.subscribedWithState(DOC, rebuilt(w), { generation: 2, headSeq: 2 });
+  await w.settle();
+  expect(textOf(reopened.doc())).toBe("draft late later\n");
+  expect(reopened.recovered.get()).toEqual([]);
+  expect(server.got("PUSH").filter((p) => p.generation === 2)).toHaveLength(1);
+});
+
+test("a refused version write leaves the move durable for a later restart", async () => {
+  const { w, client, h } = await waitingEdits();
+  const { server, store } = w;
+  server.moved(DOC, 1, 2);
+  await w.settle();
+  const first = server.replays()[0]!;
+  typeIn(h, B1, " after");
+  await w.settle();
+  const kept = scriptBody(h.doc()).materialize();
+  const events = listen(h);
+  store.refuseWrites("quota");
+  server.answerReplay({ ok: false, code: "past_window" });
+  await w.settle();
+  store.refuseWrites(null);
+  expect(h.status.get().side).toEqual(["not_saved"]);
+  expect(events).toEqual([]);
+  expect(editSubscribes(w).at(-1)?.generation).toBe(1);
+  expect((await store.load(DOC))!.meta.moving?.key).toBe(first.key);
+  await client.close();
+  const reopened = await w.makeClient().open(DOC);
+  await w.online();
+  expect(server.replays()).toEqual([first, first]);
+  expect(scriptBody(reopened.doc()).materialize()).toEqual(kept);
+  server.answerReplay({ ok: false, code: "past_window" });
+  await w.settle();
+  expect((await store.versions(DOC)).at(-1)!.content).toEqual(kept);
+  expect(editSubscribes(w).at(-1)?.generation).toBe(2);
+  server.subscribedWithState(DOC, rebuilt(w), { generation: 2, headSeq: 2 });
+  await w.settle();
+  expect(textOf(reopened.doc())).toBe("draft\n");
+  expect((await store.load(DOC))!.meta.moving).toBeNull();
+});
+
+test("a held version delays the refusal event and keeps typing before it is stored", async () => {
+  const { w, h } = await waitingEdits();
+  const { server, store } = w;
+  server.moved(DOC, 1, 2);
+  await w.settle();
+  const events = listen(h);
+  store.holdWrites();
+  server.answerReplay({ ok: false, code: "past_window" });
+  await w.settle();
+  expect(events).toEqual([]);
+  const prior = editSubscribes(w).length;
+  typeIn(h, B1, " MORE");
+  await w.settle();
+  expect(editSubscribes(w)).toHaveLength(prior);
+  store.releaseWrites();
+  await w.settle();
+  expect(events.map((e) => e.type)).toEqual(["past_window"]);
+  expect(editSubscribes(w).at(-1)?.generation).toBe(2);
+  server.subscribedWithState(DOC, rebuilt(w), { generation: 2, headSeq: 2 });
+  await w.settle();
+  // The suffix touches the same character the replay could not place. Keep both readings.
+  expect(textOf(h.doc())).toBe("draft\n");
+  expect(h.recovered.get().map((item) => [item.cause, item.text])).toEqual([
+    ["overlap", "draftx MORE"],
+  ]);
+  expect((await store.recovered(DOC)).map((item) => item.text)).toEqual([
+    "draftx MORE",
+  ]);
+  expect(server.got("PUSH").filter((p) => p.generation === 2)).toEqual([]);
+});
+
+test("a distinct insertion while the version waits is applied once, without the refused ending", async () => {
+  const { w, h } = await waitingEdits();
+  const { server, store } = w;
+  server.moved(DOC, 1, 2);
+  await w.settle();
+  store.holdWrites();
+  server.answerReplay({ ok: false, code: "past_window" });
+  await w.settle();
+  scriptBody(h.doc()).write((writer) => writer.insertText(B1, 0, "MORE "));
+  await w.settle();
+  store.releaseWrites();
+  await w.settle();
+  const state = rebuilt(w);
+  server.subscribedWithState(DOC, state, { generation: 2, headSeq: 2 });
+  await w.settle();
+  expect(textOf(h.doc())).toBe("MORE draft\n");
+  expect(h.recovered.get()).toEqual([]);
+  const pushed = server.got("PUSH").filter((p) => p.generation === 2);
+  expect(pushed).toHaveLength(1);
+  const check = loadDoc(state);
+  check.applyUpdate(pushed[0]!.update);
+  expect(textOf(check)).toBe("MORE draft\n");
+  check.destroy();
 });

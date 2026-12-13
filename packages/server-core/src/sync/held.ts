@@ -19,6 +19,8 @@ export interface HeldQueue {
   hold(items: readonly QueuedItem[]): void;
   /** Tries one transaction per file for everything held; on success its items are acknowledged in arrival order. */
   retry(): void;
+  /** Window edits still waiting for local storage, in their original order. */
+  windowEdits(docId: string): QueuedItem[];
   size(matches?: (item: QueuedItem) => boolean): number;
   readonly state: "ok" | "failing";
 }
@@ -68,6 +70,13 @@ export function createHeldQueue(options: {
       cancel ??= clock.schedule(retry, retryMs);
     },
     retry,
+    windowEdits(docId) {
+      return held.filter(
+        (item) =>
+          item.room.docId === docId &&
+          ((item.kind === "append" && !item.setting) || item.kind === "replay"),
+      );
+    },
     size(matches) {
       if (matches === undefined) return held.length;
       let count = 0;

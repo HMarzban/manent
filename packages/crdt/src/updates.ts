@@ -47,3 +47,22 @@ export function updateMeta(
     toClock: to.get(clientId) ?? fromClock,
   }));
 }
+
+/**
+ * Whether prefix and the remainder of whole make whole byte for byte, including
+ * deletions. Compare the raw writes before applying them can collect deleted
+ * content. Never merge two overlapping clock ranges to decide which one wins.
+ */
+export function hasUpdatePrefix(whole: Update, prefix: Update): boolean {
+  return withWholeUpdate(prefix, () =>
+    withWholeUpdate(whole, () => {
+      const { to } = Y.parseUpdateMeta(prefix);
+      const suffix = Y.diffUpdate(whole, Y.encodeStateVector(to));
+      const rebuilt = Y.mergeUpdates([prefix, suffix]);
+      return (
+        rebuilt.length === whole.length &&
+        rebuilt.every((byte, i) => byte === whole[i])
+      );
+    }),
+  );
+}

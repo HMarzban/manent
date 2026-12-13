@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Compare original writes before merging a resumed draft
+
+- Date: 2026-12-13
+
+### What happened
+
+A replay could insert the same words twice after a lost acknowledgement. A restart could also move the boundary of the sent edits forward, leaving newer text out of the next draft. On a full disk, the first transfer could miss edits that were outside the local log.
+
+### How it was caught
+
+Crash simulations led to tests with packed updates, intervening settings, two devices and identical text. A deletion hid a different earlier insertion when the final copies alone were compared. Further tests stopped the client after typing beyond the stored sequence and held the first transfer reply while the disk filled.
+
+### Rule
+
+Prove common writes from the original bytes and their clocks. Preserve the exact boundary of a replay across restarts. Keep later writing for review when the earlier draft cannot be reconstructed. Reconcile outstanding window edits when a transfer opens the relay.
+
+### Enforced by
+
+`packages/crdt/test/updates.test.ts`, `packages/server-core/test/replay.test.ts`, `packages/sync-client/test/move.test.ts` and `packages/local-node/test/held-transfer.test.ts`.
+
 ## Keep a refused edit outside the acknowledged copy
 
 - Date: 2026-12-13

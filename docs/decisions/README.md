@@ -165,3 +165,4 @@ The evidence or event that would reopen this.
 - [0117. Publish the first desktop script transfer](0117-publish-the-first-desktop-script-transfer.md)
 - [0118. Reuse verified history within one pass](0118-reuse-verified-history-within-one-pass.md)
 - [0119. Keep the source of desktop writing](0119-keep-the-source-of-desktop-writing.md)
+- [0120. Prove which writes a replay shares](0120-prove-which-writes-a-replay-shares.md)

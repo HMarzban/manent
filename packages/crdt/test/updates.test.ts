@@ -5,6 +5,7 @@ import {
   CrdtUpdateError,
   ORIGIN_REMOTE,
   createDoc,
+  hasUpdatePrefix,
   loadDoc,
   mergeUpdates,
   scriptBody,
@@ -317,4 +318,34 @@ test("what a newer build wrote survives a load, a local edit and a merge", () =>
       marks: [{ type: "blink", attrs: { rate: 2 } }],
     });
   }
+});
+
+test("update prefix proof preserves deleted payloads, other writers and the full deletion set", () => {
+  const [a, b] = twoReplicasOf(docWith({ id: ID, type: "action" }, "rain"));
+  const other = loadDoc(a.encodeState(), { clientId: a.clientId });
+  const different = capture(other, (w) => w.insertText(ID, 0, "z"));
+  const first = capture(a, (w) => w.insertText(ID, 0, "a"));
+  const later = capture(a, (w) => w.insertText(ID, 0, "b"));
+  const extra = capture(b, (w) => w.insertText(ID, 4, "s"));
+  const remove = capture(a, (w) => w.deleteText(ID, 1, 1));
+  const packed = mergeUpdates([first, later, extra, remove]);
+  expect(hasUpdatePrefix(packed, first)).toBe(true);
+  expect(hasUpdatePrefix(packed, different)).toBe(false);
+  expect(hasUpdatePrefix(packed, later)).toBe(false);
+  expect(hasUpdatePrefix(packed, mergeUpdates([first, remove]))).toBe(true);
+  expect(
+    hasUpdatePrefix(
+      mergeUpdates([first, later, extra]),
+      mergeUpdates([first, remove]),
+    ),
+  ).toBe(false);
+  expect(() => hasUpdatePrefix(packed, first.slice(0, -1))).toThrow(
+    CrdtUpdateError,
+  );
+  expect(() => hasUpdatePrefix(packed.slice(0, -1), first)).toThrow(
+    CrdtUpdateError,
+  );
+  other.destroy();
+  b.destroy();
+  a.destroy();
 });

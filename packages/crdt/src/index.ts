@@ -15,7 +15,12 @@ export {
   scriptDocFromJSON,
   yXmlFragmentForBinding,
 } from "./mapping.ts";
-export { CrdtUpdateError, mergeUpdates, updateMeta } from "./updates.ts";
+export {
+  CrdtUpdateError,
+  hasUpdatePrefix,
+  mergeUpdates,
+  updateMeta,
+} from "./updates.ts";
 export type { StateVector, Update } from "./updates.ts";
 export { scriptBody } from "./writer.ts";
 export type { BlockWriter, ScriptBody } from "./writer.ts";

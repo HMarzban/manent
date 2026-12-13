@@ -58,17 +58,6 @@ function clientIdsOf(updates: readonly Uint8Array[]): number[] | null {
   }
 }
 
-function ownClientIds(
-  file: DocFile,
-  docId: string,
-  userId: string,
-): Set<number> {
-  const own = new Set<number>();
-  for (const [clientId, owner] of file.log.ledger(docId))
-    if (owner.userId === userId) own.add(clientId);
-  return own;
-}
-
 /** The final state of each generation from `from` up to the current one; null when one was purged. */
 function finalStates(
   file: DocFile,
@@ -263,8 +252,7 @@ export function createReplay(
     if (clock.now() > frozenRow.purgeAfter || frozen === null)
       return "past_window";
     if (clientIds === null) return "invalid";
-    const own = ownClientIds(file, docId, userId);
-    const based = replayBase(file, docId, from, lastServerSeq, updates, own);
+    const based = replayBase(file, docId, from, lastServerSeq, updates, userId);
     if (!based.ok) return based.code;
     const { base, mine, setAside, unseen, typed, overrides } = based;
     const { kind } = resolved;

@@ -346,6 +346,8 @@ export interface SyncService {
   ): void;
   /** Asks `mode` again for that room. */
   modeChanged(docId: string): void;
+  /** Hand the new relay any window edits still held outside the local log. */
+  offerHeldEdits(docId: string): void;
   /** Relay only: the room keeps committing and acknowledging, and hands nothing upstream until it follows. */
   pauseRelay(docId: string): void;
   /** Relay only: a new generation from `theirs`, the upstream's state, with the room's own changes merged in by block. */

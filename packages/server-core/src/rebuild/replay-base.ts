@@ -33,8 +33,20 @@ import type { DocFile } from "@manent/storage";
 import { isDocKind } from "@manent/sync-protocol";
 import type { DocKind } from "@manent/sync-protocol";
 import { validatePush } from "../sync/validate.ts";
+import { sharedPrefix } from "./shared-prefix.ts";
 import { changedScriptMaps } from "./replay-maps.ts";
 import type { ReplayMapChanges } from "./replay-maps.ts";
+
+function ownClientIds(
+  file: DocFile,
+  docId: string,
+  userId: string,
+): Set<number> {
+  const own = new Set<number>();
+  for (const [clientId, owner] of file.log.ledger(docId))
+    if (owner.userId === userId) own.add(clientId);
+  return own;
+}
 
 /** The verified rows of a generation after `seq`, by sequence. */
 type Rows = ReadonlyMap<number, Uint8Array>;
@@ -254,7 +266,7 @@ export function replayBase(
   generation: number,
   lastServerSeq: number,
   updates: readonly Uint8Array[],
-  ownClientIds: ReadonlySet<number>,
+  userId: string,
 ):
   | {
       ok: true;
@@ -269,6 +281,7 @@ export function replayBase(
       maps: ReplayMapChanges;
     }
   | { ok: false; code: "incomplete" | "invalid" } {
+  const own = ownClientIds(file, docId, userId);
   const frozen = file.generations.get(docId, generation);
   if (frozen === null)
     throw new RangeError(`generation ${generation} of ${docId} is not closed`);
@@ -285,17 +298,26 @@ export function replayBase(
       return { ok: false, code: "incomplete" };
     mine.applyUpdate(base.encodeState(), ORIGIN_LOAD);
     const writers = new Set(readStateVector(base.encodeStateVector()).keys());
-    for (const clientId of ownClientIds) writers.add(clientId);
+    for (const clientId of own) writers.add(clientId);
     const maps = replayedMapsOf(file, docId);
     const waiting = applyWaiting(mine, updates, { writers, maps });
     if (waiting === "invalid") return { ok: false, code: "invalid" };
-    const own = ownClientIds;
+    // Validate every waiting edit against the original base before advancing it.
+    const shared = sharedPrefix(tail.rows, acked, updates, {
+      userId,
+      own,
+      base,
+      mine,
+    });
     const later = catchUp(base, mine, rows, { seq: acked, finalSeq, own });
     if (later === "incomplete") return { ok: false, code: "incomplete" };
     const mapChanges = changedScriptMaps(base, mine);
     if (mapChanges === "invalid") return { ok: false, code: "invalid" };
     const rest = tail.rows
-      .filter((row) => row.seq > acked && row.origin !== "heal")
+      .filter(
+        (row) =>
+          row.seq > acked && !shared.has(row.seq) && row.origin !== "heal",
+      )
       .map((row) => row.update);
     const mineContent = scriptBody(mine).materialize();
     return {

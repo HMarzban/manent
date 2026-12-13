@@ -47,7 +47,7 @@ export interface WritePathPorts {
   upstream: Upstream | null;
   /** On a full disk, "poison" ends the file's rooms; "hold" gives what the commit could not write to `held`. */
   fullDisk: "poison" | "hold";
-  held: HeldQueue;
+  held: Omit<HeldQueue, "windowEdits">;
   registry: SettingRules;
   schemaFloor: ((touched: readonly unknown[]) => number) | null;
   /** Step 5: issues joined to validatePush's, any of which refuses the push; `pusher` is the subscription it came through. */

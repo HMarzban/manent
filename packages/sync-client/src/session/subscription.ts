@@ -106,7 +106,7 @@ class DocSubscription implements Subscription {
 
   /** A move the stored meta names is taken up here. */
   ready(): void {
-    this.move?.resume();
+    this.move?.resume(this.base.startState());
     if (this.recovery.active) this.side.add("rejected");
     const { parked } = this.options.journal.meta;
     if (parked === null) this.options.changed();

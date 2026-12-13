@@ -71,6 +71,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-13 — A lost reply before a script reorganisation could repeat words that the server had already accepted. The merge now checks the original edits. Restarting during that merge keeps later writing, and a first desktop sync includes edits still waiting for disk space.
+
 - 2026-12-13 — A desktop that recognises a different demo studio now checks all local work before resetting. If a draft, pending change or recovery copy needs protection, cloud access pauses and the original files stay available for local export. Restarting after a setting is accepted can no longer mark a refused script edit as saved to the studio. Installed-app checks now report which startup stages took the time, using the same first-frame limit.
 
 - 2026-12-13 — Opening a shared script avoids repeated decoding of the same update. A remote edit beyond a retained page can leave the caret’s line in place without another layout measurement. The demo reuses its cast and speaker checks while keeping the same seeded text. The simultaneous-join benchmark reports the first blocked client’s connection and sync state without its identity.
