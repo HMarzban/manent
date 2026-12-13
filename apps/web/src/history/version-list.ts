@@ -53,7 +53,7 @@ interface Entry {
   head: VersionPosition | null;
   othersCanOpen: boolean | null;
   device: readonly DeviceVersion[];
-  listing: boolean;
+  listing: { changed: boolean } | null;
   paging: boolean;
 }
 
@@ -82,7 +82,7 @@ const unread = (sinceMs: number): Read => ({
   head: null,
   othersCanOpen: null,
   device: [],
-  listing: false,
+  listing: null,
   paging: false,
 });
 
@@ -156,8 +156,8 @@ export function createVersionLists(options: {
     opts?: { allowNotFoundAsLocal?: boolean },
   ): Promise<void> {
     if (entry.listing) return;
-    entry.listing = true;
-    const { epoch } = entry;
+    const listing = { changed: false };
+    entry.listing = listing;
     await answered(
       entry,
       async (): Promise<VersionListResponse | ListPhase> => {
@@ -174,11 +174,10 @@ export function createVersionLists(options: {
         } catch {
           // the request never reached the server, or its answer was lost
           return { kind: "problem", reason: "unreachable" };
-        } finally {
-          if (entry.epoch === epoch) entry.listing = false;
         }
       },
       (answer) => {
+        if (listing.changed) return;
         if ("kind" in answer) {
           entry.phase = answer;
           if (answer.kind === "local") entry.othersCanOpen = false;
@@ -189,6 +188,9 @@ export function createVersionLists(options: {
         take(entry, answer);
       },
     );
+    if (entry.listing !== listing) return;
+    entry.listing = null;
+    if (listing.changed && entry.link === "online") void listFirst(entry);
   }
 
   async function listNext(entry: Entry, cursor: string): Promise<void> {
@@ -254,9 +256,10 @@ export function createVersionLists(options: {
   }
 
   function heard(entry: Entry, handle: DocHandle, event: DocEvent): void {
-    if (event.type === "control" && LISTED.includes(event.kind))
-      void listFirst(entry);
-    else if (event.type !== "control") void readDevice(entry, handle);
+    if (event.type !== "control") return void readDevice(entry, handle);
+    if (!LISTED.includes(event.kind)) return;
+    if (entry.listing) entry.listing.changed = true;
+    else void listFirst(entry);
   }
 
   function attach(entry: Entry): void {
@@ -390,7 +393,6 @@ export function createVersionLists(options: {
     refresh(docId) {
       const entry = entries.get(docId);
       if (entry === undefined || entry.view === null) return;
-      // a view that never opened has nothing to read again
       void entry.view.then((handle) => readDevice(entry, handle), noop);
       if (entry.phase.kind === "loaded") void listFirst(entry);
     },

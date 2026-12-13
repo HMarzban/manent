@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Carry work forward in log order when preparing history
+
+- Date: 2026-12-13
+
+### What happened
+
+Preparing several snapshots could read the same journal prefix for every saved version. Two versions at the same position could also give the later version’s maker credit for text first recorded in the earlier version.
+
+### How it was caught
+
+A five-row fixture with three versions read eleven rows during one maintenance pass. A second fixture named the same text twice after a different writer’s edit. The snapshot of the earlier version credited the person who named the later one.
+
+### Rule
+
+Process equal positions oldest first. Keep the verified state only for the current synchronous pass. Read later rows in order, verify every new range and discard a state with pending dependencies. Keep the deliberately partial copy before healing separate from ordinary versions.
+
+### Enforced by
+
+`packages/server-core/test/history-maintenance.test.ts`.
+
+## Remember a newer version during an outstanding list request
+
+- Date: 2026-12-13
+
+### What happened
+
+An open History pane could receive notice of a saved version while its first request was in progress. Ignoring the notice left the earlier response on screen even though a new version was available.
+
+### How it was caught
+
+A deferred list request returned an empty page, a missing document or an unavailable service after a notice arrived. The pane kept the old result until it was opened again.
+
+### Rule
+
+Remember notices for the active request, discard the superseded answer and refresh once if the pane is still open and online. Never let a late answer reopen a closed pane or disturb an independent page request.
+
+### Enforced by
+
+`apps/web/test/version-list.test.ts`.
+
 ## Keep evidence from before a recovery reader opens the copy
 
 - Date: 2026-12-13

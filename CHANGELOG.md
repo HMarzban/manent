@@ -71,6 +71,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-13 — History maintenance now reuses verified edits when preparing consecutive snapshots. If two versions share the same position, taking the later snapshot no longer credits its maker for an earlier change. An open History list checks again when a version arrives during its first request.
+
 - 2026-12-13 — The recovery benchmark now compares the copied journal with the original after a missing edit or interrupted read. The simulated writers find the end of a script without reading every line. Browser checks wait for the chosen script on the server and the exact selection in the editor before navigating or moving pages.
 
 - 2026-12-13 — Readers and editors who already have a blank script open now receive its first desktop transfer. A busy script keeps its comments with it while other scripts can sync. A writer identity already reserved by another device leaves the draft on the original device for export.

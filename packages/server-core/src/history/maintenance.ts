@@ -3,11 +3,12 @@
 import type { DocFile, Home, Storage, VersionRow } from "@manent/storage";
 import type { VersionPosition } from "@manent/sync-protocol";
 import type { Clock } from "../sync/ports.ts";
-import { materializeVersion } from "./content.ts";
+
 import type { LocksAt } from "./content.ts";
 import { liveChunkHashes, writeSnapshot } from "./snapshot.ts";
 import { joinSummaries } from "./summaries.ts";
 import { KEEP_ALL_MS, thinVersions } from "./thinning.ts";
+import { readForMaintenance } from "./version-replay.ts";
 
 /** The most often one document's maintenance runs on its own. */
 export const MAINTAIN_EVERY_MS = 3_600_000;
@@ -49,13 +50,19 @@ function fix(
       continue;
     due.push({ version, at: { generation, seq } });
   }
-  const inLogOrder = due.toSorted(
-    (a, b) => a.at.generation - b.at.generation || a.at.seq - b.at.seq,
-  );
+  // Versions arrive newest first. At equal log positions the first author
+  // must be carried forward to later snapshots of the same text.
+  const inLogOrder = due
+    .toReversed()
+    .toSorted(
+      (a, b) => a.at.generation - b.at.generation || a.at.seq - b.at.seq,
+    );
   const committed: string[] = [];
   try {
-    for (const { version, at } of inLogOrder) {
-      const content = materializeVersion(file, version);
+    for (const { version, at, content } of readForMaintenance(
+      file,
+      inLogOrder,
+    )) {
       if (content === null) continue;
       const locks = locksAt(file, docId, at);
       file.transaction(() => {

@@ -163,3 +163,4 @@ The evidence or event that would reopen this.
 - [0115. Check asset ownership at dispatch](0115-check-asset-ownership-at-dispatch.md)
 - [0116. Protect the embedded desktop store](0116-protect-the-embedded-desktop-store.md)
 - [0117. Publish the first desktop script transfer](0117-publish-the-first-desktop-script-transfer.md)
+- [0118. Reuse verified history within one pass](0118-reuse-verified-history-within-one-pass.md)
