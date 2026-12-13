@@ -25,6 +25,7 @@ import type { Peer, SyncLimits, SyncService, SyncSettings } from "./ports.ts";
 import { createPrompterSubscribers } from "./prompter-subscribers.ts";
 import { createRooms } from "./rooms.ts";
 import type { Room } from "./rooms.ts";
+import { createScriptImports } from "./script-imports.ts";
 import { docOf } from "./subscribe.ts";
 import type { SubscribePorts } from "./subscribe.ts";
 import { createSubscribedPeers } from "./subscribed-peers.ts";
@@ -328,6 +329,13 @@ export function createSyncService(
       endAll(room, syncError("deleted", docOf(room)));
       rooms.drop([room]);
     },
+    scriptImports: createScriptImports({
+      rooms,
+      snapshotOf,
+      writePath,
+      control: (room, kind, body) =>
+        deliverControl(room, { kind, data: encodeJson(body) }, () => true),
+    }),
     restored: () => heal.restored(),
     requestRebuild: (docId) => rebuilder.request(docId),
     replay,

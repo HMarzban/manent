@@ -234,16 +234,28 @@ function recorded(
  */
 function adoptInto(
   file: DocFile,
-  write: { docId: string; key: string; userId: string; at: number },
+  write: {
+    docId: string;
+    key: string;
+    userId: string;
+    at: number;
+    kind: string;
+  },
   state: { update: Uint8Array; metas: readonly Meta[] },
   workflow: AdoptedWorkflow,
   generation: number,
-): number {
+): number | null {
   const { docId, key, userId, at } = write;
   const { update, metas } = state;
   const clocks = metas.map((m) => ({ clientId: m.clientId, clock: m.toClock }));
   return file.transaction(() => {
     const ids = metas.map((m) => m.clientId);
+    if (write.kind === "script") {
+      // The same person can have an independent edit in flight on a second
+      // device. Even a reservation at clock zero must not become its ACK.
+      const ledger = file.log.ledger(docId);
+      if (ids.some((id) => ledger.has(id))) return null;
+    }
     file.log.registerClients(docId, userId, ids);
     const append = { docId, generation, update, userId, clocks };
     const seq = file.log.append({ ...append, origin: "import" });
@@ -290,6 +302,10 @@ async function adopt(context: RouteContext): Promise<Response> {
     ...(workspaceId === null ? {} : { workspaceId }),
     ...(scriptDocId === undefined ? {} : { scriptDocId }),
   };
+  const scripts = kind === "script" ? context.scriptImports : null;
+  const metadata = adoption.versions.length > 0 || adoption.production !== null;
+  if (scripts?.pendingFor(docId, metadata ? home : null))
+    return failure("busy", 429);
   const created = access.create(userId, asked);
   if (!created.ok) return refuse(created.code);
   const place = storage.directory.placeOf(docId);
@@ -301,8 +317,15 @@ async function adopt(context: RouteContext): Promise<Response> {
   // a version id is the file's: one another document holds is not this device's to give
   if (adoption.versions.some(({ id }) => file.history.get(id) !== null))
     return refuse("bad_request");
-  const write = { docId, key, userId, at: clock.now() };
+  const write = { docId, key, userId, at: clock.now(), kind };
   const adoptedSeq = adoptInto(file, write, checked, adoption, row.generation);
+  if (adoptedSeq === null) return refuse("exists_elsewhere");
+  scripts?.committed(
+    docId,
+    checked.update,
+    adoption.production !== null,
+    adoption.versions[0]?.id,
+  );
   const { document } = created;
   return json<AdoptResponse>({
     ...document,

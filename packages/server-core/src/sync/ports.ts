@@ -247,6 +247,8 @@ export interface WritePath {
   ingest(item: IngestItem): void;
   /** Drops what the room has queued: no ACK and nothing upstream; a replay or an authority write is answered as failed. */
   discard(room: Room): void;
+  /** An incoming script must wait for the writes ahead of it, including metadata-only ones. */
+  pendingFor(docId: string, metadataHome: string | null): boolean;
   /** One file's held items in one transaction, then acknowledged in arrival order; false when it did not commit. */
   commitHeld(items: readonly QueuedItem[]): boolean;
   /** The full disk that began holding the file's commits; null when nothing of it is held. */
@@ -306,6 +308,16 @@ export interface SyncService {
   ): void;
   /** A document was deleted: tells and unsubscribes everyone. */
   removed(docId: string): void;
+  /** The checks and publication for a script adopted directly in the document file. */
+  readonly scriptImports: {
+    pendingFor(docId: string, metadataHome: string | null): boolean;
+    committed(
+      docId: string,
+      update: Uint8Array,
+      production: boolean,
+      latestVersion?: string,
+    ): void;
+  };
   /** A backup was put back: every placed document is flagged `restore` at its head. */
   restored(): void;
   /** Rebuilds the document at its room's next quiet moment, whatever its measure. */

@@ -19,7 +19,7 @@ export interface HeldQueue {
   hold(items: readonly QueuedItem[]): void;
   /** Tries one transaction per file for everything held; on success its items are acknowledged in arrival order. */
   retry(): void;
-  size(): number;
+  size(matches?: (item: QueuedItem) => boolean): number;
   readonly state: "ok" | "failing";
 }
 
@@ -68,7 +68,12 @@ export function createHeldQueue(options: {
       cancel ??= clock.schedule(retry, retryMs);
     },
     retry,
-    size: () => held.length,
+    size(matches) {
+      if (matches === undefined) return held.length;
+      let count = 0;
+      for (const item of held) if (matches(item)) count++;
+      return count;
+    },
     get state() {
       return state;
     },

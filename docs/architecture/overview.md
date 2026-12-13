@@ -182,6 +182,8 @@ sequenceDiagram
 
 The shell and demo controls [withhold a different script](../decisions/0113-keep-a-pending-script-out-of-the-outgoing-session.md) while its route is pending. The current editor can stay mounted when Send opens for the same script.
 
+**First desktop transfer.** After the script commits, the server [refreshes the open room](../decisions/0117-publish-the-first-desktop-script-transfer.md) and sends the update to editors and a complete view to readers. A retry uses the original position. Comments wait for their own script.
+
 ## Storage
 
 - **Graphics transfers.** The web pool [checks the active person before dispatch](../decisions/0115-check-asset-ownership-at-dispatch.md), including after header preparation. A different person’s pending upload stays on the device.

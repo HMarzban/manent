@@ -1,11 +1,13 @@
 // What a route is, and what it is given.
 import type { Identity } from "@manent/sync-protocol";
+import type { SyncService } from "../sync/ports.ts";
 import type { RequestContext, ServerConfig } from "./server.ts";
 
 export interface RouteContext {
   request: Request;
   peer: RequestContext;
   config: ServerConfig;
+  scriptImports: SyncService["scriptImports"] | null;
   /** The signed-in user the directory still lists; null otherwise. */
   user(): Identity | null;
 }

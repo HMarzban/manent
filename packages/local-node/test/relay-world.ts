@@ -52,6 +52,7 @@ import type {
   SyncClient,
   Transport,
   UpstreamStatus,
+  ViewHandle,
 } from "@manent/sync-client";
 import {
   decodeUpstreamStatus,
@@ -1549,6 +1550,12 @@ export class CoreWorld {
     const handle = await this.drive(this.browserOf(userId).open(docId));
     await this.settle();
     return handle;
+  }
+
+  async browserView(userId: string, docId: string): Promise<ViewHandle> {
+    const view = this.browserOf(userId).view(docId);
+    await this.settle();
+    return view;
   }
 
   /** The person's browser at the cloud goes offline, or online again. */

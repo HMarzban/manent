@@ -53,6 +53,8 @@ export interface Rooms {
   load(room: Room): { ok: true } | { ok: false; code: "busy" };
   /** Discards the document and builds it again from the log. */
   reload(room: Room): void;
+  /** Reloads the first import without loading a room held only by readers. */
+  adopted(room: Room): void;
   /** The log's row and the document it builds, without what the room holds uncommitted; the room is not touched, and the caller destroys the document. */
   committed(room: Room): { row: DocumentRow; doc: CrdtDoc };
   /** Forgets the documents and the rooms; telling their subscribers is the caller's job. */
@@ -242,6 +244,11 @@ export function createRooms(ports: {
       return { ok: true };
     },
     reload: rebuild,
+    adopted(room) {
+      if (room.doc !== null) return rebuild(room);
+      room.row = room.file.log.get(room.docId) ?? room.row;
+      readPeople(room);
+    },
     committed(room) {
       const row = room.file.log.get(room.docId) ?? room.row;
       return { row, doc: build(room.file, row, docOptions()).doc };

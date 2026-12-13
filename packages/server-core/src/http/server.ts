@@ -254,9 +254,16 @@ export function createServer(config: ServerConfig): ManentServer {
         );
       }
       const user = () => userOf(request, config.auth);
+      const context = {
+        request,
+        peer,
+        config,
+        user,
+        scriptImports: sync?.service.scriptImports ?? null,
+      };
       const assetResponse = await handleAssetRoute(
         url.pathname,
-        { request, peer, config, user },
+        context,
         assets,
       );
       if (assetResponse !== null) return finish(assetResponse);
@@ -264,7 +271,7 @@ export function createServer(config: ServerConfig): ManentServer {
         (r) => r.method === request.method && r.path === url.pathname,
       );
       if (route !== undefined) {
-        return finish(await route.handle({ request, peer, config, user }));
+        return finish(await route.handle(context));
       }
       if (config.mos !== undefined) {
         const answered = await answerMosRequest(request, {

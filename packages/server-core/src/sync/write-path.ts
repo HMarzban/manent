@@ -346,6 +346,14 @@ export function createWritePath(ports: WritePathPorts): WritePath {
       }
       return true;
     },
+    pendingFor(docId, metadataHome) {
+      // Version and production IDs share a file. An ordinary script needs only its own queue.
+      const matches = ({ room }: QueuedItem) =>
+        room.docId === docId ||
+        (metadataHome !== null &&
+          metadataHome === room.home.kind + ":" + room.home.id);
+      return queue.some(matches) || ports.held.size(matches) > 0;
+    },
     holdError: (file) => heldFiles.get(file) ?? null,
     heldUpdates: (docId) => heldUpdates.get(docId) ?? [],
     heldShownUpdates: (docId) => heldShownUpdates.get(docId) ?? [],

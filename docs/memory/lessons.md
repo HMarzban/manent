@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Check active writers and readers before the first transfer
+
+- Date: 2026-12-13
+
+### What happened
+
+Importing a script into a file with an open, empty room left a reader on a blank page. A later edit reached the reader without the text it depended on. A second device could also have an edit in flight under an identifier reserved by the same person. Adopting the incoming clock could acknowledge that independent edit without storing it.
+
+### How it was caught
+
+Tests kept a reader, editor and presentation lease open through desktop sign-in and a later reorganisation. Two independent writers then used the same reserved identifier. Another test put comments ahead of their script during a refused transfer and checked which draft received them.
+
+### Rule
+
+Account for queued and held work, including metadata, before importing. Check exact writer reservations even at clock zero. Publish committed imports to the existing subscribers without dropping their leases. Wait for the matching script before handing over its comments, and let independent scripts proceed.
+
+### Enforced by
+
+`packages/server-core/test/adopt-live.test.ts` and `packages/local-node/test/active-adoption.test.ts`.
+
 ## Keep desktop data when a setup marker disappears
 
 - Date: 2026-12-13

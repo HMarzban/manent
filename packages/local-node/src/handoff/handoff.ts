@@ -32,7 +32,7 @@ export interface Handover {
   stop(): void;
 }
 
-type Outcome = "done" | "later" | "skipped";
+type Outcome = "done" | "later" | "skipped" | "deferred";
 
 /** The room's state now, and where the document lives. */
 interface Snapshot {
@@ -211,13 +211,24 @@ export function createHandover(options: {
   ): Promise<Outcome> {
     const from = records.handoff(docId) ?? options.snapshot(docId);
     if (waitsForIndex(from.workspaceId)) return "later";
-    const handoff = started(userId, docId, from);
-    const { key, kind, home, workspaceId, snapshot } = handoff;
     const place = storage.directory.placeOf(docId);
     const scriptDocId =
-      kind === "comments" && place !== null
+      from.kind === "comments" && place !== null
         ? scriptIdOf(place.home, docId)
         : undefined;
+    // A matching ID in the cloud may belong to another script. Keep the comments
+    // with this draft until its own hand-off has succeeded.
+    if (
+      scriptDocId !== undefined &&
+      storage.directory.placeOf(scriptDocId)?.kind === "script" &&
+      records.docState(scriptDocId)?.state !== "synced"
+    ) {
+      return records.handoff(scriptDocId)?.refused != null
+        ? "skipped"
+        : "deferred";
+    }
+    const handoff = started(userId, docId, from);
+    const { key, kind, home, workspaceId, snapshot } = handoff;
     const request = {
       key,
       docId,
@@ -249,6 +260,14 @@ export function createHandover(options: {
       return "done";
     }
     const { code } = answer;
+    // A busy document or a refused version ID leaves this hand-off pending.
+    // The cloud is reachable and can still take other scripts.
+    if (
+      kind === "script" &&
+      (code === "busy" ||
+        (code === "bad_request" && request.versions.length > 0))
+    )
+      return "deferred";
     if (isRefusal(code)) {
       refused(docId, code);
       return "skipped";
@@ -282,11 +301,14 @@ export function createHandover(options: {
     if (stopped) return;
     const token = options.tokenOf(userId);
     if (token === null) return;
+    let deferred = false;
     for (const docId of ownDocuments(userId)) {
       if (stopped) return;
-      if ((await handOver(userId, token, docId)) !== "later") continue;
-      return retryLater(userId);
+      const outcome = await handOver(userId, token, docId);
+      if (outcome === "later") return retryLater(userId);
+      if (outcome === "deferred") deferred = true;
     }
+    if (deferred) return retryLater(userId);
     retries.delete(userId);
   }
 
