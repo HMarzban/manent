@@ -63,7 +63,8 @@ interface Incident {
   check: readonly string[];
 }
 
-export function createCutAudit(docId: string) {
+export function createCutAudit(docId: string, source: Pick<TestServer, "pid">) {
+  const writerPid = source.pid;
   const report = createCutReport();
   const incidents: Incident[] = [];
   const scratch = createTempTrees("manent-cut-report-");
@@ -85,9 +86,16 @@ export function createCutAudit(docId: string) {
         wal_changed: null,
         wal_matches_after: null,
       };
+      // Reopening an unchanged folder can look perfect after the writer exits.
+      const requireWriter = () => {
+        if (writerPid !== null && source.pid === writerPid) return;
+        counts.writer_running = 0;
+        throw new Error(`the original writer stopped during cut ${index}`);
+      };
       let check = cut.acknowledged;
       let phase: Phase = "copy";
       try {
+        requireWriter();
         await cut.copy();
         const after = sampleHeaders(cut.source);
         const copied = sampleHeaders(cut.target);
@@ -103,6 +111,7 @@ export function createCutAudit(docId: string) {
           counts.missing = check.length;
           phase = "closing";
         });
+        requireWriter();
         phase = "complete";
       } finally {
         // Save the first miss, plus the cut that stopped the run if different.

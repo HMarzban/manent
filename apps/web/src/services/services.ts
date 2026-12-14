@@ -390,6 +390,7 @@ export function createPersonServices(options: Options): PersonServices {
     },
   };
   registerServicesMeta(services, {
+    role: (id) => options.api.role(id),
     storage: scoped.storage,
     client: sync.client,
   });

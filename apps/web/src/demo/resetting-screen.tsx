@@ -1,11 +1,12 @@
 // What stands in for every screen while the demo resets, its live progress bar, and the home reload that ends it.
 import { useWords } from "@manent/ui";
 import { RotateCcwIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import type { ControlState } from "../api.ts";
 import { focusHeading } from "../focus.ts";
 import { useEnvironment } from "../services/context.tsx";
+import { tabLocalSave } from "../services/sync/close-guard.ts";
 import { reloadAtHome } from "./use-demo.ts";
 
 export { reloadAtHome };
@@ -14,6 +15,7 @@ const TICK_MS = 250;
 const BASE_PERCENT = 8;
 const MAX_PENDING_PERCENT = 92;
 const HALF_LIFE_MS = 12_000;
+const idle = () => () => {};
 
 /** Eased progress percentage (8–92 while resetting, 100 once the new seed has answered). */
 export function resetProgressPercent(
@@ -29,30 +31,45 @@ export function resetProgressPercent(
 }
 
 /**
- * Tracks a demo reset from the server reading resetting until the demo answers with a seed other than the one the
- * reset replaces, then reloads at `/` so the new seed clears this browser's copies without keeping a stale document
- * URL. A reset that fails, or a control that stops answering, ends it and leaves the page as it was.
+ * The control and the demo are polled independently. The first seed of this visit is the one to replace,
+ * even when the new seed arrives before the control reports a reset or the control misses it altogether.
+ * Reload at `/` so the usual seed check runs before the old document can open again.
  */
 export function useResetting(
   state: ControlState | null,
   seedId: string | null,
   onReload: () => void = () => reloadAtHome(window.location),
 ): { resetting: boolean; reseeded: boolean } {
-  // the seed being replaced, kept from one answer to the next; null while no reset is under way. A running server is
-  // no sign the reset is over: a question asked before it began may still be answered after
-  const [replacing, setReplacing] = useState<string | null>(null);
-  const next =
-    state === "resetting"
-      ? (replacing ?? seedId)
-      : state === "failed" || state === "unreachable"
-        ? null
-        : replacing;
-  if (next !== replacing) setReplacing(next);
-  const reseeded = next !== null && seedId !== null && seedId !== next;
+  const seed = typeof seedId === "string" && seedId.trim() ? seedId : null;
+  const [original, setOriginal] = useState(seed);
+  if (original === null && seed !== null) setOriginal(seed);
+  const [waiting, setWaiting] = useState(false);
+  const replacing =
+    state === "failed" || state === "unreachable" || state === null
+      ? false
+      : waiting || (state === "resetting" && original !== null);
+  if (replacing !== waiting) setWaiting(replacing);
+  const changed =
+    (state === "running" || state === "resetting") &&
+    original !== null &&
+    seed !== null &&
+    seed !== original;
+  // Keep the editor and its recovery choices until every local write has
+  // committed. Outside a reset, typing must not redraw the whole shell.
+  const save = tabLocalSave(useEnvironment().personServices);
+  const pending = replacing || changed;
+  const safe = useSyncExternalStore(
+    pending ? save.subscribe : idle,
+    () => !pending || save.get() === "ok",
+  );
+  const reseeded = changed && safe;
+  const requested = useRef(false);
   useEffect(() => {
-    if (reseeded) onReload();
-  }, [reseeded, onReload]);
-  return { resetting: next !== null, reseeded };
+    if (!reseeded || requested.current || save.get() !== "ok") return;
+    requested.current = true;
+    onReload();
+  }, [reseeded, save, onReload]);
+  return { resetting: pending && safe, reseeded };
 }
 
 /** Centred hero card with focused heading and smooth progress bar while the demo reseeds. */

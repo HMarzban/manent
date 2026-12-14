@@ -679,6 +679,41 @@ test("each way a replay can be refused has its answer, and writes nothing", asyn
   expect(writtenOf(full)).toEqual(fullBefore);
 });
 
+test("the replay cases each give their exact answer before the key is used", async () => {
+  const world = replayWorld();
+  const request = (updates: Uint8Array[]) =>
+    world.requestOf(updates, { generation: 1, key: KEY });
+  const good = request(world.samOffline(typeInto(B2, "Night. ")));
+  world.rebuildNow();
+  // A success would answer subsequent requests with the same key, so it goes last.
+  const before = writtenOf(world);
+  const cases = [
+    ["bad_request", "sam", null],
+    ["forbidden", "leo", good],
+    ["generation_current", "sam", { ...good, generation: 2 }],
+    ["incomplete", "sam", request([needsMoreOf(8008)])],
+    ["invalid", "sam", request([new Uint8Array([1, 2, 3])])],
+    ["not_found", "sam", { ...good, docId: DOC2 }],
+    ["unknown_generation", "sam", { ...good, generation: 7 }],
+  ] as const;
+  for (const [code, userId, body] of cases) {
+    expect(await world.replayed(userId, body)).toEqual({ ok: false, code });
+    expect(writtenOf(world)).toEqual(before);
+  }
+  expect(await world.replayed("sam", good)).toEqual({
+    ok: true,
+    response: {
+      docId: DOC,
+      generation: 2,
+      serverSeq: 2,
+      applied: 1,
+      overlaps: [],
+      setAside: [],
+    },
+  });
+  expect(world.textOfRoom(B2)).toBe("Night. " + B2_TEXT);
+});
+
 test("any body ends in an answer or one of the declared refusals, and never throws", async () => {
   const world = replayWorld();
   const { file, samDoc, samOffline, requestOf } = world;
@@ -748,7 +783,7 @@ test("any body ends in an answer or one of the declared refusals, and never thro
         return outcome.ok || declared.includes(outcome.code);
       },
     ),
-    { numRuns: 400 },
+    { numRuns: 1_600 },
   );
   expect([...reached].toSorted()).toEqual([
     "bad_request",

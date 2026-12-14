@@ -5,7 +5,7 @@ import { pickFiles } from "../import/file-picker.ts";
 import type { FileOpener } from "../import/open-files.ts";
 import { IMPORTABLE_EXTENSIONS, importReaders } from "../import/readers.ts";
 import type { HandlerDeps } from "./index.ts";
-import { shownWorkspace } from "./shown-workspace.ts";
+import { scriptDestination } from "./shown-workspace.ts";
 
 let handlerEpoch = 0;
 
@@ -14,6 +14,15 @@ async function createOpener(
   deps: HandlerDeps,
   epoch: number,
 ): Promise<FileOpener> {
+  const session = deps.usePerson.getState().person;
+  const active = () => {
+    const person = deps.usePerson.getState().person;
+    return (
+      epoch === handlerEpoch &&
+      person?.userId === session?.userId &&
+      person?.token === session?.token
+    );
+  };
   // schema's values hold ProseMirror's model, which the first load does without
   const [opening, memory, { randomBlockId }] = await Promise.all([
     import("../import/open-files.ts"),
@@ -25,10 +34,25 @@ async function createOpener(
     readers: importReaders(domXml),
     library: services.library,
     messages: services.messages,
-    place: async () => ({
-      workspaceId: await shownWorkspace(deps),
-      navigate: (path) => deps.router.navigate(path),
-    }),
+    async place() {
+      const target = scriptDestination(deps);
+      // File two still belongs to the original batch after file one opens.
+      let opened: string | null = null;
+      const current = () =>
+        active() && (target.current() || opened === deps.router.here().href);
+      const workspaceId = current()
+        ? await target.workspace().catch(() => null)
+        : null;
+      return {
+        workspaceId,
+        current,
+        navigate(path) {
+          if (!current()) return;
+          opened = path;
+          deps.router.navigate(path);
+        },
+      };
+    },
     reopen: memory.createReopenMemory({
       storage: deps.storage,
       userId: services.userId,
@@ -58,15 +82,18 @@ export function importHandlers(
   return {
     "file.import"() {
       void (async () => {
+        const target = scriptDestination(deps);
         const files = await pickFiles({ accept: IMPORTABLE_EXTENSIONS });
-        await (await opener).open(files);
+        const action = await opener;
+        if (target.current()) await action.open(files);
       })();
     },
     // the shell answers with files_opened, which the shell channel hands to the opener
     "file.open": () => deps.desktop?.openFiles(),
     "file.importAgain"() {
-      void import("../import/open-files.ts").then(async ({ readyFileOpener }) =>
-        (await readyFileOpener())?.importAgain(),
+      const target = scriptDestination(deps);
+      void opener.then((action) =>
+        target.current() ? action.importAgain() : undefined,
       );
     },
   };

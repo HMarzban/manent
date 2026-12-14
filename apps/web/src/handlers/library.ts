@@ -6,7 +6,7 @@ import {
 } from "../services/sync/private-folder.ts";
 import { dialogActions } from "../state/dialog.store.ts";
 import type { HandlerDeps } from "./index.ts";
-import { shownWorkspace } from "./shown-workspace.ts";
+import { scriptDestination } from "./shown-workspace.ts";
 
 // the Library's route id, which is also its path
 const LIBRARY_ROUTE = "/";
@@ -22,7 +22,9 @@ export function libraryHandlers(
   const { services, router, dom } = deps;
   return {
     "library.newScript"() {
+      const target = scriptDestination(deps);
       void (async () => {
+        if (!target.current()) return;
         if (inPrivateView(deps)) {
           const { docId } = await createPrivateProject({
             client: services.favourites.client,
@@ -32,15 +34,16 @@ export function libraryHandlers(
             now: deps.now,
             newId: () => crypto.randomUUID(),
           });
-          router.navigate(`/s/${docId}`);
+          if (target.current()) router.navigate(`/s/${docId}`);
           return;
         }
-        const workspace = await shownWorkspace(deps);
+        const workspace = await target.workspace();
+        if (workspace === null || !target.current()) return;
         const { docId } = await services.library.createProject(
           workspace,
           "film",
         );
-        router.navigate(`/s/${docId}`);
+        if (target.current()) router.navigate(`/s/${docId}`);
       })();
     },
     "library.newProject"() {

@@ -24,11 +24,19 @@ type Answer = "cancel" | "action" | "alternative";
 
 type Device = StatusFacts["device"];
 
+// Updates and demo resets must see the same outgoing writes, even if one starts watching later.
+const saves = new WeakMap<
+  Subscribable<PersonServices | null>,
+  Subscribable<Device>
+>();
+
 /** A switch can leave the outgoing session committing its last edit. Keep its
  * signal until it drains, even during the gap with no current person. */
 export function tabLocalSave(
   people: Subscribable<PersonServices | null>,
 ): Subscribable<Device> {
+  const known = saves.get(people);
+  if (known) return known;
   const state = createValue<Device>("ok");
   const watching = new Map<Subscribable<Device>, () => void>();
   const refresh = (): void => {
@@ -47,6 +55,7 @@ export function tabLocalSave(
   };
   people.subscribe(refresh);
   refresh();
+  saves.set(people, state);
   return state;
 }
 

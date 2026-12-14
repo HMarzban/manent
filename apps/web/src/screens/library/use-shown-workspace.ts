@@ -8,7 +8,10 @@ import { demoWorkspaceMetaForLocale } from "../../demo/demo-bridge.ts";
 import { storageOfServices } from "../../services/api-cache.ts";
 import { useEnvironment, useServices } from "../../services/context.tsx";
 import { createDeviceMemory } from "../../services/sync/device-memory.ts";
-import { useWorkspaces } from "../../services/use-workspaces.ts";
+import {
+  useWorkspaces,
+  WorkspacesOffline,
+} from "../../services/use-workspaces.ts";
 import type { TabPerson } from "../../session.ts";
 import { useLibraryAddress } from "./library-address.ts";
 import { defaultWorkspaceForLocale } from "./locale-studio-banner.tsx";
@@ -24,6 +27,7 @@ export function useShownWorkspace(
   workspaceId: string | null;
   workspaces: readonly WorkspaceRef[] | null;
   serverProblem: boolean;
+  unknown: boolean;
   preparingStudio: string | null;
 } {
   const environment = useEnvironment();
@@ -52,8 +56,11 @@ export function useShownWorkspace(
     cached,
     onListed: (list) => memory.setWorkspaces(userId, list, locale),
   });
+  // A remembered empty list identifies the personal desk only on a known offline return.
+  const offline = me.isPaused || me.error instanceof WorkspacesOffline;
   const known = signedIn
-    ? (me.data ?? (cached !== null && cached.length > 0 ? cached : null))
+    ? (me.data ??
+      (cached !== null && (cached.length > 0 || offline) ? cached : null))
     : null;
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -156,6 +163,8 @@ export function useShownWorkspace(
     workspaceId: w ?? fallback,
     workspaces: known,
     serverProblem: signedIn && me.isError,
+    unknown:
+      signedIn && (me.isError || me.isPaused) && (!offline || known === null),
     preparingStudio:
       canAutoEnsure || isEnsuring
         ? (demoWorkspaceMetaForLocale(locale)?.name ?? null)

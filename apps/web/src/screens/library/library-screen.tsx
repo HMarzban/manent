@@ -15,11 +15,16 @@ import {
 import type { Subscribable } from "@manent/ui";
 import { useQuery } from "@tanstack/react-query";
 import { MenuIcon, PlusIcon, UploadIcon } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Api } from "../../api.ts";
 import { hasVisibleTourScenarios } from "../../demo/demo-bridge.ts";
 import { focusHeading } from "../../focus.ts";
+import {
+  forgetSelection,
+  publishSelection,
+} from "../../handlers/shown-workspace.ts";
+import { unlistedRole } from "../../services/api-cache.ts";
 import { useServices } from "../../services/context.tsx";
 import type {
   ContinueItem,
@@ -119,20 +124,56 @@ function usePublishWorkspace(shown: {
   userId: string;
   workspaceId: string | null;
   seeding: boolean;
+  listed: boolean | null;
+  unknown: boolean;
 }): void {
   const { api, userId, workspaceId, seeding } = shown;
+  const services = useServices();
   const index =
     workspaceId === null ? null : indexDocId("workspace", workspaceId);
+  const unlisted = shown.listed === false;
   const role = useQuery({
-    queryKey: ["role", userId, index],
-    queryFn: () => (index === null ? null : api.role(index)),
-    enabled: index !== null && !seeding,
-  }).data;
+    queryKey: [unlisted ? "unlisted-role" : "role", userId, index],
+    async queryFn(query) {
+      if (index === null) return null;
+      if (!unlisted) return api.role(index);
+      // A return to this unlisted address must ask again, even with an earlier read still pending.
+      const { signal } = query;
+      const result = await unlistedRole(services, index);
+      return signal.aborted ? null : result;
+    },
+    enabled: index !== null && !seeding && shown.listed !== null,
+    ...(unlisted ? { refetchOnMount: "always" as const, staleTime: 0 } : {}),
+  });
+  const unavailable =
+    unlisted &&
+    !role.isFetching &&
+    (role.isPaused ||
+      role.isError ||
+      (role.data !== "edit" && role.data !== "owner"));
   const workspace = seeding
     ? "getting_ready"
-    : role === "comment" || role === "view"
+    : unavailable || role.data === "comment" || role.data === "view"
       ? "read_only"
       : "writable";
+  const selected =
+    shown.unknown || workspace !== "writable" || services.userId !== userId
+      ? null
+      : workspaceId === null ||
+          role.isLoading ||
+          shown.listed === null ||
+          (unlisted && role.isFetching)
+        ? undefined
+        : workspaceId;
+  useLayoutEffect(() => {
+    publishSelection(services, workspaceId, selected);
+  }, [services, workspaceId, selected]);
+  useLayoutEffect(
+    () => () => {
+      forgetSelection(services);
+    },
+    [services],
+  );
   useEffect(() => {
     workspaceActions.set(workspace);
   }, [workspace]);
@@ -190,7 +231,7 @@ function GettingReady(props: {
 
 function Library(props: { api: Api; person: TabPerson }): ReactNode {
   const { api, person } = props;
-  const { workspaceId, workspaces, serverProblem, preparingStudio } =
+  const { workspaceId, workspaces, serverProblem, preparingStudio, unknown } =
     useShownWorkspace(api, person);
   const { continueList, projects, loadState } = useWorkspaceLists(workspaceId);
   const shown = workspaces?.find((ref) => ref.id === workspaceId) ?? null;
@@ -199,6 +240,12 @@ function Library(props: { api: Api; person: TabPerson }): ReactNode {
     userId: person.userId,
     workspaceId,
     seeding: shown?.seeding != null,
+    listed:
+      person.token !== null && workspaces === null
+        ? null
+        : shown !== null ||
+          (workspaceId === person.userId && !workspaces?.length),
+    unknown,
   });
   const { id: viewId, View } = useChosenView();
   // a signed-in person's switcher waits for the server to say which workspaces they have

@@ -79,12 +79,17 @@ export function createReviewMoves(options: {
       if (!byId.has(item.id) && !dismissed.has(item.id))
         byId.set(item.id, item);
     for (const item of byId.values()) {
-      if (review.get(item.id) === null) {
-        review.set(item.id, entryOf(item, await writersOf(item)));
+      const writers =
+        review.get(item.id) === null ? await writersOf(item) : null;
+      // Another tab can take the lead or settle this item during the lookup.
+      if (!sync.link.get().leader) return;
+      if (writers !== null && review.get(item.id) === null) {
+        review.set(item.id, entryOf(item, writers));
         options.moved(docId);
       }
       await savedHandle(privateIndex.handle);
       if (handle != null) await savedHandle(handle);
+      if (!sync.link.get().leader) return;
       await sync.store.dismissRecovered(item.id);
       dismissed.add(item.id);
     }

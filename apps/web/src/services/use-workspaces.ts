@@ -8,6 +8,8 @@ import type { Api } from "../api.ts";
 import { POLL_MS } from "../demo/use-demo.ts";
 import { browserStores, createDeviceMemory } from "./sync/device-memory.ts";
 
+export class WorkspacesOffline extends Error {}
+
 const NO_WORKSPACES: readonly WorkspaceRef[] = [];
 
 const workspaceLocale = (requested: string | null) =>
@@ -48,9 +50,9 @@ function listWorkspaces(
   return async () => {
     const answer = await api.me(locale !== null ? { locale } : undefined);
     if (!answer.ok) {
-      throw new Error(
-        `the server did not list the workspaces: ${answer.reason}`,
-      );
+      const message = `the server did not list the workspaces: ${answer.reason}`;
+      if (answer.reason === "unreachable") throw new WorkspacesOffline(message);
+      throw new Error(message);
     }
     if (answer.me.userId !== userId) {
       throw new Error("the server answered for another person");

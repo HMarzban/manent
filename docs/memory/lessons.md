@@ -4,6 +4,106 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Keep the selected studio with the action that started there
+
+- Date: 2026-12-14
+
+### What happened
+
+The Library could show one studio while New script and Import asked for the first studio on a later list. A changed answer sent the file to a different workspace. An earlier save could also open its script after the person moved away.
+
+### How it was caught
+
+A test held the second request while the Library showed the French studio. The next answer named only an English room. A separate test held the role lookup across two visits to the same unlisted workspace. The earlier role could still allow creation. A file selected while the studio was writable could finish reading after write access ended.
+
+### Rule
+
+Keep a pending action with its person, destination and visit. Use the displayed studio for a new script and the whole file selection, including Import again after opening a known file. A remembered empty list can still identify a personal desk offline. For an unlisted shared target, require a current role and discard a reply from a previous visit. Check again before starting a write and before navigating.
+
+### Enforced by
+
+`apps/web/test/library.dom.test.tsx` and `apps/web/test/import-workspace.dom.test.ts`.
+
+## Recheck a review after asking who wrote a line
+
+- Date: 2026-12-14
+
+### What happened
+
+An unanswered author lookup could leave a saved passage invisible in To review. Another device could settle the item before the answer arrived. A late reply could then reopen the same item.
+
+### How it was caught
+
+A controlled lookup held both versions on the device while the visible count stayed at zero. Other tests settled the entry or moved leadership before answering.
+
+### Rule
+
+Bound the optional lookup and use the existing unnamed presentation if it cannot answer. Recheck the current entry and leadership after waiting. Leave the device copy in place until the private entry and pending local changes are saved.
+
+### Enforced by
+
+`apps/web/test/review-attribution.test.ts`.
+
+## Observe the original demo before deciding that a reset finished
+
+- Date: 2026-12-14
+
+### What happened
+
+The reset status and the demo identity arrived independently. A late reset status could name the replacement as the demo to wait for, leaving the screen stuck. A short reset could also pass between two status readings.
+
+### How it was caught
+
+A controlled sequence delivered the new identity before the reset status and another omitted the intermediate status. A personal edit awaiting storage showed why hiding the editor as soon as the identity changed could also prevent recovery.
+
+### Rule
+
+Keep the first named demo during the visit. Wait for a different named answer while the server is running or resetting. Keep the editor available while any local write is pending or needs recovery. Recheck the tab’s save status before requesting one reload.
+
+### Enforced by
+
+`apps/web/test/resetting-screen.dom.test.tsx`.
+
+## Keep a live writer throughout recovery observations
+
+- Date: 2026-12-14
+
+### What happened
+
+Copying the same files after a writer exits can keep returning every acknowledged line. The recovery measurement can then report no loss despite the absence of new writing.
+
+### How it was caught
+
+On a one-CPU Linux system limited to 1 GiB, the server process disappeared during a standard run. Acknowledgements, server sequence and reader line count stayed unchanged after copy ten. The run reported zero missing changes across all fifty copies. A stopped writer was then reproduced before a copy, during the copy and before the reader closed.
+
+### Rule
+
+Check the original process before each copy and again after its reader finishes. Stop the scenario if the process has exited or been replaced. Preserve an earlier miss even when the later reader saw every line. Repeated adjacent counts alone do not establish an exit.
+
+### Enforced by
+
+`bench/test/power-loss-readout.test.ts`.
+
+## Keep targeted examples out of random coverage counts
+
+- Date: 2026-12-14
+
+### What happened
+
+Four hundred random replay requests could all give a declared answer while missing one required outcome. Combining the targeted examples with the random count would hide a missing branch of the generator.
+
+### How it was caught
+
+One reproducible sample missed the incomplete reply across the first four hundred requests. The same run reached it with more draws.
+
+### Rule
+
+Check each expected reply and the state left behind in a separate world. Keep the random coverage assertion on the random cases alone. Use enough draws to exercise infrequent replies, with no seed selected for a passing result.
+
+### Enforced by
+
+`packages/server-core/test/replay.test.ts`.
+
 ## Check what survives the first navigation
 
 - Date: 2026-12-14

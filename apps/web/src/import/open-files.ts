@@ -42,7 +42,8 @@ export interface ImportFile {
 
 /** Where an imported script goes: the workspace the Library shows, and the router's navigate. */
 export interface ImportPlace {
-  readonly workspaceId: string;
+  readonly workspaceId: string | null;
+  current?(): boolean;
   navigate(path: string): void;
 }
 
@@ -55,7 +56,8 @@ export interface FileOpener {
 /** A file being opened, with its reader and the hash it is known by. */
 interface Opening {
   readonly file: ImportFile;
-  readonly reader: ImportReader;
+  readonly reader: Extract<ImportReader, { read: unknown }>;
+  readonly target: Promise<ImportPlace>;
   readonly sha: string;
 }
 
@@ -194,14 +196,15 @@ export function createFileOpener(options: OpenerOptions): FileOpener {
   let reopened: Opening | null = null;
 
   /** Reads, counts and makes the file a new script; says what came in, or why nothing did. */
-  const importFile = async ({ file, reader, sha }: Opening): Promise<void> => {
+  const importFile = async ({
+    file,
+    reader,
+    sha,
+    target,
+  }: Opening): Promise<void> => {
     const { name } = file;
     const words = importWords();
     const gameWords = gameExportsWords();
-    if ("refuse" in reader) {
-      messages.push(refusal(reader.refuse(name)));
-      return;
-    }
     const formats = await import("@manent/formats");
     let script: ImportedScript;
     try {
@@ -213,13 +216,19 @@ export function createFileOpener(options: OpenerOptions): FileOpener {
       );
       return;
     }
+    const place = await target;
+    if (place.current?.() === false) return;
+    if (place.workspaceId === null) {
+      messages.push(refusal(words.notSaved(name)));
+      return;
+    }
     if (reader.from === "ink") {
       const title = stemOf(name);
-      const place = await options.place();
       const made = await createInkProject(library, place.workspaceId, {
         title,
         blocks: script.blocks,
       }).catch(() => null);
+      if (place.current?.() === false) return;
       if (made === null) {
         messages.push(refusal(words.notSaved(name)));
         return;
@@ -252,10 +261,10 @@ export function createFileOpener(options: OpenerOptions): FileOpener {
       overflowing,
       lockKey,
     );
-    const place = await options.place();
     const made = await library
       .importProject(place.workspaceId, { title, script, record })
       .catch(() => null);
+    if (place.current?.() === false) return;
     if (made === null) {
       messages.push(refusal(words.notSaved(name)));
       return;
@@ -275,10 +284,13 @@ export function createFileOpener(options: OpenerOptions): FileOpener {
   const openedAgain = async (opening: Opening): Promise<boolean> => {
     const found = reopen.find(opening.sha);
     if (found === null) return false;
-    const place = await options.place();
+    const place = await opening.target;
+    if (place.current?.() === false) return true;
+    if (place.workspaceId === null) return false;
     const title = library.documentTitle(found.docId);
     // the shown workspace's index is read before its titles are trusted
     await library.readProjects(place.workspaceId);
+    if (place.current?.() === false) return true;
     const listed = title.get();
     if (listed === null) return false;
     reopened = opening;
@@ -315,10 +327,21 @@ export function createFileOpener(options: OpenerOptions): FileOpener {
 
   return {
     async open(files) {
+      if (!files.length) return;
+      const target = options.place();
       for (const file of files) {
         const reader = await readerOf(file);
         if (reader === null) continue;
-        const opening = { file, reader, sha: await options.sha256(file.bytes) };
+        if ("refuse" in reader) {
+          messages.push(refusal(reader.refuse(file.name)));
+          continue;
+        }
+        const opening = {
+          file,
+          reader,
+          target,
+          sha: await options.sha256(file.bytes),
+        };
         if (!(await openedAgain(opening))) await importFile(opening);
       }
     },
@@ -326,7 +349,7 @@ export function createFileOpener(options: OpenerOptions): FileOpener {
       const again = reopened;
       if (again === null) return;
       reopened = null;
-      await importFile(again);
+      if ((await again.target).current?.() !== false) await importFile(again);
     },
   };
 }

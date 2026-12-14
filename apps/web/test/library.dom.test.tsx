@@ -1,10 +1,12 @@
 import { withDom } from "@manent/testkit/dom";
 import { TOUR, isShown } from "@manent/demo";
+import { EMPTY_CORE_OVERLAY } from "@manent/i18n";
 import { afterEach, expect, test } from "bun:test";
 import type { LocalStore } from "@manent/sync-client";
 import { createFaultyStoreSpace } from "@manent/sync-client/testing";
-import { LIBRARY_WORDS, createValue } from "@manent/ui";
+import { LIBRARY_WORDS, createValue, loadUiLocale } from "@manent/ui";
 import type { PaletteFilter } from "@manent/ui";
+import { indexDocId } from "@manent/sync-protocol";
 import type { WorkspaceRef } from "@manent/sync-protocol";
 import {
   QueryClient,
@@ -24,6 +26,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import type { Api, MeResult } from "../src/api.ts";
+import { createWebI18nRuntime } from "../src/boot/i18n-runtime.ts";
+import type { WebI18nRuntime } from "../src/boot/i18n-runtime.ts";
 import type { Navigation } from "../src/handlers/index.ts";
 import { LibraryScreen } from "../src/screens/library/library-screen.tsx";
 import {
@@ -180,6 +184,8 @@ async function renderLibrary(options: {
   api?: Api;
   path?: string;
   demo?: boolean;
+  i18n?: WebI18nRuntime;
+  session?: ReturnType<typeof createPersonStore>;
   /** The browser's store of each person, kept from one drawing to the next; a store of its own unless given. */
   stores?: { store(userId: string): LocalStore };
   client?: QueryClient;
@@ -191,6 +197,7 @@ async function renderLibrary(options: {
   const environment = testEnvironment(
     {
       dom: createShellDom(document),
+      ...(options.i18n ? { i18n: options.i18n } : {}),
       now: clock.now,
       schedule: clock.schedule,
       storage: options.storage ?? new MemoryStorage(),
@@ -212,17 +219,16 @@ async function renderLibrary(options: {
       };
     },
   };
-  const services: PersonServices = {
-    ...createPersonServices({
-      ...environment,
-      person,
-      demo: createValue(options.demo ?? false),
-      api,
-      usePerson: createPersonStore(null),
-      router: navigation,
-    }),
-    library: options.library,
-  };
+  // Command handlers and the rendered Library must see the same index and API.
+  const services = createPersonServices({
+    ...environment,
+    person,
+    demo: createValue(options.demo ?? false),
+    api,
+    usePerson: options.session ?? createPersonStore(null),
+    router: navigation,
+  });
+  services.library = options.library;
   const rootRoute = createRootRoute({
     component: () => (
       <ServicesProvider services={services}>
@@ -239,7 +245,7 @@ async function renderLibrary(options: {
       validateSearch: (search: Record<string, unknown>) => ({
         w: typeof search.w === "string" ? search.w : null,
       }),
-      component: () => <LibraryScreen api={api} person={person} />,
+      component: () => <LibraryScreen api={services.api} person={person} />,
     }),
     createRoute({
       getParentRoute: () => rootRoute,
@@ -312,6 +318,530 @@ const switcherButton = (): HTMLElement => {
   if (found === null) throw new Error("no header button");
   return found;
 };
+
+const ATELIER: WorkspaceRef = {
+  id: "demo-ws-fr",
+  name: "Atelier Scénario",
+  seeding: null,
+};
+
+async function frenchLibrary(
+  path = "/",
+  readOnly = false,
+  opening = false,
+  empty = false,
+  delayRole?: Promise<void>,
+) {
+  const i18n = createWebI18nRuntime({
+    languages: () => ["fr"],
+    root: document.documentElement,
+    tabStorage: new MemoryStorage(),
+    deviceStorage: new MemoryStorage(),
+    loadLocale: async (locale) => ({
+      ok: true,
+      locale,
+      core: EMPTY_CORE_OVERLAY,
+      ui: locale === "en" ? {} : await loadUiLocale(locale),
+    }),
+  });
+  i18n.preloadInitial();
+  await i18n.switchLocale("fr");
+  const library = seededIndex({
+    projects: empty
+      ? {}
+      : { [ATELIER.id]: [LONG_NIGHT], medium: [GAME_SAMPLES] },
+  });
+  const session = createPersonStore(null);
+  session.getState().setPerson(DANA);
+  let resolve!: (answer: MeResult) => void;
+  const delayed = new Promise<MeResult>((done) => {
+    resolve = done;
+  });
+  let hold = opening;
+  let extra = 0;
+  const api = fakeApi({
+    role: async () => {
+      await delayRole;
+      return readOnly ? "view" : "edit";
+    },
+    async me() {
+      if (hold) {
+        extra++;
+        return delayed;
+      }
+      // A studio being seeded means that the workspace list is not cached.
+      return {
+        ok: true,
+        me: {
+          userId: DANA.userId,
+          name: DANA.name,
+          workspaces: [ATELIER, ROOM, STUDIOS],
+        },
+      };
+    },
+  });
+  const { router, services } = await renderLibrary({
+    person: DANA,
+    library,
+    path,
+    api,
+    i18n,
+    session,
+  });
+  await act(async () => {
+    await services.ready;
+  });
+  const button = document.querySelector<HTMLButtonElement>(
+    '[data-region="title_bar"] button[data-tour="library.newScript"]',
+  )!;
+  if (!empty)
+    expect(button.textContent).toBe(
+      services.commands.state("library.newScript").label,
+    );
+  hold = true;
+  return {
+    i18n,
+    session,
+    router,
+    library,
+    button,
+    extra: () => extra,
+    press: () => act(async () => button.click()),
+    release: (userId = DANA.userId) =>
+      act(async () => {
+        resolve({ ok: true, me: { userId, name: userId, workspaces: [ROOM] } });
+      }),
+    finish: () => act(async () => library.finish()),
+  };
+}
+
+test("New script uses the displayed studio while the next workspace response is held", async () => {
+  const f = await frenchLibrary();
+  expect(switcherButton().textContent).toBe(ATELIER.name);
+  await f.press();
+  const before = f.library.created.slice();
+  await f.release();
+  await f.finish();
+  expect([before, f.extra()]).toEqual([[[ATELIER.id, "film"]], 0]);
+  expect(f.router.state.location.pathname).toBe(`/s/${NEW_DOC}`);
+});
+
+test("New script stays in the displayed French studio when a later list contains only the English room", async () => {
+  const f = await frenchLibrary();
+  expect(switcherButton().textContent).toBe(ATELIER.name);
+  await f.press();
+  await f.release();
+  await f.finish();
+  expect(f.library.created).toEqual([[ATELIER.id, "film"]]);
+  expect(f.router.state.location.pathname).toBe(`/s/${NEW_DOC}`);
+});
+
+test("New script respects an explicit workspace in the Library address", async () => {
+  const f = await frenchLibrary("/?w=medium");
+  expect(switcherButton().textContent).toBe(ROOM.name);
+  await f.press();
+  await f.release();
+  await f.finish();
+  expect([f.library.created, f.extra()]).toEqual([[[ROOM.id, "film"]], 0]);
+  expect(f.router.state.location.pathname).toBe(`/s/${NEW_DOC}`);
+});
+
+test("New script remains disabled for a read-only studio", async () => {
+  const f = await frenchLibrary("/", true);
+  expect(f.button.getAttribute("aria-disabled")).toBe("true");
+  await f.press();
+  await f.release();
+  expect(f.library.created).toEqual([]);
+});
+
+test("New script does not reopen the editor over a later navigation", async () => {
+  const f = await frenchLibrary("/?w=medium");
+  await f.press();
+  expect(f.library.created).toEqual([[ROOM.id, "film"]]);
+  await act(async () => {
+    await f.router.navigate({ href: `/s/${GAME_DOC}` });
+  });
+  await f.finish();
+  expect(f.router.state.location.pathname).toBe(`/s/${GAME_DOC}`);
+});
+
+test("New script does not pull the next person into the previous person's editor", async () => {
+  const f = await frenchLibrary("/?w=medium");
+  await f.press();
+  expect(f.library.created).toEqual([[ROOM.id, "film"]]);
+  act(() =>
+    f.session
+      .getState()
+      .setPerson({ userId: "sam", name: "Sam", token: "other" }),
+  );
+  await f.finish();
+  expect(f.router.state.location.pathname).toBe("/");
+});
+
+test("New script in Private never writes to the displayed shared workspace", async () => {
+  const f = await frenchLibrary("/?view=private");
+  await f.press();
+  await f.release();
+  await act(turn);
+  expect(f.library.created).toEqual([]);
+  expect(f.router.state.location.pathname).toMatch(/^\/s\//);
+});
+
+test("New script accepts a panels-only replacement within the same Library", async () => {
+  const f = await frenchLibrary("/?panels=closed");
+  await f.press();
+  await act(async () => {
+    await f.router.navigate({ href: "/", replace: true });
+  });
+  await f.release();
+  await f.finish();
+  expect(f.router.state.location.pathname).toBe(`/s/${NEW_DOC}`);
+});
+
+test("New script does not navigate across a workspace or Private switch", async () => {
+  const f = await frenchLibrary("/?w=medium");
+  await f.press();
+  await act(async () => {
+    await f.router.navigate({ href: "/?view=private" });
+  });
+  await f.finish();
+  expect(f.router.state.location.pathname).toBe("/");
+  expect(f.router.state.location.search.view).toBe("private");
+});
+
+test("New script cannot use another person's first list on a fresh mount", async () => {
+  const f = await frenchLibrary("/", false, true);
+  await f.press();
+  await f.release("sam");
+  expect(f.library.created).toEqual([]);
+});
+
+test("New script still works from a fresh default Library awaiting its first list", async () => {
+  const f = await frenchLibrary("/", false, true);
+  await f.press();
+  expect(f.library.created).toEqual([]);
+  await f.release();
+  expect(f.library.created).toEqual([[ROOM.id, "film"]]);
+  await f.finish();
+  expect(f.router.state.location.pathname).toBe(`/s/${NEW_DOC}`);
+});
+
+test("New script cannot use an initial list after its Library unmounts", async () => {
+  const f = await frenchLibrary("/", false, true);
+  await f.press();
+  act(() => mounted?.unmount());
+  mounted = null;
+  await f.release();
+  expect(f.library.created).toEqual([]);
+});
+
+test("New script in an empty studio still opens the first film", async () => {
+  const f = await frenchLibrary("/", false, false, true);
+  expect(switcherButton().textContent).toBe(ATELIER.name);
+  const button = document.querySelector<HTMLButtonElement>(
+    'button[data-tour="library.newScript"]',
+  )!;
+  await act(async () => button.click());
+  await f.release();
+  await f.finish();
+  expect(f.library.created).toEqual([[ATELIER.id, "film"]]);
+  expect(f.router.state.location.pathname).toBe(`/s/${NEW_DOC}`);
+});
+
+test("New script cannot bypass a read-only role by pressing before the first list", async () => {
+  const f = await frenchLibrary("/", true, true);
+  await f.press();
+  await f.release();
+  expect(f.library.created).toEqual([]);
+  expect(f.button.getAttribute("aria-disabled")).toBe("true");
+});
+
+test("New script cannot use a delayed first list after a session refresh", async () => {
+  const f = await frenchLibrary("/", false, true);
+  await f.press();
+  act(() => f.session.getState().setPerson({ ...DANA, token: "replacement" }));
+  await f.release();
+  expect(f.library.created).toEqual([]);
+});
+
+test("New script cannot use a delayed first list after a workspace switch", async () => {
+  const f = await frenchLibrary("/", false, true);
+  await f.press();
+  await act(async () => {
+    await f.router.navigate({ href: "/?w=medium" });
+  });
+  await f.release();
+  expect(f.library.created).toEqual([]);
+});
+
+test("New script keeps a pending navigation across a rename in the same session", async () => {
+  const f = await frenchLibrary("/?w=medium");
+  await f.press();
+  act(() => f.session.getState().setPerson({ ...DANA, name: "Renamed" }));
+  await f.finish();
+  expect(f.router.state.location.pathname).toBe(`/s/${NEW_DOC}`);
+});
+
+test("New script keeps a cached shared workspace offline, even if its role lookup cannot answer", async () => {
+  const storage = new MemoryStorage();
+  createDeviceMemory({ local: storage, session: null }).setWorkspaces("dana", [
+    ROOM,
+  ]);
+  const library = seededIndex({ projects: { medium: [LONG_NIGHT] } });
+  const api = fakeApi({
+    me: async () => ({ ok: false, reason: "unreachable" }),
+  });
+  await renderLibrary({ person: DANA, storage, library, api });
+  await pressHeader();
+  expect(library.created).toEqual([[ROOM.id, "film"]]);
+  await act(async () => library.finish());
+});
+
+test("New script refuses a fresh answer for another person even with an old workspace list", async () => {
+  const storage = new MemoryStorage();
+  createDeviceMemory({ local: storage, session: null }).setWorkspaces("dana", [
+    ROOM,
+  ]);
+  const library = seededIndex({ projects: { medium: [LONG_NIGHT] } });
+  const api = fakeApi({
+    me: async () => ({
+      ok: true,
+      me: { userId: "sam", name: "Sam", workspaces: [ROOM] },
+    }),
+  });
+  await renderLibrary({ person: DANA, storage, library, api });
+  await pressHeader();
+  expect(library.created).toEqual([]);
+});
+
+for (const answer of [null, "view", "owner", "edit"] as const) {
+  test(`New script in an unlisted workspace waits for the current role (${answer})`, async () => {
+    const client = appClient();
+    const index = indexDocId("workspace", "removed");
+    client.setQueryData(["role", "dana", index], "edit");
+    let finish!: () => void;
+    const held = new Promise<void>((done) => {
+      finish = done;
+    });
+    let asked = 0;
+    const api = {
+      ...meWith([ROOM]),
+      async role(id: string) {
+        if (id === index) {
+          asked++;
+          await held;
+          return answer;
+        }
+        return null;
+      },
+    };
+    const library = seededIndex({ projects: { removed: [LONG_NIGHT] } });
+    await renderLibrary({
+      person: DANA,
+      library,
+      path: "/?w=removed",
+      api,
+      client,
+    });
+    await pressHeader();
+    const before = library.created.slice();
+    await act(async () => finish());
+    expect(asked).toBe(1);
+    expect(before).toEqual([]);
+    expect(library.created).toEqual(
+      answer === "edit" || answer === "owner" ? [["removed", "film"]] : [],
+    );
+    await act(async () => library.finish());
+  });
+}
+
+test("New script does not reuse the previous visit’s permission for an unlisted workspace", async () => {
+  let granted = true;
+  let asked = 0;
+  const index = indexDocId("workspace", "removed");
+  const api = {
+    ...meWith([ROOM]),
+    async role(id: string) {
+      if (id !== index) return null;
+      asked++;
+      return granted ? ("edit" as const) : null;
+    },
+  };
+  const library = seededIndex({
+    projects: { medium: [LONG_NIGHT], removed: [LONG_NIGHT] },
+  });
+  const { router } = await renderLibrary({
+    person: DANA,
+    path: "/?w=removed",
+    library,
+    api,
+  });
+  expect(asked).toBe(1);
+  granted = false;
+  await act(async () => {
+    await router.navigate({ href: "/?w=medium" });
+  });
+  await act(async () => {
+    await router.navigate({ href: "/?w=removed" });
+  });
+  await pressHeader();
+  expect(library.created).toEqual([]);
+  expect(asked).toBe(2);
+});
+
+test("New script ignores an unlisted permission that arrived after leaving and returning", async () => {
+  const index = indexDocId("workspace", "removed");
+  let first!: () => void, second!: () => void;
+  const old = new Promise<void>((done) => {
+    first = done;
+  });
+  const fresh = new Promise<void>((done) => {
+    second = done;
+  });
+  let asked = 0;
+  const library = seededIndex({
+    projects: { removed: [LONG_NIGHT], medium: [GAME_SAMPLES] },
+  });
+  const api = {
+    ...meWith([ROOM]),
+    async role(id: string) {
+      if (id !== index) return null;
+      if (++asked === 1) {
+        await old;
+        return "edit" as const;
+      }
+      await fresh;
+      return null;
+    },
+  };
+  const { router } = await renderLibrary({
+    person: DANA,
+    path: "/?w=removed",
+    library,
+    api,
+  });
+  expect(asked).toBe(1);
+  await act(async () => {
+    await router.navigate({ href: "/?w=medium" });
+  });
+  await act(async () => {
+    await router.navigate({ href: "/?w=removed" });
+  });
+  await pressHeader();
+  await act(async () => first());
+  const before = library.created.slice();
+  await act(async () => second());
+  expect({ asked, before, created: library.created }).toEqual({
+    asked: 2,
+    before: [],
+    created: [],
+  });
+  expect(
+    document
+      .querySelector(
+        '[data-region="title_bar"] button[data-tour="library.newScript"]',
+      )!
+      .getAttribute("aria-disabled"),
+  ).toBe("true");
+});
+
+async function pressHeader() {
+  const button = document.querySelector<HTMLButtonElement>(
+    '[data-region="title_bar"] button[data-tour="library.newScript"]',
+  )!;
+  expect(button.textContent).toBe("New script");
+  await act(async () => button.click());
+}
+
+test("New script on a cold offline personal desk remembers an empty workspace list", async () => {
+  const person = { ...YOU, token: "saved" };
+  const storage = new MemoryStorage();
+  createDeviceMemory({ local: storage, session: null }).setWorkspaces(
+    person.userId,
+    [],
+  );
+  const library = seededIndex({ projects: { you: [LONG_NIGHT] } });
+  const api = fakeApi({
+    me: async () => ({ ok: false, reason: "unreachable" }),
+  });
+  const { router } = await renderLibrary({ person, library, storage, api });
+  await pressHeader();
+  await act(async () => library.finish());
+  expect(library.created).toEqual([["you", "film"]]);
+  expect(router.state.location.pathname).toBe(`/s/${NEW_DOC}`);
+});
+
+test("New script cannot infer an unlisted personal desk from an unknown or foreign answer", async () => {
+  const person = { ...YOU, token: "saved" };
+  const storage = new MemoryStorage();
+  createDeviceMemory({ local: storage, session: null }).setWorkspaces(
+    person.userId,
+    [],
+  );
+  const library = seededIndex({ projects: { you: [LONG_NIGHT] } });
+  await renderLibrary({ person, library, storage, api: meWith([ROOM]) });
+  await pressHeader();
+  expect(library.created).toEqual([]);
+});
+
+test("New script cannot revive a removed workspace with no role", async () => {
+  const library = seededIndex({ projects: { removed: [LONG_NIGHT] } });
+  await renderLibrary({
+    person: DANA,
+    library,
+    path: "/?w=removed",
+    api: meWith([ROOM]),
+  });
+  await pressHeader();
+  expect(library.created).toEqual([]);
+});
+
+test("New script does not follow a locale switch while the displayed studio role is pending", async () => {
+  let finish!: () => void;
+  const role = new Promise<void>((done) => {
+    finish = done;
+  });
+  const f = await frenchLibrary("/", false, false, false, role);
+  expect(switcherButton().textContent).toBe(ATELIER.name);
+  await f.press();
+  await act(async () => {
+    await f.i18n.switchLocale("en");
+  });
+  await f.release();
+  expect(switcherButton().textContent).toBe(ROOM.name);
+  await act(async () => finish());
+  expect(f.library.created).toEqual([]);
+});
+
+test("New script started in one script does not replace a different script at the same route pattern", async () => {
+  const library = seededIndex({});
+  let answer!: (result: MeResult) => void;
+  const reply = new Promise<MeResult>((done) => {
+    answer = done;
+  });
+  const api = fakeApi({ me: () => reply });
+  const { router, services } = await renderLibrary({
+    person: DANA,
+    library,
+    path: `/s/${GAME_DOC}`,
+    api,
+  });
+  await act(async () => {
+    expect(services.commands.run("library.newScript", "control")).toBe("ran");
+  });
+  await act(async () => {
+    await router.navigate({ href: `/s/${NIGHT_DOC}` });
+  });
+  await act(async () => {
+    answer({
+      ok: true,
+      me: { userId: "dana", name: DANA.name, workspaces: [ROOM] },
+    });
+  });
+  await act(async () => library.finish());
+  expect(router.state.location.pathname).toBe(`/s/${NIGHT_DOC}`);
+  expect(library.created).toEqual([]);
+});
 
 test("a workspace awaiting its first list keeps the header actions and avoids an empty announcement", async () => {
   const state = createValue<"opening" | "cached">("opening");

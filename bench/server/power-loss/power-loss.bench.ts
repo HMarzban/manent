@@ -142,7 +142,7 @@ const scenario: Scenario = {
     const dataDir = await mkdtemp(join(tmpdir(), "manent-power-loss-"));
     const server = await startTestServer({ dataDir });
     const docId = docIdOf(0);
-    const audit = createCutAudit(docId);
+    const audit = createCutAudit(docId, server);
     let result: Measurement[];
     try {
       await observeCuts(server, cuts, docId, audit);

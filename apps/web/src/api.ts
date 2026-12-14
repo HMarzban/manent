@@ -314,6 +314,7 @@ export function createApi(options: {
       const response = await request(
         "/api/docs/clients",
         jsonPost({ docId, clientIds }),
+        { timeoutMs: 2_500 },
       );
       return readOk<DocClientsResponse>(response, "POST /api/docs/clients");
     },

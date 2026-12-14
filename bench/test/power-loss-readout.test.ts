@@ -83,7 +83,7 @@ test("a shorter reader log is checked against the closed writer without changing
       [source, target].map((dir) => Bun.file(join(dir, "data", file)).bytes()),
     );
   const before = await bytes();
-  const audit = createCutAudit(docId);
+  const audit = createCutAudit(docId, { pid: 73 });
   const run = (lines: string[]) =>
     audit.observe({
       source,
@@ -113,7 +113,7 @@ test("reader failure preserves its cause and original pre-open page and WAL obse
   const source = await trees.tree({}),
     target = await trees.tree({});
   await header(source, 97, 2);
-  const audit = createCutAudit(docId);
+  const audit = createCutAudit(docId, { pid: 73 });
   const failure = Object.assign(new Error("private path"), {
     code: "SQLITE_CORRUPT",
   });
@@ -160,7 +160,7 @@ test("reader failure preserves its cause and original pre-open page and WAL obse
 test("a failed staging copy is never retried and records no fictitious reader loss", async () => {
   const source = await trees.tree({}),
     target = await trees.tree({});
-  const audit = createCutAudit(docId);
+  const audit = createCutAudit(docId, { pid: 73 });
   const cause = new Error("private staging path");
   let copies = 0,
     reads = 0;
@@ -197,7 +197,7 @@ test("an unreadable later cut keeps its known head and the earlier loss union", 
   const source = await saved(edits());
   const broken = await saved([new Uint8Array([255])]);
   const read = new Error("private read");
-  const audit = createCutAudit(docId);
+  const audit = createCutAudit(docId, { pid: 73 });
   const options = {
     source,
     target: source,
@@ -252,7 +252,7 @@ test("an unreadable later cut keeps its known head and the earlier loss union", 
 test("equal row counts cannot hide a different journal or a missing writer marker", async () => {
   const source = await saved(edits().slice(0, 1)),
     target = await saved(edits(second).slice(0, 1));
-  const audit = createCutAudit(docId);
+  const audit = createCutAudit(docId, { pid: 73 });
   await audit.observe({
     source,
     target,
@@ -272,7 +272,7 @@ test("equal row counts cannot hide a different journal or a missing writer marke
 
 test("a stop refusal keeps its cause and still removes the disposable project", async () => {
   const source = await saved(edits());
-  const audit = createCutAudit(docId);
+  const audit = createCutAudit(docId, { pid: 73 });
   const problem = new Error("stop refused");
   const remove = spyOn(fs, "rm");
   try {
@@ -299,4 +299,88 @@ test("a stop refusal keeps its cause and still removes the disposable project", 
   } finally {
     remove.mockRestore();
   }
+});
+
+for (const when of ["before", "copy", "reader", "replacement"] as const)
+  test(
+    "a cut requires the original live writer through the reader: " + when,
+    async () => {
+      const source = await saved(edits());
+      const writer: { pid: number | null } = { pid: 73 };
+      const audit = createCutAudit(docId, writer);
+      const calls: string[] = [];
+      const cut = () =>
+        audit.observe({
+          source,
+          target: source,
+          acknowledged: [first, second],
+          writers,
+          async copy() {
+            calls.push("copy");
+            if (when === "copy") writer.pid = null;
+          },
+          async read(record) {
+            calls.push("reader");
+            record(new Set([first, second]));
+            if (when === "reader") writer.pid = null;
+            if (when === "replacement") writer.pid = 74;
+          },
+        });
+      if (when === "before") writer.pid = null;
+      const lines: string[] = [];
+      try {
+        await expect(cut()).rejects.toThrow(
+          "the original writer stopped during cut 1",
+        );
+      } finally {
+        await audit.finish(closed(source), (line) => lines.push(line));
+      }
+      expect(calls).toEqual(when === "before" ? [] : ["copy", "reader"]);
+      expect(lines).toHaveLength(1);
+      expect(JSON.parse(lines[0]!)).toMatchObject({
+        cut: 1,
+        writer_running: 0,
+        acknowledged: 2,
+        missing: when === "before" ? null : 0,
+      });
+      expect(lines[0]).not.toContain("private");
+    },
+  );
+
+test("a writer exit preserves a prior loss and identifies the interrupted cut", async () => {
+  const source = await saved(edits());
+  const writer: { pid: number | null } = { pid: 73 };
+  const audit = createCutAudit(docId, writer);
+  const cut = (held: readonly string[]) =>
+    audit.observe({
+      source,
+      target: source,
+      acknowledged: [first, second],
+      writers,
+      copy: async () => {},
+      read: async (record) => record(new Set(held)),
+    });
+  await cut([first]);
+  await cut([first, second]);
+  writer.pid = null;
+  const lines: string[] = [];
+  try {
+    await expect(cut([first, second])).rejects.toThrow(
+      "the original writer stopped during cut 3",
+    );
+  } finally {
+    await audit.finish(closed(source), (line) => lines.push(line));
+  }
+  const observations = lines.map((line) => JSON.parse(line));
+  expect(observations).toHaveLength(2);
+  expect(observations[0]).toMatchObject({
+    cut: 1,
+    missing: 1,
+    recorded_union: 1,
+  });
+  expect(observations[1]).toMatchObject({
+    cut: 3,
+    writer_running: 0,
+    recorded_union: 1,
+  });
 });

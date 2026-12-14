@@ -31,6 +31,7 @@ const metaByServices = new WeakMap<
     storage: Storage | null;
     client: Promise<SyncClient>;
     scan: Promise<readonly DocSummary[]> | null;
+    role?: Api["role"];
   }
 >();
 
@@ -299,9 +300,23 @@ export function invalidateApiCache(options: {
 /** Associates `services` with its storage and sync client for lightweight reads without widening `PersonServices`. */
 export function registerServicesMeta(
   services: PersonServices,
-  meta: { storage: Storage | null; client: Promise<SyncClient> },
+  meta: {
+    storage: Storage | null;
+    client: Promise<SyncClient>;
+    role?: Api["role"];
+  },
 ): void {
   metaByServices.set(services, { ...meta, scan: null });
+}
+
+/** An absent workspace needs a current role, even on an immediate return to the same address. */
+export function unlistedRole(
+  services: PersonServices,
+  index: string,
+): Promise<DocRole | null> {
+  return (
+    metaByServices.get(services)?.role?.(index) ?? services.api.role(index)
+  );
 }
 
 export function storageOfServices(services: PersonServices): Storage | null {
