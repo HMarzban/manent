@@ -384,3 +384,41 @@ test("a writer exit preserves a prior loss and identifies the interrupted cut", 
     recorded_union: 1,
   });
 });
+
+test("sharing restarts the setup server before the first cut, then the writer must stay", async () => {
+  const source = await saved(edits());
+  const writer: { pid: number | null } = { pid: 73 };
+  const audit = createCutAudit(docId, writer);
+  const seen: (number | null)[] = [];
+  const cut = () =>
+    audit.observe({
+      source,
+      target: source,
+      acknowledged: [first, second],
+      writers,
+      async copy() {
+        seen.push(writer.pid);
+      },
+      read: async (record) => record(new Set([first, second])),
+    });
+  const lines: string[] = [];
+  // shareScript stops the setup server to grant the writers their roles.
+  writer.pid = 74;
+  try {
+    await cut();
+    await cut();
+    writer.pid = 75;
+    await expect(cut()).rejects.toThrow(
+      "the original writer stopped during cut 3",
+    );
+  } finally {
+    await audit.finish(closed(source), (line) => lines.push(line));
+  }
+  expect(seen).toEqual([74, 74]);
+  expect(lines).toHaveLength(1);
+  expect(JSON.parse(lines[0]!)).toMatchObject({
+    cut: 3,
+    writer_running: 0,
+    recorded_union: 0,
+  });
+});

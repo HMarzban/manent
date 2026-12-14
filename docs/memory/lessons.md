@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Track the writer after sharing the script
+
+- Date: 2026-12-14
+
+### What happened
+
+The first process check for live recovery copies used the process that created the script. Sharing stops that server, grants the editors access and starts a new writer. The check refused the first observation even though the new writer was committing changes.
+
+### How it was caught
+
+The real five-copy exercise stopped at the first copy on Linux and macOS. A smaller test started with a setup process, used a second one for two copies and replaced it before the third.
+
+### Rule
+
+Take the process identity at the first observation after setup. Keep it for the entire run. Require the same writer before every copy and after every fresh reader closes. Test a planned setup restart and an unexpected later replacement together, then exercise the real setup.
+
+### Enforced by
+
+`bench/test/power-loss-readout.test.ts` and `bench/server/power-loss/power-loss.bench.ts`.
+
 ## Keep the selected studio with the action that started there
 
 - Date: 2026-12-14

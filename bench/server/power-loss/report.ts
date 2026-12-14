@@ -64,7 +64,7 @@ interface Incident {
 }
 
 export function createCutAudit(docId: string, source: Pick<TestServer, "pid">) {
-  const writerPid = source.pid;
+  let writerPid: number | null = null;
   const report = createCutReport();
   const incidents: Incident[] = [];
   const scratch = createTempTrees("manent-cut-report-");
@@ -72,6 +72,8 @@ export function createCutAudit(docId: string, source: Pick<TestServer, "pid">) {
 
   return {
     async observe(cut: Cut) {
+      // Sharing the script restarts the setup server before the first observation.
+      if (index === 0) writerPid = source.pid;
       const before = sampleHeaders(cut.source);
       const counts: Incident["counts"] = {
         cut: ++index,

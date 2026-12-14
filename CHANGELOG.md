@@ -71,6 +71,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-14 — The recovery test now follows the writer that starts after the script is shared. It accepts the planned setup restart and still stops if that writer exits or changes during the copies.
+
 - 2026-12-14 — New scripts and imports use the studio you chose in the Library. A late reply cannot move a different writer into your script. To review can show both wordings even when the author’s name is unavailable. Reset keeps the editor open until local saving finishes. The recovery test now stops if the original writer exits. Replay tests check eight results separately as well as in a larger random sample.
 
 - 2026-12-14 — Opening the first script keeps the Tour groups you chose. A saved script can ask you to sign in again while other scripts sync. A late sign-in reply no longer switches you back to the previous writer. A new studio defers its search scan. Reading a script normalises one block at a time. Reconnecting can reuse a complete synced copy. Editing pages without locks avoids recalculating earlier labels. The History benchmark closes each finished writer. Test diagnostics record a slow studio sign-in, compare copy methods after an empty Windows WebKit paste and report connection states, counts and hashes if the process-stop test times out waiting for editors to agree.
