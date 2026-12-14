@@ -37,6 +37,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Changed
 
+- 2026-12-14 — Documented a [file import limitation](docs/guide/export-and-print.md#import-a-script). A file opened from Private can reach a shared studio. The guide explains when to avoid importing sensitive work and how to check a reopened copy.
+
 - 2026-12-09 — Added direct five-language static site links (`en`, `ar`, `fa`, `fr`, `es`) and a showcase link to the expanded interactive Design System in `README.md`, recorded three new lessons in [docs/memory/lessons.md](docs/memory/lessons.md) (unseeded locale-home gating / share-grant replay / live Base UI RTL slots / reflective copy tests / Windows `EBUSY` teardown; deterministic five-language static site pre-rendering and async specimen guards; two-job GitHub Pages `build` → `deploy` workflow), and synced [docs/architecture/repository.md](docs/architecture/repository.md) and `docs/development/{setup,internationalisation,design-system,testing}.md`.
 
 - 2026-12-08 — Localised every interactive specimen, footer scroll slugline and locale-aware workbench default across all four public site pages (`site/{index,compare,design-system,404}.html`, `site/assets/{landing,global-lab,playgrounds,design-system,nav,site}.js`, `site/assets/{landing,playgrounds,design-system,compare}.css`, `site/assets/i18n-*.js`, `tools/test/site.test.ts`):

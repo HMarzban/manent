@@ -38,7 +38,7 @@ The export covers this person’s locally stored script projects, including Priv
 
 1. Check the completion message and open the resulting archives. In the browser, compare `projects` with `expected` in `manifest.json` and check `omittedProjectIds` and `unreadableWorkspaceIds`. An unreadable workspace can contain additional projects.
 2. Keep the originals if anything is missing. Reconnect, open the affected workspaces and scripts, wait for saving to finish and repeat the export. Keep the earlier copy until you have checked the new one.
-3. To recover a script, unpack the ZIPs and import its FDX or Fountain file into a separate workspace. Check credits and pagination. Keep the draft JSON and image files alongside it. Importing a script does not recreate version history, sharing settings or a complete workspace.
+3. To recover a script, unpack the ZIPs and import its FDX or Fountain file into a separate workspace whose members are authorised to read it. Review the [import limits](#import-a-script) first. Check credits and pagination. Keep the draft JSON and image files alongside it. Importing a script does not recreate version history, sharing settings or a complete workspace.
 
 ## Print
 
@@ -48,13 +48,18 @@ On the **Series Board**, click **Print board**, choose **Print board** from the 
 
 ## Import a script
 
-Choose **Import…** in the Library or from the command palette, or drop a file anywhere on the window. Manent opens `.fdx`, `.fountain`, text-based `.pdf`, Word (`.docx`), Markdown (`.md`) and plain-text files of up to 32 MB offline, each as a new script in the workspace you are in (auto-creating a **Book** project for `.md` and manuscript `.docx` files), and says what came in: "Imported '<title>': 12 pages, 30 scenes, 4 notes."
+> [!WARNING]
+> In this source build, importing from **Private** or from a script in Private can create a project in a shared studio. Other members may be able to read and edit it. Use a non-sensitive sample to check where files appear. Keep confidential work out of shared installations.
+>
+> Before opening, dropping or importing a file, check the person and studio in the Library. Keep both unchanged until the script opens. If either changes during loading, check where the file appeared before editing or importing again.
+
+Choose **Import…** in the Library or from the command palette, or drop a file anywhere on the window. Manent opens `.fdx`, `.fountain`, text-based `.pdf`, Word (`.docx`), Markdown (`.md`) and plain-text files of up to 32 MB offline, normally as a new script (auto-creating a **Book** project for `.md` and manuscript `.docx` files), and says what came in: "Imported '<title>': 12 pages, 30 scenes, 4 notes."
 
 - **From Final Draft**, the script keeps its elements, dual dialogue and notes, and its revision marks come in as marked by hand. A file whose page numbers were locked in Final Draft is locked the same way, with its pages starting where Final Draft started them, once the script has synced. The page count can still differ from Final Draft's. The original title page remains available through **Original** on FDX export.
 - **From Fountain**, the elements, dual dialogue, notes and sections come in. Choose **Original** to retain the imported title page on Fountain export.
 - **From PDF, Word (`.docx`) or plain text**, Manent reads text-based scripts directly in the browser or desktop app and reports anything it could not place in the summary line. Importing a right-to-left Word (`.docx`) document carrying OOXML `<w:bidi/>` metadata preserves its direction (`script.direction = "rtl"`) for lossless round-trip editing and export.
 - **Details → Import** says which file the script came from, when, and what came in but is not shown.
-- **The same file again** opens the script it made before ("Opened '<title>', imported on …"), with **Import again as a new script** beside it.
+- **The same file again** can reopen an earlier copy from another studio. Check the project and its sharing settings before editing. When Manent recognises the file it shows the earlier import date ("Opened '<title>', imported on …"), with **Import again as a new script** beside it.
 
 In the desktop app, **Open…** (Ctrl+O, ⌘O on a Mac) and a file opened from the system import the same way.
 

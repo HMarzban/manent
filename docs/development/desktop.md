@@ -38,6 +38,8 @@ The build stages the web app, the server program, the demo's seed and the third-
 
 ### Pre-tag unsigned release checklist
 
+Check the runtime inside the application separately from the Bun version used by the build tools. In the macOS arm64 preparation checked on 14 December 2026, the Electrobun 2.0.6 dependency lock selected Bun 1.4.4. The repository requires Bun 1.4.5. Desktop builds and release rehearsals for this candidate are on hold until the packaged runtime meets that requirement. A headless source test cannot verify the installed shell.
+
 Run through these checks before pushing a `v<x.y.z>-canary` or `v<x.y.z>` tag:
 
 1. **Automated CI and full E2E/desktop matrices green on `main`:** `.github/workflows/ci.yml` (`checks`, `verify`, `verify-cross-os`, `clone`, `ci-gate`), `.github/workflows/e2e.yml` (full three-OS, three-browser and Tour matrix) and `.github/workflows/desktop.yml` (`prepare` + `macos-26`, `windows-2025`, `ubuntu-24.04` including `desktop:check`, `check-size.ts` and live `0.0.1 → 0.0.2` auto-update smoke) all pass at the commit being tagged.

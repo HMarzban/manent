@@ -100,6 +100,15 @@ bun run test:clone
 
 Clones the repository into a temporary folder, starts the demo from the clone on ports 4767 and 4768, checks that it answers, and stops it. It catches anything the demo needs that is not tracked.
 
+## File import isolation
+
+Use synthetic files and two separate device stores. Give one writer ownership of a studio and a second writer editing access. Record the identity, destination and permissions at file selection and again when the reader finishes. These acceptance checks cover gaps beyond the existing Library command tests.
+
+- Import a sample in the shared studio. Confirm that the second writer can read the exact text. Repeat from Private and an open Private script. The second writer must have no project row, document grant or readable copy. Inspect both indexes and the saved document, including its import record.
+- Repeat with the same bytes in each destination. Check the earlier copy and **Import again**. A matching hash alone cannot select the destination. Check a locked FDX, a Fountain script and Ink.
+- Hold the file read, the reader load and the workspace permission lookup separately. Switch person, switch studio, return to the original person and withdraw access. Check for misdirected content, filenames and navigation. A stable two-file selection must keep its order.
+- Cover the picker, drag and drop, the browser launch queue and desktop delivery. Check a cold launch with no person selected. Reopen immediately after Back, before the Library displays its workspace. A native picker request and an unsolicited system open can finish in either order.
+
 ## Long runs
 
 Some tests take a count from the environment, so CI stays quick and a long run is one variable away:
@@ -113,6 +122,8 @@ Some tests take a count from the environment, so CI stays quick and a long run i
 | `bun run test:offline`    | —       | Only the offline end-to-end test, after a test-flavour build                                                                           |
 | `MANENT_AGED=1`           | off     | About 13 minutes: builds an aged script in `bench/test/crdt-rebuild.test.ts` and checks the rebuild budget                             |
 
+Record the final three-editor comparison and database integrity checks separately from the post-crash reader checks. An interrupted convergence check cannot establish either result. The [live-copy exercise](benchmarks.md) tests a different failure mode.
+
 ## Continuous integration
 
 Six non-overlapping workflows run with Bun 1.4.5 and a frozen lockfile (see [ADR 0093](../decisions/0093-bun-145-zero-redundancy-ci-and-manual-e2e.md), [ADR 0094](../decisions/0094-sharded-ci-benchmarks-balanced-e2e-and-direct-main.md) and [ADR 0095](../decisions/0095-smart-path-routed-ci-and-fast-verify.md)):
@@ -123,6 +134,12 @@ Six non-overlapping workflows run with Bun 1.4.5 and a frozen lockfile (see [ADR
 - **`.github/workflows/desktop.yml`, `.github/workflows/pages.yml` and `.github/workflows/release.yml`:** Path-filtered desktop smoke (`prepare` on Linux runs `desktop:check` once, stages `web` and foreground `seed` in parallel with portable SQLite `journal_mode=DELETE` finalisation, and feeds `desktop-prepared` into both `0.0.1` and `0.0.2` builds across Linux on pull requests or 3 systems on `main`/`workflow_dispatch`/`ci:full-matrix`), two-job GitHub Pages `site/` publishing (`build` verifies `tools/test/site.test.ts` + `tools/build-site-locales.ts --check` + `tools/stamp-site.ts --check` and uploads the Pages artifact before a separate `deploy` job with `needs: build` deploys it, avoiding same-job artifact-indexing races), and tag-triggered releases (`preflight` → single `web` artifact → parallel 3-OS desktop `build` and 6-target `server` → `publish`).
 
 Unit tests in `tools/test/ci-workflow.test.ts`, `tools/test/ci-classify.test.ts` and `bench/test/compare.test.ts` pin all six workflows so any workflow change is deliberate. Always run `bun run verify` locally before pushing directly to `main` (see [AGENTS.md](../../AGENTS.md)), and trigger `e2e.yml` or `bench.yml` via `workflow_dispatch` (or `ci:e2e`, `ci:full-matrix` / `ci:bench` on external pull requests) when changing browser or performance paths.
+
+### Release evidence from 14 December 2026
+
+**v0.1.2 remains on hold.** On source revision `8dfe69ef` with Bun 1.4.5, full CI and quick benchmarks each passed 17 jobs. The separate browser and Tour matrix passed 59 of 71 jobs. Across Ubuntu, macOS and Windows it recorded 3,257 passed cases, 15 failures and 1,069 skips. Both delayed IndexedDB write checks during web updates ran without a reported failure on all nine browser and system pairs. The matrix still reported problems with imports, recovery messages, synchronisation, navigation and the Tour.
+
+The quick benchmark checked five live copies per system. It did not establish recovery across 50 copies or judge reference performance budgets. Treat [import isolation](#file-import-isolation), [recovery](benchmarks.md) and the [packaged runtime](desktop.md#pre-tag-unsigned-release-checklist) as open. No installer or rehearsal result from an older revision qualifies this source.
 
 ## Manual screen-reader audit checklist
 

@@ -77,6 +77,8 @@ An export or a print also keeps a version. Click the **History** button beside *
 
 ## Where your work is kept
 
+**Saved** confirms a device write. **Synced** describes delivery to the server. Neither gives you an independent backup. Keep a separate [project export](export-and-print.md#back-up-and-recover-projects), read the list of omissions and open the exported copy before clearing a browser profile or changing installations. Copying a running server's data directory can produce an inconsistent copy.
+
 - **In the browser:** one local database per person, in the browser's storage for the site. Online, each browser tab is its own person, and two tabs of the same person share one connection to the server; when you relaunch offline or open Manent as an installed standalone web app, Manent restores your last active person automatically so you land straight in your cached Library and scripts.
 - **Your Library and preferences** are kept like a script: on the device first, then on the server, so they follow you to another browser. **Preferences → This browser** holds what stays in this browser alone.
 - **On the server:** SQLite files in the demo's data folder (`.manent-demo/data/`); see [The demo's data](#the-demos-data).

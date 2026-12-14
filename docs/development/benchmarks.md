@@ -54,6 +54,8 @@ The client driver suite and the Chromium frame checks run on separate Linux jobs
 
 The power-cut exercise copies a live database and its log in separate file reads. A checkpoint can move data between these reads. Keep a discrepant copy for comparison with the source before attributing the difference to either storage or the copy. A fresh reader checks all markers acknowledged before that copy. Every cut has to complete. A killed process, a busy host or a missing measurement cannot establish durability.
 
+Check that the same writer remains live before each copy and after each fresh read. The setup server deliberately restarts when sharing the script. The first observation establishes the writer identity. If the counts flatten, investigate forward progress and memory pressure even if the process is still present. Report a missing staging journal as an interrupted copy. Keep the original verdict even if a later run succeeds.
+
 Read the raw `cut_*` samples in order. Each cut records the ledger count, absent marker count, distinct lines in the recovered view, highest server sequence seen by any writer (zero if unknown), cumulative rejected-event count and cumulative count of items put into recovery. These counts describe the run. A larger number of lines is not itself a regression, even if a manual comparison of two full reports flags the difference. The ledger advances when a writer has nothing waiting. Neither that signal nor the highest sequence proves a wire acknowledgement for a specific marker.
 
 ## Budgets

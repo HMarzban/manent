@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Check file ownership before reading and again before saving
+
+- Date: 2026-12-14
+
+### What happened
+
+A file could arrive for one person and be opened by another after a delayed read. An import from Private could also create a shared project. The earlier Library command checks covered only part of the journey.
+
+### How it was caught
+
+In an isolated two-person simulation with separate device stores, a second studio member could read all 19 lines of a synthetic Fountain file and had editing access. Creating a new script in Private kept it out of the shared index. Separate delayed-delivery tests replayed the saved journal to identify the actual recipient. These tests used synthetic data and do not establish a customer incident.
+
+### Rule
+
+Capture the person and destination at receipt, check them again after asynchronous work and confirm actual index membership before reopening. When the destination is unknown, never select a shared studio by default. Inspect the second person's access as well as the first person's screen.
+
+### Enforced by
+
+Nothing yet covers the entire journey in the repository. The existing command tests cover only part of it. Follow the [file import isolation checks](../development/testing.md#file-import-isolation).
+
+## Separate a missing reply from a missing write
+
+- Date: 2026-12-14
+
+### What happened
+
+An index creation request could wait indefinitely before the first subscription started its own timer. The rest of the connection could remain online.
+
+### How it was caught
+
+A local Bun 1.4.5 test on macOS with synthetic SQLite data withheld the first reply after the server had committed the index. The client was still waiting after 15 seconds. A separate simulated connection kept its private index in sync while the workspace list stayed empty. These controls do not establish the cause of a particular browser timeout.
+
+### Rule
+
+Check the request before the subscription. A retry must preserve identity, check the destination again and leave a matching existing row unchanged. Exercise explicit refusals, cancellation and a lost reply after commit.
+
+### Enforced by
+
+Nothing yet covers the held reply end to end in the repository. Keep the committed-row and refusal cases when adding coverage.
+
 ## Track the writer after sharing the script
 
 - Date: 2026-12-14
