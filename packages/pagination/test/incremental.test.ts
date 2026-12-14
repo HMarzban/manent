@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
-import { contdSuffix, paginate, profileFor, repaginate } from "../src/index.ts";
+import {
+  contdSuffix,
+  paginate,
+  profileFor,
+  repaginate,
+  toLockTable,
+} from "../src/index.ts";
 import type { LayoutBlock, LockAnchor } from "../src/index.ts";
 import {
   cueBlock,
@@ -106,4 +112,59 @@ test("an edit just past a dual run refills the page that read where the run ends
   ];
   const b = a.with(3, cueBlock("COLE", { dual: "right" }));
   expect(repaginate(paginate(a, sp), b).pages).toEqual(paginate(b, sp).pages);
+});
+
+test("an unlocked edit keeps earlier pages without reading their locks or labels", () => {
+  const blocks = ten()
+    .slice(0, 9)
+    .map((block, i) =>
+      i % 2 === 0 ? block : filledBlock("page_break", 0, { id: block.id }),
+    );
+  const previous = paginate(blocks, sp);
+  const reads: string[] = [];
+  const first = new Proxy(previous.pages[0]!, {
+    get(page, key) {
+      if (key === "locked" || key === "label" || key === "line")
+        reads.push(key);
+      return Reflect.get(page, key);
+    },
+  });
+  const longer = edit(blocks, 4, { text: filledText(60, 120) });
+  const extended = repaginate(
+    { ...previous, pages: previous.pages.with(0, first) },
+    longer,
+  );
+  const restored = repaginate(extended, blocks);
+  expect(reads).toEqual([]);
+  expect(extended.pages[0]).toBe(first);
+  expect(restored.pages[0]).toBe(first);
+  expect(extended.pages.map((page) => page.label)).toEqual([
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+  ]);
+  expect(extended.pages).toEqual(paginate(longer, sp).pages);
+  expect(restored.pages).toEqual(previous.pages);
+});
+
+test("an unresolved imported anchor still reserves its label", () => {
+  const locks = toLockTable([
+    {
+      ...at("1", "absent"),
+      source: "import",
+      level: 1,
+      order: 0,
+      quote: "",
+      fallbackIds: [],
+    },
+  ]);
+  const blocks = ten();
+  const longer = edit(blocks, 4, { text: filledText(60, 120) });
+  const next = repaginate(paginate(blocks, sp, locks), longer);
+  expect(next.pages.map((page) => page.label)).toEqual(["2", "3", "4"]);
+  expect(next.pages).toEqual(paginate(longer, sp, locks).pages);
 });

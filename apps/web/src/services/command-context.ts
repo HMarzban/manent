@@ -4,6 +4,7 @@ import type { SettingsStore } from "@manent/settings";
 import type { StatusFacts, Subscribable } from "@manent/ui";
 import type { EditorControl } from "../editor-host/control.ts";
 import { driverCommandContext } from "../room/driver-context.ts";
+import { personalDeskHeld } from "../session.ts";
 import { focusModeActions } from "../state/focus-mode.store.ts";
 import { formattingBarActions } from "../state/formatting-bar.store.ts";
 import { layoutViewActions } from "../state/layout-view.store.ts";
@@ -22,11 +23,23 @@ import { writingActions } from "../state/writing.store.ts";
 import { zoomActions } from "../state/zoom.store.ts";
 import type { Environment, LibraryIndex } from "./ports.ts";
 
-export type Access = StatusFacts["access"];
+export function needsSignIn(status: StatusFacts): boolean {
+  return (
+    status.server === "sign_in" &&
+    status.shell === "web" &&
+    status.device === "ok" &&
+    status.network === "online" &&
+    !status.neverSynced
+  );
+}
 
-const ROLE_OF: Readonly<Record<Access, CommandContext["role"]>> = Object.freeze(
-  { edit: "editor", comment: "commenter", view: "viewer", too_old: "editor" },
-);
+const ROLE_OF: Readonly<Record<StatusFacts["access"], CommandContext["role"]>> =
+  Object.freeze({
+    edit: "editor",
+    comment: "commenter",
+    view: "viewer",
+    too_old: "editor",
+  });
 
 const EMPTY_DOC_CONTEXT = Object.freeze({
   docKind: null,
@@ -73,20 +86,27 @@ export function buildCommandContext(
     library: Pick<LibraryIndex, "documentKind" | "docKindOf">;
   },
   signedIn: boolean,
-  accessOf: (docId: string) => Access,
+  statusOf: (docId: string) => StatusFacts | null,
 ): CommandContext {
   const { docId, screen, panels, historyPresent, spaceBeforeSet } =
     options.shellState.get();
+  const userId = options.usePerson.getState().person?.userId ?? null;
+  const status = docId === null ? null : statusOf(docId);
   return {
     screen,
     focus: options.dom.focusKind(),
     docOpen: docId !== null,
-    role: docId === null ? null : ROLE_OF[accessOf(docId)],
+    role: docId === null ? null : ROLE_OF[status?.access ?? "edit"],
     online: parts.network.get(),
     platform: options.where.platform,
     shell: options.where.shell,
     demo: options.demo.get(),
     signedIn,
+    documentNeedsSignIn:
+      signedIn &&
+      status !== null &&
+      needsSignIn(status) &&
+      (userId !== "you" || !personalDeskHeld()),
     workspace: workspaceActions.get(),
     panelOpen: { left: panels.left !== null, side: panels.side !== null },
     historyPresent,
@@ -99,11 +119,7 @@ export function buildCommandContext(
     zoom: docId === null ? null : zoomActions.get(),
     zoomPercent: docId === null ? null : parts.control.zoomPercent(),
     production: docId === null ? null : productionContextActions.get(docId),
-    ...documentContext(
-      docId,
-      options.usePerson.getState().person?.userId ?? null,
-      parts.library,
-    ),
+    ...documentContext(docId, userId, parts.library),
     focusMode: focusModeActions.get(),
     readingAloud: readAloudActions.get(),
     sprintRunning: sprintActions.get(),

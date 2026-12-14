@@ -268,3 +268,18 @@ test("Synced is never said while anything is waiting", () => {
     { numRuns: 1000 },
   );
 });
+
+test("a new script can need sign-in while other scripts stay connected", () => {
+  const status: DocStatus = {
+    ...S,
+    synced: false,
+    neverSynced: true,
+    docSync: "local",
+    waiting: 1,
+    side: ["sign_in"],
+  };
+  expect(said({ status, signedIn: true })).toBe(
+    "Saved · Sign in to sync, 1 waiting",
+  );
+  expect(said({ signedIn: true })).toBe("Saved · Synced");
+});

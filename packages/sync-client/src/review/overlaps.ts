@@ -3,7 +3,6 @@
 import {
   applyInspecting,
   blockAuthors,
-  loadDoc,
   readBlocks,
   scriptBody,
 } from "@manent/crdt";
@@ -53,29 +52,31 @@ export function findOverlaps(
 }
 
 /**
- * The overlaps of a reconnect: base is the synced base, theirs the base with
- * the server's step 2, mine this device's content before that step. Each is
- * named by the Yjs clients other than `own` that wrote in the block since the
- * base, none when they only deleted. None without a base or without mine.
+ * Apply step 2 to the private synced base. Compare against its prior wording
+ * and count only authors beyond its prior vector, excluding our own clients.
+ * A change by deletion alone has no author to name.
  */
-export function reconnectOverlaps(
-  syncedBase: Uint8Array | null,
+export function applyForOverlaps(
+  synced: CrdtDoc,
   stepTwo: Uint8Array,
-  mine: DocJSON | null,
+  mine: DocJSON,
   own: readonly number[],
 ): Leftover[] {
-  if (syncedBase === null || mine === null) return [];
-  const scratch = loadDoc(syncedBase);
-  const baseVector = scratch.encodeStateVector();
-  const base = scriptBody(scratch).materialize();
-  if (applyInspecting(scratch, stepTwo) === null) return [];
-  const theirs = scriptBody(scratch).materialize();
+  const baseVector = synced.encodeStateVector();
+  const base = scriptBody(synced).materialize();
+  if (applyInspecting(synced, stepTwo) === null) return [];
+  const theirs = scriptBody(synced).materialize();
   const ownIds = new Set(own);
   return findOverlaps(base, mine, theirs).map((overlap) => {
-    const others = blockAuthors(scratch, overlap.blockId, baseVector).filter(
+    const others = blockAuthors(synced, overlap.blockId, baseVector).filter(
       (clientId) => !ownIds.has(clientId),
     );
-    return overlapLeftover(overlap, others);
+    // Stored attributes can contain nested objects. A review item must
+    // not give its reader a reference into the retained synced base.
+    return overlapLeftover(
+      { ...overlap, theirs: structuredClone(overlap.theirs) },
+      others,
+    );
   });
 }
 

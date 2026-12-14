@@ -10,13 +10,14 @@ import {
 import type { TourGroup, TourScenario, TourTrackId } from "@manent/demo";
 import { projectHome } from "@manent/sync-protocol";
 import type { WorkspaceRef } from "@manent/sync-protocol";
-import { Button, useWords } from "@manent/ui";
+import { Button, createValue, useSubscribable, useWords } from "@manent/ui";
 import { ChevronLeftIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { Api } from "../api.ts";
 import type { Where } from "../platform.ts";
 import { useEnvironment, useServices } from "../services/context.tsx";
+import type { PersonServices } from "../services/ports.ts";
 import { useWorkspaces } from "../services/use-workspaces.ts";
 import {
   tourActions,
@@ -152,6 +153,22 @@ export interface TourCatalog {
   readonly scenarios: readonly TourScenario[];
 }
 
+// The Library and the first script mount separate panels for the same person.
+// Retain explicit choices only for the lifetime of that person's services.
+type Expanded = ReadonlySet<TourGroup>;
+const choices = new WeakMap<
+  PersonServices,
+  ReturnType<typeof createValue<Expanded | null>>
+>();
+function groupsFor(person: PersonServices) {
+  let value = choices.get(person);
+  if (value === undefined) {
+    value = createValue<Expanded | null>(null);
+    choices.set(person, value);
+  }
+  return value;
+}
+
 /** Lists only the scenarios `isShown` passes, and draws no group that lists none. Never takes focus. */
 export function TourPanel(props?: {
   readonly docId?: string | null;
@@ -193,10 +210,13 @@ export function TourPanel(props?: {
   const demoWords = useWords("demo");
   const tourWords = useWords("tour");
   const [filter, setFilter] = useState<TourFilter>("all");
-  const [openGroups, setOpenGroups] = useState<ReadonlySet<TourGroup>>(() => {
+  const groups = groupsFor(services);
+  const [initialGroups] = useState<Expanded>(() => {
     const initial = defaultOpenGroup(shownGroups, listed, doneSet);
     return initial === null ? new Set() : new Set([initial]);
   });
+
+  const openGroups = useSubscribable(groups) ?? initialGroups;
 
   const selected =
     selectedId === null
@@ -296,14 +316,12 @@ export function TourPanel(props?: {
       activeTrack={activeTrackBanner}
       shell={where.shell}
       onFilter={setFilter}
-      onToggleGroup={(group) =>
-        setOpenGroups((prev) => {
-          const next = new Set(prev);
-          if (next.has(group)) next.delete(group);
-          else next.add(group);
-          return next;
-        })
-      }
+      onToggleGroup={(group) => {
+        const next = new Set(groups.get() ?? initialGroups);
+        if (next.has(group)) next.delete(group);
+        else next.add(group);
+        groups.set(next);
+      }}
       onSelect={(id) => tourActions.select(id)}
       onStartNextInTrack={(id) => void launchScenario(id, activeTrackId)}
       onClearTrack={() => tourActions.setTrack(null)}

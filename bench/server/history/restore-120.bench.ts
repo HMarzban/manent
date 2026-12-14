@@ -48,7 +48,7 @@ interface Editor {
   /** Resolves at the next CONTROL the room sends this connection. */
   control(): Promise<void>;
   leave(): void;
-  /** Releases the local CRDT replica's memory after leaving. */
+  /** Releases the connection and its local replica. */
   destroy(): void;
 }
 
@@ -143,6 +143,7 @@ function joined(
       service.receive(peer, { type: "UNSUBSCRIBE", docId, generation: 1 });
     },
     destroy() {
+      service.detach(peer);
       replica.destroy();
     },
   };

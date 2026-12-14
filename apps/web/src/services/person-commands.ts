@@ -43,8 +43,7 @@ import { trashActions } from "../state/trash.store.ts";
 import { workspaceActions } from "../state/workspace.store.ts";
 import { writingActions } from "../state/writing.store.ts";
 import { zoomActions } from "../state/zoom.store.ts";
-import { buildCommandContext } from "./command-context.ts";
-import type { Access } from "./command-context.ts";
+import { buildCommandContext, needsSignIn } from "./command-context.ts";
 import type {
   DocumentSource,
   Environment,
@@ -144,14 +143,13 @@ function followDocument(
 }
 
 /**
- * Holds the document the shell shows open and calls `notify` when its access changes; `accessOf` is an editor's for any
- * other document, as the status of a document still opening is.
+ * Hold the open document. Only access and the need for sign-in affect commands.
  */
 function followAccess(
   shellState: Subscribable<ShellState>,
   documents: DocumentSource,
   notify: () => void,
-): { accessOf(docId: string): Access; stop(): void } {
+): { statusOf(docId: string): StatusFacts | null; stop(): void } {
   let shown: { docId: string; status: Subscribable<StatusFacts> } | null = null;
   const stop = followShown(
     shellState,
@@ -159,10 +157,14 @@ function followAccess(
     (docId) => {
       const { status } = documents.open(docId);
       shown = { docId, status };
-      let access = status.get().access;
+      let previous = status.get();
       const stopStatus = status.subscribe((facts) => {
-        if (facts.access === access) return;
-        access = facts.access;
+        if (
+          facts.access === previous.access &&
+          needsSignIn(facts) === needsSignIn(previous)
+        )
+          return;
+        previous = facts;
         notify();
       });
       // the context read as the shell moved here was read before the document was held
@@ -175,8 +177,7 @@ function followAccess(
     },
   );
   return {
-    accessOf: (docId) =>
-      shown?.docId === docId ? shown.status.get().access : "edit",
+    statusOf: (docId) => (shown?.docId === docId ? shown.status.get() : null),
     stop,
   };
 }
@@ -278,7 +279,7 @@ export function createCommands(
         parts,
         isSignedIn(options, nodeCloud),
         // read only once the service is made, after which access is set
-        (docId) => access.accessOf(docId),
+        (docId) => access.statusOf(docId),
       ),
     settings: {
       get: (key) => settingsHere().get(key),

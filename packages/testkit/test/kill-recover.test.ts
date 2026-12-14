@@ -35,6 +35,8 @@ interface Typist {
   /** The script's lines, as one string to compare. */
   text(): string;
   stopTyping(): void;
+  progress(now: number): object;
+  summary(): ReturnType<typeof lineSummary>;
 }
 
 /** Resolves once `condition` holds, checking every `POLL_MS`; rejects after `timeoutMs`. */
@@ -64,6 +66,25 @@ function lines(handle: DocHandle): string[] {
   return blocksOf(scriptBody(handle.doc()).materialize()).map(blockText);
 }
 
+const digest = (values: readonly string[]) =>
+  new Bun.CryptoHasher("sha256").update(JSON.stringify(values)).digest("hex");
+function lineSummary(rows: readonly string[]) {
+  return {
+    count: rows.length,
+    unique: new Set(rows).size,
+    ordered: digest(rows),
+    sorted: digest(rows.toSorted()),
+  };
+}
+
+// Read all links before materialising the documents. No observer runs during the workload.
+function reportStall(editors: readonly Typist[]): void {
+  const now = Date.now();
+  const progress = editors.map((editor) => editor.progress(now));
+  const content = editors.map((editor) => editor.summary());
+  console.error(JSON.stringify({ event: "convergence", progress, content }));
+}
+
 function typeLines(bot: Bot, handle: DocHandle): Typist {
   let typed = 0;
   const timer = setInterval(
@@ -75,6 +96,28 @@ function typeLines(bot: Bot, handle: DocHandle): Typist {
     synced: () => handle.status.get().synced,
     text: () => JSON.stringify(lines(handle)),
     stopTyping: () => clearInterval(timer),
+    summary: () => lineSummary(lines(handle)),
+    progress(now) {
+      const { state, issue, leader, wentOfflineAt } = bot.client.link.get();
+      const { saved, synced, docSync, waiting, recovered, side } =
+        handle.status.get();
+      return {
+        state,
+        issue,
+        leader,
+        offlineMs: wentOfflineAt === null ? null : now - wentOfflineAt,
+        saved,
+        synced,
+        docSync,
+        waiting,
+        recovered,
+        side,
+        lastServerSeq: handle.lastServerSeq(),
+        typed: bot.ledger.all().length,
+        acknowledged: bot.ledger.acknowledged().length,
+        pending: handle.doc().hasPendingStructs(),
+      };
+    },
   };
   typists.push(typist);
   return typist;
@@ -164,6 +207,17 @@ function killsOf(value: string | undefined): number {
   return kills;
 }
 
+test("convergence evidence distinguishes order from missing lines without printing any writing", () => {
+  const forward = lineSummary(["unpublished", "cut", "cut"]);
+  const other = lineSummary(["cut", "unpublished", "cut"]);
+  const fewer = lineSummary(["cut", "unpublished"]);
+  expect([forward.count, forward.unique]).toEqual([3, 2]);
+  expect(other.ordered).not.toBe(forward.ordered);
+  expect(other.sorted).toBe(forward.sorted);
+  expect(fewer.sorted).not.toBe(forward.sorted);
+  expect(JSON.stringify(forward)).not.toContain("unpublished");
+});
+
 test("a kill count that is not a positive integer stops the run, naming the value", () => {
   for (const value of ["ten", "0", "-3", "2.5", ""])
     expect(() => killsOf(value)).toThrow(
@@ -197,7 +251,14 @@ test("the server is killed again and again under load, and no acknowledged updat
       bots.every((b) => b.synced()) &&
       new Set(bots.map((b) => b.text())).size === 1,
     30_000,
-  );
+  ).catch((cause: unknown) => {
+    try {
+      reportStall(bots);
+    } catch {
+      // A diagnostic can never replace the original reason the run stopped.
+    }
+    throw cause;
+  });
   expect(new Set(bots.map((b) => b.text())).size).toBe(1);
   expect(await integrityOf(server.dataDir)).toEqual({
     control: "ok",

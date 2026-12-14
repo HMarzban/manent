@@ -4,6 +4,146 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Check what survives the first navigation
+
+- Date: 2026-12-14
+
+### What happened
+
+The Library can appear before the desktop has decided whether to open a first script. Someone could expand a Tour group in the Library and find it closed when the new script replaced that screen.
+
+### How it was caught
+
+A controlled first launch held the desktop’s answer while the visitor opened the Desktop group. The first script mounted a different side panel. The card was absent there, although it remained available when the visitor waited for navigation before choosing the group.
+
+### Rule
+
+Keep deliberate choices with the current person for the life of their services. Read the latest choice on each click, including two clicks before the next draw. Check a second person separately.
+
+### Enforced by
+
+`apps/web/test/demo-tour.dom.test.tsx`.
+
+## Follow a request through scheduling and disposal
+
+- Date: 2026-12-14
+
+### What happened
+
+Scheduling a search pass walked every workspace before returning. In the History workload a finished writer left its document but kept its connection. A final convergence timeout also left no record of which editors were waiting.
+
+### How it was caught
+
+A test observed the calls made before the next clock turn. A second opened and closed more writers than the connection limit with the owner still editing. The last join was refused. Comparing script counts and hashes separately distinguishes different lines from the same lines in a different order.
+
+### Rule
+
+Defer queue preparation as well as indexing, and cancel pending callbacks at shutdown. Release each completed writer outside the measured interval. If a convergence check stops, record its final state without sampling the live workload or replacing the original rejection.
+
+### Enforced by
+
+`packages/server-core/test/search-security.test.ts`, `bench/test/history-bench.test.ts` and `packages/testkit/test/kill-recover.test.ts`.
+
+## Keep only the current raw block when reading a script
+
+- Date: 2026-12-14
+
+### What happened
+
+Reading a large script first made every raw block and then held that complete tree while building its normalised copy. History and document reorganisation can both need this operation while other copies are in memory.
+
+### How it was caught
+
+An observation of attribute reads on a synthetic script saw the last raw block before the first block was normalised. A comparison with the original reader checked the exact JSON and stored bytes before and after reloading the document.
+
+### Rule
+
+Normalise each block as it is read. Preserve section order and the omission of empty content. Compare the result with the schema’s own conversion including marks, unknown attributes and empty sections. Check the raw input and encoded bytes independently.
+
+### Enforced by
+
+`packages/crdt/test/mapping.test.ts`.
+
+## Keep review items separate from a reusable synced copy
+
+- Date: 2026-12-14
+
+### What happened
+
+Comparing edits at reconnect encoded the complete synced copy, loaded another document and applied the same update to both. Reusing a fully loaded copy removes these steps. A nested attribute in the other writer’s wording could then give a review item a reference into the copy kept for later comparisons.
+
+### How it was caught
+
+A test changed a nested attribute on a review item and compared the exact saved bytes with the other writer’s. Tests with out-of-order insertions and deletions checked that a copy still awaiting an earlier update kept its independent comparison.
+
+### Rule
+
+Read the wording and state vector before applying the update. Reuse only a complete loaded copy. Keep the returned wording independent of the retained document, including nested attributes.
+
+### Enforced by
+
+`packages/sync-client/test/synced-base.test.ts`.
+
+## Separate an open connection from a document that still needs sign-in
+
+- Date: 2026-12-14
+
+### What happened
+
+A request to create a script or open a studio index could ask for sign-in while the connection kept serving other scripts. The new script kept saying it was syncing, or the studio kept showing an empty loading screen.
+
+### How it was caught
+
+One index request needed sign-in while a second index stayed connected. Another test kept a script saved, delivered the waiting edit after sign-in and checked the server text. Covering every index that had never synced also marked an unsigned personal Library as unavailable.
+
+### Rule
+
+Notify the affected document. Keep the others connected and ignore late replies from an earlier connection. Distinguish a new signed-in studio still awaiting its first list from an offline or local-only Library.
+
+### Enforced by
+
+`packages/sync-client/test/create-sign-in.test.ts`, `apps/web/test/status-facts.test.ts` and `apps/web/test/library-index.test.ts`.
+
+## Keep unresolved page anchors when revising labels
+
+- Date: 2026-12-14
+
+### What happened
+
+An edit visited earlier, unchanged pages to find locks and made a full table of labels even when a document had no anchors. An imported anchor whose block is absent still reserves a label.
+
+### How it was caught
+
+A retained first page recorded reads of its lock, line and label after an edit to a later page. A separate import had no resolved page lock but reserved page number 1.
+
+### Rule
+
+Derive ordinary page numbers directly from their positions only when the anchor list is empty. Check that longer and shorter scripts match a full pagination and retain their unchanged earlier pages.
+
+### Enforced by
+
+`packages/pagination/test/incremental.test.ts`.
+
+## Check the action as well as the sign-in message
+
+- Date: 2026-12-14
+
+### What happened
+
+A saved script could ask a writer to sign in again while the tab still held its earlier sign-in. The message appeared but the command stayed hidden. A reply arriving after a switch could also restore the previous writer.
+
+### How it was caught
+
+A signed-in web session with a saved script requested another sign-in. Its command was absent. A delayed reply was then returned after the active writer, session, script or local saving state changed.
+
+### Rule
+
+Offer sign-in for that saved script without changing other commands’ view of the account. Before applying the answer check that it is for the same writer, the same session is current and the command is still available. Preserve local changes and a personal desk held offline.
+
+### Enforced by
+
+`apps/web/test/sign-in-command.dom.test.ts`.
+
 ## Separate a personal journal from a disposable demo
 
 - Date: 2026-12-13

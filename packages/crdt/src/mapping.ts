@@ -1,7 +1,7 @@
 // How the script body is stored: the layout the y-prosemirror 1.3.7 binding reads and writes.
 import {
   OVERLAPPING_MARKS,
-  canonicalDoc,
+  canonicalBlock,
   fillBlockAttrs,
   schema,
 } from "@manent/schema";
@@ -13,6 +13,7 @@ import type {
   RawElement,
   RawMark,
   RawText,
+  SectionJSON,
 } from "@manent/schema";
 import { encodeAny, toBase64 } from "lib0/buffer";
 import { digest } from "lib0/hash/sha256";
@@ -192,13 +193,19 @@ export function blockJSON(block: Y.XmlElement): BlockJSON {
 
 /** Sections and their blocks in canonical form; anything else stored is left out. */
 export function materializeDoc(fragment: Y.XmlFragment): DocJSON {
-  return canonicalDoc({
-    type: "doc",
-    content: elementsNamed(fragment, "section").map((section) => ({
-      type: "section",
-      content: elementsNamed(section, "block").map(blockJSON),
-    })),
-  });
+  const content: SectionJSON[] = [];
+  for (const section of elementsNamed(fragment, "section")) {
+    // Convert each block immediately so the raw tree need not live alongside the result.
+    const blocks = elementsNamed(section, "block").map((block) =>
+      canonicalBlock(blockJSON(block)),
+    );
+    content.push(
+      blocks.length === 0
+        ? { type: "section" }
+        : { type: "section", content: blocks },
+    );
+  }
+  return content.length === 0 ? { type: "doc" } : { type: "doc", content };
 }
 
 function rawContent(parent: Y.XmlFragment): (RawElement | RawText)[] {

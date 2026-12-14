@@ -34,7 +34,7 @@ function serverOf(input: StatusInput): StatusFacts["server"] {
   const { side } = status;
   if (side.includes("access_removed")) return "access_removed";
   if (side.includes("deleted")) return "deleted";
-  if (link.issue === "sign_in") return "sign_in";
+  if (link.issue === "sign_in" || side.includes("sign_in")) return "sign_in";
   if (side.includes("server_old") || link.issue === "server_old")
     return "server_old";
   if (link.issue === "too_old") return "app_old";

@@ -23,26 +23,35 @@ async function versionTimes(samples: number): Promise<number[]> {
   const { docId, history } = world;
   // the owner stays in the room to hear each version made; the first is the baseline of the next
   const owner = world.join(OWNER, 999);
-  const saved = await history.save(OWNER, {
-    docId,
-    key: keyOf(0),
-    kind: "saved",
-  });
-  if (!saved.ok) throw new Error(`the version was refused: ${saved.code}`);
-  const edited = spread(world.blockIds, SESSION_EDITS);
-  const times: number[] = [];
-  for (let n = 1; n <= samples; n++) {
-    const writer = world.join(WRITER, 1000 + n);
-    await writer.type(edited);
-    const told = owner.control();
-    times.push(
-      await sampleMs(async () => {
-        writer.leave();
-        await told;
-      }),
-    );
+  try {
+    const saved = await history.save(OWNER, {
+      docId,
+      key: keyOf(0),
+      kind: "saved",
+    });
+    if (!saved.ok) throw new Error(`the version was refused: ${saved.code}`);
+    const edited = spread(world.blockIds, SESSION_EDITS);
+    const times: number[] = [];
+    for (let n = 1; n <= samples; n++) {
+      const writer = world.join(WRITER, 1000 + n);
+      try {
+        await writer.type(edited);
+        const told = owner.control();
+        times.push(
+          await sampleMs(async () => {
+            writer.leave();
+            await told;
+          }),
+        );
+      } finally {
+        writer.destroy();
+      }
+    }
+    return times;
+  } finally {
+    owner.destroy();
+    await world.close();
   }
-  return times;
 }
 
 /** Sessions a process when not given: 8 outside quick mode, so five processes give the 40 a p95 is judged over. */

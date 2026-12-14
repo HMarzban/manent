@@ -192,6 +192,56 @@ test("a group with no scenario listed is not drawn", async () => {
   services.dispose();
 });
 
+async function showTourPanel(services: PersonServices, docId: string | null) {
+  act(() => mounted?.unmount());
+  mounted = null;
+  document.body.replaceChildren();
+  const panel = await render(
+    <ServicesProvider services={services}>
+      <TourPanel docId={docId} />
+    </ServicesProvider>,
+  );
+  const group = buttons(panel).find(
+    (button) => nameOf(button)?.trim() === "Desktop",
+  );
+  if (!group) throw new Error("no Desktop group");
+  return {
+    group,
+    count: () =>
+      panel.querySelectorAll('[data-tour-card="desktop-first-script"]').length,
+  };
+}
+
+test("Tour keeps an expanded group when the first script replaces the Library", async () => {
+  const you = testServices({ userId: "you" });
+  const sam = testServices({ userId: "sam" });
+  try {
+    const library = await showTourPanel(you, null);
+    expect(library.group.getAttribute("aria-expanded")).toBe("false");
+    act(() => library.group.click());
+    expect(library.count()).toBe(1);
+    const page = await showTourPanel(
+      you,
+      "0193b1f4-2c1e-7a00-8000-00000000000c",
+    );
+    expect(page.group.getAttribute("aria-expanded")).toBe("true");
+    expect(page.count()).toBe(1);
+    expect((await showTourPanel(sam, null)).count()).toBe(0);
+    const again = await showTourPanel(you, null);
+    expect(again.count()).toBe(1);
+    act(() => {
+      again.group.click();
+      again.group.click();
+    });
+    expect(again.count()).toBe(1);
+    act(() => again.group.click());
+    expect((await showTourPanel(you, null)).count()).toBe(0);
+  } finally {
+    you.dispose();
+    sam.dispose();
+  }
+});
+
 /** A server status the demo bar has heard, as its query holds it. */
 function HeardServer(props: { state: string }): ReactNode {
   useQuery({

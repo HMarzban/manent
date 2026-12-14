@@ -5,7 +5,7 @@ import {
   parseDoc,
   validateDoc,
 } from "@manent/schema";
-import type { RawElement } from "@manent/schema";
+import type { DocJSON, RawElement } from "@manent/schema";
 import * as Y from "yjs";
 import {
   scriptBody,
@@ -184,4 +184,41 @@ test("what a foreign writer left is visible to validation, and absent from the s
   expect(codes).toContain("unknown_node");
   expect(codes).toContain("non_text_content");
   expect(() => parseDoc(scriptBody(doc).materialize())).not.toThrow();
+});
+
+test("materialize preserves canonical JSON order and stored bytes across empty sections", () => {
+  const marked = docWith({ id: ID, zoom: 2, accent: "red" }, [
+    {
+      text: "Rain ",
+      marks: [{ type: "blink", attrs: { rate: 2, shade: "blue" } }],
+    },
+    { text: "falls", marks: [{ type: "bold" }] },
+  ]);
+  const cases: DocJSON[] = [
+    { type: "doc", content: [] },
+    {
+      type: "doc",
+      content: [
+        { type: "section", content: [] },
+        ...marked.content!,
+        { type: "section" },
+        ...SAMPLE.content!,
+      ],
+    },
+  ];
+  for (const json of cases) {
+    const doc = scriptDocFromJSON(json);
+    try {
+      const body = scriptBody(doc);
+      const before = doc.encodeState();
+      const raw = JSON.stringify(body.materializeRaw());
+      expect(JSON.stringify(body.materialize())).toBe(
+        JSON.stringify(canonicalDoc(json)),
+      );
+      expect(JSON.stringify(body.materializeRaw())).toBe(raw);
+      expect(doc.encodeState()).toEqual(before);
+    } finally {
+      doc.destroy();
+    }
+  }
 });

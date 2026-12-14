@@ -71,6 +71,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-14 — Opening the first script keeps the Tour groups you chose. A saved script can ask you to sign in again while other scripts sync. A late sign-in reply no longer switches you back to the previous writer. A new studio defers its search scan. Reading a script normalises one block at a time. Reconnecting can reuse a complete synced copy. Editing pages without locks avoids recalculating earlier labels. The History benchmark closes each finished writer. Test diagnostics record a slow studio sign-in, compare copy methods after an empty Windows WebKit paste and report connection states, counts and hashes if the process-stop test times out waiting for editors to agree.
+
 - 2026-12-13 — A demo reset in another tab keeps the personal browser journal. When the original studio cannot be confirmed, the desk stays offline and the writer can back up saved personal scripts. The command list keeps typing out of the script while loading and drops pending commands if the person changes. Reset notices in all five languages explain what happens to unsent demo work.
 
 - 2026-12-13 — A lost reply before a script reorganisation could repeat words that the server had already accepted. The merge now checks the original edits. Restarting during that merge keeps later writing, and a first desktop sync includes edits still waiting for disk space.

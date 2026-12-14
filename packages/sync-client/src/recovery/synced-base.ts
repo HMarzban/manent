@@ -4,7 +4,7 @@ import { createDoc, loadDoc, mergeUpdates, scriptBody } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
 import type { DocJSON } from "@manent/schema";
 import type { LoadedDocument, StoredUpdate } from "../ports/ports.ts";
-import { reconnectOverlaps } from "../review/overlaps.ts";
+import { applyForOverlaps } from "../review/overlaps.ts";
 import type { Leftover } from "./recover.ts";
 
 /** A heal push sent and not yet answered. */
@@ -76,10 +76,24 @@ export class SyncedBase {
     mine: DocJSON | null,
     own: readonly number[],
   ): Leftover[] {
-    const found =
-      mine === null ? [] : reconnectOverlaps(this.state(), update, mine, own);
-    this.take(update);
-    return found;
+    if (mine !== null && this.doc !== null && !this.doc.hasPendingStructs())
+      return applyForOverlaps(this.doc, update, mine, own);
+
+    const state = mine === null ? null : this.state();
+    if (state === null || mine === null) {
+      this.take(update);
+      return [];
+    }
+    // Keep the independent snapshot when the base still awaits a dependency
+    // (including a deletion), or we have only the original stored bytes.
+    const scratch = loadDoc(state);
+    try {
+      const found = applyForOverlaps(scratch, update, mine, own);
+      this.take(update);
+      return found;
+    } finally {
+      scratch.destroy();
+    }
   }
 
   /** The requests through `clientSeq` are acknowledged: the heal push and the own updates of `waiting` they cover join the base. */

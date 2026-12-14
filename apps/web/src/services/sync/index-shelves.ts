@@ -115,17 +115,17 @@ function fill(
   const access = (): void => {
     const status = handle.status.get();
     // A new browser store can be empty until the first sync. Offline and cached lists remain usable.
-    const opening =
+    const awaitingFirstSync =
       signedIn &&
-      status.side.length === 0 &&
       status.neverSynced &&
       status.link !== "offline" &&
       status.wentOfflineAt === null &&
       status.nodeReady !== true;
     shelf.loadState.set(
-      status.side.includes("access_removed")
+      status.side.includes("access_removed") ||
+        (awaitingFirstSync && status.side.includes("sign_in"))
         ? "problem"
-        : opening
+        : awaitingFirstSync && status.side.length === 0
           ? "opening"
           : "cached",
     );

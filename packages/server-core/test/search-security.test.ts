@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import {
   ALTERNATES_MAP,
   NOTES_MAP,
@@ -708,6 +708,39 @@ test("scheduleCatchUp indexes newly placed documents incrementally via clock tic
   );
 
   h.search.stop();
+});
+
+test("scheduling search after adoption does no synchronous scan and shares the next pass", async () => {
+  const h = createHarness();
+  await seedCorpus(h);
+  const indexed = spyOn(h.searchIndex, "indexedDocIds");
+  const homes = spyOn(h.storage.directory, "homes");
+  try {
+    h.search.scheduleCatchUp();
+    h.search.scheduleCatchUp();
+    expect(indexed).toHaveBeenCalledTimes(0);
+    expect(homes).toHaveBeenCalledTimes(0);
+    h.fc.advance(1);
+    expect(indexed).toHaveBeenCalledTimes(1);
+    expect(h.searchIndex.headOf(DOC_PUBLIC)).not.toBeNull();
+  } finally {
+    homes.mockRestore();
+    indexed.mockRestore();
+    h.search.stop();
+  }
+});
+
+test("stopping search cancels a requested scan before it touches storage", () => {
+  const h = createHarness();
+  const homes = spyOn(h.storage.directory, "homes");
+  try {
+    h.search.scheduleCatchUp();
+    h.search.stop();
+    h.fc.advance(1);
+    expect(homes).toHaveBeenCalledTimes(0);
+  } finally {
+    homes.mockRestore();
+  }
 });
 
 test("folder: operator matches Arabic and Persian orthographic variants online via normalizeArabicSearch", async () => {

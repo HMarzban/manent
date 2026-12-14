@@ -8,7 +8,7 @@ const MAX_DELAY_MS = 5_000;
 export interface CreateRetryCallbacks {
   stillCurrent(): boolean;
   onCreated(): void;
-  onRefused(reason: "deleted" | "access_removed"): void;
+  onRefused(reason: "deleted" | "access_removed" | "sign_in"): void;
 }
 
 /** Retries `transport.createDocument` with bounded backoff on transient unreachable errors until cancelled. */
@@ -41,12 +41,8 @@ export class CreateRetry {
       },
       (error: unknown) => {
         if (!(error instanceof ConnectError)) throw error;
-        if (
-          run !== this.run ||
-          error.code !== "unreachable" ||
-          !callbacks.stillCurrent()
-        )
-          return;
+        if (run !== this.run || !callbacks.stillCurrent()) return;
+        if (error.code === "sign_in") return callbacks.onRefused("sign_in");
         const delayMs = Math.min(MAX_DELAY_MS, INITIAL_DELAY_MS * 2 ** attempt);
         this.cancelTimer = this.clock.schedule(() => {
           this.cancelTimer = null;

@@ -13,6 +13,126 @@ test.afterAll(async () => {
   await harness.stop();
 });
 
+// Compare the browser's own copy with a cancelled copy in a separate page
+// only after a trusted paste has already differed on a disposable runner.
+test.afterEach(async ({ page, browserName }, info) => {
+  if (
+    info.status !== "failed" ||
+    browserName !== "webkit" ||
+    info.title !== "a paste of fifty pages" ||
+    process.platform !== "win32" ||
+    process.env.GITHUB_ACTIONS !== "true" ||
+    process.env.RUNNER_ENVIRONMENT !== "github-hosted" ||
+    page.isClosed()
+  )
+    return;
+  await compareEmptyPaste(page).catch(() => {
+    console.warn(
+      "Clipboard comparison unavailable. The first paste check still applies.",
+    );
+  });
+});
+
+async function compareEmptyPaste(page: Page) {
+  const mismatch = await page.evaluate(() => {
+    const { copy, paste } = document.body.dataset;
+    if (copy !== "true" || !paste || paste === "true") return false;
+    const result: unknown = JSON.parse(paste);
+    if (typeof result !== "object" || result === null) return false;
+    const trusted = Reflect.get(result, "trusted");
+    const received = Reflect.get(result, "received");
+    const expected = Reflect.get(result, "expected");
+    return (
+      trusted === true &&
+      typeof expected === "number" &&
+      expected > 0 &&
+      received === 0
+    );
+  });
+  if (!mismatch) return;
+  const control = await page.context().newPage();
+  try {
+    const url = new URL("/clipboard-check", harness.url).href;
+    await control.route(url, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: '<!doctype html><meta charset="utf-8"><input id="source"><textarea id="target"></textarea>',
+      }),
+    );
+    for (const variant of ["native", "plain", "rich", "large"] as const) {
+      await control.goto(url);
+      await control.evaluate((kind) => {
+        function collectClipboard(event: ClipboardEvent) {
+          const data = event.clipboardData;
+          const text = data?.getData("text/plain").replaceAll("\r\n", "\n");
+          return {
+            trusted: event.isTrusted,
+            exact: text === expected,
+            length: text?.length ?? null,
+            html: Boolean(data?.getData("text/html")),
+          };
+        }
+        const source = document.querySelector<HTMLInputElement>("#source")!;
+        const target = document.querySelector<HTMLTextAreaElement>("#target")!;
+        const rows = Array.from(
+          { length: kind === "large" ? 1250 : 1 },
+          (_, i) => kind + " " + i + " " + "word ".repeat(16) + "end",
+        );
+        const expected = rows.join("\n\n");
+        source.value = kind === "native" ? expected : "selection";
+        const details = {
+          kind,
+          expected: expected.length,
+          copy: false,
+          staged: false,
+        };
+        const save = (paste: ReturnType<typeof collectClipboard> | null) => {
+          document.body.dataset.result = JSON.stringify({ ...details, paste });
+        };
+        save(null);
+        source.addEventListener(
+          "copy",
+          (event) => {
+            details.copy = event.isTrusted;
+            if (kind !== "native" && event.clipboardData) {
+              event.preventDefault();
+              event.clipboardData.clearData();
+              if (kind !== "plain")
+                event.clipboardData.setData(
+                  "text/html",
+                  rows.map((line) => "<p>" + line + "</p>").join(""),
+                );
+              event.clipboardData.setData("text/plain", expected);
+              details.staged = collectClipboard(event).exact;
+            }
+            save(null);
+          },
+          { once: true },
+        );
+        target.addEventListener(
+          "paste",
+          (event) => {
+            event.preventDefault();
+            save(collectClipboard(event));
+          },
+          { once: true },
+        );
+        source.focus();
+        source.select();
+      }, variant);
+      await control.keyboard.press("Control+c");
+      await control.locator("#target").focus();
+      await control.keyboard.press("Control+v");
+      console.log(
+        "Clipboard control",
+        await control.evaluate(() => document.body.dataset.result),
+      );
+    }
+  } finally {
+    await control.close();
+  }
+}
+
 // The probe is reached with brackets: the lint refuses a member name that begins with an underscore.
 async function open(page: Page, query: string): Promise<void> {
   await page.goto(`${harness.url}?${query}`);

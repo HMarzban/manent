@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { createDoc, jsonMap, scriptBody } from "@manent/crdt";
 import type { JsonMapView } from "@manent/crdt";
+import { ConnectError } from "@manent/sync-client";
 import type { DocHandle } from "@manent/sync-client";
 import { indexDocId, projectHome } from "@manent/sync-protocol";
 import { createValue } from "@manent/ui";
@@ -628,4 +629,55 @@ test("a new film stores its four groups and template together in one project upd
   } finally {
     await index.close();
   }
+});
+
+test("the Library distinguishes an index awaiting sign-in from an empty studio", async () => {
+  const { world, seedWorkspace, personServices, settleAll } =
+    await createIndexWorld();
+  const workspace = "second";
+  await seedWorkspace(MEDIUM, [["sam", "owner"]]);
+  await seedWorkspace(workspace, [["sam", "owner"]]);
+  const transport = world.network.transport.bind(world.network);
+  let refused = true;
+  world.network.transport = (userId) => {
+    const inner = transport(userId);
+    return {
+      ...inner,
+      async createDocument(request) {
+        if (refused && request.docId === indexDocId("workspace", workspace))
+          throw new ConnectError("sign_in");
+        return inner.createDocument(request);
+      },
+    };
+  };
+  const sam = await personServices({ person: SAM });
+  const existing = sam.library.loadState(MEDIUM);
+  await settleAll();
+  expect(existing.get()).toBe("cached");
+  const studio = sam.library.loadState(workspace);
+  expect(studio.get()).toBe("opening");
+  await settleAll();
+  expect(sam.sync.link.get().state).toBe("online");
+  expect([existing.get(), studio.get()]).toEqual(["cached", "problem"]);
+  refused = false;
+  sam.sync.client.setOnline(false);
+  await settleAll();
+  sam.sync.client.setOnline(true);
+  await settleAll();
+  expect(studio.get()).toBe("cached");
+  const index = await sam.sync.client.open(indexDocId("workspace", workspace));
+  expect(index.status.get().synced).toBe(true);
+  await index.close();
+});
+
+test("a personal Library without a sign-in opens its local project list", async () => {
+  const { personServices, settleAll } = await createIndexWorld();
+  const you = await personServices({
+    person: { token: null, userId: "you", name: "You" },
+  });
+  await you.ready;
+  const state = you.library.loadState("you");
+  await settleAll();
+  expect(you.sync.signedIn).toBe(false);
+  expect(state.get()).toBe("cached");
 });

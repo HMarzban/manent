@@ -79,12 +79,11 @@ class DocSubscription implements Subscription {
   private readonly options: SubscriptionOptions;
 
   constructor(options: SubscriptionOptions) {
-    const { docId, ports } = options;
+    const { docId, ports, journal, copy } = options;
     this.options = options;
     this.base = new SyncedBase(options.syncedBase);
     this.createRetry = new CreateRetry(docId, ports.transport, ports.clock);
     this.handshake = createHandshake({ docId, clock: ports.clock, host: this });
-    const { journal, copy } = options;
     this.recovery = new PushRecovery({
       journal,
       copy,
@@ -117,7 +116,8 @@ class DocSubscription implements Subscription {
     this.createRetry.cancel();
     this.connection += 1;
     this.handshake.connect(send, gate);
-    if (gate === "ok" && this.side.delete("server_old")) {
+    const upgraded = gate === "ok" && this.side.delete("server_old");
+    if (this.side.delete("sign_in") || upgraded) {
       this.stopped = false;
       this.handshake.resume();
     }

@@ -12,6 +12,8 @@ export interface CommandContext {
   shell: "web" | "desktop";
   demo: boolean;
   signedIn: boolean;
+  /** A saved document has asked for a new sign-in despite the tab's token. */
+  documentNeedsSignIn?: boolean;
   /**
    * Whether the person can add to the workspace the Library shows: `read_only` once its index answered that their role
    * only reads it, `getting_ready` while it is being seeded; `writable` off the Library and while neither is known.

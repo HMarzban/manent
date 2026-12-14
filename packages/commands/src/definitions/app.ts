@@ -207,7 +207,12 @@ export const APP_COMMANDS = [
     keysFixed: false,
     when: (ctx) => ctx.online,
     whyNot: () => "needs a connection",
-    visible: (ctx) => !ctx.signedIn,
+    visible: (ctx) =>
+      !ctx.signedIn ||
+      (ctx.shell === "web" &&
+        ctx.screen === "document" &&
+        ctx.docOpen &&
+        ctx.documentNeedsSignIn === true),
     checked: null,
     passThrough: null,
     menus: [],

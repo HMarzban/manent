@@ -63,6 +63,7 @@ export function createSearchService(
   const metaCache = new Map<string, string>();
   const dirtyUserIndexes = new Set<string>();
   let stopped = false;
+  let cancelStart: (() => void) | null = null;
   let cancelDebounce: (() => void) | null = null;
   let debounceStartedAt: number | null = null;
   let cancelStep: (() => void) | null = null;
@@ -367,19 +368,25 @@ export function createSearchService(
     return { ok: true, value: { results } };
   }
 
-  if (options.scheduleCatchUp === true)
-    cancelDebounce = clock.schedule(() => {
-      cancelDebounce = null;
+  // Preparing the queue scans all homes, so defer that work as well.
+  function scheduleCatchUp(): void {
+    if (stopped || cancelStart !== null) return;
+    cancelStart = clock.schedule(() => {
+      cancelStart = null;
       triggerCatchUp();
     }, 0);
+  }
+  if (options.scheduleCatchUp === true) scheduleCatchUp();
 
   return {
     hooks,
     search,
     catchUpNow,
-    scheduleCatchUp: triggerCatchUp,
+    scheduleCatchUp,
     stop() {
       stopped = true;
+      cancelStart?.();
+      cancelStart = null;
       cancelDebounce?.();
       cancelStep?.();
       cancelDebounce = cancelStep = debounceStartedAt = catchUpMeta = null;

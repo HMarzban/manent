@@ -391,6 +391,14 @@ test("selecting ar, fa, fr and es on ChooseScreen updates folio live, lazily see
         const signInRes = await signInResponsePromise;
         const signInMs = performance.now() - signInStart;
         expect(signInRes.ok()).toBe(true);
+        if (signInMs >= 2_000) {
+          // The total starts before the click. Network timing is relative to the request.
+          const { requestStart, responseStart } = signInRes.request().timing();
+          console.error(
+            "Studio sign-in",
+            JSON.stringify({ locale, signInMs, requestStart, responseStart }),
+          );
+        }
         expect(signInMs).toBeLessThan(2_000);
 
         await page.waitForURL((url) => url.pathname === "/", {

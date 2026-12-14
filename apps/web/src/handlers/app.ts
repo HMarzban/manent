@@ -54,8 +54,23 @@ export function appHandlers(
         router.navigate("/preferences/device");
         return;
       }
+      const session = usePerson.getState();
+      const { docId } = deps.shellState();
+      const saved = () => services.closing.localSave.get() === "ok";
+      if ((session.person?.userId ?? "you") !== services.userId || !saved())
+        return;
       void api.signIn(services.userId).then((result) => {
-        if (result.ok) usePerson.getState().setPerson(result.person);
+        if (
+          !result.ok ||
+          result.person.userId !== services.userId ||
+          usePerson.getState() !== session ||
+          deps.shellState().docId !== docId ||
+          !saved() ||
+          (services.userId === "you" && personalDeskHeld())
+        )
+          return;
+        const action = services.commands.state("app.signInToSync");
+        if (action.visible && action.enabled) session.setPerson(result.person);
       });
     },
     "app.switchPerson": () => router.navigate(chooseUrl(router.here().href)),

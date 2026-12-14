@@ -338,7 +338,8 @@ export function repaginate(
   const shift = edit.newEnd - edit.oldEnd;
   const reach = reachOf(prev, own, edit);
   let { first, end } = reach;
-  const before = startsOf(prev, edit);
+  const unlocked = locks.anchors.length === 0;
+  const before = unlocked ? [] : startsOf(prev, edit);
   const plan: LockPlan = needsResolving(prev, own, edit)
     ? planLocks(own, profile, locks)
     : { starts: before, taken: takenOf(locks) };
@@ -372,21 +373,25 @@ export function repaginate(
     ...prev.pages.slice(0, from).map((old) => ({ page: old, old })),
     ...refill(prev, flow, from, end, shift),
   ];
-  const labels = pageLabels(
-    flow,
-    kept.map(({ page }) => page),
-    plan.taken,
-  );
+  // Without anchors the label depends only on the page index.
+  const labels = unlocked
+    ? null
+    : pageLabels(
+        flow,
+        kept.map(({ page }) => page),
+        plan.taken,
+      );
   return Object.freeze({
     engineVersion: prev.engineVersion,
     profile,
     locks,
     blocks: own,
     metrics,
-    pages: kept.map(({ page, old }, index) =>
-      old !== null && old.index === index && old.label === labels[index]
-        ? old
-        : Object.freeze({ ...page, index, label: labels[index]! }),
-    ),
+    pages: kept.map(({ page, old }, index) => {
+      if (old?.index === index && (!labels || old.label === labels[index]))
+        return old;
+      const label = labels ? labels[index]! : String(index + 1);
+      return Object.freeze({ ...page, index, label });
+    }),
   });
 }
