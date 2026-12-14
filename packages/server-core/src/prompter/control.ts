@@ -19,7 +19,7 @@ import type {
   PrompterScrollCommand,
   PrompterScrollState,
 } from "@manent/sync-protocol";
-import type { Clock, SyncService } from "../sync/ports.ts";
+import type { Clock, Peer, SyncService } from "../sync/ports.ts";
 import type { Room } from "../sync/rooms.ts";
 import {
   checkRundownControlAccess,
@@ -69,8 +69,9 @@ export interface PrompterControlService {
     docId: string,
     cmd: PrompterScrollCommand,
   ): Promise<PrompterControlOutcome<PrompterControlResponse>>;
-  onEditorLeft(room: Room, userId: string): void;
+  onSubscriberLeft(room: Room, peer: Peer): void;
   onForgotten(room: Room): void;
+  leaseUntil(docId: string): number;
   sendSnapshotTo(
     docId: string,
     tell: (message: Message) => void,
@@ -332,14 +333,12 @@ export function createPrompterControl(options: {
         return { ok: true, value: { scroll, operator, serverTime: now } };
       });
     },
-    onEditorLeft(room, userId) {
+    onSubscriberLeft(room, { userId, deviceId }) {
       const state = byDoc.get(room.docId);
       const holding = state?.operator ?? null;
-      if (state === undefined || holding === null || holding.userId !== userId)
-        return;
+      if (!state || !isHolder(holding, userId, deviceId)) return;
       for (const peer of [...room.editors.keys(), ...room.viewers.keys()])
-        if (peer.userId === userId && peer.deviceId === holding.deviceId)
-          return;
+        if (peer.userId === userId && peer.deviceId === deviceId) return;
       if (
         state.generation !== null &&
         state.generation !== room.row.generation
@@ -349,6 +348,7 @@ export function createPrompterControl(options: {
       }
       clearOperator(room.docId, state, clock.now());
     },
+    leaseUntil: (docId) => byDoc.get(docId)?.operator?.expiresAt ?? 0,
     onForgotten(room) {
       const state = byDoc.get(room.docId);
       if (state === undefined) return;

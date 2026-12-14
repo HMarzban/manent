@@ -14,6 +14,7 @@ import type {
   ServerVersions,
   VersionSet,
 } from "@manent/sync-protocol";
+import { readRefusal } from "../session/refusals.ts";
 import { gateServer } from "../link/gate.ts";
 import type { ServerGate } from "../link/gate.ts";
 import { INITIAL_LINK, linkStep } from "../link/machine.ts";
@@ -74,6 +75,7 @@ interface LinkDriverOptions {
   minServer: VersionSet;
   build: string;
   deviceId: string;
+  journalId?: string;
   ports: SyncClientPorts;
   host: LinkDriverHost;
 }
@@ -145,6 +147,9 @@ class Driver implements LinkDriver {
   send(message: Message): void {
     const connection = this.current?.connection;
     if (connection === null || connection === undefined) return;
+    const { journalId } = this.options;
+    if (message.type === "SET" && journalId !== undefined)
+      message = { ...message, journalId };
     for (const frame of this.encoder.encode(message)) connection.send(frame);
   }
 
@@ -307,6 +312,15 @@ class Driver implements LinkDriver {
   private route(message: Message): void {
     const { host } = this.options;
     if ("docId" in message) {
+      if (message.type === "CONTROL" && message.kind === "upstream_refused") {
+        const refusal = readRefusal(message.data);
+        if (
+          !refusal ||
+          (refusal.journalId !== undefined &&
+            refusal.journalId !== this.options.journalId)
+        )
+          return;
+      }
       host.receive(message);
       return;
     }

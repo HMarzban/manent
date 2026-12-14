@@ -167,3 +167,6 @@ The evidence or event that would reopen this.
 - [0119. Keep the source of desktop writing](0119-keep-the-source-of-desktop-writing.md)
 - [0120. Prove which writes a replay shares](0120-prove-which-writes-a-replay-shares.md)
 - [0121. Protect the personal browser desk](0121-protect-the-personal-browser-desk.md)
+- [0122. Keep the desktop position during a cloud change](0122-keep-the-desktop-position-during-a-cloud-change.md)
+- [0123. Finish rundown updates before transfer](0123-finish-rundown-updates-before-transfer.md)
+- [0124. Keep desktop settings through first sync](0124-keep-desktop-settings-through-first-sync.md)

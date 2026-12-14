@@ -43,6 +43,7 @@ interface CommittedSend {
 }
 
 export interface PrompterSender {
+  pending(id: string): boolean;
   inChain<T>(rundownId: string, run: () => Promise<T>): Promise<T>;
   send(
     userId: string,
@@ -57,6 +58,7 @@ export interface PrompterSender {
     rundownId: string,
     rowId: string,
     liveStoryDoc: CrdtDoc | null,
+    activityAt: number,
   ): Promise<"sent" | "inside_window" | "skipped" | "retry">;
   dropRow(rundownId: string, rowId: string): void;
 }
@@ -77,6 +79,7 @@ export function createPrompterSender(options: {
 
   return {
     inChain,
+    pending: inChain.pending,
     async send(userId, request) {
       const preAuth = authorizePrompterRequest(
         storage,
@@ -290,7 +293,7 @@ export function createPrompterSender(options: {
         return { ok: true, value: response };
       });
     },
-    async sendAutomatic(rundownId, rowId, liveStoryDoc) {
+    async sendAutomatic(rundownId, rowId, liveStoryDoc, activityAt) {
       return inChain(rundownId, async () => {
         if (storage.directory.tombstoneOf(rundownId) !== null) return "skipped";
         const place = storage.directory.placeOf(rundownId);
@@ -300,6 +303,7 @@ export function createPrompterSender(options: {
         const planned: { storyId: string; sentAt: number }[] = [];
         const committed: CommittedSend[] = [];
         const written = await sync().authorityWrite(rundownId, {
+          activityAt,
           userId: SYSTEM_USER_ID,
           origin: "system",
           edit(doc) {

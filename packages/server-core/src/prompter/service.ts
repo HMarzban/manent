@@ -109,15 +109,19 @@ export function createPrompterService(
   });
 
   const hooks: SyncHooks = {
+    shutdown: autoSender.stop,
+    pendingForHandoff: (id) => sender.pending(id) || autoSender.pending(id),
     committed(committed) {
       ownedAirWindows?.hooks.committed?.(committed);
       const { room, update } = committed;
       if (room.kind === "rundown") autoSender.onRundownCommitted(room, update);
       else if (room.kind === "script") autoSender.onStoryCommitted(room);
     },
-    editorLeft(room, userId) {
-      if (room.kind === "rundown") control.onEditorLeft(room, userId);
+    subscriberLeft(room, peer) {
+      if (room.kind === "rundown") control.onSubscriberLeft(room, peer);
     },
+    retainUntil: (room) =>
+      room.kind === "rundown" ? control.leaseUntil(room.docId) : 0,
     forgotten(room) {
       ownedAirWindows?.hooks.forgotten?.(room);
       autoSender.onForgotten(room);

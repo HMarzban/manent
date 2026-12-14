@@ -1,13 +1,9 @@
 // Automatic prompter sends: 2 s quiet debounce outside the air window, row state sync and window-end flush.
-import {
-  readRundown,
-  readRundownWrites,
-  writePrompterState,
-} from "@manent/crdt";
+import { readRundown, readRundownWrites } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
 import type { BlockJSON, RundownJSON } from "@manent/schema";
 import type { Storage } from "@manent/storage";
-import { SYSTEM_USER_ID } from "../rebuild/rebuilder.ts";
+import { createRowStates } from "./row-states.ts";
 import type { AirWindows } from "../rundown/air-window.ts";
 import { createStoryLinks } from "../rundown/story-links.ts";
 import type { Clock, SyncService } from "../sync/ports.ts";
@@ -67,6 +63,7 @@ export interface AutoSender {
   onRundownCommitted(room: Room, update: Uint8Array): void;
   onSubscribed(docId: string): void;
   onForgotten(room: Room): void;
+  pending(id: string): boolean;
   stop(): void;
 }
 
@@ -107,16 +104,16 @@ export function createAutoSender(options: {
   function runAutoSend(
     rundownId: string,
     rowId: string,
-    storyId: string | null,
+    storyId: string,
     isRetry: boolean,
+    activityAt = clock.now(),
   ): void {
-    const liveDoc = storyId === null ? null : liveDocOf(storyId);
     void sender()
-      .sendAutomatic(rundownId, rowId, liveDoc)
+      .sendAutomatic(rundownId, rowId, liveDocOf(storyId), activityAt)
       .then((outcome) => {
         if (outcome === "inside_window") syncWindowEnd(rundownId);
         else if (outcome === "retry" && !isRetry)
-          scheduleAutoSend(rundownId, rowId, storyId, true);
+          scheduleAutoSend(rundownId, rowId, storyId, true, activityAt);
       })
       .catch(() => {
         // the rundown was removed before the automatic send ran
@@ -183,8 +180,9 @@ export function createAutoSender(options: {
   function scheduleAutoSend(
     rundownId: string,
     rowId: string,
-    storyId: string | null,
+    storyId: string,
     isRetry: boolean,
+    activityAt = clock.now(),
   ): void {
     if (airWindows.isInside(rundownId, clock.now())) {
       cancelRow(rundownId, rowId);
@@ -201,72 +199,19 @@ export function createAutoSender(options: {
           syncWindowEnd(rundownId);
           return;
         }
-        runAutoSend(rundownId, rowId, storyId, isRetry);
+        runAutoSend(rundownId, rowId, storyId, isRetry, activityAt);
       }, AUTO_SEND_QUIET_MS),
     );
   }
 
-  function syncRowStates(rundownId: string, rowIds: readonly string[]): void {
-    void sender()
-      .inChain(rundownId, async () => {
-        const snap = readRundownSnapshot(storage, rundownId, null);
-        if (snap === null) return;
-        const file = storage.open(snap.home);
-        const byId = new Map(snap.rundown.rows.map((row) => [row.id, row]));
-        const wanted = new Map<string, "on" | "changed">();
-        for (const rowId of rowIds) {
-          const row = byId.get(rowId);
-          if (row === undefined || row.kind !== "script" || row.docId === null)
-            continue;
-          if (row.prompter === null) continue;
-          const headBlocks = readStoryHeadBlocks(
-            storage,
-            snap.home,
-            row.docId,
-            liveDocOf(row.docId),
-          );
-          if (headBlocks === null) continue;
-          const nextState = isRowChanged(
-            storage,
-            snap.home,
-            file,
-            rundownId,
-            row,
-            headBlocks,
-          )
-            ? "changed"
-            : "on";
-          if (row.prompter.state !== nextState) wanted.set(rowId, nextState);
-        }
-        if (wanted.size === 0) return;
-        await sync().authorityWrite(rundownId, {
-          userId: SYSTEM_USER_ID,
-          origin: "system",
-          edit(doc) {
-            const liveRows = new Map(
-              readRundown(doc).rows.map((row) => [row.id, row]),
-            );
-            for (const [rowId, nextState] of wanted) {
-              const live = liveRows.get(rowId);
-              if (live === undefined || live.prompter === null) continue;
-              if (live.prompter.state === nextState) continue;
-              writePrompterState(doc, rowId, {
-                ...live.prompter,
-                state: nextState,
-              });
-            }
-            return { ok: true };
-          },
-          inTransaction() {},
-        });
-      })
-      .catch(() => {
-        // the rundown was removed before the state update ran
-      });
-  }
+  const rows = createRowStates({ storage, clock, sync, sender, liveDocOf });
+  const { syncRowStates } = rows;
 
   return {
     cancelRow,
+    pending: (id) =>
+      rows.pending(id) ||
+      [...autoTimers.keys()].some((key) => key.startsWith(id + ":")),
     onStoryCommitted(room) {
       if (room.mode !== "authority") return;
       liveScripts.set(room.docId, room);
@@ -387,6 +332,7 @@ export function createAutoSender(options: {
       liveScripts.delete(room.docId);
     },
     stop() {
+      rows.stop();
       for (const cancel of autoTimers.values()) cancel();
       autoTimers.clear();
       for (const cancel of windowEndTimers.values()) cancel();
