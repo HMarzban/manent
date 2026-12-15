@@ -105,9 +105,9 @@ export function createReseed(options: {
   // Earlier desktops could forget their only seed on leaving the demo.
   // Read this once at launch. A new desk can still send its first local draft.
   const earlier = records.sourceSeed() === null ? records.people() : [];
-  const uncertain = earlier.some(
-    ({ userId }) => records.docsOf(userId).length > 0,
-  );
+  const uncertain =
+    (earlier.length > 0 && records.hasHandoff()) ||
+    earlier.some(({ userId }) => records.docsOf(userId).length > 0);
   let inspected: Promise<boolean> | undefined;
   function priorAssociation(): Promise<boolean> {
     if (uncertain || !options.safety) return Promise.resolve(uncertain);

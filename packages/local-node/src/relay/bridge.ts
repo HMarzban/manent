@@ -17,7 +17,10 @@ import type {
 } from "./bridge-types.ts";
 import { ORIGIN_RELAY, clientIdsOf, createFollowing } from "./follow.ts";
 import type { Line, SetItem } from "./follow.ts";
-import { createSettingRequests } from "./setting-requests.ts";
+import {
+  createSettingRequests,
+  holdDuringTransfer,
+} from "./setting-requests.ts";
 import {
   createSlowLink,
   createStatusThrottle,
@@ -57,7 +60,6 @@ export function createRelayBridge(options: RelayBridgeOptions): RelayBridge {
         current: null,
         events: [],
         seen: new Set(),
-        held: [],
         delayed: 0,
       };
       relayed.set(docId, doc);
@@ -89,11 +91,12 @@ export function createRelayBridge(options: RelayBridgeOptions): RelayBridge {
       const link =
         client?.link.get().state ??
         (relaying && online ? "connecting" : "offline");
-      return ownStatus({
+      const own = ownStatus({
         link,
         device,
         handoffRefused: options.handoffRefused(docId),
       });
+      return { ...own, waiting: records.heldSettings(docId).length };
     }
     const { handle } = line;
     return relayedStatus({
@@ -146,6 +149,7 @@ export function createRelayBridge(options: RelayBridgeOptions): RelayBridge {
     ownerOf: options.ownerOf,
     service,
     bindDoc,
+    openPrevious: (userId, docId) => lineOf(userId, docId).opened,
     ready(line) {
       for (const item of line.queued.splice(0)) send(line, item);
       changed(line.docId);
@@ -164,9 +168,14 @@ export function createRelayBridge(options: RelayBridgeOptions): RelayBridge {
     if (event.type === "replaced")
       return following.replaced(line, handle, event.reason);
     if (event.type === "setting_refused") {
-      const at = line.asked.findIndex((item) => item.key === event.key);
-      const [item] = at === -1 ? [] : line.asked.splice(at, 1);
-      if (item !== undefined) refuse(docId, item, event.message);
+      const { localSeq } = event;
+      if (localSeq === undefined) return;
+      const previous = records.handoffSettingAt(docId, line.userId, localSeq);
+      const item = previous
+        ? { key: event.key, userId: line.userId, ...previous }
+        : line.asked.get(localSeq);
+      line.asked.delete(localSeq);
+      if (item) refuse(docId, item, event.message);
       return;
     }
     if (!isKeptEvent(event)) return;
@@ -177,12 +186,14 @@ export function createRelayBridge(options: RelayBridgeOptions): RelayBridge {
 
   function bind(line: Line, handle: DocHandle): void {
     line.handle = handle;
+    handle.scheduleRelay?.((ready) => slow.relay(null, ready));
+    following.attach(line, handle);
     bindDoc(line, handle);
     handle.on((event) => heard(line, handle, event));
     handle.status.subscribe((now) => {
       if (now.synced && !line.synced) line.lastSyncedAt = clock.now();
       line.synced = now.synced;
-      if (now.waiting === 0) line.asked = [];
+      if (now.waiting === 0) line.asked.clear();
       changed(line.docId);
     });
     handle.recovered.subscribe(() => changed(line.docId));
@@ -218,7 +229,7 @@ export function createRelayBridge(options: RelayBridgeOptions): RelayBridge {
       moving: false,
       owed: false,
       queued: [],
-      asked: [],
+      asked: new Map(),
       lastSyncedAt: null,
       synced: false,
       generation: 0,
@@ -254,30 +265,35 @@ export function createRelayBridge(options: RelayBridgeOptions): RelayBridge {
       owners.size === 1 && [...owners.values()][0]?.length === ids.length;
     for (const [userId, own] of owners) {
       const line = lineOf(userId, docId);
-      slow.relay(docId, () => {
-        const { handle } = line;
-        if (handle === null || !line.ready || line.moving || isParked(handle))
-          return;
-        if (!whole) return following.pushOwn(line, handle);
-        handle.adoptClientIds(own);
-        handle.doc().applyUpdate(update, ORIGIN_RELAY);
-        // what waits for something the upstream lacks is dropped, and the person's own writes go again
-        if (handle.doc().hasPendingStructs()) following.pushOwn(line, handle);
-      });
+      const { handle } = line;
+      if (!handle || !line.ready || line.moving || isParked(handle)) continue;
+      if (!whole) {
+        following.pushOwn(line, handle);
+        continue;
+      }
+      handle.adoptClientIds(own);
+      handle.doc().applyUpdate(update, ORIGIN_RELAY);
+      if (handle.doc().hasPendingStructs()) following.pushOwn(line, handle);
     }
   }
 
-  function relaySet(item: SetItem): void {
+  function remember(
+    item: Pick<SetItem, "docId" | "userId" | "clientSeq">,
+    deviceId: string,
+  ): boolean {
     const doc = docOf(item.docId);
-    const seen = `${item.userId}:${item.clientSeq}`;
-    if (doc.seen.has(seen)) return;
+    const seen = JSON.stringify([item.userId, deviceId, item.clientSeq]);
+    if (doc.seen.has(seen)) return false;
     doc.seen.add(seen);
     if (doc.seen.size > SEEN_KEPT)
       doc.seen.delete(doc.seen.values().next().value ?? "");
-    if (records.docState(item.docId)?.state !== "synced")
-      return void doc.held.push(item);
+    return true;
+  }
+
+  function relaySet(item: SetItem, deviceId: string): void {
+    if (!remember(item, deviceId)) return;
     const line = lineOf(item.userId, item.docId);
-    slow.relay(item.docId, () => send(line, item));
+    send(line, { ...item, deviceId });
   }
 
   function setOnline(wanted: boolean): void {
@@ -289,18 +305,22 @@ export function createRelayBridge(options: RelayBridgeOptions): RelayBridge {
     attach(given) {
       attached = given;
     },
-    enqueue(item) {
+    holdSetting(item, deviceId, journaled) {
+      const outcome = holdDuringTransfer(records, item, deviceId, journaled);
+      if (outcome === "held") changed(item.docId);
+      return outcome;
+    },
+    enqueue(item, deviceId = "") {
       if (records.docState(item.docId) === null) return;
-      if (item.kind === "set") return relaySet(item);
+      if (item.kind === "set") return relaySet(item, deviceId);
       if (records.docState(item.docId)?.state === "synced")
         relayUpdate(item.docId, item.update);
     },
-    async open(userId, docId) {
+    async open(userId, docId, held = []) {
       const doc = docOf(docId);
       doc.current = userId;
       const line = lineOf(userId, docId);
-      for (const item of doc.held.splice(0))
-        send(lineOf(item.userId, docId), item);
+      for (const request of held) remember(request, request.deviceId);
       await line.opened;
       changed(docId);
     },
@@ -324,9 +344,8 @@ export function createRelayBridge(options: RelayBridgeOptions): RelayBridge {
       return () => listeners.delete(listener);
     },
     resendStatus: (docId) => throttle.resend(docId),
-    refuseHeld(docId, message) {
-      for (const item of docOf(docId).held.splice(0))
-        refuse(docId, item, message);
+    refuseHeld(docId, message, held) {
+      for (const request of held) refuse(docId, request, message);
       changed(docId);
     },
     async reserveClientId(userId, docId) {

@@ -1525,6 +1525,17 @@ export class CoreWorld {
       if (wire.userId === userId) wire.connection.close(1006, "");
   }
 
+  /** Refusals delivered to this person's window in wire order. */
+  windowSettingRefusals(userId: string, docId: string): unknown[] {
+    return (this.heard.get(userId) ?? []).flatMap((message) =>
+      message.type === "CONTROL" &&
+      message.docId === docId &&
+      message.kind === "upstream_refused"
+        ? [JSON.parse(new TextDecoder().decode(message.data)) as unknown]
+        : [],
+    );
+  }
+
   /** The upstream statuses the person's window was sent after the last acknowledgement it was sent. */
   windowStatusesAfterAck(userId: string): (UpstreamStatus | null)[] {
     const heard = this.heard.get(userId) ?? [];
@@ -1666,6 +1677,15 @@ export class CoreWorld {
     return true;
   }
 
+  /** Destroy this window and its memory store. A later open starts with no browser journal. */
+  async closeWindow(userId: string): Promise<void> {
+    const person = this.windows.get(userId);
+    if (!person) return;
+    await this.drive(person.client.close());
+    this.windows.delete(userId);
+  }
+
+  private windowNumber = 0;
   private windowOf(userId: string): Person {
     const known = this.windows.get(userId);
     if (known !== undefined) return known;
@@ -1680,7 +1700,10 @@ export class CoreWorld {
       ports: {
         transport: this.windowTransport(userId),
         store: createMemoryStore(userId),
-        leader: soloLeader(deviceId),
+        leader: soloLeader(
+          "0193b1f4-2c1e-7a00-8000-" +
+            String(++this.windowNumber).padStart(12, "0"),
+        ),
         clock: this.clock.clock,
         random: randomOf(seeded(deviceId.length * 977)),
         frames: NO_FRAMES,

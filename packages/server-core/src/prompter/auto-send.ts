@@ -65,6 +65,8 @@ export interface AutoSender {
   onRundownCommitted(room: Room, update: Uint8Array): void;
   onSubscribed(docId: string): void;
   onForgotten(room: Room): void;
+  pending(id: string): boolean;
+  withdrawals(id: string): ReadonlyMap<string, number> | undefined;
   stop(): void;
 }
 
@@ -78,6 +80,7 @@ export function createAutoSender(options: {
 }): AutoSender {
   const { storage, sync, clock, airWindows, feed, sender } = options;
   const storyLinks = createStoryLinks(storage);
+  let stopped = false;
   const liveScripts = new Map<string, Room>();
   const rundownCache = createRundownSnapshotCache(storage);
   const autoTimers = new Map<string, () => void>();
@@ -88,6 +91,7 @@ export function createAutoSender(options: {
     liveScripts.get(storyId)?.doc ?? null;
 
   const rowStates = createRowStates({
+    clock,
     storage,
     sync,
     feed,
@@ -113,16 +117,17 @@ export function createAutoSender(options: {
   function runAutoSend(
     rundownId: string,
     rowId: string,
-    storyId: string | null,
+    storyId: string,
     isRetry: boolean,
+    activityAt = clock.now(),
   ): void {
-    const liveDoc = storyId === null ? null : liveDocOf(storyId);
     void sender()
-      .sendAutomatic(rundownId, rowId, liveDoc)
+      .sendAutomatic(rundownId, rowId, liveDocOf(storyId), activityAt)
       .then((outcome) => {
+        if (stopped) return;
         if (outcome === "inside_window") syncWindowEnd(rundownId);
         else if (outcome === "retry" && !isRetry)
-          scheduleAutoSend(rundownId, rowId, storyId, true);
+          scheduleAutoSend(rundownId, rowId, storyId, true, activityAt);
       })
       .catch(() => {
         // the rundown was removed before the automatic send ran
@@ -199,8 +204,9 @@ export function createAutoSender(options: {
   function scheduleAutoSend(
     rundownId: string,
     rowId: string,
-    storyId: string | null,
+    storyId: string,
     isRetry: boolean,
+    activityAt = clock.now(),
   ): void {
     if (airWindows.isInside(rundownId, clock.now())) {
       cancelRow(rundownId, rowId);
@@ -217,7 +223,7 @@ export function createAutoSender(options: {
           syncWindowEnd(rundownId);
           return;
         }
-        runAutoSend(rundownId, rowId, storyId, isRetry);
+        runAutoSend(rundownId, rowId, storyId, isRetry, activityAt);
       }, AUTO_SEND_QUIET_MS),
     );
   }
@@ -225,6 +231,10 @@ export function createAutoSender(options: {
   return {
     cancelRow,
     flush: flushChangedRows,
+    withdrawals: rowStates.withdrawals,
+    pending: (id) =>
+      rowStates.pending(id) ||
+      [...autoTimers.keys()].some((key) => key.startsWith(id + ":")),
     onStoryCommitted(room) {
       if (room.mode !== "authority") return;
       liveScripts.set(room.docId, room);
@@ -313,7 +323,7 @@ export function createAutoSender(options: {
         cancelRow(room.docId, rowId);
         sender().dropRow(room.docId, rowId);
       }
-      if (relinked) rowStates.withdraw(room.docId, linked);
+      if (relinked) rowStates.withdraw(room.docId, linked, rundown);
       if (relinked || linked.length === 0) return;
       const byId = new Map(rundown.rows.map((row) => [row.id, row]));
       const changed: { rowId: string; storyId: string }[] = [];
@@ -361,6 +371,8 @@ export function createAutoSender(options: {
       liveScripts.delete(room.docId);
     },
     stop() {
+      stopped = true;
+      rowStates.stop();
       for (const cancel of autoTimers.values()) cancel();
       autoTimers.clear();
       for (const cancel of windowEndTimers.values()) cancel();
