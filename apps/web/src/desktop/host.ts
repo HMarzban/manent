@@ -8,6 +8,7 @@ export interface DesktopHost {
   version: string;
   channel: "stable" | "canary";
   dataDir: string;
+  readonly supportsPickerId?: true;
   /** POST /api/local/shell; a failure is ignored: the shell is in the node's process, or gone with it. */
   send(message: PageMessage): void;
   /** Every listener shares one EventSource on /api/local/shell/events, open while any listener is. */
@@ -77,6 +78,7 @@ export function readDesktopHost(
     version: values.version,
     channel: values.channel,
     dataDir: values.dataDir,
+    ...(values.supportsPickerId ? { supportsPickerId: true as const } : {}),
     send,
     onMessage(listener) {
       listeners.add(listener);
