@@ -35,7 +35,7 @@ import type { ServerEnv } from "./env.ts";
 import { readServerRenderPdf } from "./production.ts";
 import { startBackgroundSeed } from "./seed/background.ts";
 import { runSeedCommand } from "./seed/command.ts";
-import { createHeavyState, isHeavyWaiting } from "./seed/heavy.ts";
+import { createHeavyState, resumeHeavySeed } from "./seed/heavy.ts";
 import {
   createLocaleSeeder,
   seedTimeAt,
@@ -211,9 +211,13 @@ export async function startServer(
   const onLog = options?.log ?? (() => {});
   const secret = await loadSessionSecret(env.dataDir);
   const renderPdf = await readServerRenderPdf();
-  const skipBackgroundSeed = process.env.MANENT_SKIP_BACKGROUND_SEED === "1";
   await sweepStaleLocaleStaging(env.dataDir);
-  const waiting = await isHeavyWaiting(env.dataDir);
+  const state = await resumeHeavySeed(env.dataDir);
+  const waiting = state !== "adopted";
+  // Only an installed demo may start a new studio. A running seed can still resume.
+  const skipBackgroundSeed =
+    process.env.MANENT_SKIP_BACKGROUND_SEED === "1" ||
+    (state === "cleared" && !readSeedId(env.dataDir));
   let built: ManentServer | null = null;
   // the listeners bind and the server is built in one synchronous run, so no event comes first
   const server = (): ManentServer => {
@@ -239,7 +243,7 @@ export async function startServer(
   const { storage, ids } = sync;
   const config = buildServerConfig(env, secret, port);
   const heavy = createHeavyState(waiting, env.dataDir, storage);
-  // When background seeding is explicitly disabled (E2E/bench), mark heavy non-ready without leaving clients polling /api/me forever.
+  // Keep unavailable homes closed without leaving clients polling /api/me forever.
   if (waiting && skipBackgroundSeed) heavy.failed();
   const composed = composeServices({
     storage,

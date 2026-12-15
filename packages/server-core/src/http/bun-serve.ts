@@ -16,7 +16,11 @@ function asConnection(socket: Bun.ServerWebSocket<ConnectionData>): Connection {
       return socket.getBufferedAmount();
     },
     send(frame) {
-      const written = socket.send(frame);
+      // Compress large catch-up frames when negotiated. Keep typing off the compressor.
+      const written = socket.send(
+        frame,
+        frame.byteLength >= FRAME_LIMIT_BYTES / 2,
+      );
       if (written === -1) return "backpressure";
       return written === 0 ? "dropped" : "sent";
     },
@@ -49,6 +53,7 @@ export function serveWithBun(
       return response ?? undefined;
     },
     websocket: {
+      perMessageDeflate: true,
       maxPayloadLength: FRAME_LIMIT_BYTES,
       open: (socket) => server().connections.open(asConnection(socket)),
       message: (socket, frame) =>

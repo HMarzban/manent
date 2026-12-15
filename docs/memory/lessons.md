@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Keep recovery independent of demo preparation
+
+- Date: 2026-12-15
+
+### What happened
+
+Starting a server on a bare store also started a sample studio. Each recovery reader could repeat the work. A temporary SQLite journal disappeared as the live directory was being copied.
+
+### How it was caught
+
+The live-copy run stopped in the studio staging directory. A start-up test reproduced the unexpected directory with both a missing and an unreadable demo marker.
+
+### Rule
+
+Check for an installed demo before starting new sample work. Preserve the existing path for resuming work already under way. Keep the live copy and writer checks intact.
+
+### Enforced by
+
+`apps/server/test/main.test.ts` and `bench/server/power-loss/power-loss.bench.ts`.
+
 ## Check file ownership before reading and again before saving
 
 - Date: 2026-12-14

@@ -75,6 +75,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-15 — Large scripts can catch up over a compressed connection after a restart. A server opened on a store without a demo identity no longer starts adding sample projects while the store is in use.
+
 - 2026-12-15 — Imported files stay with the person and Library destination that received them. Imports in Private and from open Private scripts stay private. Check older shared copies separately. A stalled index request can now retry, and the showcase check reports when connection messages arrived without ignoring them.
 
 - 2026-12-14 — The recovery test now follows the writer that starts after the script is shared. It accepts the planned setup restart and still stops if that writer exits or changes during the copies.

@@ -243,3 +243,30 @@ test(
   },
   { timeout: 30_000 },
 );
+
+test("a bare server never adds sample studio files to an unrecognised store", async () => {
+  const dataDir = await tempDir();
+  const env = envIn(dataDir);
+  const data = join(dataDir, "data");
+  const first = await start(env);
+  expect((await readdir(data)).includes("staging")).toBe(false);
+  await first.stop();
+  await writeFile(join(data, "seed.json"), "{broken");
+  const second = await start(env);
+  expect((await readdir(data)).includes("staging")).toBe(false);
+  expect(await readFile(join(data, "seed.json"), "utf8")).toBe("{broken");
+  await second.stop();
+});
+
+test("an installed demo still starts the background studio", async () => {
+  const dataDir = await tempDir();
+  const data = join(dataDir, "data");
+  await mkdir(data);
+  await writeFile(
+    join(data, "seed.json"),
+    JSON.stringify({ seedId: "foreground" }),
+  );
+  const server = await start(envIn(dataDir));
+  expect((await readdir(join(data, "staging"))).includes("heavy")).toBe(true);
+  await server.stop();
+});

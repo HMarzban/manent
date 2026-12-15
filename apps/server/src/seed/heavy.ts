@@ -24,15 +24,16 @@ const adoptionOf = (dataDir: string, live: Storage) => ({
 
 /**
  * Lanternfield Studios before the server listens: an adoption under way is finished, a stopped
- * seed cleared, through storage opened and closed here. True when its seed has yet to run or still
- * runs.
+ * seed cleared, through storage opened and closed here.
  */
-export async function isHeavyWaiting(dataDir: string): Promise<boolean> {
+export async function resumeHeavySeed(
+  dataDir: string,
+): ReturnType<typeof resumeStaging> {
   const live = openSqliteStorage({ dir: join(dataDir, "data"), now: Date.now });
   try {
     if (live.directory.placeOf(indexDocId("workspace", "heavy")) !== null)
-      return false;
-    return (await resumeStaging(adoptionOf(dataDir, live))) !== "adopted";
+      return "adopted";
+    return await resumeStaging(adoptionOf(dataDir, live));
   } finally {
     live.close();
   }

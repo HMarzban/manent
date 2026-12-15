@@ -1,18 +1,27 @@
 import { expect, test } from "bun:test";
-import { createFrameDecoder, encodeMessage } from "@manent/sync-protocol";
+import {
+  createFrameDecoder,
+  createMessageIds,
+  encodeMessage,
+} from "@manent/sync-protocol";
 import type {
   Message,
   SignInResponse,
   WsTicketResponse,
 } from "@manent/sync-protocol";
-import { createServer, serveWithBun } from "../src/index.ts";
+import {
+  createServer,
+  serveWithBun,
+  peerOf,
+  DEFAULT_LIMITS,
+} from "../src/index.ts";
 import type { Listener, ManentServer } from "../src/index.ts";
 import { HTTP, makeConfig } from "./config.ts";
 
 const plain500 = (): Response => new Response("no", { status: 500 });
 
 /** A listener on a free loopback port, serving the test configuration with that port as its host. */
-function listening(): { listener: Listener; at: string } {
+function listening(): { listener: Listener; at: string; server: ManentServer } {
   let built: ManentServer | null = null;
   const listener = serveWithBun(
     { hostname: "127.0.0.1", port: 0 },
@@ -30,7 +39,7 @@ function listening(): { listener: Listener; at: string } {
       socket: { ...base.socket, allowedOrigins: [`http://${at}`] },
     }),
   );
-  return { listener, at };
+  return { listener, at, server: built };
 }
 
 /** Bun's client socket with `options`, which the DOM's WebSocket type does not declare. */
@@ -141,6 +150,70 @@ test("a handler that throws is answered by the error handler it was given", asyn
   try {
     const response = await fetch(`http://127.0.0.1:${listener.port}/health`);
     expect([response.status, await response.text()]).toEqual([500, "no"]);
+  } finally {
+    await listener.stop();
+  }
+});
+
+test("a large first sync can be decoded and answered on the same socket", async () => {
+  const { listener, at, server } = listening();
+  const data = new Uint8Array(5_929_825);
+  for (let i = 0; i < data.length; i++) data[i] = i % 251;
+  let buffered: number | undefined;
+  try {
+    const socket = await leoSocket(at);
+    const decoder = createFrameDecoder({ from: "server" });
+    // Exercise the real socket and peer without building a whole script for the fixture.
+    server.connections.message = (connection) => {
+      const peer = peerOf(
+        connection,
+        {
+          identity: { userId: "leo", name: "Leo Marsh" },
+          deviceId: "reader",
+          versions: { protocol: 1, schema: 1, engine: 0, table: 0 },
+          address: "127.0.0.1",
+        },
+        createMessageIds(),
+        DEFAULT_LIMITS,
+      );
+      if (buffered === undefined) {
+        peer.send({
+          type: "SYNC",
+          step: "step2",
+          docId: "01a1e81d-c6f2-7301-a0f6-5c345eb6c7cd",
+          generation: 1,
+          data,
+        });
+        buffered = connection.bufferedBytes;
+      } else peer.send({ type: "PONG", nonce: 7 });
+    };
+    const received = new Promise<Message>((resolve, reject) => {
+      socket.addEventListener(
+        "close",
+        (e) => reject(new Error("Closed " + e.code)),
+        { once: true },
+      );
+      function collect(e: MessageEvent) {
+        const result = decoder.push(new Uint8Array(e.data));
+        if (result.kind !== "message") return;
+        socket.removeEventListener("message", collect);
+        resolve(result.message);
+      }
+      socket.addEventListener("message", collect);
+    });
+    socket.send("start");
+    expect(await received).toEqual({
+      type: "SYNC",
+      step: "step2",
+      docId: "01a1e81d-c6f2-7301-a0f6-5c345eb6c7cd",
+      generation: 1,
+      data,
+    });
+    expect(buffered).toBeLessThanOrEqual(DEFAULT_LIMITS.backpressureBytes);
+    const pong = reader(socket)();
+    socket.send("next");
+    expect(await pong).toEqual({ type: "PONG", nonce: 7 });
+    socket.close();
   } finally {
     await listener.stop();
   }
