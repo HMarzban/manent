@@ -459,6 +459,54 @@ test("every frame type has fixed bytes", () => {
   }
 });
 
+// Literal legacy SET, then the ASCII journalId tag and a canonical UUID varstring.
+const LEGACY_SET = fromHex(
+  `1b 00 | ${DOC} | 05 | 0c 7363726970742e7061706572 | 04 22613422`,
+);
+const TAG = fromHex("6a6f75726e616c4964");
+
+test("a desktop SET appends a tagged journal UUID to the original bytes", () => {
+  const journalId = "0193b1f4-2c1e-7a00-8000-00000000000a";
+  const local = { ...SET_SAMPLE, journalId };
+  const bytes = concat(
+    LEGACY_SET,
+    TAG,
+    Uint8Array.of(36),
+    new TextEncoder().encode(journalId),
+  );
+  expect(encodeMessage(SET_SAMPLE)).toEqual(LEGACY_SET);
+  expect(decodeMessage(LEGACY_SET, "client")).toEqual(SET_SAMPLE);
+  expect(encodeMessage(local)).toEqual(bytes);
+  expect(decodeMessage(bytes, "client")).toEqual(local);
+  expect(decodeMessage(concat(bytes, Uint8Array.of(9)), "client")).toEqual(
+    local,
+  );
+});
+
+test("a SET ignores unrelated trailing fields without trying to interpret them", () => {
+  const opaque = concat(new Uint8Array(768).fill(255), TAG);
+  for (const tail of [Uint8Array.of(0), TAG.subarray(0, 8), opaque])
+    expect(decodeMessage(concat(LEGACY_SET, tail), "client")).toEqual(
+      SET_SAMPLE,
+    );
+});
+
+test("an invalid tagged SET journal is refused on read and write", () => {
+  const tagged = concat(LEGACY_SET, TAG);
+  for (const journalId of ["", "bad", "0193B1F4-2c1e-7a00-8000-00000000000a"]) {
+    const bytes = new TextEncoder().encode(journalId);
+    const malformed = concat(tagged, Uint8Array.of(bytes.length), bytes);
+    expect(() => decodeMessage(malformed, "client")).toThrow(badFrame);
+    expect(() => encodeMessage({ ...SET_SAMPLE, journalId })).toThrow(
+      TypeError,
+    );
+  }
+  expect(() => decodeMessage(tagged, "client")).toThrow(badFrame);
+  expect(() =>
+    decodeMessage(concat(tagged, Uint8Array.of(36, 49)), "client"),
+  ).toThrow(badFrame);
+});
+
 test("a newer build may add a field inside a struct", () => {
   const anchor =
     "1a 01 00 03313241 026231 03 0948652077616974732e 01 026230 01 7f"; // one more byte than this build reads

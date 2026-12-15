@@ -6,7 +6,9 @@ import {
   insertRows,
   loadDoc,
   readRundown,
+  removeRows,
   scriptBody,
+  writePrompterState,
 } from "@manent/crdt";
 import { SHOW_COLUMNS } from "@manent/schema";
 import { createMemoryStorage } from "@manent/storage/testing";
@@ -16,6 +18,7 @@ import type {
   PrompterPatch,
 } from "@manent/sync-protocol";
 import {
+  DEFAULT_LIMITS,
   createAirWindows,
   createHistoryService,
   createPrompterService,
@@ -24,6 +27,11 @@ import {
 import type { PrompterService, SyncService } from "../src/index.ts";
 import { fakeClock, fakePeer } from "../src/testing/index.ts";
 import type { FakeClock } from "../src/testing/index.ts";
+
+import { appendAll } from "./seed.ts";
+import { push, subscribe } from "./service-world.ts";
+import { PROMPTER_OPERATOR_TTL_MS } from "@manent/sync-protocol";
+import { readRundownSnapshot } from "../src/prompter/projection.ts";
 
 const PROJECT = "11111111-1111-7111-8111-111111111111";
 const RUNDOWN = "22222222-2222-7222-8222-222222222222";
@@ -54,7 +62,7 @@ interface PrompterServer {
 
 function createPrompterServer(
   fc: FakeClock,
-  options: { withSubscribe?: boolean } = {},
+  options: { withSubscribe?: boolean; hold?: boolean } = {},
 ): PrompterServer {
   const storage = createMemoryStorage({ now: () => fc.clock.now() });
   let seq = 0;
@@ -81,6 +89,7 @@ function createPrompterServer(
     defer: fc.defer,
     ids,
     versions: { current: V1, min: V1 },
+    ...(options.hold ? { fullDisk: "hold" } : {}),
     hooks: [history, airWindows.hooks, prompter.hooks],
     airWindow: airWindows.isInside,
     airWindowOf: airWindows.windowOf,
@@ -596,3 +605,367 @@ test("a relayed rundown does not arm local synthetic heartbeats", async () => {
 
   prompter.stop();
 });
+
+const operator = { userId: "sam", name: "Sam" };
+const claim = { deviceId: "desk-1", expectedUserId: null };
+const asOperator = (srv: PrompterServer) =>
+  srv.prompter.control.take(operator, RUNDOWN, claim);
+
+async function quietRundown(hold = false, leave = false, begins = 3_600_000) {
+  const fc = fakeClock(10_000);
+  const srv = createPrompterServer(fc, { hold });
+  const { sync, storage } = srv;
+  const home = { kind: "project", id: PROJECT } as const;
+  for (const [docId, kind] of [
+    [RUNDOWN, "rundown"],
+    [STORY, "script"],
+  ] as const)
+    sync.access.create("sam", { docId, kind, home: `project:${PROJECT}` });
+  const rundown = createDoc({ clientId: 102 });
+  initRundown(
+    rundown,
+    {
+      airDate: "2026-11-24",
+      airAt: fc.clock.now() + begins + 65_000,
+      windowLeadMs: 65_000,
+      targetMs: 60_000,
+    },
+    SHOW_COLUMNS,
+  );
+  insertRows(
+    rundown,
+    [{ id: ROW_MAIN, kind: "script", docId: STORY, blockId: null }],
+    null,
+  );
+  appendAll(storage, [rundown.encodeState()], { docId: RUNDOWN, home });
+  rundown.destroy();
+  const editor = fakePeer();
+  const feed = fakePeer();
+  sync.attach(feed);
+  sync.attach(editor);
+  sync.receive(feed, subscribe(RUNDOWN, "prompter", []));
+  const story = createDoc({ clientId: 101 });
+  scriptBody(story).write((w) =>
+    w.insertBlocks(null, [
+      {
+        type: "block",
+        attrs: { id: BLK_DIAL, type: "dialogue" },
+        content: [{ type: "text", text: "A wave breaks." }],
+      },
+    ]),
+  );
+  sync.receive(editor, subscribe(STORY, "edit", [101]));
+  sync.receive(editor, push(STORY, 1, story.encodeState()));
+  await flushAll(fc);
+  if (leave) {
+    sync.detach(editor);
+    await flushAll(fc);
+  }
+  fc.advance(2000);
+  await flushAll(fc);
+  const rowState = () =>
+    readRundownSnapshot(storage, RUNDOWN, null)?.rundown.rows[0]?.prompter
+      ?.state;
+  expect(rowState()).toBe("on");
+  const join = (mode: "view" | "prompter") => {
+    const peer = fakePeer();
+    sync.attach(peer);
+    sync.receive(peer, subscribe(RUNDOWN, mode, []));
+    expect(
+      peer
+        .take()
+        .map((m) => m.type)
+        .slice(0, 2),
+    ).toEqual(["SUBSCRIBED", "VIEW_SNAPSHOT"]);
+    return peer;
+  };
+  const close = async () => {
+    story.destroy();
+    srv.prompter.stop();
+    await sync.shutdown();
+  };
+  return { srv, fc, sync, storage, editor, story, rowState, join, close };
+}
+
+test("an unattended automatic send uses the original story activity for idle expiry", async () => {
+  const { fc, sync, editor, storage, join, close } = await quietRundown();
+  const file = storage.open({ kind: "project", id: PROJECT });
+  expect(file.prompter.latest(RUNDOWN, ROW_MAIN)?.seq).toBe(1);
+  expect(sync.stats().loadedRooms).toBe(2);
+  fc.advance(DEFAULT_LIMITS.roomIdleMs - 2_001);
+  expect(sync.stats().loadedRooms).toBe(2);
+  fc.advance(1);
+  await flushAll(fc);
+  expect(sync.stats().loadedRooms).toBe(1);
+  expect(file.checkpoints.newest(RUNDOWN, 1)?.seq).toBe(
+    file.log.get(RUNDOWN)?.headSeq,
+  );
+  const late = join("prompter");
+  sync.detach(late);
+  sync.detach(editor);
+  await close();
+});
+
+test("a renewed operator keeps their full lease across a delayed send's idle expiry", async () => {
+  const { srv, fc, close } = await quietRundown();
+  expect((await asOperator(srv)).ok).toBe(true);
+  fc.advance(10_800);
+  expect((await asOperator(srv)).ok).toBe(true);
+  fc.advance(PROMPTER_OPERATOR_TTL_MS - 1);
+  expect(await srv.prompter.control.status("sam", RUNDOWN)).toMatchObject({
+    ok: true,
+    value: { operator: { deviceId: "desk-1" } },
+  });
+  fc.advance(1);
+  expect(await srv.prompter.control.status("sam", RUNDOWN)).toMatchObject({
+    ok: true,
+    value: { operator: null },
+  });
+  await close();
+});
+
+test("a late ordinary viewer receives operator and scroll controls after only the document unloads", async () => {
+  const { fc, sync, join, srv, close } = await quietRundown();
+  fc.advance(28_000);
+  await flushAll(fc);
+  expect(sync.stats().loadedRooms).toBe(1);
+  const viewer = join("view");
+  expect((await asOperator(srv)).ok).toBe(true);
+  expect(
+    (
+      await srv.prompter.control.command("sam", RUNDOWN, {
+        action: "play",
+        deviceId: "desk-1",
+        linesPerSecond: 4,
+      })
+    ).ok,
+  ).toBe(true);
+  expect(
+    viewer.take().flatMap((m) => (m.type === "CONTROL" ? [m.kind] : [])),
+  ).toEqual(["prompter_operator_changed", "prompter_scroll"]);
+  await close();
+});
+
+for (const full of [false, true])
+  test(`the room stays available while an authority write crosses the idle deadline, full disk ${full}`, async () => {
+    const { fc, sync, storage, close } = await quietRundown(full);
+    const file = storage.open({ kind: "project", id: PROJECT });
+    const start = file.log.get(RUNDOWN)!.headSeq;
+    fc.advance(27_999);
+    const pending = sync.authorityWrite(RUNDOWN, {
+      userId: "sam",
+      origin: "system",
+      edit(doc) {
+        const row = readRundown(doc).rows[0]!;
+        writePrompterState(doc, row.id, { ...row.prompter!, state: "changed" });
+        return { ok: true };
+      },
+      inTransaction() {},
+    });
+    if (full) {
+      storage.fillDisk(true);
+      fc.runDeferred();
+    }
+    fc.advance(2_002);
+    expect(sync.stats().loadedRooms).toBe(2);
+    expect(file.log.get(RUNDOWN)?.headSeq).toBe(start);
+    if (full) {
+      storage.fillDisk(false);
+      fc.advance(5_000);
+    }
+    await flushAll(fc);
+    expect(await pending).toEqual({ ok: true, generation: 1, seq: start + 1 });
+    expect(file.log.get(RUNDOWN)?.headSeq).toBe(start + 1);
+    fc.advance(DEFAULT_LIMITS.roomIdleMs);
+    await flushAll(fc);
+    expect(file.checkpoints.newest(RUNDOWN, 1)?.seq).toBe(start + 1);
+    await close();
+  });
+
+test("an editor who returns while the send is due keeps a full idle period after leaving", async () => {
+  const { fc, sync, close } = await quietRundown();
+  fc.advance(10_000);
+  const editor = fakePeer();
+  sync.attach(editor);
+  sync.receive(editor, subscribe(RUNDOWN, "edit", [864]));
+  expect(editor.take()[0]?.type).toBe("SUBSCRIBED");
+  fc.advance(30_000);
+  expect(sync.stats().loadedRooms).toBe(2);
+  sync.detach(editor);
+  fc.advance(29_999);
+  expect(sync.stats().loadedRooms).toBe(2);
+  fc.advance(1);
+  expect(sync.stats().loadedRooms).toBe(1);
+  await close();
+});
+
+test("after the last story editor leaves, a live prompter does not keep its rundown loaded", async () => {
+  const { fc, sync, storage, close } = await quietRundown(false, true);
+  const file = storage.open({ kind: "project", id: PROJECT });
+  expect(file.prompter.latest(RUNDOWN, ROW_MAIN)?.seq).toBe(1);
+  fc.advance(DEFAULT_LIMITS.roomIdleMs - 2001);
+  expect(sync.stats().loadedRooms).toBe(2);
+  fc.advance(1);
+  await flushAll(fc);
+  expect(sync.stats().loadedRooms).toBe(0);
+  expect(file.checkpoints.newest(RUNDOWN, 1)?.seq).toBe(2);
+  await close();
+});
+
+test("a returning editor who switches directly to viewing starts a new idle period", async () => {
+  const { fc, sync, close } = await quietRundown();
+  fc.advance(27_900);
+  const peer = fakePeer({ deviceId: "returning" });
+  sync.attach(peer);
+  sync.receive(peer, subscribe(RUNDOWN, "edit", [8081]));
+  expect(peer.take()[0]?.type).toBe("SUBSCRIBED");
+  fc.advance(200);
+  sync.receive(peer, subscribe(RUNDOWN, "view", []));
+  expect(peer.take()[0]?.type).toBe("SUBSCRIBED");
+  fc.advance(29_999);
+  expect(sync.stats().loadedRooms).toBe(2);
+  fc.advance(1);
+  expect(sync.stats().loadedRooms).toBe(1);
+  await close();
+});
+
+test("the last viewing socket of the operator's device releases the lease even with the document unloaded", async () => {
+  const { fc, sync, srv, close } = await quietRundown();
+  fc.advance(31_000);
+  await flushAll(fc);
+  expect(sync.stats().loadedRooms).toBe(1);
+  const view = (deviceId: string) => {
+    const peer = fakePeer({ deviceId });
+    sync.attach(peer);
+    sync.receive(peer, subscribe(RUNDOWN, "view", []));
+    expect(peer.take()[0]?.type).toBe("SUBSCRIBED");
+    return peer;
+  };
+  const first = view("desk-1"),
+    second = view("desk-1"),
+    other = view("phone");
+  expect((await asOperator(srv)).ok).toBe(true);
+  for (const peer of [other, first]) {
+    sync.detach(peer);
+    expect(await srv.prompter.control.status("sam", RUNDOWN)).toMatchObject({
+      ok: true,
+      value: { operator: { deviceId: "desk-1" } },
+    });
+  }
+  sync.detach(second);
+  expect(await srv.prompter.control.status("sam", RUNDOWN)).toMatchObject({
+    ok: true,
+    value: { operator: null },
+  });
+  await close();
+});
+
+for (const action of [
+  "burst",
+  "manual",
+  "undo",
+  "remove",
+  "stop",
+  "full",
+] as const)
+  test(`a busy rundown refresh respects current on-air state after ${action}`, async () => {
+    const { fc, sync, storage, editor, story, rowState, close, srv } =
+      await quietRundown(false, false, 30_000);
+    try {
+      fc.advance(28_100);
+      await flushAll(fc);
+      const count = DEFAULT_LIMITS.roomLoadsPerSecond;
+      const peer = fakePeer({ deviceId: "other" });
+      sync.attach(peer);
+      function openOne(i: number) {
+        const id = "88888888-8888-7888-8888-" + String(i).padStart(12, "0");
+        sync.access.create("sam", {
+          docId: id,
+          kind: "script",
+          home: "project:" + PROJECT,
+        });
+        sync.receive(peer, subscribe(id, "edit", [8080 + i]));
+        expect(peer.take().find((m) => m.type === "SUBSCRIBED")?.type).toBe(
+          "SUBSCRIBED",
+        );
+      }
+      for (let i = 0; i < count; i++) openOne(i);
+      if (action === "full") {
+        // Fill each refill before the next status attempt. The editor of the
+        // story keeps one slot, the other editors keep the rest for a minute.
+        for (let i = count; i < DEFAULT_LIMITS.maxLoadedRooms - 1; i++)
+          fc.clock.schedule(() => openOne(i), 1_000 * Math.floor(i / count));
+      }
+      const edit = async (seq: number, undo = false) => {
+        editor.take();
+        const updates: Uint8Array[] = [];
+        const stop = story.subscribe((u) => updates.push(u));
+        const text = "Entering now. ";
+        scriptBody(story).write((w) =>
+          undo
+            ? w.deleteText(BLK_DIAL, 0, text.length)
+            : w.insertText(BLK_DIAL, 0, text),
+        );
+        stop();
+        sync.receive(editor, push(STORY, seq, updates[0]!));
+        await flushAll(fc);
+        expect(editor.take().find((m) => m.type === "ACK")).toMatchObject({
+          clientSeq: seq,
+        });
+      };
+      await edit(2);
+      const file = storage.open({ kind: "project", id: PROJECT });
+      expect(file.log.get(STORY)?.headSeq).toBe(2);
+      expect(file.prompter.latest(RUNDOWN, ROW_MAIN)?.seq).toBe(1);
+      if (action === "burst") {
+        await edit(3);
+        await edit(4);
+      }
+      if (action === "undo") await edit(3, true);
+      if (action === "stop") srv.prompter.stop();
+      if (action === "manual" || action === "remove") {
+        fc.advance(60);
+        const operation =
+          action === "manual"
+            ? srv.prompter.send("sam", {
+                docId: RUNDOWN,
+                rowId: ROW_MAIN,
+                key: keyOf(44),
+              })
+            : sync.authorityWrite(RUNDOWN, {
+                userId: "sam",
+                origin: "system",
+                edit(doc) {
+                  removeRows(doc, [ROW_MAIN]);
+                  return { ok: true };
+                },
+                inTransaction() {},
+              });
+        await flushAll(fc);
+        expect((await operation).ok).toBe(true);
+      }
+      if (action === "full") {
+        for (let step = 0; step < 62; step++) {
+          fc.advance(1_000);
+          await flushAll(fc);
+        }
+        expect(sync.stats().loadedRooms).toBe(DEFAULT_LIMITS.maxLoadedRooms);
+        expect(sync.pendingForHandoff(RUNDOWN)).toBe(true);
+        sync.detach(peer);
+      }
+      const changed = action === "burst" || action === "full";
+      const before = file.log.get(RUNDOWN)!.headSeq;
+      fc.advance(5_000);
+      await flushAll(fc);
+      if (action === "remove") expect(rowState()).toBeUndefined();
+      else {
+        expect(rowState()).toBe(changed ? "changed" : "on");
+        expect(file.prompter.latest(RUNDOWN, ROW_MAIN)?.seq).toBe(
+          action === "manual" ? 2 : 1,
+        );
+      }
+      expect(file.log.get(RUNDOWN)!.headSeq).toBe(before + (changed ? 1 : 0));
+    } finally {
+      await close();
+    }
+  });
