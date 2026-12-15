@@ -22,10 +22,18 @@ export function RundownFooterBar(props: {
   readonly hasRows: boolean;
   readonly clock?: RundownClock | null;
   readonly rows?: readonly RundownRowJSON[];
+  readonly approvalRequired?: boolean;
 }): ReactNode {
-  const { readOnly, hasRows, clock = null, rows = [] } = props;
+  const {
+    readOnly,
+    hasRows,
+    clock = null,
+    rows = [],
+    approvalRequired = false,
+  } = props;
   const { service } = useCommands();
   const rundownWords = useWords("rundown");
+  const approvalWords = useWords("prompterApproval");
   const { dir, formatters } = useI18n();
   const addRow = useCommandState("rundown.addRow");
   const addHeader = useCommandState("rundown.addHeaderRow");
@@ -152,7 +160,11 @@ export function RundownFooterBar(props: {
               </span>
               {tally.changed > 0 ? (
                 <span className="font-medium text-attention">
-                  ({rundownWords.prompterChangedCount(tally.changed)})
+                  (
+                  {approvalRequired
+                    ? approvalWords.needApproval(tally.changed)
+                    : rundownWords.prompterChangedCount(tally.changed)}
+                  )
                 </span>
               ) : null}
             </>

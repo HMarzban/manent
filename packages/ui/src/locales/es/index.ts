@@ -80,6 +80,7 @@ import {
   ES_PROMPTER_FILES,
   ES_PROMPTER_WINDOW,
 } from "./prompter.ts";
+import { ES_PROMPTER_APPROVAL } from "./prompter-approval.ts";
 import {
   ES_PRESENT,
   ES_ROOM,
@@ -157,6 +158,7 @@ export const UI_LOCALE: FullUiLocaleCatalog = Object.freeze({
   project: ES_PROJECT,
   prompter: ES_PROMPTER,
   prompterControl: ES_PROMPTER_CONTROL,
+  prompterApproval: ES_PROMPTER_APPROVAL,
   prompterFiles: ES_PROMPTER_FILES,
   prompterWindow: ES_PROMPTER_WINDOW,
   reader: ES_READER,

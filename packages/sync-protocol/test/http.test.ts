@@ -153,6 +153,7 @@ test("the error codes are pinned in their order", () => {
     "not_in_rundown",
     "cannot_send",
     "rate_limited",
+    "in_air_window",
   ]);
   expect(REPLAY_REFUSALS).toEqual([
     "bad_request",

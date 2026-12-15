@@ -18,9 +18,10 @@ export interface RundownViewSnapshot {
   rundown: RundownFieldsJSON;
   columns: RundownColumnId[];
   rows: RundownRowJSON[];
+  approvalRequired?: true;
 }
 
-/** Applied to a rundown view: `rundown` and `columns` replace when present; `remove` deletes; `upsert` inserts/updates; rows stay sorted by `(order, id)`. */
+/** Applied to a rundown view: `rundown`, `columns` and `approvalRequired` replace when present; `remove` deletes; `upsert` inserts/updates; rows stay sorted by `(order, id)`. */
 export interface RundownViewPatch {
   v: 1;
   kind: "rundown";
@@ -28,6 +29,7 @@ export interface RundownViewPatch {
   columns?: RundownColumnId[];
   remove: string[];
   upsert: RundownRowJSON[];
+  approvalRequired?: boolean;
 }
 
 type Fields = Record<string, unknown>;
@@ -165,7 +167,14 @@ export function readRundownViewSnapshot(
   const columns = readColumns(value.columns);
   const rows = readRows(value.rows);
   if (rundown === null || columns === null || rows === null) return null;
-  return { v: 1, kind: "rundown", rundown, columns, rows: sortRows(rows) };
+  return {
+    v: 1,
+    kind: "rundown",
+    rundown,
+    columns,
+    rows: sortRows(rows),
+    ...(value.approvalRequired === true ? { approvalRequired: true } : {}),
+  };
 }
 
 /** Null for anything but a version 1 rundown patch whose fields all validate. */
@@ -183,6 +192,9 @@ export function readRundownViewPatch(value: unknown): RundownViewPatch | null {
   const columns =
     value.columns === undefined ? undefined : readColumns(value.columns);
   if (value.columns !== undefined && columns === null) return null;
+  const { approvalRequired } = value;
+  if (approvalRequired !== undefined && typeof approvalRequired !== "boolean")
+    return null;
   return {
     v: 1,
     kind: "rundown",
@@ -190,6 +202,7 @@ export function readRundownViewPatch(value: unknown): RundownViewPatch | null {
     ...(columns === undefined || columns === null ? {} : { columns }),
     remove,
     upsert,
+    ...(approvalRequired === undefined ? {} : { approvalRequired }),
   };
 }
 
@@ -203,9 +216,12 @@ export function applyRundownViewPatch(
   for (const row of current.rows)
     if (!removed.has(row.id)) byId.set(row.id, row);
   for (const row of patch.upsert) byId.set(row.id, row);
+  const approvalRequired =
+    patch.approvalRequired ?? current.approvalRequired === true;
   return {
     rundown: patch.rundown ?? current.rundown,
     columns: patch.columns ?? current.columns,
     rows: sortRows([...byId.values()]),
+    ...(approvalRequired ? { approvalRequired: true } : {}),
   };
 }

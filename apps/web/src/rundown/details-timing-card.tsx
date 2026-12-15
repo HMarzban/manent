@@ -10,10 +10,12 @@ export function DetailsTimingCard(props: {
   readonly fields: RundownFieldsJSON;
   readonly rows: readonly RundownRowJSON[];
   readonly nowMs: number;
+  readonly approvalRequired?: boolean;
 }): ReactNode {
-  const { clock, fields, rows, nowMs } = props;
+  const { clock, fields, rows, nowMs, approvalRequired = false } = props;
   const { formatters } = useI18n();
   const RW = useWords("rundown");
+  const approvalWords = useWords("prompterApproval");
   if (clock === null) return null;
 
   const overText =
@@ -91,7 +93,10 @@ export function DetailsTimingCard(props: {
               <span>{RW.prompterSentSummary(tally.sent, tally.total)}</span>
               {tally.changed > 0 ? (
                 <span className="ms-1 text-attention">
-                  · {RW.prompterChangedCount(tally.changed)}
+                  ·{" "}
+                  {approvalRequired
+                    ? approvalWords.needApproval(tally.changed)
+                    : RW.prompterChangedCount(tally.changed)}
                 </span>
               ) : null}
             </dd>

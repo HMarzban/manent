@@ -6,6 +6,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Added
 
+- 2026-12-15 — A rundown can now require approval before a story reaches the prompter ([ADR 0122](docs/decisions/0122-approve-stories-before-the-prompter.md)). With **Stories need approval** on in **Details → Rundown**, nothing is sent automatically: someone who may send to the prompter approves each story, and each row says whether it is approved, changed since approval or not approved. A later change to the spoken words leaves the approved text on the prompter until the story is approved again. The rule also covers prompter files, prompter text and the MOS link, in all five languages. A new rundown starts with the rule of the latest one in its project.
+
 - 2026-12-12 — A Windows release rehearsal now records which of the five language choices and the clean workspace button the installed window exposes to UI Automation. The report separates a complete reading from partial or unavailable results and keeps only recognised control names. A version mismatch on either launch reports a numeric version or an unrecognised page.
 
 - 2026-12-12 — A release rehearsal now installs the requested version on each desktop system without publishing. It checks a local script after an offline restart, compares three PDF copies and prepares checksums. The download instructions name the correct Windows archive for each channel.

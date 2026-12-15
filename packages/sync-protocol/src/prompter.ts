@@ -42,6 +42,17 @@ export interface PrompterSendRequest {
   key: string;
 }
 
+/** The body of POST /api/prompter/approval: whether each story of the rundown `docId` needs a person's approval first. */
+export interface PrompterApprovalRequest {
+  docId: string;
+  required: boolean;
+}
+
+/** The answer to POST /api/prompter/approval: the rule the rundown now holds. */
+export interface PrompterApprovalResponse {
+  required: boolean;
+}
+
 /** The answer to both sends; a repeated key gets the stored answer. Also the data of CONTROL `sent_to_prompter`. */
 export interface PrompterSendResponse {
   rowId: string;

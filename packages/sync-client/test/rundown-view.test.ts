@@ -85,6 +85,31 @@ test("applyRundownViewPatch applies field, column, upsert, reorder and remove ch
   expect(INITIAL_RUNDOWN.rundown.targetMs).toBe(1_800_000);
 });
 
+const approvalPatch = (approvalRequired?: boolean): RundownViewPatch => ({
+  v: 1,
+  kind: "rundown",
+  remove: [],
+  upsert: [],
+  ...(approvalRequired === undefined ? {} : { approvalRequired }),
+});
+
+test("a viewer's rundown says approval is required until a patch lifts it", () => {
+  const required = applyRundownViewPatch(INITIAL_RUNDOWN, approvalPatch(true));
+  expect(required.approvalRequired).toBe(true);
+  expect(
+    applyRundownViewPatch(required, approvalPatch()).approvalRequired,
+  ).toBe(true);
+  expect(applyRundownViewPatch(required, approvalPatch(false))).toEqual(
+    INITIAL_RUNDOWN,
+  );
+  expect(
+    readRundownViewSnapshot({ v: 1, kind: "rundown", ...required }),
+  ).toEqual({ v: 1, kind: "rundown", ...required });
+  expect(
+    readRundownViewPatch({ ...approvalPatch(), approvalRequired: "yes" }),
+  ).toBeNull();
+});
+
 test("readRundownViewSnapshot and readRundownViewPatch reject malformed payloads", () => {
   const validSnapshot: RundownViewSnapshot = {
     v: 1,

@@ -1,6 +1,8 @@
 // The prompter service, which the server's configuration carries to its routes.
 import type { Storage } from "@manent/storage";
 import type {
+  PrompterApprovalRequest,
+  PrompterApprovalResponse,
   PrompterSendRequest,
   PrompterSendResponse,
 } from "@manent/sync-protocol";
@@ -9,6 +11,7 @@ import { createAirWindows } from "../rundown/air-window.ts";
 import type { AirWindows } from "../rundown/air-window.ts";
 import type { Clock, SyncHooks, SyncService } from "../sync/ports.ts";
 import type { SubscribeHandler } from "../sync/subscribe.ts";
+import { createApprovalRule } from "./approval.ts";
 import { createAutoSender } from "./auto-send.ts";
 import { createPrompterControl } from "./control.ts";
 import type {
@@ -59,6 +62,14 @@ export interface PrompterService {
     userId: string,
     request: PrompterSendRequest,
   ): Promise<PrompterOutcome<PrompterSendResponse>>;
+  /**
+   * Requires a person's approval before any of the rundown's stories reaches the prompter, or stops requiring it. Needs
+   * `edit_rundowns` and `send_to_prompter`; refused while the show is on air. While it is required, `send` is the approval.
+   */
+  setApproval(
+    userId: string,
+    request: PrompterApprovalRequest,
+  ): Promise<PrompterOutcome<PrompterApprovalResponse>>;
   /** Releases all prompter feed timers, operator lease timers and automatic-send timers held by this service. */
   stop(): void;
 }
@@ -108,12 +119,24 @@ export function createPrompterService(
     cancelAutoSend: autoSender.cancelRow,
   });
 
+  const approval = createApprovalRule({
+    storage,
+    sync,
+    clock,
+    airWindows,
+    sender,
+    autoSender,
+  });
+
   const hooks: SyncHooks = {
     committed(committed) {
       ownedAirWindows?.hooks.committed?.(committed);
-      const { room, update } = committed;
-      if (room.kind === "rundown") autoSender.onRundownCommitted(room, update);
-      else if (room.kind === "script") autoSender.onStoryCommitted(room);
+      const { room, update, seq } = committed;
+      if (room.kind === "rundown") {
+        autoSender.onRundownCommitted(room, update);
+        if (seq === 1 && room.mode === "authority")
+          approval.onRundownMade(room.home, room.docId);
+      } else if (room.kind === "script") autoSender.onStoryCommitted(room);
     },
     editorLeft(room, userId) {
       if (room.kind === "rundown") control.onEditorLeft(room, userId);
@@ -137,6 +160,7 @@ export function createPrompterService(
     control,
     send: sender.send,
     sendPrevious: sender.sendPrevious,
+    setApproval: approval.setApproval,
     stop() {
       control.stop();
       autoSender.stop();

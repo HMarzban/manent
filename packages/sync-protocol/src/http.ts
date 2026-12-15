@@ -43,6 +43,7 @@ export const HTTP_ERROR_CODES = [
   "not_in_rundown",
   "cannot_send",
   "rate_limited",
+  "in_air_window",
 ] as const;
 
 export type HttpErrorCode = (typeof HTTP_ERROR_CODES)[number];

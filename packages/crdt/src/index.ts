@@ -63,6 +63,10 @@ export {
   writeDurations,
   writePrompterState,
 } from "./rundown/rundown-doc.ts";
+export {
+  isApprovalRequired,
+  writeApprovalRequired,
+} from "./rundown/approval.ts";
 export type { NewRow } from "./rundown/rundown-doc.ts";
 export { STORED_COLUMNS, readRundownColumns } from "./rundown/rundown-read.ts";
 export { orderBetween } from "./rundown/rundown-order.ts";

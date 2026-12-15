@@ -64,6 +64,7 @@ import {
   FA_SHOW_TEMPLATE,
   FA_TIMING,
 } from "./prompter.ts";
+import { FA_PROMPTER_APPROVAL } from "./prompter-approval.ts";
 import {
   FA_COPIES,
   FA_PRESENT,
@@ -145,6 +146,7 @@ export const UI_LOCALE: FullUiLocaleCatalog = Object.freeze({
   project: FA_PROJECT,
   prompter: FA_PROMPTER,
   prompterControl: FA_PROMPTER_CONTROL,
+  prompterApproval: FA_PROMPTER_APPROVAL,
   prompterFiles: FA_PROMPTER_FILES,
   prompterWindow: FA_PROMPTER_WINDOW,
   reader: FA_READER,

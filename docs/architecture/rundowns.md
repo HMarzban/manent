@@ -13,13 +13,14 @@ All script and rundown timing lives in `packages/pagination/src/timing/`, a pure
 
 ## The rundown model
 
-A show day or newscast is a syncing CRDT document (`kind: "rundown"`) backed by three root structures defined in `packages/schema/src/rundown.ts` and mutated through `packages/crdt/src/rundown/`:
+A show day or newscast is a syncing CRDT document (`kind: "rundown"`) backed by four root structures defined in `packages/schema/src/rundown.ts` and mutated through `packages/crdt/src/rundown/`:
 
-| Root      | What it holds                                                                   | Who may write it                     |
-| --------- | ------------------------------------------------------------------------------- | ------------------------------------ |
-| `rundown` | Broadcast fields: `airDate` (`YYYY-MM-DD`), `airAt`, `windowLeadMs`, `targetMs` | Writers with `edit_rundowns`         |
-| `columns` | Ordered column list for the rundown's kind (Show or News)                       | Writers with `edit_rundowns`         |
-| `rows`    | Map of row ID to row map (`order`, `kind`, `cells`, `docId`, `blockId`, flags)  | Writers with `edit_rundowns` (cells) |
+| Root       | What it holds                                                                                             | Who may write it                     |
+| ---------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `rundown`  | Broadcast fields: `airDate` (`YYYY-MM-DD`), `airAt`, `windowLeadMs`, `targetMs`                           | Writers with `edit_rundowns`         |
+| `columns`  | Ordered column list for the rundown's kind (Show or News)                                                 | Writers with `edit_rundowns`         |
+| `rows`     | Map of row ID to row map (`order`, `kind`, `cells`, `docId`, `blockId`, flags)                            | Writers with `edit_rundowns` (cells) |
+| `approval` | Whether stories need approval before the prompter ([prompter.md](prompter.md#stories-that-need-approval)) | The server only                      |
 
 - **Fixed column sets:** Show rundowns display `#`, `Segment`, `Writer`, `Dur`, `Cume`, `Start`, `Back` and `Prompter`; News rundowns display `#`, `Story`, `Presenter`, `Type`, `Dur`, `Cume`, `Start`, `Back` and `Prompter`. Each person's hidden columns and column widths live in their private index rather than the shared rundown.
 - **Row order and kinds:** rows are ordered by base-62 fractional keys (`packages/crdt/src/rundown/rundown-order.ts`), breaking ties by row ID, so concurrent moves of the same row converge without duplicating it. Each row has kind `header` (unnumbered section divider), `item` (standalone timed row) or `script` (linked to a story document via `docId`, and optionally to one slug via `blockId`).

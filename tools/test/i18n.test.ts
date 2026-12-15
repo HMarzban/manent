@@ -556,7 +556,7 @@ function syntheticArgSets(
   return sets;
 }
 
-/** Reflectively invokes 100% of function values across all 83 `UiWordTables` domains for every locale. */
+/** Reflectively invokes 100% of function values across all 84 `UiWordTables` domains for every locale. */
 function invokeAllUiFunctions(
   catalogs: Readonly<Record<LocaleId, FullUiLocaleCatalog>>,
 ): {
@@ -1070,7 +1070,7 @@ test("ar, fa, fr and es CoreLocaleOverlays have exact parity for whyNot (includi
   }
 });
 
-test("zero ADR 0032 banned-word hits across all 5 locales (en, ar, fr, es, fa): core, all 83 UI domains (100% of functions), 24 themes and desktop menus", async () => {
+test("zero ADR 0032 banned-word hits across all 5 locales (en, ar, fr, es, fa): core, all 84 UI domains (100% of functions), 24 themes and desktop menus", async () => {
   const uiCatalogs: Record<LocaleId, FullUiLocaleCatalog> = {
     en: UI_WORDS_EN as FullUiLocaleCatalog,
     ar: (await loadUiLocale("ar")) as FullUiLocaleCatalog,
@@ -1081,23 +1081,23 @@ test("zero ADR 0032 banned-word hits across all 5 locales (en, ar, fr, es, fa): 
 
   // All 83 UI domains match UI_WORDS_EN in every non-English locale.
   const enDomains = Object.keys(UI_WORDS_EN).toSorted();
-  expect(enDomains).toHaveLength(83);
+  expect(enDomains).toHaveLength(84);
   for (const locale of NON_EN_LOCALES) {
     expect(Object.keys(uiCatalogs[locale]).toSorted()).toEqual(enDomains);
   }
 
-  // Reflectively invoke 100% of function values across all 83 UI domains in all 5 locales.
+  // Reflectively invoke 100% of function values across all 84 UI domains in all 5 locales.
   const { functionCount, outputsByLocale } = invokeAllUiFunctions(uiCatalogs);
   expect(functionCount).toBeGreaterThanOrEqual(759);
 
-  // Canonical English: core settings/commands/pointers + all 83 UI domains + 100% of UI functions
+  // Canonical English: core settings/commands/pointers + all 84 UI domains + 100% of UI functions
   expect(checkLabeledBannedWords("en", collectEnglishCoreLabels())).toEqual([]);
   expect(
     checkLabeledBannedWords("en", collectStaticLabels(UI_WORDS_EN, "ui.en")),
   ).toEqual([]);
   expect(checkLabeledBannedWords("en", outputsByLocale.en)).toEqual([]);
 
-  // Non-English locales: core overlays (settings, commands, pointers, submenus, 24 themes) + all 83 UI domains + 100% of UI functions
+  // Non-English locales: core overlays (settings, commands, pointers, submenus, 24 themes) + all 84 UI domains + 100% of UI functions
   for (const locale of NON_EN_LOCALES) {
     const core = await loadCoreLocale(locale);
     const coreLabels = collectStaticLabels(core, `core.${locale}`);

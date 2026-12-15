@@ -269,7 +269,14 @@ class DocViewer implements Viewer {
       this.showRundown(
         snap === null
           ? null
-          : { rundown: snap.rundown, columns: snap.columns, rows: snap.rows },
+          : {
+              rundown: snap.rundown,
+              columns: snap.columns,
+              rows: snap.rows,
+              ...(snap.approvalRequired === true
+                ? { approvalRequired: true }
+                : {}),
+            },
       );
       return;
     }

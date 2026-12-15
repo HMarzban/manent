@@ -1,5 +1,6 @@
 // What one update wrote to a rundown document, read from the update's structs alone without walking the rows.
 import {
+  RUNDOWN_APPROVAL_ROOT,
   RUNDOWN_COLUMNS_ROOT,
   RUNDOWN_FIELDS_ROOT,
   RUNDOWN_ROWS_ROOT,
@@ -14,10 +15,11 @@ import { compareStrings } from "./rundown-order.ts";
 type RundownRootName =
   | typeof RUNDOWN_FIELDS_ROOT
   | typeof RUNDOWN_COLUMNS_ROOT
-  | typeof RUNDOWN_ROWS_ROOT;
+  | typeof RUNDOWN_ROWS_ROOT
+  | typeof RUNDOWN_APPROVAL_ROOT;
 
 export interface RundownWrites {
-  roots: ("rundown" | "columns" | "rows")[];
+  roots: RundownRootName[];
   rows: {
     rowId: string;
     keys: string[];
@@ -46,6 +48,7 @@ interface Roots {
   fields: YType | null;
   columns: YType | null;
   rowsRoot: YType | null;
+  approval: YType | null;
   rowsMap: Y.Map<unknown> | null;
   tr: Y.Transaction;
   paths: Map<YType, readonly (string | number)[]>;
@@ -182,6 +185,10 @@ function inspectItem(
     touchedRoots.add(RUNDOWN_COLUMNS_ROOT);
     return;
   }
+  if (root === roots.approval && roots.approval !== null) {
+    touchedRoots.add(RUNDOWN_APPROVAL_ROOT);
+    return;
+  }
   if (root === roots.rowsRoot && roots.rowsRoot !== null) {
     touchedRoots.add(RUNDOWN_ROWS_ROOT);
     recordRowStruct(item, item.parent, roots, written, rowChanges);
@@ -202,6 +209,7 @@ const ROOT_ORDER: readonly RundownRootName[] = Object.freeze([
   RUNDOWN_FIELDS_ROOT,
   RUNDOWN_COLUMNS_ROOT,
   RUNDOWN_ROWS_ROOT,
+  RUNDOWN_APPROVAL_ROOT,
 ]);
 
 /**
@@ -220,6 +228,7 @@ export function readRundownWrites(doc: CrdtDoc, update: Update): RundownWrites {
     fields: ydoc.share.get(RUNDOWN_FIELDS_ROOT) ?? null,
     columns: ydoc.share.get(RUNDOWN_COLUMNS_ROOT) ?? null,
     rowsRoot: ydoc.share.get(RUNDOWN_ROWS_ROOT) ?? null,
+    approval: ydoc.share.get(RUNDOWN_APPROVAL_ROOT) ?? null,
     rowsMap,
     tr: new Y.Transaction(ydoc, null, false),
     paths: new Map(),

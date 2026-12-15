@@ -12,6 +12,17 @@ export const RUNDOWN_TERMS: readonly Term[] = Object.freeze([
   ...row("rundown", ["Columns"], ["fields"]),
   ...row("rundown", ["Air window"], []),
   ...row("rundown", ["On prompter", "Changed — not on prompter"], ["dirty"]),
+  ...row(
+    "rundown",
+    [
+      "Approve",
+      "Approved",
+      "Not approved",
+      "Changed since approval",
+      "Stories need approval",
+    ],
+    ["sign off", "signed off", "clear for air"],
+  ),
   ...row("rundown", ["Send previous"], []),
   ...row("rundown", ["Live", "Feed lost"], ["connected"]),
   ...row("rundown", ["Prompter window", "Prompter text", "Prompter files"], []),

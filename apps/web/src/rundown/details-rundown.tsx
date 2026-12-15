@@ -8,6 +8,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useEnvironment, useServices } from "../services/context.tsx";
 import { DatePickerPopover } from "./date-picker-popover.tsx";
+import { DetailsApproval } from "./details-approval.tsx";
 import { DetailsBroadcast } from "./details-broadcast.tsx";
 import { DetailsTimingCard } from "./details-timing-card.tsx";
 import {
@@ -53,10 +54,12 @@ function RundownDetailsForm(props: {
   readonly fields: RundownFieldsJSON;
   readonly clock: RundownClock | null;
   readonly rows: readonly RundownRowJSON[];
+  readonly approvalRequired: boolean;
   readonly readOnly: boolean;
   readonly showNeedsEditRundowns: boolean;
 }): ReactNode {
-  const { docId, fields, clock, rows, readOnly, showNeedsEditRundowns } = props;
+  const { docId, fields, clock, rows, approvalRequired } = props;
+  const { readOnly, showNeedsEditRundowns } = props;
   const services = useServices();
   const { now } = useEnvironment();
   const { formatters } = useI18n();
@@ -200,6 +203,7 @@ function RundownDetailsForm(props: {
         fields={fields}
         rows={rows}
         nowMs={nowMs}
+        approvalRequired={approvalRequired}
       />
       {showNeedsEditRundowns ? (
         <p className="text-meta text-fg">{RW.needsEditRundowns}</p>
@@ -300,6 +304,11 @@ function RundownDetailsForm(props: {
         ) : null}
       </div>
 
+      <DetailsApproval
+        docId={docId}
+        required={approvalRequired}
+        canEdit={!readOnly}
+      />
       <DetailsBroadcast docId={docId} />
     </div>
   );
@@ -316,6 +325,7 @@ export function RundownDetails(props: { docId: string }): ReactNode {
       fields={view.rundown.rundown}
       clock={view.clock}
       rows={view.rundown.rows}
+      approvalRequired={view.rundown.approvalRequired === true}
       readOnly={view.access !== "edit"}
       showNeedsEditRundowns={view.access === "view_only"}
     />

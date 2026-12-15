@@ -69,6 +69,7 @@ import {
   FR_PROMPTER_FILES,
   FR_PROMPTER_WINDOW,
 } from "./prompter.ts";
+import { FR_PROMPTER_APPROVAL } from "./prompter-approval.ts";
 import { FR_ROOM, FR_ROOM_LOG, FR_ROOM_LOG_TAG } from "./room.ts";
 import {
   FR_BROADCAST_MOS,
@@ -139,6 +140,7 @@ export const UI_LOCALE: FullUiLocaleCatalog = Object.freeze({
   project: FR_PROJECT,
   prompter: FR_PROMPTER,
   prompterControl: FR_PROMPTER_CONTROL,
+  prompterApproval: FR_PROMPTER_APPROVAL,
   prompterFiles: FR_PROMPTER_FILES,
   prompterWindow: FR_PROMPTER_WINDOW,
   reader: FR_READER,

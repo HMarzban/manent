@@ -7,6 +7,9 @@ export const RUNDOWN_COLUMNS_ROOT = "columns";
 /** The root map of a rundown's rows: one map per row id. */
 export const RUNDOWN_ROWS_ROOT = "rows";
 
+/** The root map of the rundown's approval rule, written by the server alone. */
+export const RUNDOWN_APPROVAL_ROOT = "approval";
+
 export const ROW_KINDS = Object.freeze(["header", "item", "script"] as const);
 export type RowKind = (typeof ROW_KINDS)[number];
 
@@ -77,6 +80,8 @@ export interface PrompterStateJSON {
   versionId: string | null;
   sentAt: number;
   sentByUserId: string | null;
+  /** The slug whose part of the story was sent; absent when the row held the whole story. */
+  blockId?: string;
 }
 
 export interface RundownRowJSON {
@@ -101,4 +106,6 @@ export interface RundownJSON {
   columns: RundownColumnId[];
   /** Sorted by `order`, then `id`. */
   rows: RundownRowJSON[];
+  /** Present while a story reaches the prompter only when a person approves it. */
+  approvalRequired?: true;
 }

@@ -4,12 +4,18 @@ import type {
   PrompterOperator,
   PrompterScrollState,
 } from "@manent/sync-protocol";
-import { PROMPTER_WORDS, RUNDOWN_WORDS, resolveWordDomain } from "@manent/ui";
+import {
+  PROMPTER_APPROVAL_WORDS,
+  PROMPTER_WORDS,
+  RUNDOWN_WORDS,
+  resolveWordDomain,
+} from "@manent/ui";
 import type { UiWordTables } from "@manent/ui";
 import type { BesideOpen } from "../beside/open-beside.ts";
 import type { RundownViewState } from "../rundown/rundown-view-store.ts";
 import type { Environment, PersonServices } from "../services/ports.ts";
 import { readPerson } from "../session.ts";
+import { prompterWordsFor } from "./approval-words.ts";
 import {
   lookupVersionCreatedAt,
   postPrompterSend,
@@ -198,9 +204,16 @@ async function readStoryWaiting(
 function prompterWordsOf(
   state: PrompterRuntimeState,
 ): UiWordTables["prompter"] {
-  return state.env.i18n !== undefined
-    ? resolveWordDomain(state.env.i18n.uiCatalog.get(), "prompter")
-    : PROMPTER_WORDS;
+  const catalog = state.env.i18n?.uiCatalog.get();
+  return prompterWordsFor(
+    state.latestView?.rundown ?? null,
+    catalog === undefined
+      ? PROMPTER_WORDS
+      : resolveWordDomain(catalog, "prompter"),
+    catalog === undefined
+      ? PROMPTER_APPROVAL_WORDS
+      : resolveWordDomain(catalog, "prompterApproval"),
+  );
 }
 
 function rundownWordsOf(state: PrompterRuntimeState): UiWordTables["rundown"] {

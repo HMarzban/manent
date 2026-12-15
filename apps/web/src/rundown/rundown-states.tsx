@@ -17,9 +17,7 @@ import {
 } from "@manent/ui";
 import type { GridCellCoord, StatusFacts, Subscribable } from "@manent/ui";
 import {
-  CheckIcon,
   CircleAlertIcon,
-  CloudOffIcon,
   EllipsisIcon,
   ListOrderedIcon,
   LockIcon,
@@ -192,41 +190,6 @@ export function useEffectiveStatus(
     return source.subscribe(apply);
   }, [source, access, derived]);
   return derived;
-}
-
-/** Read-only prompter status readout for `Can view` / `Can comment` (omits the `Send` button). */
-export function ReadOnlyPrompterStatus(props: {
-  readonly row: RundownRowJSON;
-  readonly online: boolean;
-}): ReactNode {
-  const { row, online } = props;
-  const prompterWords = useWords("prompter");
-  if (row.kind === "header") return null;
-  if (!online)
-    return (
-      <span className="inline-flex min-w-0 items-center gap-1 text-fg-muted">
-        <CloudOffIcon aria-hidden="true" className="size-icon shrink-0" />
-        <span className="truncate">{prompterWords.offline}</span>
-      </span>
-    );
-  if (row.kind !== "script" || row.docId === null)
-    return <span className="text-fg-muted">{prompterWords.noScript}</span>;
-  if (row.prompter?.state === "on")
-    return (
-      <span className="inline-flex min-w-0 items-center gap-1 text-fg-muted">
-        <CheckIcon aria-hidden="true" className="size-icon shrink-0" />
-        <span className="truncate">{prompterWords.onPrompter}</span>
-      </span>
-    );
-  return (
-    <span className="inline-flex min-w-0 items-center gap-1 font-medium text-attention">
-      <TriangleExclamationPointIcon
-        aria-hidden="true"
-        className="size-icon shrink-0"
-      />
-      <span className="truncate">{prompterWords.changed}</span>
-    </span>
-  );
 }
 
 /** Read-only row menu exposing only `Open beside` (script rows) and `Previous value` (when present). */

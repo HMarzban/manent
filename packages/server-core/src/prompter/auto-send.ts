@@ -1,13 +1,8 @@
-// Automatic prompter sends: 2 s quiet debounce outside the air window, row state sync and window-end flush.
-import {
-  readRundown,
-  readRundownWrites,
-  writePrompterState,
-} from "@manent/crdt";
+// Automatic prompter sends: 2 s quiet debounce outside the air window and window-end flush.
+import { readRundown, readRundownWrites } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
 import type { BlockJSON, RundownJSON } from "@manent/schema";
 import type { Storage } from "@manent/storage";
-import { SYSTEM_USER_ID } from "../rebuild/rebuilder.ts";
 import type { AirWindows } from "../rundown/air-window.ts";
 import { createStoryLinks } from "../rundown/story-links.ts";
 import type { Clock, SyncService } from "../sync/ports.ts";
@@ -19,6 +14,7 @@ import {
   readRundownSnapshot,
   readStoryHeadBlocks,
 } from "./projection.ts";
+import { createRowStates } from "./row-states.ts";
 import type { PrompterSender } from "./send.ts";
 import type { PrompterFeedHub } from "./subscribe.ts";
 
@@ -63,6 +59,8 @@ function readChangedLinks(
 
 export interface AutoSender {
   cancelRow(rundownId: string, rowId: string): void;
+  /** Sends every changed row now, unless the rundown is on air or requires approval. */
+  flush(rundownId: string): void;
   onStoryCommitted(room: Room): void;
   onRundownCommitted(room: Room, update: Uint8Array): void;
   onSubscribed(docId: string): void;
@@ -88,6 +86,14 @@ export function createAutoSender(options: {
 
   const liveDocOf = (storyId: string): CrdtDoc | null =>
     liveScripts.get(storyId)?.doc ?? null;
+
+  const rowStates = createRowStates({
+    storage,
+    sync,
+    feed,
+    sender,
+    liveDocOf,
+  });
 
   function cancelRow(rundownId: string, rowId: string): void {
     const key = rowKey(rundownId, rowId);
@@ -129,7 +135,7 @@ export function createAutoSender(options: {
       return;
     }
     const snap = readRundownSnapshot(storage, rundownId, null);
-    if (snap === null) return;
+    if (snap === null || snap.rundown.approvalRequired === true) return;
     const file = storage.open(snap.home);
     for (const row of snap.rundown.rows) {
       if (row.kind !== "script" || row.docId === null) continue;
@@ -140,7 +146,17 @@ export function createAutoSender(options: {
         liveDocOf(row.docId),
       );
       if (headBlocks === null) continue;
-      if (!isRowChanged(storage, snap.home, file, rundownId, row, headBlocks))
+      if (
+        !isRowChanged(
+          storage,
+          snap.home,
+          file,
+          rundownId,
+          snap.rundown,
+          row,
+          headBlocks,
+        )
+      )
         continue;
       cancelRow(rundownId, row.id);
       runAutoSend(rundownId, row.id, row.docId, false);
@@ -206,67 +222,9 @@ export function createAutoSender(options: {
     );
   }
 
-  function syncRowStates(rundownId: string, rowIds: readonly string[]): void {
-    void sender()
-      .inChain(rundownId, async () => {
-        const snap = readRundownSnapshot(storage, rundownId, null);
-        if (snap === null) return;
-        const file = storage.open(snap.home);
-        const byId = new Map(snap.rundown.rows.map((row) => [row.id, row]));
-        const wanted = new Map<string, "on" | "changed">();
-        for (const rowId of rowIds) {
-          const row = byId.get(rowId);
-          if (row === undefined || row.kind !== "script" || row.docId === null)
-            continue;
-          if (row.prompter === null) continue;
-          const headBlocks = readStoryHeadBlocks(
-            storage,
-            snap.home,
-            row.docId,
-            liveDocOf(row.docId),
-          );
-          if (headBlocks === null) continue;
-          const nextState = isRowChanged(
-            storage,
-            snap.home,
-            file,
-            rundownId,
-            row,
-            headBlocks,
-          )
-            ? "changed"
-            : "on";
-          if (row.prompter.state !== nextState) wanted.set(rowId, nextState);
-        }
-        if (wanted.size === 0) return;
-        await sync().authorityWrite(rundownId, {
-          userId: SYSTEM_USER_ID,
-          origin: "system",
-          edit(doc) {
-            const liveRows = new Map(
-              readRundown(doc).rows.map((row) => [row.id, row]),
-            );
-            for (const [rowId, nextState] of wanted) {
-              const live = liveRows.get(rowId);
-              if (live === undefined || live.prompter === null) continue;
-              if (live.prompter.state === nextState) continue;
-              writePrompterState(doc, rowId, {
-                ...live.prompter,
-                state: nextState,
-              });
-            }
-            return { ok: true };
-          },
-          inTransaction() {},
-        });
-      })
-      .catch(() => {
-        // the rundown was removed before the state update ran
-      });
-  }
-
   return {
     cancelRow,
+    flush: flushChangedRows,
     onStoryCommitted(room) {
       if (room.mode !== "authority") return;
       liveScripts.set(room.docId, room);
@@ -309,11 +267,23 @@ export function createAutoSender(options: {
           }
           const blocks = readHead();
           if (blocks === null) continue;
-          if (isRowChanged(storage, snap.home, file, rundownId, row, blocks))
+          if (
+            isRowChanged(
+              storage,
+              snap.home,
+              file,
+              rundownId,
+              snap.rundown,
+              row,
+              blocks,
+            )
+          )
             changedIds.push(rowId);
           else cancelRow(rundownId, rowId);
         }
-        if (prompterRowIds.length > 0) syncRowStates(rundownId, prompterRowIds);
+        if (prompterRowIds.length > 0)
+          rowStates.sync(rundownId, prompterRowIds);
+        if (snap.rundown.approvalRequired === true) continue;
         if (airWindows.isInside(rundownId, clock.now())) {
           for (const rowId of rowIds) cancelRow(rundownId, rowId);
           syncWindowEnd(rundownId);
@@ -333,15 +303,18 @@ export function createAutoSender(options: {
         headSeq: room.row.headSeq,
       });
       storyLinks.refreshRundown(room.home, room.docId, rundown);
-      feed.publish(room.docId, room.doc);
+      const { linked, removed } = readChangedLinks(room.doc, update, rundown);
+      const relinked = rundown.approvalRequired === true && linked.length > 0;
+      // a row linked elsewhere loses its approval first, so the feed waits for that write
+      if (!relinked) feed.publish(room.docId, room.doc);
       if (room.mode !== "authority") return;
       syncWindowEnd(room.docId);
-      const { linked, removed } = readChangedLinks(room.doc, update, rundown);
       for (const rowId of removed) {
         cancelRow(room.docId, rowId);
         sender().dropRow(room.docId, rowId);
       }
-      if (linked.length === 0) return;
+      if (relinked) rowStates.withdraw(room.docId, linked);
+      if (relinked || linked.length === 0) return;
       const byId = new Map(rundown.rows.map((row) => [row.id, row]));
       const changed: { rowId: string; storyId: string }[] = [];
       for (const rowId of linked) {
@@ -361,6 +334,7 @@ export function createAutoSender(options: {
             room.home,
             room.file,
             room.docId,
+            rundown,
             row,
             headBlocks,
           )
@@ -368,7 +342,7 @@ export function createAutoSender(options: {
           changed.push({ rowId, storyId: row.docId });
       }
       if (changed.length === 0) return;
-      syncRowStates(
+      rowStates.sync(
         room.docId,
         changed.map((c) => c.rowId),
       );

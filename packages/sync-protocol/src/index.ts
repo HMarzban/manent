@@ -212,6 +212,8 @@ export type {
   WindowAction,
 } from "./desktop.ts";
 export type {
+  PrompterApprovalRequest,
+  PrompterApprovalResponse,
   PrompterFeed,
   PrompterPatch,
   PrompterRow,

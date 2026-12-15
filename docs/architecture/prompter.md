@@ -24,6 +24,15 @@ Every prompter output reads through one pure projection in `packages/schema/src/
 - **Send previous:** walks back one step along the row's send trail (`send-trail.ts`), restores that earlier sent snapshot onto the prompter without altering the script or creating a version, and sets the row state to `on` or `changed` depending on whether the restored snapshot matches the script's current head.
 - **Automatic sends (`auto-send.ts`):** outside the rundown's air window, commits to a linked story arm a 2 s quiet timer (`AUTO_SEND_QUIET_MS = 2_000`) per row ([decision 0055](../decisions/0055-automatic-prompter-sends-wait-two-seconds.md)). `createRundownSnapshotCache` (`projection.ts`) caches parsed rundown snapshots by `(generation, headSeq)` and `onStoryCommitted` checks `file.prompter.latest` before loading story blocks, keeping unsent stories O(1) on every keystroke. When the story stays quiet for two seconds, `sendAutomatic` records the send with `versionId: null` and `senderUserId: null` and publishes the feed. Inside the air window, automatic timers cancel immediately, edits and offline merges mark rows `Changed — not on prompter`, and a window-end timer flushes changed rows automatically once the air window closes.
 
+## Stories that need approval
+
+A rundown may require approval ([decision 0122](../decisions/0122-approve-stories-before-the-prompter.md)). Its `approval` root holds the rule, only the server writes it, and `RundownJSON.approvalRequired` is present while it is on.
+
+- **The rule (`approval.ts`):** `POST /api/prompter/approval` with `{ docId, required }` needs a writer role, `edit_rundowns` and `send_to_prompter`, and answers `409 in_air_window` while the rundown is on air. Changing it rewrites every row's `prompter` state in the same commit and publishes the feed. `onRundownMade` copies the rule to a new rundown from the project's rundown with the latest date.
+- **What may show (`mayShow`, `projection.ts`):** a row is in the feed, and so in the prompter files and the MOS link, only when its latest send was made by a person for the story it still links, and its state names the slug (`blockId`) it still holds. `row-states.ts` takes the approval back when a link changes, and `auto-send.ts` sends nothing while the rule is on.
+- **What counts as a change:** `isSameText` compares the projected spoken blocks, so a cue, a bracket or formatting leaves the approval in place.
+- **In the interface:** `useRundownPrompterWords` (`apps/web/src/prompter/approval-words.ts`) swaps the words for sending for those for approving. Prompter text reads the approved blocks once from the live feed (`apps/web/src/rundown/send/approved-text.ts`).
+
 ## The live prompter feed and viewer scale
 
 Prompter windows subscribe over a dedicated read-only path that holds no CRDT document, no state vector and no awareness state:
@@ -61,6 +70,8 @@ Opening Present on prompter launches `/s/<rundown>/prompter` (`apps/web/src/scre
 
 ## Known limits
 
+- With approval required, Send previous on a row that an altered client moved to another slug of the same story can return that slug's earlier text from a version a person sent. The interface never moves a row's link.
+- Starting prompter file output again does not delete story files an earlier run left in the folder. `run-order.txt` lists only the current ones.
 - Prompter file output and the MOS 2.8.5 / Autoscript WinPlus-IP bridge are verified against Manent's own reader and mock servers, not against real studio hardware.
 - Viewers are not shown as a count in the interface.
 - Prompter-feed staleness passes on `D-small` (`p99` 251 ms across 5 processes, 1,100 samples in [../benchmark/report.md](../benchmark/report.md)); `rundown.w5` 200-viewer fan-out latency remains to be published.

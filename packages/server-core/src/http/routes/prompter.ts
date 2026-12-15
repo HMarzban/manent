@@ -1,9 +1,9 @@
-// The prompter routes: sending a rundown row, restoring the previous send, and remote scroll control.
+// The prompter routes: sending a rundown row, restoring the previous send, the approval rule, and remote scroll control.
 import { isDocId, isRequestKey } from "@manent/sync-protocol";
 import type {
   Identity,
+  PrompterApprovalRequest,
   PrompterSendRequest,
-  PrompterSendResponse,
 } from "@manent/sync-protocol";
 import type {
   PrompterOutcome,
@@ -28,11 +28,12 @@ interface PrompterCaller {
 interface PrompterRoute {
   method: Route["method"];
   path: string;
+  /** Null: the body is not a request of this route. */
   run(
     service: PrompterService,
     userId: string,
-    body: PrompterSendRequest,
-  ): Promise<PrompterOutcome<PrompterSendResponse>>;
+    body: Record<string, unknown>,
+  ): Promise<PrompterOutcome<unknown>> | null;
 }
 
 const STATUS: Readonly<Record<PrompterRefusal, number>> = {
@@ -42,20 +43,11 @@ const STATUS: Readonly<Record<PrompterRefusal, number>> = {
   cannot_send: 409,
   deleted: 410,
   busy: 429,
+  in_air_window: 409,
 };
 
-function respond(outcome: PrompterOutcome<PrompterSendResponse>): Response {
-  return outcome.ok
-    ? json<PrompterSendResponse>(outcome.value)
-    : failure(outcome.code, STATUS[outcome.code]);
-}
-
-async function readSendBody(
-  request: Request,
-): Promise<PrompterSendRequest | null> {
-  const read = await readJsonBody(request);
-  if (!read.ok || !isObject(read.body)) return null;
-  const { docId, rowId, key } = read.body;
+function readSend(body: Record<string, unknown>): PrompterSendRequest | null {
+  const { docId, rowId, key } = body;
   if (
     !isDocId(docId) ||
     typeof rowId !== "string" ||
@@ -66,16 +58,39 @@ async function readSendBody(
   return { docId, rowId, key };
 }
 
+function readApproval(
+  body: Record<string, unknown>,
+): PrompterApprovalRequest | null {
+  const { docId, required } = body;
+  return isDocId(docId) && typeof required === "boolean"
+    ? { docId, required }
+    : null;
+}
+
 const ANSWERS: readonly PrompterRoute[] = [
   {
     method: "POST",
     path: "/api/prompter/send",
-    run: (service, userId, body) => service.send(userId, body),
+    run(service, userId, body) {
+      const send = readSend(body);
+      return send === null ? null : service.send(userId, send);
+    },
   },
   {
     method: "POST",
     path: "/api/prompter/send-previous",
-    run: (service, userId, body) => service.sendPrevious(userId, body),
+    run(service, userId, body) {
+      const send = readSend(body);
+      return send === null ? null : service.sendPrevious(userId, send);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/prompter/approval",
+    run(service, userId, body) {
+      const approval = readApproval(body);
+      return approval === null ? null : service.setApproval(userId, approval);
+    },
   },
 ];
 
@@ -86,9 +101,16 @@ async function answerAs(
 ): Promise<Response> {
   const user = caller.user();
   if (user === null) return failure("unauthenticated", 401);
-  const body = await readSendBody(request);
-  if (body === null) return failure("bad_request", 400);
-  return respond(await route.run(caller.service, user.userId, body));
+  const read = await readJsonBody(request);
+  const answer =
+    read.ok && isObject(read.body)
+      ? route.run(caller.service, user.userId, read.body)
+      : null;
+  if (answer === null) return failure("bad_request", 400);
+  const outcome = await answer;
+  return outcome.ok
+    ? json(outcome.value)
+    : failure(outcome.code, STATUS[outcome.code]);
 }
 
 /** A prompter route's answer, for a server whose configuration carries no prompter service; null for any other request. */

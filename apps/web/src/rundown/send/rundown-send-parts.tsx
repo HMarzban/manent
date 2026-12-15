@@ -262,16 +262,16 @@ export function RundownWhatContent(props: {
   );
 }
 
-/** Checks row for missing offline stories and characters outside the script font; null when both are clear. */
+/** Checks row for missing offline stories and the `others` that are not null; null when everything is clear. */
 export function buildRundownChecksRow(
   missingRows: readonly MissingStoryRow[],
-  outsideFont: string | null,
+  others: readonly (string | null)[],
   words: Pick<UiWordTables["rundownSend"], "missingOnDevice">,
 ): SendRow | null {
   const sentences: string[] = [];
   if (missingRows.length > 0)
     sentences.push(words.missingOnDevice(missingRows));
-  if (outsideFont !== null) sentences.push(outsideFont);
+  sentences.push(...others.filter((sentence) => sentence !== null));
   if (sentences.length === 0) return null;
   return {
     id: "checks",

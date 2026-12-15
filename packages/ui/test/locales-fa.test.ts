@@ -126,12 +126,12 @@ function checkStructure(
   }
 }
 
-test("fa UI catalog covers 100% of all 83 UI_WORDS_EN domains with zero leaks or Arabic contamination", async () => {
+test("fa UI catalog covers 100% of all 84 UI_WORDS_EN domains with zero leaks or Arabic contamination", async () => {
   const fa = (await loadUiLocale("fa")) as FullUiLocaleCatalog;
   const enDomains = Object.keys(UI_WORDS_EN).toSorted();
   const faDomains = Object.keys(fa).toSorted();
   expect(faDomains).toEqual(enDomains);
-  expect(faDomains).toHaveLength(83);
+  expect(faDomains).toHaveLength(84);
 
   const staticStrings: [string, string][] = [];
   const identicalLeaks: string[] = [];

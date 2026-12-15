@@ -1,10 +1,11 @@
 // Prompter request helpers: per-rundown serialization, send trail, authorization and broadcasts.
 import { readRundown } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
-import type { RundownRowJSON } from "@manent/schema";
+import type { RundownJSON, RundownRowJSON } from "@manent/schema";
 import type { DocFile, Home, PrompterSendRow, Storage } from "@manent/storage";
 import { isDocId, isRequestKey } from "@manent/sync-protocol";
 import type {
+  Capability,
   HistoryControl,
   PrompterSendRequest,
   PrompterSendResponse,
@@ -13,7 +14,12 @@ import type { SyncService } from "../sync/ports.ts";
 import { isValidStoryInHome } from "./projection.ts";
 
 export type RowCheck =
-  | { ok: true; row: RundownRowJSON; storyId: string }
+  | {
+      ok: true;
+      rundown: RundownJSON;
+      row: RundownRowJSON;
+      storyId: string;
+    }
   | { ok: false; reason: "not_in_rundown" | "cannot_send" | "forbidden" };
 
 export type PrompterRefusal =
@@ -22,7 +28,8 @@ export type PrompterRefusal =
   | "not_in_rundown"
   | "cannot_send"
   | "deleted"
-  | "busy";
+  | "busy"
+  | "in_air_window";
 
 export type PrompterOutcome<T> =
   { ok: true; value: T } | { ok: false; code: PrompterRefusal };
@@ -96,7 +103,8 @@ export function checkSendableRow(
   userId: string,
   rowId: string,
 ): RowCheck {
-  const row = readRundown(doc).rows.find((r) => r.id === rowId);
+  const rundown = readRundown(doc);
+  const row = rundown.rows.find((r) => r.id === rowId);
   if (row === undefined) return { ok: false, reason: "not_in_rundown" };
   if (row.kind !== "script" || row.docId === null)
     return { ok: false, reason: "cannot_send" };
@@ -107,13 +115,14 @@ export function checkSendableRow(
     return { ok: false, reason: "cannot_send" };
   if (!sync.access.resolve(userId, row.docId).ok)
     return { ok: false, reason: "forbidden" };
-  return { ok: true, row, storyId: row.docId };
+  return { ok: true, rundown, row, storyId: row.docId };
 }
 
 export function mapWriteRefusal(reason: string): PrompterRefusal {
   if (reason === "forbidden") return "forbidden";
   if (reason === "not_in_rundown") return "not_in_rundown";
   if (reason === "cannot_send") return "cannot_send";
+  if (reason === "in_air_window") return "in_air_window";
   return "busy";
 }
 
@@ -133,7 +142,28 @@ export function replayStoredRequest(
     : { ok: true, value: parsed };
 }
 
-/** Validates shape, non-deleted state, `send_to_prompter` capability and rundown kind from server state. */
+/** Checks that `docId` is a live rundown on which `userId` holds every one of `needed`, from server state. */
+export function authorizeRundown(
+  storage: Storage,
+  sync: SyncService,
+  userId: string,
+  docId: string,
+  needed: readonly Capability[],
+):
+  | { ok: true; home: Home; file: DocFile }
+  | { ok: false; code: PrompterRefusal } {
+  if (storage.directory.tombstoneOf(docId) !== null)
+    return { ok: false, code: "deleted" };
+  const held = sync.access.capabilitiesOf(userId, docId);
+  if (held === null || !needed.every((capability) => held.includes(capability)))
+    return { ok: false, code: "forbidden" };
+  const place = storage.directory.placeOf(docId);
+  if (place === null || place.kind !== "rundown")
+    return { ok: false, code: "not_in_rundown" };
+  return { ok: true, home: place.home, file: storage.open(place.home) };
+}
+
+/** Validates a send request's shape, then that the sender may send from its rundown. */
 export function authorizePrompterRequest(
   storage: Storage,
   sync: SyncService,
@@ -150,15 +180,7 @@ export function authorizePrompterRequest(
     !isRequestKey(key)
   )
     return { ok: false, code: "bad_request" };
-  if (storage.directory.tombstoneOf(docId) !== null)
-    return { ok: false, code: "deleted" };
-  const capabilities = sync.access.capabilitiesOf(userId, docId);
-  if (capabilities === null || !capabilities.includes("send_to_prompter"))
-    return { ok: false, code: "forbidden" };
-  const place = storage.directory.placeOf(docId);
-  if (place === null || place.kind !== "rundown")
-    return { ok: false, code: "not_in_rundown" };
-  return { ok: true, home: place.home, file: storage.open(place.home) };
+  return authorizeRundown(storage, sync, userId, docId, ["send_to_prompter"]);
 }
 
 /** Records a send row and its idempotent request response in one file transaction. */

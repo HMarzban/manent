@@ -28,6 +28,7 @@ export function PrompterTitleButton(props: {
   const rundownWords = useWords("rundown");
   const windowWords = useWords("prompterWindow");
   const controlWords = useWords("prompterControl");
+  const approvalWords = useWords("prompterApproval");
   const state = useCommandState("view.presentOnPrompter");
   const prompter = usePrompterRuntime(state.visible ? docId : null);
   const view = useRundownView(docId);
@@ -55,7 +56,12 @@ export function PrompterTitleButton(props: {
     );
   } else if (prompter.online && prompter.hasSentRow && changedCount > 0) {
     dotTone = "attention";
-    tooltipText = windowWords.prompterChanged(changedCount);
+    tooltipText =
+      view?.rundown?.approvalRequired === true
+        ? windowWords.prompterWithStatus(
+            approvalWords.needApproval(changedCount),
+          )
+        : windowWords.prompterChanged(changedCount);
   } else if (prompter.online && prompter.hasSentRow && changedCount === 0) {
     dotTone = "ok";
     tooltipText = windowWords.prompterLive;

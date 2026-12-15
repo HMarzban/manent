@@ -3,6 +3,7 @@ import { StateBar, stateBarLines, useWords } from "@manent/ui";
 import type { ReactNode } from "react";
 import { useRundownFacts } from "../rundown/state-facts.ts";
 import { useCommandActions } from "../screens/document/status-bar.tsx";
+import { useRundownPrompterWords } from "./approval-words.ts";
 import { usePrompterSendFacts } from "./state-fact.ts";
 
 /**
@@ -15,7 +16,7 @@ export function StoryPrompterStateBar(props: {
 }): ReactNode {
   const { rundownId, storyDocId } = props;
   const rundownWords = useWords("rundown");
-  const prompterWords = useWords("prompter");
+  const prompterWords = useRundownPrompterWords(rundownId ?? "");
   const rundownFacts = useRundownFacts(rundownId ?? "");
   const sendFacts = usePrompterSendFacts(storyDocId);
   const { run, registered } = useCommandActions();

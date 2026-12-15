@@ -93,6 +93,7 @@ test("rundown RowMenu omits itself when no menu item is enabled on a header row"
     <EnvironmentProvider environment={env}>
       <ServicesProvider services={services}>
         <RowMenu
+          rundownId="00000000-0000-4000-8000-000000000001"
           row={headerRow}
           rowIndex={0}
           rowCount={1}

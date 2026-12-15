@@ -1,5 +1,6 @@
 // A fresh document built from another's content: the same blocks in even sections, every struct one client's.
 import {
+  RUNDOWN_APPROVAL_ROOT,
   RUNDOWN_COLUMNS_ROOT,
   RUNDOWN_FIELDS_ROOT,
   RUNDOWN_ROWS_ROOT,
@@ -40,11 +41,12 @@ const SCRIPT_ROOTS: Readonly<Record<string, RootShape>> = Object.freeze({
   [SCENE_PROGRESS_MAP]: "map",
 });
 
-/** A rundown's fields, its columns and its rows, each row a map of its own. */
+/** A rundown's fields, its columns, its rows, each row a map of its own, and its approval rule. */
 const RUNDOWN_ROOTS: Readonly<Record<string, RootShape>> = Object.freeze({
   [RUNDOWN_FIELDS_ROOT]: "map",
   [RUNDOWN_COLUMNS_ROOT]: "array",
   [RUNDOWN_ROWS_ROOT]: "map",
+  [RUNDOWN_APPROVAL_ROOT]: "map",
 });
 
 /** A comments document's maps. */

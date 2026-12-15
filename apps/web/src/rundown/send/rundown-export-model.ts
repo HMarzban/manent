@@ -15,12 +15,15 @@ import type {
 } from "@manent/schema";
 import {
   EDITOR_WORDS,
+  PROMPTER_APPROVAL_WORDS,
   PROMPTER_WORDS,
   RUNDOWN_SEND_WORDS,
   RUNDOWN_WORDS,
   formatDate,
 } from "@manent/ui";
 import type { MissingStoryRow, UiWordTables } from "@manent/ui";
+import { printedPrompterState } from "../../prompter/approval-words.ts";
+import type { ApprovalStateWords } from "../../prompter/approval-words.ts";
 import { parseIsoDate } from "../create-rundown.ts";
 import { rowTitleOf } from "../dur-format.ts";
 
@@ -148,6 +151,7 @@ function formattedCellValue(options: {
     UiWordTables["prompter"],
     "noScript" | "onPrompter" | "changed"
   >;
+  readonly approvalWords: ApprovalStateWords | null;
   readonly fmt: Pick<I18nFormatters, "formatClockTime" | "formatDuration">;
 }): string {
   const {
@@ -157,6 +161,7 @@ function formattedCellValue(options: {
     offlineMissing,
     rundownWords,
     prompterWords,
+    approvalWords,
     fmt,
   } = options;
   switch (colId) {
@@ -195,11 +200,7 @@ function formattedCellValue(options: {
           ? ""
           : fmt.formatClockTime(timing.backAt);
     case "prompter":
-      if (row.kind !== "script" || row.docId === null || row.prompter === null)
-        return prompterWords.noScript;
-      return row.prompter.state === "on"
-        ? prompterWords.onPrompter
-        : prompterWords.changed;
+      return printedPrompterState(row, prompterWords, approvalWords);
   }
 }
 
@@ -218,6 +219,7 @@ export function buildRundownForExport(options: {
     UiWordTables["prompter"],
     "noScript" | "onPrompter" | "changed"
   >;
+  readonly approvalWords?: ApprovalStateWords;
   readonly formatters?: Pick<
     I18nFormatters,
     "formatClockTime" | "formatDuration"
@@ -234,6 +236,7 @@ export function buildRundownForExport(options: {
     missingDocIds,
     rundownWords = RUNDOWN_WORDS,
     prompterWords = PROMPTER_WORDS,
+    approvalWords = PROMPTER_APPROVAL_WORDS,
     formatters = enFormatters(),
   } = options;
   const timingById = new Map(clock.rows.map((entry) => [entry.id, entry]));
@@ -272,6 +275,7 @@ export function buildRundownForExport(options: {
         offlineMissing: missing,
         rundownWords,
         prompterWords,
+        approvalWords: rundown.approvalRequired === true ? approvalWords : null,
         fmt: formatters,
       });
     }

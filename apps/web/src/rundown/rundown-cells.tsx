@@ -14,7 +14,10 @@ import type {
   UiWordTables,
 } from "@manent/ui";
 import { ChevronRightIcon } from "lucide-react";
-import { PrompterCell } from "../prompter/prompter-cell.tsx";
+import {
+  PrompterCell,
+  ReadOnlyPrompterStatus,
+} from "../prompter/prompter-cell.tsx";
 import { rowTitleOf } from "./dur-format.ts";
 import { ROW_MENU_ITEMS, RowMenu } from "./rows.tsx";
 import {
@@ -22,7 +25,7 @@ import {
   cornerMarkOf,
   presenceBadges,
 } from "./rundown-cell-parts.tsx";
-import { ReadOnlyPrompterStatus, ReadOnlyRowMenu } from "./rundown-states.tsx";
+import { ReadOnlyRowMenu } from "./rundown-states.tsx";
 import { sectionDurationsByHeader } from "./section-timing.ts";
 
 export { buildGridColumns } from "./rundown-cell-parts.tsx";
@@ -199,7 +202,11 @@ function buildItemCells(options: {
         cells[colId] = {
           value: "",
           display: options.readOnly ? (
-            <ReadOnlyPrompterStatus row={row} online={options.online} />
+            <ReadOnlyPrompterStatus
+              rundownId={docId}
+              row={row}
+              online={options.online}
+            />
           ) : (
             <PrompterCell rundownId={docId} rowId={row.id} />
           ),
@@ -267,6 +274,7 @@ export function buildGridRows(options: {
       />
     ) : ROW_MENU_ITEMS.length > 0 ? (
       <RowMenu
+        rundownId={options.docId}
         row={row}
         rowIndex={index}
         rowCount={rundown.rows.length}

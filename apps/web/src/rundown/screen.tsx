@@ -357,6 +357,7 @@ export function RundownScreen(props: RundownScreenProps): ReactNode {
           />
         </div>
         <RundownFooterBar
+          approvalRequired={view.rundown?.approvalRequired === true}
           readOnly={readOnly}
           hasRows={view.rundown !== null && view.rundown.rows.length > 0}
           clock={view.clock}

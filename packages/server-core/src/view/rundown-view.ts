@@ -1,6 +1,7 @@
 // What a rundown viewer receives: fields, columns and rows in order, and incremental patches from update structs alone.
 import {
   STORED_COLUMNS,
+  isApprovalRequired,
   jsonMap,
   readRundownColumns,
   readRundownWrites,
@@ -8,6 +9,7 @@ import {
 import type { CrdtDoc } from "@manent/crdt";
 import {
   ROW_KINDS,
+  RUNDOWN_APPROVAL_ROOT,
   RUNDOWN_COLUMNS_ROOT,
   RUNDOWN_COLUMN_IDS,
   RUNDOWN_FIELDS_ROOT,
@@ -32,10 +34,11 @@ export interface RundownViewSnapshot {
   rundown: RundownFieldsJSON;
   columns: RundownColumnId[];
   rows: RundownRowJSON[];
+  approvalRequired?: true;
 }
 
 /**
- * Applied to a rundown view: `rundown` and `columns` replace their whole values when present,
+ * Applied to a rundown view: `rundown`, `columns` and `approvalRequired` replace their whole values when present,
  * `remove` deletes row ids, and `upsert` inserts or replaces rows by `id` (kept sorted by `(order, id)`).
  */
 export interface RundownViewPatch {
@@ -45,6 +48,7 @@ export interface RundownViewPatch {
   columns?: RundownColumnId[];
   remove: string[];
   upsert: RundownRowJSON[];
+  approvalRequired?: boolean;
 }
 
 interface MapLike {
@@ -166,6 +170,7 @@ export function rundownViewSnapshot(rundown: RundownJSON): RundownViewSnapshot {
     rundown: { ...rundown.rundown },
     columns: [...rundown.columns],
     rows: rundown.rows.map((row) => ({ ...row, cells: { ...row.cells } })),
+    ...(rundown.approvalRequired === true ? { approvalRequired: true } : {}),
   };
 }
 
@@ -189,6 +194,9 @@ export function rundownViewPatch(
   const columns = writes.roots.includes(RUNDOWN_COLUMNS_ROOT)
     ? readRundownColumns(doc).filter(isColumnId)
     : undefined;
+  const approvalRequired = writes.roots.includes(RUNDOWN_APPROVAL_ROOT)
+    ? isApprovalRequired(doc)
+    : undefined;
   const remove: string[] = [];
   const upsert: RundownRowJSON[] = [];
   if (writes.rows.length > 0) {
@@ -206,6 +214,7 @@ export function rundownViewPatch(
   if (
     rundown === undefined &&
     columns === undefined &&
+    approvalRequired === undefined &&
     remove.length === 0 &&
     upsert.length === 0
   )
@@ -217,6 +226,7 @@ export function rundownViewPatch(
     ...(columns === undefined ? {} : { columns }),
     remove,
     upsert,
+    ...(approvalRequired === undefined ? {} : { approvalRequired }),
   };
 }
 

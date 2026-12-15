@@ -55,6 +55,7 @@ const STATUS: Readonly<Record<HttpErrorCode, number>> = {
   not_in_rundown: 404,
   cannot_send: 409,
   rate_limited: 429,
+  in_air_window: 409,
 };
 
 const answer = <T>(outcome: HistoryOutcome<T>): Response =>

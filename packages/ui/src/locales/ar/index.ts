@@ -64,6 +64,7 @@ import {
   AR_SHOW_TEMPLATE,
   AR_TIMING,
 } from "./prompter.ts";
+import { AR_PROMPTER_APPROVAL } from "./prompter-approval.ts";
 import {
   AR_COPIES,
   AR_PRESENT,
@@ -145,6 +146,7 @@ export const UI_LOCALE: FullUiLocaleCatalog = Object.freeze({
   project: AR_PROJECT,
   prompter: AR_PROMPTER,
   prompterControl: AR_PROMPTER_CONTROL,
+  prompterApproval: AR_PROMPTER_APPROVAL,
   prompterFiles: AR_PROMPTER_FILES,
   prompterWindow: AR_PROMPTER_WINDOW,
   reader: AR_READER,

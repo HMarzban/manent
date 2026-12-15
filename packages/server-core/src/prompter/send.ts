@@ -12,9 +12,11 @@ import type { AirWindows } from "../rundown/air-window.ts";
 import type { Clock, SyncService } from "../sync/ports.ts";
 import {
   isRowChanged,
+  isSameText,
+  isSendAllowed,
+  partOf,
   readSendBlocks,
   readStoryHeadBlocks,
-  slugBlocksOf,
 } from "./projection.ts";
 import {
   announcePrompterSent,
@@ -52,7 +54,7 @@ export interface PrompterSender {
     userId: string,
     request: PrompterSendRequest,
   ): Promise<PrompterOutcome<PrompterSendResponse>>;
-  /** Automatic send outside the air window; records no version. */
+  /** Automatic send outside the air window; records no version, and is skipped while the rundown requires approval. */
   sendAutomatic(
     rundownId: string,
     rowId: string,
@@ -121,6 +123,7 @@ export function createPrompterSender(options: {
               versionId,
               sentAt,
               sentByUserId: userId,
+              ...partOf(checked.row),
             });
             return { ok: true };
           },
@@ -215,9 +218,10 @@ export function createPrompterSender(options: {
               rowId,
             );
             if (!checked.ok) return checked;
-            const { row, storyId } = checked;
+            const { rundown, row, storyId } = checked;
             const step = trail.peekPrevious(file, docId, rowId);
-            if (step === null) return { ok: false, reason: "cannot_send" };
+            if (step === null || !isSendAllowed(rundown, row, step.target))
+              return { ok: false, reason: "cannot_send" };
             if (
               step.target.storyId !== storyId &&
               !sync().access.resolve(userId, step.target.storyId).ok
@@ -240,8 +244,7 @@ export function createPrompterSender(options: {
             const sameAsHead =
               step.target.storyId === storyId &&
               headBlocks !== null &&
-              JSON.stringify(slugBlocksOf(headBlocks, row.blockId)) ===
-                JSON.stringify(slugBlocksOf(targetBlocks, row.blockId));
+              isSameText(rundown, row, headBlocks, targetBlocks);
             const sentAt = nextSentAt(file, docId, rowId, clock.now());
             planned.push({ step, sentAt });
             writePrompterState(doc, rowId, {
@@ -249,6 +252,7 @@ export function createPrompterSender(options: {
               versionId: step.target.versionId,
               sentAt,
               sentByUserId: userId,
+              ...partOf(checked.row),
             });
             return { ok: true };
           },
@@ -305,8 +309,10 @@ export function createPrompterSender(options: {
           edit(doc) {
             if (airWindows.isInside(rundownId, clock.now()))
               return { ok: false, reason: "inside_window" };
-            const row = readRundown(doc).rows.find((r) => r.id === rowId);
+            const rundown = readRundown(doc);
+            const row = rundown.rows.find((r) => r.id === rowId);
             if (
+              rundown.approvalRequired === true ||
               row === undefined ||
               row.kind !== "script" ||
               row.docId === null
@@ -325,6 +331,7 @@ export function createPrompterSender(options: {
                 place.home,
                 file,
                 rundownId,
+                rundown,
                 row,
                 headBlocks,
               )
@@ -337,6 +344,7 @@ export function createPrompterSender(options: {
               versionId: null,
               sentAt,
               sentByUserId: null,
+              ...partOf(row),
             });
             return { ok: true };
           },

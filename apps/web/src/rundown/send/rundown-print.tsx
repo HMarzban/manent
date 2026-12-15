@@ -55,6 +55,7 @@ export function RundownPrint(props: SendFormProps): ReactNode {
   const { formatters } = useI18n();
   const editorWords = useWords("editor");
   const prompterWords = useWords("prompter");
+  const approvalWords = useWords("prompterApproval");
   const rundownWords = useWords("rundown");
   const rundownSendWords = useWords("rundownSend");
   const sendWords = useWords("send");
@@ -101,6 +102,7 @@ export function RundownPrint(props: SendFormProps): ReactNode {
       missingDocIds: state.missingDocIds,
       rundownWords,
       prompterWords,
+      approvalWords,
       formatters,
     });
   }, [
@@ -115,6 +117,7 @@ export function RundownPrint(props: SendFormProps): ReactNode {
     state.missingDocIds,
     rundownWords,
     prompterWords,
+    approvalWords,
     formatters,
   ]);
 
@@ -290,7 +293,7 @@ export function RundownPrint(props: SendFormProps): ReactNode {
 
   const checksRow = state.loadingStories
     ? null
-    : buildRundownChecksRow(missingRows, outsideFont, rundownSendWords);
+    : buildRundownChecksRow(missingRows, [outsideFont], rundownSendWords);
 
   const rows: SendRow[] = [
     ...(checksRow === null ? [] : [checksRow]),

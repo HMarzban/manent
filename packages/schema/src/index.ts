@@ -98,6 +98,7 @@ export { formatPrompterStory, prompterBlocks } from "./prompter.ts";
 export {
   NEWS_COLUMNS,
   ROW_KINDS,
+  RUNDOWN_APPROVAL_ROOT,
   RUNDOWN_COLUMNS_ROOT,
   RUNDOWN_COLUMN_IDS,
   RUNDOWN_FIELDS_ROOT,

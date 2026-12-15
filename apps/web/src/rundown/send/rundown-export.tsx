@@ -1,15 +1,18 @@
 // The Send screen's Export body for a rundown: What (Rows and Columns), As (six file types), Checks, preview tiles and counted export.
 import { useI18n, useWords } from "@manent/ui";
-import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { SendFormProps } from "../../screens/send/forms.ts";
 import { SendFrame } from "../../screens/send/send-frame.tsx";
 import type { SendRow } from "../../screens/send/send-frame.tsx";
-import { typesOffered } from "../../send/file-types.ts";
 import { save } from "../../send/script-file.ts";
-import type { ExportFileType, WrittenFile } from "../../send/script-file.ts";
+import type { WrittenFile } from "../../send/script-file.ts";
 import { useEnvironment, useServices } from "../../services/context.tsx";
+import {
+  settledApprovedBlocks,
+  unapprovedCount,
+  withApprovedText,
+} from "./approved-text.ts";
 import {
   buildRundownForExport,
   collectMissingRows,
@@ -23,7 +26,6 @@ import {
 } from "./rundown-export-model.ts";
 import {
   STORY_HOLDING_FILE_TYPES,
-  isRundownFileTypeId,
   waitNextFrame,
 } from "./rundown-file-work.ts";
 import type {
@@ -34,55 +36,31 @@ import { writeRundownFile } from "./rundown-files.ts";
 import { RundownPreviewTiles } from "./rundown-preview-tiles.tsx";
 import type { StoryPageRef } from "./rundown-preview-tiles.tsx";
 import {
-  CheckOption,
   RundownWhatContent,
   buildRundownChecksRow,
   useRundownWhatState,
 } from "./rundown-send-parts.tsx";
+import {
+  RundownTypeContent,
+  useRundownTypeChoice,
+} from "./rundown-type-choice.tsx";
 import { useRundownSend } from "./use-rundown-send.ts";
-
-const RUNDOWN_OFFERED_TO = Object.freeze({
-  docKind: "rundown" as const,
-  format: "variety" as const,
-  locked: false,
-});
-
-function useInitialTypes(
-  offered: readonly ExportFileType[],
-): RundownFileTypeId[] {
-  const searchStr = useRouterState({
-    select: (state): string => state.location.searchStr,
-  });
-  const asked = new URLSearchParams(searchStr).get("as");
-  if (
-    asked !== null &&
-    isRundownFileTypeId(asked) &&
-    offered.some((entry) => entry.id === asked)
-  )
-    return [asked];
-  return ["rundown_pdf"];
-}
 
 /** Export form body for a rundown document on the Send screen. */
 export function RundownExport(props: SendFormProps): ReactNode {
   const { docId } = props;
-  const { messages, history } = useServices();
-  const { frame, now } = useEnvironment();
+  const { messages, history, prompter } = useServices();
+  const { frame, now, schedule } = useEnvironment();
   const { formatters } = useI18n();
   const editorWords = useWords("editor");
   const prompterWords = useWords("prompter");
+  const approvalWords = useWords("prompterApproval");
   const rundownWords = useWords("rundown");
   const rundownSendWords = useWords("rundownSend");
   const state = useRundownSend(docId);
 
-  const offeredTypes = useMemo(
-    () => typesOffered("export", RUNDOWN_OFFERED_TO),
-    [],
-  );
-  const initialTypes = useInitialTypes(offeredTypes);
-  const [ticked, setTicked] = useState<readonly RundownFileTypeId[]>(
-    () => initialTypes,
-  );
+  const choice = useRundownTypeChoice();
+  const tickedSet = choice.ticked;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -123,6 +101,7 @@ export function RundownExport(props: SendFormProps): ReactNode {
       missingDocIds: state.missingDocIds,
       rundownWords,
       prompterWords,
+      approvalWords,
       formatters,
     });
   }, [
@@ -137,6 +116,7 @@ export function RundownExport(props: SendFormProps): ReactNode {
     state.missingDocIds,
     rundownWords,
     prompterWords,
+    approvalWords,
     formatters,
   ]);
 
@@ -193,15 +173,9 @@ export function RundownExport(props: SendFormProps): ReactNode {
     ],
   );
 
-  const tickedSet = useMemo(() => new Set(ticked), [ticked]);
-  const orderedTicked = useMemo(
-    () =>
-      offeredTypes.filter(
-        (type): type is ExportFileType & { readonly id: RundownFileTypeId } =>
-          isRundownFileTypeId(type.id) && tickedSet.has(type.id),
-      ),
-    [offeredTypes, tickedSet],
-  );
+  const orderedTicked = choice.offered.filter(({ id }) => tickedSet.has(id));
+  const approvedTextOnly =
+    tickedSet.has("prompter_text") && state.rundown?.approvalRequired === true;
 
   const rundownPages = useMemo(() => {
     if (
@@ -252,12 +226,7 @@ export function RundownExport(props: SendFormProps): ReactNode {
 
   const toggleType = (id: RundownFileTypeId, on: boolean): void => {
     setProblem(null);
-    setTicked((prev) => {
-      const next = new Set(prev);
-      if (on) next.add(id);
-      else next.delete(id);
-      return [...next];
-    });
+    choice.toggle(id, on);
   };
 
   const count = orderedTicked.length;
@@ -287,8 +256,31 @@ export function RundownExport(props: SendFormProps): ReactNode {
     const written: { readonly file: WrittenFile; readonly mime: string }[] = [];
     try {
       await waitNextFrame(frame, signal);
+      const approved = approvedTextOnly
+        ? await prompter(docId)
+            .then((handle) => settledApprovedBlocks(handle, schedule))
+            .catch(() => null)
+        : null;
+      signal.throwIfAborted();
+      if (approvedTextOnly && approved === null) {
+        setProblem(approvalWords.textNeedsConnection);
+        setBusy(false);
+        return;
+      }
       for (const type of orderedTicked) {
-        const file = await writeRundownFile(type.id, work);
+        const file = await writeRundownFile(
+          type.id,
+          type.id === "prompter_text" && approved !== null
+            ? {
+                ...work,
+                rundown: withApprovedText(
+                  rundownForExport,
+                  filteredRows,
+                  approved,
+                ),
+              }
+            : work,
+        );
         signal.throwIfAborted();
         written.push({ file, mime: type.mime });
       }
@@ -326,9 +318,17 @@ export function RundownExport(props: SendFormProps): ReactNode {
     state.back();
   };
 
+  const unapproved = approvedTextOnly ? unapprovedCount(filteredRows) : 0;
   const checksRow = state.loadingStories
     ? null
-    : buildRundownChecksRow(missingRows, outsideFont, rundownSendWords);
+    : buildRundownChecksRow(
+        missingRows,
+        [
+          outsideFont,
+          unapproved === 0 ? null : approvalWords.leftOutOfText(unapproved),
+        ],
+        rundownSendWords,
+      );
 
   const rows: SendRow[] = [
     ...(checksRow === null ? [] : [checksRow]),
@@ -344,22 +344,7 @@ export function RundownExport(props: SendFormProps): ReactNode {
     },
     {
       id: "as",
-      content: (
-        <div data-tour="send:as" className="flex flex-col items-start gap-2">
-          {offeredTypes.map((type) => {
-            if (!isRundownFileTypeId(type.id)) return null;
-            const id = type.id;
-            return (
-              <CheckOption
-                key={id}
-                label={rundownSendWords.types[id]}
-                checked={tickedSet.has(id)}
-                onChange={(on) => toggleType(id, on)}
-              />
-            );
-          })}
-        </div>
-      ),
+      content: <RundownTypeContent choice={choice} onToggle={toggleType} />,
     },
   ];
 

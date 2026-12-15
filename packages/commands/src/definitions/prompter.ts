@@ -113,7 +113,7 @@ export const PROMPTER_COMMANDS = defineCommands([
   prompterCommand("prompter.send", "Send to prompter", {
     visible: canSendPrompter,
     need: SEND_NEED,
-    palette: { keywords: ["prompter", "send"] },
+    palette: { keywords: ["prompter", "send", "approve"] },
     reach: "others",
   }),
   prompterCommand("prompter.sendPrevious", "Send previous", {

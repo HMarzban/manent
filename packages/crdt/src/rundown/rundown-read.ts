@@ -1,6 +1,7 @@
 // Reading, validating and observing a rundown CRDT document's fields, columns and rows.
 import {
   ROW_KINDS,
+  RUNDOWN_APPROVAL_ROOT,
   RUNDOWN_COLUMNS_ROOT,
   RUNDOWN_COLUMN_IDS,
   RUNDOWN_FIELDS_ROOT,
@@ -18,6 +19,7 @@ import type {
 import * as Y from "yjs";
 import { throwAll, yDocOf } from "../doc.ts";
 import type { CrdtDoc, Unsubscribe } from "../doc.ts";
+import { isApprovalRequired } from "./approval.ts";
 import { compareStrings } from "./rundown-order.ts";
 
 const DEFAULT_WINDOW_LEAD_MS = 3600000;
@@ -136,12 +138,18 @@ export function readCell(value: unknown): RundownCellJSON | null {
 
 function readPrompterState(value: unknown): PrompterStateJSON | null {
   if (!isPlainObject(value)) return null;
-  const { state, versionId, sentAt, sentByUserId } = value;
+  const { state, versionId, sentAt, sentByUserId, blockId } = value;
   if (state !== "on" && state !== "changed") return null;
   if (versionId !== null && typeof versionId !== "string") return null;
   if (!isSafeInt(sentAt)) return null;
   if (sentByUserId !== null && typeof sentByUserId !== "string") return null;
-  return { state, versionId, sentAt, sentByUserId };
+  return {
+    state,
+    versionId,
+    sentAt,
+    sentByUserId,
+    ...(typeof blockId === "string" ? { blockId } : {}),
+  };
 }
 
 export function requireRowMap(
@@ -195,7 +203,7 @@ export function readRundownColumns(doc: CrdtDoc): unknown[] {
   return items;
 }
 
-/** Reads the rundown's fields, columns and rows sorted by `order`, then `id`. */
+/** Reads the rundown's fields, approval rule, columns and rows sorted by `order`, then `id`. */
 export function readRundown(doc: CrdtDoc): RundownJSON {
   const ydoc = yDocOf(doc);
   const fieldsMap = ydoc.getMap<unknown>(RUNDOWN_FIELDS_ROOT);
@@ -228,6 +236,7 @@ export function readRundown(doc: CrdtDoc): RundownJSON {
     rows: rows.toSorted(
       (a, b) => compareStrings(a.order, b.order) || compareStrings(a.id, b.id),
     ),
+    ...(isApprovalRequired(doc) ? { approvalRequired: true } : {}),
   };
 }
 
@@ -269,7 +278,8 @@ function recordRowEvents(
 
 /**
  * Subscribes to rundown changes, calling `listener` once per transaction that
- * touched fields, columns or rows, reporting only what changed.
+ * touched fields, columns or rows, reporting only what changed. The approval
+ * rule counts as a field.
  */
 export function observeRundown(
   doc: CrdtDoc,
@@ -281,6 +291,7 @@ export function observeRundown(
 ): Unsubscribe {
   const ydoc = yDocOf(doc);
   const fieldsMap = ydoc.getMap<unknown>(RUNDOWN_FIELDS_ROOT);
+  const approvalMap = ydoc.getMap<unknown>(RUNDOWN_APPROVAL_ROOT);
   const columnsArr = ydoc.getArray<unknown>(RUNDOWN_COLUMNS_ROOT);
   const rowsMap = ydoc.getMap<unknown>(RUNDOWN_ROWS_ROOT);
   const pending = new Map<Y.Transaction, PendingChange>();
@@ -317,12 +328,14 @@ export function observeRundown(
     throwAll(thrown.splice(0));
   };
   fieldsMap.observe(onFields);
+  approvalMap.observe(onFields);
   columnsArr.observe(onColumns);
   rowsMap.observeDeep(onRows);
   ydoc.on("afterTransaction", onAfterTransaction);
   ydoc.on("afterAllTransactions", onAfterAll);
   return () => {
     fieldsMap.unobserve(onFields);
+    approvalMap.unobserve(onFields);
     columnsArr.unobserve(onColumns);
     rowsMap.unobserveDeep(onRows);
     ydoc.off("afterTransaction", onAfterTransaction);

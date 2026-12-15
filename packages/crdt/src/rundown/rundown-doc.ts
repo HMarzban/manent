@@ -377,6 +377,7 @@ export function writePrompterState(
       versionId: state.versionId,
       sentAt: state.sentAt,
       sentByUserId: state.sentByUserId,
+      ...(state.blockId === undefined ? {} : { blockId: state.blockId }),
     };
   }
   ydoc.transact(() => {

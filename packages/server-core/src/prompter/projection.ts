@@ -7,6 +7,7 @@ import { canonicalBlocksOf } from "@manent/revisions";
 import { prompterBlocks } from "@manent/schema";
 import type {
   BlockJSON,
+  PrompterStateJSON,
   RundownCellJSON,
   RundownJSON,
   RundownRowJSON,
@@ -113,12 +114,65 @@ export function readSendBlocks(
   }
 }
 
+/**
+ * True when two texts of `row`'s story say the same: the words the presenter reads while the rundown requires
+ * approval, every block otherwise.
+ */
+export function isSameText(
+  rundown: RundownJSON,
+  row: RundownRowJSON,
+  a: readonly BlockJSON[],
+  b: readonly BlockJSON[],
+): boolean {
+  const textOf = (blocks: readonly BlockJSON[]): string => {
+    const own = slugBlocksOf(blocks, row.blockId);
+    return JSON.stringify(
+      rundown.approvalRequired === true ? prompterBlocks(own) : own,
+    );
+  };
+  return textOf(a) === textOf(b);
+}
+
+/** The slug a row's send covers, as its prompter state holds it. */
+export const partOf = (
+  row: RundownRowJSON,
+): Pick<PrompterStateJSON, "blockId"> =>
+  row.blockId === null ? {} : { blockId: row.blockId };
+
+/** True when a person approved what `row` links to now: its state names a sender, and the part the row still holds. */
+export const holdsApproval = (row: RundownRowJSON): boolean =>
+  row.prompter !== null &&
+  row.prompter.sentByUserId !== null &&
+  (row.prompter.blockId ?? null) === row.blockId;
+
+/** True when `send` counts for `row`: always, or only a person's send of the row's story while approval is required. */
+export const isSendAllowed = (
+  rundown: RundownJSON,
+  row: RundownRowJSON,
+  send: PrompterSendRow,
+): boolean =>
+  rundown.approvalRequired !== true ||
+  (send.senderUserId !== null && send.storyId === row.docId);
+
+/** True when the prompter may show `latest` for `row`, which must still hold its approval while one is required. */
+function mayShow(
+  rundown: RundownJSON,
+  row: RundownRowJSON,
+  latest: PrompterSendRow,
+): boolean {
+  return (
+    isSendAllowed(rundown, row, latest) &&
+    (rundown.approvalRequired !== true || holdsApproval(row))
+  );
+}
+
 /** True when `row`'s part of its linked story differs from what was last sent for `row.id`. */
 export function isRowChanged(
   storage: Storage,
   home: Home,
   file: DocFile,
   rundownId: string,
+  rundown: RundownJSON,
   row: RundownRowJSON,
   headBlocks: readonly BlockJSON[],
 ): boolean {
@@ -136,10 +190,7 @@ export function isRowChanged(
   }
   const sentBlocks = readSendBlocks(storage, home, file, latest);
   if (sentBlocks === null) return true;
-  return (
-    JSON.stringify(slugBlocksOf(headBlocks, row.blockId)) !==
-    JSON.stringify(slugBlocksOf(sentBlocks, row.blockId))
-  );
+  return !isSameText(rundown, row, headBlocks, sentBlocks);
 }
 
 function cellText(cell: RundownCellJSON | undefined): string {
@@ -200,7 +251,7 @@ export function buildPrompterFeed(
     if (row.kind !== "script" || row.docId === null) continue;
     if (!isValidStoryInHome(storage, home, row.docId)) continue;
     const latest = latestByRow.get(row.id);
-    if (latest === undefined) continue;
+    if (latest === undefined || !mayShow(rundown, row, latest)) continue;
     const blocks = readSendBlocks(storage, home, file, latest);
     if (blocks === null) continue;
     stories.push({

@@ -22,6 +22,7 @@ import {
   useRef,
 } from "react";
 import type { ReactNode, RefObject } from "react";
+import { useRundownPrompterWords } from "../prompter/approval-words.ts";
 import { useEnvironment, useServices } from "../services/context.tsx";
 import { rundownActions } from "../state/rundown.store.ts";
 import {
@@ -42,6 +43,7 @@ import {
 import type { RowActionContext } from "./row-actions.ts";
 import { pasteIntoRundown, startScriptForRow } from "./row-story-actions.ts";
 import type { RundownSessionControls } from "./rundown-session.ts";
+import { useRundownView } from "./rundown-view-store.ts";
 
 export {
   MOVE_DOWN_LAST_ROW_TEXT,
@@ -83,6 +85,7 @@ function isEditableInputTarget(target: EventTarget | null): boolean {
 }
 
 export interface RowMenuProps {
+  readonly rundownId: string;
   readonly row: RundownRowJSON;
   readonly rowIndex: number;
   readonly rowCount: number;
@@ -95,6 +98,7 @@ export interface RowMenuProps {
 /** Row handle button (`⋯`) and dropdown menu built from `ROW_MENU_ITEMS` with per-row filtering and `R-X` affordances. */
 export function RowMenu(props: RowMenuProps): ReactNode {
   const {
+    rundownId,
     row,
     rowIndex,
     rowCount,
@@ -103,6 +107,9 @@ export function RowMenu(props: RowMenuProps): ReactNode {
     onBeforeOpen,
     onOpenPrevious,
   } = props;
+  const prompterWords = useRundownPrompterWords(rundownId);
+  const approving =
+    useRundownView(rundownId)?.rundown?.approvalRequired === true;
   const { commands } = useServices();
   const prompterControlWords = useWords("prompterControl");
 
@@ -148,7 +155,15 @@ export function RowMenu(props: RowMenuProps): ReactNode {
     if (id === "rundown.moveDown") enabled = !isLast;
     if (id === "rundown.previousValue") enabled = previousCol !== null;
 
-    entries.push({ id, label: state.label, enabled, unavailableTitle });
+    entries.push({
+      id,
+      label:
+        id === "prompter.send" && approving
+          ? prompterWords.sendToPrompter
+          : state.label,
+      enabled,
+      unavailableTitle,
+    });
   }
 
   if (!entries.some((entry) => entry.enabled)) return null;
