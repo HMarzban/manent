@@ -1,6 +1,6 @@
 // The transport over the browser's fetch and WebSocket: a one-use ticket for the
 // session, then the socket that carries the frames.
-import { ConnectError } from "@manent/sync-client";
+import { ConnectError, HANDSHAKE_TIMEOUT_MS } from "@manent/sync-client";
 import type {
   Connection,
   DriverCurrentOutcome,
@@ -35,7 +35,12 @@ interface FetchAnswer {
 
 type Fetch = (
   url: string,
-  init: { method: string; headers: Record<string, string>; body?: string },
+  init: {
+    method: string;
+    headers: Record<string, string>;
+    body?: string;
+    signal?: AbortSignal;
+  },
 ) => Promise<FetchAnswer>;
 
 /** A thrown fetch is ConnectError("unreachable"). */
@@ -74,6 +79,7 @@ async function post(
   url: string,
   session: string,
   body?: string,
+  timeoutMs?: number,
 ): Promise<FetchAnswer> {
   try {
     const authorization = { Authorization: `Bearer ${session}` };
@@ -81,7 +87,15 @@ async function post(
       body === undefined
         ? authorization
         : { ...authorization, "Content-Type": "application/json" };
-    return await send(url, { method: "POST", headers, body });
+    const init = { method: "POST", headers, body };
+    if (timeoutMs === undefined) return await send(url, init);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await send(url, { ...init, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
   } catch (cause) {
     throw new ConnectError("unreachable", { cause });
   }
@@ -271,7 +285,14 @@ export function webTransport(options: {
       if (token === null) throw new ConnectError("sign_in");
       const named = workspaceId === null ? {} : { workspaceId };
       const body = JSON.stringify({ ...request, ...named });
-      const { status } = await post(send, `${baseUrl}/api/docs`, token, body);
+      // A new index waits for this idempotent request before SUBSCRIBE can start its timer.
+      const { status } = await post(
+        send,
+        `${baseUrl}/api/docs`,
+        token,
+        body,
+        request.kind === "index" ? HANDSHAKE_TIMEOUT_MS : undefined,
+      );
       if (status === 200) return { ok: true };
       if (status === 403) return { ok: false, code: "forbidden" };
       if (status === 410) return { ok: false, code: "deleted" };

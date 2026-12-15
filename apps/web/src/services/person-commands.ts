@@ -26,6 +26,8 @@ import type { EditorControl } from "../editor-host/control.ts";
 import { zoomAnnouncement } from "../editor-host/zoom.ts";
 import { createHandlers } from "../handlers/index.ts";
 import type { Navigation } from "../handlers/index.ts";
+import { forgetSelection } from "../handlers/shown-workspace.ts";
+import { forgetFileOpener } from "../import/file-intake.ts";
 import { subscribeDriver } from "../room/driver.ts";
 import { focusModeActions } from "../state/focus-mode.store.ts";
 import { formattingBarActions } from "../state/formatting-bar.store.ts";
@@ -349,6 +351,10 @@ export function createCommands(
   return {
     commands: shell?.commands ?? commands,
     fillHandlers(services) {
+      unsubscribers.push(() => {
+        forgetSelection(services);
+        forgetFileOpener(services);
+      });
       const shellState = options.shellState.get;
       Object.assign(
         handlers,

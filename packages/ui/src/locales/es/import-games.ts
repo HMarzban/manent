@@ -80,6 +80,8 @@ export const ES_IMPORT: UiWordTables["import"] = Object.freeze({
   reopened: (title: string, day: string): string =>
     `Se abrió ${quotedEs(title)}, importado el ${day}.`,
   importAgain: "Importar de nuevo como guion nuevo",
+  retryFromLibrary:
+    "No se importó ningún archivo. Vuelve a intentarlo desde la Biblioteca.",
   notImportable: (name: string, extensions: readonly string[]): string =>
     `No se pudo abrir ${quotedEs(name)}: Manent abre archivos ${fmtJoin(extensions)}.`,
   tooLarge: (name: string): string =>

@@ -66,6 +66,7 @@ export function createFixtureLibrary(options: {
     loadState: () => cached,
     createProject: () => new Promise(() => {}),
     importProject: () => new Promise(() => {}),
+    documentLocation: () => null,
     documentTitle: (docId) => titles.get(docId) ?? none,
     documentKind: (docId) => kinds.get(docId) ?? none,
     docKindOf: (docId) =>

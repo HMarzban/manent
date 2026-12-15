@@ -1,4 +1,5 @@
 // File-handling launchQueue consumer: filters extensions, enforces a strict byte cap, and lazily imports the opener.
+import { captureFileOpen } from "../import/file-intake.ts";
 import type { ImportFile } from "../import/open-files.ts";
 
 export const LAUNCH_QUEUE_MAX_BYTES = 20 * 1024 * 1024;
@@ -34,6 +35,9 @@ export async function processLaunchFiles(
     readonly open?: (files: readonly ImportFile[]) => Promise<void>;
   },
 ): Promise<number> {
+  // The person and workspace are those at delivery, before any handle resolves.
+  const open = options?.open ?? captureFileOpen();
+  if (!open) return 0;
   const maxBytes = options?.maxBytes ?? LAUNCH_QUEUE_MAX_BYTES;
   const accepted: ImportFile[] = [];
   for (const handle of handles) {
@@ -56,12 +60,7 @@ export async function processLaunchFiles(
     accepted.push({ name: file.name, bytes });
   }
   if (accepted.length === 0) return 0;
-  if (options?.open !== undefined) {
-    await options.open(accepted);
-  } else {
-    const { readyFileOpener } = await import("../import/open-files.ts");
-    await (await readyFileOpener())?.open(accepted);
-  }
+  await open(accepted);
   return accepted.length;
 }
 

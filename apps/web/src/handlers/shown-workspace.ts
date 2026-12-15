@@ -51,27 +51,68 @@ export function publishSelection(
   if (target !== undefined) settle(selection);
 }
 
+/** Files delivered over an editor belong to its document's shelf. An unknown shelf is never a default studio. */
+export function fileDestination(deps: HandlerDeps) {
+  const target = scriptDestination(deps);
+  const docId = /^\/s\/([^/?#]+)/.exec(deps.router.here().href)?.[1];
+  if (!docId) return target;
+  const location = () => deps.services.library.documentLocation(docId);
+  const initial = location();
+  return {
+    ...target,
+    personal: initial?.workspaceId === null,
+    current: () =>
+      target.current() && initial?.workspaceId === location()?.workspaceId,
+    workspace: async () => initial?.workspaceId ?? null,
+  };
+}
+
 /** Capture the destination at the press. Removing the panels query keeps that destination. */
 export function scriptDestination(deps: HandlerDeps) {
   const { services, router, usePerson } = deps;
-  const selection = mounted.get(services);
   const from = router.here();
   const person = usePerson.getState().person;
-  const current = () => {
-    const here = router.here();
+  // Back can change the address before the Library commits. Join that first selection;
+  // the account's first listed studio may not be the one this Library will display.
+  const atLibrary = from.href.split(/[?#]/)[0] === "/";
+  if (
+    atLibrary &&
+    !mounted.has(services) &&
+    deps.personServices.get() === services
+  )
+    publishSelection(services, null, undefined);
+  const selection = mounted.get(services);
+  const visible = deps.personServices.get();
+  const samePerson = () => {
     const now = usePerson.getState().person;
     return (
-      mounted.get(services) === selection &&
+      (visible === null || visible === services) &&
+      deps.personServices.get() === visible &&
       now?.userId === person?.userId &&
       now?.token === person?.token &&
-      (person === null || person.userId === services.userId) &&
-      here.routeId === from.routeId &&
+      (person === null || person.userId === services.userId)
+    );
+  };
+  const current = () => {
+    const here = router.here();
+    const requested = from.search.w;
+    return (
+      samePerson() &&
+      mounted.get(services) === selection &&
+      (!atLibrary ||
+        !selection?.shown ||
+        typeof requested !== "string" ||
+        !requested.trim() ||
+        requested === selection.shown) &&
+      (here.routeId === from.routeId || (atLibrary && here.routeId === "/")) &&
       here.href.split(/[?#]/)[0] === from.href.split(/[?#]/)[0] &&
       (here.search.w ?? null) === (from.search.w ?? null) &&
       (here.search.view === "private") === (from.search.view === "private")
     );
   };
   return {
+    personal: atLibrary && from.search.view === "private",
+    samePerson,
     current,
     async workspace(): Promise<string | null> {
       if (!current()) return null;

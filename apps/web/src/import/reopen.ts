@@ -2,8 +2,16 @@
 
 /** `importedAt` in milliseconds since the epoch. */
 export interface ReopenMemory {
-  find(sha256: string): { docId: string; importedAt: number } | null;
-  remember(sha256: string, docId: string, at: number): void;
+  find(
+    sha256: string,
+    workspaceId: string | null,
+  ): { docId: string; importedAt: number; legacy: boolean } | null;
+  remember(
+    sha256: string,
+    docId: string,
+    at: number,
+    workspaceId: string | null,
+  ): void;
 }
 
 type Imports = Record<string, { docId: string; importedAt: number }>;
@@ -40,18 +48,26 @@ export function createReopenMemory(options: {
 }): ReopenMemory {
   const { storage, userId } = options;
   return {
-    find(sha256) {
+    find(sha256, workspaceId) {
       if (storage === null) return null;
-      const found = readImports(storage, userId)[sha256];
+      const entries = readImports(storage, userId);
+      const scoped = entries[JSON.stringify([workspaceId, sha256])];
+      // Earlier releases recorded only workspace imports. Their membership needs checking.
+      const found =
+        scoped ?? (workspaceId === null ? undefined : entries[sha256]);
       return found === undefined
         ? null
-        : { docId: found.docId, importedAt: found.importedAt };
+        : {
+            docId: found.docId,
+            importedAt: found.importedAt,
+            legacy: scoped === undefined,
+          };
     },
-    remember(sha256, docId, at) {
+    remember(sha256, docId, at, workspaceId) {
       if (storage === null) return;
       const imports = {
         ...readImports(storage, userId),
-        [sha256]: { docId, importedAt: at },
+        [JSON.stringify([workspaceId, sha256])]: { docId, importedAt: at },
       };
       try {
         storage.setItem(keyOf(userId), JSON.stringify(imports));

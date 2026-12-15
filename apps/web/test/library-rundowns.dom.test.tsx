@@ -153,6 +153,7 @@ async function renderRundownLibrary(options: {
     documentTitle: () => createValue(null),
     documentKind: () => createValue(null),
     docKindOf: (id) => createValue(options.docKinds?.get(id) ?? null),
+    documentLocation: () => null,
     documentProject: () => createValue(null),
     renameDocument: () => {},
     addCopy: async (_ws, projectId, _kind, title, start) =>

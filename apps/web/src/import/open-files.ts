@@ -16,6 +16,7 @@ import { importAnchors, lockedPagination } from "@manent/revisions";
 import { blockText, blocksOf, classifyLine, sectionize } from "@manent/schema";
 import type { BlockJSON, IdSource } from "@manent/schema";
 import { paperForRegion } from "@manent/settings";
+import type { SyncClient } from "@manent/sync-client";
 import {
   GAME_EXPORTS_WORDS,
   IMPORT_WORDS,
@@ -29,6 +30,10 @@ import type {
 } from "@manent/ui";
 import type { LibraryIndex } from "../services/ports.ts";
 import { createInkProject } from "../services/sync/ink-project.ts";
+import {
+  importPrivateProject,
+  privateImportTitle,
+} from "../services/sync/private-folder.ts";
 import { importRecordOf, summaryOf } from "./import-record.ts";
 import { IMPORTABLE_EXTENSIONS } from "./readers.ts";
 import type { ImportReader } from "./readers.ts";
@@ -43,6 +48,7 @@ export interface ImportFile {
 /** Where an imported script goes: the workspace the Library shows, and the router's navigate. */
 export interface ImportPlace {
   readonly workspaceId: string | null;
+  readonly privateClient?: Promise<SyncClient>;
   current?(): boolean;
   navigate(path: string): void;
 }
@@ -218,22 +224,32 @@ export function createFileOpener(options: OpenerOptions): FileOpener {
     }
     const place = await target;
     if (place.current?.() === false) return;
-    if (place.workspaceId === null) {
+    const personal = place.privateClient && {
+      client: place.privateClient,
+      userId: options.userId,
+      language: options.language,
+      now: options.now,
+      newId: () => crypto.randomUUID(),
+      current: () => place.current?.() !== false,
+    };
+    if (!personal && place.workspaceId === null) {
       messages.push(refusal(words.notSaved(name)));
       return;
     }
     if (reader.from === "ink") {
       const title = stemOf(name);
-      const made = await createInkProject(library, place.workspaceId, {
-        title,
-        blocks: script.blocks,
-      }).catch(() => null);
+      const input = { title, blocks: script.blocks };
+      const made = await (
+        personal
+          ? importPrivateProject(personal, input)
+          : createInkProject(library, place.workspaceId!, input)
+      ).catch(() => null);
       if (place.current?.() === false) return;
       if (made === null) {
         messages.push(refusal(words.notSaved(name)));
         return;
       }
-      reopen.remember(sha, made.docId, options.now());
+      reopen.remember(sha, made.docId, options.now(), place.workspaceId);
       place.navigate(`/s/${made.docId}`);
       const knots = countInkKnots(script.blocks);
       messages.push(
@@ -261,15 +277,18 @@ export function createFileOpener(options: OpenerOptions): FileOpener {
       overflowing,
       lockKey,
     );
-    const made = await library
-      .importProject(place.workspaceId, { title, script, record })
-      .catch(() => null);
+    const input = { title, script, record };
+    const made = await (
+      personal
+        ? importPrivateProject(personal, input)
+        : library.importProject(place.workspaceId!, input)
+    ).catch(() => null);
     if (place.current?.() === false) return;
     if (made === null) {
       messages.push(refusal(words.notSaved(name)));
       return;
     }
-    reopen.remember(sha, made.docId, record.importedAt);
+    reopen.remember(sha, made.docId, record.importedAt, place.workspaceId);
     place.navigate(`/s/${made.docId}`);
     const said = [summaryOf(record, words)];
     if (lockKey !== null) said.push(words.lockWaiting);
@@ -282,16 +301,30 @@ export function createFileOpener(options: OpenerOptions): FileOpener {
 
   /** True when the file was imported before and its script is still listed: it is opened and offered again. */
   const openedAgain = async (opening: Opening): Promise<boolean> => {
-    const found = reopen.find(opening.sha);
-    if (found === null) return false;
     const place = await opening.target;
     if (place.current?.() === false) return true;
-    if (place.workspaceId === null) return false;
-    const title = library.documentTitle(found.docId);
-    // the shown workspace's index is read before its titles are trusted
-    await library.readProjects(place.workspaceId);
+    if (!place.privateClient && place.workspaceId === null) return false;
+    const found = reopen.find(opening.sha, place.workspaceId);
+    if (found === null) return false;
+    let listed: string | null;
+    if (place.privateClient) {
+      listed = await privateImportTitle(
+        place.privateClient,
+        options.userId,
+        found.docId,
+      );
+    } else {
+      const title = library.documentTitle(found.docId);
+      const projects = await library.readProjects(place.workspaceId!);
+      const project = library.documentProject(found.docId).get();
+      if (
+        (found.legacy || project !== null) &&
+        !projects.some((p) => p.projectId === project)
+      )
+        return false;
+      listed = title.get();
+    }
     if (place.current?.() === false) return true;
-    const listed = title.get();
     if (listed === null) return false;
     reopened = opening;
     place.navigate(`/s/${found.docId}`);
@@ -354,42 +387,8 @@ export function createFileOpener(options: OpenerOptions): FileOpener {
   };
 }
 
-let registered: FileOpener | null = null;
-let pending: Promise<FileOpener> | null = null;
-let openerEpoch = 0;
-
-/** Registers an in-flight opener load; an earlier superseded load never overwrites a newer person's opener. */
-export function registerPendingFileOpener(load: Promise<FileOpener>): void {
-  const epoch = ++openerEpoch;
-  pending = load;
-  void load.then(
-    (opener) => {
-      if (epoch !== openerEpoch) return;
-      registered = opener;
-      pending = null;
-    },
-    () => {
-      if (epoch === openerEpoch) pending = null;
-    },
-  );
-}
-
-/** The last opener registered is the one the window's drop, the commands and the desktop's opened files reach, as registerLiveEditor does for editors. */
-export function registerFileOpener(opener: FileOpener): void {
-  openerEpoch += 1;
-  registered = opener;
-  pending = null;
-}
-
-/** Resolves to the active file opener, awaiting an in-flight person load when one is pending. */
-export async function readyFileOpener(): Promise<FileOpener | null> {
-  for (let inflight = pending; inflight !== null; inflight = pending) {
-    try {
-      await inflight;
-    } catch {
-      // fall through to whatever active opener is registered
-    }
-    if (pending === inflight) break;
-  }
-  return registered;
-}
+export {
+  readyFileOpener,
+  registerFileOpener,
+  registerPendingFileOpener,
+} from "./file-intake.ts";

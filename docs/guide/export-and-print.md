@@ -48,10 +48,9 @@ On the **Series Board**, click **Print board**, choose **Print board** from the 
 
 ## Import a script
 
-> [!WARNING]
-> In this source build, importing from **Private** or from a script in Private can create a project in a shared studio. Other members may be able to read and edit it. Use a non-sensitive sample to check where files appear. Keep confidential work out of shared installations.
->
-> Before opening, dropping or importing a file, check the person and studio in the Library. Keep both unchanged until the script opens. If either changes during loading, check where the file appeared before editing or importing again.
+Choose **Private** in the Library to import for yourself. An import from an open script follows its known project location. If Manent cannot identify that location, return to the Library and choose the destination there. Check the person and studio before opening the file and keep both unchanged until it opens.
+
+Earlier imports may already be shared. Review their project and permissions separately. Importing another copy into Private does not withdraw a shared copy.
 
 Choose **Import…** in the Library or from the command palette, or drop a file anywhere on the window. Manent opens `.fdx`, `.fountain`, text-based `.pdf`, Word (`.docx`), Markdown (`.md`) and plain-text files of up to 32 MB offline, normally as a new script (auto-creating a **Book** project for `.md` and manuscript `.docx` files), and says what came in: "Imported '<title>': 12 pages, 30 scenes, 4 notes."
 
@@ -59,7 +58,7 @@ Choose **Import…** in the Library or from the command palette, or drop a file 
 - **From Fountain**, the elements, dual dialogue, notes and sections come in. Choose **Original** to retain the imported title page on Fountain export.
 - **From PDF, Word (`.docx`) or plain text**, Manent reads text-based scripts directly in the browser or desktop app and reports anything it could not place in the summary line. Importing a right-to-left Word (`.docx`) document carrying OOXML `<w:bidi/>` metadata preserves its direction (`script.direction = "rtl"`) for lossless round-trip editing and export.
 - **Details → Import** says which file the script came from, when, and what came in but is not shown.
-- **The same file again** can reopen an earlier copy from another studio. Check the project and its sharing settings before editing. When Manent recognises the file it shows the earlier import date ("Opened '<title>', imported on …"), with **Import again as a new script** beside it.
+- **The same file again** can reopen an earlier copy for the same person in the same destination. Private and each studio keep separate import histories. When Manent recognises the file it shows the earlier import date ("Opened '<title>', imported on …"), with **Import again as a new script** beside it.
 
 In the desktop app, **Open…** (Ctrl+O, ⌘O on a Mac) and a file opened from the system import the same way.
 

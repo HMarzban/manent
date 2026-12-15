@@ -152,6 +152,7 @@ export function createLaterLibrary(options: {
       if (l === null) throw new Error("the person's sync could not start");
       return l.importProject(ws, imported);
     },
+    documentLocation: (docId) => opened?.documentLocation(docId) ?? null,
     documentTitle: (docId) =>
       cached(lists.titles, docId, () =>
         later(null, (l) => l.documentTitle(docId)),

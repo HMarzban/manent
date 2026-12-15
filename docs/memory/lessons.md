@@ -22,7 +22,7 @@ Capture the person and destination at receipt, check them again after asynchrono
 
 ### Enforced by
 
-Nothing yet covers the entire journey in the repository. The existing command tests cover only part of it. Follow the [file import isolation checks](../development/testing.md#file-import-isolation).
+`apps/web/test/private-upload.dom.test.ts`, `apps/web/test/inbound-files.dom.test.ts`, `apps/web/test/file-drop.dom.test.ts` and `apps/web/test/file-receipt.dom.test.ts` cover delivery into the web application. Follow the [file import isolation checks](../development/testing.md#file-import-isolation).
 
 ## Separate a missing reply from a missing write
 
@@ -42,7 +42,7 @@ Check the request before the subscription. A retry must preserve identity, check
 
 ### Enforced by
 
-Nothing yet covers the held reply end to end in the repository. Keep the committed-row and refusal cases when adding coverage.
+`packages/client-web/test/index-creation.test.ts` checks cancellation and distinct responses. A lost reply after a real commit still needs a separate integration check.
 
 ## Track the writer after sharing the script
 

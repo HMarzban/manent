@@ -1,5 +1,4 @@
-// What the shell's files_opened does. It loads apart from the first load, beside the file opener it imports: loaded
-// without the opener, the import's words it says are bundled into the first load's entry.
+// The response to the desktop file picker loads separately so its words stay off the first load.
 import type {
   FileRefusal,
   OpenedFile,
@@ -7,7 +6,7 @@ import type {
 } from "@manent/sync-protocol";
 import { IMPORT_WORDS } from "@manent/ui";
 import type { MessageQueue, UiWordTables } from "@manent/ui";
-import { readyFileOpener } from "../import/open-files.ts";
+import type { captureFileOpen } from "../import/file-intake.ts";
 import type { ImportFile } from "../import/open-files.ts";
 import { IMPORTABLE_EXTENSIONS } from "../import/readers.ts";
 
@@ -26,13 +25,15 @@ const toImportFile = ({ name, bytes }: OpenedFile): ImportFile => ({
   bytes: Uint8Array.fromBase64(bytes),
 });
 
-/** Pushes one brief message per file the shell refused, in its order, then hands the files it read to `readyFileOpener()`, as a drop does. */
+/** Pushes one brief message per file the shell refused, in its order, then hands accepted files to the original recipient. */
 export function answerFilesOpened(
   queue: MessageQueue,
-  message: Extract<ShellMessage, { t: "files_opened" }>,
+  refused: Extract<ShellMessage, { t: "files_opened" }>["refused"],
+  files: readonly OpenedFile[] | null,
+  open: ReturnType<typeof captureFileOpen>,
   words: UiWordTables["import"] = IMPORT_WORDS,
 ): void {
-  for (const { name, reason } of message.refused)
+  for (const { name, reason } of refused)
     queue.push({
       id: "file_refused",
       text: refusalText(reason, name, words),
@@ -40,8 +41,13 @@ export function answerFilesOpened(
       lifetime: "brief",
       ownWork: false,
     });
-  if (message.files.length > 0)
-    void readyFileOpener().then((opener) =>
-      opener?.open(message.files.map(toImportFile)),
-    );
+  if (files === null)
+    queue.push({
+      id: "file_retry",
+      text: words.retryFromLibrary,
+      actions: [],
+      lifetime: "brief",
+      ownWork: false,
+    });
+  else if (open && files.length > 0) void open(files.map(toImportFile));
 }

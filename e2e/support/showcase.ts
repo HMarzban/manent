@@ -10,6 +10,7 @@ export type ShowcaseChapterId = keyof typeof SHOWCASE_WORDS.chapters;
 
 interface RuntimeErrorTracker {
   readonly consoleErrors: string[];
+  readonly stopWindow: { inside: number; outside: number };
   readonly pageErrors: string[];
   readonly failedResponses: string[];
   setServerStopped(stopped: boolean): void;
@@ -39,6 +40,7 @@ function isExpectedStoppedServerError(text: string): boolean {
 /** Captures console errors, uncaught page errors, and HTTP 4xx/5xx responses on `page`. */
 export function trackErrors(page: Page): RuntimeErrorTracker {
   const consoleErrors: string[] = [];
+  const stopWindow = { inside: 0, outside: 0 };
   const pageErrors: string[] = [];
   const failedResponses: string[] = [];
   let serverStopped = false;
@@ -49,6 +51,7 @@ export function trackErrors(page: Page): RuntimeErrorTracker {
     // WebKit emits an aborted-fetch line when chapter switches or Offline transitions cancel an in-flight ws-ticket request.
     if (isWebKitAbortedWsTicket(text)) return;
     consoleErrors.push(text);
+    stopWindow[serverStopped ? "inside" : "outside"]++;
   });
   page.on("pageerror", (err) => {
     const text = String(err);
@@ -65,6 +68,7 @@ export function trackErrors(page: Page): RuntimeErrorTracker {
   });
   return {
     consoleErrors,
+    stopWindow,
     pageErrors,
     failedResponses,
     setServerStopped(stopped: boolean) {
@@ -75,10 +79,16 @@ export function trackErrors(page: Page): RuntimeErrorTracker {
 
 /** Asserts that no console errors, HTTP 4xx/5xx responses, or uncaught page errors occurred. */
 export function expectNoRuntimeErrors(errors: RuntimeErrorTracker): void {
-  expect({
-    consoleErrors: errors.consoleErrors,
-    failedResponses: errors.failedResponses,
-  }).toEqual({ consoleErrors: [], failedResponses: [] });
+  const { inside, outside } = errors.stopWindow;
+  expect(
+    {
+      consoleErrors: errors.consoleErrors,
+      failedResponses: errors.failedResponses,
+    },
+    errors.consoleErrors.length === 0
+      ? undefined
+      : `Console errors relative to the marked server stop — ${inside} inside, ${outside} outside`,
+  ).toEqual({ consoleErrors: [], failedResponses: [] });
   expect(errors.pageErrors).toEqual([]);
 }
 

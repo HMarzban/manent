@@ -149,6 +149,25 @@ export function createSyncLibrary(options: LibraryOptions): SyncLibrary {
     },
     loadState: lists.loadState,
     ...projectMaking({ ...options, shelves }, untouched),
+    documentLocation(docId) {
+      const found = shelves.find(docId);
+      if (
+        !found ||
+        found.kind === null ||
+        found.entry.trashedAt !== null ||
+        found.entry.trashedByUserId !== null ||
+        found.handle.status.get().side.length
+      )
+        return null;
+      // A second listing must never move a Private file to a workspace.
+      if (
+        found.workspaceId !== null &&
+        liveMap(options.privateIndex.handle, "private_folder").get(docId) !==
+          null
+      )
+        return null;
+      return { workspaceId: found.workspaceId };
+    },
     documentTitle: values.title,
     documentKind: values.kind,
     docKindOf: values.docKind,

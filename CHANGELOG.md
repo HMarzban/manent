@@ -75,6 +75,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-15 — Imported files stay with the person and Library destination that received them. Imports in Private and from open Private scripts stay private. Check older shared copies separately. A stalled index request can now retry, and the showcase check reports when connection messages arrived without ignoring them.
+
 - 2026-12-14 — The recovery test now follows the writer that starts after the script is shared. It accepts the planned setup restart and still stops if that writer exits or changes during the copies.
 
 - 2026-12-14 — New scripts and imports use the studio you chose in the Library. A late reply cannot move a different writer into your script. To review can show both wordings even when the author’s name is unavailable. Reset keeps the editor open until local saving finishes. The recovery test now stops if the original writer exits. Replay tests check eight results separately as well as in a larger random sample.

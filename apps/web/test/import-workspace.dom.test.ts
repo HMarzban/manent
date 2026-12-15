@@ -276,3 +276,11 @@ test("Import again never retargets an earlier offer to a different person's sess
   expect(made).toEqual([studio]);
   expect(visited).toEqual(["/s/1", "/s/1"]);
 });
+
+test("the file opener retires when its services stop without a replacement", async () => {
+  const { services } = await library();
+  expect(await readyFileOpener()).not.toBeNull();
+  services.dispose();
+  clean = () => {};
+  expect(await readyFileOpener()).toBeNull();
+});

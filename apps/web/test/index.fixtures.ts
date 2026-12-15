@@ -57,6 +57,7 @@ export interface IndexWorld {
   /** The person's services in a tab of their browser; `leader` decides which of their tabs leads. */
   personServices(options: {
     person: TabPerson;
+    navigation?: ReturnType<typeof createNavigation>["navigation"];
     leader?: LeaderPort;
     storage?: MemoryStorage;
     device?: string;
@@ -191,6 +192,9 @@ export async function createIndexWorld(): Promise<IndexWorld> {
         options.storage ?? browsers.get(browser) ?? new MemoryStorage();
       browsers.set(browser, storage);
       const started: { sync: Promise<PersonSync> | null } = { sync: null };
+      const usePerson = createPersonStore(null);
+      const personServices = createValue<PersonServices | null>(null);
+      if (options.navigation) usePerson.getState().setPerson(person);
       const services = createPersonServices({
         ...testEnvironment({
           now: clock.now,
@@ -239,15 +243,18 @@ export async function createIndexWorld(): Promise<IndexWorld> {
           }),
           ...options.api,
         }),
-        usePerson: createPersonStore(null),
-        router: createNavigation({ routeId: "/", href: "/", search: {} })
-          .navigation,
+        personServices,
+        usePerson,
+        router:
+          options.navigation ??
+          createNavigation({ routeId: "/", href: "/", search: {} }).navigation,
       });
       // the sync starts once the demo's seed has been looked for
       await until(() => started.sync !== null);
       if (started.sync === null)
         throw new RangeError("the services started no sync");
-      return { ...services, sync: await started.sync };
+      if (options.navigation) personServices.set(services);
+      return Object.assign(services, { sync: await started.sync });
     },
     settleAll: () => world.settle(),
     serverContacts: () => contacts,

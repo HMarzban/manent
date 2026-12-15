@@ -128,6 +128,7 @@ function stubLibrary(
     documentTitle: () => createValue(null),
     documentKind: () => createValue(null),
     docKindOf: () => createValue(null),
+    documentLocation: () => null,
     documentProject: () => createValue(null),
     renameDocument: () => {},
     addCopy: () => new Promise<CreateResult>(() => {}),

@@ -88,6 +88,7 @@ export const FA_IMPORT: UiWordTables["import"] = Object.freeze({
   reopened: (title: string, day: string): string =>
     `${q(title)}، واردشده در ${day}، باز شد.`,
   importAgain: "وارد کردن دوباره به‌عنوان متن جدید",
+  retryFromLibrary: "فایلی وارد نشد. از کتابخانه دوباره تلاش کنید.",
   notImportable: (name: string, extensions: readonly string[]): string =>
     `باز کردن ${q(name)} انجام نشد: Manent فایل‌های ${faJoin(extensions.map(iso))} را باز می‌کند.`,
   tooLarge: (name: string): string =>

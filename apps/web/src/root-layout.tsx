@@ -11,6 +11,7 @@ import { ResettingScreen, useResetting } from "./demo/resetting-screen.tsx";
 import { useDemo, useServerState } from "./demo/use-demo.ts";
 import { focusHeading } from "./focus.ts";
 import { DesktopTitleBar } from "./desktop/desktop-title-bar.tsx";
+import { forgetSelection } from "./handlers/shown-workspace.ts";
 import type { Navigation } from "./handlers/index.ts";
 import { OfflineReadinessNotice } from "./pwa/offline-readiness-notice.tsx";
 import {
@@ -109,6 +110,12 @@ export function RootLayout(props: {
     usePerson,
     router: navigation,
   });
+
+  // Retire an early command even if the lazy Library never mounted.
+  useLayoutEffect(() => {
+    if (services && location.pathname === "/")
+      return () => forgetSelection(services);
+  }, [services, location.pathname]);
 
   useEffect(
     () =>

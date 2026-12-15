@@ -134,6 +134,7 @@ test("favouriting an open script uses the document's own workspace rather than t
     language: environment.language,
     now: environment.now,
     storage: environment.storage,
+    personServices: environment.personServices,
   };
 
   libraryFilesHandlers(deps)["library.favourite"]();

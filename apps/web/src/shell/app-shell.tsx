@@ -314,7 +314,7 @@ export function AppShell(props: {
   useEscapeHandler({ dom, paletteOpen, closePalette });
   useMenuChoiceFocus();
   useWebPwa();
-  const drop = useFileDrop();
+  const drop = useFileDrop(services);
   const shellClass =
     where.shell === "web" ? `mn-wco ${SHELL_CLASS}` : SHELL_CLASS;
   return (

@@ -132,6 +132,7 @@ test("sign out with zero waiting changes clears SESSION_KEY and person store and
     language: environment.language,
     now: environment.now,
     storage: environment.storage,
+    personServices: environment.personServices,
   };
 
   expect(usePerson.getState().person).toEqual(SAM);
@@ -182,6 +183,7 @@ test("sign out with waiting changes opens guard dialog; Cancel keeps session and
     language: environment.language,
     now: environment.now,
     storage: environment.storage,
+    personServices: environment.personServices,
   });
 
   host = document.createElement("div");
@@ -444,6 +446,7 @@ test("sign out opens the guard prompt instead of signing out when reading waitin
     language: environment.language,
     now: environment.now,
     storage: environment.storage,
+    personServices: environment.personServices,
   });
 
   host = document.createElement("div");

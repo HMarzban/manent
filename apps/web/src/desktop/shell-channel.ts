@@ -138,6 +138,7 @@ export function answerShell(options: {
     }),
     watchRefusedFiles({
       host,
+      shown,
       queue: messages.queue,
       readImportWords: () =>
         resolveWordDomain(

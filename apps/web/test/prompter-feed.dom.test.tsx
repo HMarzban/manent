@@ -373,6 +373,7 @@ test("presenting on prompter shows the blocked pop-up message when the browser r
       language: environment.language,
       now: environment.now,
       storage: environment.storage,
+      personServices: environment.personServices,
     });
 
     handlers["view.presentOnPrompter"]();

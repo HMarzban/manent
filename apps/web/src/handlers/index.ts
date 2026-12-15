@@ -73,7 +73,7 @@ export interface Navigation {
 
 export interface HandlerDeps extends Pick<
   Environment,
-  "i18n" | "language" | "now" | "storage" | "webUpdate"
+  "i18n" | "language" | "now" | "personServices" | "storage" | "webUpdate"
 > {
   services: PersonServices;
   api: Api;

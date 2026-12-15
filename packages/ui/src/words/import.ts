@@ -99,6 +99,7 @@ export const IMPORT_WORDS = {
   reopened: (title: string, day: string): string =>
     `Opened '${title}', imported on ${day}.`,
   importAgain: "Import again as a new script",
+  retryFromLibrary: "Nothing was imported. Try again from the Library.",
   notImportable: (name: string, extensions: readonly string[]): string =>
     `Couldn't open '${name}': Manent opens ${joinNames(extensions)} files.`,
   tooLarge: (name: string): string =>

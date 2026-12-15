@@ -1,24 +1,23 @@
 // The handlers of the commands that bring a file in, and the person's file opener they reach.
 import type { CommandHandlers } from "@manent/commands";
 import { domXml } from "../import/dom-xml.ts";
+import {
+  ownsFileOpener,
+  registerPendingFileOpener,
+} from "../import/file-intake.ts";
 import { pickFiles } from "../import/file-picker.ts";
 import type { FileOpener } from "../import/open-files.ts";
 import { IMPORTABLE_EXTENSIONS, importReaders } from "../import/readers.ts";
 import type { HandlerDeps } from "./index.ts";
-import { scriptDestination } from "./shown-workspace.ts";
+import { fileDestination } from "./shown-workspace.ts";
 
-let handlerEpoch = 0;
-
-/** Makes the person's opener, loaded apart from the first load, and registers it once it is made unless superseded. */
-async function createOpener(
-  deps: HandlerDeps,
-  epoch: number,
-): Promise<FileOpener> {
+/** Makes the person's opener, loaded apart from the first load, retaining the session it belongs to. */
+async function createOpener(deps: HandlerDeps): Promise<FileOpener> {
   const session = deps.usePerson.getState().person;
   const active = () => {
     const person = deps.usePerson.getState().person;
     return (
-      epoch === handlerEpoch &&
+      ownsFileOpener(deps) &&
       person?.userId === session?.userId &&
       person?.token === session?.token
     );
@@ -30,21 +29,25 @@ async function createOpener(
     import("@manent/schema"),
   ]);
   const { services } = deps;
-  const opener = opening.createFileOpener({
+  return opening.createFileOpener({
     readers: importReaders(domXml),
     library: services.library,
     messages: services.messages,
     async place() {
-      const target = scriptDestination(deps);
+      const target = fileDestination(deps);
       // File two still belongs to the original batch after file one opens.
       let opened: string | null = null;
       const current = () =>
-        active() && (target.current() || opened === deps.router.here().href);
-      const workspaceId = current()
-        ? await target.workspace().catch(() => null)
-        : null;
+        active() &&
+        (target.current() ||
+          (target.samePerson() && opened === deps.router.here().href));
+      const workspaceId =
+        !target.personal && current()
+          ? await target.workspace().catch(() => null)
+          : null;
       return {
         workspaceId,
+        privateClient: target.personal ? services.favourites.client : undefined,
         current,
         navigate(path) {
           if (!current()) return;
@@ -65,35 +68,27 @@ async function createOpener(
     language: deps.language,
     formatters: () => deps.i18n?.store.getSnapshot().formatters,
   });
-  if (epoch === handlerEpoch) opening.registerFileOpener(opener);
-  return opener;
 }
 
 export function importHandlers(
   deps: HandlerDeps,
 ): Pick<CommandHandlers, "file.import" | "file.open" | "file.importAgain"> {
-  const epoch = ++handlerEpoch;
-  const opener = createOpener(deps, epoch);
-  void import("../import/open-files.ts").then(
-    ({ registerPendingFileOpener }) => {
-      if (epoch === handlerEpoch) registerPendingFileOpener(opener);
-    },
-  );
+  const opener = registerPendingFileOpener(createOpener(deps), deps);
   return {
     "file.import"() {
       void (async () => {
-        const target = scriptDestination(deps);
+        const target = fileDestination(deps);
         const files = await pickFiles({ accept: IMPORTABLE_EXTENSIONS });
         const action = await opener;
-        if (target.current()) await action.open(files);
+        if (target.current()) await action?.open(files);
       })();
     },
     // the shell answers with files_opened, which the shell channel hands to the opener
     "file.open": () => deps.desktop?.openFiles(),
     "file.importAgain"() {
-      const target = scriptDestination(deps);
+      const target = fileDestination(deps);
       void opener.then((action) =>
-        target.current() ? action.importAgain() : undefined,
+        target.current() ? action?.importAgain() : undefined,
       );
     },
   };

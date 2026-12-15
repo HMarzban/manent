@@ -99,6 +99,7 @@ export const AR_IMPORT: UiWordTables["import"] = Object.freeze({
   reopened: (title: string, day: string): string =>
     `فُتح ${q(title)}، المستورد في ${day}.`,
   importAgain: "الاستيراد مجدداً كنص جديد",
+  retryFromLibrary: "لم يُستورد أي ملف. حاول مجددًا من المكتبة.",
   notImportable: (name: string, extensions: readonly string[]): string =>
     `تعذّر فتح ${q(name)}: يفتح Manent ملفات ${arJoin(extensions.map(iso))}.`,
   tooLarge: (name: string): string =>

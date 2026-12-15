@@ -119,6 +119,8 @@ export interface LibraryIndex {
     workspaceId: string,
     imported: ImportedProject,
   ): Promise<CreateResult>;
+  /** Only an opened, live index can identify a destination. A null workspace is Private. */
+  documentLocation(docId: string): { workspaceId: string | null } | null;
   /** Null for a document the index does not hold. */
   documentTitle(docId: string): Subscribable<string | null>;
   /** The kind of the project that holds `docId`; null for a document the index does not hold. */

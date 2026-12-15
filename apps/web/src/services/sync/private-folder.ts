@@ -1,10 +1,17 @@
 // Private folder: personal projects and scripts kept in the person's private index, created with workspaceId: null.
 import type { JsonMapView } from "@manent/crdt";
-import type { SyncClient } from "@manent/sync-client";
+import type { BlockJSON } from "@manent/schema";
+import type { DocHandle, SyncClient } from "@manent/sync-client";
 import { indexDocId, isDocKind, projectHome } from "@manent/sync-protocol";
+import type { DocKind } from "@manent/sync-protocol";
 import { LIBRARY_WORDS, NEW_PROJECT_CARDS, createValue } from "@manent/ui";
 import type { Subscribable } from "@manent/ui";
-import type { CreateResult, ProjectItem, ProjectKind } from "../ports.ts";
+import type {
+  CreateResult,
+  ImportedProject,
+  ProjectItem,
+  ProjectKind,
+} from "../ports.ts";
 import { isFields } from "./device-memory.ts";
 import { nameOf } from "./index-entries.ts";
 import type { DocumentEntry, ProjectEntry } from "./index-entries.ts";
@@ -123,6 +130,12 @@ const privateLists = new WeakMap<
   Map<string, Subscribable<readonly ProjectItem[]>>
 >();
 
+function openFolder(sync: SyncClient, userId: string) {
+  return sync.open(indexDocId("user", userId), {
+    create: { kind: "index", home: "user", workspaceId: null },
+  });
+}
+
 /** Reactive list of the person's Private folder projects, read from `private_folder` on their private index. */
 export function watchPrivateFolder(
   client: Promise<SyncClient>,
@@ -138,11 +151,7 @@ export function watchPrivateFolder(
   const list = createValue<readonly ProjectItem[]>([]);
   byUser.set(userId, list);
   void client
-    .then((sync) =>
-      sync.open(indexDocId("user", userId), {
-        create: { kind: "index", home: "user", workspaceId: null },
-      }),
-    )
+    .then((sync) => openFolder(sync, userId))
     .then(
       (handle) => {
         const map = liveMap(handle, "private_folder");
@@ -157,15 +166,18 @@ export function watchPrivateFolder(
   return list;
 }
 
-/** Creates a private project and its first document with `workspaceId: null` and records both in `private_folder`. */
-export async function createPrivateProject(options: {
+interface PrivateDestination {
   readonly client: Promise<SyncClient>;
   readonly userId: string;
-  readonly kind: ProjectKind;
   readonly language: string;
   readonly now: () => number;
   readonly newId: () => string;
-}): Promise<CreateResult> {
+}
+
+/** Creates a private project and its first document with `workspaceId: null` and records both in `private_folder`. */
+export async function createPrivateProject(
+  options: PrivateDestination & { readonly kind: ProjectKind },
+): Promise<CreateResult> {
   const sync = await options.client;
   const projectId = options.newId();
   const { projectStartOf } = await import("./create-script.ts");
@@ -178,23 +190,34 @@ export async function createPrivateProject(options: {
   start.start(handle, options.kind, options.language);
   const docId = handle.docId;
   await handle.close();
-  const privateIndex = await sync.open(indexDocId("user", options.userId), {
-    create: { kind: "index", home: "user", workspaceId: null },
-  });
+  const privateIndex = await openFolder(sync, options.userId);
   const map = liveMap(privateIndex, "private_folder");
-  const at = options.now();
-  const title = freePrivateName(map, options.kind);
-  map.set(projectId, {
-    title,
+  return listPrivate(map, options, {
+    projectId,
+    docId,
     kind: options.kind,
+    docKind: start.docKind,
+  });
+}
+
+function listPrivate(
+  map: JsonMapView,
+  options: PrivateDestination,
+  entry: CreateResult & { kind: ProjectKind; docKind: DocKind; title?: string },
+): CreateResult {
+  const { projectId, docId, kind, docKind, title } = entry;
+  const at = options.now();
+  map.set(projectId, {
+    title: title ?? freePrivateName(map, kind),
+    kind,
     createdAt: at,
     createdByUserId: options.userId,
     folderId: null,
   });
   map.set(docId, {
     projectId,
-    title: LIBRARY_WORDS.untitledScript,
-    kind: start.docKind,
+    title: title ?? LIBRARY_WORDS.untitledScript,
+    kind: docKind,
     createdAt: at,
     editedAt: null,
     editedByUserId: null,
@@ -204,6 +227,105 @@ export async function createPrivateProject(options: {
     trashedByUserId: null,
   });
   return { projectId, docId };
+}
+
+/** A title on another shelf is never proof that the file can reopen here. */
+export async function privateImportTitle(
+  client: Promise<SyncClient>,
+  userId: string,
+  docId: string,
+): Promise<string | null> {
+  const index = await openFolder(await client, userId);
+  try {
+    const folder = liveMap(index, "private_folder");
+    const live = (id: string) => {
+      const row = folder.get(id);
+      return isFields(row) &&
+        row.trashedAt == null &&
+        row.trashedByUserId == null
+        ? row
+        : null;
+    };
+    const doc = readPrivateDocument(live(docId));
+    if (!doc || (doc.kind !== "script" && doc.kind !== "ink")) return null;
+    const project = readPrivateProject(live(doc.projectId));
+    return project?.createdByUserId === userId ? doc.title : null;
+  } finally {
+    await index.close();
+  }
+}
+
+type PrivateImport =
+  | ImportedProject
+  | { readonly title: string; readonly blocks: readonly BlockJSON[] };
+
+async function privateStart(
+  input: PrivateImport,
+  language: string,
+): Promise<{
+  kind: ProjectKind;
+  docKind: DocKind;
+  start(handle: DocHandle): void;
+}> {
+  if ("blocks" in input) {
+    const { inkStart } = await import("./ink-project.ts");
+    return { kind: "game", ...inkStart(input.blocks) };
+  }
+  const { PROJECT_KIND_FORMATS, startImported } =
+    await import("./create-script.ts");
+  const format = input.script.format ?? PROJECT_KIND_FORMATS.film;
+  return {
+    kind: format === "manuscript" ? "book" : "film",
+    docKind: "script",
+    start: (handle) => startImported(handle, input, language, format),
+  };
+}
+
+/** Only the original person's index and a fresh owner-only document receive the file. */
+export async function importPrivateProject(
+  options: PrivateDestination & { current(): boolean },
+  input: PrivateImport,
+): Promise<CreateResult> {
+  const [sync, opening] = await Promise.all([
+    options.client,
+    privateStart(input, options.language),
+  ]);
+  if (!options.current()) throw new Error("The private destination changed");
+  const index = await openFolder(sync, options.userId);
+  try {
+    const folder = liveMap(index, "private_folder");
+    const projectId = options.newId();
+    if (!options.current() || folder.keys().includes(projectId))
+      throw new Error("The private destination changed");
+    const handle = await sync.create({
+      kind: opening.docKind,
+      home: projectHome(projectId),
+      workspaceId: null,
+    });
+    try {
+      const docId = handle.docId;
+      const keys = folder.keys();
+      if (
+        !options.current() ||
+        docId === projectId ||
+        keys.includes(projectId) ||
+        keys.includes(docId)
+      )
+        throw new Error("The private destination changed");
+      opening.start(handle);
+      return listPrivate(folder, options, {
+        projectId,
+        docId,
+        kind: opening.kind,
+        docKind: opening.docKind,
+        title: input.title,
+      });
+    } finally {
+      await handle.close();
+    }
+  } finally {
+    await index.close();
+  }
 }
 
 const pickerOpen = createValue(false);

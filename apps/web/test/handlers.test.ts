@@ -38,6 +38,7 @@ function depsAt(place: RoutePlace): {
       language: environment.language,
       now: environment.now,
       storage: environment.storage,
+      personServices: environment.personServices,
     },
     visited: route.visited,
   };

@@ -37,3 +37,13 @@ test("registerPendingFileOpener prevents stale person openers from overwriting n
   registerFileOpener(direct);
   expect(await readyFileOpener()).toBe(direct);
 });
+
+test("a failed load never reassigns a file to the previous person", async () => {
+  registerFileOpener(stubOpener("prior"));
+  const loading = Promise.withResolvers<FileOpener>();
+  registerPendingFileOpener(loading.promise);
+  const selected = readyFileOpener();
+  loading.reject(new Error("interrupted import"));
+  expect(await selected).toBeNull();
+  expect(await readyFileOpener()).toBeNull();
+});
