@@ -21,11 +21,12 @@ export interface Bot {
   readonly ledger: AckLedger;
   open(docId: string): Promise<DocHandle>;
   /**
-   * Appends one block holding `marker` after the last block. It is recorded in
+   * Appends one marker per edit. By default each starts a block. Only group lines
+   * when each bot writes exclusively in its own blocks. Each marker enters
    * the ledger as typed, and as acknowledged when the handle next reports
    * nothing waiting.
    */
-  typeLine(handle: DocHandle, marker: string): void;
+  typeLine(handle: DocHandle, marker: string, linesPerBlock?: number): void;
   /** Appends `text` to the end of the block; RangeError when the script holds no such block. */
   typeInto(handle: DocHandle, blockId: string, text: string): void;
   close(): Promise<void>;
@@ -58,10 +59,10 @@ export function bunSocket(url: string, origin: string): SocketLike {
 }
 
 /** A block of the element `action` holding `marker`, under a fresh id. */
-function actionLine(marker: string): BlockJSON {
+function actionLine(id: string, marker: string): BlockJSON {
   return {
     type: "block",
-    attrs: { id: randomBlockId(), type: "action" },
+    attrs: { id, type: "action" },
     content: [{ type: "text", text: marker }],
   };
 }
@@ -138,6 +139,12 @@ export function createBot(options: {
       frames: NO_FRAMES,
     },
   });
+  let paragraph: {
+    handle: DocHandle;
+    id: string;
+    end: number;
+    lines: number;
+  } | null = null;
   const ledger = createAckLedger();
   const acknowledgements = watchAcknowledgements(ledger);
 
@@ -146,12 +153,28 @@ export function createBot(options: {
     client,
     ledger,
     open: (docId) => client.open(docId),
-    typeLine(handle, marker) {
-      const after = readLastBlockId(handle.doc());
+    typeLine(handle, marker, linesPerBlock = 1) {
+      const doc = handle.doc();
+      const current = paragraph;
       acknowledgements.typed(handle, marker);
-      scriptBody(handle.doc()).write((writer) =>
-        writer.insertBlocks(after, [actionLine(marker)]),
-      );
+      if (current?.handle === handle && current.lines < linesPerBlock) {
+        const text = "\n" + marker;
+        scriptBody(doc).write((writer) => {
+          if (!writer.insertText(current.id, current.end, text))
+            throw new RangeError("missing marker block");
+        });
+        current.end += text.length;
+        current.lines++;
+        return;
+      }
+      const id = randomBlockId();
+      const after = readLastBlockId(doc);
+      scriptBody(doc).write((writer) => {
+        if (!writer.insertBlocks(after, [actionLine(id, marker)]))
+          throw new RangeError("missing marker anchor");
+      });
+      paragraph =
+        linesPerBlock > 1 ? { handle, id, end: marker.length, lines: 1 } : null;
     },
     typeInto(handle, blockId, text) {
       const target = blocksOf(scriptBody(handle.doc()).materialize()).find(

@@ -3,9 +3,11 @@ import { existsSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import { join } from "node:path";
 import { createDoc, scriptBody } from "@manent/crdt";
+import { blockView } from "@manent/schema";
 import { openSqliteStorage } from "@manent/storage";
 import { createTempTrees } from "@manent/testkit";
 import { HOME, docIdOf } from "../server/support.ts";
+import { markerLines } from "../server/power-loss/readout.ts";
 import { createCutAudit } from "../server/power-loss/report.ts";
 
 const docId = docIdOf(0);
@@ -421,4 +423,34 @@ test("sharing restarts the setup server before the first cut, then the writer mu
     writer_running: 0,
     recorded_union: 0,
   });
+});
+
+test("replay checks complete marker lines, including a missing middle line and a shared prefix", async () => {
+  const source = await saved(edits("dana 0\ndana 1\ndana 10"));
+  const target = await saved(edits("dana 0\ndana 10"));
+  const audit = createCutAudit(docId, { pid: 73 });
+  await audit.observe({
+    source,
+    target,
+    acknowledged: ["dana 0", "dana 1", "dana 10", second],
+    writers,
+    copy: async () => {},
+    read: async (record) => record(new Set(["dana 0", "dana 10", second])),
+  });
+  const counts = Object.fromEntries(
+    (await audit.finish(closed(source))).map((m) => [m.metric, m.samples]),
+  );
+  expect(counts.cut_missing).toEqual([1]);
+  expect(counts.first_miss_absent_from_reader_log).toEqual([1]);
+  expect(counts.first_miss_absent_from_writer).toEqual([0]);
+});
+
+test("the full control requires one exact marker per block", () => {
+  const block = blockView({
+    type: "block",
+    attrs: { id: "b000000000000001", type: "action" },
+    content: [{ type: "text", text: "dana 1\ndana 10" }],
+  });
+  expect(markerLines(block, "standard")).toEqual(["dana 1", "dana 10"]);
+  expect(markerLines(block, "full")).toEqual(["dana 1\ndana 10"]);
 });

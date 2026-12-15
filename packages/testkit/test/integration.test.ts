@@ -401,3 +401,28 @@ test(
   },
   { timeout: 60_000 },
 );
+
+test(
+  "grouped markers remain separate edits and acknowledgements across a paragraph boundary",
+  async () => {
+    const [dana, sam] = await twoEditors(DOC);
+    const markers = Array.from({ length: 17 }, (_, i) => "dana " + i);
+    let updates = 0;
+    const stop = dana.h.doc().subscribe(() => {
+      updates++;
+    });
+    try {
+      for (const marker of markers) dana.bot.typeLine(dana.h, marker, 16);
+      expect(updates).toBe(17);
+    } finally {
+      stop();
+    }
+    await until(() => dana.h.status.get().synced && sameText(dana.h, sam.h));
+    expect(dana.bot.ledger.acknowledged()).toEqual(markers);
+    expect(lines(sam.h).slice(1)).toEqual([
+      markers.slice(0, 16).join("\n"),
+      "dana 16",
+    ]);
+  },
+  { timeout: 60_000 },
+);

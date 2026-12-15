@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Count edits separately from document blocks in recovery checks
+
+- Date: 2026-12-15
+
+### What happened
+
+Creating a block for every short marker kept a growing document in each editor and both servers. A 50-copy run exhausted the shared 1 GiB limit while opening a fresh reader.
+
+### How it was caught
+
+In a Linux arm64 container with one CPU and 1 GiB, a diagnostic run still held more editor data after each collection. Keeping 16 separate edits in a paragraph reduced the number of blocks. The original layout still needs its own control.
+
+### Rule
+
+Keep the writer, schedule and exact acknowledgement checks intact. Check the same complete lines in the live view and replay. Record the layout with each result and qualify the one-block control separately.
+
+### Enforced by
+
+`packages/testkit/test/integration.test.ts` and `bench/test/power-loss-readout.test.ts`.
+
 ## Keep recovery independent of demo preparation
 
 - Date: 2026-12-15

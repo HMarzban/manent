@@ -4,11 +4,29 @@ import { copyFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createDoc, ORIGIN_LOAD, scriptBody } from "@manent/crdt";
 import { blocksOf, blockText } from "@manent/schema";
+import type { BlockView } from "@manent/schema";
 import { openSqliteStorage } from "@manent/storage";
 import type { TempTrees } from "@manent/testkit";
+import { benchMode } from "../../env.ts";
 import { HOME } from "../support.ts";
 
 const PROJECT = `project-${HOME.id}.sqlite`;
+
+// Keep the original one-block-per-marker workload as the full control.
+export const FIXTURES = {
+  quick: { cuts: 5, linesPerBlock: 1 },
+  standard: { cuts: 50, linesPerBlock: 16 },
+  full: { cuts: 50, linesPerBlock: 1 },
+} as const;
+
+/** The live view and offline replay both compare whole lines, including the last in a block. */
+export function markerLines(
+  block: BlockView,
+  mode: ReturnType<typeof benchMode>,
+): string[] {
+  const text = blockText(block);
+  return FIXTURES[mode].linesPerBlock === 1 ? [text] : text.split("\n");
+}
 
 // Fixed-size file reads only. Opening a live SQLite connection could alter WAL reuse.
 function header(path: string, size: number): Buffer | null {
@@ -79,8 +97,11 @@ function inspect(
         doc.applyUpdate(r.update, ORIGIN_LOAD);
       }
       if (doc.hasPendingStructs()) return result;
+      const mode = benchMode();
       const lines = new Set(
-        blocksOf(scriptBody(doc).materialize()).map(blockText),
+        blocksOf(scriptBody(doc).materialize()).flatMap((block) =>
+          markerLines(block, mode),
+        ),
       );
       result.missing = expected.filter((m) => !lines.has(m)).length;
       if (rows.length) result.digest = hash.digest("hex");

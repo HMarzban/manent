@@ -34,6 +34,17 @@ Each run prints its tier, slowdown and mode, and how many scenarios were measure
 
 ## Scenarios
 
+For `server.power-loss`, run the standard recovery check and the original structural control separately.
+
+```sh
+bun run bench --tier D-small --filter server/power-loss/power-loss.bench.ts
+bun run bench --tier D-small --full --filter server/power-loss/power-loss.bench.ts
+```
+
+Both take 50 live copies with three editors on 5 ms timers. Each marker is a separate edit. Standard mode starts a new paragraph every 16 markers per editor and checks exact lines. Full mode creates and checks one block per marker. Quick mode uses the original layout for five copies. The result records the limit as `marker_lines_per_block`. Older results use one block per marker. Compare runs with the same layout. A standard pass leaves the large block count untested.
+
+The original writer must stay alive throughout. A fresh server opens each copy and has 30 seconds to deliver a live view. Any missing acknowledged marker breaks the zero-loss budget, even if later copies contain it.
+
 | Folder                     | Scenarios                                                                                                                                                                              |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bench/client/`            | `pagination-engine-120`, `-400`, `-2000`: laying out a script of that many pages; `typing-120`, `typing-2000` and `paste-50` in the real editor                                        |

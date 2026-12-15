@@ -4,16 +4,16 @@ import { cp, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRng } from "@manent/demo";
-import { blockText, blockView } from "@manent/schema";
+import { blockView } from "@manent/schema";
 import type { DocHandle } from "@manent/sync-client";
 import { createBot, removeTempTree, startTestServer } from "@manent/testkit";
 import type { Bot, TestServer } from "@manent/testkit";
 import { benchMode } from "../../env.ts";
 import type { Measurement, Scenario } from "../../harness.ts";
 import { delay, docIdOf, shareScript, until } from "../support.ts";
+import { FIXTURES, markerLines } from "./readout.ts";
 import { createCutAudit } from "./report.ts";
 
-const CUTS_BY_MODE = { quick: 5, standard: 50, full: 50 } as const;
 const EDITORS = ["dana", "sam", "priya"] as const;
 const TYPING_MS = 5;
 const SEED = 4747;
@@ -47,8 +47,9 @@ async function readCopy(
     });
     const view = reader.client.view(docId);
     await until(() => view.status.get().live, READ_TIMEOUT_MS);
+    const mode = benchMode();
     const held = new Set(
-      view.blocks.get().map((block) => blockText(blockView(block))),
+      view.blocks.get().flatMap((block) => markerLines(blockView(block), mode)),
     );
     record(held);
   } finally {
@@ -64,6 +65,7 @@ async function readCopy(
 async function observeCuts(
   server: TestServer,
   cuts: number,
+  linesPerBlock: number,
   docId: string,
   audit: ReturnType<typeof createCutAudit>,
 ): Promise<void> {
@@ -93,7 +95,7 @@ async function observeCuts(
       let typed = 0;
       timers.push(
         setInterval(
-          () => bot.typeLine(handle, `${userId} ${typed++}`),
+          () => bot.typeLine(handle, `${userId} ${typed++}`, linesPerBlock),
           TYPING_MS,
         ),
       );
@@ -138,14 +140,14 @@ const scenario: Scenario = {
   workload: null,
   processes: 1,
   async run(): Promise<Measurement[]> {
-    const cuts = CUTS_BY_MODE[benchMode()];
+    const { cuts, linesPerBlock } = FIXTURES[benchMode()];
     const dataDir = await mkdtemp(join(tmpdir(), "manent-power-loss-"));
     const server = await startTestServer({ dataDir });
     const docId = docIdOf(0);
     const audit = createCutAudit(docId, server);
     let result: Measurement[];
     try {
-      await observeCuts(server, cuts, docId, audit);
+      await observeCuts(server, cuts, linesPerBlock, docId, audit);
     } finally {
       try {
         result = await audit.finish(server);
@@ -153,7 +155,14 @@ const scenario: Scenario = {
         await removeTempTree(dataDir);
       }
     }
-    return result;
+    return [
+      ...result,
+      {
+        metric: "marker_lines_per_block",
+        unit: "count",
+        samples: [linesPerBlock],
+      },
+    ];
   },
 };
 
