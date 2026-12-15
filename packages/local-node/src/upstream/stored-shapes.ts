@@ -132,6 +132,31 @@ function readMoving(value: unknown): NonNullable<DocMeta["moving"]> {
   };
 }
 
+export type RelayPause = NonNullable<DocMeta["relayPause"]>;
+
+function readPause(value: unknown): RelayPause {
+  const fields = readFields(value);
+  const generation = readNumber(fields.generation);
+  const seq = readNumber(fields.seq);
+  const clocks = readClocks(fields.clocks);
+  if (
+    !Number.isSafeInteger(generation) ||
+    generation < 1 ||
+    !Number.isSafeInteger(seq) ||
+    seq < 0
+  )
+    throw new Malformed();
+  for (const [id, clock] of Object.entries(clocks))
+    if (
+      !Number.isSafeInteger(Number(id)) ||
+      String(Number(id)) !== id ||
+      !Number.isSafeInteger(clock) ||
+      clock < 0
+    )
+      throw new Malformed();
+  return { userId: readString(fields.userId), generation, seq, clocks };
+}
+
 function readDocMeta(value: unknown): DocMeta {
   const fields = readFields(value);
   return {
@@ -147,6 +172,9 @@ function readDocMeta(value: unknown): DocMeta {
     lastDeviceVersionAt: readNumber(fields.lastDeviceVersionAt),
     lastSyncedAt: orNull(readNumber)(fields.lastSyncedAt),
     moving: orNull(readMoving)(fields.moving),
+    ...(fields.relayPause === undefined
+      ? {}
+      : { relayPause: readPause(fields.relayPause) }),
   };
 }
 

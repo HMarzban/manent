@@ -3,6 +3,7 @@
 // mode, step, kind, lock source or lock-anchor tag skips the frame.
 import * as decoding from "lib0/decoding";
 import * as encoding from "lib0/encoding";
+import { isDocId } from "./doc-id.ts";
 import { FLAG } from "./frame.ts";
 import type { FrameHeader, FrameName } from "./frame.ts";
 import {
@@ -43,6 +44,10 @@ import {
   writeStruct,
   writeVersions,
 } from "./wire.ts";
+
+// A legacy SET can already have an opaque tail. Only this complete tag identifies
+// the following string as a journal UUID.
+const SET_JOURNAL_TAG = new TextEncoder().encode("journalId");
 
 export function writeBody(e: encoding.Encoder, m: Message): void {
   switch (m.type) {
@@ -135,6 +140,12 @@ export function writeBody(e: encoding.Encoder, m: Message): void {
       writeNumber(e, m.clientSeq);
       writeString(e, m.key);
       encoding.writeVarUint8Array(e, m.value);
+      if (m.journalId !== undefined) {
+        if (!isDocId(m.journalId))
+          throw new TypeError("invalid setting journal ID");
+        encoding.writeUint8Array(e, SET_JOURNAL_TAG);
+        writeString(e, m.journalId);
+      }
       return;
     case "ACK":
       writeNumber(e, m.clientSeq);
@@ -293,14 +304,22 @@ export function readBody(
         update: readBytes(d),
         heal: readBoolean(d),
       };
-    case "SET":
-      return {
+    case "SET": {
+      const message: Extract<Message, { type: "SET" }> = {
         type: "SET",
         ...doc(),
         clientSeq: readNumber(d),
         key: decoding.readVarString(d),
         value: readBytes(d),
       };
+      if (SET_JOURNAL_TAG.every((byte, i) => d.arr[d.pos + i] === byte)) {
+        d.pos += SET_JOURNAL_TAG.length;
+        const journalId = decoding.readVarString(d);
+        if (!isDocId(journalId)) throw bad("invalid setting journal ID");
+        message.journalId = journalId;
+      }
+      return message;
+    }
     case "ACK":
       return {
         type: "ACK",
