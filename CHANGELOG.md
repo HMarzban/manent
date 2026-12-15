@@ -75,6 +75,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-15 — A blank demo identity or a progress file copied from another server can no longer start new sample work during recovery.
+
 - 2026-12-15 — Large scripts can catch up over a compressed connection after a restart. A server opened on a store without a demo identity no longer starts adding sample projects while the store is in use.
 
 - 2026-12-15 — Imported files stay with the person and Library destination that received them. Imports in Private and from open Private scripts stay private. Check older shared copies separately. A stalled index request can now retry, and the showcase check reports when connection messages arrived without ignoring them.

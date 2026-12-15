@@ -5,7 +5,12 @@ import { openSqliteStorage } from "@manent/storage";
 import type { Storage } from "@manent/storage";
 import { indexDocId } from "@manent/sync-protocol";
 import type { WorkspaceRef } from "@manent/sync-protocol";
-import { adoptStaging, mergeDanaFavourites, resumeStaging } from "./adopt.ts";
+import {
+  adoptStaging,
+  mergeDanaFavourites,
+  readSeedRun,
+  resumeStaging,
+} from "./adopt.ts";
 import { stagingDirOf } from "./background.ts";
 import type { LiveTarget } from "./driver.ts";
 
@@ -28,12 +33,20 @@ const adoptionOf = (dataDir: string, live: Storage) => ({
  */
 export async function resumeHeavySeed(
   dataDir: string,
-): ReturnType<typeof resumeStaging> {
+  owner: number,
+): Promise<"adopted" | "running" | "waiting"> {
   const live = openSqliteStorage({ dir: join(dataDir, "data"), now: Date.now });
   try {
     if (live.directory.placeOf(indexDocId("workspace", "heavy")) !== null)
       return "adopted";
-    return await resumeStaging(adoptionOf(dataDir, live));
+    const target = adoptionOf(dataDir, live);
+    const state = await resumeStaging(target);
+    if (state === "adopted") return state;
+    // A copy can name a live process that belongs to the original store.
+    return state === "running" &&
+      readSeedRun(target.stagingDir)?.owner === owner
+      ? "running"
+      : "waiting";
   } finally {
     live.close();
   }

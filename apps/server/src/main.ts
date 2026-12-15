@@ -212,12 +212,15 @@ export async function startServer(
   const secret = await loadSessionSecret(env.dataDir);
   const renderPdf = await readServerRenderPdf();
   await sweepStaleLocaleStaging(env.dataDir);
-  const state = await resumeHeavySeed(env.dataDir);
+  const owner =
+    env.owner ??
+    (env.control !== null && process.ppid > 0 ? process.ppid : process.pid);
+  const state = await resumeHeavySeed(env.dataDir, owner);
   const waiting = state !== "adopted";
   // Only an installed demo may start a new studio. A running seed can still resume.
   const skipBackgroundSeed =
     process.env.MANENT_SKIP_BACKGROUND_SEED === "1" ||
-    (state === "cleared" && !readSeedId(env.dataDir));
+    (state === "waiting" && !readSeedId(env.dataDir)?.trim());
   let built: ManentServer | null = null;
   // the listeners bind and the server is built in one synchronous run, so no event comes first
   const server = (): ManentServer => {
@@ -339,13 +342,7 @@ export async function startServer(
           dataDir: env.dataDir,
           seedAt: Date.now(),
           // the demo's supervisor, which may stop and start this server, keeps the seed until it ends
-          owner:
-            env.owner ??
-            (env.control === null
-              ? process.pid
-              : process.ppid > 0
-                ? process.ppid
-                : process.pid),
+          owner,
           onProgress: heavy.progress,
           onDone: () =>
             heavy

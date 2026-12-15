@@ -270,3 +270,33 @@ test("an installed demo still starts the background studio", async () => {
   expect((await readdir(join(data, "staging"))).includes("heavy")).toBe(true);
   await server.stop();
 });
+
+test("a blank demo identity cannot start a new studio", async () => {
+  const dataDir = await tempDir();
+  const data = join(dataDir, "data");
+  await mkdir(data);
+  await writeFile(join(data, "seed.json"), JSON.stringify({ seedId: " " }));
+  const server = await start(envIn(dataDir));
+  expect((await readdir(data)).includes("staging")).toBe(false);
+  await server.stop();
+});
+test("a copied studio progress file cannot authorise a fresh seed", async () => {
+  const dataDir = await tempDir();
+  const dir = join(dataDir, "data", "staging", "heavy");
+  await mkdir(dir, { recursive: true });
+  const now = Date.now();
+  const claim = JSON.stringify({
+    owner: process.pid + 1,
+    pid: process.pid,
+    startedAt: now,
+    beatAt: now,
+    progress: null,
+    failed: null,
+  });
+  const path = join(dir, "run.json");
+  await writeFile(path, claim);
+  const server = await start({ ...envIn(dataDir), owner: process.pid });
+  expect(await readFile(path, "utf8")).toBe(claim);
+  await server.stop();
+  expect(await readFile(path, "utf8")).toBe(claim);
+});
