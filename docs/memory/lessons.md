@@ -4,6 +4,66 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Store the loss of approval with the link change
+
+- Date: 2026-12-16
+
+### What happened
+
+Changing a rundown link and changing it back during a busy withdrawal could leave a previous approval available on restart. A delayed cleanup could also remove a newer approval.
+
+### How it was caught
+
+A test reopened the same store before the status retry ran. Earlier words returned. A separate test approved a replacement while cleanup was pending.
+
+### Rule
+
+Commit the changed link and the loss of approval together. Test both restart and rollback. Check which send a delayed cleanup refers to before clearing anything.
+
+### Enforced by
+
+`packages/server-core/test/prompter-approval.test.ts`.
+
+## Treat an empty clipboard transfer as no edit
+
+- Date: 2026-12-16
+
+### What happened
+
+The clipboard could advertise two formats while providing neither. Pasting the empty slice deleted the selection or used the pending cut identity.
+
+### How it was caught
+
+A paste across two selected blocks removed writing. A later paste of the original cut lost its first-paste behaviour.
+
+### Rule
+
+Check for content before replacing a selection. Only consume the cut when the paste actually changes the document.
+
+### Enforced by
+
+`packages/editor/test/identity-clipboard.dom.test.ts` and `packages/editor/test/sections-paste.test.ts`.
+
+## Retire outstanding workspace reads after seeding
+
+- Date: 2026-12-16
+
+### What happened
+
+An older list could repopulate the cache after a translated studio became available. Its readers could then open the wrong workspace.
+
+### How it was caught
+
+Two tests held the earlier reply across seeding and checked the request count and the studio that opened.
+
+### Rule
+
+Invalidate outstanding reads as well as settled values. Return the new list for the same language to readers of a superseded reply.
+
+### Enforced by
+
+`apps/web/test/api-cache.test.ts` and `apps/web/test/library-locale-workspace.dom.test.tsx`.
+
 ## Keep the SQLite log with the database pages it covers
 
 - Date: 2026-12-16

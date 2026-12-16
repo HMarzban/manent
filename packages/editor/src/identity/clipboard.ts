@@ -167,10 +167,10 @@ function pasteHandler(
     const text = sanitizeText(event.clipboardData?.getData("text/plain") ?? "");
     const keepIds =
       record !== null && html.includes(`${CUT_MARKER_ATTR}="${record}"`);
-    const pasted = pasteSlice(before, slice, options.ids, { keepIds })
-      .setMeta(clipboardKey, null)
-      .scrollIntoView();
-    view.dispatch(pasted);
+    const pasted = pasteSlice(before, slice, options.ids, { keepIds });
+    // A paste that inserted nothing must not spend a cut's first paste.
+    if (!pasted.docChanged) return true;
+    view.dispatch(pasted.setMeta(clipboardKey, null).scrollIntoView());
     // Manent's own clipboard HTML marks every block with its element
     if (html.includes("data-type=") || text === "") return true;
     options.history.closeStep(view.state);

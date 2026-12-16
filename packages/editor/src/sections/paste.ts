@@ -46,6 +46,8 @@ export function pasteSlice(
   ids: IdSource,
   options?: { keepIds?: boolean },
 ): Transaction {
+  // An unreadable clipboard offers no nodes. Leave the selected writing in place.
+  if (slice.content.size === 0) return state.tr;
   return paste(state.tr, slice, ids, options);
 }
 

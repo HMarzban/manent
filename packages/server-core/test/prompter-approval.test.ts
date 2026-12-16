@@ -73,6 +73,7 @@ interface Newsroom {
   readonly storage: ReturnType<typeof createMemoryStorage>;
   readonly sync: SyncService;
   readonly prompter: PrompterService;
+  readonly history: ReturnType<typeof createHistoryService>;
   readonly rundown: Editor;
   readonly harbour: Editor;
   readonly weather: Editor;
@@ -81,6 +82,8 @@ interface Newsroom {
   held(): RundownJSON;
   /** What a prompter opened now shows: the spoken lines of each row that carries a story. */
   shown(): Record<string, string[]>;
+  /** Drop the services' pending work and open the same store again. */
+  reopen(): Promise<void>;
   row(): RundownRowJSON;
   /** Makes the next day's rundown in the same project; whether it requires approval once it has reached the server. */
   nextDayRequires(): Promise<boolean>;
@@ -97,33 +100,37 @@ async function openNewsroom(): Promise<Newsroom> {
   let made = 0;
   const ids = (): string => `ver-${++made}`;
   let sync!: SyncService;
-  const airWindows = createAirWindows({ clock: fc.clock, storage });
-  const history = createHistoryService({
-    sync: () => sync,
-    storage,
-    clock: fc.clock,
-    ids,
-  });
-  const prompter = createPrompterService({
-    storage,
-    sync: () => sync,
-    history,
-    clock: fc.clock,
-    ids,
-    airWindows,
-  });
-  sync = createSyncService({
-    storage,
-    clock: fc.clock,
-    defer: fc.defer,
-    ids,
-    versions: { current: V1, min: V1 },
-    hooks: [history, airWindows.hooks, prompter.hooks],
-    airWindow: airWindows.isInside,
-    airWindowOf: airWindows.windowOf,
-    prompterSubscribe: prompter.subscribePrompter,
-  });
-
+  let prompter!: PrompterService;
+  let history!: ReturnType<typeof createHistoryService>;
+  function start() {
+    const airWindows = createAirWindows({ clock: fc.clock, storage });
+    history = createHistoryService({
+      sync: () => sync,
+      storage,
+      clock: fc.clock,
+      ids,
+    });
+    prompter = createPrompterService({
+      storage,
+      sync: () => sync,
+      history,
+      clock: fc.clock,
+      ids,
+      airWindows,
+    });
+    sync = createSyncService({
+      storage,
+      clock: fc.clock,
+      defer: fc.defer,
+      ids,
+      versions: { current: V1, min: V1 },
+      hooks: [history, airWindows.hooks, prompter.hooks],
+      airWindow: airWindows.isInside,
+      airWindowOf: airWindows.windowOf,
+      prompterSubscribe: prompter.subscribePrompter,
+    });
+  }
+  start();
   const settle = async (): Promise<void> => {
     for (let i = 0; i < 8; i += 1) {
       fc.runDeferred();
@@ -189,13 +196,25 @@ async function openNewsroom(): Promise<Newsroom> {
   return {
     fc,
     storage,
-    sync,
-    prompter,
+    get sync() {
+      return sync;
+    },
+    get history() {
+      return history;
+    },
+    get prompter() {
+      return prompter;
+    },
     rundown,
     harbour,
     weather,
     settle,
     held,
+    async reopen() {
+      prompter.stop();
+      await sync.shutdown();
+      start();
+    },
     shown() {
       const peer = fakePeer({ userId: "sam", name: "Sam" });
       sync.attach(peer);
@@ -643,4 +662,143 @@ test("a viewer of the rundown is told when approval is required", async () => {
         : [],
     );
   expect(told).toEqual([true]);
+});
+
+test("a relink committed before an interrupted withdrawal stays off the prompter on restart", async () => {
+  const room = await openNewsroom();
+  await room.require(true);
+  await addRow(room, HARBOUR, "slg-open-0000001");
+  await room.approve();
+  expect(room.shown()).toEqual({ [ROW]: ["The harbour opens at dawn."] });
+  Object.assign(room.sync, {
+    authorityWrite: () => Promise.resolve({ ok: false, code: "busy" }),
+  });
+  await relink(room, HARBOUR, "slg-tide-0000001");
+  await relink(room, HARBOUR, "slg-open-0000001");
+  expect(room.row().blockId).toBe("slg-open-0000001");
+  const beforeRestart = room.shown();
+  await room.reopen();
+  expect({ beforeRestart, afterRestart: room.shown() }).toEqual({
+    beforeRestart: {},
+    afterRestart: {},
+  });
+  // Opening the rundown also finishes clearing its visible marker.
+  room.held();
+  await room.settle();
+  expect(room.row().prompter).toBeNull();
+  expect((await room.approve()).ok).toBe(true);
+  await room.reopen();
+  expect(room.shown()).toEqual({ [ROW]: ["The harbour opens at dawn."] });
+});
+
+test("a replacement approved in the same commit as the link change remains approved", async () => {
+  const room = await openNewsroom();
+  await room.require(true);
+  await addRow(room, HARBOUR, "slg-open-0000001");
+  await room.approve();
+  const flush = room.fc.runDeferred;
+  room.fc.runDeferred = () => {};
+  const linked = relink(room, HARBOUR, "slg-tide-0000001");
+  room.fc.runDeferred = flush;
+  expect((await room.approve()).ok).toBe(true);
+  await linked;
+  expect(room.shown()).toEqual({ [ROW]: ["The tide turns at noon."] });
+  await room.reopen();
+  expect(room.shown()).toEqual({ [ROW]: ["The tide turns at noon."] });
+});
+
+test("restoring an earlier link cannot revive an approval after a restart", async () => {
+  const room = await openNewsroom();
+  await room.require(true);
+  await addRow(room, HARBOUR, "slg-open-0000001");
+  const saving = room.history.save("sam", {
+    docId: RUNDOWN,
+    key: "a".repeat(32),
+    kind: "saved",
+  });
+  await room.settle();
+  const saved = await saving;
+  if (!saved.ok) throw new Error(saved.code);
+  await relink(room, HARBOUR, "slg-tide-0000001");
+  expect((await room.approve()).ok).toBe(true);
+  const write = room.sync.authorityWrite;
+  room.sync.authorityWrite = (id, request) =>
+    request.origin === "restore"
+      ? write(id, request)
+      : Promise.resolve({ ok: false, code: "busy" });
+  let versionId = saved.value.version.id;
+  for (const [key, blockId] of [
+    ["b", "slg-open-0000001"],
+    ["c", "slg-tide-0000001"],
+  ] as const) {
+    const restoring = room.history.restore("sam", {
+      docId: RUNDOWN,
+      scope: { kind: "row", rowId: ROW },
+      versionId,
+      clientId: null,
+      key: key.repeat(32),
+    });
+    await room.settle();
+    const restored = await restoring;
+    if (!restored.ok) throw new Error(restored.code);
+    expect(room.row().blockId).toBe(blockId);
+    versionId = restored.value.beforeVersionId;
+  }
+  await room.reopen();
+  expect(room.shown()).toEqual({});
+  expect((await room.require(false)).ok).toBe(true);
+  expect((await room.require(true)).ok).toBe(true);
+  expect(room.shown()).toEqual({});
+});
+
+test("a rejected withdrawal append rolls back its link change and sends no acknowledgement", async () => {
+  const room = await openNewsroom();
+  await room.require(true);
+  await addRow(room, HARBOUR, "slg-open-0000001");
+  expect((await room.approve()).ok).toBe(true);
+  const approved = room.row();
+  const file = room.storage.open(room.storage.directory.placeOf(RUNDOWN)!.home);
+  const before = file.log.get(RUNDOWN);
+  const append = file.log.append;
+  const origins: string[] = [];
+  file.log.append = (item) => {
+    if (item.docId === RUNDOWN) {
+      origins.push(item.origin);
+      if (item.origin === "system") throw new Error("interrupt the revocation");
+    }
+    return append(item);
+  };
+  const row = jsonMap(room.rundown.doc, "rows").get(ROW) as Map<
+    string,
+    unknown
+  >;
+  row.set("blockId", "slg-tide-0000001");
+  const acknowledged = await room.rundown.push();
+  file.log.append = append;
+  expect(origins).toEqual(["edit", "system"]);
+  expect(acknowledged).toBe(false);
+  expect(file.log.get(RUNDOWN)).toEqual(before);
+  await room.reopen();
+  expect(room.row()).toEqual(approved);
+  expect(room.shown()).toEqual({ [ROW]: ["The harbour opens at dawn."] });
+});
+
+test("opening a rundown beside a new approval cannot clear that approval", async () => {
+  const room = await openNewsroom();
+  await room.require(true);
+  await addRow(room, HARBOUR, "slg-open-0000001");
+  await room.approve();
+  Object.assign(room.sync, {
+    authorityWrite: () => Promise.resolve({ ok: false, code: "busy" }),
+  });
+  await relink(room, HARBOUR, "slg-tide-0000001");
+  await room.reopen();
+  const flush = room.fc.runDeferred;
+  room.fc.runDeferred = () => {};
+  const approval = room.approve();
+  room.held();
+  room.fc.runDeferred = flush;
+  expect((await approval).ok).toBe(true);
+  await room.settle();
+  expect(room.shown()).toEqual({ [ROW]: ["The tide turns at noon."] });
 });

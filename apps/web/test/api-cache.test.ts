@@ -354,3 +354,42 @@ test("Library rows share a scheduled summary scan, but changes during a scan get
   expect(await Promise.all([...first, next])).toEqual([1, 1, 1, 2]);
   services.dispose();
 });
+
+test("a workspace list in flight before seeding cannot hide the new locale studio", async () => {
+  for (const viaRoute of [false, true]) {
+    const release = Promise.withResolvers<void>();
+    let calls = 0;
+    const studio = {
+      id: "demo-ws-fr",
+      name: "Atelier Scénario",
+      seeding: null,
+    };
+    const fresh = {
+      ok: true as const,
+      me: { userId: "dana", name: "Dana Reyes", workspaces: [studio] },
+    };
+    const api = fakeApi({
+      me: async () => {
+        if (++calls > 1) return fresh;
+        await release.promise;
+        return { ok: true, me: { ...fresh.me, workspaces: [] } };
+      },
+      ensureDemoLocaleSeed: async () => ({
+        ok: true,
+        workspaceId: studio.id,
+        ready: true,
+      }),
+    });
+    const cached = createCachedApi(api, { token: "session" });
+    if (viaRoute) void routeConfirmMe(api, "session", "fr");
+    const first = cached.me({ locale: "fr" });
+    await cached.ensureDemoLocaleSeed?.("fr");
+    const second = cached.me({ locale: "fr" });
+    expect(calls).toBe(2);
+    expect(await second).toEqual(fresh);
+    release.resolve();
+    expect(await first).toEqual(fresh);
+    expect(await cached.me({ locale: "fr" })).toEqual(fresh);
+    expect(calls).toBe(2);
+  }
+});

@@ -925,3 +925,46 @@ test("LocaleStudioBanner hides for non-members like you and never navigates on f
     services.dispose();
   }
 });
+
+test("the Library opens a newly seeded studio while an older listing is pending", async () => {
+  const reading = Promise.withResolvers<void>();
+  const seeding = Promise.withResolvers<void>();
+  let seeded = false;
+  let reads = 0;
+  const api = fakeApi({
+    me: async () => {
+      const workspaces = seeded
+        ? [AR_STUDIO, ROOM]
+        : [{ ...ROOM, seeding: { done: 1, total: 2, failed: false } }];
+      if (++reads === 2) await reading.promise;
+      return {
+        ok: true,
+        me: { userId: "dana", name: "Dana Reyes", workspaces },
+      };
+    },
+    ensureDemoLocaleSeed: async () => {
+      await seeding.promise;
+      seeded = true;
+      return { ok: true, workspaceId: AR_STUDIO.id, ready: true };
+    },
+  });
+  const { container, services } = await renderLocaleLibrary({
+    locale: "ar",
+    api,
+    projectsByWs: { [AR_STUDIO.id]: [AR_PROJECT] },
+  });
+  const background = services.api.me({ locale: "ar" });
+  expect(reads).toBe(2);
+  await act(async () => {
+    seeding.resolve();
+    await turn();
+    reading.resolve();
+    await background;
+    await turn();
+  });
+  expect(
+    container.querySelector('[data-tour="workspace_switcher"]')?.textContent,
+  ).toContain(AR_STUDIO.name);
+  expect(container.textContent).toContain(AR_PROJECT.title);
+  services.dispose();
+});

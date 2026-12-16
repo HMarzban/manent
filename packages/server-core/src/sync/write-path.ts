@@ -14,6 +14,7 @@ import type {
   UpdateOrigin,
 } from "@manent/storage";
 import { CODE } from "@manent/sync-protocol";
+import { withdrawalForLinks } from "../prompter/withdrawal.ts";
 import type { ReplayItem } from "../rebuild/replay-write.ts";
 import { admit, refusal } from "./admission.ts";
 import { writeOnCopy } from "./authority-write.ts";
@@ -96,6 +97,19 @@ export function createWritePath(ports: WritePathPorts): WritePath {
   const enqueue = (item: QueuedItem): void => {
     queue.push(item);
     if (queue.length === 1) ports.defer(flush);
+    // Keep the loss of approval beside the push or restore that changed the
+    // link. The authority's extra write changes only the prompter marker.
+    const { room } = item;
+    if (
+      room.kind === "rundown" &&
+      room.mode === "authority" &&
+      room.doc &&
+      (item.kind === "append" || item.kind === "authority") &&
+      item.report
+    ) {
+      const withdrawal = withdrawalForLinks(room.doc, item.report.update);
+      if (withdrawal) authority(room, withdrawal, () => {});
+    }
   };
 
   const authority: WritePath["authority"] = (room, write, done) => {

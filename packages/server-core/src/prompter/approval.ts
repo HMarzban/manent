@@ -82,7 +82,10 @@ function stateUnder(
     versionId: latest.versionId,
     sentAt: latest.sentAt,
     // an approval taken back does not return with the state
-    sentByUserId: row.prompter === null ? null : latest.senderUserId,
+    sentByUserId:
+      row.prompter === null || row.prompter.sentByUserId === null
+        ? null
+        : latest.senderUserId,
     ...(row.prompter?.blockId === undefined
       ? {}
       : { blockId: row.prompter.blockId }),

@@ -133,27 +133,16 @@ export function createCachedApi(
           return Promise.resolve(value);
         }
       }
-      if (slot?.inFlight !== null && slot?.inFlight !== undefined) {
-        const joined = slot.inFlight
-          .then((result) => {
-            if (slot.handed?.value === result) slot.handed = null;
-            if (result.ok && !isSeedingMe(result))
-              meCached.set(locKey, {
-                value: result,
-                expiresAt: Date.now() + SHORT_TTL_MS,
-              });
-            return result;
-          })
-          .finally(() => {
-            if (meInFlight.get(locKey) === joined) meInFlight.delete(locKey);
-          });
-        meInFlight.set(locKey, joined);
-        return joined;
-      }
+
       const req = locKey !== "" ? { token, locale: locKey } : { token };
-      const pending = api.me(req).then(
+      const pending: Promise<MeResult> = (slot?.inFlight ?? api.me(req)).then(
         (result) => {
-          if (meInFlight.get(locKey) === pending) meInFlight.delete(locKey);
+          if (slot?.handed?.value === result) slot.handed = null;
+          // A seed can finish before an earlier listing arrives. Its readers
+          // must join the fresh list too, even if the tab has changed language.
+          if (meInFlight.get(locKey) !== pending)
+            return cachedApi.me({ locale: effectiveLocale });
+          meInFlight.delete(locKey);
           if (result.ok && !isSeedingMe(result))
             meCached.set(locKey, {
               value: result,
@@ -176,6 +165,7 @@ export function createCachedApi(
             const result = await api.ensureDemoLocaleSeed!(locale, reqOptions);
             if (result.ok) {
               meCached.clear();
+              meInFlight.delete(localeKeyOf(locale));
               invalidateApiCache({ api, token });
               const listeners = localeSeededByApi.get(cachedApi);
               if (listeners !== undefined) {

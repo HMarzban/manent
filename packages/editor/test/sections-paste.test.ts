@@ -53,6 +53,16 @@ test("a paste into an empty block reuses it; in the middle of a block it splits 
   expect(texts(b.doc)).toEqual([["one", "pasted 0", "pasted 1", " two"]]);
 });
 
+test("a paste with no content leaves a selection across sections in place", () => {
+  const s = stateAt(docOf([["first"], ["second"]]), 0, 1, 1, 3);
+  const tr = pasteSlice(s, Slice.empty, counter("p"));
+  expect([texts(tr.doc), tr.selection.toJSON(), tr.steps.length]).toEqual([
+    [["first"], ["second"]],
+    s.selection.toJSON(),
+    0,
+  ]);
+});
+
 test("one pasted block is text at the caret", () => {
   const s = stateAt(docOf([["abcd"]]), 0, 2);
   expect(

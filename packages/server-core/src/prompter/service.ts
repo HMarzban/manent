@@ -148,7 +148,7 @@ export function createPrompterService(
     },
     subscribed(docId) {
       ownedAirWindows?.hooks.subscribed?.(docId);
-      autoSender.onSubscribed(docId);
+      if (!upstreamFeed?.isRelayed(docId)) autoSender.onSubscribed(docId);
       return null;
     },
   };

@@ -70,6 +70,7 @@ Opening Present on prompter launches `/s/<rundown>/prompter` (`apps/web/src/scre
 
 ## Known limits
 
+- First transfer can preserve a rundown and its History without the send trail. History alone cannot prove which words reached the prompter. A receiving operator must verify the destination feed and explicitly send the reviewed words if needed.
 - With approval required, Send previous on a row that an altered client moved to another slug of the same story can return that slug's earlier text from a version a person sent. The interface never moves a row's link.
 - Starting prompter file output again does not delete story files an earlier run left in the folder. `run-order.txt` lists only the current ones.
 - Prompter file output and the MOS 2.8.5 / Autoscript WinPlus-IP bridge are verified against Manent's own reader and mock servers, not against real studio hardware.

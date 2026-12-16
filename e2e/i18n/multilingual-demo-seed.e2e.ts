@@ -1,6 +1,8 @@
 // 5-locale multilingual demo studio seeding, 2-step LanguageStrip onboarding, 0 KB RTL font isolation on EN cold boot,
 // multi-tab CRDT language isolation, calm Preferences studio switching, grouped WorkspaceSwitcher, Clean Workspace, Live Tour and /reset recovery.
 import { join } from "node:path";
+import { localDatabaseName } from "@manent/client-web";
+import { indexDocId } from "@manent/sync-protocol";
 import { localeDocId } from "@manent/demo";
 import type { DemoLocaleId } from "@manent/demo";
 import { expect, test } from "@playwright/test";
@@ -153,6 +155,49 @@ const LOCALE_STUDIOS: Readonly<
 
 const SOLAR_HIJRI_RE =
   /(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند|[۰-۹]{4})/;
+
+/** Inspect the studio index only after a missing project. Keep document text and request bodies out of logs. */
+async function studioProgress(page: Page, workspaceId: string) {
+  const id = indexDocId("workspace", workspaceId);
+  const recentPosts = (await page.requests())
+    .filter((r) => r.url().endsWith("/api/docs") && r.postData()?.includes(id))
+    .map(
+      (r) =>
+        r.existingResponse()?.status() ??
+        (r.failure() ? "interrupted" : "pending"),
+    );
+  const index = await page.evaluate(
+    ({ name, docId }) =>
+      new Promise((resolve) => {
+        const open = indexedDB.open(name);
+        const unavailable = () => resolve("unavailable");
+        open.addEventListener("upgradeneeded", () => open.transaction?.abort());
+        open.addEventListener("error", unavailable);
+        open.addEventListener("blocked", unavailable);
+        open.addEventListener("success", () => {
+          const db = open.result;
+          if (!db.objectStoreNames.contains("meta")) {
+            db.close();
+            return resolve("absent");
+          }
+          const read = db.transaction("meta").objectStore("meta").get(docId);
+          db.close();
+          read.addEventListener("error", unavailable);
+          read.addEventListener("success", () => {
+            if (!read.result) return resolve("absent");
+            const { neverSynced, lastServerSeq } = read.result;
+            resolve({ neverSynced, lastServerSeq });
+          });
+        });
+      }),
+    { name: localDatabaseName("dana"), docId: id },
+  );
+  return {
+    recentPosts,
+    index,
+    plainRows: await page.locator("[data-demo-project]").count(),
+  };
+}
 
 async function waitForFonts(page: Page): Promise<void> {
   await page.evaluate(async () => {
@@ -413,10 +458,18 @@ test("selecting ar, fa, fr and es on ChooseScreen updates folio live, lazily see
         });
 
         // All 5 native projects appear in the seeded studio Library
-        for (const title of spec.projectTitles) {
-          await expect(page.locator("body")).toContainText(title, {
-            timeout: 15_000,
-          });
+        try {
+          for (const title of spec.projectTitles) {
+            await expect(page.locator("body")).toContainText(title, {
+              timeout: 15_000,
+            });
+          }
+        } catch (cause) {
+          const progress = await studioProgress(page, spec.workspaceId).catch(
+            () => null,
+          );
+          console.error("Studio index", locale, JSON.stringify(progress));
+          throw cause;
         }
 
         // Persian Library uses Solar Hijri dates (never Gregorian 2026)

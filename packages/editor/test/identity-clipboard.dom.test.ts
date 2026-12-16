@@ -170,6 +170,25 @@ test("a cut marks the clipboard's outer element, and a copy does not", () => {
   expect([markerOf(copied), markerOf(cut(view))]).toEqual([null, "m1"]);
 });
 
+test("a clipboard offering two empty formats leaves the selection and the cut intact", () => {
+  const { view } = viewWithClipboard(docOf([["a", "b", "c"], ["d"]]));
+  select(view, 1, 0, 2, 1);
+  const data = cut(view);
+  select(view, 0, 0, 2, 1);
+  const before = view.state;
+  const empty = new DataTransfer();
+  empty.setData("text/plain", "");
+  empty.setData("text/html", "");
+  fire(view, "paste", empty);
+  expect(view.state === before).toBe(true);
+  paste(view, data, at(3, 1));
+  expect(ids(view.state.doc)).toEqual([
+    [bid(0), bid(1)],
+    [bid(3)],
+    ["r000000000000001", bid(2)],
+  ]);
+});
+
 test("only the first paste after a cut keeps the ids", () => {
   const { view } = viewWithClipboard(docOf([["a", "b", "c"], ["d"]]));
   select(view, 1, 0, 2, 1);

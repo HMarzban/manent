@@ -17,6 +17,7 @@ import {
 import { createRowStates } from "./row-states.ts";
 import type { PrompterSender } from "./send.ts";
 import type { PrompterFeedHub } from "./subscribe.ts";
+import { changesLink } from "./withdrawal.ts";
 
 /** How long a story must stay quiet before an automatic send fires outside the air window. */
 const AUTO_SEND_QUIET_MS = 2_000;
@@ -44,14 +45,15 @@ function readChangedLinks(
       removed.push(rowWrite.rowId);
       continue;
     }
-    const linkTouched =
-      rowWrite.keys.includes("id") ||
-      rowWrite.keys.includes("docId") ||
-      rowWrite.keys.includes("blockId") ||
-      rowWrite.keys.includes("kind");
-    if (!linkTouched) continue;
+    if (!changesLink(rowWrite.keys)) continue;
     const live = byId.get(rowWrite.rowId);
-    if (live !== undefined && live.kind === "script" && live.docId !== null)
+    if (!live) continue;
+    // The room already holds any later approval in this same commit.
+    if (
+      rundown.approvalRequired
+        ? live.prompter?.sentByUserId === null
+        : live.kind === "script" && live.docId !== null
+    )
       linked.push(live.id);
   }
   return { linked, removed };
@@ -313,7 +315,7 @@ export function createAutoSender(options: {
         cancelRow(room.docId, rowId);
         sender().dropRow(room.docId, rowId);
       }
-      if (relinked) rowStates.withdraw(room.docId, linked);
+      if (relinked) rowStates.withdraw(room.docId, linked, rundown);
       if (relinked || linked.length === 0) return;
       const byId = new Map(rundown.rows.map((row) => [row.id, row]));
       const changed: { rowId: string; storyId: string }[] = [];
@@ -354,8 +356,15 @@ export function createAutoSender(options: {
         scheduleAutoSend(room.docId, item.rowId, item.storyId, false);
     },
     onSubscribed(docId) {
-      if (storage.directory.placeOf(docId)?.kind === "rundown")
-        syncWindowEnd(docId);
+      if (storage.directory.placeOf(docId)?.kind !== "rundown") return;
+      syncWindowEnd(docId);
+      // A restart can leave an unapproved marker waiting for its status write.
+      const rundown = rundownCache.get(docId)?.rundown;
+      if (!rundown?.approvalRequired) return;
+      const pending = rundown.rows.flatMap((row) =>
+        row.prompter?.sentByUserId === null ? [row.id] : [],
+      );
+      if (pending.length) rowStates.withdraw(docId, pending, rundown);
     },
     onForgotten(room) {
       liveScripts.delete(room.docId);

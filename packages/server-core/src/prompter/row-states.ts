@@ -1,7 +1,7 @@
 // What each row says about the prompter, kept in step with its story and its link.
 import { readRundown, writePrompterState } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
-import type { PrompterStateJSON } from "@manent/schema";
+import type { PrompterStateJSON, RundownJSON } from "@manent/schema";
 import type { Storage } from "@manent/storage";
 import { SYSTEM_USER_ID } from "../rebuild/rebuilder.ts";
 import type { SyncService } from "../sync/ports.ts";
@@ -17,7 +17,11 @@ interface RowStates {
   /** Marks each sent row of `rowIds` on the prompter, or changed since it was sent. */
   sync(rundownId: string, rowIds: readonly string[]): void;
   /** Takes the approval of each row of `rowIds` back, then publishes the feed. */
-  withdraw(rundownId: string, rowIds: readonly string[]): void;
+  withdraw(
+    rundownId: string,
+    rowIds: readonly string[],
+    rundown: RundownJSON,
+  ): void;
 }
 
 export function createRowStates(options: {
@@ -103,14 +107,14 @@ export function createRowStates(options: {
         }));
       });
     },
-    withdraw(rundownId, rowIds) {
+    withdraw(rundownId, rowIds, rundown) {
+      const sent = new Map(
+        rundown.rows.map((row) => [row.id, row.prompter?.sentAt]),
+      );
       inChain(rundownId, async () => {
-        const rows = readRundownSnapshot(storage, rundownId, null)?.rundown
-          .rows;
-        const approved = rows?.some(
-          (row) => row.prompter !== null && rowIds.includes(row.id),
+        await rewrite(rundownId, rowIds, (id, held) =>
+          sent.get(id) === held.sentAt ? null : held,
         );
-        if (approved === true) await rewrite(rundownId, rowIds, () => null);
         feed.publish(rundownId);
       });
     },

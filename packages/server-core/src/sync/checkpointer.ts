@@ -1,6 +1,11 @@
 // Checkpoints: the state of a document at a sequence, built through a document from the log, on
 // the calling thread for tests or on one long-lived worker thread for the server.
-import { ORIGIN_LOAD, createDoc, loadDoc, measureDoc } from "@manent/crdt";
+import {
+  ORIGIN_LOAD,
+  createDoc,
+  loadDoc,
+  measureCheckpoint,
+} from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
 import type {
   DocFile,
@@ -59,7 +64,7 @@ function writeCheckpoint(
     row.generation,
     seq,
     state,
-    measureDoc(doc, state.byteLength),
+    measureCheckpoint(doc, state.byteLength),
   );
   return { seq };
 }
