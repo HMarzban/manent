@@ -155,14 +155,16 @@ export async function readOpenedPaths(
 /** Asks the person for files to open; each is read, or refused for its type or its size. */
 export async function chooseFiles(
   utils: DialogUtils,
-): Promise<OpenedFilesResult> {
+  pickerId?: string,
+): Promise<OpenedFilesResult & { pickerId?: string }> {
   const paths = await utils.openFileDialog({
     allowedFileTypes: OPENED_FILE_EXTENSIONS.map((e) => e.slice(1)).join(","),
     canChooseFiles: true,
     canChooseDirectory: false,
     allowsMultipleSelection: true,
   });
-  return readOpenedPaths(paths);
+  const opened = await readOpenedPaths(paths);
+  return pickerId === undefined ? opened : { ...opened, pickerId };
 }
 
 /** Asks the person for a folder; null when the dialog is cancelled. */

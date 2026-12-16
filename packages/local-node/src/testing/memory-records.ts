@@ -1,8 +1,11 @@
+import { canHoldSetting } from "../records/held-settings.ts";
+import { canStartHandoff } from "../records/transfer.ts";
 import { demoSeed } from "../records/seed.ts";
 // The node's records in memory, for tests: the SQLite driver's behaviour, a step that crashes, and snapshots.
 import type { RecoveredItem } from "@manent/sync-client";
 import type {
   Handoff,
+  HandoffSetting,
   NodeDocState,
   NodeRecords,
   Person,
@@ -18,6 +21,11 @@ interface State {
   >;
   workspaces: Map<string, string>;
   handoffs: Map<string, Handoff>;
+  settings: Map<string, HandoffSetting[]>;
+  receipts: Map<
+    string,
+    Pick<HandoffSetting, "userId" | "deviceId" | "clientSeq">[]
+  >;
   recovered: Map<string, RecoveredItem[]>;
   seedId: string | null;
   demoDismissed: boolean;
@@ -37,6 +45,8 @@ const emptyState = (): State => ({
   docs: new Map(),
   workspaces: new Map(),
   handoffs: new Map(),
+  settings: new Map(),
+  receipts: new Map(),
   recovered: new Map(),
   seedId: null,
   demoDismissed: false,
@@ -125,6 +135,8 @@ function docRecords(
       held.state.docs.set(docId, { userId, state, generation });
     },
     removeDoc(docId) {
+      held.state.receipts.delete(docId);
+      held.state.settings.delete(docId);
       held.state.docs.delete(docId);
     },
     docsOf: (userId) =>
@@ -159,30 +171,102 @@ function handoffRecords(
   crashOn: CrashStep | null,
 ): Pick<
   NodeRecords,
-  "handoff" | "startHandoff" | "refuseHandoff" | "finishHandoff"
+  | "hasHandoff"
+  | "handoff"
+  | "startHandoff"
+  | "refuseHandoff"
+  | "finishHandoff"
+  | "holdSetting"
+  | "heldSettings"
+  | "lastHandoffSetting"
+  | "handoffSettingAt"
 > {
   const crash = (step: CrashStep): void => {
     if (crashOn === step) throw new Error(`crashed in ${step}`);
   };
   return {
+    hasHandoff: () => held.state.handoffs.size > 0,
     handoff(docId) {
       const handoff = held.state.handoffs.get(docId);
       return handoff === undefined ? null : copyHandoff(handoff);
     },
-    startHandoff(handoff) {
+    startHandoff(handoff, transfer) {
       crash("startHandoff");
-      if (held.state.handoffs.has(handoff.docId)) return;
-      held.state.handoffs.set(handoff.docId, copyHandoff(handoff));
-      held.state.workspaces.delete(handoff.docId);
+      const { docId } = handoff;
+      const { handoffs, workspaces, docs } = held.state;
+      if (
+        !canStartHandoff(
+          handoff,
+          transfer,
+          handoffs.get(docId) ?? null,
+          docs.has(docId),
+        )
+      )
+        return;
+      handoffs.set(docId, copyHandoff(handoff));
+      workspaces.delete(docId);
+      if (transfer)
+        docs.set(docId, {
+          userId: transfer.userId,
+          state: "handing_off",
+          generation: 0,
+        });
+    },
+    holdSetting(item) {
+      const { docId, userId, deviceId, clientSeq } = item;
+      const { docs, handoffs, settings } = held.state;
+      const doc = docs.get(docId);
+      const owner =
+        doc?.state === "handing_off" && handoffs.get(docId)?.refused === null
+          ? doc.userId
+          : undefined;
+      const entries = settings.get(docId) ?? [];
+      const prior = entries.find(
+        (e) =>
+          e.userId === userId &&
+          e.deviceId === deviceId &&
+          e.clientSeq === clientSeq,
+      );
+      if (!canHoldSetting(item, owner, prior)) return;
+      entries.push({ ...item });
+      settings.set(docId, entries);
+    },
+    heldSettings: (id) =>
+      (held.state.settings.get(id) ?? []).map((e) => ({ ...e })),
+    lastHandoffSetting(id, userId, deviceId) {
+      let last = 0;
+      for (const item of held.state.receipts.get(id) ?? [])
+        if (item.userId === userId && item.deviceId === deviceId)
+          last = Math.max(last, item.clientSeq);
+      return last;
+    },
+    handoffSettingAt(id, userId, upstreamSeq) {
+      const item = held.state.receipts.get(id)?.[upstreamSeq - 1];
+      return item?.userId === userId
+        ? { deviceId: item.deviceId, clientSeq: item.clientSeq }
+        : null;
     },
     refuseHandoff(docId, reason) {
       const handoff = held.state.handoffs.get(docId);
       if (handoff !== undefined)
         held.state.handoffs.set(docId, { ...handoff, refused: reason });
+      held.state.receipts.delete(docId);
+      held.state.settings.delete(docId);
       held.state.docs.delete(docId);
     },
     finishHandoff(docId, generation) {
       crash("finishHandoff");
+      const requests = held.state.settings.get(docId);
+      if (requests)
+        held.state.receipts.set(
+          docId,
+          requests.map(({ userId, deviceId, clientSeq }) => ({
+            userId,
+            deviceId,
+            clientSeq,
+          })),
+        );
+      held.state.settings.delete(docId);
       held.state.handoffs.delete(docId);
       const doc = held.state.docs.get(docId);
       if (doc !== undefined)
