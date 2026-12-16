@@ -75,6 +75,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-16 — The standard 200-crash benchmark keeps up to 16 separately written marker lines per paragraph and records the ledger count and missing lines after each restart. Full mode and the separate convergence test retain one block per edit.
+
 - 2026-12-16 — A hidden prompter can reconnect after another window restarts the demo server. A stopped demo pauses new attempts on the main link and keeps checking the supervisor. The Tour check now looks for the reply in its open comment dialogue.
 
 - 2026-12-16 — When a collaborator adds pages above the reader, the editor can keep the visible line in place before drawing the new text. It retains the usual correction during composition, typewriter scrolling and changes near the end of the document. The review test now waits for the actual author lookup before interrupting it.

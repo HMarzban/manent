@@ -34,6 +34,8 @@ Each run prints its tier, slowdown and mode, and how many scenarios were measure
 
 ## Scenarios
 
+For `server.durability`, three editors make a separate change every 5 ms while writing is active. A fresh reader checks every acknowledged marker after each of 200 kills. Standard mode uses up to 16 lines per paragraph. Quick and full modes keep one marker per block. The independent `bun run test:durability` continues using one block per edit and verifies final agreement and database integrity. Each benchmark result includes `marker_lines_per_block`, `kill_acknowledged` and `kill_missing`. The zero-loss budget uses the union of missing markers across all kills.
+
 For `server.power-loss`, run the standard recovery check and the original structural control separately.
 
 ```sh
