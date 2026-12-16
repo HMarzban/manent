@@ -1,6 +1,6 @@
 // What the server records of a version: what it changed since the one before it and who wrote it,
 // how a list shows it, and the newest version each summary is made against.
-import { compareDocs } from "@manent/revisions";
+import { alignedEntries, isChange } from "@manent/revisions";
 import type { BlockJSON, DocJSON } from "@manent/schema";
 import type {
   DocFile,
@@ -46,14 +46,20 @@ export function summaryOf(
 ): VersionSummary {
   if (content.rundown !== undefined)
     return summarizeRundownVersion(previous, content, authorIds);
-  const changed = compareDocs(
+  const entries = alignedEntries(
     docOf(previous?.blocks ?? []),
     docOf(content.blocks),
-  ).entries.filter((entry) => entry.kind !== "unchanged" || entry.moved);
-  const sceneIds = union(
-    changed.flatMap((entry) => (entry.sceneId === null ? [] : [entry.sceneId])),
+    "full",
   );
-  return { authorIds, blockIds: changed.map((e) => e.id), sceneIds };
+  // A summary needs only the ids. Let each pair of blocks go as soon as it is compared.
+  const blockIds: string[] = [];
+  const scenes = new Set<string>();
+  for (const entry of entries) {
+    if (!isChange(entry)) continue;
+    blockIds.push(entry.id);
+    if (entry.sceneId !== null) scenes.add(entry.sceneId);
+  }
+  return { authorIds, blockIds, sceneIds: [...scenes] };
 }
 
 /** Who wrote the log rows after `from` up to `to` in one generation; else `createdByUserId` alone. */
@@ -255,10 +261,11 @@ export function createRecorder(options: {
 
   function previousOf(file: DocFile, docId: string): NewestVersion | null {
     const row = newestRow(file, docId);
+    const cached = newest.get(docId);
+    if (cached && cached.id === row?.id) return cached;
+    newest.delete(docId);
     if (row === undefined) return null;
     const { id } = row;
-    const cached = newest.get(docId);
-    if (cached?.id === id) return cached;
     try {
       const content = materializeVersion(file, row);
       if (content !== null) return { id, position: positionOf(row), content };

@@ -1,6 +1,7 @@
 // Block-level changes, by block ID, written through the block writer: one write each, or all as one.
 import { canonicalBlock } from "@manent/schema";
-import type { BlockJSON, BlockOp, DocJSON, MarkJSON } from "@manent/schema";
+import type { BlockJSON, BlockOp, MarkJSON } from "@manent/schema";
+import { readBlocks } from "./block-reads.ts";
 import type { CrdtDoc } from "./doc.ts";
 import { scriptBody } from "./writer.ts";
 import type { BlockWriter } from "./writer.ts";
@@ -18,15 +19,18 @@ interface Run {
   marks: readonly MarkJSON[];
 }
 
-/** Each block by ID, in canonical form; for an ID held twice, the first, as the writer finds it. */
-function blocksById(doc: DocJSON): Map<string, BlockJSON> {
-  const byId = new Map<string, BlockJSON>();
-  for (const section of doc.content ?? [])
-    for (const block of section.content ?? []) {
-      const id = block.attrs?.id;
-      if (typeof id === "string" && !byId.has(id)) byId.set(id, block);
-    }
-  return byId;
+/** Only replacements need the original content. Capture those blocks before the first write. */
+function replacementBlocks(
+  doc: CrdtDoc,
+  ops: readonly BlockOp[],
+): Map<string, BlockJSON> {
+  const ids = new Set<string>();
+  for (const op of ops) {
+    if (op.op !== "replace") continue;
+    const id = op.block.attrs?.id;
+    if (typeof id === "string") ids.add(id);
+  }
+  return ids.size === 0 ? new Map() : readBlocks(doc, ids);
 }
 
 /** The attributes of `next` that differ from those of `current`; null for one `next` lacks. */
@@ -138,7 +142,7 @@ export function applyBlockOps(
   origin: unknown,
 ): number {
   const body = scriptBody(doc);
-  const byId = blocksById(body.materialize());
+  const byId = replacementBlocks(doc, ops);
   let wrote = 0;
   for (const op of ops)
     body.write((w) => {
@@ -154,7 +158,7 @@ export function applyBlockOpsAsOne(
   origin: unknown,
 ): void {
   const body = scriptBody(doc);
-  const byId = blocksById(body.materialize());
+  const byId = replacementBlocks(doc, ops);
   body.write((w) => {
     for (const op of ops) writeOp(w, op, byId);
   }, origin);

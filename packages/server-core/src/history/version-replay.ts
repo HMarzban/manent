@@ -9,9 +9,9 @@ import {
   scriptSettings,
 } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
-import { canonicalBlocksOf, idOf } from "@manent/revisions";
+import { blocksIn, idOf } from "@manent/revisions";
 import { blocksEqual } from "@manent/schema";
-import type { BlockJSON } from "@manent/schema";
+import type { BlockJSON, DocJSON } from "@manent/schema";
 import type { DocFile, DocumentRow, VersionRow } from "@manent/storage";
 import type {
   VersionAuthor,
@@ -80,15 +80,26 @@ export function contentOfDoc(
       rundown: readRundown(doc),
     };
   }
-  return {
+  return scriptVersion(doc, row, authors).content;
+}
+
+/** The CRDT reader already returns canonical blocks. Keep the sections for restore planning. */
+export function scriptVersion(
+  doc: CrdtDoc,
+  row: DocumentRow,
+  authors: Record<string, VersionAuthor>,
+): { current: DocJSON; content: VersionContent } {
+  const current = scriptBody(doc).materialize();
+  const content: VersionContent = {
     v: 1,
-    blocks: canonicalBlocksOf(scriptBody(doc).materialize()),
+    blocks: blocksIn(current),
     settings: scriptSettings(doc).entries(),
     schemaVersion: row.schemaVersion,
     engineVersion: row.engineVersion,
     locks: null,
     authors,
   };
+  return { current, content };
 }
 
 /** The last sequence of the generation's log; null when it is unknown or its log was purged. */

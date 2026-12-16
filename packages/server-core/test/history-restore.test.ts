@@ -5,6 +5,7 @@ import {
   scriptBody,
   scriptDocFromJSON,
   scriptSettings,
+  yXmlFragmentForBinding,
 } from "@manent/crdt";
 import type { CrdtDoc, TransactionReport } from "@manent/crdt";
 import { canonicalBlocksOf } from "@manent/revisions";
@@ -25,6 +26,7 @@ import type { HistoryOutcome, SyncService } from "../src/index.ts";
 import { fakeClock, fakePeer } from "../src/testing/index.ts";
 import type { FakePeer } from "../src/testing/index.ts";
 import { DOC, HOME, PROJECT, appendAll } from "./seed.ts";
+import type { ElementNode } from "./seed.ts";
 import { EMPTY_VECTOR, subscribe } from "./service-world.ts";
 
 const T0 = 1_811_808_000_000;
@@ -249,6 +251,7 @@ function restoreWorld(options: { seed?: BlockJSON[] } = {}) {
     storage,
     file,
     history,
+    service,
     reports,
     sam: person(fakePeer(), 1001),
     dana: person(fakePeer({ userId: "dana", name: "Dana Reyes" }), 2002),
@@ -314,6 +317,45 @@ test("a restore is a forward change after a Before restore version", async () =>
       },
     },
   ]);
+});
+
+test("a restore reads the previous version before making its working copy and shares the plan's input", async () => {
+  const world = restoreWorld();
+  const { dana, file, service } = world;
+  dana.join();
+  const saved = await world.named("Table read draft", 1);
+  dana.type(A, " later");
+  valueOf(await world.restore("dana", saved, 2));
+  const events: string[] = [];
+  const tail = file.log.tail;
+  file.log.tail = (...args) => {
+    if (args[2] === 0) events.push("replay");
+    return tail(...args);
+  };
+  const write = service.authorityWrite;
+  service.authorityWrite = (id, request) => {
+    events.push("copy");
+    return write(id, {
+      ...request,
+      edit(doc) {
+        const section = yXmlFragmentForBinding(doc).get(0) as ElementNode;
+        const block = section.get(0) as ElementNode;
+        const attrs = block.getAttributes.bind(block);
+        block.getAttributes = () => {
+          events.push("read");
+          return attrs();
+        };
+        return request.edit(doc);
+      },
+    });
+  };
+  const { beforeVersionId } = valueOf(await world.restore("sam", saved, 3));
+  // Planning and Before restore share one read. The untouched heading needs no further read.
+  expect(events).toEqual(["replay", "copy", "read"]);
+  expect(await world.textOf(beforeVersionId)).toEqual(
+    await world.textOf(saved),
+  );
+  expect(file.history.summary(beforeVersionId)?.blockIds).toEqual([A]);
 });
 
 test("restoring one scene leaves every other scene as it is", async () => {
@@ -763,4 +805,36 @@ test("a device draft waits for verified head settings instead of storing empty s
   );
   expect(result).toEqual({ ok: false, code: "not_found" });
   expect(file.history.get("device-draft")).toBeNull();
+});
+
+test("a version committed during a restore becomes the comparison point for Before restore", async () => {
+  const w = restoreWorld();
+  w.dana.join();
+  const original = await w.named("Opening", 1);
+  w.dana.type(A, " first");
+  const middle = w.head();
+  w.dana.type(B, " second");
+  const write = w.service.authorityWrite;
+  w.service.authorityWrite = (id, request) => {
+    w.file.versions.add({
+      id: "between",
+      docId: DOC,
+      generation: 1,
+      seq: middle,
+      createdAt: T0 + 1,
+      createdByUserId: "dana",
+      kind: "saved",
+      name: null,
+      deviceId: null,
+    });
+    return write(id, request);
+  };
+  const { beforeVersionId } = valueOf(await w.restore("sam", original, 2));
+  expect(w.file.history.summary(beforeVersionId)?.blockIds).toEqual([B]);
+  expect(
+    (await w.textOf(beforeVersionId)).filter(([id]) => id === A || id === B),
+  ).toEqual([
+    [A, "Gulls 1. first"],
+    [B, "Gulls 2. second"],
+  ]);
 });

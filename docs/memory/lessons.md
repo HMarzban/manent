@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Bound the number of copies held during a restore
+
+- Date: 2026-12-16
+
+### What happened
+
+Restoring a large script could hold several full representations at once. Checking a previous version, planning and writing replacements each read some of the same data again.
+
+### How it was caught
+
+The 2,000-page workload ran out of memory under a 1 GiB limit. Tests tracing replay and block access exposed duplicate reads. Removing those reads alone does not establish a pass under the memory limit.
+
+### Rule
+
+Finish replay before creating the working copy. Use the same materialised input for the plan and the saved version. Recheck the latest version inside the transaction in case a newer version arrived. Preserve the writer’s transaction boundaries.
+
+### Enforced by
+
+`packages/server-core/test/history-restore.test.ts` and `packages/crdt/test/block-ops.test.ts`.
+
 ## Store the loss of approval with the link change
 
 - Date: 2026-12-16

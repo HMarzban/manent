@@ -48,7 +48,7 @@ export interface BlockEntry {
   readonly olderIndex: number | null;
 }
 
-function blocksIn(doc: DocJSON): BlockJSON[] {
+export function blocksIn(doc: DocJSON): BlockJSON[] {
   return (doc.content ?? []).flatMap((section) => section.content ?? []);
 }
 

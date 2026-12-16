@@ -5,7 +5,6 @@ import {
   applyBlockOps,
   applyRundownRestore,
   readRundown,
-  scriptBody,
 } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
 import {
@@ -34,6 +33,7 @@ import { contentOfDoc, materializeVersion } from "./content.ts";
 import type { LocksAt } from "./content.ts";
 import type { HistoryExtras, HistoryOutcome } from "./service.ts";
 import type { NewestVersion, Recorder } from "./summaries.ts";
+import { scriptVersion } from "./version-replay.ts";
 
 export interface Restorer {
   /**
@@ -128,7 +128,6 @@ function rowNumberOf(rundown: RundownJSON, rowId: string): string | null {
 
 /** What a restore's write learns as it goes: read and planned in its edit, answered in its commit. */
 interface Written {
-  previous: NewestVersion | null;
   before: VersionContent | null;
   applied: number | null;
   answer: RestoreResponse | null;
@@ -206,7 +205,6 @@ export function createRestorer(options: {
         userId,
         now,
       });
-      state.previous = recorder.previousOf(file, docId);
       state.before = contentOfDoc(doc, row, {});
       state.applied = plan.applied;
       if (target.scope.kind === "row")
@@ -219,14 +217,13 @@ export function createRestorer(options: {
       return { ok: true };
     }
     if (scope.kind === "row") return { ok: false, reason: "invalid" };
-    const current = scriptBody(doc).materialize();
+    const { current, content } = scriptVersion(doc, row, {});
     const plan = planRestore(current, target.doc, scope, {
       authority: options.extras?.authority(file, docId),
       newId: ids,
     });
     if (!isHoldable(plan)) return { ok: false, reason: "invalid" };
-    state.previous = recorder.previousOf(file, docId);
-    state.before = contentOfDoc(doc, row, {});
+    state.before = content;
     state.applied = plan.applied;
     if (scope.kind === "scene")
       state.scene = sceneNumberOf(plan.result, scope.headingId);
@@ -264,8 +261,9 @@ export function createRestorer(options: {
   > {
     const { docId, key } = body;
     const beforeVersionId = ids();
+    // Finish any replay before the authority copies the room. recordBefore rechecks the id.
+    const previous = recorder.previousOf(file, docId);
     const state: Written = {
-      previous: null,
       before: null,
       applied: null,
       answer: null,
@@ -291,7 +289,7 @@ export function createRestorer(options: {
           createdAt,
           deviceId: null,
         } as const;
-        if (!recordBefore(file, version, before, state.previous)) return;
+        if (!recordBefore(file, version, before, previous)) return;
         const serverSeq = at.seq ?? at.before;
         const answer = { beforeVersionId, serverSeq, applied };
         const result = JSON.stringify(answer);

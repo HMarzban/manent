@@ -4,8 +4,10 @@ import type { BlockJSON } from "@manent/schema";
 import {
   ORIGIN_REPLAY,
   applyBlockOps,
+  applyBlockOpsAsOne,
   scriptBody,
   scriptDocFromJSON,
+  yXmlFragmentForBinding,
 } from "../src/index.ts";
 import {
   ID_A,
@@ -67,6 +69,52 @@ test("an operation keeps a block's text and every mark exactly", () => {
       },
     ],
   });
+});
+
+test("only replacements read existing block content, with either transaction boundary", () => {
+  for (const apply of [applyBlockOps, applyBlockOpsAsOne]) {
+    const target = scriptDocFromJSON(
+      sectionize([block(ID_A, "one"), block(ID_B, "two")]),
+    );
+    const section = yXmlFragmentForBinding(target).get(0);
+    if (!("nodeName" in section)) throw new Error("missing section");
+    const untouched = section.get(0);
+    if (!("nodeName" in untouched)) throw new Error("missing block");
+    const attrs = untouched.getAttributes.bind(untouched);
+    let reads = 0;
+    untouched.getAttributes = () => {
+      reads++;
+      return attrs();
+    };
+    const origins: unknown[] = [];
+    target.subscribe((_update, origin) => origins.push(origin));
+    apply(
+      target,
+      [
+        { op: "replace", block: marked(ID_B) },
+        { op: "replace", block: block(ID_B, "third") },
+      ],
+      ORIGIN_REPLAY,
+    );
+    expect(reads).toBe(0);
+    expect(origins).toEqual(
+      apply === applyBlockOps
+        ? [ORIGIN_REPLAY, ORIGIN_REPLAY]
+        : [ORIGIN_REPLAY],
+    );
+    expect(scriptBody(target).materialize()).toEqual({
+      type: "doc",
+      content: [
+        {
+          type: "section",
+          content: [
+            canonicalBlock(block(ID_A, "one")),
+            canonicalBlock(block(ID_B, "third")),
+          ],
+        },
+      ],
+    });
+  }
 });
 
 test("a replace writes only what changed", () => {

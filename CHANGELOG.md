@@ -75,6 +75,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-16 — A History restore shares the current script with its Before restore version and reads existing block content only for replacements. A version saved during the restore remains the comparison point for the change summary.
+
 - 2026-12-16 — Changing a story link withdraws its approval in the same commit, including during a restore. Reopening the rundown keeps the withdrawn words off the prompter. An empty paste leaves selected writing and the pending cut intact. A late workspace list cannot hide a newly prepared language studio. Repeat checkpoints reuse measurements for unchanged sections.
 
 - 2026-12-16 — Standard and quick recovery checks keep the active SQLite logs available while copying the database files. The full control still copies during log rotation. Upgrade instructions explain how to keep work from an older offline desktop whose original studio is unknown.
