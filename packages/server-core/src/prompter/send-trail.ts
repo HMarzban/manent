@@ -236,15 +236,9 @@ export function announcePrompterSent(
 }
 
 /** Serializes async operations per rundown id so sends and state updates never race. */
-export function createRundownChain(): <T>(
-  rundownId: string,
-  run: () => Promise<T>,
-) => Promise<T> {
+export function createRundownChain() {
   const chains = new Map<string, Promise<void>>();
-  return function inChain<T>(
-    rundownId: string,
-    run: () => Promise<T>,
-  ): Promise<T> {
+  function inChain<T>(rundownId: string, run: () => Promise<T>): Promise<T> {
     const before = chains.get(rundownId);
     const next = before === undefined ? run() : before.then(run);
     const tail = next.then(
@@ -256,7 +250,8 @@ export function createRundownChain(): <T>(
       if (chains.get(rundownId) === tail) chains.delete(rundownId);
     });
     return next;
-  };
+  }
+  return Object.assign(inChain, { pending: (id: string) => chains.has(id) });
 }
 
 /** Tracks each row's send trail so repeated Send previous steps back one send at a time. */

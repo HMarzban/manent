@@ -1,9 +1,9 @@
 // Opening and migrating records.sqlite, kept apart from statement definitions.
 import { Database } from "bun:sqlite";
-import { SCHEMA } from "./schema.ts";
+import { HANDOFF_RECEIPTS, HANDOFF_SETTINGS, SCHEMA } from "./schema.ts";
 
 /** `PRAGMA user_version` of records.sqlite. */
-export const RECORDS_VERSION = 2;
+export const RECORDS_VERSION = 3;
 
 /** The connection settings of every store file; a file from a newer version is closed untouched first. */
 export function openRecordsFile(path: string): Database {
@@ -24,10 +24,15 @@ export function openRecordsFile(path: string): Database {
     db.transaction(() => {
       if (version === 0) {
         for (const statement of SCHEMA) db.run(statement);
-      } else if (version < 2) {
-        db.run(
-          "ALTER TABLE cloud ADD COLUMN demo_dismissed INTEGER NOT NULL DEFAULT 0",
-        );
+      } else {
+        if (version < 2)
+          db.run(
+            "ALTER TABLE cloud ADD COLUMN demo_dismissed INTEGER NOT NULL DEFAULT 0",
+          );
+        if (version < 3) {
+          db.run(HANDOFF_SETTINGS);
+          db.run(HANDOFF_RECEIPTS);
+        }
       }
       db.run(`PRAGMA user_version = ${RECORDS_VERSION}`);
     }).immediate();

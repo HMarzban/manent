@@ -286,6 +286,7 @@ export function subscribe(
   const { lastServerSeq } = message;
   state.held.set(docId, { room, subscription, lastServerSeq });
   (mode === "edit" ? room.editors : room.viewers).set(peer, subscription);
+  if (wasEditor && mode === "view") rooms.left(room);
   const extras = ports.extras(docId);
   const airWindow = ports.airWindowOf(docId);
   tell(peer, subscribedOf(room, granted, heal.headOf(room), extras, airWindow));

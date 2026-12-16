@@ -3,9 +3,11 @@ import {
   CrdtUpdateError,
   applyInspecting,
   createDoc,
+  readRundown,
   updateMeta,
 } from "@manent/crdt";
 import { rejects, validateBlocks } from "@manent/schema";
+import type { RundownJSON } from "@manent/schema";
 import type { DocFile, Home, Storage } from "@manent/storage";
 import {
   commentsDocId,
@@ -124,7 +126,7 @@ function checkState(
   state: string,
   documentBytes: number,
 ):
-  | { ok: true; update: Uint8Array; metas: Meta[] }
+  | { ok: true; update: Uint8Array; metas: Meta[]; rundown: RundownJSON | null }
   | { ok: false; code: "bad_request" | "too_large" | "invalid" } {
   const [update] = decodeReplayUpdates([state]) ?? [];
   if (update === undefined) return { ok: false, code: "bad_request" };
@@ -146,7 +148,12 @@ function checkState(
     );
     return refused
       ? { ok: false, code: "invalid" }
-      : { ok: true, update, metas };
+      : {
+          ok: true,
+          update,
+          metas,
+          rundown: kind === "rundown" ? readRundown(doc) : null,
+        };
   } catch (error) {
     if (!(error instanceof CrdtUpdateError)) throw error;
     return { ok: false, code: "bad_request" };
@@ -250,7 +257,7 @@ function adoptInto(
   const clocks = metas.map((m) => ({ clientId: m.clientId, clock: m.toClock }));
   return file.transaction(() => {
     const ids = metas.map((m) => m.clientId);
-    if (write.kind === "script") {
+    if (write.kind === "script" || write.kind === "rundown") {
       // The same person can have an independent edit in flight on a second
       // device. Even a reservation at clock zero must not become its ACK.
       const ledger = file.log.ledger(docId);
@@ -302,9 +309,10 @@ async function adopt(context: RouteContext): Promise<Response> {
     ...(workspaceId === null ? {} : { workspaceId }),
     ...(scriptDocId === undefined ? {} : { scriptDocId }),
   };
-  const scripts = kind === "script" ? context.scriptImports : null;
+  const imports =
+    kind === "script" || kind === "rundown" ? context.scriptImports : null;
   const metadata = adoption.versions.length > 0 || adoption.production !== null;
-  if (scripts?.pendingFor(docId, metadata ? home : null))
+  if (imports?.pendingFor(docId, metadata ? home : null))
     return failure("busy", 429);
   const created = access.create(userId, asked);
   if (!created.ok) return refuse(created.code);
@@ -320,11 +328,12 @@ async function adopt(context: RouteContext): Promise<Response> {
   const write = { docId, key, userId, at: clock.now(), kind };
   const adoptedSeq = adoptInto(file, write, checked, adoption, row.generation);
   if (adoptedSeq === null) return refuse("exists_elsewhere");
-  scripts?.committed(
+  imports?.committed(
     docId,
     checked.update,
     adoption.production !== null,
     adoption.versions[0]?.id,
+    { home: place.home, rundown: checked.rundown },
   );
   const { document } = created;
   return json<AdoptResponse>({

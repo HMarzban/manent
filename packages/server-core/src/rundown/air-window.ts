@@ -132,6 +132,11 @@ export function createAirWindows(options: {
   }
 
   const hooks: SyncHooks = {
+    adopted(id, home, rundown) {
+      if (rundown === null) return;
+      windows.set(id, computeAirWindow(rundown));
+      storyLinks.refreshRundown(home, id, rundown);
+    },
     committed({ room }) {
       if (room.kind !== "rundown" || room.doc === null) return;
       const rundown = readRundown(room.doc);

@@ -20,14 +20,13 @@ import type {
 } from "../ports/ports.ts";
 import { offerVersions } from "../recovery/versions.ts";
 import type { UnsavedEdit } from "./edits.ts";
-import { openingMeta, serverEntry } from "./journal-meta.ts";
+import { openingMeta, serverEntry, settingEntry } from "./journal-meta.ts";
+import { JournalWrites } from "./journal-writes.ts";
+import type { SendDelay } from "./journal-writes.ts";
 
 /**
- * `entries` holds every entry not yet both acknowledged and applied, by
- * `localSeq`. `storeRefusing`: a write was refused, so nothing is saved.
- * `memoryOnly`: nothing is written, because the store refused the document
- * when it was opened or the tab no longer leads. An own entry or a setting is
- * sent only once its write has settled, in order.
+ * Entries stay ordered until acknowledged and applied. A refusing store keeps
+ * work in memory. Only settled writes are sent, in order.
  */
 export interface Journal {
   readonly meta: DocMeta;
@@ -51,6 +50,7 @@ export interface Journal {
   appendServer(update: Uint8Array, applied: boolean): number;
   /** A setting requested here; `value` is JSON text. */
   appendSetting(key: string, value: string): StoredSetting;
+  scheduleRelay?: SendDelay;
   /** The entries up to `clientSeq` are acknowledged; the meta notes it in the same write, with `syncedAt` unless null. */
   acknowledge(
     clientSeq: number,
@@ -86,6 +86,7 @@ export interface Journal {
 }
 
 interface JournalOptions {
+  relayPause?(): DocMeta["relayPause"];
   docId: string;
   store: LocalStore;
   loaded: LoadedDocument | null;
@@ -107,7 +108,7 @@ class StoreJournal implements Journal {
   /** Own entries and settings whose store write has not settled: nothing after the first is sent. */
   private readonly unsettled = new Set<number>();
   private leadLost = false;
-  private readonly pending = new Set<Promise<void | StoreError>>();
+  private readonly writes = new JournalWrites((error) => this.failed(error));
   private sinceCheckpoint = 0;
   private readonly changes = new WaitingChanges();
   private firstUnapplied: number | null = null;
@@ -153,7 +154,7 @@ class StoreJournal implements Journal {
   }
 
   written(): Promise<unknown> {
-    return Promise.all(this.pending);
+    return this.writes.written();
   }
 
   freshClientId(taken: number | null, random: Random): number {
@@ -197,14 +198,9 @@ class StoreJournal implements Journal {
     return localSeq;
   }
 
+  scheduleRelay?: SendDelay;
   appendSetting(key: string, value: string): StoredSetting {
-    const entry: StoredSetting = {
-      kind: "set",
-      localSeq: this.nextLocalSeq++,
-      key,
-      value,
-      acked: false,
-    };
+    const entry = settingEntry(this.nextLocalSeq++, key, value);
     this.append(entry);
     return entry;
   }
@@ -280,8 +276,10 @@ class StoreJournal implements Journal {
   }
 
   reset(state: Uint8Array, meta: DocMeta, items: RecoveredItem[]): void {
+    const pause = this.options.relayPause?.();
+    if (pause) meta = { ...meta, relayPause: pause };
     this.markApplied(0, items);
-    void this.persist(() => this.store.reset(this.docId, state, meta));
+    void this.persist(() => this.store.reset(this.docId, state, meta), !!pause);
     this.meta = meta;
     this.entries = this.entries.filter((e) => e.kind === "set" && !e.acked);
     this.changes.keepSettings();
@@ -297,8 +295,7 @@ class StoreJournal implements Journal {
   }
 
   healSeq(): number {
-    let first = this.nextLocalSeq;
-    for (const seq of this.unsettled) if (seq < first) first = seq;
+    let first = this.writes.firstBlocked(this.unsettled, this.nextLocalSeq);
     for (const e of this.entries)
       if (e.kind === "set" && !e.acked && e.localSeq < first)
         first = e.localSeq;
@@ -306,8 +303,8 @@ class StoreJournal implements Journal {
   }
 
   outbox(afterSeq: number): OutboxItem[] {
-    let first = Infinity;
-    for (const seq of this.unsettled) if (seq < first) first = seq;
+    if (this.writes.blocked) return [];
+    const first = this.writes.firstBlocked(this.unsettled);
     return planOutbox(
       this.entries.filter((e) => e.localSeq > afterSeq && e.localSeq < first),
     );
@@ -356,6 +353,9 @@ class StoreJournal implements Journal {
     if (entry.kind === "update") this.options.stored(entry.update);
     const waits = entry.kind === "set" || entry.own;
     if (waits) this.unsettled.add(entry.localSeq);
+    const schedule = this.scheduleRelay;
+    if (waits && schedule)
+      this.writes.hold(entry.localSeq, schedule, this.options.sendable);
     const settled = this.persist(() => this.options.append(entry)).then(() => {
       if (!waits || this.leadLost) return;
       this.unsettled.delete(entry.localSeq);
@@ -373,13 +373,10 @@ class StoreJournal implements Journal {
     return settled;
   }
 
-  private persist(write: () => Promise<void>): Promise<void | StoreError> {
-    if (this.memoryOnly) return Promise.resolve(new StoreError("unavailable"));
-    const done = write().catch((error: unknown) => this.failed(error));
-    this.pending.add(done);
-    const forget = () => this.pending.delete(done);
-    void done.then(forget, forget);
-    return done;
+  private persist(write: () => Promise<void>, replacing = false) {
+    if (this.memoryOnly || this.writes.blocked)
+      return Promise.resolve(new StoreError("unavailable"));
+    return this.writes.add(write, replacing);
   }
 
   /** A refused write: work goes on in memory, and the status says it is not saved. `lost_lead`: another tab leads, and from then on no entry settles, so that each is given back when this tab follows. */
