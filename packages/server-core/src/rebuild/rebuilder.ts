@@ -48,6 +48,7 @@ export function createSubscriptions(ports: {
   tell(peer: Peer, message: Message): void;
   /** An edit subscription ended: the peer is no longer among the room's editors. */
   editorLeft(room: Room, userId: string): void;
+  subscriberLeft(room: Room, peer: Peer): void;
 }): Subscriptions {
   const { rooms, presence, viewerCounts } = ports;
   const peers = new Map<Peer, PeerState>();
@@ -61,6 +62,7 @@ export function createSubscriptions(ports: {
     viewerCounts.changed(held.room);
     if (held.subscription.mode === "edit")
       ports.editorLeft(held.room, peer.userId);
+    ports.subscriberLeft(held.room, peer);
     rooms.left(held.room);
   };
   return {

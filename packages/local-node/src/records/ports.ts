@@ -15,6 +15,17 @@ export interface Handoff {
   refused: HandoffRefusal | null;
 }
 
+/** A window's setting request kept until the first transfer is resolved. */
+export interface HandoffSetting {
+  docId: string;
+  userId: string;
+  deviceId: string;
+  clientSeq: number;
+  key: string;
+  /** The request's JSON text, exactly as received. */
+  value: string;
+}
+
 export interface Person {
   userId: string;
   name: string;
@@ -54,9 +65,26 @@ export interface NodeRecords {
   setWorkspace(docId: string, workspaceId: string): void;
   /** Null when no window named one, or once the hand-off holds it. */
   workspaceOf(docId: string): string | null;
+  hasHandoff(): boolean;
   handoff(docId: string): Handoff | null;
-  /** An existing one is kept: a retry reuses its key and snapshot. A new one takes over the workspace, in one transaction. */
-  startHandoff(handoff: Handoff): void;
+  /** A first sync records its owner and transfers the workspace in the snapshot transaction.
+   * Only an unpaired older record can be superseded, under a fresh key. */
+  startHandoff(
+    handoff: Handoff,
+    transfer?: { userId: string; previousKey: string | null },
+  ): void;
+  /** Only the active transfer's owner can add a request. An exact resend keeps its place. */
+  holdSetting(item: HandoffSetting): void;
+  /** Requests in arrival order, cleared with the transfer or the document's relay state. */
+  heldSettings(docId: string): HandoffSetting[];
+  /** Highest SET included at completion. Only consult this with a journal-scoped device ID. */
+  lastHandoffSetting(docId: string, userId: string, deviceId: string): number;
+  /** The window request copied to this one-based upstream journal position. */
+  handoffSettingAt(
+    docId: string,
+    userId: string,
+    upstreamSeq: number,
+  ): { deviceId: string; clientSeq: number } | null;
   /** Keeps the row with its reason and removes the docs row, in one transaction. */
   refuseHandoff(docId: string, reason: HandoffRefusal): void;
   /** Removes the row and sets state "synced" with the server's generation, in one transaction. */

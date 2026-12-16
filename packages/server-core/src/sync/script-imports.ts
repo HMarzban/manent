@@ -1,15 +1,16 @@
-// A first desktop hand-off writes the entire script directly to its file.
+// A first desktop hand-off writes the entire script or rundown directly to its file.
 import { prepareMessage } from "@manent/sync-protocol";
 import type { ControlKind, Message } from "@manent/sync-protocol";
 import { controlOf } from "../history/requests.ts";
 import { itemOf } from "../history/summaries.ts";
-import type { SyncService, WritePath } from "./ports.ts";
+import type { SyncHooks, SyncService, WritePath } from "./ports.ts";
 import type { Room, Rooms } from "./rooms.ts";
 import { docOf } from "./subscribe.ts";
 
-/** Publish the committed state only to rooms already open when the script arrived. */
+/** Refresh linked timings and publish only to subscribers already present. */
 export function createScriptImports(ports: {
   rooms: Pick<Rooms, "find" | "adopted">;
+  adopted: Required<SyncHooks>["adopted"];
   writePath: Pick<WritePath, "pendingFor">;
   snapshotOf(room: Room): Message;
   control(room: Room, kind: ControlKind, body: unknown): void;
@@ -17,11 +18,12 @@ export function createScriptImports(ports: {
   const { rooms, writePath, snapshotOf, control } = ports;
   return {
     pendingFor: writePath.pendingFor,
-    committed(docId, update, production, latestVersion) {
+    committed(docId, update, production, latestVersion, adopted) {
       const room = rooms.find(docId);
-      if (room === null) return;
       // Keep the subscribers and their presentation leases. The old room was empty.
-      rooms.adopted(room);
+      if (room !== null) rooms.adopted(room);
+      if (adopted) ports.adopted(docId, adopted.home, adopted.rundown);
+      if (room === null) return;
       if (room.editors.size > 0) {
         const message = prepareMessage({
           type: "SYNC",

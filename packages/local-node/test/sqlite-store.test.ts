@@ -301,3 +301,26 @@ test("a recovered item stored before overlaps carried wordings reads with none",
   ]);
   await store.close();
 });
+
+test("a relay pause survives a client reset, acknowledgement and reopen in the same outbox", async () => {
+  const path = join(await trees.tree({}), "sam.sqlite");
+  const store = openSqliteLocalStore({ path, userId: "sam", now });
+  const relayPause = {
+    userId: "sam",
+    generation: 3,
+    seq: 7,
+    clocks: { "123": 14 },
+  };
+  const patch: Partial<DocMeta> & { relayPause: typeof relayPause } = {
+    relayPause,
+  };
+  await store.create(META);
+  await store.patchMeta(DOC, patch);
+  await store.reset(DOC, new Uint8Array([0, 0]), { ...META, generation: 2 });
+  await store.acknowledge(DOC, 1, { lastServerSeq: 5 });
+  await store.close();
+  const again = openSqliteLocalStore({ path, userId: "sam", now });
+  const expected = { ...META, generation: 2, lastServerSeq: 5, relayPause };
+  expect((await again.load(DOC))?.meta).toEqual(expected);
+  await again.close();
+});

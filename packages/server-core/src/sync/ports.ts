@@ -1,8 +1,8 @@
 // The sync service and its ports: the clock, a peer, the checkpointer, the upstream of a relay,
 // the setting rules, the hooks of the features it serves, the write path, and the limits it keeps to.
-import type { CrdtDoc, TransactionReport } from "@manent/crdt";
+import type { TransactionReport } from "@manent/crdt";
 import type { Overlap, SetAsideBlock } from "@manent/revisions";
-import type { Issue } from "@manent/schema";
+import type { Issue, RundownJSON } from "@manent/schema";
 import type { DocFile, Home, Storage, StorageError } from "@manent/storage";
 import type {
   ControlKind,
@@ -18,6 +18,10 @@ import type { RebuildStats } from "../rebuild/rebuilder.ts";
 import type { ReplayItem } from "../rebuild/replay-write.ts";
 import type { ReplayOutcome } from "../rebuild/replay.ts";
 import type { DocumentAccess } from "./access.ts";
+import type {
+  AuthorityWrite,
+  AuthorityWriteResult,
+} from "./authority-write.ts";
 import type { IngestItem } from "./ingest.ts";
 import type { Room, Subscription } from "./rooms.ts";
 import type { SubscribeHandler } from "./subscribe.ts";
@@ -74,7 +78,13 @@ export type UpstreamItem =
 
 /** Relay mode only: what this node stored, for its own outbox toward the authority. */
 export interface Upstream {
-  enqueue(item: UpstreamItem): void;
+  enqueue(item: UpstreamItem, deviceId?: string): void;
+  /** Persist a setting whose upstream journal is waiting for its first transfer. */
+  holdSetting?(
+    item: Extract<UpstreamItem, { kind: "set" }>,
+    deviceId: string,
+    journaled: boolean,
+  ): "held" | "ready" | "bad_value" | "storage_failed";
 }
 
 /** The keys a script's `settings` map may hold, by registry key (`script.paper`). */
@@ -98,10 +108,19 @@ export interface SubscribedExtras {
 export interface SyncHooks {
   /** After each commit, in commit order. */
   committed?(committed: Committed): void;
+  /** A script or rundown arrived directly in the log on first sync. */
+  adopted?(docId: string, home: Home, rundown: RundownJSON | null): void;
+  /** A scheduled authority update that still belongs in the first snapshot. */
+  pendingForHandoff?(docId: string): boolean;
   /** An edit subscription ended: the peer is no longer among the room's editors. */
   editorLeft?(room: Room, userId: string): void;
+  /** An edit or view subscription ended. Other sockets can still hold the same device's lease. */
+  subscriberLeft?(room: Room, peer: Peer): void;
   /** The room was forgotten: nobody holds it, and its document is unloaded. */
   forgotten?(room: Room): void;
+  /** An active control lease can outlive the room's in-memory document. */
+  retainUntil?(room: Room): number;
+  shutdown?(): void;
   /** Null leaves SUBSCRIBED to the next hook, and after the last to its plain values. */
   subscribed?(docId: string): SubscribedExtras | null;
   /**
@@ -115,29 +134,7 @@ export interface SyncHooks {
   ): Issue[];
 }
 
-/** A write the authority makes into a loaded room, at its turn in the write path's queue. */
-export interface AuthorityWrite {
-  userId: string;
-  origin: "restore" | "system";
-  /** The client id to write under: one of `userId`'s that the document does not hold; else one nobody holds. */
-  writer?: number;
-  /** Runs after every push queued before it; its updates are merged into one. ok false: nothing is written. */
-  edit(doc: CrdtDoc): { ok: true } | { ok: false; reason: string };
-  /**
-   * Inside the commit, after the update's append. `before` is the head just before it; `seq` is
-   * the update's, null when `edit` wrote nothing.
-   */
-  inTransaction(
-    file: DocFile,
-    at: { generation: number; before: number; seq: number | null },
-  ): void;
-}
-
-/** busy: the room could not be loaded; refused: `edit` answered ok false. */
-export type AuthorityWriteResult =
-  | { ok: true; generation: number; seq: number | null }
-  | { ok: false; code: "busy" | "commit_failed" }
-  | { ok: false; code: "refused"; reason: string };
+export type { AuthorityWrite, AuthorityWriteResult };
 
 /** Knows no key: every SET is refused `unknown_key`. */
 export const NO_SETTINGS: SettingRules = Object.freeze<SettingRules>({
@@ -230,6 +227,7 @@ export interface WritePath {
       key: string;
       value: Uint8Array;
       generation: number;
+      journalId?: string;
     },
   ): void;
   /** Queued like a push; a failed commit poisons the room, then calls done({ ok: false }). */
@@ -291,6 +289,8 @@ export interface SyncService {
   skipped(peer: Peer, doc: DocRef): void;
   detach(peer: Peer): void;
   readonly access: DocumentAccess;
+  /** Includes scheduled authority updates and accepted writes outside the log. */
+  pendingForHandoff(docId: string): boolean;
   /** A role was changed: resolves it again, and ends what is no longer allowed. */
   accessChanged(docId: string, userId: string): void;
   /**
@@ -308,7 +308,7 @@ export interface SyncService {
   ): void;
   /** A document was deleted: tells and unsubscribes everyone. */
   removed(docId: string): void;
-  /** The checks and publication for a script adopted directly in the document file. */
+  /** The checks and publication for a script or rundown adopted directly in its file. */
   readonly scriptImports: {
     pendingFor(docId: string, metadataHome: string | null): boolean;
     committed(
@@ -316,6 +316,7 @@ export interface SyncService {
       update: Uint8Array,
       production: boolean,
       latestVersion?: string,
+      adopted?: { home: Home; rundown: RundownJSON | null },
     ): void;
   };
   /** A backup was put back: every placed document is flagged `restore` at its head. */

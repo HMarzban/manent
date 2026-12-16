@@ -169,3 +169,7 @@ The evidence or event that would reopen this.
 - [0121. Protect the personal browser desk](0121-protect-the-personal-browser-desk.md)
 - [0122. Approve stories before the prompter](0122-approve-stories-before-the-prompter.md)
 - [0123. Keep imports in the selected Library](0123-keep-imports-in-the-selected-library.md)
+- [0124. Keep the desktop position during a cloud change](0124-keep-the-desktop-position-during-a-cloud-change.md)
+- [0125. Finish rundown updates before transfer](0125-finish-rundown-updates-before-transfer.md)
+- [0126. Keep desktop settings through first sync](0126-keep-desktop-settings-through-first-sync.md)
+- [0127. Match picker replies to the original window](0127-match-picker-replies-to-the-original-window.md)

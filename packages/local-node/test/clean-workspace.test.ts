@@ -22,8 +22,8 @@ const GLOBAL: DesktopGlobal = {
 const deterministicBytes = (length: number): Uint8Array =>
   Uint8Array.from({ length }, (_, index) => (index + 1) & 0xff);
 
-test("openSqliteRecords migrates v1 records.sqlite to v2 and persists demoDismissed across restarts", () => {
-  const dir = mkdtempSync(join(tmpdir(), "manent-records-v2-"));
+test("openSqliteRecords migrates v1 records.sqlite through v2 to v3 and persists demoDismissed across restarts", () => {
+  const dir = mkdtempSync(join(tmpdir(), "manent-records-v3-"));
   const path = join(dir, "records.sqlite");
   try {
     // Seed a version-1 records.sqlite without cloud.demo_dismissed
@@ -56,9 +56,11 @@ test("openSqliteRecords migrates v1 records.sqlite to v2 and persists demoDismis
     v1.run("PRAGMA user_version = 1");
     v1.close();
 
-    expect(RECORDS_VERSION).toBe(2);
+    expect(RECORDS_VERSION).toBe(3);
     const first = openSqliteRecords(path, () => 1_000, deterministicBytes);
     expect(first.seedId()).toBe("seed-1");
+    expect(first.heldSettings(DOC)).toEqual([]);
+    expect(first.handoffSettingAt(DOC, "you", 1)).toBeNull();
     expect(first.demoDismissed()).toBe(false);
     first.setDemoDismissed(true);
     expect(first.demoDismissed()).toBe(true);

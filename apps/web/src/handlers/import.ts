@@ -1,5 +1,6 @@
 // The handlers of the commands that bring a file in, and the person's file opener they reach.
 import type { CommandHandlers } from "@manent/commands";
+import { requestFiles } from "../desktop/file-messages.ts";
 import { domXml } from "../import/dom-xml.ts";
 import {
   ownsFileOpener,
@@ -83,8 +84,9 @@ export function importHandlers(
         if (target.current()) await action?.open(files);
       })();
     },
-    // the shell answers with files_opened, which the shell channel hands to the opener
-    "file.open": () => deps.desktop?.openFiles(),
+    "file.open"() {
+      if (deps.desktop) requestFiles(deps.desktop, deps.services);
+    },
     "file.importAgain"() {
       const target = fileDestination(deps);
       void opener.then((action) =>
