@@ -670,3 +670,65 @@ test("a menus message with one field made wrong is refused whole", () => {
     { numRuns: 2000 },
   );
 });
+
+test("only an explicit desktop capability enables correlated file choices", () => {
+  const before = {
+    v: 1,
+    platform: "linux",
+    version: "0.1.0",
+    channel: "stable",
+    dataDir: "/d",
+  } as const;
+  for (const supportsPickerId of [undefined, false, null, 1, "true"]) {
+    expect(parseDesktopGlobal({ ...before, supportsPickerId })).toStrictEqual(
+      before,
+    );
+  }
+  const capable = { ...before, supportsPickerId: true } as const;
+  expect(parseDesktopGlobal(throughJson(capable))).toStrictEqual(capable);
+});
+
+test("v1 keeps the file picker id in both directions without changing untagged messages", () => {
+  const request = { v: 1, t: "open_files" } as const;
+  const answer = {
+    v: 1 as const,
+    t: "files_opened" as const,
+    files: [],
+    refused: [],
+  };
+  expect(parsePageMessage(request)).toStrictEqual(request);
+  expect(parseShellMessage(answer)).toStrictEqual(answer);
+  const pickerId = "0123456789abcdef0123456789abcdef";
+  expect(parsePageMessage(throughJson({ ...request, pickerId }))).toStrictEqual(
+    { ...request, pickerId },
+  );
+  expect(parseShellMessage(throughJson({ ...answer, pickerId }))).toStrictEqual(
+    { ...answer, pickerId },
+  );
+});
+
+test("an invalid picker id cannot turn a chosen file into an unsolicited open", () => {
+  for (const pickerId of [
+    null,
+    true,
+    7,
+    [],
+    {},
+    "",
+    "a".repeat(31),
+    "f".repeat(33),
+    "A".repeat(32),
+    "g".repeat(32),
+  ]) {
+    expect(parsePageMessage({ v: 1, t: "open_files", pickerId })).toBeNull();
+    expect(
+      parseShellMessage({
+        v: 1,
+        t: "files_opened",
+        files: [{ name: "scene.fdx", bytes: "YQ==" }],
+        refused: [],
+        pickerId,
+      }),
+    ).toBeNull();
+  }
+});

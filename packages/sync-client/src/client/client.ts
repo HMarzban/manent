@@ -1,5 +1,5 @@
 // The client: one link to the server for every open document, and the lead among one user's tabs.
-import { docIdV7 } from "@manent/sync-protocol";
+import { docIdV7, isDocId } from "@manent/sync-protocol";
 import type {
   DocumentMessage,
   Message,
@@ -110,6 +110,11 @@ class Client implements SyncClient, LinkDriverHost {
       minServer: options.minServer,
       build: options.build,
       deviceId: options.deviceId,
+      // On desktop the tab and its in-memory journal start together.
+      journalId:
+        options.via === "local_node" && isDocId(ports.leader.tabId)
+          ? ports.leader.tabId
+          : undefined,
       ports,
       host: this,
     });

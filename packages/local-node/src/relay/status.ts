@@ -163,7 +163,7 @@ export function createStatusThrottle(options: {
 
 export interface SlowLink {
   /** At once, unless the slow connection holds it back behind what it already holds. */
-  relay(docId: string, run: () => void): void;
+  relay(docId: string | null, run: () => void): void;
   /** 0: nothing new is held back. */
   setDelay(delayMs: number): void;
   close(): void;
@@ -175,7 +175,7 @@ export function createSlowLink(options: {
   held(docId: string, by: 1 | -1): void;
 }): SlowLink {
   const { clock } = options;
-  const late: { at: number; docId: string; run: () => void }[] = [];
+  const late: { at: number; docId: string | null; run: () => void }[] = [];
   let delayMs = 0;
   let cancel: (() => void) | null = null;
   const pump = (): void => {
@@ -187,7 +187,7 @@ export function createSlowLink(options: {
     ) {
       late.shift();
       next.run();
-      options.held(next.docId, -1);
+      if (next.docId !== null) options.held(next.docId, -1);
     }
     const head = late[0];
     if (head !== undefined)
@@ -197,7 +197,8 @@ export function createSlowLink(options: {
     relay(docId, run) {
       if (delayMs === 0 && late.length === 0) return run();
       late.push({ at: clock.now() + delayMs, docId, run });
-      options.held(docId, 1);
+      // An outgoing entry already counts in the upstream journal.
+      if (docId !== null) options.held(docId, 1);
       cancel ??= clock.schedule(pump, delayMs);
     },
     setDelay(next) {
