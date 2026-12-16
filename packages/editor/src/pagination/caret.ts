@@ -110,6 +110,16 @@ function retainedPage(
   );
 }
 
+/** Only advance a reader early when the caret stayed on its page and the script did not shrink. */
+export function retainedCaret(prev: EditorState, next: EditorState): boolean {
+  if (!prev.selection.eq(next.selection)) return false;
+  const loc = caretLocation(prev);
+  if (loc === null || !retainedPage(prev, next, loc)) return false;
+  const before = paginationKey.getState(prev)!;
+  const after = paginationKey.getState(next)!;
+  return after.pagination.pages.length >= before.pagination.pages.length;
+}
+
 /**
  * Keeps the caret's line where it was when a local edit carries the caret to another page.
  * Intra-line edits never force a layout; line changes refresh the baseline synchronously so page crossings stay accurate.

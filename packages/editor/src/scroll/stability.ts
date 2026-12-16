@@ -11,6 +11,7 @@ import {
   positionOf,
 } from "../cursors/place.ts";
 import { updateIndex } from "../pagination/block-index.ts";
+import { retainedCaret } from "../pagination/caret.ts";
 import { paginationKey } from "../pagination/plugin.ts";
 import type { PaginationState } from "../pagination/plugin.ts";
 import { anchorShiftPx } from "./anchor.ts";
@@ -42,11 +43,19 @@ interface Changes {
 
 const changesKey = new PluginKey<Changes>("scroll");
 
-const beforeDraw = new WeakMap<EditorView, (next: EditorState) => void>();
+const beforeDraw = new WeakMap<
+  EditorView,
+  (next: EditorState, ownsScroll: boolean) => void
+>();
 
-/** Take the reader's position before a remote edit changes the page or another rule scrolls it. */
-export function updateScrolledView(view: EditorView, next: EditorState): void {
-  beforeDraw.get(view)?.(next);
+/** Only the script's paged view can opt in to moving a reader before drawing.
+ * A caller with another rule that can move the scroller leaves ownsScroll off. */
+export function updateScrolledView(
+  view: EditorView,
+  next: EditorState,
+  ownsScroll = false,
+): void {
+  beforeDraw.get(view)?.(next, ownsScroll);
   view.updateState(next);
 }
 
@@ -230,12 +239,46 @@ function scrollView(
   // the scroll as this plugin left it, so that a scroll by the person can be told from its own
   let settled = scroller.scrollTop;
   let prepared: EditorState | null = null;
-  beforeDraw.set(view, (next) => {
+  let placed: Anchor | null = null;
+  beforeDraw.set(view, (next, ownsScroll) => {
+    prepared = next;
+    placed = null;
     const was = changesKey.getState(view.state)!;
     const now = changesKey.getState(next)!;
-    if (owed === null && now.remote !== was.remote)
-      settled = scroller.scrollTop;
-    prepared = next;
+    if (owed !== null || now.remote === was.remote) return;
+    const from = scroller.scrollTop;
+    const still = from === settled;
+    settled = from;
+    // An unreported scroll, a competing request or a moving caret needs the usual correction after drawing.
+    if (
+      !ownsScroll ||
+      !still ||
+      from < 0 ||
+      view.composing ||
+      options.typewriter() ||
+      anchor?.kind !== "pages" ||
+      anchor.by !== "top" ||
+      now.remote !== was.remote + 1 ||
+      now.local !== was.local ||
+      now.remoteScrolls !== was.remoteScrolls ||
+      now.localScrolls !== was.localScrolls ||
+      !retainedCaret(view.state, next)
+    )
+      return;
+    const moved = movedOnPages(view.state, next, anchor, options.zoom());
+    if (moved === null || moved.shift <= 0) return;
+    const target = from + moved.shift;
+    // The bounds are integer CSS pixels, even for a fractional scroll position.
+    if (target >= scroller.scrollHeight - scroller.clientHeight - 1) return;
+    const style = getComputedStyle(scroller);
+    if (
+      style.getPropertyValue("overflow-anchor") !== "none" ||
+      style.scrollBehavior === "smooth" ||
+      (style.scrollSnapType && style.scrollSnapType !== "none")
+    )
+      return;
+    scroller.scrollTop = target;
+    placed = moved.anchor;
   });
   const record = () => {
     if (!view.composing) anchor = readAnchor(view, options, scroller);
@@ -260,7 +303,10 @@ function scrollView(
       )
         remoteOnly.add(view);
       else remoteOnly.delete(view);
-      if (now.remote !== was.remote) {
+      if (observed && placed !== null) {
+        anchor = placed;
+        placed = null;
+      } else if (now.remote !== was.remote) {
         const moved =
           anchor === null ? null : movedBy(view, prev, anchor, options);
         anchor = moved?.anchor ?? null;

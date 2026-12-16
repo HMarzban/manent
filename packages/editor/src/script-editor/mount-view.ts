@@ -43,6 +43,7 @@ interface MountOptions {
 /** A transaction that changes the document is applied inside the guard and timed. */
 function guardedDispatch(
   guard: DispatchGuardPort,
+  paged: boolean,
 ): (view: EditorView, tr: Transaction) => void {
   return (view, tr) => {
     if (!tr.docChanged) {
@@ -52,7 +53,7 @@ function guardedDispatch(
     guard.enter();
     try {
       mark("editor.dispatch", () =>
-        updateScrolledView(view, view.state.apply(tr)),
+        updateScrolledView(view, view.state.apply(tr), paged),
       );
     } finally {
       guard.leave();
@@ -78,7 +79,10 @@ export function mountEditor(
     plugins: parts.plugins.after,
     ids: options.ids,
     nextElement: nextElementFor(parts.context),
-    dispatchTransaction: guardedDispatch(options.guard),
+    dispatchTransaction: guardedDispatch(
+      options.guard,
+      parts.profile !== null && options.view === "page",
+    ),
     editable: () => editable,
     spelling: () => isSpellingChecked(personal),
   };

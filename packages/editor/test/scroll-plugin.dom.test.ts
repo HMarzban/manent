@@ -170,6 +170,102 @@ const scrolled = (element: HTMLElement): void => {
   element.dispatchEvent(new Event("scroll"));
 };
 
+test("only an unobstructed paged reader scrolls before the remote text is drawn", () => {
+  for (const kind of [
+    "reader",
+    "clipped",
+    "nearby",
+    "unreported",
+    "smooth",
+    "snap",
+    "typewriter",
+    "caret",
+    "composition",
+    "request",
+    "standalone",
+  ] as const) {
+    const atDraw: number[] = [];
+    const m = mount(script(400), {
+      zoom: 1.25,
+      typewriter: kind === "typewriter",
+      ahead: (element) =>
+        new Plugin({
+          view: () => ({
+            update(view, prev) {
+              if (view.state.doc === prev.doc) return;
+              atDraw.push(element.scrollTop);
+              if (kind === "request" || kind === "standalone")
+                element.scrollTop += 500;
+            },
+          }),
+        }),
+    });
+    const {
+      view,
+      scroller: { element, writes },
+    } = m;
+    Object.defineProperty(element, "scrollHeight", {
+      value: kind === "clipped" ? 9650 : 30_000,
+    });
+    element.scrollLeft = 137;
+    element.scrollTop = 9000;
+    if (kind === "smooth") element.style.scrollBehavior = "smooth";
+    if (kind === "snap") element.style.scrollSnapType = "y mandatory";
+    m.layout.top = { block: 300, offsetPx: 12 };
+    if (kind === "caret") {
+      caretAt(view, 300);
+      m.layout.caret = 9300;
+    }
+    scrolled(element);
+    if (kind === "unreported") element.scrollTop = 9050;
+    const from = element.scrollTop;
+    const first = kind === "nearby" ? 1 : 80;
+    const before = pagesOf(view);
+    const tr = remote(view, withLinesAt(view.state.doc, first, 30));
+    const head = view.state.selection.head;
+    const nextHead =
+      kind === "caret"
+        ? blockPos(paginationKey.getState(state(tr.doc))!.index, 330) + 1
+        : head;
+    tr.setSelection(TextSelection.create(tr.doc, nextHead));
+    if (kind === "request") tr.scrollIntoView();
+    if (kind === "composition") m.composing(true);
+    updateScrolledView(view, view.state.apply(tr), kind !== "standalone");
+    if (kind === "composition") {
+      expect(writes).toEqual([9000]);
+      m.composing(false);
+      view.dispatch(view.state.tr.setMeta("composition_ended", true));
+    }
+    const after = pagesOf(view);
+    const target =
+      from +
+      1.25 *
+        anchorShiftPx(
+          before.pagination,
+          after.pagination,
+          after.settings.engine,
+          { first, oldEnd: first, newEnd: first + 30 },
+          330,
+        );
+    const prior = [9000];
+    if (kind === "unreported") prior.push(9050);
+    if (kind === "request" || kind === "standalone") prior.push(9500);
+    expect([
+      kind,
+      atDraw,
+      writes,
+      element.scrollLeft,
+      view.state.selection.head,
+    ]).toEqual([
+      kind,
+      [kind === "reader" ? target : from],
+      [...prior, target],
+      137,
+      nextHead,
+    ]);
+  }
+});
+
 test("a remote edit above the anchor scrolls by exactly the height it added", () => {
   const m = mount(script(400), { zoom: 1.25 });
   m.layout.top = { block: 300, offsetPx: 12 };

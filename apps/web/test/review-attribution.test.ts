@@ -11,6 +11,7 @@ async function waiting() {
   const w = await createIndexWorld();
   await w.seedWorkspace("medium", [["sam", "owner"]]);
   const tabs = memoryTabs();
+  const requested = Promise.withResolvers<void>();
   const reply = Promise.withResolvers<Response>();
   const abort = new AbortController();
   const calls: unknown[] = [];
@@ -27,6 +28,7 @@ async function waiting() {
         () => reply.reject(init?.signal?.reason),
         { once: true },
       );
+      requested.resolve();
       return reply.promise;
     },
     { preconnect: fetch.preconnect },
@@ -52,6 +54,8 @@ async function waiting() {
   try {
     sam.documents.open(docId);
     await w.settleAll();
+    // The simulated network can settle before the document's lazy imports finish.
+    await requested.promise;
     expect(sam.review.entries(docId).get()).toEqual([]);
     expect(await store.recovered(docId)).toEqual([item]);
     return {
