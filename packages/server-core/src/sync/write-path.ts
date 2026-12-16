@@ -6,19 +6,11 @@ import {
   scriptSettings,
   updateMeta,
 } from "@manent/crdt";
-import type { TransactionReport } from "@manent/crdt";
-import type {
-  AppendItem,
-  DocFile,
-  StorageError,
-  UpdateOrigin,
-} from "@manent/storage";
+import type { DocFile, StorageError, UpdateOrigin } from "@manent/storage";
 import { CODE } from "@manent/sync-protocol";
 import { withdrawalForLinks } from "../prompter/withdrawal.ts";
-import type { ReplayItem } from "../rebuild/replay-write.ts";
 import { admit, refusal } from "./admission.ts";
 import { writeOnCopy } from "./authority-write.ts";
-import type { AuthorityItem } from "./authority-write.ts";
 import {
   answer,
   answerFailed,
@@ -31,40 +23,15 @@ import {
 } from "./commit.ts";
 import { copiesRepair } from "./copies.ts";
 import type { Refusal } from "./errors.ts";
-import type { IngestItem } from "./ingest.ts";
 import type { Peer, WritePath } from "./ports.ts";
 import { appendOf, readUpdate } from "./push-update.ts";
 import type { Meta } from "./push-update.ts";
 import type { Room, Subscription } from "./rooms.ts";
 import { applySetting, settingDevice, stageRelaySetting } from "./settings.ts";
 import { validateRoomPush } from "./validate.ts";
-import type { WritePathPorts } from "./write-path-ports.ts";
+import type { QueuedItem, WritePathPorts } from "./write-path-ports.ts";
 
-/** What a turn holds until its commit. `ack` is a resend, acknowledged in its place. */
-type PeerItem = {
-  room: Room;
-  subscription: Subscription;
-  clientSeq: number;
-  /** A setting request, not a push. */
-  setting: boolean;
-  settingDevice?: string;
-  /** Set by the commit: the sequence given, or for any other item the head it is answered at. */
-  seq: number;
-} & (
-  | {
-      kind: "append";
-      append: AppendItem;
-      report: TransactionReport | null;
-      schemaTo: number | null;
-      engineTo: number | null;
-      /** The push was marked `heal`, whatever client ids it carries. */
-      heal: boolean;
-    }
-  | { kind: "ack" }
-  | { kind: "relay_set"; request: { key: string; value: Uint8Array } }
-);
-/** An entry of the write path's queue: what a commit writes, then answers. */
-export type QueuedItem = PeerItem | ReplayItem | IngestItem | AuthorityItem;
+export type { QueuedItem } from "./write-path-ports.ts";
 
 export function createWritePath(ports: WritePathPorts): WritePath {
   const { rooms } = ports;
