@@ -823,6 +823,65 @@ test("site backups cover the selected person's script projects in the FAQ, metad
   expect(compare.toLowerCase()).not.toContain("export everything");
 });
 
+test("the download lists left-to-right PDF and keeps RTL Word and EPUB in the preview", async () => {
+  const limits = {
+    en: ["left-to-right PDF", "The source preview includes"],
+    fr: [
+      "PDF pour les textes de gauche à droite",
+      "La préversion depuis les sources inclut",
+    ],
+    es: [
+      "PDF para texto de izquierda a derecha",
+      "La versión preliminar desde el código fuente incluye",
+    ],
+    ar: ["PDF للنصوص من اليسار إلى اليمين", "تدعم نسخة المصدر"],
+    fa: ["PDF برای متن چپ‌به‌راست", "پیش‌نمایش کد منبع از"],
+  } as const;
+  for (const loc of SITE_LOCALES) {
+    const [pdf, preview] = limits[loc];
+    const folder = loc === "en" ? site : join(site, loc);
+    const landing = await Bun.file(join(folder, "index.html")).text();
+    const comparison = await Bun.file(join(folder, "compare.html")).text();
+    const graph = graphOf(readJsonLd(landing));
+    const app = graph.find((n) => n["@type"] === "SoftwareApplication")!;
+    const faq = graph.find((n) => n["@type"] === "FAQPage")!;
+    const answers = faq.mainEntity as { acceptedAnswer: { text: string } }[];
+    const [imports] = await textOf(landing, '[data-i18n="faq.a7"]');
+    const [books] = await textOf(landing, '[data-i18n="faq.a9"]');
+    const [files] = await textOf(landing, '[data-i18n="studio.files.body"]');
+    const [publishing] = await textOf(landing, '[data-i18n="write.books.b3"]');
+    for (const claim of [
+      files,
+      publishing,
+      imports,
+      answers[6]!.acceptedAnswer.text,
+    ]) {
+      expect(claim, loc).toContain(pdf);
+      expect(claim, loc).not.toMatch(/\bRTL\b|راست‌به‌چپ|من اليمين إلى اليسار/);
+    }
+    const notes = await textOf(comparison, '[data-i18n="cmp.n.045"]');
+    expect(notes, loc).toHaveLength(4);
+    for (const note of notes)
+      expect(note, loc).not.toMatch(/RTL|w:bidi|راست‌به‌چپ/);
+    const features = app.featureList as string[];
+    expect(features.join(" "), loc).toContain(pdf);
+    const print = await textOf(comparison, '[data-i18n="cmp.n.053"]');
+    expect(print, loc).toHaveLength(4);
+    const localized =
+      Bun.semver.order(`v${app.softwareVersion}`, FIRST_LOCALIZED_RELEASE) >= 0;
+    for (const claim of [books, answers[8]!.acceptedAnswer.text, ...print]) {
+      expect(claim?.includes(preview), loc).toBe(!localized);
+      expect(claim, loc).toContain("EPUB 3");
+    }
+    if (loc === "en") {
+      const rtl = features.find((line) =>
+        line.includes("page-progression-direction"),
+      );
+      expect(rtl?.includes(preview)).toBe(!localized);
+    }
+  }
+});
+
 test("history distinguishes named drafts from automatic versions in every language", async () => {
   const claims = {
     en: [

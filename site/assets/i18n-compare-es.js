@@ -181,7 +181,7 @@
       "cmp.n.044":
         "14 plantillas: Guion de cine, Multicámara, Obra de teatro, Novela gráfica, Novela, Manuscrito y formatos Markdown (como MLA y Diario). No se hallaron plantillas AV a dos columnas, videojuegos/interactivo ni noticias.",
       "cmp.n.045":
-        "Entrada y salida, conservando notas, diálogo dual, números de escena, marcas de revisión e imágenes/rótulos en línea. También importa Fountain (con reglas para árabe, persa, francés y español), PDF con texto, Word (.docx con bidi RTL de ida y vuelta), Markdown (.md) y texto plano, y exporta EPUB 3 (.epub con lomo RTL nativo), Word (.docx con w:bidi/w:rtl nativo) y Markdown (.md) para libros simples o por partes; los archivos .fdr antiguos se reconocen con pasos para guardarlos como .fdx.",
+        "Entrada y salida, conservando notas, diálogo dual, números de escena, marcas de revisión e imágenes/rótulos en línea. También importa Fountain (con reglas para árabe, persa, francés y español), PDF con texto, Word (.docx), Markdown (.md) y texto plano, y exporta EPUB 3 (.epub), Word (.docx) y Markdown (.md) para libros simples o por partes; los archivos .fdr antiguos se reconocen con pasos para guardarlos como .fdx.",
       "cmp.n.046":
         "Formato nativo: abre y guarda .fdx (ambos). Cloud Writer abre archivos .fdx guardados en FD13 solo si no contienen funciones avanzadas (revisiones, páginas bloqueadas, control de cambios, alternativas, etiquetas o imágenes). FD Go edita archivos .fdx de FD13.",
       "cmp.n.047":
@@ -197,7 +197,7 @@
       "cmp.n.052":
         "Importa y exporta; Fountain es el formato nativo dentro de los archivos .highland, y los archivos .fountain planos pueden editarse directamente.",
       "cmp.n.053":
-        "Los guiones de izquierda a derecha comparten el diseño en pantalla y PDF. Para libros en árabe y persa usa Word o EPUB 3. El PDF paginado y la impresión RTL quedan pendientes del motor v4.",
+        "Los guiones de izquierda a derecha comparten el diseño en pantalla y PDF. La versión preliminar desde el código fuente incluye la exportación de libros de derecha a izquierda a Word o EPUB 3. El PDF paginado y la impresión RTL quedan pendientes del motor v4.",
       "cmp.n.054":
         "Guardar como PDF en FD13 (PDF con colores personalizados y páginas de revisión en color), Cloud (Guardar PDF en Vault) y FD Go. FD13/12 también puede importar PDF.",
       "cmp.n.055":

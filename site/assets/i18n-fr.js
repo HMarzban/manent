@@ -174,11 +174,11 @@
         "Dans la préversion depuis les sources, écrivez en arabe ou en persan en mode Reflow (script.direction). Exportez les livres RTL en Word ou EPUB 3. Le PDF paginé et l’impression RTL attendent le moteur de mise en page v4.",
       "faq.a6.rtlHead": "Écritures de droite à gauche :",
       "faq.a7":
-        "Déposez un fichier Final Draft .fdx, Fountain (.fountain), Word (.docx, y compris RTL), Markdown (.md), PDF textuel ou texte brut directement dans la bibliothèque, ou utilisez Importer… — cela marche dans le navigateur et hors ligne sur ordinateur. Manent conserve les notes, le dialogue simultané, les numéros de scène et les marques de révision depuis .fdx et Fountain, et résume en une ligne ce qui a été repris et si le nombre de pages a varié. Les anciens fichiers Final Draft .fdr ne sont pas lus directement ; si vous en déposez un, Manent le reconnaît et indique comment l’enregistrer en .fdx dans Final Draft 8 ou ultérieur. Vous pouvez réexporter en .fdx, Fountain, Word (.docx avec bidi RTL natif), EPUB 3 (.epub à progression RTL native), Markdown (.md), PDF ou archive de projet de scénario .zip à tout moment.",
+        "Déposez un fichier Final Draft .fdx, Fountain (.fountain), Word (.docx), Markdown (.md), PDF textuel ou texte brut directement dans la bibliothèque, ou utilisez Importer… — cela marche dans le navigateur et hors ligne sur ordinateur. Manent conserve les notes, le dialogue simultané, les numéros de scène et les marques de révision depuis .fdx et Fountain, et résume en une ligne ce qui a été repris et si le nombre de pages a varié. Les anciens fichiers Final Draft .fdr ne sont pas lus directement ; si vous en déposez un, Manent le reconnaît et indique comment l’enregistrer en .fdx dans Final Draft 8 ou ultérieur. Vous pouvez réexporter en .fdx, Fountain, Word (.docx), EPUB 3 (.epub), Markdown (.md), PDF pour les textes de gauche à droite ou archive de projet de scénario .zip à tout moment.",
       "faq.a8":
         "Utilisez des exemples sur un réseau privé de confiance. Toute personne connectée peut choisir un profil de démo, même celui du propriétaire. Oui. Le serveur Manent est un seul processus Bun et SQLite (aussi publié en binaire autonome à chaque version) que vous lancez sur votre machine ou réseau privé. Les propriétaires d’espace peuvent créer des clés API mk_ révocables en lecture seule pour l’API REST /api/v1/ — lister les dossiers, lire les lignes, exporter en .fdx ou récupérer l’Ink JSON compilé sans jamais exposer la Corbeille ni les scripts Privés — activer des notifications fiables de commentaires et @mentions vers un webhook personnalisé, Slack ou Resend, et configurer Paramètres de l’espace → Antenne pour les prompteurs MOS 2.8.5 et Autoscript WinPlus-IP (ou utiliser le relais MOS LAN bureau sur réseau de plateau ; vérifié sur prompteur MOS simulé déterministe, pas encore testé sur matériel physique).",
       "faq.a9":
-        "Oui. Assemblez les chapitres, vérifiez la table des matières et les pages en vis-à-vis, lancez les contrôles et exportez hors ligne. Utilisez Word ou EPUB 3 pour les livres de droite à gauche. Impression et PDF paginé nécessitent un texte de gauche à droite.",
+        "Oui. Assemblez les chapitres, vérifiez la table des matières et les pages en vis-à-vis, lancez les contrôles et exportez hors ligne. La préversion depuis les sources inclut l’export des livres de droite à gauche vers Word ou EPUB 3. Impression et PDF paginé nécessitent un texte de gauche à droite.",
       "faq.eyebrow": "Questions",
       "faq.h2.a": "Les questions des auteurs.",
       "faq.h2.b": "Des réponses franches.",
@@ -629,7 +629,7 @@
       "studio.api.winTitle": "API REST en lecture seule",
       "studio.eyebrow": "Fichiers, recherche et thèmes",
       "studio.files.body":
-        "Import hors ligne pour .fdx, Fountain, .docx (y compris RTL), .md, PDF textuel et texte brut — en conservant notes, dialogues simultanés et marques de révision, tout en reconnaissant les anciens .fdr avec la marche à suivre pour les enregistrer en .fdx. Export PDF prêt à imprimer, EPUB 3 RTL natif, Word (.docx) RTL aller-retour, Markdown, FDX, JSON/XML ou archive de projet de scénario .zip.",
+        "Import hors ligne pour .fdx, Fountain, .docx, .md, PDF textuel et texte brut — en conservant notes, dialogues simultanés et marques de révision, tout en reconnaissant les anciens .fdr avec la marche à suivre pour les enregistrer en .fdx. Export PDF pour les textes de gauche à droite, EPUB 3, Word (.docx), Markdown, FDX, JSON/XML ou archive de projet de scénario .zip.",
       "studio.files.footR": "Exporter les projets de scénario…",
       "studio.files.title": "Apportez vos textes. Emportez-les partout.",
       "studio.files.winTitle": "Inspecteur d’import hors ligne",
@@ -693,7 +693,7 @@
         "Réorganisez vos chapitres à côté de la page grâce au Suivi fantôme passif et à son bandeau Retour à…, suivez les objectifs de mots par chapitre, les notes de bas de page numérotées et les contrôles Livre hors ligne.",
       "write.books.b2Head": "Affinage",
       "write.books.b3":
-        "Relisez en doubles pages en vis-à-vis avec départs de chapitre en belle page, couverture, pages liminaires et table des matières automatique — puis exportez hors ligne en PDF, EPUB 3 RTL natif, Word (.docx) RTL aller-retour ou Markdown sans perte.",
+        "Relisez en doubles pages en vis-à-vis avec départs de chapitre en belle page, couverture, pages liminaires et table des matières automatique — puis exportez hors ligne en PDF pour les textes de gauche à droite, EPUB 3, Word (.docx) ou Markdown sans perte.",
       "write.books.b3Head": "Publication",
       "write.books.bench":
         "Saisie dans un livre non mesurée. Ancien test sur scénario, de la frappe à l’affichage. À 120 pages, 10,1 ms p50 et 14,3 ms p95. À 2 000 pages, 117 ms p50 et 342 ms p95, écart de 3,9 % entre les médianes du début, du milieu et de la fin. D-modest, Linux arm64, 2 vCPU, 4,3 Go, Chromium sans interface, 2 700 mesures par scénario.",

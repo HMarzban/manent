@@ -56,7 +56,7 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
           },
           {
             name: "اكتب في أي مكان وصدّر ملفات نظيفة",
-            text: "نعم. اجمع الفصول وراجع الفهرس والصفحات المتقابلة وافحص الكتاب ثم صدّره دون اتصال. استخدم Word أو EPUB 3 للكتب من اليمين إلى اليسار. تتطلب الطباعة وملفات PDF المرقّمة نصاً من اليسار إلى اليمين.",
+            text: "نعم. اجمع الفصول وراجع الفهرس والصفحات المتقابلة وافحص الكتاب ثم صدّره دون اتصال. تتطلب الطباعة وملفات PDF المرقّمة نصاً من اليسار إلى اليمين.",
           },
         ],
       },
@@ -90,7 +90,7 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
           },
           {
             name: "هرجا بنویسید و خروجی پاکیزه بگیرید",
-            text: "بله. فصل‌ها را ترکیب کنید، فهرست و صفحات روبه‌رو را بررسی کنید و آفلاین خروجی بگیرید. برای کتاب راست‌به‌چپ از Word یا EPUB 3 استفاده کنید. چاپ و PDF صفحه‌بندی‌شده به متن چپ‌به‌راست نیاز دارند.",
+            text: "بله. فصل‌ها را ترکیب کنید، فهرست و صفحات روبه‌رو را بررسی کنید و آفلاین خروجی بگیرید. چاپ و PDF صفحه‌بندی‌شده به متن چپ‌به‌راست نیاز دارند.",
           },
         ],
       },
@@ -125,7 +125,7 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
           },
           {
             name: "Écrivez partout et exportez proprement",
-            text: "Oui. Assemblez les chapitres, vérifiez la table des matières et les pages en vis-à-vis, lancez les contrôles et exportez hors ligne. Utilisez Word ou EPUB 3 pour les livres de droite à gauche. Impression et PDF paginé nécessitent un texte de gauche à droite.",
+            text: "Oui. Assemblez les chapitres, vérifiez la table des matières et les pages en vis-à-vis, lancez les contrôles et exportez hors ligne. Impression et PDF paginé nécessitent un texte de gauche à droite.",
           },
         ],
       },
@@ -160,7 +160,7 @@ export const LOCALE_SEO_COPY: Readonly<Record<StaticLocaleId, LocaleSeoCopy>> =
           },
           {
             name: "Escribe donde quieras y exporta sin fricción",
-            text: "Sí. Reúne capítulos, revisa el índice y las páginas enfrentadas, comprueba el libro y exporta sin conexión. Usa Word o EPUB 3 para libros de derecha a izquierda. La impresión y el PDF paginado requieren texto de izquierda a derecha.",
+            text: "Sí. Reúne capítulos, revisa el índice y las páginas enfrentadas, comprueba el libro y exporta sin conexión. La impresión y el PDF paginado requieren texto de izquierda a derecha.",
           },
         ],
       },

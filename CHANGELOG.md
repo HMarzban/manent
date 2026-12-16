@@ -75,6 +75,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-16 — The five public site languages distinguish the v0.1.1 downloads from the source preview’s right-to-left Word and EPUB exports. The pages also explain the left-to-right limit for paginated PDF and print.
+
 - 2026-12-16 — The editor reads the scroll position before drawing a remote change and avoids an extra layout read after ordinary typing.
 
 - 2026-12-16 — A History restore shares the current script with its Before restore version and reads existing block content only for replacements. A version saved during the restore remains the comparison point for the change summary.

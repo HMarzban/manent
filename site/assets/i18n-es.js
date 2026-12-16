@@ -172,11 +172,11 @@
         "En la versión preliminar desde el código fuente usa Reflow (script.direction) para árabe o persa. Exporta libros RTL a Word o EPUB 3. La impresión y el PDF paginado RTL quedan pendientes del motor v4.",
       "faq.a6.rtlHead": "Guiones de derecha a izquierda:",
       "faq.a7":
-        "Arrastra un archivo Final Draft .fdx, Fountain (.fountain), Word (.docx, incluidos documentos RTL), Markdown (.md), PDF con texto o texto plano directo a la Biblioteca, o usa Importar…: funciona en el navegador y sin conexión en escritorio. Manent conserva notas, diálogo dual, números de escena y marcas de revisión de .fdx y Fountain, y te resume en una línea qué se importó y si cambió el número de páginas. Los archivos antiguos Final Draft .fdr no se leen directamente: si sueltas uno, Manent lo reconoce y te explica cómo guardarlo como .fdx en Final Draft 8 o posterior. En cualquier momento puedes exportar de vuelta a .fdx, Fountain, Word (.docx con bidi RTL nativo), EPUB 3 (.epub con progresión de lomo RTL nativa), Markdown (.md), PDF o un archivo ZIP del proyecto de guion.",
+        "Arrastra un archivo Final Draft .fdx, Fountain (.fountain), Word (.docx), Markdown (.md), PDF con texto o texto plano directo a la Biblioteca, o usa Importar…: funciona en el navegador y sin conexión en escritorio. Manent conserva notas, diálogo dual, números de escena y marcas de revisión de .fdx y Fountain, y te resume en una línea qué se importó y si cambió el número de páginas. Los archivos antiguos Final Draft .fdr no se leen directamente: si sueltas uno, Manent lo reconoce y te explica cómo guardarlo como .fdx en Final Draft 8 o posterior. En cualquier momento puedes exportar de vuelta a .fdx, Fountain, Word (.docx), EPUB 3 (.epub), Markdown (.md), PDF para texto de izquierda a derecha o un archivo ZIP del proyecto de guion.",
       "faq.a8":
         "Usa guiones de ejemplo en una red privada de confianza. Cualquiera que se conecte puede elegir cualquier identidad de prueba, incluso la del propietario. Sí. El servidor de Manent es un único proceso Bun y SQLite (publicado también como binario independiente en cada versión) que puedes correr en tu propio equipo o red privada. Quien administra el espacio puede emitir claves mk_ revocables de solo lectura para la API REST /api/v1/ — listar carpetas, leer líneas, exportar .fdx o descargar Ink compilado en JSON sin exponer nunca Papelera ni guiones Privados —, activar avisos fiables de comentarios y @menciones hacia webhooks propios, Slack o correo por Resend, y configurar Ajustes del espacio → Emisión para teleprónters externos MOS 2.8.5 y Autoscript WinPlus-IP (o el puente LAN MOS de escritorio; verificado contra un simulador MOS determinista, aún sin probar en hardware físico de estudio).",
       "faq.a9":
-        "Sí. Reúne capítulos, revisa el índice y las páginas enfrentadas, comprueba el libro y exporta sin conexión. Usa Word o EPUB 3 para libros de derecha a izquierda. La impresión y el PDF paginado requieren texto de izquierda a derecha.",
+        "Sí. Reúne capítulos, revisa el índice y las páginas enfrentadas, comprueba el libro y exporta sin conexión. La versión preliminar desde el código fuente incluye la exportación de libros de derecha a izquierda a Word o EPUB 3. La impresión y el PDF paginado requieren texto de izquierda a derecha.",
       "faq.eyebrow": "Preguntas",
       "faq.h2.a": "Lo que preguntan en sala.",
       "faq.h2.b": "Respuestas sin rodeos.",
@@ -628,7 +628,7 @@
       "studio.api.winTitle": "API REST de solo lectura",
       "studio.eyebrow": "Archivos, búsqueda y temas",
       "studio.files.body":
-        "Importación sin conexión de .fdx, Fountain, .docx (también RTL), .md, PDF con texto y texto plano — conservando notas, diálogo dual y marcas de revisión, y reconociendo archivos antiguos .fdr con los pasos para guardarlos como .fdx. Exporta PDF listo para imprenta, EPUB 3 RTL nativo, Word (.docx) RTL de ida y vuelta, Markdown, FDX, JSON/XML o un archivo ZIP del proyecto de guion.",
+        "Importación sin conexión de .fdx, Fountain, .docx, .md, PDF con texto y texto plano — conservando notas, diálogo dual y marcas de revisión, y reconociendo archivos antiguos .fdr con los pasos para guardarlos como .fdx. Exporta PDF para texto de izquierda a derecha, EPUB 3, Word (.docx), Markdown, FDX, JSON/XML o un archivo ZIP del proyecto de guion.",
       "studio.files.footR": "Exportar proyectos de guion…",
       "studio.files.title": "Trae tus guiones. Llévalos a cualquier parte.",
       "studio.files.winTitle": "Inspector de importación sin conexión",
@@ -691,7 +691,7 @@
         "Reordena capítulos junto a la página con Seguimiento discreto y su banda Volver a …, controla metas de palabras por capítulo, notas al pie numeradas en línea y Comprobaciones de libro sin conexión.",
       "write.books.b2Head": "Revisión",
       "write.books.b3":
-        "Revisa pliegos enfrentados con aperturas de capítulo en página impar, portada, preliminares, cierre e índice automático — y exporta PDF, EPUB 3 RTL nativo, Word (.docx) RTL de ida y vuelta o Markdown sin pérdidas, todo sin conexión.",
+        "Revisa pliegos enfrentados con aperturas de capítulo en página impar, portada, preliminares, cierre e índice automático — y exporta PDF para texto de izquierda a derecha, EPUB 3, Word (.docx) o Markdown sin pérdidas, todo sin conexión.",
       "write.books.b3Head": "Publicación",
       "write.books.bench":
         "No se midió la escritura de libros. Prueba anterior en guiones, desde la tecla hasta la pantalla. Con 120 páginas, 10,1 ms p50 y 14,3 ms p95. Con 2000 páginas, 117 ms p50 y 342 ms p95, con un 3,9 % de diferencia entre medianas al inicio, centro y final. D-modest, Linux arm64, 2 vCPU, 4,3 GB, Chromium sin interfaz, 2700 muestras por guion.",

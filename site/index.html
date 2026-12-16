@@ -3,10 +3,10 @@
   lang="en-GB"
   dir="ltr"
   data-m-sprite="assets/icons.svg?v=f1c84cdd"
-  data-i18n-ar="assets/i18n-ar.js?v=27904721"
-  data-i18n-fa="assets/i18n-fa.js?v=ffb07d9c"
-  data-i18n-fr="assets/i18n-fr.js?v=cd508c1e"
-  data-i18n-es="assets/i18n-es.js?v=30d8f37b"
+  data-i18n-ar="assets/i18n-ar.js?v=fabcfd85"
+  data-i18n-fa="assets/i18n-fa.js?v=0d19cabf"
+  data-i18n-fr="assets/i18n-fr.js?v=ef1ceb3c"
+  data-i18n-es="assets/i18n-es.js?v=7e1008c8"
 >
   <head>
     <meta charset="utf-8" />
@@ -243,7 +243,7 @@
               "Version History shows named drafts, production issues and automatic versions. The server keeps fewer automatic versions as they age. Compare changes with the Minimap, Changes since and Who wrote this. Restore a scene or a whole script. Rundown History includes In the grid, Side by side and As it was, with non-colour diff badges. Connect to save, name or restore a rundown version.",
               "Eight script formats — screenplay, multi-camera, stage play, manuscript, animation, variety and podcasts, game script and Ink — plus Show and News rundowns with reusable templates (Save template… as project default or shared workspace template, pure stripping of dates, timings, previous values, comments and revision marks, fresh ID minting on New rundown / New script, and Project settings → Templates)",
               "Inline images and broadcast chyrons (Image, Lower third, Over the shoulder, Full screen) with adjustable line height, editable on-page captions, zero-dialog image picking, offline-first project asset storage, and PDF, FDX, Fountain, Project Archive and MOS export support",
-              "FDX, Fountain (with Arabic, Persian, French and Spanish cue rules), Word (.docx, with native RTL w:bidi/w:rtl round-trip) and Markdown (.md) in and out; EPUB 3 (.epub, with native RTL page-progression-direction) export; text-based PDF and plain text import; French U+202F narrow non-breaking spaces and Ÿ in script and Report PDFs; older .fdr files recognised with steps to save as .fdx",
+              "Import and export FDX, Fountain, Word (.docx) and Markdown (.md). Export EPUB 3 (.epub) and left-to-right PDF. Import text-based PDF and plain text. Older .fdr files are recognised with steps to save as .fdx. The source preview includes Arabic, Persian, French and Spanish Fountain cue rules, native RTL Word round-trip (w:bidi/w:rtl), RTL EPUB 3 page-progression-direction, French U+202F narrow non-breaking spaces and Ÿ in script and Report PDFs.",
               "Source preview script project backups. Each person can export their locally stored scripts with available named drafts and images. This excludes outlines, full history and projects with rundowns. Export each rundown separately. Project Archive (.zip) export, Game Script JSON and XML line-data exports, and Animation Pickup lines CSV",
               "Live Web Worker Ink compiler with inline problem markers, interactive Play Beside player for both Game Script and Ink (replay, visited gutter marks and live Variables editing), and shared Ink Reader Player links (/r/<token>)",
               "Series Board with storylines, companion outlines and room logs Beside the script, Names and facts, pre-send Checks, bare Room window with Take keys and watermarked Reader links",
@@ -295,7 +295,7 @@
                 "@type": "HowToStep",
                 "position": 3,
                 "name": "Check the revised pages and export",
-                "text": "Yes. Combine chapters, check the Table of Contents and facing spreads, run Book checks and export offline. Use Word or EPUB 3 for right-to-left books. Printed layouts and paginated PDF require left-to-right text.",
+                "text": "Yes. Combine chapters, check the Table of Contents and facing spreads, run Book checks and export offline. Printed layouts and paginated PDF require left-to-right text.",
                 "url": "https://hmarzban.github.io/manent/#files"
               }
             ]
@@ -373,7 +373,7 @@
                 "name": "How do I move my scripts from Final Draft, Fountain, Word or PDF?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Drop a Final Draft .fdx, Fountain (.fountain), Word (.docx, including RTL documents), Markdown (.md), text-based PDF or plain-text file straight onto the Library, or use Import… — it works in the browser and offline on desktop. Manent keeps notes, dual dialogue, scene numbers and revision marks from .fdx and Fountain, and tells you in one line what came across and whether the page count changed. Older Final Draft .fdr files aren't read directly; if you drop one in, Manent recognises it and shows how to save it as .fdx in Final Draft 8 or later. You can export back to .fdx, Fountain, Word (.docx, with native RTL bidi), EPUB 3 (.epub, with native RTL spine progression), Markdown (.md), left-to-right PDF or a script project archive (.zip)."
+                  "text": "Drop a Final Draft .fdx, Fountain (.fountain), Word (.docx), Markdown (.md), text-based PDF or plain-text file straight onto the Library, or use Import… — it works in the browser and offline on desktop. Manent keeps notes, dual dialogue, scene numbers and revision marks from .fdx and Fountain, and tells you in one line what came across and whether the page count changed. Older Final Draft .fdr files aren't read directly; if you drop one in, Manent recognises it and shows how to save it as .fdx in Final Draft 8 or later. You can export back to .fdx, Fountain, Word (.docx), EPUB 3 (.epub), Markdown (.md), left-to-right PDF or a script project archive (.zip)."
                 }
               },
               {
@@ -389,7 +389,7 @@
                 "name": "Can I write and publish books as well as scripts?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Yes. Combine chapters, check the Table of Contents and facing spreads, run Book checks and export offline. Use Word or EPUB 3 for right-to-left books. Printed layouts and paginated PDF require left-to-right text."
+                  "text": "Yes. Combine chapters, check the Table of Contents and facing spreads, run Book checks and export offline. The source preview includes Word and EPUB 3 export for right-to-left books. Printed layouts and paginated PDF require left-to-right text."
                 }
               },
               {
@@ -3173,8 +3173,8 @@
                     <span data-i18n="write.books.b3"
                       >Proof two-up <b>facing spreads</b> with right-hand
                       chapter openings, cover &amp; front/back matter, and an
-                      automatic <b>Table of Contents</b> — then export PDF,
-                      native RTL <b>EPUB 3</b>, round-trip RTL Word
+                      automatic <b>Table of Contents</b> — then export a
+                      left-to-right PDF, <b>EPUB 3</b>, Word
                       (<code>.docx</code>) or lossless
                       <b>Markdown</b> offline.</span
                     >
@@ -4941,12 +4941,10 @@
                 </h3>
                 <p data-i18n="studio.files.body">
                   Offline import for <code>.fdx</code>, Fountain,
-                  <code>.docx</code> (including RTL), <code>.md</code>,
-                  text-based PDF and plain text — keeping notes, dual dialogue
-                  and revision marks, while recognising older
-                  <code>.fdr</code> files with steps to save as
-                  <code>.fdx</code>. Export left-to-right PDF, native RTL
-                  <b>EPUB 3</b>, round-trip RTL
+                  <code>.docx</code>, <code>.md</code>, text-based PDF and plain
+                  text — keeping notes, dual dialogue and revision marks, while
+                  recognising older <code>.fdr</code> files with steps to save
+                  as <code>.fdx</code>. Export left-to-right PDF, <b>EPUB 3</b>,
                   <b>Word</b> (<code>.docx</code>), <b>Markdown</b>, FDX,
                   JSON/XML or a script project archive <code>.zip</code>.
                 </p>
@@ -5994,21 +5992,20 @@
                   </div>
                   <p data-i18n="faq.a7">
                     Drop a Final Draft <code>.fdx</code>, Fountain
-                    (<code>.fountain</code>), Word (<code>.docx</code>,
-                    including RTL documents), Markdown (<code>.md</code>),
-                    text-based PDF or plain-text file straight onto the Library,
-                    or use <b>Import…</b> — it works in the browser and offline
-                    on desktop. Manent keeps notes, dual dialogue, scene numbers
-                    and revision marks from <code>.fdx</code> and Fountain, and
-                    tells you in one line what came across and whether the page
-                    count changed. Older Final Draft <code>.fdr</code> files
-                    aren't read directly; if you drop one in, Manent recognises
-                    it and shows how to save it as <code>.fdx</code> in Final
-                    Draft 8 or later. You can export back to <code>.fdx</code>,
-                    Fountain, Word (<code>.docx</code>, with native RTL bidi),
-                    EPUB 3 (<code>.epub</code>, with native RTL spine
-                    progression), Markdown (<code>.md</code>), left-to-right PDF
-                    or a script project archive (.zip).
+                    (<code>.fountain</code>), Word (<code>.docx</code>),
+                    Markdown (<code>.md</code>), text-based PDF or plain-text
+                    file straight onto the Library, or use <b>Import…</b> — it
+                    works in the browser and offline on desktop. Manent keeps
+                    notes, dual dialogue, scene numbers and revision marks from
+                    <code>.fdx</code> and Fountain, and tells you in one line
+                    what came across and whether the page count changed. Older
+                    Final Draft <code>.fdr</code> files aren't read directly; if
+                    you drop one in, Manent recognises it and shows how to save
+                    it as <code>.fdx</code> in Final Draft 8 or later. You can
+                    export back to <code>.fdx</code>, Fountain, Word
+                    (<code>.docx</code>), EPUB 3 (<code>.epub</code>), Markdown
+                    (<code>.md</code>), left-to-right PDF or a script project
+                    archive (.zip).
                   </p>
                 </div>
                 <div class="lp-faq-folio-foot">
@@ -6137,9 +6134,10 @@
                   </div>
                   <p data-i18n="faq.a9">
                     Yes. Combine chapters, check the Table of Contents and
-                    facing spreads, run Book checks and export offline. Use Word
-                    or EPUB 3 for right-to-left books. Printed layouts and
-                    paginated PDF require left-to-right text.
+                    facing spreads, run Book checks and export offline. The
+                    source preview includes Word and EPUB 3 export for
+                    right-to-left books. Printed layouts and paginated PDF
+                    require left-to-right text.
                   </p>
                 </div>
                 <div class="lp-faq-folio-foot">

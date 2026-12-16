@@ -184,7 +184,7 @@
       "cmp.n.044":
         "14 modèles : Scénario, Multi-caméra, Théâtre, Bande dessinée, Roman, Manuscrit et formats Markdown (p. ex. MLA, Journal). Aucun modèle audiovisuel deux colonnes, jeu/interactif ou rédaction trouvé.",
       "cmp.n.045":
-        "Import et export avec notes, dialogues doubles, numéros de scène, marques de révision et images/habillages en ligne. Importe aussi Fountain (avec règles de découpage arabes, persanes, françaises et espagnoles), PDF texte, Word (.docx avec aller-retour bidirectionnel RTL), Markdown (.md) et texte brut, et exporte en EPUB 3 (.epub avec progression RTL native), Word (.docx avec w:bidi/w:rtl natifs) et Markdown (.md) pour livres simples ou en plusieurs parties ; les anciens fichiers .fdr sont reconnus avec marche à suivre pour les enregistrer en .fdx.",
+        "Import et export avec notes, dialogues doubles, numéros de scène, marques de révision et images/habillages en ligne. Importe aussi Fountain (avec règles de découpage arabes, persanes, françaises et espagnoles), PDF texte, Word (.docx), Markdown (.md) et texte brut, et exporte en EPUB 3 (.epub), Word (.docx) et Markdown (.md) pour livres simples ou en plusieurs parties ; les anciens fichiers .fdr sont reconnus avec marche à suivre pour les enregistrer en .fdx.",
       "cmp.n.046":
         "Format natif : ouvre et enregistre les .fdx (aller-retour). Cloud Writer n’ouvre les .fdx enregistrés par FD13 que s’ils ne contiennent pas de fonctions avancées (révisions, pages verrouillées, suivi des modifications, variantes, étiquettes, images). FD Go édite les .fdx de FD13.",
       "cmp.n.047":
@@ -200,7 +200,7 @@
       "cmp.n.052":
         "Import et export ; Fountain est le format texte natif à l’intérieur des fichiers .highland, et les fichiers .fountain bruts s’éditent directement.",
       "cmp.n.053":
-        "Les scénarios de gauche à droite utilisent la même mise en page à l’écran et en PDF. Pour les livres en arabe et persan, choisissez Word ou EPUB 3. Le PDF paginé et l’impression RTL attendent le moteur de mise en page v4.",
+        "Les scénarios de gauche à droite utilisent la même mise en page à l’écran et en PDF. La préversion depuis les sources inclut l’export des livres de droite à gauche vers Word ou EPUB 3. Le PDF paginé et l’impression RTL attendent le moteur de mise en page v4.",
       "cmp.n.054":
         "Enregistrer en PDF dans FD13 (couleurs personnalisées, pages de révision colorées), Cloud (Save PDF to Vault) et FD Go. FD13/12 peuvent aussi importer des PDF.",
       "cmp.n.055":
