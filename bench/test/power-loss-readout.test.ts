@@ -7,6 +7,7 @@ import { blockView } from "@manent/schema";
 import { openSqliteStorage } from "@manent/storage";
 import { createTempTrees } from "@manent/testkit";
 import { HOME, docIdOf } from "../server/support.ts";
+import { copyCut } from "../server/power-loss/power-loss.bench.ts";
 import { markerLines } from "../server/power-loss/readout.ts";
 import { createCutAudit } from "../server/power-loss/report.ts";
 
@@ -453,4 +454,38 @@ test("the full control requires one exact marker per block", () => {
   });
   expect(markerLines(block, "standard")).toEqual(["dana 1", "dana 10"]);
   expect(markerLines(block, "full")).toEqual(["dana 1\ndana 10"]);
+});
+
+test("a live cut reports which real database files held read marks", async () => {
+  const source = await saved(edits());
+  const store = openSqliteStorage({ dir: join(source, "data"), now: () => 20 });
+  try {
+    const { log } = store.open(HOME);
+    log.append({
+      docId,
+      generation: 1,
+      userId: "private author",
+      update: edits()[0]!,
+      origin: "edit",
+      clocks: [],
+    });
+    const marked = await copyCut(source, await trees.tree({}));
+    expect(marked).toContain(file);
+    expect(marked).toContain("control.sqlite");
+  } finally {
+    store.close();
+  }
+  // Closing a handle need not unlink its WAL. Check the files that actually remain.
+  const names = await fs.readdir(join(source, "data"));
+  const existing = names.filter(
+    (name) => name.endsWith(".sqlite") && names.includes(name + "-wal"),
+  );
+  expect((await copyCut(source, await trees.tree({}))).toSorted()).toEqual(
+    existing.toSorted(),
+  );
+  const cold = await trees.tree({});
+  await fs.mkdir(join(cold, "data"));
+  await fs.copyFile(join(source, "data", file), join(cold, "data", file));
+  expect(await copyCut(cold, await trees.tree({}))).toEqual([]);
+  expect(await fs.readdir(join(cold, "data"))).toEqual([file]);
 });

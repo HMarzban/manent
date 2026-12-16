@@ -75,6 +75,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-16 — Standard and quick recovery checks keep the active SQLite logs available while copying the database files. The full control still copies during log rotation. Upgrade instructions explain how to keep work from an older offline desktop whose original studio is unknown.
+
 - 2026-12-15 — The standard live recovery check keeps up to 16 marker lines in a paragraph to reduce memory use. Each line is still a separate edit. Both the standard check and the original one-line-per-block control in `--full` mode check all 50 copies.
 
 - 2026-12-15 — A blank demo identity or a progress file copied from another server can no longer start new sample work during recovery.

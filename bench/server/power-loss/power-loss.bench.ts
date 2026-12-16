@@ -5,13 +5,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRng } from "@manent/demo";
 import { blockView } from "@manent/schema";
+import { withWalReadMarks } from "@manent/storage/testing";
 import type { DocHandle } from "@manent/sync-client";
 import { createBot, removeTempTree, startTestServer } from "@manent/testkit";
 import type { Bot, TestServer } from "@manent/testkit";
 import { benchMode } from "../../env.ts";
 import type { Measurement, Scenario } from "../../harness.ts";
 import { delay, docIdOf, shareScript, until } from "../support.ts";
-import { FIXTURES, markerLines } from "./readout.ts";
+import { FIXTURES, PROJECT, markerLines } from "./readout.ts";
 import { createCutAudit } from "./report.ts";
 
 const EDITORS = ["dana", "sam", "priya"] as const;
@@ -23,12 +24,19 @@ const READ_TIMEOUT_MS = 30_000;
 export async function copyCut(
   source: string,
   destination: string,
-): Promise<void> {
-  await cp(source, destination, {
-    recursive: true,
-    // SQLite recreates this volatile WAL index on recovery. Windows locks it while in use.
-    filter: (file) => !file.endsWith(".sqlite-shm"),
-  });
+): Promise<readonly string[]> {
+  const copy = () =>
+    cp(source, destination, {
+      recursive: true,
+      // SQLite recreates this volatile WAL index on recovery. Windows locks it while in use.
+      filter: (file) => !file.endsWith(".sqlite-shm"),
+    });
+  // Keep the original unprotected file copy as a separate structural control.
+  if (benchMode() === "full") {
+    await copy();
+    return [];
+  }
+  return withWalReadMarks(join(source, "data"), copy);
 }
 
 /** Opens a fresh server on a snapshot directory and records the first live view. */
@@ -68,7 +76,8 @@ async function observeCuts(
   linesPerBlock: number,
   docId: string,
   audit: ReturnType<typeof createCutAudit>,
-): Promise<void> {
+): Promise<number[]> {
+  const marks: number[] = [];
   await shareScript(server, docId, EDITORS.slice(1));
   const bots: Bot[] = [];
   const timers: Timer[] = [];
@@ -121,13 +130,19 @@ async function observeCuts(
           target: copyDir,
           acknowledged,
           writers,
-          copy: () => copyCut(server.dataDir, copyDir),
+          copy: async () => {
+            const held = await copyCut(server.dataDir, copyDir);
+            if (benchMode() !== "full" && !held.includes(PROJECT))
+              throw new Error("the live project WAL had no read mark");
+            marks.push(held.length);
+          },
           read: (record) => readCopy(copyDir, docId, record),
         });
       } finally {
         await removeTempTree(copyDir);
       }
     }
+    return marks;
   } finally {
     for (const timer of timers) clearInterval(timer);
     for (const stop of stops) stop();
@@ -146,8 +161,9 @@ const scenario: Scenario = {
     const docId = docIdOf(0);
     const audit = createCutAudit(docId, server);
     let result: Measurement[];
+    let marks: number[];
     try {
-      await observeCuts(server, cuts, linesPerBlock, docId, audit);
+      marks = await observeCuts(server, cuts, linesPerBlock, docId, audit);
     } finally {
       try {
         result = await audit.finish(server);
@@ -157,6 +173,11 @@ const scenario: Scenario = {
     }
     return [
       ...result,
+      {
+        metric: "cut_wal_read_marks",
+        unit: "count",
+        samples: marks,
+      },
       {
         metric: "marker_lines_per_block",
         unit: "count",

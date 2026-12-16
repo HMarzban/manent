@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Keep the SQLite log with the database pages it covers
+
+- Date: 2026-12-16
+
+### What happened
+
+A checkpoint could move a committed edit into the database after that file had been copied. A later write could then reuse the beginning of the write-ahead log before the copy reached it. The recovered files opened cleanly with an earlier version of the script.
+
+### How it was caught
+
+A two-edit example copied the main file, ran a passive checkpoint, wrote to a different page and copied the log. The live writer still held both edits. The copy held only the first, even though its integrity check passed. Holding a read transaction across both reads kept the second edit available.
+
+### Rule
+
+For a protected copy, start a real read on each active database and keep the connection open until copying ends. Check that the project was covered, release the readers on interruption and keep an unprotected control. A clean integrity check does not establish that every expected edit is present.
+
+### Enforced by
+
+`packages/storage/test/wal-read.test.ts` and `bench/test/power-loss-readout.test.ts`.
+
 ## Count edits separately from document blocks in recovery checks
 
 - Date: 2026-12-15

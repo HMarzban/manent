@@ -10,7 +10,7 @@ import type { TempTrees } from "@manent/testkit";
 import { benchMode } from "../../env.ts";
 import { HOME } from "../support.ts";
 
-const PROJECT = `project-${HOME.id}.sqlite`;
+export const PROJECT = `project-${HOME.id}.sqlite`;
 
 // Keep the original one-block-per-marker workload as the full control.
 export const FIXTURES = {
