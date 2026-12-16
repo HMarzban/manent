@@ -126,12 +126,15 @@ function fakeDesk(width: number): Desk {
 }
 
 /** A place 600 px tall at the viewport's top that scrolls. */
-function fakePlace(): HTMLElement {
+function fakePlace(read?: () => void): HTMLElement {
   const place = document.body.appendChild(document.createElement("div"));
   place.style.overflowY = "auto";
   let top = 0;
   Object.defineProperty(place, "scrollTop", {
-    get: () => top,
+    get: () => {
+      read?.();
+      return top;
+    },
     set: (value: number) => {
       top = value;
     },
@@ -178,12 +181,13 @@ function editor(
     editable?: boolean;
     zoom?: ScriptEditorOptions["zoom"];
     host?: (host: EditorPluginHost) => void;
+    onScrollRead?: () => void;
     defer?: (work: () => void) => void;
   } = {},
 ): Made {
   const doc = options.doc ?? docOf([["one", "two", "three"]]);
   const fakes: Fakes = {
-    place: fakePlace(),
+    place: fakePlace(options.onScrollRead),
     frames: fakeFrames(),
     timers: fakeTimers(),
     personal: fakeReader(),
@@ -198,6 +202,7 @@ function editor(
   const { guard } = fakes;
   const binding: EditorBinding = {
     ...staticBinding(doc),
+    isRemote: (tr) => tr.getMeta("remote") === true,
     plugins: [bindingKey("binding-a"), bindingKey("binding-b")],
     presence: {
       publish: (place) => fakes.published.push(place),
@@ -352,6 +357,23 @@ test("every document-changing dispatch is inside the guard, and nothing else is"
     ["enter", "leave", "enter", "leave", "enter", "leave"],
     [1, 1, 1, 0],
   ]);
+});
+
+test("the scroll baseline is read before drawing a remote edit and never after typing on the same line", () => {
+  const reads: string[] = [];
+  let record: (() => void) | undefined;
+  const { e } = editor({
+    doc: docOf([Array.from({ length: 100 }, () => "one")]),
+    onScrollRead: () => record?.(),
+  });
+  const { view } = e;
+  view.dispatch(view.state.tr.insertText("a"));
+  record = () => reads.push(view.state.doc.lastChild!.lastChild!.textContent);
+  view.dispatch(view.state.tr.insertText("b"));
+  expect(reads).toEqual([]);
+  const end = view.state.doc.content.size - 2;
+  view.dispatch(view.state.tr.insertText("!", end).setMeta("remote", true));
+  expect(reads).toEqual(["one"]);
 });
 
 test("changing the paper repaginates without reconfiguring a plugin", () => {

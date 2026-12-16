@@ -12,6 +12,7 @@ import type { LayoutView } from "../page/config.ts";
 import type { PageScaffold } from "../page/scaffold.ts";
 import { mountPageView } from "../pagination/page-view.ts";
 import type { PageViewPorts } from "../pagination/page-view.ts";
+import { updateScrolledView } from "../scroll/stability.ts";
 import type { ScrollPorts } from "../scroll/stability.ts";
 import type { ScriptDirection } from "./direction.ts";
 import { mountPlainView } from "./plain-view.ts";
@@ -45,12 +46,14 @@ function guardedDispatch(
 ): (view: EditorView, tr: Transaction) => void {
   return (view, tr) => {
     if (!tr.docChanged) {
-      view.updateState(view.state.apply(tr));
+      updateScrolledView(view, view.state.apply(tr));
       return;
     }
     guard.enter();
     try {
-      mark("editor.dispatch", () => view.updateState(view.state.apply(tr)));
+      mark("editor.dispatch", () =>
+        updateScrolledView(view, view.state.apply(tr)),
+      );
     } finally {
       guard.leave();
     }

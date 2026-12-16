@@ -42,6 +42,14 @@ interface Changes {
 
 const changesKey = new PluginKey<Changes>("scroll");
 
+const beforeDraw = new WeakMap<EditorView, (next: EditorState) => void>();
+
+/** Take the reader's position before a remote edit changes the page or another rule scrolls it. */
+export function updateScrolledView(view: EditorView, next: EditorState): void {
+  beforeDraw.get(view)?.(next);
+  view.updateState(next);
+}
+
 // What the reader reads: a block by id, looked for again near the index it last had. An anchor read from the
 // caret follows the caret through the person's own edits.
 interface BlockAnchor {
@@ -221,18 +229,29 @@ function scrollView(
   let owed: { readonly from: number; readonly by: number } | null = null;
   // the scroll as this plugin left it, so that a scroll by the person can be told from its own
   let settled = scroller.scrollTop;
+  let prepared: EditorState | null = null;
+  beforeDraw.set(view, (next) => {
+    const was = changesKey.getState(view.state)!;
+    const now = changesKey.getState(next)!;
+    if (owed === null && now.remote !== was.remote)
+      settled = scroller.scrollTop;
+    prepared = next;
+  });
   const record = () => {
     if (!view.composing) anchor = readAnchor(view, options, scroller);
   };
   // a browser fires scroll events at most once a frame
   const onScroll = () => {
-    if (Math.abs(scroller.scrollTop - settled) >= 1) line.release();
-    settled = scroller.scrollTop;
+    const top = scroller.scrollTop;
+    if (Math.abs(top - settled) >= 1) line.release();
+    settled = top;
     record();
   };
   scroller.addEventListener("scroll", onScroll);
   return {
     update(_, prev: EditorState) {
+      const observed = prepared === view.state;
+      prepared = null;
       const was = changesKey.getState(prev)!;
       const now = changesKey.getState(view.state)!;
       if (
@@ -252,6 +271,7 @@ function scrollView(
       }
       // while an input method composes, nothing is corrected until the update after it ends
       if (view.composing) return;
+      const typewriter = options.typewriter();
       if (owed !== null) {
         // set, not added to: a rule ahead of this one may already have scrolled for the same change
         if (owed.by !== 0) scroller.scrollTop = owed.from + owed.by;
@@ -262,15 +282,17 @@ function scrollView(
         // typing over a selection leaves a caret where there was none, so the anchor is read afresh
         if (!prev.selection.empty && view.state.selection.empty) record();
         else if (anchor !== null) anchor = followed(view, anchor, options);
-        if (options.typewriter()) line.typed(view);
+        if (typewriter) line.typed(view);
         else line.release();
       } else if (!prev.selection.eq(view.state.selection)) {
         line.release();
         record();
       }
-      settled = scroller.scrollTop;
+      // Typewriter mode distinguishes its own scroll events. Standalone views have no pre-draw hook.
+      if (!observed || typewriter) settled = scroller.scrollTop;
     },
     destroy() {
+      beforeDraw.delete(view);
       scroller.removeEventListener("scroll", onScroll);
       scroller.style.setProperty("overflow-anchor", anchoring);
     },

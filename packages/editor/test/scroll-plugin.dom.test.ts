@@ -15,6 +15,7 @@ import {
   sectionEnter,
   setPagination,
 } from "../src/index.ts";
+import { updateScrolledView } from "../src/scroll/stability.ts";
 import { counter, docOf, script, state, stateAt } from "./docs.ts";
 
 withDom();
@@ -213,6 +214,32 @@ test("a remote edit above the reader that another rule already scrolled for stil
       330,
     ),
   );
+});
+
+test("a second edit before the next scroll event starts from the first edit's actual scroll", () => {
+  const m = mount(script(400), { ahead: correctsToo });
+  m.layout.top = { block: 300, offsetPx: 0 };
+  scrolled(m.scroller.element);
+  const { view } = m;
+  const below = blockPos(pagesOf(view).index, 350) + 1;
+  updateScrolledView(
+    view,
+    view.state.apply(view.state.tr.insertText("Rain.", below)),
+  );
+  const before = pagesOf(view);
+  updateScrolledView(
+    view,
+    view.state.apply(remote(view, withLinesAt(view.state.doc, 10, 30))),
+  );
+  const after = pagesOf(view);
+  const shift = anchorShiftPx(
+    before.pagination,
+    after.pagination,
+    after.settings.engine,
+    { first: 10, oldEnd: 10, newEnd: 40 },
+    330,
+  );
+  expect(m.scroller.writes).toEqual([500, 1000, 500 + shift]);
 });
 
 test("a remote edit that adds 250 blocks above the reader still scrolls by the height it added", () => {
