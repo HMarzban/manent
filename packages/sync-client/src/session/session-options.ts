@@ -41,6 +41,7 @@ export interface SessionOptions {
   link: SessionLink;
   writeSchema: number;
   uploadVersion: ((version: DeviceVersion) => Promise<boolean>) | null;
+  probeConnection(): void;
   replaceConnection(reason: string): void;
   /** This document's meta changed, and every write started so far has settled. */
   metaChanged(): void;

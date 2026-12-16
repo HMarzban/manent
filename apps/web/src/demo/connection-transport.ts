@@ -14,6 +14,8 @@ export const SLOW_DELAY_MS = 1_500;
 export interface ConnectionControl {
   mode: Subscribable<ConnectionMode>;
   set(mode: ConnectionMode): void;
+  /** The supervisor's answer for this visit, independent of the saved Connection choice. */
+  serverStopped?(stopped: boolean): void;
 }
 
 interface Waiting {
@@ -58,6 +60,7 @@ export function connectionTransport(options: {
   clock: Clock;
   delayMs: number;
   control: { mode(): ConnectionMode };
+  serverStopped?: () => boolean;
 }): Transport {
   const { transport, control } = options;
   const out = createLine(options.clock);
@@ -76,8 +79,10 @@ export function connectionTransport(options: {
   return {
     connect(handlers) {
       const inward = createLine(options.clock);
-      return request(() =>
-        transport.connect({
+      return request(() => {
+        if (options.serverStopped?.())
+          return Promise.reject(new ConnectError("unreachable"));
+        return transport.connect({
           onFrame(frame) {
             inward(delay(), () => {
               if (!offline()) handlers.onFrame(frame);
@@ -85,8 +90,8 @@ export function connectionTransport(options: {
           },
           onClose: (code, reason) =>
             inward(0, () => handlers.onClose(code, reason)),
-        }),
-      ).then((connection): Connection => ({
+        });
+      }).then((connection): Connection => ({
         send(frame) {
           out(delay(), () => {
             if (!offline()) connection.send(frame);

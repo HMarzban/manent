@@ -70,10 +70,8 @@ export function RootLayout(props: {
     fetch: props.fetch,
     disabled: cleanWorkspace,
   });
-  const { resetting, reseeded } = useResetting(
-    useServerState(control),
-    demo?.seedId ?? null,
-  );
+  const server = useServerState(control);
+  const { resetting, reseeded } = useResetting(server, demo?.seedId ?? null);
   useEffect(() => {
     if (cleanWorkspace) clearTourUiState();
   }, [cleanWorkspace]);
@@ -110,6 +108,25 @@ export function RootLayout(props: {
     usePerson,
     router: navigation,
   });
+
+  // Only a confirmed stop pauses new connections. Leave the supervisor and pending edits alone.
+  useEffect(() => {
+    if (!control || !services || server !== "stopped") return;
+    let active = true;
+    let resume: (() => void) | undefined;
+    void services.connection.then(
+      (connection) => {
+        if (!active) return;
+        connection.serverStopped?.(true);
+        resume = () => connection.serverStopped?.(false);
+      },
+      () => {},
+    );
+    return () => {
+      active = false;
+      resume?.();
+    };
+  }, [services, control, server]);
 
   // Retire an early command even if the lazy Library never mounted.
   useLayoutEffect(() => {

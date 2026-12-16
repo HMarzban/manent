@@ -66,6 +66,7 @@ export interface LinkDriver {
   send(message: Message): void;
   /** Closes the connection because it stopped answering; the link reconnects with backoff. */
   replace(reason: string): void;
+  probe(): void;
   close(): void;
 }
 
@@ -97,6 +98,7 @@ class Driver implements LinkDriver {
   private wentOfflineAt: number | null = null;
   private pongDueAt = 0;
   private nonce = 0;
+  private handshakeProbe: number | null = null;
   private readonly options: LinkDriverOptions;
 
   constructor(options: LinkDriverOptions) {
@@ -146,6 +148,13 @@ class Driver implements LinkDriver {
     const connection = this.current?.connection;
     if (connection === null || connection === undefined) return;
     for (const frame of this.encoder.encode(message)) connection.send(frame);
+  }
+
+  probe(): void {
+    // Concurrent subscriptions share a probe. Leave a regular heartbeat alone.
+    if (this.model.state !== "online" || this.timers.has("pong")) return;
+    this.ping(PROBE_TIMEOUT_MS);
+    this.handshakeProbe = this.nonce;
   }
 
   replace(reason: string): void {
@@ -280,12 +289,17 @@ class Driver implements LinkDriver {
     });
   }
 
-  /** A pong due earlier is not put off by a later ping. */
+  /** The ordinary heartbeat takes precedence over a subscription probe. */
   private ping(timeoutMs: number): void {
     const dueAt = this.options.ports.clock.now() + timeoutMs;
+    if (
+      this.handshakeProbe !== this.nonce &&
+      this.timers.has("pong") &&
+      this.pongDueAt <= dueAt
+    )
+      return;
     this.nonce += 1;
     this.send({ type: "PING", nonce: this.nonce });
-    if (this.timers.has("pong") && this.pongDueAt <= dueAt) return;
     this.pongDueAt = dueAt;
     this.arm("pong", timeoutMs, () => this.replace("pong_timeout"));
   }
@@ -306,6 +320,10 @@ class Driver implements LinkDriver {
 
   private route(message: Message): void {
     const { host } = this.options;
+    // A decoded message proves the socket is alive while a subscription retries.
+    // Ordinary heartbeats and explicit probes still require their matching PONG.
+    if (this.handshakeProbe === this.nonce && message.type !== "PONG")
+      this.disarm("pong");
     if ("docId" in message) {
       host.receive(message);
       return;
@@ -323,7 +341,7 @@ class Driver implements LinkDriver {
         this.input({ type: "welcome", gate: this.gate });
         return;
       case "PONG":
-        this.disarm("pong");
+        if (message.nonce === this.nonce) this.disarm("pong");
         return;
       case "ERROR":
         if (message.doc !== null) host.error(message.doc.docId, message);
@@ -350,6 +368,7 @@ class Driver implements LinkDriver {
   }
 
   private disarm(timer: Timer): void {
+    if (timer === "pong") this.handshakeProbe = null;
     this.timers.get(timer)?.();
     this.timers.delete(timer);
   }

@@ -29,7 +29,7 @@ import { ResetControl } from "../src/demo/reset-control.tsx";
 import { ServerStatusControl } from "../src/demo/server-status-control.tsx";
 import { useCopyCompanionLink } from "../src/demo/showcase/use-copy-companion-link.ts";
 import { TOUR_SHARED_KEY } from "../src/demo/tour-progress.ts";
-import { SERVER_STATUS_QUERY } from "../src/demo/use-demo.ts";
+import { SERVER_STATUS_QUERY, useDemo } from "../src/demo/use-demo.ts";
 import { WritersControl } from "../src/demo/writers-control.tsx";
 import { RootLayout } from "../src/root-layout.tsx";
 import { FindBarRow } from "../src/screens/document/find-bar.tsx";
@@ -85,6 +85,7 @@ async function mountStage(options?: {
   container: HTMLElement;
   session: MemoryStorage;
   client: QueryClient;
+  environment: ReturnType<typeof testEnvironment>;
 }> {
   const clock = createClock();
   const local = new MemoryStorage();
@@ -182,7 +183,7 @@ async function mountStage(options?: {
       () => container.querySelector("button[aria-label='Timings']") !== null,
     ),
   );
-  return { container, session, client };
+  return { container, session, client, environment };
 }
 
 test("LiveInstrument stays active offline, shows offline banner and offers 1-click Go online", async () => {
@@ -430,6 +431,67 @@ test("ResetControl keeps ConsequenceDialog open with refusal and preserves Tour 
 
   expect(document.body.textContent).toContain(DEMO_WORDS.resetRefused);
   expect(storage.getItem(TOUR_SHARED_KEY)).not.toBeNull();
+});
+
+test("the demo keeps its control while stopped and asks for the seed again after restart", async () => {
+  bindGuard(testEnvironment().guard);
+  const client = new QueryClient();
+  const control = { url: "control", token: "test" };
+  const demo = { demo: true, seedId: "seed-1", control } as const;
+  client.setQueryData(["demo"], demo);
+  const key = [SERVER_STATUS_QUERY, control.url];
+  client.setQueryData(key, "stopped");
+  let reads = 0;
+  const api = fakeApi({
+    demo: async () => {
+      reads++;
+      return demo;
+    },
+  });
+  function Probe() {
+    return <span>{useDemo({ api, fetch }).control?.id}</span>;
+  }
+  const host = document.body.appendChild(document.createElement("div"));
+  mounted = createRoot(host);
+  await act(async () => {
+    mounted?.render(
+      <QueryClientProvider client={client}>
+        <Probe />
+      </QueryClientProvider>,
+    );
+  });
+  await act(async () => {
+    await client.invalidateQueries({ queryKey: ["demo"] });
+  });
+  expect([reads, host.textContent]).toEqual([0, control.url]);
+  client.setQueryData(key, "running");
+  await act(async () => {
+    await client.invalidateQueries({ queryKey: ["demo"] });
+  });
+  expect(reads).toBe(1);
+});
+
+test("only a confirmed stop pauses reconnects and leaving the demo releases them", async () => {
+  const { client, environment } = await mountStage({ withControl: true });
+  const connection = await environment.personServices.get()!.connection;
+  const changes: boolean[] = [];
+  connection.serverStopped = (value) => changes.push(value);
+  const update = (state: string) =>
+    act(async () => {
+      client.setQueryData(
+        [SERVER_STATUS_QUERY, "http://127.0.0.1:4748"],
+        state,
+      );
+    });
+  await update("unreachable");
+  await update("running");
+  expect(changes).toEqual([]);
+  await update("stopped");
+  await update("running");
+  await update("stopped");
+  act(() => mounted?.unmount());
+  mounted = null;
+  expect(changes).toEqual([true, false, true, false]);
 });
 
 test("Demo controls auto-opens for demo:server Tour step and stays closed when the server restarts", async () => {

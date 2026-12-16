@@ -162,6 +162,7 @@ class DocSession implements Session {
       syncedBase: storedBase(loaded),
       view: options.view,
       changed: () => this.refresh(),
+      probeConnection: options.probeConnection,
       replaceConnection: options.replaceConnection,
       followers: options.followers,
       syncedAt: () => (relayed ? null : ports.clock.now()),

@@ -407,6 +407,59 @@ test("warmOfflineUrls warms sequentially, reports progress, rejects HTML, and ab
   });
 });
 
+test("a refused cache write ends warming and a retry fetches only the missing asset", async () => {
+  const caches = createFakeCacheStorage({
+    "serwist-precache": { "/index.html": new Response("<html>") },
+  });
+  const cacheName = runtimeAssetsCacheName("retry");
+  const cache = await caches.open(cacheName);
+  const put = cache.put.bind(cache);
+  const first = "/chunk-11111111.js";
+  const second = "/chunk-22222222.js";
+  const warmUrls = [first, second];
+  caches.open = async () => cache;
+  cache.put = async (url, response) => {
+    if (url === second) throw new Error("cache full");
+    await put(url, response);
+  };
+  const fetched: string[] = [];
+  const messages: SwOfflineReadinessMessage[] = [];
+  const warm = () =>
+    warmOfflineUrls({
+      caches,
+      cacheName,
+      warmUrls,
+      fetchFn: async (url) => {
+        fetched.push(String(url));
+        return new Response("export {}");
+      },
+      onProgress: (message) => messages.push(message),
+    });
+  const type = "OFFLINE_READINESS_STATE";
+  const partial = { type, status: "shell_only", cached: 1, total: 2 } as const;
+  expect(await warm()).toEqual(partial);
+  expect(messages).toEqual([
+    { type, status: "warming", cached: 0, total: 2 },
+    { type, status: "warming", cached: 1, total: 2 },
+    partial,
+  ]);
+  expect(await inspectOfflineReadiness(caches, cacheName, warmUrls)).toEqual(
+    partial,
+  );
+  cache.put = put;
+  messages.length = 0;
+  const ready = { type, status: "ready", cached: 2, total: 2 } as const;
+  expect(await warm()).toEqual(ready);
+  expect(messages).toEqual([
+    { type, status: "warming", cached: 1, total: 2 },
+    ready,
+  ]);
+  expect(fetched).toEqual([first, second, second]);
+  expect(await inspectOfflineReadiness(caches, cacheName, warmUrls)).toEqual(
+    ready,
+  );
+});
+
 test("startPrecache handles SKIP_WAITING and OFFLINE_READINESS messages on scope", async () => {
   const listeners = new Map<string, ((event: unknown) => void)[]>();
   let skipped = 0;

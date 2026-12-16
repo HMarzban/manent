@@ -29,12 +29,8 @@ export interface HandshakeHost {
   /** The waiting entries after `afterSeq` that may be sent now, as items. */
   outbox(afterSeq: number): OutboxItem[];
   subscribed(message: Subscribed): void;
-  /**
-   * The heal push to send before the outbox, given the server's state vector;
-   * null when none is due. Its `clientSeq` is below every waiting setting and
-   * every entry the outbox cannot send yet, so its acknowledgement covers only
-   * what it carries; it is 0 when a setting is the first waiting entry.
-   */
+  /** A heal precedes the outbox. Its sequence cannot acknowledge waiting settings
+   * or unsent entries, and is 0 when a setting is first. Null when no heal is due. */
   heal(
     serverVector: Uint8Array,
   ): { clientSeq: number; update: Uint8Array } | null;
@@ -45,22 +41,20 @@ export interface HandshakeHost {
   refused(clientSeq: number, message: string): void;
   ended(ending: Ending): void;
   awareness(update: Uint8Array): void;
-  /** A frame came twice too late, or held no update: the connection is replaced. */
+  probeConnection(): void;
   replaceConnection(reason: string): void;
 }
 
 /**
- * `subscribe` and `pump` do nothing while stopped or with no connection, and
- * `resume` lifts a stop. `subscribed`: SUBSCRIBED came on this connection;
- * `merged`: the server's step 2 too.
+ * `subscribed`: SUBSCRIBED came on this connection. `merged`: step 2 arrived too.
  */
 export interface Handshake {
   connect(send: (message: Message) => void, gate: ServerGate): void;
   disconnect(): void;
   subscribe(): void;
-  /** UNSUBSCRIBE, then SUBSCRIBE again from the start. */
+  /** Refresh an active subscription only. A pending creation will include all client IDs when it finishes. */
   resubscribe(): void;
-  /** As `resubscribe`, for a step 2 read as the server's whole state: while a SUBSCRIBE sent on this connection may be unanswered, the connection is replaced instead. */
+  /** For a whole-state read, replace the connection if another SUBSCRIBE could still answer. */
   subscribeAfresh(): void;
   stop(): void;
   resume(): void;
@@ -161,10 +155,14 @@ class Exchange implements Handshake {
       step: "step1",
       data: s.vector,
     });
-    this.arm(HANDSHAKE_TIMEOUT_MS, () => this.timedOut());
+    this.arm(HANDSHAKE_TIMEOUT_MS, () => this.retryHandshake("timeout"));
   }
 
   resubscribe(): void {
+    if (this.phase === "handshake" || this.phase === "live") this.restart();
+  }
+
+  private restart(): void {
     this.unsubscribe();
     this.subscribe();
   }
@@ -172,7 +170,7 @@ class Exchange implements Handshake {
   subscribeAfresh(): void {
     if (this.unanswered > 0)
       this.host.replaceConnection("subscribe_unanswered");
-    else this.resubscribe();
+    else this.restart();
   }
 
   stop(): void {
@@ -192,7 +190,7 @@ class Exchange implements Handshake {
         this.gotSubscribed = true;
         this.generation = m.generation;
         this.host.subscribed(m);
-        this.arm(HANDSHAKE_TIMEOUT_MS, () => this.timedOut());
+        this.arm(HANDSHAKE_TIMEOUT_MS, () => this.retryHandshake("timeout"));
         return;
       case "SYNC":
         this.sync(m);
@@ -240,7 +238,7 @@ class Exchange implements Handshake {
   }
 
   skipped(): void {
-    if (this.phase === "handshake") this.timedOut();
+    if (this.phase === "handshake") this.retryHandshake("skipped");
   }
 
   pump(): void {
@@ -280,7 +278,7 @@ class Exchange implements Handshake {
     if (m.step === "step1") {
       if (this.phase !== "handshake") return;
       this.serverVector = m.data;
-      this.arm(HANDSHAKE_TIMEOUT_MS, () => this.timedOut());
+      this.arm(HANDSHAKE_TIMEOUT_MS, () => this.retryHandshake("timeout"));
       return;
     }
     if (m.step === "update" || this.phase === "live") {
@@ -340,15 +338,16 @@ class Exchange implements Handshake {
       });
   }
 
-  /** The first timeout subscribes again; a second in a row replaces the connection. */
-  private timedOut(): void {
+  /** A second missed frame replaces the link even if it answers the first probe. */
+  private retryHandshake(reason: "skipped" | "timeout"): void {
     if (this.timeouts > 0) {
       this.disarm();
       this.host.replaceConnection("handshake_timeout");
       return;
     }
     this.timeouts = 1;
-    this.resubscribe();
+    this.restart();
+    if (reason === "timeout") this.host.probeConnection();
   }
 
   private unsubscribe(): void {

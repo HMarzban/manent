@@ -84,7 +84,16 @@ export function useDemo(deps: {
   const queryClient = useQueryClient();
   const demo = useQuery({
     queryKey: [DEMO_QUERY],
-    queryFn: () => readDemoCached(deps.api),
+    queryFn: () => {
+      const current = queryClient.getQueryData<DemoResponse>([DEMO_QUERY]);
+      if (
+        current?.control &&
+        queryClient.getQueryData([SERVER_STATUS_QUERY, current.control.url]) ===
+          "stopped"
+      )
+        return current;
+      return readDemoCached(deps.api);
+    },
     enabled: !disabled,
     refetchInterval: (query) => (query.state.data === null ? false : POLL_MS),
     refetchIntervalInBackground: false,

@@ -1,6 +1,5 @@
-// The documents a tab holds open: each led by a session while the tab leads, or followed from
-// the tab that does, behind the one handle its app holds; and what the tabs tell each other
-// about them.
+// Each open document has one handle, backed by a session while this tab leads
+// or a follower while another tab leads.
 import { createDoc } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
 import { StoreError } from "../ports/ports.ts";
@@ -258,6 +257,7 @@ class TabReplicas implements Replicas {
       link: link.sessionLink(),
       writeSchema: link.writeSchema(),
       uploadVersion: this.options.uploadVersion,
+      probeConnection: () => link.probe(),
       replaceConnection: (reason) => link.replace(reason),
       metaChanged: () => {
         for (const [id, other] of this.sessions)

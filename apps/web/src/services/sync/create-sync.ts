@@ -105,7 +105,11 @@ function askOnEvents(
  * node's link to the cloud, which leaves the tab's transport, client and requests as they are.
  */
 interface ConnectionPlace {
-  transport(given: SyncClientPorts, mode: () => ConnectionMode): Transport;
+  transport(
+    given: SyncClientPorts,
+    mode: () => ConnectionMode,
+    serverStopped: () => boolean,
+  ): Transport;
   /** What the Connection, set to `mode`, asks of the tab's client. */
   ask(client: SyncClient, mode: ConnectionMode): void;
   throughConnection<T>(
@@ -118,9 +122,10 @@ const CONNECTION_PLACES: Readonly<
   Record<NonNullable<SyncClientOptions["via"]>, ConnectionPlace>
 > = Object.freeze({
   server: {
-    transport: (given, mode) =>
+    transport: (given, mode, serverStopped) =>
       connectionTransport({
         transport: given.transport,
+        serverStopped,
         clock: given.clock,
         delayMs: SLOW_DELAY_MS,
         control: { mode },
@@ -287,7 +292,8 @@ export async function createPersonSync(
   const mode = createSubscribable(options.memory.connection() ?? "online");
   const current = (): ConnectionMode => mode.get();
   const place = CONNECTION_PLACES[options.via ?? "server"];
-  const transport = place.transport(given, current);
+  let stopped = false;
+  const transport = place.transport(given, current, () => stopped);
   const { raw, client, link, ports, controls, test } = startClient(options, {
     ...given,
     transport,
@@ -300,6 +306,12 @@ export async function createPersonSync(
     ask: (next) => place.ask(raw, next),
     browser,
   });
+  if (options.via !== "local_node")
+    connection.serverStopped = (next) => {
+      if (stopped === next) return;
+      stopped = next;
+      if (!stopped && network.get()) raw.retryNow();
+    };
   const kept = keepOfflineSince(person.userId, options.memory, link);
   const stopAsking = askOnEvents(onlineEvents, raw, browser, visible);
   const stopDrain = startDrain({

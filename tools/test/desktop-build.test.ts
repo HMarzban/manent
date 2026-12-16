@@ -357,22 +357,22 @@ test("addReadmeToTarGz and addReadmeToZip preserve installer entries and add REA
     const outZip = join(scratch, "out.zip");
     const exeStub = join(scratch, "Manent-Setup.exe");
     await writeFile(exeStub, "stub-exe");
-    if (process.platform === "win32") {
-      const ps = Bun.which("pwsh") ?? "powershell";
-      const zipCreate = Bun.spawnSync(
-        [
-          ps,
-          "-NoProfile",
-          "-Command",
-          "Compress-Archive -Path $env:SRC -DestinationPath $env:DST -Force",
-        ],
-        { env: { ...process.env, SRC: exeStub, DST: srcZip } },
-      );
-      expect(zipCreate.exitCode).toBe(0);
-    } else {
-      const zipCreate = Bun.spawnSync(["zip", "-j", "-q", srcZip, exeStub]);
-      expect(zipCreate.exitCode).toBe(0);
-    }
+    // Windows and macOS ship bsdtar. Keep PowerShell for the actual packaging
+    // and the independent extraction on Windows, without starting it for fixture setup.
+    const tar =
+      process.platform === "win32"
+        ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe")
+        : "tar";
+    const zipCreate = Bun.spawnSync(
+      process.platform === "win32" || process.platform === "darwin"
+        ? [tar, "-a", "-cf", "in.zip", "Manent-Setup.exe"]
+        : ["zip", "-j", "-q", "in.zip", "Manent-Setup.exe"],
+      { cwd: scratch, env: { ...process.env, COPYFILE_DISABLE: "1" } },
+    );
+    expect(zipCreate.exitCode).toBe(0);
+    expect(Array.from(await Bun.file(srcZip).slice(0, 4).bytes())).toEqual([
+      80, 75, 3, 4,
+    ]);
 
     const winReadme = installerReadme(
       "win32",

@@ -172,6 +172,49 @@ test("Slow delays every frame both ways, in order", async () => {
   expect(slow.received).toEqual([F1, F2, F1, F2]);
 });
 
+test("a stopped demo holds reconnects without changing the tab's connection choice", async () => {
+  const world = createSyncWorld();
+  world.network.partition(true);
+  const sync = await world.personSync();
+  await settle(world.network);
+  const initial = world.connects();
+  sync.connection.serverStopped?.(true);
+  world.fake.advance(30_000);
+  await settle(world.network);
+  expect([
+    world.connects(),
+    sync.connection.mode.get(),
+    sync.network.get(),
+  ]).toEqual([initial, "online", true]);
+  world.network.partition(false);
+  sync.connection.serverStopped?.(false);
+  world.fake.advance(500);
+  await settle(world.network);
+  expect([world.connects(), sync.link.get().state]).toEqual([
+    initial + 1,
+    "online",
+  ]);
+  await sync.dispose();
+});
+
+test("restarting the demo leaves a deliberately offline connection alone", async () => {
+  const world = createSyncWorld();
+  const sync = await world.personSync();
+  await settle(world.network);
+  sync.connection.set("offline");
+  const initial = world.connects();
+  sync.connection.serverStopped?.(true);
+  sync.connection.serverStopped?.(false);
+  world.fake.advance(30_000);
+  await settle(world.network);
+  expect([
+    world.connects(),
+    sync.connection.mode.get(),
+    sync.link.get().state,
+  ]).toEqual([initial, "offline", "offline"]);
+  await sync.dispose();
+});
+
 test("Online again connects at once", async () => {
   const world = createSyncWorld();
   const sync = await world.personSync();

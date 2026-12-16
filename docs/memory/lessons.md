@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Separate workspace creation, subscription and connection readiness
+
+- Date: 2026-12-16
+
+### What happened
+
+A successful HTTP response could leave a new studio with no projects when its socket had stopped answering. A second tab could also request a subscription before the server had confirmed creation.
+
+### How it was caught
+
+A controlled browser connection went silent after the private subscription. The workspace request succeeded but the stored index had no server sequence. A separate two-tab simulation recorded an early subscription. A delayed reply test caught a probe that could disconnect healthy readers.
+
+### Rule
+
+Wait for creation before refreshing a subscription. Share a single connection check across stalled subscriptions. Treat incoming messages as evidence of progress for this check alone. Keep the ordinary heartbeat and the second subscription deadline.
+
+### Enforced by
+
+`packages/sync-client/test/workspace-subscription.test.ts`.
+
+## Finish the offline status after a refused cache write
+
+- Date: 2026-12-16
+
+### What happened
+
+A download could succeed and the cache could still refuse to store it. The page then received progress without a final status.
+
+### How it was caught
+
+A cache accepted one asset and refused the next. The readiness operation rejected after reporting that it was warming.
+
+### Rule
+
+Count only completed cache writes. Report partial readiness after a refusal and keep the successful entries so a retry can request just the missing assets.
+
+### Enforced by
+
+`apps/web/test/sw-manifest.test.ts`.
+
 ## Bound the number of copies held during a restore
 
 - Date: 2026-12-16

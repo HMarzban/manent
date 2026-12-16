@@ -11,12 +11,7 @@ import { createSubscribable } from "../outbox/subscribable.ts";
 import { SUBSCRIBE_CLIENT_IDS } from "../ports/defaults.ts";
 import { PushRecovery } from "../recovery/recover.ts";
 import { SyncedBase } from "../recovery/synced-base.ts";
-import type {
-  DocMeta,
-  SideState,
-  Subscribable,
-  SyncClientPorts,
-} from "../ports/ports.ts";
+import type { DocMeta, SideState, Subscribable } from "../ports/ports.ts";
 import type { ViewHandle } from "../view/view.ts";
 import { CreateRetry } from "./create-retry.ts";
 import { createHandshake } from "./handshake.ts";
@@ -26,6 +21,7 @@ import type { Journal } from "./journal.ts";
 import type { LocalCopy } from "./local-copy.ts";
 import { Receipt } from "./receipt.ts";
 import type { Ending } from "./refusals.ts";
+import type { SessionOptions } from "./session-options.ts";
 
 /** Subscription state: parked sides, connection epoch, read-only handle, and active generation move. */
 export interface Subscription extends HandshakeHost {
@@ -43,20 +39,21 @@ export interface Subscription extends HandshakeHost {
   close(): void;
 }
 
-interface SubscriptionOptions {
-  docId: string;
-  ports: SyncClientPorts;
+interface SubscriptionOptions extends Pick<
+  SessionOptions,
+  | "docId"
+  | "ports"
+  | "probeConnection"
+  | "replaceConnection"
+  | "followers"
+  | "view"
+> {
   journal: Journal;
   copy: LocalCopy;
   /** The last state everything was synced at, as the store gave it; null when there is none. */
   syncedBase: Uint8Array | null;
-  /** A reader of the document, for when it may not be edited. */
-  view(): ViewHandle;
   /** What the session shows may have changed. */
   changed(): void;
-  replaceConnection(reason: string): void;
-  /** The tabs following this document. */
-  followers(): string[];
   /** When a sync is recorded as made now; null: the last sync is not this subscription's to record. */
   syncedAt(): number | null;
 }
@@ -290,6 +287,8 @@ class DocSubscription implements Subscription {
   }
 
   awareness = (update: Uint8Array): void => this.options.copy.awareness(update);
+
+  probeConnection = (): void => this.options.probeConnection();
 
   replaceConnection(reason: string): void {
     this.options.copy.holdHandshake(false);

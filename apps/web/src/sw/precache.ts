@@ -135,7 +135,7 @@ export type WarmFetch = (
 
 /**
  * Sequentially warms missing `warmUrls` into `cacheName`, verifying each response is `ok` and not HTML before caching.
- * Aborts cleanly on network drop or invalid response without writing corrupt entries.
+ * Stops on a network drop, invalid response or refused cache write, reporting only completed writes.
  */
 export async function warmOfflineUrls(options: {
   caches: CacheStorage;
@@ -165,62 +165,30 @@ export async function warmOfflineUrls(options: {
     else missing.push(url);
   }
   const total = unique.length;
-  if (missing.length === 0) {
-    const done: SwOfflineReadinessMessage = {
-      type: "OFFLINE_READINESS_STATE",
-      status: shellReady ? "ready" : "shell_only",
-      cached,
-      total,
-    };
-    options.onProgress(done);
-    return done;
-  }
-  options.onProgress({
-    type: "OFFLINE_READINESS_STATE",
-    status: "warming",
-    cached,
-    total,
-  });
   for (const url of missing) {
-    let response: Response;
-    try {
-      response = await options.fetchFn(url);
-    } catch {
-      const aborted: SwOfflineReadinessMessage = {
-        type: "OFFLINE_READINESS_STATE",
-        status: "shell_only",
-        cached,
-        total,
-      };
-      options.onProgress(aborted);
-      return aborted;
-    }
-    if (!response.ok || isHtmlResponse(response)) {
-      const aborted: SwOfflineReadinessMessage = {
-        type: "OFFLINE_READINESS_STATE",
-        status: "shell_only",
-        cached,
-        total,
-      };
-      options.onProgress(aborted);
-      return aborted;
-    }
-    await cache.put(url, response);
-    cached += 1;
-    const isComplete = cached === total;
     options.onProgress({
       type: "OFFLINE_READINESS_STATE",
-      status: isComplete ? (shellReady ? "ready" : "shell_only") : "warming",
+      status: "warming",
       cached,
       total,
     });
+    try {
+      const response = await options.fetchFn(url);
+      if (!response.ok || isHtmlResponse(response)) break;
+      await cache.put(url, response);
+    } catch {
+      break;
+    }
+    cached += 1;
   }
-  return {
+  const done: SwOfflineReadinessMessage = {
     type: "OFFLINE_READINESS_STATE",
     status: shellReady && cached === total ? "ready" : "shell_only",
     cached,
     total,
   };
+  options.onProgress(done);
+  return done;
 }
 
 function messageTypeOf(data: unknown): string | null {
