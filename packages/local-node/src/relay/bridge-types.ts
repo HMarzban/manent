@@ -8,8 +8,8 @@ import type {
   UpstreamStatus,
 } from "@manent/sync-client";
 import type { UpstreamFactory } from "../node/ports.ts";
-import type { NodeRecords } from "../records/ports.ts";
-import type { Line, SetItem } from "./follow.ts";
+import type { HandoffSetting, NodeRecords } from "../records/ports.ts";
+import type { Line } from "./follow.ts";
 
 export type StatusListener = (docId: string, status: UpstreamStatus) => void;
 
@@ -18,7 +18,11 @@ export interface RelayBridge extends Upstream {
   /** Before the first enqueue. */
   attach(service: SyncService): void;
   /** The upstream handle for that person and document, reconciled both ways; it resolves once the handle holds the cloud's state. */
-  open(userId: string, docId: string): Promise<void>;
+  open(
+    userId: string,
+    docId: string,
+    held?: readonly HandoffSetting[],
+  ): Promise<void>;
   /** Persons with an upstream client. */
   people(): string[];
   /** Upstream sync client for a cloud-signed-in person; null when they have no cloud session. */
@@ -35,7 +39,11 @@ export interface RelayBridge extends Upstream {
   /** As on change, and even when it equals the last status sent: a window that was acknowledged waits for one. */
   resendStatus(docId: string): void;
   /** The document's first sync was refused: every setting request held for it is answered with `message`. */
-  refuseHeld(docId: string, message: string): void;
+  refuseHeld(
+    docId: string,
+    message: string,
+    held: readonly HandoffSetting[],
+  ): void;
   /**
    * A new client ID stored on that person's upstream document, for the cloud to write under on their
    * behalf: what someone later removes there without having seen it is set aside as their Recovered
@@ -50,10 +58,8 @@ export interface Relayed {
   /** The person whose line the status reports. */
   current: string | null;
   events: UpstreamStatus["events"];
-  /** Requests seen, as `userId:clientSeq`: a window re-sends one whose acknowledgement it lost. */
+  /** Requests seen by person, device and client sequence: a window re-sends one whose acknowledgement it lost. */
   seen: Set<string>;
-  /** Requests made during the first sync, until it is answered. */
-  held: SetItem[];
   /** Items the slow connection holds back. */
   delayed: number;
 }

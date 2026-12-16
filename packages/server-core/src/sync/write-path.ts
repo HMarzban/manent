@@ -6,19 +6,11 @@ import {
   scriptSettings,
   updateMeta,
 } from "@manent/crdt";
-import type { TransactionReport } from "@manent/crdt";
-import type {
-  AppendItem,
-  DocFile,
-  StorageError,
-  UpdateOrigin,
-} from "@manent/storage";
+import type { DocFile, StorageError, UpdateOrigin } from "@manent/storage";
 import { CODE } from "@manent/sync-protocol";
 import { withdrawalForLinks } from "../prompter/withdrawal.ts";
-import type { ReplayItem } from "../rebuild/replay-write.ts";
 import { admit, refusal } from "./admission.ts";
 import { writeOnCopy } from "./authority-write.ts";
-import type { AuthorityItem } from "./authority-write.ts";
 import {
   answer,
   answerFailed,
@@ -31,39 +23,15 @@ import {
 } from "./commit.ts";
 import { copiesRepair } from "./copies.ts";
 import type { Refusal } from "./errors.ts";
-import type { IngestItem } from "./ingest.ts";
 import type { Peer, WritePath } from "./ports.ts";
 import { appendOf, readUpdate } from "./push-update.ts";
 import type { Meta } from "./push-update.ts";
 import type { Room, Subscription } from "./rooms.ts";
-import { applySetting } from "./settings.ts";
+import { applySetting, settingDevice, stageRelaySetting } from "./settings.ts";
 import { validateRoomPush } from "./validate.ts";
-import type { WritePathPorts } from "./write-path-ports.ts";
+import type { QueuedItem, WritePathPorts } from "./write-path-ports.ts";
 
-/** What a turn holds until its commit. `ack` is a resend, acknowledged in its place. */
-type PeerItem = {
-  room: Room;
-  subscription: Subscription;
-  clientSeq: number;
-  /** A setting request, not a push. */
-  setting: boolean;
-  /** Set by the commit: the sequence given, or for any other item the head it is answered at. */
-  seq: number;
-} & (
-  | {
-      kind: "append";
-      append: AppendItem;
-      report: TransactionReport | null;
-      schemaTo: number | null;
-      engineTo: number | null;
-      /** The push was marked `heal`, whatever client ids it carries. */
-      heal: boolean;
-    }
-  | { kind: "ack" }
-  | { kind: "relay_set"; request: { key: string; value: Uint8Array } }
-);
-/** An entry of the write path's queue: what a commit writes, then answers. */
-export type QueuedItem = PeerItem | ReplayItem | IngestItem | AuthorityItem;
+export type { QueuedItem } from "./write-path-ports.ts";
 
 export function createWritePath(ports: WritePathPorts): WritePath {
   const { rooms } = ports;
@@ -162,15 +130,14 @@ export function createWritePath(ports: WritePathPorts): WritePath {
   }
 
   /** The highest clientSeq of this person and device already queued as a setting; 0 when none. */
-  function queuedSetting(peer: Peer, room: Room): number {
+  function queuedSetting(userId: string, deviceId: string, room: Room): number {
     let max = 0;
     for (const item of queue) {
       if (!("subscription" in item) || item.room !== room || !item.setting)
         continue;
-      const from = item.subscription.peer;
       if (
-        from.userId === peer.userId &&
-        from.deviceId === peer.deviceId &&
+        item.subscription.peer.userId === userId &&
+        item.settingDevice === deviceId &&
         item.clientSeq > max
       )
         max = item.clientSeq;
@@ -209,7 +176,11 @@ export function createWritePath(ports: WritePathPorts): WritePath {
     const done = items.filter((item) => !failed.has(item.room.file));
     for (const item of done) {
       const forwarded = upstreamOf(item);
-      if (forwarded !== null) ports.upstream?.enqueue(forwarded);
+      if (forwarded !== null)
+        ports.upstream?.enqueue(
+          forwarded,
+          item.kind === "relay_set" ? item.settingDevice : undefined,
+        );
     }
     for (const item of done) {
       if (!heldFiles.has(item.room.file)) {
@@ -291,7 +262,20 @@ export function createWritePath(ports: WritePathPorts): WritePath {
       if (subscription.stalled) return;
       const { clientSeq, key, value } = message;
       const { peer } = subscription;
-      const base = { setting: true, room, subscription, clientSeq, seq: 0 };
+      const journalId = ports.upstream ? message.journalId : undefined;
+      const deviceId = settingDevice(
+        peer.deviceId,
+        journalId,
+        room.mode === "relay",
+      );
+      const base = {
+        setting: true,
+        settingDevice: deviceId,
+        room,
+        subscription,
+        clientSeq,
+        seq: 0,
+      };
       const admitted = admit(
         ports,
         room,
@@ -300,27 +284,46 @@ export function createWritePath(ports: WritePathPorts): WritePath {
         value.byteLength,
       );
       if (admitted !== null) return ports.refuse(peer, room, admitted);
-      if (room.mode === "relay")
-        return enqueue({ kind: "relay_set", ...base, request: { key, value } });
-      const { registry } = ports;
-      const queued = queuedSetting(peer, room);
-      const at = ports.now();
-      const applied = applySetting(room, peer, message, at, registry, queued);
-      if (!applied.ok)
-        return ports.refuse(peer, room, {
+      const decline = (messageText: string) =>
+        ports.refuse(peer, room, {
           code: CODE.SETTING_REFUSED,
-          message: applied.message,
+          message: messageText,
           permanent: false,
           retryAfterMs: null,
           clientSeq,
         });
+      if (room.mode === "relay") {
+        const result = stageRelaySetting(
+          ports,
+          room,
+          subscription,
+          message,
+          deviceId,
+        );
+        if (result === "held") return enqueue({ kind: "ack", ...base });
+        if (result === "storage_failed") return;
+        if (result === "bad_value") return decline(result);
+        return enqueue({ kind: "relay_set", ...base, request: { key, value } });
+      }
+      const { registry } = ports;
+      const queued = queuedSetting(peer.userId, deviceId, room);
+      const at = ports.now();
+      const applied = applySetting(
+        room,
+        { userId: peer.userId, deviceId },
+        message,
+        at,
+        registry,
+        queued,
+      );
+      if (!applied.ok) return decline(applied.message);
       if ("duplicate" in applied) return enqueue({ kind: "ack", ...base });
       const { update } = applied;
       const metas = updateMeta(update);
       const made = appendOf(room, peer.userId, update, "system", metas);
       const append = {
         ...made,
-        setRequest: { deviceId: peer.deviceId, clientSeq },
+        setRequest: { deviceId, clientSeq },
       };
       const engineRaw =
         key === "script.engineVersion" && room.doc !== null

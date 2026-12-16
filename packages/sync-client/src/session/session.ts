@@ -110,7 +110,9 @@ class DocSession implements Session {
       changed: () => this.refresh(),
       lostLead: options.lostLead,
     });
+    let readPause: (() => DocMeta["relayPause"]) | undefined;
     const journal = createJournal({
+      relayPause: () => readPause?.(),
       docId,
       store: ports.store,
       loaded,
@@ -180,6 +182,9 @@ class DocSession implements Session {
       viewers: this.viewers.value,
       sendAwareness: (update) => this.handshake.sendAwareness(update),
       adoptClientIds: (ids) => this.adoptClientIds(ids),
+      captureRelayPause: (read) => {
+        readPause = read;
+      },
       reserveClientId: async () => {
         const clientId = journal.freshClientId(null, ports.random);
         await this.addReservedClient(clientId);

@@ -113,8 +113,8 @@ function answer(app: App, message: PageMessage): void {
       Utils.openExternal(app.cloudUrl);
       return;
     case "open_files":
-      void chooseFiles(Utils).then(({ files, refused }) =>
-        app.send({ v: 1, t: "files_opened", files, refused }),
+      void chooseFiles(Utils, message.pickerId).then((opened) =>
+        app.send({ v: 1, t: "files_opened", ...opened }),
       );
       return;
     case "show_folder":
@@ -296,6 +296,7 @@ async function launch(): Promise<void> {
     version,
     channel: channel === "stable" ? "stable" : "canary",
     dataDir: root,
+    supportsPickerId: true,
   };
   const cloudPort = process.env.MANENT_CLOUD_URL ? null : freePort();
   const cloudUrl =

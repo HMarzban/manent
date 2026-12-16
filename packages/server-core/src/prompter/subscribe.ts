@@ -50,6 +50,7 @@ export const subscribePrompter: SubscribeHandler = ({ message, tell }) =>
 
 export function createPrompterFeedHub(options: {
   storage: Storage;
+  withdrawals(id: string): ReadonlyMap<string, number> | undefined;
   sync: () => SyncService;
   clock: Clock;
   airWindows: Pick<AirWindows, "windowOf">;
@@ -201,7 +202,13 @@ export function createPrompterFeedHub(options: {
         return;
       }
 
-      const feed = buildPrompterFeed(storage, snap!.home, docId, snap!.rundown);
+      const feed = buildPrompterFeed(
+        storage,
+        snap!.home,
+        docId,
+        snap!.rundown,
+        options.withdrawals(docId),
+      );
       state.lastFeed = feed;
       tell({
         type: "VIEW_SNAPSHOT",
@@ -227,6 +234,7 @@ export function createPrompterFeedHub(options: {
         snap.home,
         rundownId,
         snap.rundown,
+        options.withdrawals(rundownId),
       );
       const prev = state.lastFeed;
       const patch = prev === null ? null : diffPrompterFeed(prev, next);
@@ -263,6 +271,7 @@ export function createPrompterFeedHub(options: {
             snap.home,
             docId,
             snap.rundown,
+            options.withdrawals(docId),
           );
       }
       if (state.lastFeed !== null)

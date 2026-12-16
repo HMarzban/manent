@@ -11,6 +11,7 @@ import { createConnectionCaps } from "../limits/caps.ts";
 import { createRebuilder, createSubscriptions } from "../rebuild/rebuilder.ts";
 import { createReplay } from "../rebuild/replay.ts";
 import { createDocumentAccess } from "./access.ts";
+import { writeInRoom } from "./authority-write.ts";
 import { createAwarenessHub } from "./awareness.ts";
 import { createInlineCheckpointer } from "./checkpointer.ts";
 import { combineHooks } from "./combine-hooks.ts";
@@ -97,6 +98,8 @@ export function createSyncService(
     checkpointer,
     mode: modeOf,
     forgotten: hooks.forgotten,
+    retainUntil: hooks.retainUntil,
+    pending: (id) => writePath.pendingFor(id, null),
   });
   const deletions = createDeletions();
   const access = createDocumentAccess({
@@ -136,6 +139,7 @@ export function createSyncService(
     viewerCounts,
     tell,
     editorLeft: hooks.editorLeft,
+    subscriberLeft: hooks.subscriberLeft,
   });
 
   const poison = (poisoned: readonly Room[]): void => {
@@ -147,7 +151,13 @@ export function createSyncService(
 
   const broadcast: SyncService["broadcast"] = (docId, kind, data) => {
     const room = rooms.find(docId);
-    if (room === null || room.doc === null) return;
+    if (
+      room === null ||
+      (room.doc === null &&
+        kind !== "prompter_scroll" &&
+        kind !== "prompter_operator_changed")
+    )
+      return;
     deliverControl(room, { kind, data }, () => true);
   };
 
@@ -203,10 +213,11 @@ export function createSyncService(
       options.upstream === undefined
         ? null
         : {
-            enqueue(item) {
+            holdSetting: options.upstream.holdSetting,
+            enqueue(item, deviceId) {
               if (item.kind === "set") counted.relayedSets += 1;
               else if (intake.isPaused(item.docId)) return;
-              options.upstream?.enqueue(item);
+              options.upstream?.enqueue(item, deviceId);
             },
           },
     fullDisk: options.fullDisk ?? "poison",
@@ -216,11 +227,7 @@ export function createSyncService(
     checkPush: hooks.checkPush,
     ids: options.ids,
     copiesKept: (room, control) =>
-      broadcast(
-        room.docId,
-        "copies_kept",
-        new TextEncoder().encode(JSON.stringify(control)),
-      ),
+      broadcast(room.docId, "copies_kept", encodeJson(control)),
   });
   const rebuilder = createRebuilder({
     ...options,
@@ -331,26 +338,20 @@ export function createSyncService(
       rooms.drop([room]);
     },
     scriptImports: createScriptImports({
+      adopted: hooks.adopted,
       rooms,
       snapshotOf,
       writePath,
       control: (room, kind, body) =>
         deliverControl(room, { kind, data: encodeJson(body) }, () => true),
     }),
+    pendingForHandoff: (id) =>
+      writePath.pendingFor(id, null) || hooks.pendingForHandoff(id),
     restored: () => heal.restored(),
     requestRebuild: (docId) => rebuilder.request(docId),
     replay,
-    async authorityWrite(docId, write) {
-      const room = placedRoom(docId);
-      try {
-        if (!rooms.load(room).ok) return { ok: false, code: "busy" };
-        return await new Promise((resolve) =>
-          writePath.authority(room, write, resolve),
-        );
-      } finally {
-        rooms.left(room);
-      }
-    },
+    authorityWrite: (docId, write) =>
+      writeInRoom(() => placedRoom(docId), write, rooms, writePath),
     broadcast,
     ingest: intake.ingest,
     modeChanged(docId) {
@@ -389,6 +390,7 @@ export function createSyncService(
         peer.close(CODE.RESTARTING, "restarting");
         detach(peer);
       }
+      hooks.shutdown();
       rooms.closeAll();
       await checkpointer.idle();
       await checkpointer.close();

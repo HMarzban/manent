@@ -4,6 +4,31 @@ import type { CrdtDoc } from "@manent/crdt";
 import { createSubscribable } from "../outbox/subscribable.ts";
 import type { StoredSetting, Subscribable } from "../ports/ports.ts";
 
+import type { DocHandle } from "./doc-handle.ts";
+import type { Journal } from "./journal.ts";
+
+/** Only the node's relay needs the entry position to route a later refusal. */
+export function settingActions(
+  journal: Journal,
+  overlay: SettingsOverlay,
+  changed: () => void,
+): Pick<DocHandle, "setSetting" | "scheduleRelay"> {
+  return {
+    setSetting(key, value, registered) {
+      const text = JSON.stringify(value);
+      if (text === undefined)
+        throw new TypeError(`a setting must be JSON, not ${String(value)}`);
+      const entry = journal.appendSetting(key, text);
+      registered?.(entry.localSeq);
+      overlay.request(entry);
+      changed();
+    },
+    scheduleRelay(schedule) {
+      journal.scheduleRelay = schedule;
+    },
+  };
+}
+
 /**
  * A requested value is laid over the stored settings from its request until
  * its acknowledgement, and after that until every server update stored before
