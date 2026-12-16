@@ -80,6 +80,7 @@ afterEach(() => {
 
 async function mountStage(options?: {
   withControl?: boolean;
+  serverState?: () => string;
   session?: MemoryStorage;
 }): Promise<{
   container: HTMLElement;
@@ -135,10 +136,13 @@ async function mountStage(options?: {
     .setPerson({ token: "tok-dana", userId: "dana", name: "Dana Reyes" });
   const api = fakeApi({ demo: async () => demo });
   const fakeFetch = (async () =>
-    new Response(JSON.stringify({ server: "running" }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    })) as unknown as typeof fetch;
+    new Response(
+      JSON.stringify({ server: options?.serverState?.() ?? "running" }),
+      {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      },
+    )) as unknown as typeof fetch;
 
   const rootRoute = createRootRoute({
     component: () => (
@@ -472,12 +476,23 @@ test("the demo keeps its control while stopped and asks for the seed again after
 });
 
 test("only a confirmed stop pauses reconnects and leaving the demo releases them", async () => {
-  const { client, environment } = await mountStage({ withControl: true });
+  let status = "running";
+  const { client, environment } = await mountStage({
+    withControl: true,
+    serverState: () => status,
+  });
   const connection = await environment.personServices.get()!.connection;
   const changes: boolean[] = [];
   connection.serverStopped = (value) => changes.push(value);
+  const background = () => {
+    const query = client.getQueryCache().find({
+      queryKey: [SERVER_STATUS_QUERY, "http://127.0.0.1:4748"],
+    });
+    return Reflect.get(query!.options, "refetchIntervalInBackground");
+  };
   const update = (state: string) =>
     act(async () => {
+      status = state;
       client.setQueryData(
         [SERVER_STATUS_QUERY, "http://127.0.0.1:4748"],
         state,
@@ -486,8 +501,11 @@ test("only a confirmed stop pauses reconnects and leaving the demo releases them
   await update("unreachable");
   await update("running");
   expect(changes).toEqual([]);
+  expect(background()).toBe(false);
   await update("stopped");
+  expect(background()).toBe(true);
   await update("running");
+  expect(background()).toBe(false);
   await update("stopped");
   act(() => mounted?.unmount());
   mounted = null;

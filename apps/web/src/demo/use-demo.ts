@@ -139,12 +139,15 @@ export function useDemo(deps: {
 export function useServerState(
   control: DemoControl | null,
 ): ControlState | null {
+  const client = useQueryClient();
+  const queryKey = [SERVER_STATUS_QUERY, control?.id ?? null];
   return (
     useQuery({
-      queryKey: [SERVER_STATUS_QUERY, control?.id ?? null],
+      queryKey,
       queryFn: control === null ? skipToken : control.client.status,
       refetchInterval: POLL_MS,
-      refetchIntervalInBackground: false,
+      // A hidden leader must hear when another window restarts the server.
+      refetchIntervalInBackground: client.getQueryData(queryKey) === "stopped",
       refetchOnWindowFocus: true,
     }).data ?? null
   );

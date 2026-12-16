@@ -75,6 +75,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-16 — A hidden prompter can reconnect after another window restarts the demo server. A stopped demo pauses new attempts on the main link and keeps checking the supervisor. The Tour check now looks for the reply in its open comment dialogue.
+
 - 2026-12-16 — When a collaborator adds pages above the reader, the editor can keep the visible line in place before drawing the new text. It retains the usual correction during composition, typewriter scrolling and changes near the end of the document. The review test now waits for the actual author lookup before interrupting it.
 
 - 2026-12-16 — A stalled workspace subscription checks whether the server is still answering. A second tab can join while a new workspace is being prepared without sending an early subscription. A refused offline cache write reports partial readiness and leaves the missing asset available for retry. A stopped demo pauses new connection attempts while keeping its supervisor available. The Windows archive test avoids an extra PowerShell launch during setup.

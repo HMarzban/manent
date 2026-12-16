@@ -1,7 +1,7 @@
 // Real-browser end-to-end verification of the 11-chapter Unified Live Demo Tour:
 // zero-keyboard Next/Prev journey across all 11 chapters plus Ch. 01 pointer, spotlight, and "Your turn" takeover.
 import { docPath } from "@manent/demo";
-import { DEMO_WORDS, SHOWCASE_WORDS } from "@manent/ui";
+import { COMMENTS_WORDS, DEMO_WORDS, SHOWCASE_WORDS } from "@manent/ui";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import {
@@ -202,7 +202,11 @@ test("plays all 11 live chapters from /choose using only Next and Prev with zero
     { timeout: 20_000 },
   );
   await expect(
-    page.getByText("Keep him in the wheelhouse — sharper tension with Cal."),
+    page
+      .getByRole("dialog", { name: COMMENTS_WORDS.commentLabel, exact: true })
+      .getByText("Keep him in the wheelhouse — sharper tension with Cal.", {
+        exact: true,
+      }),
   ).toBeVisible({ timeout: 20_000 });
   await expect(
     page.locator("[data-demo-target='comment-resolve']"),

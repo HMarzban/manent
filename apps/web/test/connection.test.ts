@@ -11,9 +11,12 @@ import {
   throughConnection,
 } from "../src/demo/connection-transport.ts";
 import type { ConnectionMode } from "../src/services/sync/device-memory.ts";
+import { createDeviceMemory } from "../src/services/sync/device-memory.ts";
+import { createPersonSync } from "../src/services/sync/create-sync.ts";
+import { V1 } from "./services.fixtures.ts";
 import { SAM, createIndexWorld } from "./index.fixtures.ts";
 import { openWith, overlapItem, sceneEight } from "./review.fixtures.ts";
-import { START, createSyncWorld, settle } from "./sync.fixtures.ts";
+import { DANA, START, createSyncWorld, settle } from "./sync.fixtures.ts";
 
 const F1 = new Uint8Array([1]);
 const F2 = new Uint8Array([2]);
@@ -172,6 +175,65 @@ test("Slow delays every frame both ways, in order", async () => {
   expect(slow.received).toEqual([F1, F2, F1, F2]);
 });
 
+for (const leader of [false, true]) {
+  test(`a prompter reconnects while its hidden ${leader ? "leader" : "follower"} tab still sees a stopped demo`, async () => {
+    const world = createSyncWorld();
+    const ports = world.ports();
+    const sync = await createPersonSync({
+      person: DANA,
+      baseUrl: "http://manent.test",
+      deviceId: "popup",
+      build: "test",
+      versions: V1,
+      minServer: V1,
+      ports: leader
+        ? ports
+        : {
+            ...ports,
+            leader: { ...ports.leader, campaign: () => () => {} },
+          },
+      memory: createDeviceMemory({ local: world.storage, session: null }),
+      onlineEvents: world.events,
+      visible: () => false,
+      now: world.fake.clock.now,
+    });
+    const feed = sync.client.prompter("00000000-0000-4000-8000-000000000001");
+    const subscriptions = () =>
+      world.server.got("SUBSCRIBE").map((message) => message.mode);
+    try {
+      await settle(world.network);
+      expect([sync.link.get().leader, subscriptions()]).toEqual([
+        leader,
+        ["prompter"],
+      ]);
+      world.network.partition(true);
+      await settle(world.network);
+      sync.connection.serverStopped?.(true);
+      const initial = world.connects();
+      world.network.partition(false);
+      world.fake.advance(500);
+      await settle(world.network);
+      expect([world.connects(), subscriptions()]).toEqual([
+        initial + 1,
+        ["prompter", "prompter"],
+      ]);
+      // Close the popup while a retry is pending. Even a recovered network
+      // must not subscribe a feed which the reader has closed.
+      world.network.partition(true);
+      await settle(world.network);
+      feed.close();
+      world.network.partition(false);
+      await settle(world.network);
+      world.fake.advance(30_000);
+      await settle(world.network);
+      expect(world.connects()).toBe(initial + 1);
+    } finally {
+      feed.close();
+      await sync.dispose();
+    }
+  });
+}
+
 test("a stopped demo holds reconnects without changing the tab's connection choice", async () => {
   const world = createSyncWorld();
   world.network.partition(true);
@@ -213,6 +275,30 @@ test("restarting the demo leaves a deliberately offline connection alone", async
     sync.link.get().state,
   ]).toEqual([initial, "offline", "offline"]);
   await sync.dispose();
+});
+
+test("a late demo stop leaves a live link alone and cannot revive a closed tab", async () => {
+  const world = createSyncWorld();
+  const sync = await world.personSync();
+  await settle(world.network);
+  const initial = world.connects();
+  sync.connection.serverStopped?.(true);
+  await settle(world.network);
+  expect(sync.link.get().state).toBe("online");
+  world.network.partition(true);
+  await settle(world.network);
+  world.network.partition(false);
+  world.fake.advance(30_000);
+  await settle(world.network);
+  expect([world.connects(), sync.link.get().state]).toEqual([
+    initial,
+    "offline",
+  ]);
+  await sync.dispose();
+  sync.connection.serverStopped?.(false);
+  world.fake.advance(30_000);
+  await settle(world.network);
+  expect(world.connects()).toBe(initial);
 });
 
 test("Online again connects at once", async () => {

@@ -105,11 +105,7 @@ function askOnEvents(
  * node's link to the cloud, which leaves the tab's transport, client and requests as they are.
  */
 interface ConnectionPlace {
-  transport(
-    given: SyncClientPorts,
-    mode: () => ConnectionMode,
-    serverStopped: () => boolean,
-  ): Transport;
+  transport(given: SyncClientPorts, mode: () => ConnectionMode): Transport;
   /** What the Connection, set to `mode`, asks of the tab's client. */
   ask(client: SyncClient, mode: ConnectionMode): void;
   throughConnection<T>(
@@ -122,10 +118,9 @@ const CONNECTION_PLACES: Readonly<
   Record<NonNullable<SyncClientOptions["via"]>, ConnectionPlace>
 > = Object.freeze({
   server: {
-    transport: (given, mode, serverStopped) =>
+    transport: (given, mode) =>
       connectionTransport({
         transport: given.transport,
-        serverStopped,
         clock: given.clock,
         delayMs: SLOW_DELAY_MS,
         control: { mode },
@@ -292,26 +287,42 @@ export async function createPersonSync(
   const mode = createSubscribable(options.memory.connection() ?? "online");
   const current = (): ConnectionMode => mode.get();
   const place = CONNECTION_PLACES[options.via ?? "server"];
-  let stopped = false;
-  const transport = place.transport(given, current, () => stopped);
+  const transport = place.transport(given, current);
   const { raw, client, link, ports, controls, test } = startClient(options, {
     ...given,
     transport,
   });
   // undefined outside a browser, which is never offline
   const browser = createSubscribable(navigator.onLine !== false);
+  let paused = false;
+  let unwatch: (() => void) | undefined;
   const { connection, network } = followConnection({
     mode,
     memory: options.memory,
-    ask: (next) => place.ask(raw, next),
+    ask: (next) => place.ask(raw, paused ? "offline" : next),
     browser,
   });
-  if (options.via !== "local_node")
-    connection.serverStopped = (next) => {
-      if (stopped === next) return;
-      stopped = next;
-      if (!stopped && network.get()) raw.retryNow();
+  // Only the ordinary link can be woken on restart. The prompter has a socket
+  // of its own, even in a tab that follows another leader.
+  if (options.via !== "local_node") {
+    const pauseWhenDown = (): void => {
+      if (paused || raw.link.get().state !== "offline") return;
+      paused = true;
+      raw.setOnline(false);
     };
+    connection.serverStopped = (next) => {
+      if (next === (unwatch !== undefined)) return;
+      if (next) {
+        unwatch = raw.link.subscribe(pauseWhenDown);
+        pauseWhenDown();
+      } else {
+        unwatch?.();
+        unwatch = undefined;
+        if (paused) place.ask(raw, current());
+        paused = false;
+      }
+    };
+  }
   const kept = keepOfflineSince(person.userId, options.memory, link);
   const stopAsking = askOnEvents(onlineEvents, raw, browser, visible);
   const stopDrain = startDrain({
@@ -333,6 +344,8 @@ export async function createPersonSync(
     hadDatabase,
     memory: options.memory,
     async dispose() {
+      unwatch?.();
+      delete connection.serverStopped;
       stopAsking();
       stopDrain();
       kept.stop();

@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Pause only a connection that the caller can resume
+
+- Date: 2026-12-16
+
+### What happened
+
+The demo stopped reconnecting through a shared transport after the supervisor confirmed a stop. This also blocked the separate prompter socket in a hidden window. Waking the main sync link did not wake the prompter.
+
+### How it was caught
+
+A simulated outage left a prompter without a new subscription in both a leader and a follower. The network had returned but the hidden window still held the earlier supervisor response.
+
+### Rule
+
+Keep dedicated connections independent of the main link. Check supervisor status in the background during a confirmed stop. Test both tab roles, the person’s own offline choice, restored connectivity and closing a feed while a retry is pending.
+
+### Enforced by
+
+`apps/web/test/connection.test.ts` and `apps/web/test/demo-stage.dom.test.tsx`.
+
 ## Separate workspace creation, subscription and connection readiness
 
 - Date: 2026-12-16
