@@ -136,8 +136,8 @@ class SimDesktop implements DesktopWorld {
     const records = createMemoryRecords();
     this.records = {
       ...records,
-      startHandoff: (handoff) => {
-        records.startHandoff(handoff);
+      startHandoff: (handoff, transfer) => {
+        records.startHandoff(handoff, transfer);
         this.firstKey ??= records.handoff(handoff.docId)?.key ?? null;
       },
     };

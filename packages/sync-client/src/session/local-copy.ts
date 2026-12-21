@@ -33,7 +33,7 @@ import { elementsOf } from "./edits.ts";
 import type { UnsavedEdit } from "./edits.ts";
 import type { Journal } from "./journal.ts";
 import type { SessionParts } from "./session-options.ts";
-import { createSettingsOverlay } from "./settings.ts";
+import { createSettingsOverlay, settingActions } from "./settings.ts";
 import { StepTwo } from "./step-two.ts";
 
 type ReplacedReason = Extract<DocEvent, { type: "replaced" }>["reason"];
@@ -227,7 +227,15 @@ class BoundCopy implements LocalCopy {
 
   refused(entry: StoredSetting, message: string): void {
     this.overlay.refuse(entry.localSeq);
-    this.emit({ type: "setting_refused", key: entry.key, message });
+    const position = this.options.journal.scheduleRelay
+      ? { localSeq: entry.localSeq }
+      : {};
+    this.emit({
+      type: "setting_refused",
+      key: entry.key,
+      message,
+      ...position,
+    });
   }
 
   emit(event: DocEvent): void {
@@ -276,7 +284,7 @@ class BoundCopy implements LocalCopy {
   }
 
   handleOf(parts: SessionParts): DocHandle {
-    const { upstream } = this.options;
+    const { upstream, journal, changed } = this.options;
     return {
       ...parts,
       docId: this.options.docId,
@@ -293,7 +301,7 @@ class BoundCopy implements LocalCopy {
         this.listeners.add(listener);
         return () => this.listeners.delete(listener);
       },
-      setSetting: (key, value) => this.setSetting(key, value),
+      ...settingActions(journal, this.overlay, changed),
       holdRemote: () => this.steps.hold(),
       releaseRemote: () => {
         const pending = this.steps.pending;
@@ -373,15 +381,6 @@ class BoundCopy implements LocalCopy {
     if (items.length === 0) return;
     this.list.file(items);
     this.emit({ type: "recovered", items });
-  }
-
-  private setSetting(key: string, value: unknown): void {
-    const text = JSON.stringify(value);
-    if (text === undefined)
-      throw new TypeError(`a setting must be JSON, not ${String(value)}`);
-    const entry = this.options.journal.appendSetting(key, text);
-    this.overlay.request(entry);
-    this.options.changed();
   }
 
   private newId = (): string => this.options.ports.random.bytes(16).toHex();

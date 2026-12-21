@@ -1,4 +1,5 @@
 // Small pure helpers used by createNodeCore to keep composition concise and modular.
+import { readRundown } from "@manent/crdt";
 import type {
   ManentServer,
   SessionStore,
@@ -48,6 +49,7 @@ export function snapshotForHandoff(
   docId: string,
 ): {
   state: Uint8Array;
+  linkedStories?: string[];
   kind: string;
   home: string;
   workspaceId: string | null;
@@ -56,16 +58,24 @@ export function snapshotForHandoff(
   const doc = nodeDocOf(storage, docId);
   if (place === null || doc === null)
     throw new RangeError(`the node holds no ${docId}`);
-  const state = doc.encodeState();
-  doc.destroy();
-  const home =
-    place.home.kind === "user" ? "user" : `${place.home.kind}:${place.home.id}`;
-  return {
-    state,
-    kind: place.kind,
-    home,
-    workspaceId: records.workspaceOf(docId),
-  };
+  try {
+    const { kind, home } = place;
+    const linkedStories =
+      kind === "rundown"
+        ? readRundown(doc).rows.flatMap((row) =>
+            row.kind === "script" && row.docId !== null ? [row.docId] : [],
+          )
+        : undefined;
+    return {
+      state: doc.encodeState(),
+      linkedStories,
+      kind,
+      home: home.kind === "user" ? "user" : home.kind + ":" + home.id,
+      workspaceId: records.workspaceOf(docId),
+    };
+  } finally {
+    doc.destroy();
+  }
 }
 
 export function currentSessionJson(records: NodeRecords): string | null {

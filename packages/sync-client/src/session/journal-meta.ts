@@ -1,6 +1,14 @@
 // Initial metadata and server entry helpers for a document journal.
 import { commentsDocId } from "@manent/sync-protocol";
-import type { DocMeta, StoredEntry } from "../ports/ports.ts";
+import type { DocMeta, StoredEntry, StoredSetting } from "../ports/ports.ts";
+
+export function settingEntry(
+  localSeq: number,
+  key: string,
+  value: string,
+): StoredSetting {
+  return { kind: "set", localSeq, key, value, acked: false };
+}
 
 export function openingMeta(
   docId: string,

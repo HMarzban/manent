@@ -163,6 +163,13 @@ export interface DocMeta {
     key: string | null;
     throughLocalSeq: number;
   } | null;
+  /** Local relay only. The node's log position before a rejected push is recovered. */
+  relayPause?: {
+    userId: string;
+    generation: number;
+    seq: number;
+    clocks: Record<string, number>;
+  };
 }
 
 export interface DeviceVersion {

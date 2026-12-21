@@ -1,6 +1,6 @@
 // What the server's refusals mean for a subscription: an ERROR that ends it, and a node's
 // refusal of one entry.
-import { CODE } from "@manent/sync-protocol";
+import { CODE, isDocId } from "@manent/sync-protocol";
 import type { Message } from "@manent/sync-protocol";
 import type { ServerGate } from "../link/gate.ts";
 
@@ -23,7 +23,7 @@ export type Ending =
 /** The entry a node's `upstream_refused` names; null for data that names none. */
 export function readRefusal(
   data: Uint8Array,
-): { clientSeq: number; message: string } | null {
+): { clientSeq: number; message: string; journalId?: string } | null {
   let value: unknown;
   try {
     value = JSON.parse(new TextDecoder().decode(data));
@@ -35,7 +35,11 @@ export function readRefusal(
   if (!("clientSeq" in value) || typeof value.clientSeq !== "number")
     return null;
   if (!("message" in value) || typeof value.message !== "string") return null;
-  return { clientSeq: value.clientSeq, message: value.message };
+  const { clientSeq, message } = value;
+  if (!("journalId" in value)) return { clientSeq, message };
+  return isDocId(value.journalId)
+    ? { clientSeq, message, journalId: value.journalId }
+    : null;
 }
 
 /** What an ERROR that ends the subscription means; null: subscribe again after a wait. */
