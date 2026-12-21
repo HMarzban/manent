@@ -171,3 +171,7 @@ The evidence or event that would reopen this.
 - [0123. Keep imports in the selected Library](0123-keep-imports-in-the-selected-library.md)
 - [0124. Check the receiving window before reporting a script ready](0124-check-the-receiving-window.md)
 - [0125. Keep the desktop runtime supplied by Electrobun](0125-keep-the-desktop-runtime-supplied-by-electrobun.md)
+- [0126. Keep the desktop position during a cloud change](0126-keep-the-desktop-position-during-a-cloud-change.md)
+- [0127. Finish rundown updates before transfer](0127-finish-rundown-updates-before-transfer.md)
+- [0128. Keep desktop settings through first sync](0128-keep-desktop-settings-through-first-sync.md)
+- [0129. Match picker replies to the original window](0129-match-picker-replies-to-the-original-window.md)

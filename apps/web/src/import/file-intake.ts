@@ -48,9 +48,7 @@ export async function readyFileOpener(): Promise<FileOpener | null> {
   return null;
 }
 
-export function captureFileOpen(
-  expected?: PersonServices | null,
-): ((files: readonly ImportFile[]) => Promise<void>) | null {
+export function captureFileOpen(expected?: PersonServices | null) {
   const services = expected === undefined ? shown?.get() : expected;
   if (!services) return null;
   const recipient = recipients.get(services);
@@ -61,9 +59,10 @@ export function captureFileOpen(
     recipients.get(services) === recipient &&
     recipient.deps.personServices.get() === services &&
     target.current();
-  return async (files) => {
+  const open = async (files: readonly ImportFile[]) => {
     if (!current()) return;
     const opener = await recipient.load;
     if (current()) await opener?.open(files);
   };
+  return Object.assign(open, { current });
 }

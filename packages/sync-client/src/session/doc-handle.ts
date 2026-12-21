@@ -6,6 +6,7 @@ import type { ControlKind, LockAnchorRecord } from "@manent/sync-protocol";
 import type {
   DeviceVersion,
   DocStatus,
+  DocMeta,
   RecoveredItem,
   Subscribable,
 } from "../ports/ports.ts";
@@ -29,7 +30,7 @@ export type DocEvent =
   | { type: "replaced"; reason: "rejected" | "generation" }
   | { type: "rejected"; code: number; replayed: number; setAside: number }
   | { type: "recovered"; items: RecoveredItem[] }
-  | { type: "setting_refused"; key: string; message: string }
+  | { type: "setting_refused"; key: string; message: string; localSeq?: number }
   | { type: "receipt"; sent: number; setAside: number; overlaps: number }
   | { type: "rebuilt"; applied: number; overlaps: number; setAside: number }
   | { type: "past_window"; versionId: string }
@@ -59,7 +60,11 @@ export interface DocHandle {
   readonly viewers: Subscribable<number>;
   on(listener: (event: DocEvent) => void): () => void;
   /** A request: shown at once, sent as SET, dropped if refused. TypeError for a value JSON cannot hold. */
-  setSetting(key: string, value: unknown): void;
+  setSetting(
+    key: string,
+    value: unknown,
+    registered?: (localSeq: number) => void,
+  ): void;
   /** Around an input-method composition: nothing from the server is applied in between. */
   holdRemote(): void;
   releaseRemote(): void;
@@ -94,5 +99,9 @@ export interface DocHandle {
    * lead hands it to the tab that does, and resolves before that tab has stored it.
    */
   reserveClientId(): Promise<number>;
+  /** A relay records the local position atomically with each recovered document. */
+  captureRelayPause?(read: () => DocMeta["relayPause"]): void;
+  /** A relay stores all outgoing entries immediately, even on a slow connection. */
+  scheduleRelay?(schedule: (ready: () => void) => void): void;
   close(): Promise<void>;
 }

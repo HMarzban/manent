@@ -1,6 +1,6 @@
 // The shell channel: what the desktop page and its shell say to each other, and the values the page starts with.
 import { isDocId } from "./doc-id.ts";
-import { isBase64 } from "./http.ts";
+import { isBase64, isReplayKey as isPickerId } from "./http.ts";
 
 export const DESKTOP_PROTOCOL_VERSION = 1;
 
@@ -62,7 +62,7 @@ export type PageMessage =
   | { v: 1; t: "first_frame" }
   | { v: 1; t: "first_paint"; writes: FirstPaintWrite[] }
   | { v: 1; t: "open_in_browser" }
-  | { v: 1; t: "open_files" }
+  | { v: 1; t: "open_files"; pickerId?: string }
   /** The system's file manager on the data directory. */
   | { v: 1; t: "show_folder" }
   | { v: 1; t: "check_for_updates" }
@@ -119,6 +119,7 @@ export type ShellMessage =
       t: "files_opened";
       files: OpenedFile[];
       refused: { name: string; reason: FileRefusal }[];
+      pickerId?: string;
     }
   | { v: 1; t: "update_state"; state: UpdateState }
   /** The window is closing: the page answers within the shell's wait. */
@@ -145,6 +146,7 @@ export interface DesktopGlobal {
   version: string;
   channel: "stable" | "canary";
   dataDir: string;
+  supportsPickerId?: true;
 }
 
 export const OPENED_FILE_EXTENSIONS = [
@@ -280,9 +282,13 @@ function readPage(t: unknown, value: Fields): PageMessage | null {
         ? { v: 1, t, title: value.title, windowKey: value.windowKey }
         : null;
     }
+    case "open_files": {
+      const { pickerId } = value;
+      if (pickerId === undefined) return { v: 1, t };
+      return isPickerId(pickerId) ? { v: 1, t, pickerId } : null;
+    }
     case "first_frame":
     case "open_in_browser":
-    case "open_files":
     case "show_folder":
     case "check_for_updates":
     case "choose_directory":
@@ -325,11 +331,13 @@ function readShell(t: unknown, value: Fields): ShellMessage | null {
     case "menu_command":
       return isCommandId(value.id) ? { v: 1, t, id: value.id } : null;
     case "files_opened": {
+      const { pickerId } = value;
+      if (pickerId !== undefined && !isPickerId(pickerId)) return null;
       const files = listOf(value.files, FILES_LIMIT, readFile);
       const refused = listOf(value.refused, FILES_LIMIT, readRefused);
-      return files === null || refused === null
-        ? null
-        : { v: 1, t, files, refused };
+      if (files === null || refused === null) return null;
+      if (pickerId === undefined) return { v: 1, t, files, refused };
+      return { v: 1, t, files, refused, pickerId };
     }
     case "update_state":
       return isOneOf(UPDATE_STATES, value.state)
@@ -384,5 +392,7 @@ export function parseDesktopGlobal(value: unknown): DesktopGlobal | null {
   if (!isOneOf(PLATFORMS, platform) || !isOneOf(CHANNELS, channel)) return null;
   if (!isText(version, NAME_LIMIT) || !isText(dataDir, DATA_DIR_LIMIT))
     return null;
-  return { v: 1, platform, version, channel, dataDir };
+  const global: DesktopGlobal = { v: 1, platform, version, channel, dataDir };
+  if (value.supportsPickerId === true) global.supportsPickerId = true;
+  return global;
 }

@@ -312,10 +312,14 @@ class SqliteLocalStore implements LocalStore {
   }
 
   async reset(docId: string, state: Uint8Array, meta: DocMeta): Promise<void> {
-    this.change(docId, (_meta, highest) => {
+    this.change(docId, ({ relayPause }, highest) => {
       this.sql.putCheckpoint.run(docId, state, highest, state);
       this.sql.dropAllButWaitingSettings.run(docId);
-      this.sql.setMeta.run(docId, JSON.stringify(meta));
+      const next =
+        relayPause === undefined || meta.relayPause
+          ? meta
+          : { ...meta, relayPause };
+      this.sql.setMeta.run(docId, JSON.stringify(next));
     });
   }
 
