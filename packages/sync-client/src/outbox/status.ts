@@ -11,7 +11,7 @@ import { waitingCount } from "./plan.ts";
 import { isWaiting } from "./waiting.ts";
 
 /**
- * `merged`: the server's step 2 has been applied. `unsavedWrites`: edits not yet
+ * `merged`: step 2 and received updates have been applied. `unsavedWrites`: edits not yet
  * committed to the local store. `storeRefusing`: the local store refuses writes.
  */
 export interface StatusInput {
@@ -78,7 +78,7 @@ export function deriveStatus(input: StatusInput): DocStatus {
 
 /**
  * Synced only when the link is online, the subscription live, the server's
- * step 2 applied and no own entry unacknowledged; saved only when the local
+ * step 2 and received updates applied and no own entry unacknowledged; saved only when the local
  * store holds every edit. `not_saved` joins the side states while the store
  * refuses.
  */

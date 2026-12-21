@@ -183,6 +183,7 @@ class TabFollower implements Follower {
         return;
       case "remote":
         this.coalescer.push(body.update, 0);
+        if (this.coalescer.pending() === 1) this.showStatus();
         return;
       case "status":
         this.leaderStatus = body.status;
@@ -311,19 +312,27 @@ class TabFollower implements Follower {
     return clientId;
   }
 
-  /** The leader's facts, saved only once the leader saved every edit made here. */
   private show(): void {
+    this.showStatus();
+    this.settings.set(scriptSettings(this.doc).entries());
+  }
+
+  /** A following window can be a frame behind the leader, even with no cloud connection. */
+  private showStatus(): void {
     const base = this.leaderStatus;
     const side: SideState[] =
       this.refused.size > 0
         ? [...new Set([...base.side, "not_saved" as const])]
         : [...base.side];
+    const pending = this.coalescer.pending() > 0;
     this.status.set({
       ...base,
       saved: base.saved && this.unsaved.size === 0,
+      synced: base.synced && !pending,
+      docSync: pending && base.synced ? "syncing" : base.docSync,
+      ...(pending && base.nodeReady ? { nodeReady: false } : {}),
       side,
     });
-    this.settings.set(scriptSettings(this.doc).entries());
   }
 
   private emit(event: DocEvent): void {

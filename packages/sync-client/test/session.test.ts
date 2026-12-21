@@ -298,6 +298,86 @@ test("a server update is stored at once and shown at the next frame, merged", as
   ]);
 });
 
+test("a received edit waits for the frame before the editor is synced", async () => {
+  const w = await setup();
+  const h = await w.makeClient().open(DOC);
+  await w.online();
+  expect(h.status.get().synced).toBe(true);
+  w.server.syncUpdate(
+    DOC,
+    w.server.write(DOC, (writer) => writer.insertText(B2, 0, "incoming")),
+  );
+  await w.settle();
+  const { docSync, waiting, saved, synced } = h.status.get();
+  expect([textOf(h.doc()), docSync, waiting, saved, synced]).toEqual([
+    "\n",
+    "syncing",
+    0,
+    true,
+    false,
+  ]);
+  w.frames.fire();
+  expect([textOf(h.doc()), h.status.get().synced]).toEqual([
+    "\nincoming",
+    true,
+  ]);
+});
+
+test("a late subscription reply completes before Synced is announced", async () => {
+  const w = await setup();
+  const h = await w.makeClient().open(DOC);
+  await w.online();
+  const seen: string[] = [];
+  h.status.subscribe((status) => {
+    if (status.synced) seen.push(textOf(h.doc()));
+  });
+  w.server.syncUpdate(
+    DOC,
+    w.server.write(DOC, (writer) => writer.insertText(B2, 0, "first")),
+  );
+  w.server.write(DOC, (writer) => writer.insertText(B2, 5, " and last"));
+  w.server.send({
+    type: "SYNC",
+    docId: DOC,
+    generation: 1,
+    step: "step2",
+    data: w.server.doc(DOC).encodeState(),
+  });
+  await w.settle();
+  expect(textOf(h.doc())).toBe("\nfirst and last");
+  expect(seen).toEqual(["\nfirst and last"]);
+});
+
+test("a held reconnect waits for composition to finish before the editor is synced", async () => {
+  const w = await setup();
+  const h = await w.makeClient().open(DOC);
+  await w.online();
+  await cut(w);
+  h.holdRemote();
+  w.server.write(DOC, (writer) => writer.insertText(B2, 0, "returned"));
+  await reconnect(w);
+  expect([textOf(h.doc()), h.status.get().synced]).toEqual(["\n", false]);
+  h.releaseRemote();
+  expect([textOf(h.doc()), h.status.get().synced]).toEqual([
+    "\nreturned",
+    true,
+  ]);
+});
+
+test("a reconnect with no changes clears Syncing on the last release", async () => {
+  const w = await setup();
+  const h = await w.makeClient().open(DOC);
+  await w.online();
+  await cut(w);
+  h.holdRemote();
+  h.holdRemote();
+  await reconnect(w);
+  h.releaseRemote();
+  expect(h.status.get().docSync).toBe("syncing");
+  h.releaseRemote();
+  expect(h.status.get().docSync).toBe("synced");
+});
+
 test("nothing is applied during a composition", async () => {
   const w = await setup();
   const { server, frames, fake } = w;

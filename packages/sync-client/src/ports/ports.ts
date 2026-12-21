@@ -322,7 +322,7 @@ export type SideState =
 export interface DocStatus {
   /** Every edit made here is committed to the local store. */
   saved: boolean;
-  /** Link online, subscription live, outbox empty, everything acknowledged. */
+  /** Link online, subscription live, own edits acknowledged and received updates applied. */
   synced: boolean;
   /** Distinct edited elements, plus settings, not yet acknowledged. */
   waiting: number;

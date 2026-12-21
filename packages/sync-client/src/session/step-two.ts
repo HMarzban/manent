@@ -29,6 +29,7 @@ export class StepTwo {
   private handshake = false;
   /** Step 2s that arrived while remote updates were held, in order. */
   private waiting: { update: Uint8Array; overlaps: Leftover[] }[] = [];
+  private applying = 0;
   private remoteChanged = false;
 
   constructor(private readonly host: StepTwoHost) {}
@@ -38,12 +39,17 @@ export class StepTwo {
     return this.holding > 0;
   }
 
+  /** A step is held or a synchronous listener can still see a partial merge. */
+  get pending(): boolean {
+    return this.waiting.length > 0 || this.applying > 0;
+  }
+
   /** Idempotently holds or releases the coalescer across a handshake without blocking step 2. */
   holdHandshake(held: boolean): void {
     if (this.handshake === held) return;
     this.handshake = held;
     if (held) this.host.coalescer().hold();
-    else this.host.coalescer().release();
+    else this.drain(() => this.host.coalescer().release());
   }
 
   hold(): void {
@@ -68,7 +74,7 @@ export class StepTwo {
 
   merge(update: Uint8Array, overlaps: Leftover[]): void {
     if (this.holding > 0) this.waiting.push({ update, overlaps });
-    else this.mergeNow(update, overlaps);
+    else this.drain(() => this.mergeNow(update, overlaps));
   }
 
   /** Every server update buffered or held is applied now, and the holds stay. */
@@ -99,7 +105,20 @@ export class StepTwo {
   }
 
   private mergeHeld(): void {
-    for (const { update, overlaps } of this.waiting.splice(0))
-      this.mergeNow(update, overlaps);
+    if (this.waiting.length === 0) return;
+    this.drain(() => {
+      for (const { update, overlaps } of this.waiting.splice(0))
+        this.mergeNow(update, overlaps);
+    });
+  }
+
+  /** Applying a queued deletion can publish status before the rest of the step. */
+  private drain(apply: () => void): void {
+    this.applying++;
+    try {
+      apply();
+    } finally {
+      this.applying--;
+    }
   }
 }

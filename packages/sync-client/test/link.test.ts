@@ -134,6 +134,42 @@ test("a failed sign-in waits for the person, and a retry asks again", () => {
   expect(answered?.model).toEqual({ ...connecting, state: "online" });
 });
 
+test("an authenticated reconnect leaves room to retry a brief outage without resetting backoff", () => {
+  const attempts = run(
+    { ...INITIAL_LINK, state: "authenticating", attempt: 42 },
+    [
+      { type: "welcome", gate: "ok" },
+      { type: "closed", code: 1006, random: 0.999999 },
+      { type: "timer" },
+      { type: "connect_failed", code: "unreachable", random: 0.999999 },
+      { type: "timer" },
+      { type: "connect_failed", code: "unreachable", random: 0.999999 },
+    ],
+  );
+  const waits = attempts.flatMap(({ effects }) =>
+    effects.flatMap((effect) =>
+      effect.type === "retry_in" ? [effect.delayMs] : [],
+    ),
+  );
+  expect(waits).toEqual([7999, 15999, 29999]);
+});
+
+test("a rate limit after WELCOME keeps full backoff even if the server accepts another connection", () => {
+  const steps = run({ ...INITIAL_LINK, state: "authenticating", attempt: 6 }, [
+    { type: "welcome", gate: "ok" },
+    { type: "closed", code: 4429, random: 0.999999 },
+    { type: "timer" },
+    { type: "opened" },
+    { type: "welcome", gate: "ok" },
+    { type: "closed", code: 4429, random: 0.999999 },
+  ]);
+  for (const step of [steps[1], steps[5]])
+    expect(step?.effects).toEqual([
+      { type: "dropped" },
+      { type: "retry_in", delayMs: 29999 },
+    ]);
+});
+
 test("ten seconds online forgets the failures", () => {
   const online: LinkModel = {
     state: "online",

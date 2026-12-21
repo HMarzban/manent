@@ -40,6 +40,8 @@ The build stages the web app, the server program, the demo's seed and the third-
 
 Check the runtime inside the application separately from the Bun version used by the build tools. In the macOS arm64 preparation checked on 14 December 2026, the Electrobun 2.0.6 dependency lock selected Bun 1.4.4. The repository requires Bun 1.4.5. Desktop builds and release rehearsals for this candidate are on hold until the packaged runtime meets that requirement. A headless source test cannot verify the installed shell.
 
+As of 16 December 2026, the reviewed stable Electrobun 2.0.8 and preview 2.0.9-beta.24 also selected Bun 1.4.4. No new installed build or rehearsal qualified v0.1.2. Check the embedded version again when the dependency changes. Retain the [offline upgrade protection](../decisions/0119-keep-the-source-of-desktop-writing.md) and verify a first transfer with a separate receiving prompter before relying on the feed.
+
 Run through these checks before pushing a `v<x.y.z>-canary` or `v<x.y.z>` tag:
 
 1. **Automated CI and full E2E/desktop matrices green on `main`:** `.github/workflows/ci.yml` (`checks`, `verify`, `verify-cross-os`, `clone`, `ci-gate`), `.github/workflows/e2e.yml` (full three-OS, three-browser and Tour matrix) and `.github/workflows/desktop.yml` (`prepare` + `macos-26`, `windows-2025`, `ubuntu-24.04` including `desktop:check`, `check-size.ts` and live `0.0.1 → 0.0.2` auto-update smoke) all pass at the commit being tagged.

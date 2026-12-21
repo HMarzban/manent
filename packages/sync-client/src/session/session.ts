@@ -348,7 +348,10 @@ class DocSession implements Session {
       ...this.upstream?.facts(),
       link: this.facts.state,
       subscribed: this.handshake.subscribed() || this.subscription.moving,
-      merged: this.handshake.merged() && !this.subscription.moving,
+      merged:
+        this.handshake.merged() &&
+        !this.subscription.moving &&
+        !this.copy.pendingRemote,
       entries: journal.entries,
       waiting: journal.waiting(),
       unsavedWrites: journal.unsavedWrites(),

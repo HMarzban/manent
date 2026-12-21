@@ -169,3 +169,4 @@ The evidence or event that would reopen this.
 - [0121. Protect the personal browser desk](0121-protect-the-personal-browser-desk.md)
 - [0122. Approve stories before the prompter](0122-approve-stories-before-the-prompter.md)
 - [0123. Keep imports in the selected Library](0123-keep-imports-in-the-selected-library.md)
+- [0124. Check the receiving window before reporting a script ready](0124-check-the-receiving-window.md)

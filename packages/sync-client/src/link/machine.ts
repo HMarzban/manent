@@ -6,10 +6,14 @@ import type { LinkState } from "../ports/ports.ts";
 import { backoffDelayMs } from "./backoff.ts";
 import type { ServerGate } from "./gate.ts";
 
+// After an established connection disappears, leave two waits below 8 s and 16 s
+// before the 30 s cap. Only a stable connection earns a complete reset.
+const RECONNECTED_ATTEMPT_LIMIT = 4;
+
 /** Why the link waits offline for something to change; `none` while it retries by itself. */
 export type LinkIssue = "none" | "sign_in" | "too_old" | "server_old";
 
-/** `wanted`: the person wants to be online. `attempt`: failures since the link was last stable. */
+/** `wanted`: the person wants to be online. `attempt`: backoff exponent for the next interruption. */
 export interface LinkModel {
   state: LinkState;
   issue: LinkIssue;
@@ -178,7 +182,19 @@ function fromOnline(model: LinkModel, input: Driven): Step {
     return { model: { ...model, attempt: 0 }, effects: [] };
   if (input.type === "retry_now")
     return { model, effects: [{ type: "probe" }] };
-  if (input.type === "closed") return closed(model, input);
+  if (input.type === "closed") {
+    // 1006 means no close frame arrived. Keep full backoff for explicit refusals,
+    // including a rate limit immediately after WELCOME.
+    if (input.code === 1006)
+      return closed(
+        {
+          ...model,
+          attempt: Math.min(model.attempt, RECONNECTED_ATTEMPT_LIMIT),
+        },
+        input,
+      );
+    return closed(model, input);
+  }
   return still(model);
 }
 

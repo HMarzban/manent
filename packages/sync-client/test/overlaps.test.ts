@@ -402,6 +402,36 @@ test("a recovered item stored before overlaps carried wordings reads with none",
   ]);
 });
 
+test("a Synced listener sees the entire reconnect, including the change after deletions", async () => {
+  const w = await setup();
+  const { server } = w;
+  const client = w.makeClient();
+  const h = await client.open(DOC);
+  await w.online();
+  client.setOnline(false);
+  server.answer.subscribe = false;
+  const deleted = server.writeAs(DOC, DANA, (writer) => writer.deleteBlock(B1));
+  server.writeAs(DOC, DANA, (writer) => writer.insertText(B2, 0, "arrived"));
+  const seen: string[] = [];
+  h.status.subscribe((status) => {
+    if (status.synced) seen.push(docTextOf(h.doc()));
+  });
+  client.setOnline(true);
+  await w.settle();
+  server.send(subscribed(DOC, server.head));
+  server.syncUpdate(DOC, deletionsOf([deleted])!);
+  server.send({
+    type: "SYNC",
+    docId: DOC,
+    generation: 1,
+    step: "step2",
+    data: server.doc(DOC).encodeState(),
+  });
+  await w.settle();
+  expect(docTextOf(h.doc())).toBe("arrived");
+  expect(seen).toEqual(["arrived"]);
+});
+
 test("a frame firing between the server's handshake deletions and step 2 keeps both before_reconnect and the setAside receipt count", async () => {
   const { w, h, events } = await typedOffline((typing) =>
     typeIn(typing, B1, "mine"),

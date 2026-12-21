@@ -32,6 +32,7 @@ import type { DocEvent, DocHandle } from "./doc-handle.ts";
 import { elementsOf } from "./edits.ts";
 import type { UnsavedEdit } from "./edits.ts";
 import type { Journal } from "./journal.ts";
+import type { SessionParts } from "./session-options.ts";
 import { createSettingsOverlay } from "./settings.ts";
 import { StepTwo } from "./step-two.ts";
 
@@ -41,6 +42,7 @@ type ReplacedReason = Extract<DocEvent, { type: "replaced" }>["reason"];
 export interface LocalCopy {
   readonly doc: CrdtDoc;
   readonly disposed: boolean;
+  readonly pendingRemote: boolean;
   readonly recovered: readonly RecoveredItem[];
   /** Shows `recovered` and every waiting setting, applies the server updates stored but not yet applied, and stores the edits a leader never saved. */
   load(recovered: RecoveredItem[], unsaved: UnsavedEdit[]): void;
@@ -82,23 +84,6 @@ export interface LocalCopy {
   /** The handle the app holds, with the parts its session keeps. */
   handleOf(parts: SessionParts): DocHandle;
 }
-
-/** The parts of a handle its session keeps. */
-type SessionParts = Pick<
-  DocHandle,
-  | "saveVersion"
-  | "nameVersion"
-  | "restoreLocally"
-  | "deviceVersions"
-  | "lastServerSeq"
-  | "viewers"
-  | "status"
-  | "readOnly"
-  | "sendAwareness"
-  | "adoptClientIds"
-  | "reserveClientId"
-  | "close"
->;
 
 interface LocalCopyOptions {
   docId: string;
@@ -162,6 +147,10 @@ class BoundCopy implements LocalCopy {
     this.schema = createSubscribable(options.writeSchema);
   }
 
+  get pendingRemote(): boolean {
+    return this.coalescer.pending() > 0 || this.steps.pending;
+  }
+
   get recovered(): readonly RecoveredItem[] {
     return this.list.items;
   }
@@ -191,6 +180,7 @@ class BoundCopy implements LocalCopy {
     const localSeq = this.options.journal.appendServer(update, false);
     this.storedThrough = localSeq;
     this.coalescer.push(update, localSeq);
+    if (this.coalescer.pending() === 1) this.options.changed();
   }
 
   holdHandshake(held: boolean): void {
@@ -306,7 +296,11 @@ class BoundCopy implements LocalCopy {
       setSetting: (key, value) => this.setSetting(key, value),
       holdRemote: () => this.steps.hold(),
       releaseRemote: () => {
-        if (this.steps.release()) this.options.idle();
+        const pending = this.steps.pending;
+        if (!this.steps.release()) return;
+        // Even an empty step completes the handshake without writing a journal entry.
+        if (pending) this.options.changed();
+        this.options.idle();
       },
       onAwareness: (listener) => {
         this.awarenessListeners.add(listener);

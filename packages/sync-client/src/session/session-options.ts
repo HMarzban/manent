@@ -10,6 +10,7 @@ import type {
 } from "../ports/ports.ts";
 import type { Via } from "../upstream/window.ts";
 import type { ViewHandle } from "../view/view.ts";
+import type { DocHandle } from "./doc-handle.ts";
 import type { UnsavedEdit } from "./edits.ts";
 
 /** What a session hears from the link. */
@@ -18,6 +19,23 @@ export interface SessionLink {
   issue: LinkIssue;
   wentOfflineAt: number | null;
 }
+
+/** The parts of a handle its session keeps. */
+export type SessionParts = Pick<
+  DocHandle,
+  | "saveVersion"
+  | "nameVersion"
+  | "restoreLocally"
+  | "deviceVersions"
+  | "lastServerSeq"
+  | "viewers"
+  | "status"
+  | "readOnly"
+  | "sendAwareness"
+  | "adoptClientIds"
+  | "reserveClientId"
+  | "close"
+>;
 
 export interface SessionOptions {
   docId: string;

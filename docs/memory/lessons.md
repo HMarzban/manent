@@ -4,6 +4,86 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Check the wording recovered after a second edit
+
+- Date: 2026-12-21
+
+### What happened
+
+After offline changes were replayed, the merged block read correctly. Another writer then removed it without seeing those changes. Repeated words had let the replay credit the insertion to the wrong character positions, so the writer recovered a fragment spanning the end and beginning of two phrases.
+
+### How it was caught
+
+A simulation with three writers reported a missing acknowledged line. In a smaller case, a writer inserted “Take two. ” before “Take one.” and a collaborator added “Scene. ” at the front. Removing the block from an older copy left “two. Take ” in Recovered text.
+
+### Rule
+
+Use the positions of the original typing. When a prefix or suffix has shifted them, require a unique match and check that subtracting the insertion restores the current text and marks. Verify the exact wording recovered after a later removal as well as the merged block.
+
+### Enforced by
+
+`packages/server-core/test/replay.test.ts` and `packages/testkit/test/simulation-rebuild.test.ts`.
+
+## Leave time for delivery after reconnecting
+
+- Date: 2026-12-21
+
+### What happened
+
+Several short connections could carry the longest retry window forward even after the server greeted the editor. One retry could consume almost the entire time allowed for all editors to agree.
+
+### How it was caught
+
+In one controlled 20-crash run on macOS arm64 with Bun 1.4.5, one editor drew a 29,999 ms wait after the last connection attempt was refused by the network. It reconnected with 104 ms left. All three editors had acknowledgements for their own lines. Two were still 41 lines behind. This demonstrates a timing risk without establishing that any line was lost.
+
+### Rule
+
+Limit the delay carried forward when an established socket disappears without a close frame. Preserve full backoff when a server sends a refusal, including after greeting the client. Exercise both paths and check ordered content independently of acknowledgements.
+
+### Enforced by
+
+`packages/sync-client/test/link.test.ts` checks the retry sequence. `packages/testkit/test/kill-recover.test.ts` checks acknowledged lines and eventual agreement with real sockets and random retry delays.
+
+## Check the receiving window before reporting a script ready
+
+- Date: 2026-12-21
+
+### What happened
+
+An empty outbox and a response from the server let a window report **Synced** while received writing waited for a frame or the end of text composition. During a reconnect a listener could read the document after deletions but before the accompanying insertion. A second desktop window could inherit snapshot readiness while still displaying the older text.
+
+### How it was caught
+
+Tests held a frame, nested two composition holds, read the text inside a status listener and let a second window fall behind a local node with the cloud offline. The listener saw an empty line instead of the incoming word. The second window reported a ready snapshot before applying the edit.
+
+### Rule
+
+Treat acknowledgement and application as separate facts. Check readiness where the document is read, including during synchronous notifications. Test the transition with a held frame and a reconnect that changes nothing. A ready window cannot vouch for messages still in transit.
+
+### Enforced by
+
+`packages/sync-client/test/session.test.ts`, `packages/sync-client/test/overlaps.test.ts`, `packages/sync-client/test/multi-tab.test.ts` and `packages/sync-client/test/via-local-node.test.ts`.
+
+## Distinguish a finished command from a measured scenario
+
+- Date: 2026-12-16
+
+### What happened
+
+Stopping a long benchmark before it wrote its measurements left a successful command exit and a report with no samples. Counting the exit alone would have given an interrupted run a pass.
+
+### How it was caught
+
+The server soak stopped after about two hours and 21 minutes of its eight-hour workload. The report recorded `not_measured` and no final memory or agreement metrics.
+
+### Rule
+
+Read each scenario outcome and confirm its expected samples, source and limits. Preserve the reason for an interruption. Keep evidence from a completed workload separate from any other workload scheduled after it.
+
+### Enforced by
+
+Nothing yet checks release summaries automatically. Inspect the result file for each scenario before reporting a pass.
+
 ## Pause only a connection that the caller can resume
 
 - Date: 2026-12-16

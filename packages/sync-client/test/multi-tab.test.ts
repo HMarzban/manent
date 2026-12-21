@@ -231,6 +231,30 @@ test("a tab that loses the lead while a script is opening follows it, and what i
   ]).toEqual([false, true, true, true]);
 });
 
+test("a following tab waits for its own frame before reporting Synced", async () => {
+  const { w, tab, fire } = await tabWorld();
+  const [a, b] = [tab("a"), tab("b")];
+  const ha = await a.open(DOC);
+  const hb = await b.open(DOC);
+  await w.online();
+  fire("b");
+  expect(hb.status.get().synced).toBe(true);
+  w.server.syncUpdate(
+    DOC,
+    w.server.write(DOC, (writer) => writer.insertText(B2, 0, "news")),
+  );
+  await w.settle();
+  fire("a");
+  await w.settle();
+  expect([
+    ha.status.get().synced,
+    textOf(hb.doc()),
+    hb.status.get().docSync,
+  ]).toEqual([true, "\n", "syncing"]);
+  fire("b");
+  expect([textOf(hb.doc()), hb.status.get().synced]).toEqual(["\nnews", true]);
+});
+
 test("a hidden leader still shows a follower the server's updates within 50 ms", async () => {
   const { w, tab } = await tabWorld();
   const [a, b] = [tab("a"), tab("b")];

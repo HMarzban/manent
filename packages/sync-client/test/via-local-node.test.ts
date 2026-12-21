@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { loadDoc, rebuildDoc } from "@manent/crdt";
+import { memoryTabs } from "../src/testing/index.ts";
 import { CODE } from "@manent/sync-protocol";
 import {
   createMemoryStore,
@@ -106,6 +107,39 @@ test("Saved on the desktop is the node's acknowledgement, Synced is the cloud's"
     synced: true,
     waiting: 0,
   });
+});
+
+test("a second desktop window waits for its own local copy before export, even offline", async () => {
+  const w = await setup();
+  const tabs = memoryTabs();
+  const first = w.makeClient({ leader: tabs.port("a"), via: "local_node" });
+  const second = w.makeClient({ leader: tabs.port("b"), via: "local_node" });
+  const a = await first.open(DOC);
+  const b = await second.open(DOC);
+  await w.online();
+  await upstream(w, { ...UP, link: "offline", synced: false });
+  w.frames.fire();
+  await w.settle();
+  expect(b.status.get().nodeReady).toBe(true);
+  b.holdRemote();
+  w.server.syncUpdate(
+    DOC,
+    w.server.write(DOC, (writer) => writer.insertText(B2, 0, "new")),
+  );
+  await w.settle();
+  w.frames.fire();
+  await w.settle();
+  expect([
+    a.status.get().nodeReady,
+    b.status.get().nodeReady,
+    textOf(b.doc()),
+  ]).toEqual([true, false, "\n"]);
+  b.releaseRemote();
+  expect([
+    b.status.get().nodeReady,
+    b.status.get().synced,
+    textOf(b.doc()),
+  ]).toEqual([true, false, "\nnew"]);
 });
 
 test("a desktop snapshot is ready only after the local merge and acknowledgement, independently of cloud sync", async () => {

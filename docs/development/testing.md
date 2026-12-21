@@ -135,6 +135,25 @@ Six non-overlapping workflows run with Bun 1.4.5 and a frozen lockfile (see [ADR
 
 Unit tests in `tools/test/ci-workflow.test.ts`, `tools/test/ci-classify.test.ts` and `bench/test/compare.test.ts` pin all six workflows so any workflow change is deliberate. Always run `bun run verify` locally before pushing directly to `main` (see [AGENTS.md](../../AGENTS.md)), and trigger `e2e.yml` or `bench.yml` via `workflow_dispatch` (or `ci:e2e`, `ci:full-matrix` / `ci:bench` on external pull requests) when changing browser or performance paths.
 
+### Release evidence from 16 December 2026
+
+**v0.1.2 remains on hold.** With Bun 1.4.5, revision `3ba7fd31` passed all 17 full CI jobs and all 17 hosted benchmark jobs. Each system measured 73 quick scenarios. Quick checks exercise the workflows without qualifying reference timings. Each of the three systems completed 200 restarts and five live copies without a missing acknowledged marker.
+
+The application and browser tests on that revision are identical to `63d0f296`. Its separate browser and Tour run passed 61 of 71 jobs, including two preparation jobs. The remaining ten jobs reported 11 failing cases. Counts include the fresh-clone journeys.
+
+| System  | Jobs passed | Cases passed | Cases failed | Skipped |
+| ------- | ----------: | -----------: | -----------: | ------: |
+| Ubuntu  |    21 of 23 |        1,092 |            2 |     359 |
+| macOS   |    21 of 23 |        1,100 |            2 |     351 |
+| Windows |    17 of 23 |        1,087 |            7 |     359 |
+| Total   |    59 of 69 |        3,279 |           11 |   1,069 |
+
+- Ubuntu still needs the French project list and the typing readout check.
+- macOS still needs the A4 selector in the issued PDF journey and the second match in the 2,000-page search Tour.
+- Windows still needs editor attachment, offline navigation, synchronisation before focus checks, the accessibility audit, the 50-page paste, server restart during the showcase and the fresh-clone reset journey.
+
+Preserve each original failure when investigating a later run. A missing control during setup leaves the behaviour beyond that step unverified. Recheck the [reference budgets](benchmarks.md#budgets) and [packaged runtime](desktop.md#pre-tag-unsigned-release-checklist) before selecting a release commit. The earlier results below apply only to the revisions named.
+
 ### Release evidence from 14 December 2026
 
 **v0.1.2 remains on hold.** On source revision `8dfe69ef` with Bun 1.4.5, full CI and quick benchmarks each passed 17 jobs. The separate browser and Tour matrix passed 59 of 71 jobs. Across Ubuntu, macOS and Windows it recorded 3,257 passed cases, 15 failures and 1,069 skips. Both delayed IndexedDB write checks during web updates ran without a reported failure on all nine browser and system pairs. The matrix still reported problems with imports, recovery messages, synchronisation, navigation and the Tour.

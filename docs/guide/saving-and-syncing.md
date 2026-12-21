@@ -22,7 +22,7 @@ Saved · Synced
 
 | Status                               | Meaning                                                                                               |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| Synced                               | The server has stored every change.                                                                   |
+| Synced                               | The server has stored your edits and this window has applied the changes it has received.             |
 | Synced, 2 to review                  | Every change is on the server, and two passages wait for you in **To review**.                        |
 | Syncing…                             | Changes are on their way.                                                                             |
 | Can't reach Manent, 3 waiting        | The server does not answer. Three changes wait on this device and are sent when it answers.           |
@@ -43,7 +43,7 @@ These statuses take the place of both parts:
 | Read-only — update Manent to edit         | The script was written by a newer Manent. You can read it; update to change it. |
 | Can't save on this device — export a copy | The browser cannot store changes and there is no connection. Export a copy now. |
 
-"Synced" appears two seconds after the last change has been stored on the server, so it does not flicker while you type.
+**Synced** waits two seconds after activity settles. Another window may still be sending changes. If you expect a particular edit, check that it appears before exporting.
 
 Click the status to open the **Sync centre**. It says what is waiting, scene by scene ("Sc. 12 · 3 waiting"), lists what each reconnection synced, and offers **Export a copy**.
 

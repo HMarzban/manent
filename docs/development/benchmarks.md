@@ -73,6 +73,12 @@ Check that the same writer remains live before each copy and after each fresh re
 
 Read the raw `cut_*` samples in order. Each cut records the ledger count, absent marker count, distinct lines in the recovered view, highest server sequence seen by any writer (zero if unknown), cumulative rejected-event count and cumulative count of items put into recovery. These counts describe the run. A larger number of lines is not itself a regression, even if a manual comparison of two full reports flags the difference. The ledger advances when a writer has nothing waiting. Neither that signal nor the highest sequence proves a wire acknowledgement for a specific marker.
 
+### Recovery and memory evidence from 16 December 2026
+
+On `3ba7fd31` with Bun 1.4.5, the standard `server.durability` run completed 200 kills in a Linux arm64 container with one CPU, 1 GiB and no swap. All 200 fresh readers found every marker then acknowledged. The final ledger contained 13,771 markers. This used up to 16 separate writes per paragraph. The single-block controls remain separate.
+
+An interrupted soak can return a successful command exit with `not_measured` in the result file. Check the source revision, tier, mode, limits, outcome and raw samples before recording a pass. A void run never started its workload. Neither a partial run nor a missing result establishes memory growth or final agreement.
+
 ## Budgets
 
 `bench/budgets.json` holds a budget and a hard limit for each metric. Each area of the suite is judged on one reference machine class (`bench/tiers/tiers.ts`): the client, CRDT and corpus scenarios on `D-modest`, the server's on `D-small`, and the desktop and demo scenarios on `host`. The harness reads the file before a run and stops on a malformed row. A row is in force only on its area's tier, at no slowdown, outside quick mode and a proof, and a soak's row only in full mode; a metric with no row in force is `no_budget`. A run on a development machine runs under the tier `host` unless `MANENT_BENCH_TIER` says otherwise, so there only the desktop and demo rows judge.

@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import fc from "fast-check";
 import {
   ORIGIN_LOAD,
+  applyRemote,
   createDoc,
   findTyped,
   loadDoc,
@@ -457,6 +458,25 @@ test("edits that rest on what the device saw after its last acknowledgement stil
     ),
   ).toMatchObject({ ok: true, response: { applied: 1, setAside: [] } });
   expect(world.textOfRoom(B9)).toBe("Fog.");
+});
+
+test("a replay after another writer adds a prefix preserves the exact wording of an unseen insertion", async () => {
+  const world = replayWorld({}, "Take one.");
+  const offline = world.samOffline(typeInto(B2, "Take two. "));
+  world.danaEdit(typeInto(B2, "Scene. "));
+  world.rebuildNow();
+  const peer = createDoc({ clientId: DANA_TABLET });
+  for (const row of world.file.log.tail(DOC, 2, 0).rows)
+    peer.applyUpdate(row.update, ORIGIN_LOAD);
+  const removed = written(peer, (writer) => writer.deleteBlock(B2));
+  const request = world.requestOf(offline, { generation: 1, key: KEY });
+  expect((await world.replayed("sam", request)).ok).toBe(true);
+  expect(world.textOfRoom(B2)).toBe("Scene. Take two. Take one.");
+  const device = createDoc();
+  for (const row of world.file.log.tail(DOC, 2, 0).rows)
+    device.applyUpdate(row.update, ORIGIN_LOAD);
+  const recovered = applyRemote(device, removed, new Set([SAM_CLIENT]));
+  expect(recovered.map((item) => item.text)).toEqual(["Take two. "]);
 });
 
 test("offline typing a replay writes is the device's own text where it was typed", async () => {

@@ -1,7 +1,7 @@
 // The device's own typing in a block a replay replaces, written where it was typed: a replace alone
 // writes the text between the common ends, which may put the typing elsewhere in the block, under
 // the device's client id, and part of what was there under it.
-import { applyBlockOps, scriptBody } from "@manent/crdt";
+import { applyBlockOps, readBlockExcluding, scriptBody } from "@manent/crdt";
 import type { BlockWriter, CrdtDoc, TypedText } from "@manent/crdt";
 import { blockText, blockView, canonicalBlock } from "@manent/schema";
 import type { BlockJSON, BlockOp } from "@manent/schema";
@@ -43,6 +43,30 @@ function insertTyped(
   }
 }
 
+/** When another writer added a prefix or suffix, only shift the device's
+ * positions if the whole passage has one place and removing its typing
+ * gives back the current text and marks. */
+function shiftedPositions(
+  doc: CrdtDoc,
+  id: string,
+  block: BlockJSON,
+  found: TypedText,
+  text: string,
+): readonly boolean[] | null {
+  const at = text.indexOf(found.text);
+  if (at < 0 || text.lastIndexOf(found.text) !== at) return null;
+  const shifted = Array.from(
+    { length: text.length },
+    (_, i) => found.typed[i - at] === true,
+  );
+  const current = readBlockExcluding(doc, id, new Map());
+  const before = canonicalBlock(untyped(block, shifted));
+  return current !== null &&
+    JSON.stringify(before.content) === JSON.stringify(current.content)
+    ? shifted
+    : null;
+}
+
 /**
  * For each replace in `ops` whose block holds the text `typed` gives for it: the block replaced
  * without the typed characters, then those inserted where they stand, with their marks, under
@@ -60,16 +84,20 @@ export function writeTyping(
     const id = block.attrs?.id;
     if (typeof id !== "string") continue;
     const found = typed.get(id);
-    if (found === undefined || found.text !== blockText(blockView(block)))
-      continue;
-    const without: BlockOp = {
-      op: "replace",
-      block: untyped(block, found.typed),
-    };
-    applyBlockOps(doc, [without], origin);
-    scriptBody(doc).write(
-      (w) => insertTyped(w, id, block, found.typed),
-      origin,
-    );
+    if (found === undefined) continue;
+    const text = blockText(blockView(block));
+    let offsets: readonly boolean[] = found.typed;
+    if (text === found.text) {
+      const without: BlockOp = {
+        op: "replace",
+        block: untyped(block, offsets),
+      };
+      applyBlockOps(doc, [without], origin);
+    } else {
+      const shifted = shiftedPositions(doc, id, block, found, text);
+      if (shifted === null) continue;
+      offsets = shifted;
+    }
+    scriptBody(doc).write((w) => insertTyped(w, id, block, offsets), origin);
   }
 }

@@ -39,6 +39,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Changed
 
+- 2026-12-16 — Updated the [release evidence](docs/development/testing.md#release-evidence-from-16-december-2026) and [recovery checks](docs/development/benchmarks.md#interpreting-a-run). The current download remains v0.1.1. Browser, memory and desktop checks remain open for v0.1.2.
+
 - 2026-12-14 — Documented a [file import limitation](docs/guide/export-and-print.md#import-a-script). A file opened from Private can reach a shared studio. The guide explains when to avoid importing sensitive work and how to check a reopened copy.
 
 - 2026-12-09 — Added direct five-language static site links (`en`, `ar`, `fa`, `fr`, `es`) and a showcase link to the expanded interactive Design System in `README.md`, recorded three new lessons in [docs/memory/lessons.md](docs/memory/lessons.md) (unseeded locale-home gating / share-grant replay / live Base UI RTL slots / reflective copy tests / Windows `EBUSY` teardown; deterministic five-language static site pre-rendering and async specimen guards; two-job GitHub Pages `build` → `deploy` workflow), and synced [docs/architecture/repository.md](docs/architecture/repository.md) and `docs/development/{setup,internationalisation,design-system,testing}.md`.
@@ -74,6 +76,12 @@ What changed in Manent, newest first, written for a reader who did not see the w
   - **Sub-Minute Local Verify & Core Engine Optimisations (`package.json`, `packages/{crdt,schema,revisions,pagination,server-core,testkit}`, `apps/server/src/seed`):** Aligns `test:unit` to zero-browser parity (keeping pure-Bun `history-bench.test.ts` inside `test:unit`, Chromium bench drivers in `test:bench:client`, and adding `verify:full`); adds O(1) `WeakMap` CRDT block-ID indexing, single-pass `canonicalBlock`/`blocksEqual`, exact ASCII fast paths + 128-entry Source Serif 4 advance caching in `v1`/`v3` pagination, duplicate-chunk/unchanged-home guards in server history maintenance, and incremental `createPageMeter` + `createScriptCache` in foreground seeding — cutting local `bun run verify` from `225.9 s` to `59.4 s` (`3.80×`), `pagination/properties` from `22.61 s` to `1.12 s` (`20.2×`), `history-bench` from `~83 s` to `11.43 s` (`7.3×`), and foreground seeding from `36.06 s` to `13.14 s` (`2.74×`, well under its `30 s` budget) with zero weakened assertions.
 
 ### Fixed
+
+- 2026-12-21 — Recovered text can now keep an offline insertion intact when another writer added a prefix or suffix and a third copy removed the block without seeing the insertion. The replay checks the position against the existing text and formatting first.
+
+- 2026-12-21 — When a live connection drops without a closing message, the editor now retries sooner after repeated interruptions. A sustained outage still backs off to the usual limit. An explicit request from a busy server to slow down keeps its full delay.
+
+- 2026-12-21 — A script now waits for incoming writing to reach this window before reporting **Synced**. This includes changes held while you compose text and changes arriving in stages after a reconnect. A second desktop window also waits for its own local copy before signalling that a snapshot is ready.
 
 - 2026-12-16 — The standard 200-crash benchmark keeps up to 16 separately written marker lines per paragraph and records the ledger count and missing lines after each restart. Full mode and the separate convergence test retain one block per edit.
 
