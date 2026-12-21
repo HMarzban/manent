@@ -2,6 +2,7 @@
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { makeScript } from "../support/made-script.ts";
+import { withSyncProgress } from "../support/sync-progress.ts";
 import { closeFirstTour, signedInAs } from "../support/tour.ts";
 
 const DOC_ID = "6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b";
@@ -144,7 +145,11 @@ test("Sign in to sync gives You a session and the status follows the source", as
       }),
     )
     .toBe("string");
-  await expect(status).toHaveAccessibleName("Saved · Synced");
+  await withSyncProgress(
+    page,
+    "you",
+    expect(status).toHaveAccessibleName("Saved · Synced"),
+  );
 });
 
 test("opening a panel never moves the page's lines up or down", async ({

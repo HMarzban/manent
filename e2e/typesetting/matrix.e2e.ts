@@ -556,6 +556,11 @@ test("sixty Enters at the end of a full section never grow it", async ({
   ]);
 });
 
+async function expectClipboardCleanup(page: Page): Promise<void> {
+  await expect(page.locator("body > div:not(#place)")).toHaveCount(0);
+  await expect(page.locator(".mn-page-view")).toBeFocused();
+}
+
 test("a paste of fifty pages", async ({ page }) => {
   await open(page, "script=corpus:3000");
   const before = await sectionIds(page);
@@ -612,6 +617,8 @@ test("a paste of fifty pages", async ({ page }) => {
   await expect.poll(() => selection(page)).toEqual([2, sourceEnd]);
   await page.keyboard.press("ControlOrMeta+c");
   await expect(page.locator("body")).toHaveAttribute("data-copy", "true");
+  await expectClipboardCleanup(page);
+  await expect.poll(() => selection(page)).toEqual([2, sourceEnd]);
   await place(page, caret);
   await page.evaluate(() => window["__mn"].idle());
   await expect(editor).toBeFocused();
@@ -658,6 +665,7 @@ test("a cut across sections puts the text on the clipboard and keeps the section
   await open(page, "script=corpus:750");
   await page.evaluate(() =>
     document.addEventListener("cut", (event) => {
+      document.body.dataset["trustedCut"] = String(event.isTrusted);
       document.body.dataset["cut"] =
         event.clipboardData?.getData("text/plain") ?? "";
     }),
@@ -693,6 +701,12 @@ test("a cut across sections puts the text on the clipboard and keeps the section
   await expect
     .poll(() => page.evaluate(() => document.body.dataset["cut"]))
     .toBe(range.copied);
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-trusted-cut",
+    "true",
+  );
+  await expect.poll(() => selection(page)).toEqual([range.from, range.from]);
+  await expectClipboardCleanup(page);
   const [joined, live, cold] = await page.evaluate(
     (at) => [
       window["__mn"].view.state.doc.resolve(at).parent.textContent,
@@ -708,6 +722,33 @@ test("a cut across sections puts the text on the clipboard and keeps the section
     ),
     cold,
   ]);
+
+  // A cancelled cut can stage the right data yet leave the clipboard empty.
+  // Read the browser's default paste into a separate field without logging its contents.
+  await page.evaluate(() => {
+    const target = document.createElement("textarea");
+    target.addEventListener(
+      "paste",
+      (event) => {
+        target.dataset["trustedPaste"] = String(event.isTrusted);
+      },
+      { once: true },
+    );
+    document.body.append(target);
+    target.focus();
+  });
+  await page.keyboard.press("ControlOrMeta+v");
+  const target = page.locator("textarea");
+  await expect(target).toHaveAttribute("data-trusted-paste", "true");
+  await expect
+    .poll(() =>
+      target.evaluate(
+        (field, expected) =>
+          field instanceof HTMLTextAreaElement && field.value === expected,
+        range.copied,
+      ),
+    )
+    .toBe(true);
 });
 
 test("find reaches text in a section that was never rendered", async ({

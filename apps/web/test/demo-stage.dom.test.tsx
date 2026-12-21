@@ -80,10 +80,11 @@ afterEach(() => {
 
 async function mountStage(options?: {
   withControl?: boolean;
-  serverState?: () => string;
+  serverState?: (url: string) => string | Promise<string>;
   session?: MemoryStorage;
 }): Promise<{
   container: HTMLElement;
+  clock: ReturnType<typeof createClock>;
   session: MemoryStorage;
   client: QueryClient;
   environment: ReturnType<typeof testEnvironment>;
@@ -135,9 +136,11 @@ async function mountStage(options?: {
     .getState()
     .setPerson({ token: "tok-dana", userId: "dana", name: "Dana Reyes" });
   const api = fakeApi({ demo: async () => demo });
-  const fakeFetch = (async () =>
+  const fakeFetch = (async (url: string) =>
     new Response(
-      JSON.stringify({ server: options?.serverState?.() ?? "running" }),
+      JSON.stringify({
+        server: (await options?.serverState?.(url)) ?? "running",
+      }),
       {
         status: 200,
         headers: { "content-type": "application/json" },
@@ -187,7 +190,7 @@ async function mountStage(options?: {
       () => container.querySelector("button[aria-label='Timings']") !== null,
     ),
   );
-  return { container, session, client, environment };
+  return { container, clock, session, client, environment };
 }
 
 test("LiveInstrument stays active offline, shows offline banner and offers 1-click Go online", async () => {
@@ -468,11 +471,115 @@ test("the demo keeps its control while stopped and asks for the seed again after
     await client.invalidateQueries({ queryKey: ["demo"] });
   });
   expect([reads, host.textContent]).toEqual([0, control.url]);
+  client.setQueryData(key, "starting");
+  await act(async () => {
+    await client.invalidateQueries({ queryKey: ["demo"] });
+  });
+  expect(reads).toBe(0);
   client.setQueryData(key, "running");
   await act(async () => {
     await client.invalidateQueries({ queryKey: ["demo"] });
   });
   expect(reads).toBe(1);
+});
+
+for (const outcome of [
+  "stopped",
+  "refused",
+  "lost stop",
+  "lost status",
+] as const) {
+  test(`a requested stop guards retries through the supervisor reply (${outcome})`, async () => {
+    const stop = Promise.withResolvers<string>();
+    const reply = Promise.withResolvers<string>();
+    let requested = false;
+    let armedAtDispatch = false;
+    const changes: boolean[] = [];
+    const { client, environment, container, clock } = await mountStage({
+      withControl: true,
+      serverState(url) {
+        if (url.endsWith("/stop-server")) {
+          requested = true;
+          armedAtDispatch = changes.at(-1) === true;
+          return stop.promise;
+        }
+        return requested ? reply.promise : "running";
+      },
+    });
+    const connection = await environment.personServices.get()!.connection;
+    connection.serverStopped = (value) => changes.push(value);
+    const button = () =>
+      container.ownerDocument.querySelector<HTMLButtonElement>(
+        "[data-tour='demo:server'] button",
+      );
+    await act(async () => tourActions.open("offline-server-stopped", 0));
+    await act(() => until(() => button() !== null));
+    await act(async () => button()!.click());
+    expect(requested).toBe(true);
+    expect(armedAtDispatch).toBe(true);
+    expect(changes).toEqual([true]);
+    expect(connection.mode.get()).toBe("online");
+    expect(container.textContent).not.toContain(SHOWCASE_WORDS.serverStopped);
+    await act(async () => {
+      if (outcome === "refused") stop.reject(new Error("refused"));
+      else if (outcome !== "lost stop") stop.resolve("stopped");
+    });
+    expect(changes).toEqual([true]);
+    if (outcome === "lost stop" || outcome === "lost status") {
+      if (outcome === "lost stop") {
+        reply.resolve("running");
+        await act(async () => {
+          await client.invalidateQueries({ queryKey: [SERVER_STATUS_QUERY] });
+        });
+      }
+      await act(async () => clock.advance(4000));
+      expect(changes).toEqual([true, false]);
+      return;
+    }
+    await act(async () =>
+      reply.resolve(outcome === "stopped" ? "stopped" : "running"),
+    );
+    if (outcome === "stopped") {
+      expect(container.textContent).toContain(SHOWCASE_WORDS.serverStopped);
+      const key = [SERVER_STATUS_QUERY, "http://127.0.0.1:4748"];
+      await act(async () => {
+        client.setQueryData(key, "starting");
+      });
+      expect(changes).toEqual([true]);
+      await act(async () => {
+        client.setQueryData(key, "running");
+      });
+    }
+    expect(changes).toEqual([true, false]);
+  });
+}
+
+test("a lost status reply leaves the Start action available again", async () => {
+  const status = Promise.withResolvers<string>();
+  let started = false;
+  let stopped = false;
+  const { client, container } = await mountStage({
+    withControl: true,
+    serverState(url) {
+      if (url.endsWith("/start-server")) {
+        started = true;
+        return "running";
+      }
+      if (started) return status.promise;
+      return stopped ? "stopped" : "running";
+    },
+  });
+  stopped = true;
+  await act(async () => {
+    await client.invalidateQueries({ queryKey: [SERVER_STATUS_QUERY] });
+  });
+  const start = [...container.querySelectorAll("button")].find((b) =>
+    b.textContent?.includes("Start the server"),
+  );
+  await act(async () => start!.click());
+  expect(started).toBe(true);
+  expect(start!.disabled).toBe(false);
+  await act(async () => status.resolve("running"));
 });
 
 test("only a confirmed stop pauses reconnects and leaving the demo releases them", async () => {
@@ -507,9 +614,38 @@ test("only a confirmed stop pauses reconnects and leaving the demo releases them
   await update("running");
   expect(background()).toBe(false);
   await update("stopped");
+  await update("starting");
+  expect(background()).toBe(true);
+  await update("stopped");
   act(() => mounted?.unmount());
   mounted = null;
   expect(changes).toEqual([true, false, true, false]);
+});
+
+test("a hidden demo can still poll after a status read is interrupted during startup", async () => {
+  let status = "running";
+  const { client } = await mountStage({
+    withControl: true,
+    serverState: () => {
+      if (status === "unreachable") throw new Error("interrupted");
+      return status;
+    },
+  });
+  const queryKey = [SERVER_STATUS_QUERY, "http://127.0.0.1:4748"];
+  const poll = async (next: string) => {
+    status = next;
+    await act(async () => {
+      await client.invalidateQueries({ queryKey });
+    });
+    const query = client.getQueryCache().find({ queryKey })!;
+    return [
+      query.state.data,
+      Reflect.get(query.options, "refetchIntervalInBackground"),
+    ];
+  };
+  expect(await poll("starting")).toEqual(["starting", true]);
+  expect(await poll("unreachable")).toEqual(["unreachable", true]);
+  expect(await poll("running")).toEqual(["running", false]);
 });
 
 test("Demo controls auto-opens for demo:server Tour step and stays closed when the server restarts", async () => {
@@ -541,6 +677,7 @@ test("Demo controls auto-opens for demo:server Tour step and stays closed when t
 });
 
 test("ServerStatusControl invalidates status and announces refusal even when onAction unmounts it immediately", async () => {
+  bindGuard(testEnvironment().guard);
   const { useState } = await import("react");
   for (const outcome of ["ok", "refused"] as const) {
     let stopCalls = 0;
@@ -573,7 +710,22 @@ test("ServerStatusControl invalidates status and announces refusal even when onA
     }) as typeof queryClient.invalidateQueries;
     queryClient.setQueryData([SERVER_STATUS_QUERY, controlId], "running");
 
+    const demo = {
+      demo: true,
+      seedId: "seed-1",
+      control: { url: controlId, token: "test" },
+    } as const;
+    queryClient.setQueryDefaults(["demo"], { staleTime: Infinity });
+    queryClient.setQueryData(["demo"], demo);
+    let reads = 0;
+    const api = fakeApi({
+      demo: async () => {
+        reads++;
+        return demo;
+      },
+    });
     function Harness() {
+      useDemo({ api, fetch });
       const [open, setOpen] = useState(true);
       return (
         <>
@@ -613,6 +765,10 @@ test("ServerStatusControl invalidates status and announces refusal even when onA
     // Popover closed and unmounted ServerStatusControl immediately after firing stop.
     expect(container.querySelector("[data-tour='demo:server']")).toBeNull();
     expect(stopCalls).toBe(1);
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["demo"] });
+    });
+    expect(reads).toBe(0);
 
     await act(async () => {
       if (outcome === "ok") resolveStop();

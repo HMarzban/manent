@@ -135,6 +135,12 @@ Six non-overlapping workflows run with Bun 1.4.5 and a frozen lockfile (see [ADR
 
 Unit tests in `tools/test/ci-workflow.test.ts`, `tools/test/ci-classify.test.ts` and `bench/test/compare.test.ts` pin all six workflows so any workflow change is deliberate. Always run `bun run verify` locally before pushing directly to `main` (see [AGENTS.md](../../AGENTS.md)), and trigger `e2e.yml` or `bench.yml` via `workflow_dispatch` (or `ci:e2e`, `ci:full-matrix` / `ci:bench` on external pull requests) when changing browser or performance paths.
 
+### Browser and recovery checks from 21 December 2026
+
+With Bun 1.4.5, revision `7e1d3438` passed all 17 jobs in the full CI run and all 17 in the quick benchmark run after two macOS jobs could not obtain runners on the first attempt. A separate Windows push check timed out in three cases before passing on a repeat. The browser matrix reported problems with first sync, a remote cursor preference, a studio sign-in, server interruption, clipboard transfer, offline recovery and opening a second editor. A passing local example on macOS does not qualify another platform.
+
+The separate combined source at `7543dd2e` passed 50 live copies and 200 server crashes on Linux arm64 with one CPU, 1 GiB and no swap. The standard layout kept up to 16 distinct marker edits per paragraph. The final counts were 11,791 and 15,090 acknowledged markers respectively, with none missing. The one-block-per-edit 200-crash control passed on macOS arm64 without the container limit at `7e1d3438`. These are separate workloads. They predate the browser changes.
+
 ### Release evidence from 16 December 2026
 
 **v0.1.2 remains on hold.** With Bun 1.4.5, revision `3ba7fd31` passed all 17 full CI jobs and all 17 hosted benchmark jobs. Each system measured 73 quick scenarios. Quick checks exercise the workflows without qualifying reference timings. Each of the three systems completed 200 restarts and five live copies without a missing acknowledged marker.

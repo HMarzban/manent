@@ -285,13 +285,15 @@ export function webTransport(options: {
       if (token === null) throw new ConnectError("sign_in");
       const named = workspaceId === null ? {} : { workspaceId };
       const body = JSON.stringify({ ...request, ...named });
-      // A new index waits for this idempotent request before SUBSCRIBE can start its timer.
+      // Until this idempotent request finishes, SUBSCRIBE cannot start its timer.
       const { status } = await post(
         send,
         `${baseUrl}/api/docs`,
         token,
         body,
-        request.kind === "index" ? HANDSHAKE_TIMEOUT_MS : undefined,
+        request.kind === "index" || request.kind === "script"
+          ? HANDSHAKE_TIMEOUT_MS
+          : undefined,
       );
       if (status === 200) return { ok: true };
       if (status === 403) return { ok: false, code: "forbidden" };

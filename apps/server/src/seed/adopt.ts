@@ -54,26 +54,43 @@ const isCount = (value: unknown): value is number =>
 
 const TRANSIENT_FS_CODES = new Set(["EPERM", "EACCES", "EBUSY"]);
 
-/** Retries brief Windows NTFS sharing violations (`EPERM`/`EACCES`/`EBUSY`) while propagating other errors immediately. */
-export function retryTransientFs<T>(
-  work: () => T,
-  options?: { maxAttempts?: number; delayMs?: number },
-): T {
-  const maxAttempts = options?.maxAttempts ?? 8;
-  const delayMs = options?.delayMs ?? 15;
+interface RetryOptions {
+  maxAttempts?: number;
+  delayMs?: number;
+}
+
+function retryDelay(error: unknown, attempt: number, options?: RetryOptions) {
+  if (
+    attempt >= (options?.maxAttempts ?? 8) ||
+    !isFields(error) ||
+    typeof error.code !== "string" ||
+    !TRANSIENT_FS_CODES.has(error.code)
+  )
+    throw error;
+  return options?.delayMs ?? 15;
+}
+
+/** Retries brief Windows NTFS sharing violations while propagating other errors immediately. */
+export function retryTransientFs<T>(work: () => T, options?: RetryOptions): T {
   for (let attempt = 1; ; attempt++) {
     try {
       return work();
     } catch (error) {
-      const code =
-        isFields(error) && typeof error.code === "string" ? error.code : null;
-      if (
-        attempt >= maxAttempts ||
-        code === null ||
-        !TRANSIENT_FS_CODES.has(code)
-      )
-        throw error;
+      const delayMs = retryDelay(error, attempt, options);
       if (delayMs > 0) Bun.sleepSync(delayMs);
+    }
+  }
+}
+
+/** Outside a transaction, leave the server free to answer while a lock clears. */
+export async function retryTransientFsAsync(
+  work: () => void | Promise<void>,
+): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await work();
+    } catch (error) {
+      await Bun.sleep(retryDelay(error, attempt));
     }
   }
 }

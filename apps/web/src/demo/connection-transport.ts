@@ -14,8 +14,10 @@ export const SLOW_DELAY_MS = 1_500;
 export interface ConnectionControl {
   mode: Subscribable<ConnectionMode>;
   set(mode: ConnectionMode): void;
-  /** The supervisor's answer for this visit, independent of the saved Connection choice. */
+  /** While the demo stops or starts, hold retries only after the main link drops. */
   serverStopped?(stopped: boolean): void;
+  /** A hidden leader lost an established connection and needs a supervisor check. */
+  onLinkLost?(notify: () => void): () => void;
 }
 
 interface Waiting {

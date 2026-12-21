@@ -305,6 +305,15 @@ export async function createPersonSync(
   // Only the ordinary link can be woken on restart. The prompter has a socket
   // of its own, even in a tab that follows another leader.
   if (options.via !== "local_node") {
+    connection.onLinkLost = (notify) => {
+      let online = raw.link.get().state === "online";
+      return raw.link.subscribe((facts) => {
+        if (facts.state === "online") online = true;
+        if (!online || facts.state !== "offline") return;
+        online = false;
+        if (facts.leader && !visible() && current() !== "offline") notify();
+      });
+    };
     const pauseWhenDown = (): void => {
       if (paused || raw.link.get().state !== "offline") return;
       paused = true;
@@ -346,6 +355,7 @@ export async function createPersonSync(
     async dispose() {
       unwatch?.();
       delete connection.serverStopped;
+      delete connection.onLinkLost;
       stopAsking();
       stopDrain();
       kept.stop();

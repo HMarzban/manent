@@ -1440,6 +1440,52 @@ test(
 );
 
 test(
+  "a committed studio opens while shutdown still waits for staging cleanup",
+  async () => {
+    const dataDir = await trees.tree({});
+    const storage = openSqliteStorage({
+      dir: join(dataDir, "data"),
+      now: Date.now,
+    });
+    const entered = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    const seeder = createLocaleSeeder({
+      dataDir,
+      storage,
+      renderPdf: await readServerRenderPdf(),
+      seedAt: () => 1_767_225_600_000,
+      loadBundle: async () => richArabicFixture(),
+      async removeStaging(dir) {
+        entered.resolve();
+        await release.promise;
+        await rm(dir, { recursive: true, force: true });
+      },
+    });
+
+    const events: string[] = [];
+    const opening = seeder.ensure("ar", "dana").then((ref) => {
+      events.push("opened");
+      return ref;
+    });
+    try {
+      await entered.promise;
+      const draining = seeder.drain().then(() => events.push("drained"));
+      await Bun.sleep(0);
+      expect(events).toEqual(["opened"]);
+      expect(await seeder.ensure("ar", "sam")).toEqual(await opening);
+      release.resolve();
+      await draining;
+      expect(events).toEqual(["opened", "drained"]);
+    } finally {
+      release.resolve();
+      await seeder.drain();
+      storage.close();
+    }
+  },
+  { timeout: 30_000 },
+);
+
+test(
   "createLocaleSeeder calls onAdopted before post-commit staging cleanup, retries transient cleanup errors and never fails a committed adoption",
   async () => {
     const dataDir = await trees.tree({});
@@ -1480,6 +1526,7 @@ test(
         name: "استوديو الخليج",
         seeding: null,
       });
+      await seeder1.drain();
       expect(events).toEqual([
         "onAdopted:demo-ws-ar:true",
         "remove:1",
@@ -1504,7 +1551,7 @@ test(
       seedAt: () => 1_767_225_600_000,
       onAdopted: (wsId) => adopted2.push(wsId),
       loadBundle: async () => richArabicFixture(),
-      removeStaging: () => {
+      removeStaging: async () => {
         persistentAttempts += 1;
         throw Object.assign(new Error("locked"), { code: "EPERM" });
       },
@@ -1518,6 +1565,7 @@ test(
         seeding: null,
       });
       expect(adopted2).toEqual(["demo-ws-ar"]);
+      await seeder2.drain();
       expect(persistentAttempts).toBe(8);
       expect(seeder2.workspaceOf("dana", "ar")).toEqual(ref2);
     } finally {

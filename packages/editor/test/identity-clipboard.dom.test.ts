@@ -18,6 +18,7 @@ import {
   toIndex,
 } from "../src/index.ts";
 import type { PastedTextPort } from "../src/index.ts";
+import { selectForNativeCopy } from "../src/sections/native-copy.ts";
 import { bid, counter, docOf, ids, sp, texts } from "./docs.ts";
 
 withDom();
@@ -168,6 +169,71 @@ test("a cut marks the clipboard's outer element, and a copy does not", () => {
   const copied = new DataTransfer();
   fire(view, "copy", copied);
   expect([markerOf(copied), markerOf(cut(view))]).toEqual([null, "m1"]);
+});
+
+test("a Windows WebKit cut without clipboard data keeps the selection and the previous cut", () => {
+  const { view } = viewWithClipboard(docOf([["a", "b", "c"], ["d"]]));
+  const browser = view.dom.ownerDocument.defaultView!.navigator;
+  Object.defineProperties(browser, {
+    platform: { value: "Win32", configurable: true },
+    userAgent: { value: "AppleWebKit/605.1.15", configurable: true },
+  });
+  try {
+    select(view, 1, 0, 2, 1);
+    const previous = cut(view);
+    select(view, 0, 0, 2, 1);
+    const before = view.state;
+    const event = new ClipboardEvent("cut", {
+      bubbles: true,
+      cancelable: true,
+    });
+    view.dom.dispatchEvent(event);
+    expect([event.defaultPrevented, view.state === before]).toEqual([
+      true,
+      true,
+    ]);
+    const copied = new DataTransfer();
+    fire(view, "copy", copied);
+    expect(markerOf(copied)).toBe(null);
+    paste(view, previous, at(3, 1));
+    expect(ids(view.state.doc)).toEqual([
+      [bid(0), bid(1)],
+      [bid(3)],
+      ["r000000000000001", bid(2)],
+    ]);
+  } finally {
+    Reflect.deleteProperty(browser, "platform");
+    Reflect.deleteProperty(browser, "userAgent");
+    view.destroy();
+  }
+});
+
+test("a native cut selects only the serialised blocks and leaves them intact without a browser deletion", async () => {
+  const { view } = viewWithClipboard(docOf([["first", "second"], ["third"]]));
+  document.body.append(view.dom);
+  try {
+    view.focus();
+    select(view, 0, 2, 2, 3);
+    const before = view.state;
+    const { dom } = view.serializeForClipboard(before.selection.content());
+    expect(selectForNativeCopy(view, dom, true)).toBe(true);
+    expect([
+      dom.isConnected,
+      dom.querySelector(".section, p.el"),
+      dom.contains(document.getSelection()?.anchorNode ?? null),
+      Array.from(dom.querySelectorAll("p"), (p) => p.textContent),
+    ]).toEqual([true, null, true, ["rst", "second", "thi"]]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect([
+      dom.isConnected,
+      view.state === before,
+      document.activeElement === view.dom,
+      view.dom.contains(document.getSelection()?.anchorNode ?? null),
+    ]).toEqual([false, true, true, true]);
+  } finally {
+    view.dom.remove();
+    view.destroy();
+  }
 });
 
 test("a clipboard offering two empty formats leaves the selection and the cut intact", () => {

@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Check the receiving application after a clipboard transfer
+
+- Date: 2026-12-21
+
+### What happened
+
+A browser reported the expected text inside the copy handler and offered both plain text and HTML on paste. The next editor received an empty string. Treating the copy event as a receipt would also have allowed a cut to remove the only copy of the writing.
+
+### How it was caught
+
+In the Windows WebKit test the copy handler held all 106,006 characters. The following trusted paste held zero. A separate control with ordinary browser selection transferred text while a cancelled copy with custom data did not.
+
+### Rule
+
+Read the actual paste at the destination. Check that the editor keeps focus and the intended selection and leaves no temporary content behind. Keep a missing clipboard object from reaching a destructive cut fallback. Test both the receiving field and the section boundaries left in the editor.
+
+### Enforced by
+
+`packages/editor/test/identity-clipboard.dom.test.ts` and `e2e/typesetting/matrix.e2e.ts`.
+
+## Separate studio adoption from temporary file removal
+
+- Date: 2026-12-21
+
+### What happened
+
+The locale seeder reopened every script to read its final blocks. A busy staging file could then keep the sign-in request waiting after the studio was durable.
+
+### How it was caught
+
+A seed driver counted repeat subscriptions. A test held directory removal open and observed that a successful sign-in still waited. The original browser timing alone could not identify which server operations were slow.
+
+### Rule
+
+Read anchors from the last accepted document while it is open. Keep file flushes and the directory transaction before the sign-in reply. Track private staging cleanup through shutdown, including transient file locks.
+
+### Enforced by
+
+`packages/demo/test/locale-seeder.test.ts` and `apps/server/test/locale-seed.test.ts`.
+
 ## Check the wording recovered after a second edit
 
 - Date: 2026-12-21

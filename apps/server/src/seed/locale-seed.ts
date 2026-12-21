@@ -40,7 +40,12 @@ import {
 import type { Storage } from "@manent/storage";
 import { indexDocId, projectHome, workspaceHome } from "@manent/sync-protocol";
 import type { WorkspaceRef } from "@manent/sync-protocol";
-import { filesOf, placeAs, retryTransientFs } from "./adopt.ts";
+import {
+  filesOf,
+  placeAs,
+  retryTransientFs,
+  retryTransientFsAsync,
+} from "./adopt.ts";
 import { createSeedDriver } from "./driver.ts";
 import { createSeedServer } from "./server.ts";
 
@@ -62,7 +67,7 @@ export interface LocaleSeederOptions {
 export interface LocaleSeeder extends DemoLocaleSeed {
   /** False for any reserved locale studio home until that studio has been genuinely adopted. */
   isHomeReady(home: string): boolean;
-  /** Awaits all active in-flight locale seed operations without rejecting, for graceful shutdown. */
+  /** Waits for seeding and post-commit staging cleanup before shutdown. */
   drain(): Promise<void>;
 }
 
@@ -254,7 +259,7 @@ export function createLocaleSeeder(options: LocaleSeederOptions): LocaleSeeder {
   const loadBundle = options.loadBundle ?? loadLocaleSeedBundle;
   const removeStaging =
     options.removeStaging ??
-    ((dir: string) => rmSync(dir, { recursive: true, force: true }));
+    ((dir: string) => rm(dir, { recursive: true, force: true }));
   const inFlight = new Map<DemoLocaleId, Promise<WorkspaceRef>>();
   const activeRuns = new Set<Promise<unknown>>();
 
@@ -281,17 +286,11 @@ export function createLocaleSeeder(options: LocaleSeederOptions): LocaleSeeder {
   const isSeeded = (locale: DemoLocaleId): boolean =>
     !inFlight.has(locale) && isAdopted(locale);
 
-  async function runStageAndAdopt(locale: DemoLocaleId): Promise<{
-    ref: WorkspaceRef;
-    adopted: boolean;
-    stagingDir: string | null;
-  }> {
-    if (isAdopted(locale))
-      return {
-        ref: localeWorkspaceRef(locale),
-        adopted: false,
-        stagingDir: null,
-      };
+  /** The newly adopted studio's private staging directory, or null if already live. */
+  async function runStageAndAdopt(
+    locale: DemoLocaleId,
+  ): Promise<string | null> {
+    if (isAdopted(locale)) return null;
     const meta = localeWorkspaceMeta(locale);
     const bundle = await loadBundle(locale);
     const liveDataDir = join(dataDir, "data");
@@ -331,7 +330,7 @@ export function createLocaleSeeder(options: LocaleSeederOptions): LocaleSeeder {
         workspaceId: meta.id,
         homes,
       });
-      return { ref: localeWorkspaceRef(locale), adopted: true, stagingDir };
+      return stagingDir;
     } catch (error) {
       if (seedServer !== null) {
         await seedServer.close().catch(() => {});
@@ -351,18 +350,23 @@ export function createLocaleSeeder(options: LocaleSeederOptions): LocaleSeeder {
         let run: Promise<WorkspaceRef> | null = null;
         run = (async (): Promise<WorkspaceRef> => {
           try {
-            const { ref, adopted, stagingDir } = await runStageAndAdopt(locale);
+            const stagingDir = await runStageAndAdopt(locale);
             if (inFlight.get(locale) === run) inFlight.delete(locale);
-            try {
-              if (adopted) onAdopted?.(localeWorkspaceId(locale));
-            } finally {
-              if (stagingDir !== null) {
-                await Promise.resolve()
-                  .then(() => retryTransientFs(() => removeStaging(stagingDir)))
-                  .catch(() => {});
+            if (stagingDir !== null) {
+              try {
+                onAdopted?.(localeWorkspaceId(locale));
+              } finally {
+                // The studio is durable. Only shutdown needs to wait for removal
+                // of this run's private directory. Startup sweeps any leftovers.
+                const cleanup = retryTransientFsAsync(() =>
+                  removeStaging(stagingDir),
+                )
+                  .catch(() => {})
+                  .finally(() => activeRuns.delete(cleanup));
+                activeRuns.add(cleanup);
               }
             }
-            return ref;
+            return localeWorkspaceRef(locale);
           } finally {
             if (inFlight.get(locale) === run) inFlight.delete(locale);
             if (run !== null) activeRuns.delete(run);

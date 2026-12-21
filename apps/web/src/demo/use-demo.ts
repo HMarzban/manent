@@ -1,10 +1,17 @@
 // The demo's seed and server control, read once for the whole app.
 
-import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  skipToken,
+  useIsMutating,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import type { MutationFilters, QueryClient } from "@tanstack/react-query";
 import type { DemoResponse } from "@manent/sync-protocol";
 import { useEffect, useMemo, useRef } from "react";
 import { createServerControl } from "../api.ts";
 import type { Api, ControlState, ServerControl } from "../api.ts";
+import type { ConnectionControl } from "./connection-transport.ts";
 import type { DeviceMemory } from "../services/sync/device-memory.ts";
 
 export const POLL_MS = 2000;
@@ -71,6 +78,66 @@ export interface DemoControl {
   client: ServerControl;
 }
 
+function stopping(id: string | null): MutationFilters {
+  return {
+    mutationKey: [SERVER_STATUS_QUERY, id],
+    predicate: ({ state }) => state.variables === "stop" && !state.isPaused,
+  };
+}
+
+function waitingForServer(state: ControlState | null | undefined): boolean {
+  return state === "stopped" || state === "starting";
+}
+
+function holdRequests(client: QueryClient, id: string): boolean {
+  return (
+    client.isMutating(stopping(id)) > 0 ||
+    waitingForServer(
+      client.getQueryData<ControlState>([SERVER_STATUS_QUERY, id]),
+    )
+  );
+}
+
+/** Arm the ordinary link synchronously when Stop begins, before the POST can kill its socket. */
+export function watchDemoServer(
+  client: QueryClient,
+  id: string,
+  connection: ConnectionControl,
+): () => void {
+  let held = false;
+  const update = () => {
+    const next = holdRequests(client, id);
+    if (next === held) return;
+    held = next;
+    connection.serverStopped?.(held);
+  };
+  const stopActions = client.getMutationCache().subscribe(update);
+  const stopStatus = client.getQueryCache().subscribe(({ query }) => {
+    const key = query.queryKey;
+    if (key[0] === SERVER_STATUS_QUERY && key[1] === id) update();
+  });
+  const stopLink = connection.onLinkLost?.(() => {
+    if (!held)
+      void client.invalidateQueries({ queryKey: [SERVER_STATUS_QUERY, id] });
+  });
+  update();
+  return () => {
+    stopActions();
+    stopStatus();
+    stopLink?.();
+    if (held) connection.serverStopped?.(false);
+  };
+}
+
+/** The local stop can still be in flight when the server drops its sockets. */
+export function useServerPause(
+  control: DemoControl | null,
+  state: ControlState | null,
+): boolean {
+  const pending = useIsMutating(stopping(control?.id ?? null));
+  return pending > 0 || waitingForServer(state);
+}
+
 /** Null `demo` outside demo mode, while clean workspace is active, or until the server answers; resets every query but the demo bar's own when the seed changes. */
 export function useDemo(deps: {
   api: Api;
@@ -86,11 +153,7 @@ export function useDemo(deps: {
     queryKey: [DEMO_QUERY],
     queryFn: () => {
       const current = queryClient.getQueryData<DemoResponse>([DEMO_QUERY]);
-      if (
-        current?.control &&
-        queryClient.getQueryData([SERVER_STATUS_QUERY, current.control.url]) ===
-          "stopped"
-      )
+      if (current?.control && holdRequests(queryClient, current.control.url))
         return current;
       return readDemoCached(deps.api);
     },
@@ -141,13 +204,15 @@ export function useServerState(
 ): ControlState | null {
   const client = useQueryClient();
   const queryKey = [SERVER_STATUS_QUERY, control?.id ?? null];
+  const cached = client.getQueryData<ControlState>(queryKey);
   return (
     useQuery({
       queryKey,
       queryFn: control === null ? skipToken : control.client.status,
       refetchInterval: POLL_MS,
-      // A hidden leader must hear when another window restarts the server.
-      refetchIntervalInBackground: client.getQueryData(queryKey) === "stopped",
+      // A hidden leader must hear about a restart even after a lost status reply.
+      refetchIntervalInBackground:
+        waitingForServer(cached) || cached === "unreachable",
       refetchOnWindowFocus: true,
     }).data ?? null
   );

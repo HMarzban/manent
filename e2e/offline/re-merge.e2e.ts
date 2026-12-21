@@ -1,6 +1,7 @@
 // Two people on one script, one of them offline: what each typed is merged when the other comes back, and what both
 // changed, or what could not be placed, is put to review.
 import { expect } from "@playwright/test";
+import { withSyncProgress } from "../support/sync-progress.ts";
 import {
   SECOND_SCENE_ACTION,
   SPEECH,
@@ -72,7 +73,11 @@ test("text typed offline into a scene someone deleted is kept as Recovered text 
   await expect(
     message(sam, "Put the recovered text back in Sc. 1."),
   ).toBeVisible();
-  await expect.poll(() => readStatus(sam)).toBe("Saved · Synced");
+  await withSyncProgress(
+    sam,
+    "sam",
+    expect.poll(() => readStatus(sam)).toBe("Saved · Synced"),
+  );
   await expect.poll(() => pageText(dana)).toBe(await pageText(sam));
   expect(await pageText(sam)).toContain("The kettle starts to sing.");
 });

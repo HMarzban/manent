@@ -1,5 +1,6 @@
 // The frame every screen sits in: the person's services around the shell, the demo bar and the screen.
 
+import { useQueryClient } from "@tanstack/react-query";
 import type { TrustEvent } from "@manent/ui";
 import { Outlet, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useMemo } from "react";
@@ -8,7 +9,7 @@ import type { Api } from "./api.ts";
 import { DemoBar } from "./demo/demo-bar.tsx";
 import { clearTourUiState, useCleanWorkspace } from "./demo/demo-mode.ts";
 import { ResettingScreen, useResetting } from "./demo/resetting-screen.tsx";
-import { useDemo, useServerState } from "./demo/use-demo.ts";
+import { useDemo, useServerState, watchDemoServer } from "./demo/use-demo.ts";
 import { focusHeading } from "./focus.ts";
 import { DesktopTitleBar } from "./desktop/desktop-title-bar.tsx";
 import { forgetSelection } from "./handlers/shown-workspace.ts";
@@ -109,16 +110,16 @@ export function RootLayout(props: {
     router: navigation,
   });
 
-  // Only a confirmed stop pauses new connections. Leave the supervisor and pending edits alone.
+  // Watch for a lost link while the supervisor handles Stop. A live socket stays live.
+  const queryClient = useQueryClient();
   useEffect(() => {
-    if (!control || !services || server !== "stopped") return;
+    if (!control || !services) return;
     let active = true;
     let resume: (() => void) | undefined;
     void services.connection.then(
       (connection) => {
         if (!active) return;
-        connection.serverStopped?.(true);
-        resume = () => connection.serverStopped?.(false);
+        resume = watchDemoServer(queryClient, control.id, connection);
       },
       () => {},
     );
@@ -126,7 +127,7 @@ export function RootLayout(props: {
       active = false;
       resume?.();
     };
-  }, [services, control, server]);
+  }, [services, control, queryClient]);
 
   // Retire an early command even if the lazy Library never mounted.
   useLayoutEffect(() => {

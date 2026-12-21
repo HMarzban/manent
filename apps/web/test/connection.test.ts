@@ -234,6 +234,35 @@ for (const leader of [false, true]) {
   });
 }
 
+test("a hidden leader reports a single lost link, never the person’s Offline choice", async () => {
+  const world = createSyncWorld();
+  world.visible.now = false;
+  const sync = await world.personSync();
+  await settle(world.network);
+  let lost = 0;
+  const off = sync.connection.onLinkLost?.(() => {
+    lost++;
+  });
+  sync.connection.set("offline");
+  await settle(world.network);
+  expect(lost).toBe(0);
+  sync.connection.set("online");
+  await settle(world.network);
+  world.network.partition(true);
+  await settle(world.network);
+  world.fake.advance(500);
+  await settle(world.network);
+  expect(lost).toBe(1);
+  off?.();
+  world.network.partition(false);
+  world.fake.advance(30_000);
+  await settle(world.network);
+  world.network.partition(true);
+  await settle(world.network);
+  expect(lost).toBe(1);
+  await sync.dispose();
+});
+
 test("a stopped demo holds reconnects without changing the tab's connection choice", async () => {
   const world = createSyncWorld();
   world.network.partition(true);

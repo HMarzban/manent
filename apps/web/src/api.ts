@@ -362,11 +362,11 @@ export function createServerControl(options: {
     fetchFn(`${endpoint.url}${path}`, {
       method,
       headers: bearer(endpoint.token),
+      signal: method === "GET" ? AbortSignal.timeout(2_000) : null,
     });
   const post = async (path: string) => {
-    const response = await send("POST", path);
-    if (!response.ok)
-      throw new Error(`POST ${path} answered ${response.status}`);
+    const { ok, status } = await send("POST", path);
+    if (!ok) throw new Error(`POST ${path} answered ${status}`);
   };
   /** The server's state the control answers with; unreachable when it answers nothing or anything else. */
   const stateOf = async (

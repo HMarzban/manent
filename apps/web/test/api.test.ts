@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { createApi, createServerControl } from "../src/api.ts";
 
 interface Call {
@@ -222,6 +222,62 @@ function controlAnswering(answer: Answer) {
     calls: f.calls,
     client: createServerControl({ fetch: f.fetch, endpoint: CONTROL }),
   };
+}
+
+for (const stall of ["headers", "body"]) {
+  test(`a supervisor check aborts stalled ${stall} and the next check can finish`, async () => {
+    const deadlines: AbortController[] = [];
+    const timeout = spyOn(AbortSignal, "timeout").mockImplementation(() => {
+      const controller = new AbortController();
+      deadlines.push(controller);
+      return controller.signal;
+    });
+    const signals: (AbortSignal | null | undefined)[] = [];
+    const send = Object.assign(
+      async (_url: RequestInfo | URL, init?: RequestInit) => {
+        const signal = init?.signal;
+        signals.push(signal);
+        if (signals.length !== 1 || !signal)
+          return Response.json({ server: "running" });
+        if (stall === "headers")
+          return new Promise<Response>((_, reject) => {
+            signal.addEventListener("abort", () => reject(signal.reason));
+          });
+        return new Response(
+          new ReadableStream({
+            start(controller) {
+              signal.addEventListener("abort", () =>
+                controller.error(signal.reason),
+              );
+            },
+          }),
+        );
+      },
+      { preconnect: fetch.preconnect },
+    );
+    try {
+      const control = createServerControl({ fetch: send, endpoint: CONTROL });
+      const first = control.status();
+      await Promise.resolve();
+      expect(deadlines.length).toBe(1);
+      deadlines[0]!.abort();
+      expect(await first).toBe("unreachable");
+      expect(await control.status()).toBe("running");
+      await control.start();
+      await control.stop();
+      expect(await control.reset()).toBe("running");
+      expect(signals.map((signal) => signal?.aborted ?? null)).toEqual([
+        true,
+        false,
+        null,
+        null,
+        null,
+      ]);
+      expect(timeout.mock.calls).toEqual([[2_000], [2_000]]);
+    } finally {
+      timeout.mockRestore();
+    }
+  });
 }
 
 test("the server control narrows what it reads", async () => {

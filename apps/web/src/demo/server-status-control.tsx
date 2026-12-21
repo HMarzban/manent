@@ -27,7 +27,7 @@ import { useAnnouncer } from "../shell/announcer-region.tsx";
 import { serverStatusText, useWebText } from "../text.ts";
 import { BarButton } from "./bar-button.tsx";
 import { useBarSurfaceSync } from "./demo-stage-hooks.ts";
-import { SERVER_STATUS_QUERY, useServerState } from "./use-demo.ts";
+import { POLL_MS, SERVER_STATUS_QUERY, useServerState } from "./use-demo.ts";
 import type { DemoControl } from "./use-demo.ts";
 
 const COLLAPSED_KEY = "manent.demo.collapsed";
@@ -213,6 +213,7 @@ export function ServerStatusControl(
 ): ReactNode {
   const { client, resetting, inline, onAction } = props;
   const queryClient = useQueryClient();
+  const schedule = useOptionalEnvironment()?.schedule;
   const queryKey = [SERVER_STATUS_QUERY, props.id];
   const answered = useServerState(props);
   const state = resetting ? "resetting" : answered;
@@ -221,15 +222,31 @@ export function ServerStatusControl(
   const text = useWebText();
 
   const action = useMutation({
+    mutationKey: queryKey,
     mutationFn: async (kind: "stop" | "start") => {
+      let cancel: (() => void) | undefined;
       try {
-        if (kind === "stop") await client.stop();
-        else await client.start();
+        const change = kind === "stop" ? client.stop() : client.start();
+        if (kind === "start" || !schedule)
+          return await change.finally(() => {
+            void queryClient.invalidateQueries({ queryKey });
+          });
+        const refreshed = change.finally(() =>
+          queryClient.invalidateQueries({ queryKey }),
+        );
+        // A lost stop or status response cannot hold retries indefinitely.
+        const deadline = new Promise<never>((_, reject) => {
+          cancel = schedule(() => {
+            void queryClient.invalidateQueries({ queryKey });
+            reject(new Error("No supervisor reply"));
+          }, 2 * POLL_MS);
+        });
+        await Promise.race([refreshed, deadline]);
       } catch (err) {
         announcer.announce(demoWords.serverRefused);
         throw err;
       } finally {
-        void queryClient.invalidateQueries({ queryKey });
+        cancel?.();
       }
     },
   });

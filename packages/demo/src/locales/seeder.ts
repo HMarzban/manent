@@ -72,19 +72,6 @@ async function applyDocSettings(
   }
 }
 
-async function readDocBlocks(
-  driver: SeedDriver,
-  userId: string,
-  docId: string,
-): Promise<readonly FlatBlock[]> {
-  const session = await driver.open(userId, docId);
-  try {
-    return blocksOf(scriptBody(session.doc).materialize());
-  } finally {
-    await session.close();
-  }
-}
-
 async function seedDocument(
   env: LocaleSeederEnv,
   project: LocaleProjectSpec,
@@ -95,6 +82,9 @@ async function seedDocument(
   const label = `${bundle.workspace.id}/${project.slug}/${docSpec.suffix}`;
 
   await driver.setTime(time.at(docSpec.createdAt));
+  // Only these sessions write the staged script. Keep the last accepted text
+  // for anchors instead of subscribing again and replaying the whole document.
+  let finalBlocks: readonly FlatBlock[];
   const initial = await driver.open(docSpec.authorUserId, docId);
   try {
     await applyDocSettings(env, docSpec, initial, label);
@@ -123,6 +113,7 @@ async function seedDocument(
         });
       }
     });
+    finalBlocks = blocksOf(scriptBody(initial.doc).materialize());
   } finally {
     await initial.close();
   }
@@ -171,16 +162,20 @@ async function seedDocument(
     }
     const editSession = await driver.open(event.userId, docId);
     try {
-      const current = blocksOf(scriptBody(editSession.doc).materialize());
       await editSession.change((doc) => {
-        replaceSubstringInDoc(doc, current, event.find, event.replace, label);
+        replaceSubstringInDoc(
+          doc,
+          finalBlocks,
+          event.find,
+          event.replace,
+          label,
+        );
       });
+      finalBlocks = blocksOf(scriptBody(editSession.doc).materialize());
     } finally {
       await editSession.close();
     }
   }
-
-  const finalBlocks = await readDocBlocks(driver, docSpec.authorUserId, docId);
 
   if (driver.comments !== null) {
     for (const comment of docSpec.comments ?? []) {

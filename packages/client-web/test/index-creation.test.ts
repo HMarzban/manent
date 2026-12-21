@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
 import { HANDSHAKE_TIMEOUT_MS } from "@manent/sync-client";
-import { indexDocId, workspaceHome } from "@manent/sync-protocol";
+import { indexDocId, projectHome, workspaceHome } from "@manent/sync-protocol";
 import { webTransport } from "../src/index.ts";
 
 const index = {
@@ -10,34 +10,76 @@ const index = {
   workspaceId: null,
 };
 
-test("an unanswered index creation becomes retryable at the handshake deadline", async () => {
-  const response = Promise.withResolvers<never>();
-  const aborted: boolean[] = [];
+const script = {
+  docId: "01a1e81d-c6f2-7301-a0f6-5c345eb6c7cd",
+  kind: "script" as const,
+  home: projectHome("7c1e2a90-4b5d-4f3e-8a21-93d0c6b5e4f2"),
+  workspaceId: null,
+};
+
+for (const request of [index, script])
+  test(`an unanswered ${request.kind} creation becomes retryable at the handshake deadline`, async () => {
+    const response = Promise.withResolvers<never>();
+    const aborted: boolean[] = [];
+    const transport = webTransport({
+      baseUrl: "",
+      session: () => "session",
+      fetch: (_url, init) => {
+        const { signal }: RequestInit = init;
+        signal?.addEventListener("abort", () => {
+          aborted.push(signal.aborted);
+          response.reject(signal.reason);
+        });
+        return response.promise;
+      },
+    });
+    const timer = spyOn(globalThis, "setTimeout");
+    const clear = spyOn(globalThis, "clearTimeout");
+    try {
+      const pending = transport.createDocument(request);
+      expect(aborted).toEqual([]);
+      expect(timer.mock.calls.map(([, ms]) => ms)).toEqual([
+        HANDSHAKE_TIMEOUT_MS,
+      ]);
+      const expire = timer.mock.calls[0]![0];
+      if (typeof expire !== "function") throw new TypeError("missing deadline");
+      expire();
+      await expect(pending).rejects.toMatchObject({ code: "unreachable" });
+      expect(aborted).toEqual([true]);
+      expect(clear).toHaveBeenCalledWith(timer.mock.results[0]!.value);
+    } finally {
+      timer.mockRestore();
+      clear.mockRestore();
+    }
+  });
+
+test("a slow script creation keeps one request until its reply and cancels the deadline", async () => {
+  const response = Promise.withResolvers<{
+    status: number;
+    json(): Promise<unknown>;
+  }>();
+  const signals: (AbortSignal | undefined)[] = [];
   const transport = webTransport({
     baseUrl: "",
     session: () => "session",
-    fetch: (_url, init) => {
-      const { signal }: RequestInit = init;
-      signal?.addEventListener("abort", () => {
-        aborted.push(signal.aborted);
-        response.reject(signal.reason);
-      });
+    fetch: (_url, { signal }) => {
+      signals.push(signal);
       return response.promise;
     },
   });
   const timer = spyOn(globalThis, "setTimeout");
   const clear = spyOn(globalThis, "clearTimeout");
   try {
-    const pending = transport.createDocument(index);
-    expect(aborted).toEqual([]);
-    expect(timer.mock.calls.map(([, ms]) => ms)).toEqual([
-      HANDSHAKE_TIMEOUT_MS,
-    ]);
-    const expire = timer.mock.calls[0]![0];
-    if (typeof expire !== "function") throw new TypeError("missing deadline");
-    expire();
-    await expect(pending).rejects.toMatchObject({ code: "unreachable" });
-    expect(aborted).toEqual([true]);
+    const pending = transport.createDocument({
+      ...script,
+      workspaceId: "medium",
+    });
+    await Promise.resolve();
+    expect(signals.map((signal) => signal?.aborted)).toEqual([false]);
+    expect(clear).not.toHaveBeenCalled();
+    response.resolve({ status: 200, json: async () => ({}) });
+    expect(await pending).toEqual({ ok: true });
+    expect(signals.map((signal) => signal?.aborted)).toEqual([false]);
     expect(clear).toHaveBeenCalledWith(timer.mock.results[0]!.value);
   } finally {
     timer.mockRestore();

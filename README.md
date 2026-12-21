@@ -193,7 +193,7 @@ Stop the demo with <kbd>Ctrl</kbd>+<kbd>C</kbd> or `make stop`. Manent targets m
 
 ## Architecture at a glance
 
-Manent is a 26-workspace Bun 1.4.5 monorepo (`11` pure, `6` browser, `9` Bun) with strict one-way layer boundaries enforced by `bun run verify`:
+The installed desktop application uses [the runtime supplied by Electrobun](docs/decisions/0125-keep-the-desktop-runtime-supplied-by-electrobun.md). Manent is a 26-workspace Bun 1.4.5 monorepo (`11` pure, `6` browser, `9` Bun) with strict one-way layer boundaries enforced by `bun run verify`:
 
 ```mermaid
 flowchart TB

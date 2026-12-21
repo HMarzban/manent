@@ -15,6 +15,7 @@ import { Mapping } from "prosemirror-transform";
 import type { EditorView } from "prosemirror-view";
 import type { HistoryPort, PastedTextPort } from "../script-editor/ports.ts";
 import { insertBlocks } from "../sections/insert-blocks.ts";
+import { isWindowsWebKit } from "../sections/native-copy.ts";
 import { pasteSlice } from "../sections/paste.ts";
 
 /** The attribute a cut puts on the clipboard HTML's outer element; its value is the cut's marker. */
@@ -103,9 +104,13 @@ function asFormat(options: ClipboardOptions): (block: Node) => Node {
 function cutHandler(
   options: ClipboardOptions,
   arm: (marker: string) => void,
-): (view: EditorView) => boolean {
-  return (view) => {
-    if (view.state.selection.empty) return false;
+): (view: EditorView, event: ClipboardEvent) => boolean {
+  return (view, event) => {
+    if (
+      view.state.selection.empty ||
+      (event.clipboardData === null && isWindowsWebKit(view))
+    )
+      return false;
     const marker = options.random();
     arm(marker);
     view.dispatch(

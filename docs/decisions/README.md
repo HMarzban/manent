@@ -170,3 +170,4 @@ The evidence or event that would reopen this.
 - [0122. Approve stories before the prompter](0122-approve-stories-before-the-prompter.md)
 - [0123. Keep imports in the selected Library](0123-keep-imports-in-the-selected-library.md)
 - [0124. Check the receiving window before reporting a script ready](0124-check-the-receiving-window.md)
+- [0125. Keep the desktop runtime supplied by Electrobun](0125-keep-the-desktop-runtime-supplied-by-electrobun.md)

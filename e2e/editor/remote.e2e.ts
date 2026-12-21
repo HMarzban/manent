@@ -33,7 +33,10 @@ async function preference(
   label: string,
   on: boolean,
 ): Promise<void> {
-  await signedInAs(page, "you", "/preferences/writing");
+  // Use the live script's shortcut. A second person link would restart the app.
+  if (new URL(page.url()).pathname.startsWith("/s/"))
+    await pressKeyOf(page, "app.preferences");
+  else await signedInAs(page, "you", "/preferences/writing");
   const control = page.getByRole("switch", { name: label, exact: true });
   await control.setChecked(on);
   await expect(control).toBeChecked({ checked: on });
@@ -87,7 +90,11 @@ test("another writer's cursor and name are drawn, and hidden by the preference",
     timeout: 6000,
   });
   await expect(bar(page)).toBeVisible();
+  const source = new URL(page.url());
   await preference(page, "Show other people's cursors", false);
+  expect(new URL(page.url()).searchParams.get("from")).toBe(
+    source.pathname + source.search,
+  );
   await openScript(page, "screenplay", script);
   await groupHook(page, "remote", "join", DANA);
   await groupHook(page, "remote", "select", 5, 2);

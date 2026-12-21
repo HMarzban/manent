@@ -39,6 +39,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Changed
 
+- 2026-12-21 — Desktop builds keep the runtime [supplied by Electrobun](docs/decisions/0125-keep-the-desktop-runtime-supplied-by-electrobun.md). Development and CI still use Bun 1.4.5. The installed application must pass its own checks.
+
 - 2026-12-16 — Updated the [release evidence](docs/development/testing.md#release-evidence-from-16-december-2026) and [recovery checks](docs/development/benchmarks.md#interpreting-a-run). The current download remains v0.1.1. Browser, memory and desktop checks remain open for v0.1.2.
 
 - 2026-12-14 — Documented a [file import limitation](docs/guide/export-and-print.md#import-a-script). A file opened from Private can reach a shared studio. The guide explains when to avoid importing sensitive work and how to check a reopened copy.
@@ -76,6 +78,12 @@ What changed in Manent, newest first, written for a reader who did not see the w
   - **Sub-Minute Local Verify & Core Engine Optimisations (`package.json`, `packages/{crdt,schema,revisions,pagination,server-core,testkit}`, `apps/server/src/seed`):** Aligns `test:unit` to zero-browser parity (keeping pure-Bun `history-bench.test.ts` inside `test:unit`, Chromium bench drivers in `test:bench:client`, and adding `verify:full`); adds O(1) `WeakMap` CRDT block-ID indexing, single-pass `canonicalBlock`/`blocksEqual`, exact ASCII fast paths + 128-entry Source Serif 4 advance caching in `v1`/`v3` pagination, duplicate-chunk/unchanged-home guards in server history maintenance, and incremental `createPageMeter` + `createScriptCache` in foreground seeding — cutting local `bun run verify` from `225.9 s` to `59.4 s` (`3.80×`), `pagination/properties` from `22.61 s` to `1.12 s` (`20.2×`), `history-bench` from `~83 s` to `11.43 s` (`7.3×`), and foreground seeding from `36.06 s` to `13.14 s` (`2.74×`, well under its `30 s` budget) with zero weakened assertions.
 
 ### Fixed
+
+- 2026-12-21 — On Windows WebKit the editor lets the browser transfer a formatted selection. A cut keeps the live text if the browser supplies no clipboard data or the selection changes before the operation finishes.
+
+- 2026-12-21 — A script whose first creation request goes unanswered can retry with the same identity. The demo pauses new requests during a server stop and checks for a restart from a hidden window. The cursor preference check opens Preferences from the active script without signing in again.
+
+- 2026-12-21 — Opening a sample studio in another language reuses the accepted writing for its comment anchors. Once the studio is safely stored, sign-in can finish while the server removes the temporary files.
 
 - 2026-12-21 — Recovered text can now keep an offline insertion intact when another writer added a prefix or suffix and a third copy removed the block without seeing the insertion. The replay checks the position against the existing text and formatting first.
 

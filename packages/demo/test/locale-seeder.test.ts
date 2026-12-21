@@ -33,6 +33,7 @@ import { createLocaleBundleRegistry } from "../src/locales/registry.ts";
 import { writerLinesFor } from "../src/seed/writer-lines.ts";
 
 function makeFakeDriver() {
+  const opens: [string, string][] = [];
   const docs = new Map<string, CrdtDoc>();
   const settings = new Map<string, Map<string, unknown>>();
   const created: {
@@ -109,7 +110,8 @@ function makeFakeDriver() {
           createdAt: entries.at,
         });
     },
-    async open(_userId, docId): Promise<SeedSession> {
+    async open(userId, docId): Promise<SeedSession> {
+      opens.push([userId, docId]);
       const doc = docOf(docId);
       return {
         doc,
@@ -232,6 +234,7 @@ function makeFakeDriver() {
   return {
     driver,
     docs,
+    opens,
     settings,
     created,
     workspaces,
@@ -533,6 +536,15 @@ test("seedLocaleBundle writes RTL settings on scripts/books/outlines, skips dire
   const filmDocId = localeDocId("fa", "film-1", "script");
   const bookDocId = localeDocId("fa", "book-1", "manuscript");
   const inkDocId = localeDocId("fa", "ink-1", "script");
+
+  // Read anchors from the last writer's session without another full subscription.
+  expect(fake.opens).toEqual([
+    ["dana", filmDocId],
+    ["priya", filmDocId],
+    ["dana", bookDocId],
+    ["sam", inkDocId],
+    ["dana", indexDocId("workspace", "demo-ws-fa")],
+  ]);
 
   expect(fake.settings.get(filmDocId)?.get("script.direction")).toBe("rtl");
   expect(fake.settings.get(filmDocId)?.get("script.paper")).toBe("a4");

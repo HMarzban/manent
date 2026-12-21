@@ -16,6 +16,7 @@ import {
   setDemoConnection,
 } from "../support/interface.ts";
 import { makeScript } from "../support/made-script.ts";
+import { withSyncProgress } from "../support/sync-progress.ts";
 import { signedInAs, waitForDemoRail } from "../support/tour.ts";
 import { openHarness, until } from "../sync/support.ts";
 
@@ -162,7 +163,11 @@ async function danasScript(page: Page): Promise<string> {
     await typeLine(page, line);
   }
   await expect.poll(() => lines(page)).toEqual([HEADING, ACTION, HALL, DOOR]);
-  await expect(statusOf(page, "Synced")).toBeVisible({ timeout: 15_000 });
+  await withSyncProgress(
+    page,
+    "dana",
+    expect(statusOf(page, "Synced")).toBeVisible({ timeout: 15_000 }),
+  );
   await nameFirstDraft(page);
   return new URL(page.url()).pathname.slice("/s/".length);
 }

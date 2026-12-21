@@ -8,6 +8,7 @@ import type { EditorProps, EditorView } from "prosemirror-view";
 import { sectionBackspace, sectionDelete, sectionEnter } from "./commands.ts";
 import type { SectionOptions } from "./commands.ts";
 import { deleteRangeKeepingSections } from "./delete-range.ts";
+import { isWindowsWebKit, selectForNativeCopy } from "./native-copy.ts";
 import { dropSlice, pasteSlice } from "./paste.ts";
 
 function isInOneBlock($from: ResolvedPos, $to: ResolvedPos): boolean {
@@ -34,16 +35,33 @@ export function typeOverSelection(
     .setSelection(TextSelection.create(tr.doc, at + text.length));
 }
 
-/** A cut across blocks: the clipboard gets the selection and the range is deleted keeping sections. */
-function cut(view: EditorView, event: ClipboardEvent): boolean {
+/** A cut across blocks deletes the range keeping sections. Other transfers normally go through ProseMirror. */
+function copyOrCut(view: EditorView, event: ClipboardEvent): boolean {
   const { $from, $to, from, to } = view.state.selection;
   const clipboard = event.clipboardData;
-  if (isInOneBlock($from, $to) || clipboard === null) return false;
+  const cut = event.type === "cut";
+  if (from === to || (cut && !view.editable)) return false;
+  if (clipboard === null) {
+    // ProseMirror's fallback deletes the selection even without a transfer.
+    if (!cut || !isWindowsWebKit(view)) return false;
+    event.preventDefault();
+    return true;
+  }
+  const native = event.isTrusted && isWindowsWebKit(view);
+  if (!native && (!cut || isInOneBlock($from, $to))) return false;
   const { dom, text } = view.serializeForClipboard(
     view.state.selection.content(),
   );
   clipboard.setData("text/html", dom.innerHTML);
   clipboard.setData("text/plain", text);
+  if (native) {
+    if (
+      !selectForNativeCopy(view, dom, cut) ||
+      (cut && view.dom.ownerDocument.getSelection()?.toString() !== text)
+    )
+      event.preventDefault();
+    return true;
+  }
   event.preventDefault();
   view.dispatch(
     deleteRangeKeepingSections(view.state.tr, from, to).scrollIntoView(),
@@ -84,7 +102,7 @@ export function sectionEditingProps(
       view.dispatch(tr.scrollIntoView());
       return true;
     },
-    handleDOMEvents: { cut },
+    handleDOMEvents: { copy: copyOrCut, cut: copyOrCut },
   };
 }
 

@@ -28,7 +28,7 @@ import {
   useCollapsedDemoBar,
 } from "../server-status-control.tsx";
 import { useLiveKeystrokeP50 } from "../timings.tsx";
-import { useServerState } from "../use-demo.ts";
+import { useServerPause, useServerState } from "../use-demo.ts";
 import type { DemoControl } from "../use-demo.ts";
 import { useTourProgress } from "../use-tour-progress.ts";
 import { useScriptWriters } from "../writers-control.tsx";
@@ -69,9 +69,10 @@ export function ShowcaseRail(props: {
   const slow = mode === "slow";
   const server = useServerState(control);
   const serverStopped = server === "stopped" || server === "failed";
+  const pause = useServerPause(control, server);
   const unreachable = offline
     ? demoWords.needsConnection
-    : server === null || server === "running"
+    : !pause && (server === null || server === "running")
       ? null
       : demoWords.needsServer;
 
