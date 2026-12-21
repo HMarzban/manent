@@ -1,8 +1,13 @@
 // The device's own typing in a block a replay replaces, written where it was typed: a replace alone
 // writes the text between the common ends, which may put the typing elsewhere in the block, under
 // the device's client id, and part of what was there under it.
-import { applyBlockOps, readBlockExcluding, scriptBody } from "@manent/crdt";
-import type { BlockWriter, CrdtDoc, TypedText } from "@manent/crdt";
+import { applyBlockOps } from "./block-ops.ts";
+import { readBlockExcluding } from "./block-reads.ts";
+import type { TypedText } from "./block-reads.ts";
+import type { CrdtDoc } from "./doc.ts";
+import { ORIGIN_REPLAY } from "./inspect.ts";
+import { scriptBody } from "./writer.ts";
+import type { BlockWriter } from "./writer.ts";
 import { blockText, blockView, canonicalBlock } from "@manent/schema";
 import type { BlockJSON, BlockOp } from "@manent/schema";
 
@@ -43,9 +48,9 @@ function insertTyped(
   }
 }
 
-/** When another writer added a prefix or suffix, only shift the device's
- * positions if the whole passage has one place and removing its typing
- * gives back the current text and marks. */
+/** Look for the whole passage first. If a collaborator also changed its
+ * surroundings, the inserted span itself may still have one unambiguous
+ * position. Removing the typing must restore the current text and marks. */
 function shiftedPositions(
   doc: CrdtDoc,
   id: string,
@@ -53,11 +58,18 @@ function shiftedPositions(
   found: TypedText,
   text: string,
 ): readonly boolean[] | null {
-  const at = text.indexOf(found.text);
-  if (at < 0 || text.lastIndexOf(found.text) !== at) return null;
+  let shift = text.indexOf(found.text);
+  if (shift < 0 || text.lastIndexOf(found.text) !== shift) {
+    const first = found.typed.indexOf(true);
+    if (first < 0) return null;
+    const span = found.text.slice(first, found.typed.lastIndexOf(true) + 1);
+    const at = text.indexOf(span);
+    if (at < 0 || text.lastIndexOf(span) !== at) return null;
+    shift = at - first;
+  }
   const shifted = Array.from(
     { length: text.length },
-    (_, i) => found.typed[i - at] === true,
+    (_, i) => found.typed[i - shift] === true,
   );
   const current = readBlockExcluding(doc, id, new Map());
   const before = canonicalBlock(untyped(block, shifted));
@@ -70,13 +82,12 @@ function shiftedPositions(
 /**
  * For each replace in `ops` whose block holds the text `typed` gives for it: the block replaced
  * without the typed characters, then those inserted where they stand, with their marks, under
- * `origin`. The replace then finds its text in place.
+ * the replay origin. The replace then finds its text in place.
  */
-export function writeTyping(
+function writeTyping(
   doc: CrdtDoc,
   ops: readonly BlockOp[],
   typed: ReadonlyMap<string, TypedText>,
-  origin: unknown,
 ): void {
   for (const op of ops) {
     if (op.op !== "replace") continue;
@@ -92,12 +103,28 @@ export function writeTyping(
         op: "replace",
         block: untyped(block, offsets),
       };
-      applyBlockOps(doc, [without], origin);
+      applyBlockOps(doc, [without], ORIGIN_REPLAY);
     } else {
       const shifted = shiftedPositions(doc, id, block, found, text);
       if (shifted === null) continue;
       offsets = shifted;
     }
-    scriptBody(doc).write((w) => insertTyped(w, id, block, offsets), origin);
+    scriptBody(doc).write(
+      (w) => insertTyped(w, id, block, offsets),
+      ORIGIN_REPLAY,
+    );
   }
+}
+
+/** Replay the edited blocks with the original typing positions in one observable edit. */
+export function applyReplayOps(
+  doc: CrdtDoc,
+  ops: readonly BlockOp[],
+  typed: ReadonlyMap<string, TypedText>,
+): void {
+  if (ops.length === 0) return;
+  scriptBody(doc).write(() => {
+    writeTyping(doc, ops, typed);
+    applyBlockOps(doc, ops, ORIGIN_REPLAY);
+  }, ORIGIN_REPLAY);
 }

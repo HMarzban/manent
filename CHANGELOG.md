@@ -79,6 +79,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-21 — Recovered text keeps the original order of an insertion that repeats the start of a line, even when it was typed while a script was switching copies or finished in an older tab. A later deletion can now recover the intended words and spaces.
+
 - 2026-12-21 — Creating a document now records its location, owner and inherited permissions together. After an interruption, a retry can finish the same document without granting access twice. A reader who arrives before the document is ready can try again.
 
 - 2026-12-21 — On Windows WebKit the editor lets the browser transfer a formatted selection. A cut keeps the live text if the browser supplies no clipboard data or the selection changes before the operation finishes.

@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
-import { createDoc, loadDoc, rebuildDoc, scriptBody } from "@manent/crdt";
+import {
+  applyRemote,
+  createDoc,
+  loadDoc,
+  rebuildDoc,
+  scriptBody,
+} from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
 import { CODE, isReplayKey } from "@manent/sync-protocol";
 import { blockText, blockView } from "@manent/schema";
@@ -242,6 +248,84 @@ test("a move whose key cannot be stored waits and sends nothing", async () => {
   expect((await store.load(DOC))!.meta.moving?.key).toBe(request!.key);
   // what was typed while the store refused is replayed with the rest
   expect(textWith(w, request!.updates)).toBe("draftx\nyz");
+});
+
+test("a composition in the previous document preserves the original insertion position", async () => {
+  const { w, h } = await opened();
+  const old = h.doc();
+  const base = rebuilt(w);
+  h.holdRemote();
+  w.server.answer.subscribe = false;
+  w.server.moved(DOC, 1, 2);
+  await w.settle();
+  w.server.subscribedWithState(DOC, base, { generation: 2, headSeq: 1 });
+  await w.settle();
+  scriptBody(old).write((writer) => writer.insertText(B1, 0, "draft "));
+  h.releaseRemote();
+  await w.settle();
+  expect(textOf(h.doc())).toBe("draft draft\n");
+  expect(unseenDeletion(base, h)).toEqual(["draft "]);
+});
+
+test("a second move does not claim earlier replayed text as new typing", async () => {
+  const { w, h } = await opened();
+  w.server.answer.subscribe = false;
+  w.server.moved(DOC, 1, 2);
+  await w.settle();
+  // A replay in an earlier generation can have written with this device's old ID.
+  w.server.subscribedWithState(DOC, w.server.doc(DOC).encodeState(), {
+    generation: 2,
+    headSeq: 1,
+  });
+  await w.settle();
+  w.server.moved(DOC, 2, 3);
+  await w.settle();
+  scriptBody(h.doc()).write((writer) => writer.insertText(B1, 0, "new "));
+  const base = rebuilt(w);
+  w.server.subscribedWithState(DOC, base, { generation: 3, headSeq: 1 });
+  await w.settle();
+  expect(textOf(h.doc())).toBe("new draft\n");
+  expect(unseenDeletion(base, h)).toEqual(["new "]);
+});
+
+function unseenDeletion(base: Uint8Array, h: DocHandle) {
+  const check = loadDoc(h.doc().encodeState());
+  const peer = loadDoc(base);
+  scriptBody(peer).write((writer) => writer.deleteBlock(B1));
+  const kept = applyRemote(
+    check,
+    peer.diff(check.encodeStateVector()),
+    new Set([h.doc().clientId]),
+  );
+  peer.destroy();
+  check.destroy();
+  return kept.map((item) => item.text);
+}
+
+test("a replay of typing in flight keeps the exact insertion after an unseen deletion", async () => {
+  const { w, h } = await waitingEdits();
+  const { server } = w;
+  server.moved(DOC, 1, 2);
+  await w.settle();
+  const first = rebuilt(w, server.replays()[0]!.updates);
+  scriptBody(h.doc()).write((writer) => writer.insertText(B1, 0, "draft "));
+  await w.settle();
+  server.answerReplay(NO_CHANGE_ANSWER);
+  await w.settle();
+  server.subscribedWithState(DOC, first, { generation: 2, headSeq: 3 });
+  await w.settle();
+  const pushes = server.got("PUSH").filter((p) => p.generation === 2);
+  expect(pushes).toHaveLength(1);
+  const check = loadDoc(first);
+  check.applyUpdate(pushes[0]!.update);
+  expect(textOf(check)).toBe("draft draftx\ny");
+  const peer = loadDoc(first);
+  scriptBody(peer).write((writer) => writer.deleteBlock(B1));
+  const gone = peer.diff(check.encodeStateVector());
+  const kept = applyRemote(check, gone, new Set([h.doc().clientId]));
+  expect(kept.map((item) => item.text)).toEqual(["draft "]);
+  peer.destroy();
+  check.destroy();
 });
 
 test("typing while the replay is in flight is merged into the new document", async () => {

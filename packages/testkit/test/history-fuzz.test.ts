@@ -299,3 +299,45 @@ test("replaying an offline restore never overwrites concurrent edits to the same
 test("acknowledged text moved by an offline join into an overlapping block is kept as an overlap", async () => {
   await play(OFFLINE_JOIN_OVERLAP);
 });
+// Seed 9. Typing after a replay started shared the opening of another marker.
+// A later deletion must leave the original marker intact in Recovered text.
+test("a move preserves typing that repeats an existing prefix before a deletion", async () => {
+  await play({
+    seed: 9,
+    users: ["dana"],
+    devices: 2,
+    faults: { duplicate: 0 },
+    ops: [
+      { device: 0, kind: "type", block: 31, at: 0 },
+      { device: 0, kind: "element", block: 0, element: 0 },
+      { device: 0, kind: "insert", block: 0 },
+      { device: 0, kind: "join", block: 16 },
+      { device: 0, kind: "split", block: 0, at: 0 },
+      { device: 0, kind: "join", block: 38 },
+      { device: 0, kind: "deliver", frames: 1 },
+      { device: 0, kind: "rebuild" },
+      { device: 0, kind: "quiet" },
+      { device: 3, kind: "insert", block: 0 },
+      { device: 0, kind: "deliver", frames: 7 },
+      { device: 0, kind: "join", block: 0 },
+      { device: 0, kind: "deliver", frames: 5 },
+      { device: 1, kind: "type", block: 37, at: 0 },
+      { device: 0, kind: "quiet" },
+      { device: 0, kind: "delete", block: 0 },
+      { device: 0, kind: "delete", block: 13 },
+      { device: 0, kind: "insert", block: 0 },
+      { device: 0, kind: "split", block: 0, at: 0 },
+      { device: 0, kind: "join", block: 0 },
+      { device: 0, kind: "rebuild" },
+      { device: 0, kind: "online" },
+      { device: 0, kind: "type", block: 0, at: 0 },
+      { device: 0, kind: "element", block: 0, element: 0 },
+      { device: 0, kind: "rebuild" },
+      { device: 0, kind: "element", block: 0, element: 0 },
+      { device: 0, kind: "restore", block: 0, at: 0 },
+      { device: 0, kind: "move", block: 0, length: 2, target: 0 },
+      { device: 0, kind: "join", block: 0 },
+      { device: 0, kind: "split", block: 0, at: 0 },
+    ],
+  });
+});

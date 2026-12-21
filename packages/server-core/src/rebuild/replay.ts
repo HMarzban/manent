@@ -3,7 +3,7 @@
 import {
   CrdtUpdateError,
   ORIGIN_REPLAY,
-  applyBlockOps,
+  applyReplayOps,
   bookMatter,
   loadDoc,
   readStateVector,
@@ -37,7 +37,6 @@ import { replayBase } from "./replay-base.ts";
 import { writeReplayMaps } from "./replay-maps.ts";
 import type { ReplayMapChanges } from "./replay-maps.ts";
 import { readRequest, storedResponse } from "./replay-request.ts";
-import { writeTyping } from "./replay-typing.ts";
 import { mergeUniqueThrough } from "./unique-merge.ts";
 
 export type ReplayOutcome =
@@ -103,8 +102,7 @@ function writeOps(
     room,
     ORIGIN_REPLAY,
     (copy) => {
-      writeTyping(copy, changes.ops, changes.typed, ORIGIN_REPLAY);
-      applyBlockOps(copy, changes.ops, ORIGIN_REPLAY);
+      applyReplayOps(copy, changes.ops, changes.typed);
       const overrides = revisedOverrides(copy);
       for (const [key, value] of changes.overrides)
         if (overrides.get(key) !== value)

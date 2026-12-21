@@ -5,7 +5,7 @@ import {
   ORIGIN_LOAD,
   ORIGIN_REMOTE,
   ORIGIN_REPLAY,
-  applyBlockOps,
+  applyReplayOps,
   createDoc,
   hasDeletedOwn,
   loadDoc,
@@ -24,7 +24,7 @@ import type { HandshakeHost } from "../session/handshake.ts";
 import type { Journal } from "../session/journal.ts";
 import type { LocalCopy } from "../session/local-copy.ts";
 import { filedOnLoad } from "./filed-on-load.ts";
-import { laterTyping, sentBeforeRestart } from "./resumed.ts";
+import { laterTyping, sentBeforeRestart, typedIn } from "./resumed.ts";
 
 type Moving = NonNullable<DocMeta["moving"]>;
 type ParkReason = NonNullable<DocMeta["parked"]>["reason"];
@@ -96,7 +96,7 @@ export class LeftDoc {
         return;
       // nothing may throw into Yjs: what does is thrown again once the change is done
       try {
-        this.carry();
+        this.carry(report.update);
       } catch (error) {
         queueMicrotask(() => {
           throw error;
@@ -123,13 +123,13 @@ export class LeftDoc {
   }
 
   /** The change this document took, merged into the bound one as ordinary edits; what cannot be placed is Recovered text. */
-  private carry(): void {
+  private carry(update: Uint8Array): void {
     const { copy } = this.host;
     const after = scriptBody(this.doc).materialize();
     const bound = scriptBody(copy.doc).materialize();
     const merge = mergeMine(this.before, after, bound, "merge");
     this.before = after;
-    applyBlockOps(copy.doc, merge.ops, ORIGIN_REPLAY);
+    applyReplayOps(copy.doc, merge.ops, typedIn(this.doc, [update]));
     copy.file(copy.items(merge.leftovers), 0);
   }
 
@@ -273,7 +273,7 @@ export class Move {
     this.host.leave(new LeftDoc(left, this.moving.from, this.host));
     // the replacement is told first, so that a following tab loads it before the writes reach it
     copy.showReplaced(items, "generation");
-    if (local !== null) applyBlockOps(next, local.ops, ORIGIN_REPLAY);
+    if (local !== null) applyReplayOps(next, local.ops, local.typed);
     copy.emit({
       type: "rebuilt",
       applied: (this.response?.applied ?? 0) + (local?.applied ?? 0),

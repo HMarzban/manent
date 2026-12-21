@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Keep the typing position when a device changes copies
+
+- Date: 2026-12-21
+
+### What happened
+
+The server preserved the position of a replayed insertion, but a device could still write a matching line by replacing the middle between shared ends. After another writer removed the line without seeing the insertion, the device recovered the wrong characters. For example, inserting “draft ” before “draft” could leave the space before the recovered word.
+
+### How it was caught
+
+A two-device simulation lost a complete marker after a split and a join. The marker’s final characters had moved to its beginning. Tests reproduced it during replay and during composition in the previous document. Another test found earlier typing attributed to the latest edit after a second change of copy.
+
+### Rule
+
+Use the original character positions on both server and device. Count only edits beyond the sent boundary, or the update just received from the old copy. Apply the result as one observable edit. Test the recovered words after an unseen deletion as well as the text before deletion.
+
+### Enforced by
+
+`packages/testkit/test/history-fuzz.test.ts`, `packages/sync-client/test/move.test.ts` and `packages/server-core/test/replay.test.ts`.
+
 ## Make a document reservation safe to repeat
 
 - Date: 2026-12-21

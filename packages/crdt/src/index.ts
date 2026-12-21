@@ -34,6 +34,7 @@ export * from "./json-map.ts";
 export * from "./measure.ts";
 export * from "./order-key.ts";
 export * from "./rebuild.ts";
+export { applyReplayOps } from "./replay-typing.ts";
 export * from "./revised-overrides.ts";
 export * from "./script-maps.ts";
 export * from "./set-aside.ts";

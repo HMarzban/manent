@@ -135,6 +135,8 @@ Each seam is an interface placed where a replacement is plausible.
 
 ## Document model
 
+The server and the device share the replay writer in `crdt`. A device changing copies records typing made after its last sent edit separately from typing already replayed. An edit that finishes in the previous tab or input method carries its own character positions. Applying these changes together keeps a temporary replacement out of the local journal.
+
 ```text
 doc ── section+ ── block+ ── text*
 ```

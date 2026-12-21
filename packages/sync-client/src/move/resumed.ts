@@ -7,6 +7,7 @@ import {
   readStateVector,
   updateMeta,
 } from "@manent/crdt";
+import type { CrdtDoc, TypedText } from "@manent/crdt";
 import { canonicalDoc } from "@manent/schema";
 import type { DocJSON } from "@manent/schema";
 import type { DocMeta } from "../ports/ports.ts";
@@ -77,9 +78,19 @@ export function laterTyping(
   theirs: DocJSON,
   host: MoveHost,
   through: number,
-): MineMerge | null {
-  if (sent !== null)
-    return same(sent, before) ? null : mergeMine(sent, before, theirs, "merge");
+): (MineMerge & { typed: ReadonlyMap<string, TypedText> }) | null {
+  if (sent !== null) {
+    if (same(sent, before)) return null;
+    const merged = mergeMine(sent, before, theirs, "merge");
+    const updates = host.journal
+      .waitingUpdates()
+      .filter((e) => e.localSeq > through)
+      .map((e) => e.update);
+    const typed = merged.ops.some((op) => op.op === "replace")
+      ? typedIn(host.copy.doc, updates)
+      : new Map<string, TypedText>();
+    return { ...merged, typed };
+  }
   const touched = new Set(
     host.journal
       .waitingUpdates()
@@ -91,5 +102,21 @@ export function laterTyping(
   const leftovers = differingText(before, theirs, (id) => touched.has(id))
     .filter((item) => item.text.length > 0)
     .map((item) => ({ ...item, cause: "merge" as const }));
-  return { ops: [], applied: 0, leftovers };
+  return { ops: [], applied: 0, leftovers, typed: new Map() };
+}
+
+/** Only the edits made after the move began supply typing positions. The same
+ * document may still contain text from earlier replays under an old client ID. */
+export function typedIn(
+  doc: CrdtDoc,
+  updates: readonly Uint8Array[],
+): Map<string, TypedText> {
+  const starts = new Map<number, number>();
+  for (const update of updates)
+    for (const { clientId, fromClock } of updateMeta(update))
+      starts.set(
+        clientId,
+        Math.min(starts.get(clientId) ?? Infinity, fromClock),
+      );
+  return starts.size === 0 ? new Map() : findTyped(doc, starts);
 }
