@@ -7,6 +7,7 @@ import { createSubscribable } from "../outbox/subscribable.ts";
 import type {
   DeviceVersion,
   DocStatus,
+  DocMeta,
   RecoveredItem,
   Subscribable,
 } from "../ports/ports.ts";
@@ -103,8 +104,8 @@ class Relay implements RelayHandle {
     return () => this.listeners.delete(listener);
   }
 
-  setSetting(key: string, value: unknown): void {
-    this.backend.setSetting(key, value);
+  setSetting(...request: Parameters<DocHandle["setSetting"]>): void {
+    this.backend.setSetting(...request);
   }
 
   holdRemote(): void {
@@ -149,6 +150,14 @@ class Relay implements RelayHandle {
 
   adoptClientIds(ids: readonly number[]): void {
     this.backend.adoptClientIds(ids);
+  }
+
+  scheduleRelay(schedule: (ready: () => void) => void): void {
+    this.backend.scheduleRelay?.(schedule);
+  }
+
+  captureRelayPause(read: () => DocMeta["relayPause"]): void {
+    this.backend.captureRelayPause?.(read);
   }
 
   reserveClientId(): Promise<number> {

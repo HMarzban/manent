@@ -664,6 +664,85 @@ test("a viewer of the rundown is told when approval is required", async () => {
   expect(told).toEqual([true]);
 });
 
+test("a busy status refresh keeps approved words until the next manual send", async () => {
+  const room = await openNewsroom();
+  await room.require(true);
+  await addRow(room, HARBOUR);
+  await room.approve();
+  const before = room.row().prompter;
+  if (!before) throw new Error("missing approval");
+  const words = room.shown();
+  const write = room.sync.authorityWrite;
+  Object.assign(room.sync, {
+    authorityWrite: () => Promise.resolve({ ok: false, code: "busy" }),
+  });
+  await rewrite(room.harbour, "dlg-open-0000001", "The harbour is closed.");
+  expect(room.row().prompter).toEqual(before);
+  expect(room.shown()).toEqual(words);
+  const blocked = room.prompter.hooks.pendingForHandoff?.(RUNDOWN);
+  room.sync.authorityWrite = write;
+  room.fc.advance(1_000);
+  await room.settle();
+  expect(room.row().prompter).toEqual({ ...before, state: "changed" });
+  expect(blocked).toBe(true);
+  expect(room.sync.pendingForHandoff(RUNDOWN)).toBe(false);
+  await quiet(room);
+  expect(room.shown()).toEqual(words);
+  await room.approve();
+  expect(room.shown()).toEqual({
+    [ROW]: ["The harbour is closed.", "The tide turns at noon."],
+  });
+});
+
+for (const approveAgain of [false, true]) {
+  test(
+    "a deferred withdrawal respects a new approval, reapproved " + approveAgain,
+    async () => {
+      const room = await openNewsroom();
+      await room.require(true);
+      await addRow(room, HARBOUR, "slg-open-0000001");
+      await room.approve();
+      const write = room.sync.authorityWrite;
+      Object.assign(room.sync, {
+        authorityWrite: () => Promise.resolve({ ok: false, code: "busy" }),
+      });
+      await relink(room, HARBOUR, "slg-tide-0000001");
+      expect(room.shown()).toEqual({});
+      room.sync.authorityWrite = write;
+      if (approveAgain) expect((await room.approve()).ok).toBe(true);
+      const latest = room.row().prompter;
+      room.fc.advance(4_000);
+      await room.settle();
+      expect(room.row().prompter).toEqual(approveAgain ? latest : null);
+      expect(room.shown()).toEqual(
+        approveAgain ? { [ROW]: ["The tide turns at noon."] } : {},
+      );
+      expect(room.sync.pendingForHandoff(RUNDOWN)).toBe(false);
+    },
+  );
+}
+
+test("relinking back while a withdrawal is busy never restores approval", async () => {
+  const room = await openNewsroom();
+  await room.require(true);
+  await addRow(room, HARBOUR, "slg-open-0000001");
+  await room.approve();
+  const write = room.sync.authorityWrite;
+  Object.assign(room.sync, {
+    authorityWrite: () => Promise.resolve({ ok: false, code: "busy" }),
+  });
+  await relink(room, HARBOUR, "slg-tide-0000001");
+  expect(room.shown()).toEqual({});
+  await relink(room, HARBOUR, "slg-open-0000001");
+  expect(room.shown()).toEqual({});
+  room.sync.authorityWrite = write;
+  await room.approve();
+  room.fc.advance(4_000);
+  await room.settle();
+  expect(room.shown()).toEqual({ [ROW]: ["The harbour opens at dawn."] });
+  expect(room.row().prompter?.state).toBe("on");
+});
+
 test("a relink committed before an interrupted withdrawal stays off the prompter on restart", async () => {
   const room = await openNewsroom();
   await room.require(true);
@@ -676,16 +755,15 @@ test("a relink committed before an interrupted withdrawal stays off the prompter
   await relink(room, HARBOUR, "slg-tide-0000001");
   await relink(room, HARBOUR, "slg-open-0000001");
   expect(room.row().blockId).toBe("slg-open-0000001");
-  const beforeRestart = room.shown();
+  expect(room.sync.pendingForHandoff(RUNDOWN)).toBe(true);
+  expect(room.shown()).toEqual({});
   await room.reopen();
-  expect({ beforeRestart, afterRestart: room.shown() }).toEqual({
-    beforeRestart: {},
-    afterRestart: {},
-  });
+  expect(room.shown()).toEqual({});
   // Opening the rundown also finishes clearing its visible marker.
   room.held();
   await room.settle();
   expect(room.row().prompter).toBeNull();
+  expect(room.sync.pendingForHandoff(RUNDOWN)).toBe(false);
   expect((await room.approve()).ok).toBe(true);
   await room.reopen();
   expect(room.shown()).toEqual({ [ROW]: ["The harbour opens at dawn."] });
@@ -781,6 +859,48 @@ test("a rejected withdrawal append rolls back its link change and sends no ackno
   await room.reopen();
   expect(room.row()).toEqual(approved);
   expect(room.shown()).toEqual({ [ROW]: ["The harbour opens at dawn."] });
+});
+
+test("an automatic send that finishes after stop cannot arm another timer", async () => {
+  const room = await openNewsroom();
+  await addRow(room, HARBOUR);
+  const write = room.sync.authorityWrite;
+  const held = Promise.withResolvers<{ ok: false; code: "busy" }>();
+  let count = 0;
+  Object.assign(room.sync, {
+    authorityWrite: () => {
+      count++;
+      return held.promise;
+    },
+  });
+  await rewrite(room.harbour, "act-open-0000001", "A closer view.");
+  await quiet(room);
+  expect(count).toBe(1);
+  room.prompter.stop();
+  held.resolve({ ok: false, code: "busy" });
+  await room.settle();
+  room.sync.authorityWrite = write;
+  expect(room.sync.pendingForHandoff(RUNDOWN)).toBe(false);
+});
+
+test("a refused commit of a withdrawal can finish after storage recovers", async () => {
+  const room = await openNewsroom();
+  await room.require(true);
+  await addRow(room, HARBOUR, "slg-open-0000001");
+  await room.approve();
+  const write = room.sync.authorityWrite;
+  Object.assign(room.sync, {
+    authorityWrite: () => Promise.resolve({ ok: false, code: "commit_failed" }),
+  });
+  await relink(room, HARBOUR, "slg-tide-0000001");
+  expect(room.shown()).toEqual({});
+  expect(room.sync.pendingForHandoff(RUNDOWN)).toBe(true);
+  room.sync.authorityWrite = write;
+  room.fc.advance(4_000);
+  await room.settle();
+  expect(room.row().prompter).toBeNull();
+  expect(room.sync.pendingForHandoff(RUNDOWN)).toBe(false);
+  expect(room.shown()).toEqual({});
 });
 
 test("opening a rundown beside a new approval cannot clear that approval", async () => {

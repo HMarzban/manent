@@ -34,6 +34,7 @@ export type SessionParts = Pick<
   | "sendAwareness"
   | "adoptClientIds"
   | "reserveClientId"
+  | "captureRelayPause"
   | "close"
 >;
 

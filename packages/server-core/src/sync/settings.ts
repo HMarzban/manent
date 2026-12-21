@@ -1,8 +1,10 @@
 // A setting request in authority mode: a resend is recognised, the value is checked, and the
 // authority writes the setting into the room's document itself.
 import { scriptSettings } from "@manent/crdt";
-import type { Peer, SettingRules } from "./ports.ts";
-import type { Room } from "./rooms.ts";
+import { CODE } from "@manent/sync-protocol";
+import type { Peer, SettingRules, WritePath } from "./ports.ts";
+import type { WritePathPorts } from "./write-path-ports.ts";
+import type { Room, Subscription } from "./rooms.ts";
 
 const utf8 = new TextDecoder("utf-8", { fatal: true });
 const LONE_SURROGATE =
@@ -31,6 +33,16 @@ function readValue(bytes: Uint8Array): { value: unknown } | null {
   }
 }
 
+// Desktop windows start a new sequence with each volatile journal.
+export function settingDevice(
+  deviceId: string,
+  journalId: string | undefined,
+  relay: boolean,
+): string {
+  if (!journalId && !relay) return deviceId;
+  return JSON.stringify([deviceId, journalId ?? null]);
+}
+
 /**
  * A resend (its `clientSeq` is at or below the highest this person and device committed, or at or
  * below `queued`, the highest of theirs already queued) changes nothing. Otherwise the value is
@@ -39,7 +51,7 @@ function readValue(bytes: Uint8Array): { value: unknown } | null {
  */
 export function applySetting(
   room: Room,
-  peer: Peer,
+  peer: Pick<Peer, "userId" | "deviceId">,
   message: { clientSeq: number; key: string; value: Uint8Array },
   now: number,
   registry: SettingRules,
@@ -81,4 +93,51 @@ export function applySetting(
   if (update === undefined)
     throw new Error(`writing ${key} into ${room.docId} made no update`);
   return { ok: true, update };
+}
+
+/** A new desktop hand-off can keep a setting before its upstream exists. */
+export function stageRelaySetting(
+  ports: Pick<WritePathPorts, "upstream" | "refuse" | "limits">,
+  room: Room,
+  subscription: Subscription,
+  message: Parameters<WritePath["set"]>[2],
+  deviceId: string,
+) {
+  const { peer } = subscription;
+  const { key, value, clientSeq, journalId } = message;
+  // The old authority may have committed this setting before the snapshot
+  // even if its acknowledgement never reached the same window.
+  if (
+    journalId !== undefined &&
+    clientSeq > 0 &&
+    room.file.log.lastSetRequest(room.docId, peer.userId, deviceId) >= clientSeq
+  )
+    return "held";
+  const result = ports.upstream?.holdSetting?.(
+    {
+      kind: "set",
+      docId: room.docId,
+      generation: room.row.generation,
+      userId: peer.userId,
+      clientSeq,
+      key,
+      value,
+    },
+    deviceId,
+    journalId !== undefined,
+  );
+
+  if (result === "storage_failed") {
+    // A later ACK is cumulative. Leave the whole suffix with this window.
+    subscription.stalled = true;
+    ports.refuse(peer, room, {
+      code: CODE.STORAGE_FAILED,
+      message: result,
+      permanent: false,
+      retryAfterMs: ports.limits.poisonRetryMs,
+      clientSeq: null,
+    });
+  }
+
+  return result;
 }

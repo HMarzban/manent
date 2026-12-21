@@ -55,3 +55,80 @@ test("a slow connection holds what the node relays, and the window is not told i
   expect(w.cloudText(DOC)).toEqual(["slowly"]);
   expect(w.bridge.status(DOC)).toMatchObject({ synced: true, waiting: 0 });
 });
+
+for (const restart of [true, false])
+  test(
+    "the slow link delays delivery but keeps a saved setting " +
+      (restart ? "across a restart" : "through the full delay"),
+    async () => {
+      const w = world();
+      await w.open("sam", DOC);
+      w.bridge.setConnection("slow", 800);
+      w.windowSets("sam", DOC, "script.paper", "letter");
+      await w.flush();
+      w.clock.advance(250);
+      await w.flush();
+      expect(w.windowStatus(DOC)).toMatchObject({
+        saved: true,
+        synced: false,
+        waiting: 1,
+      });
+      expect(w.cloud.sets).toEqual([]);
+      const stored = await w.upstreamStores.store("sam").load(DOC);
+      expect(
+        stored?.entries.filter((entry) => entry.kind === "set"),
+      ).toMatchObject([
+        { key: "script.paper", value: '"letter"', acked: false },
+      ]);
+      if (restart) {
+        w.crashNode();
+        await w.restartNode();
+        await w.open("sam", DOC);
+      } else {
+        w.clock.advance(549);
+        await w.flush();
+        expect(w.cloud.sets).toEqual([]);
+        w.clock.advance(1);
+        await w.flush();
+        expect(w.cloud.sets).toHaveLength(1);
+      }
+      await w.settle();
+      expect(w.cloudSettings(DOC)).toEqual({ "script.paper": "letter" });
+      expect(w.cloud.sets).toHaveLength(1);
+      expect(w.windowStatus(DOC)).toMatchObject({
+        saved: true,
+        synced: true,
+        waiting: 0,
+      });
+    },
+  );
+
+test("the slow connection delivers a line, paper request and second line in order", async () => {
+  const w = world();
+  await w.open("sam", DOC);
+  w.bridge.setConnection("slow", 1500);
+  const tick = async (ms: number) => {
+    w.clock.advance(ms);
+    await w.flush();
+  };
+  const log = () => w.cloudLog(DOC).map((row) => row.origin);
+  w.windowTypes("sam", DOC, "A");
+  await w.flush();
+  await tick(100);
+  w.windowSets("sam", DOC, "script.paper", "letter");
+  await w.flush();
+  await tick(100);
+  w.windowTypes("sam", DOC, "B");
+  await w.flush();
+  await tick(1299);
+  expect(log()).toEqual([]);
+  await tick(1);
+  expect(log()).toEqual(["edit"]);
+  await tick(100);
+  expect(log()).toEqual(["edit", "system"]);
+  await tick(100);
+  expect(log()).toEqual(["edit", "system", "edit"]);
+  await w.settle();
+  expect(w.cloudText(DOC)).toEqual(["AB"]);
+  expect(w.cloudSettings(DOC)).toEqual({ "script.paper": "letter" });
+});

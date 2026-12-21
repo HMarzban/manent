@@ -89,9 +89,20 @@ function authorityOnly(
     editorLeft(room, userId) {
       if (room.mode === "authority") hook.editorLeft?.(room, userId);
     },
+    shutdown: () => hook.shutdown?.(),
+    subscriberLeft(room, peer) {
+      if (room.mode === "authority") hook.subscriberLeft?.(room, peer);
+    },
+    retainUntil: (room) =>
+      room.mode === "authority" ? (hook.retainUntil?.(room) ?? 0) : 0,
     forgotten(room) {
       if (room.mode === "authority") hook.forgotten?.(room);
     },
+    adopted(id, home, rundown) {
+      if (isAuthority(id)) hook.adopted?.(id, home, rundown);
+    },
+    pendingForHandoff: (id) =>
+      isAuthority(id) && (hook.pendingForHandoff?.(id) ?? false),
     subscribed: (docId) =>
       isAuthority(docId) ? (hook.subscribed?.(docId) ?? null) : null,
     checkPush: (room, report) =>

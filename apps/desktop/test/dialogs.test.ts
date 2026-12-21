@@ -209,3 +209,42 @@ test("an unavailable desktop store names the affected path and only offers to qu
     },
   ]);
 });
+
+test("overlapping file choices keep their own picker id through reads, refusals and cancellation", async () => {
+  const dir = await makeTempDir();
+  const file = join(dir, "scene.txt");
+  await writeFile(file, "a");
+  const waiting = Promise.withResolvers<string[]>();
+  const utils: DialogUtils = {
+    showMessageBox: async () => ({ response: 1 }),
+    openExternal: () => {},
+    openFileDialog: () => waiting.promise,
+  };
+  const first = "a".repeat(32);
+  const second = "b".repeat(32);
+  const selection = chooseFiles(utils, first);
+  const cancelled = await chooseFiles(
+    { ...utils, openFileDialog: async () => [] },
+    second,
+  );
+  waiting.resolve([file, "bad.exe"]);
+  const opened = await selection;
+  expect(cancelled).toStrictEqual({ files: [], refused: [], pickerId: second });
+  expect(opened).toStrictEqual({
+    files: [{ name: "scene.txt", bytes: "YQ==" }],
+    refused: [{ name: "bad.exe", reason: "type" }],
+    pickerId: first,
+  });
+  const refused = await chooseFiles(
+    { ...utils, openFileDialog: async () => ["bad.exe"] },
+    "c".repeat(32),
+  );
+  expect(refused).toStrictEqual({
+    files: [],
+    refused: [{ name: "bad.exe", reason: "type" }],
+    pickerId: "c".repeat(32),
+  });
+  expect(await chooseFiles(utils)).toStrictEqual(
+    await readOpenedPaths([file, "bad.exe"]),
+  );
+});

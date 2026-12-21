@@ -65,6 +65,8 @@ export interface Rooms {
   changed(room: Room, updateBytes: number): void;
   /** A subscriber left: the idle timer starts when no editor remains; a room nobody holds and nobody edits is forgotten. */
   left(room: Room): void;
+  /** Keep the room loaded until this authority write has finished. */
+  writing(room: Room): (activityAt?: number) => void;
   stats(): { rooms: number; loaded: number };
   /** Asks for a checkpoint of every room that changed since its last one, then forgets them all. */
   closeAll(): void;
@@ -120,6 +122,8 @@ export function createRooms(ports: {
   mode?: (docId: string) => WriteMode;
   ids?: () => string;
   forgotten?: (room: Room) => void;
+  retainUntil?: (room: Room) => number;
+  pending?: (id: string) => boolean;
 }): Rooms {
   const { storage, clock, limits, checkpointer, ids } = ports;
   const modeOf = ports.mode ?? (() => "authority");
@@ -127,7 +131,9 @@ export function createRooms(ports: {
     ids === undefined ? {} : { clientId: clientIdOf(ids()) };
   const rooms = new Map<string, Room>();
   const encoded = new Map<Room, Uint8Array>();
-  const idle = new Map<Room, () => void>();
+  const idle = new Map<Room, { at: number; cancel(): void }>();
+  const writes = new WeakMap<Room, number>();
+  const busy = (room: Room) => writes.has(room) || ports.pending?.(room.docId);
   // a counter, not the clock, so that rooms touched in one instant keep their order
   const touched = new Map<Room, number>();
   let touches = 0;
@@ -142,7 +148,7 @@ export function createRooms(ports: {
   };
 
   const stopIdle = (room: Room): void => {
-    idle.get(room)?.();
+    idle.get(room)?.cancel();
     idle.delete(room);
   };
 
@@ -167,12 +173,42 @@ export function createRooms(ports: {
     encoded.delete(room);
   };
 
+  // The document can go cold while a live prompter still owns its controls.
+  const release = (room: Room): void => {
+    if (room.viewers.size > 0) return;
+    const until = ports.retainUntil?.(room) ?? 0;
+    if (until <= clock.now()) return forget(room);
+    const cancel = clock.schedule(() => {
+      idle.delete(room);
+      if (room.doc === null && room.editors.size === 0) release(room);
+    }, until - clock.now());
+    idle.set(room, { at: 0, cancel });
+  };
+
   const unload = (room: Room): void => {
     checkpoint(room);
     discard(room);
     stopIdle(room);
-    if (room.viewers.size === 0) forget(room);
+    release(room);
   };
+
+  function left(room: Room, activityAt = clock.now()): void {
+    if (room.editors.size > 0 || rooms.get(room.docId) !== room) return;
+    const at = Math.max(idle.get(room)?.at ?? activityAt, activityAt);
+    stopIdle(room);
+    if (room.doc === null) return release(room);
+    const cancel = clock.schedule(
+      () => {
+        if (room.editors.size > 0) return stopIdle(room);
+        // A later release will schedule from the most recent activity.
+        if (writes.has(room)) return;
+        if (ports.pending?.(room.docId)) return left(room);
+        unload(room);
+      },
+      Math.max(1, at + limits.roomIdleMs - clock.now()),
+    );
+    idle.set(room, { at, cancel });
+  }
 
   const rebuild = (room: Room): void => {
     room.row = room.file.log.get(room.docId) ?? room.row;
@@ -189,7 +225,7 @@ export function createRooms(ports: {
   const evictable = (): Room | null => {
     let idlest: Room | null = null;
     for (const room of rooms.values()) {
-      if (room.doc === null || room.editors.size > 0) continue;
+      if (room.doc === null || room.editors.size > 0 || busy(room)) continue;
       if (
         idlest === null ||
         (touched.get(room) ?? 0) < (touched.get(idlest) ?? 0)
@@ -279,18 +315,15 @@ export function createRooms(ports: {
       touch(room);
       if (room.sinceCheckpoint >= limits.checkpointEvery) checkpoint(room);
     },
-    left(room) {
-      if (room.editors.size > 0) return;
-      if (room.doc === null) {
-        if (room.viewers.size === 0) forget(room);
-        return;
-      }
-      stopIdle(room);
-      const cancel = clock.schedule(() => {
-        idle.delete(room);
-        if (room.editors.size === 0) unload(room);
-      }, limits.roomIdleMs);
-      idle.set(room, cancel);
+    left,
+    writing(room) {
+      writes.set(room, (writes.get(room) ?? 0) + 1);
+      return (activityAt) => {
+        const remaining = (writes.get(room) ?? 1) - 1;
+        if (remaining === 0) writes.delete(room);
+        else writes.set(room, remaining);
+        left(room, activityAt);
+      };
     },
     stats: () => ({ rooms: rooms.size, loaded: loadedCount() }),
     closeAll() {

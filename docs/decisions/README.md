@@ -170,3 +170,7 @@ The evidence or event that would reopen this.
 - [0122. Approve stories before the prompter](0122-approve-stories-before-the-prompter.md)
 - [0123. Keep imports in the selected Library](0123-keep-imports-in-the-selected-library.md)
 - [0124. Check the receiving window before reporting a script ready](0124-check-the-receiving-window.md)
+- [0125. Keep the desktop position during a cloud change](0125-keep-the-desktop-position-during-a-cloud-change.md)
+- [0126. Finish rundown updates before transfer](0126-finish-rundown-updates-before-transfer.md)
+- [0127. Keep desktop settings through first sync](0127-keep-desktop-settings-through-first-sync.md)
+- [0128. Match picker replies to the original window](0128-match-picker-replies-to-the-original-window.md)

@@ -4,6 +4,7 @@ import { memoryTabs } from "../src/testing/index.ts";
 import { CODE } from "@manent/sync-protocol";
 import {
   createMemoryStore,
+  soloLeader,
   encodeUpstreamRefused,
   encodeUpstreamStatus,
 } from "../src/index.ts";
@@ -501,4 +502,59 @@ test("the day the script last synced is the cloud's, not the node's", async () =
     w.server.replays().length,
     await lastSynced(),
   ]).toEqual([null, 1_699_990_000_000, 1, 1_699_990_000_000]);
+});
+
+const FIRST_WINDOW = "0193b1f4-2c1e-7a00-8000-00000000000a";
+test("a desktop SET keeps its journal on reconnect and changes it with a fresh window", async () => {
+  const w = await setup();
+  const another = "0193b1f4-2c1e-7a00-8000-00000000000b";
+  for (const tabId of [FIRST_WINDOW, another]) {
+    const client = w.makeClient({
+      via: "local_node",
+      store: createMemoryStore("dana"),
+      leader: soloLeader(tabId),
+    });
+    const h = await client.open(DOC);
+    await w.online();
+    h.setSetting("script.paper", "letter");
+    await w.settle();
+    if (tabId === FIRST_WINDOW) {
+      client.setOnline(false);
+      await w.settle();
+      client.setOnline(true);
+      await w.online();
+    }
+    await client.close();
+  }
+  const requests = w.server.got("SET");
+  expect(requests).toHaveLength(3);
+  expect(requests[0]).toEqual(requests[1]);
+  expect(requests[2]!.clientSeq).toBe(requests[0]!.clientSeq);
+  expect(requests.map((m) => m.journalId)).toEqual([
+    FIRST_WINDOW,
+    FIRST_WINDOW,
+    another,
+  ]);
+  expect(w.server.got("HELLO").map((m) => m.deviceId)).toEqual([
+    "device-1",
+    "device-1",
+    "device-1",
+  ]);
+});
+test("a direct SET and an older local port omit the journal", async () => {
+  for (const via of ["server", "local_node"] as const) {
+    const w = await setup();
+    const client = w.makeClient({
+      via,
+      leader: soloLeader(via === "server" ? FIRST_WINDOW : "legacy-window"),
+    });
+    const h = await client.open(DOC);
+    await w.online();
+    h.setSetting("script.paper", "a4");
+    await w.settle();
+    const requests = w.server.got("SET");
+    expect(requests).toHaveLength(1);
+    expect("journalId" in requests[0]!).toBe(false);
+    await client.close();
+  }
 });
