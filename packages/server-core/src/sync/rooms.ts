@@ -48,6 +48,8 @@ export interface Room {
 export interface Rooms {
   /** The room object, loaded or not; created on first use. RangeError for a document the log does not hold. */
   room(docId: string, home: Home, kind: DocKind): Room;
+  /** As room, but null when creation stopped between placement and the log. */
+  roomIfPresent(docId: string, home: Home, kind: DocKind): Room | null;
   find(docId: string): Room | null;
   /** Nothing to do when the room is loaded already. */
   load(room: Room): { ok: true } | { ok: false; code: "busy" };
@@ -202,35 +204,42 @@ export function createRooms(ports: {
   const loadedCount = (): number =>
     [...rooms.values()].filter((room) => room.doc !== null).length;
 
+  const roomIfPresent: Rooms["roomIfPresent"] = (docId, home, kind) => {
+    const existing = rooms.get(docId);
+    if (existing !== undefined) return existing;
+    const file = storage.open(home);
+    const row = file.log.get(docId);
+    if (row === null) return null;
+    const created: Room = {
+      docId,
+      home: { ...home },
+      file,
+      kind,
+      mode: modeOf(docId),
+      row,
+      doc: null,
+      sizeBytes: 0,
+      sinceCheckpoint: 0,
+      editors: new Map(),
+      viewers: new Map(),
+      owners: new Map(),
+      colors: new Map(),
+    };
+    readPeople(created);
+    rooms.set(docId, created);
+    return created;
+  };
+
   return {
     room(docId, home, kind) {
-      const existing = rooms.get(docId);
-      if (existing !== undefined) return existing;
-      const file = storage.open(home);
-      const row = file.log.get(docId);
-      if (row === null)
+      const room = roomIfPresent(docId, home, kind);
+      if (room === null)
         throw new RangeError(
           `the log of ${home.kind}:${home.id} has no document ${docId}`,
         );
-      const created: Room = {
-        docId,
-        home: { ...home },
-        file,
-        kind,
-        mode: modeOf(docId),
-        row,
-        doc: null,
-        sizeBytes: 0,
-        sinceCheckpoint: 0,
-        editors: new Map(),
-        viewers: new Map(),
-        owners: new Map(),
-        colors: new Map(),
-      };
-      readPeople(created);
-      rooms.set(docId, created);
-      return created;
+      return room;
     },
+    roomIfPresent,
     find: (docId) => rooms.get(docId) ?? null,
     load(room) {
       if (room.doc !== null) return { ok: true };

@@ -188,6 +188,8 @@ The shell and demo controls [withhold a different script](../decisions/0113-keep
 
 ## Storage
 
+A new document reserves its location, owner and inherited workspace permissions in one control-file transaction. The document log lives in a separate file. If creation stops between those writes, authorised subscribers receive a temporary busy response until a retry creates the log. The retry checks the existing location and rights and leaves them intact.
+
 - **Desktop upgrades.** A desk with previous transfers, placements or an upstream journal and no [recorded source](../decisions/0119-keep-the-source-of-desktop-writing.md) keeps local access and export. The server address alone cannot authorise a reconnect.
 - **Import destinations.** [File receipt](../decisions/0123-keep-imports-in-the-selected-library.md) binds the committed person and destination before reading. A Private import creates an owner-only document with no workspace ID and lists it in the private index. An editor uses its live document listing. A remembered hash is scoped by person and destination. Older records require evidence of workspace membership. See the [two-person checks](../development/testing.md#file-import-isolation).
 - **Graphics transfers.** The web pool [checks the active person before dispatch](../decisions/0115-check-asset-ownership-at-dispatch.md), including after header preparation. A different person’s pending upload stays on the device.

@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Make a document reservation safe to repeat
+
+- Date: 2026-12-21
+
+### What happened
+
+Creation wrote a location and then granted each role separately. An interruption could leave a location with no owner. A repeat request treated the location as complete. Grouping the grants also exposed a second boundary. The location can survive a restart before the separate document log has its first row.
+
+### How it was caught
+
+A test interrupted a workspace grant after its first write. A second test interrupted creation of the document log, reopened the SQLite files and subscribed as the original owner. The subscription raised an exception before the owner could finish creating the document.
+
+### Rule
+
+Commit the location and permissions in one control transaction. Check access before looking up the log. When an authorised subscription reaches a reserved location before the log exists, return a temporary busy response. A repeat creation must preserve the original grants.
+
+### Enforced by
+
+`packages/server-core/test/access.test.ts`.
+
 ## Check the receiving application after a clipboard transfer
 
 - Date: 2026-12-21

@@ -1,8 +1,17 @@
-import { beforeEach, expect, test } from "bun:test";
+import { afterAll, beforeEach, expect, test } from "bun:test";
+import { StorageError, openSqliteStorage } from "@manent/storage";
 import { createMemoryStorage } from "@manent/storage/testing";
 import type { MemoryStorage } from "@manent/storage/testing";
-import { OWNER_CAPABILITIES, createDocumentAccess } from "../src/index.ts";
+import { CODE, indexDocId } from "@manent/sync-protocol";
+import { createTempTrees } from "@manent/testkit";
+import {
+  OWNER_CAPABILITIES,
+  createDocumentAccess,
+  createSyncService,
+} from "../src/index.ts";
 import type { DocumentAccess } from "../src/index.ts";
+import { fakeClock, fakePeer } from "../src/testing/index.ts";
+import { SAM_CLIENT, subscribe } from "./service-world.ts";
 
 const DOC = "01a1e81d-c6f2-7301-a0f6-5c345eb6c7cd";
 const DOC2 = "01a1e81d-c6f2-7301-a0f6-5c345eb6c7ce";
@@ -47,6 +56,139 @@ test("a person makes a script and owns it; making it again changes nothing", () 
     schemaVersion: 1,
     engineVersion: 0,
   });
+});
+
+test("an interrupted workspace grant leaves neither a partial role nor a stranded placement", () => {
+  const index = indexDocId("workspace", "medium");
+  storage.directory.setRole(index, "sam", "owner", []);
+  storage.directory.setRole(index, "leo", "comment", []);
+  const create = {
+    docId: DOC,
+    kind: "script",
+    home: `project:${PROJECT}`,
+    workspaceId: "medium",
+  };
+  const failure = new RangeError("interrupted grant");
+  const fault = createDocumentAccess({
+    versions: V1,
+    storage: {
+      ...storage,
+      shareLinks: {
+        ...storage.shareLinks,
+        grant(...args) {
+          storage.shareLinks.grant(...args);
+          throw failure;
+        },
+      },
+    },
+  });
+  expect(() => fault.create("sam", create)).toThrow(failure);
+  expect(storage.directory.placeOf(DOC)).toBeNull();
+  expect(storage.directory.rolesOf(DOC)).toEqual([]);
+  expect(storage.shareLinks.grantsOf(DOC)).toEqual([]);
+  expect(access.create("sam", create)).toEqual({
+    ok: true,
+    document: {
+      docId: DOC,
+      home: create.home,
+      kind: "script",
+      generation: 1,
+      created: true,
+    },
+  });
+  expect(storage.directory.roleOf(DOC, "sam")).toEqual({
+    role: "owner",
+    capabilities: [...OWNER_CAPABILITIES],
+  });
+  expect(storage.directory.roleOf(DOC, "leo")).toEqual({
+    role: "comment",
+    capabilities: [],
+  });
+});
+
+const trees = createTempTrees("manent-access-");
+afterAll(() => trees.removeAll());
+
+test("after a log create is interrupted, subscriptions wait for a retry with the original grants", async () => {
+  const { clock, defer } = fakeClock();
+  const options = { dir: await trees.tree({}), now: clock.now };
+  const home = { kind: "project", id: PROJECT } as const;
+  const index = indexDocId("workspace", "medium");
+  const request = {
+    docId: DOC,
+    kind: "script",
+    home: `project:${PROJECT}`,
+    workspaceId: "medium",
+  };
+  const first = openSqliteStorage(options);
+  try {
+    first.directory.setRole(index, "sam", "owner", []);
+    first.directory.setRole(index, "leo", "view", []);
+    const failure = new StorageError("commit_failed");
+    first.open(home).log.create = () => {
+      throw failure;
+    };
+    const before = createDocumentAccess({ storage: first, versions: V1 });
+    expect(() => before.create("sam", request)).toThrow(failure);
+  } finally {
+    first.close();
+  }
+  const reopened = openSqliteStorage(options);
+  const service = createSyncService({
+    storage: reopened,
+    versions: V1,
+    clock,
+    defer,
+    ids: () => "version-1",
+  });
+  try {
+    const sam = fakePeer();
+    service.attach(sam);
+    const edit = subscribe(DOC, "edit", [SAM_CLIENT]);
+    service.receive(sam, edit);
+    expect(sam.take()).toEqual([
+      {
+        type: "ERROR",
+        code: CODE.RATE_LIMITED,
+        message: "busy",
+        retryAfterMs: 1000,
+        permanent: false,
+        doc: { docId: DOC, generation: 0 },
+        clientSeq: null,
+      },
+    ]);
+    expect(reopened.open(home).log.get(DOC)).toBeNull();
+    expect(service.access.create("ana", request)).toEqual({
+      ok: false,
+      code: "forbidden",
+    });
+    reopened.directory.setRole(index, "leo", "edit", []);
+    expect(service.access.create("sam", request)).toEqual({
+      ok: true,
+      document: {
+        docId: DOC,
+        kind: "script",
+        home: request.home,
+        generation: 1,
+        created: false,
+      },
+    });
+    expect(reopened.shareLinks.grantsOf(DOC)).toEqual([
+      { userId: "leo", role: "view", source: "workspace" },
+      { userId: "sam", role: "owner", source: "own" },
+    ]);
+    service.receive(sam, edit);
+    expect(sam.take()[0]).toMatchObject({
+      type: "SUBSCRIBED",
+      docId: DOC,
+      role: "owner",
+      generation: 1,
+      headSeq: 0,
+    });
+  } finally {
+    await service.shutdown();
+    reopened.close();
+  }
 });
 
 function codeOf(body: unknown): string {

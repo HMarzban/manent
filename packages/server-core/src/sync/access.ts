@@ -309,7 +309,13 @@ export function createDocumentAccess(options: {
     } else {
       if (scriptDocId === null && !mayPlace(userId, home, index))
         return { ok: false, code: "forbidden" };
-      directory.place(docId, home, kind, userId);
+      // A retry treats an existing placement as complete. Commit its owner
+      // and inherited workspace roles with it in the same control file.
+      storage.transaction(() => {
+        directory.place(docId, home, kind, userId);
+        // Comments inherit the script's roles on read.
+        if (scriptDocId === null) grant(docId, userId, index);
+      });
     }
     // an existing row comes back unchanged, so a create cut short by a crash is finished here
     const row = storage.open(home).log.create({
@@ -320,8 +326,6 @@ export function createDocumentAccess(options: {
       engineVersion: versions.min.engine,
     });
     const created = place === null;
-    // a comments document holds no role of its own: each person's is their role on the script
-    if (created && scriptDocId === null) grant(docId, userId, index);
     return {
       ok: true,
       document: {

@@ -100,7 +100,9 @@ export function checkSubscribe(
     return refuse(syncError("too_many_client_ids", doc));
   const resolved = ports.access.resolve(peer.userId, docId);
   if (!resolved.ok) return refuse(syncError(resolved.code, doc));
-  const room = ports.rooms.room(docId, resolved.home, resolved.kind);
+  const room = ports.rooms.roomIfPresent(docId, resolved.home, resolved.kind);
+  if (room === null)
+    return refuse(syncError("busy", doc, { retryAfterMs: RETRY_MS }));
   const { row } = room;
   if (generation !== 0 && generation !== row.generation)
     return refuse(
