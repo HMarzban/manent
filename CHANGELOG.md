@@ -103,6 +103,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 - 2026-12-16 — A stalled workspace subscription checks whether the server is still answering. A second tab can join while a new workspace is being prepared without sending an early subscription. A refused offline cache write reports partial readiness and leaves the missing asset available for retry. A stopped demo pauses new connection attempts while keeping its supervisor available. The Windows archive test avoids an extra PowerShell launch during setup.
 
+- 2026-12-16 — The desktop integration uses the same queue types for writing, committing and retrying a change. The queue definitions now sit with the other write-path types.
+
 - 2026-12-16 — The five public site languages distinguish the v0.1.1 downloads from the source preview’s right-to-left Word and EPUB exports. The pages also explain the left-to-right limit for paginated PDF and print.
 
 - 2026-12-16 — The editor reads the scroll position before drawing a remote change and avoids an extra layout read after ordinary typing.
@@ -119,11 +121,19 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 - 2026-12-15 — Large scripts can catch up over a compressed connection after a restart. A server opened on a store without a demo identity no longer starts adding sample projects while the store is in use.
 
+- 2026-12-15 — A busy studio retries prompter status changes without replacing approved words or withdrawing a newer approval. A desktop file choice now returns to the window and destination that requested it when the shell supports matching replies.
+
 - 2026-12-15 — Imported files stay with the person and Library destination that received them. Imports in Private and from open Private scripts stay private. Check older shared copies separately. A stalled index request can now retry, and the showcase check reports when connection messages arrived without ignoring them.
 
 - 2026-12-14 — The recovery test now follows the writer that starts after the script is shared. It accepts the planned setup restart and still stops if that writer exits or changes during the copies.
 
 - 2026-12-14 — New scripts and imports use the studio you chose in the Library. A late reply cannot move a different writer into your script. To review can show both wordings even when the author’s name is unavailable. Reset keeps the editor open until local saving finishes. The recovery test now stops if the original writer exits. Replay tests check eight results separately as well as in a larger random sample.
+
+- 2026-12-14 — First sync now keeps a desktop setting through a restart, including a paper-size change made while the server is answering. Each window’s setting requests keep their own receipts. A delayed reply cannot undo a later choice in another window. The simulated slow connection stores edits and settings in order before delaying delivery.
+
+- 2026-12-14 — On first sync a rundown waits for pending timings and automatic sends. The receiving server checks story lengths again, including edits that arrived during transfer. Idle documents can leave memory while readers and a prompter operator stay connected. A busy server keeps checking the current row when space becomes available. A previously sent prompter story can still be missing on the new server.
+
+- 2026-12-14 — After an interrupted cloud update, the desktop keeps later typing in Recovered text when it cannot safely restore it to the script. A newly updated script also checks the writer and the complete draft before accepting a repeated edit.
 
 - 2026-12-14 — Opening the first script keeps the Tour groups you chose. A saved script can ask you to sign in again while other scripts sync. A late sign-in reply no longer switches you back to the previous writer. A new studio defers its search scan. Reading a script normalises one block at a time. Reconnecting can reuse a complete synced copy. Editing pages without locks avoids recalculating earlier labels. The History benchmark closes each finished writer. Test diagnostics record a slow studio sign-in, compare copy methods after an empty Windows WebKit paste and report connection states, counts and hashes if the process-stop test times out waiting for editors to agree.
 

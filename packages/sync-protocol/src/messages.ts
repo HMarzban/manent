@@ -169,6 +169,8 @@ export type DocumentMessage = DocRef &
         key: string;
         /** UTF-8 JSON; its shape belongs to the settings registry. */
         value: Uint8Array;
+        /** Desktop only. The volatile window journal that assigned this clientSeq. */
+        journalId?: string;
       }
     | {
         type: "ACK";

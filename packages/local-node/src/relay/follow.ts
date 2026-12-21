@@ -22,6 +22,7 @@ import type {
 } from "@manent/sync-client";
 import type { UpstreamFactory } from "../node/ports.ts";
 import type { NodeRecords } from "../records/ports.ts";
+import { createPausedRooms } from "./paused-room.ts";
 
 /** The origin under which the node writes a window's update into an upstream document. */
 export const ORIGIN_RELAY = "relay";
@@ -131,7 +132,13 @@ function followUpstream(
   return followRecovered(handle.docId, out, at);
 }
 
-export type SetItem = Extract<UpstreamItem, { kind: "set" }>;
+export type SetItem = Extract<UpstreamItem, { kind: "set" }> & {
+  deviceId?: string;
+};
+export type AskedSetting = Pick<
+  SetItem,
+  "userId" | "key" | "clientSeq" | "deviceId"
+>;
 
 /** One person's upstream document. */
 export interface Line {
@@ -147,7 +154,7 @@ export interface Line {
   /** Requests waiting for the line to be ready. */
   queued: SetItem[];
   /** Requests sent upstream and not yet answered, oldest first. */
-  asked: SetItem[];
+  asked: Map<number, AskedSetting>;
   lastSyncedAt: number | null;
   synced: boolean;
   /** The cloud generation at which this line was last level with the room; 0 before the first. */
@@ -177,6 +184,7 @@ interface FollowPorts {
   defer(fn: () => void): void;
   ownerOf: (docId: string, clientId: number) => string | null;
   service(): SyncService;
+  openPrevious(userId: string, docId: string): Promise<void>;
   /** Observes the handle's document for what the cloud sends. */
   bindDoc(line: Line, handle: DocHandle): void;
   /** The line is level with the room: what waited for that goes. */
@@ -184,6 +192,7 @@ interface FollowPorts {
 }
 
 export interface Following {
+  attach(line: Line, handle: DocHandle): void;
   ingest(line: Line, handle: DocHandle): void;
   /** Writes upstream what the room holds of the person's client IDs and the upstream lacks. */
   pushOwn(line: Line, handle: DocHandle): void;
@@ -199,6 +208,7 @@ export interface Following {
 
 export function createFollowing(ports: FollowPorts): Following {
   const { storage, records, upstream, clock, defer } = ports;
+  const paused = createPausedRooms(ports);
 
   const ingest = (line: Line, handle: DocHandle): void =>
     ports
@@ -253,6 +263,7 @@ export function createFollowing(ports: FollowPorts): Following {
       putOff.set(line, clock.schedule(retry, FOLLOW_RETRY_MS));
       return;
     }
+    paused.finished(line.docId);
     if (items.length > 0) records.addRecovered(line.docId, line.userId, items);
     if (generation !== null) {
       records.setDocState(line.docId, line.userId, "synced", generation);
@@ -310,6 +321,7 @@ export function createFollowing(ports: FollowPorts): Following {
       clock.schedule(() => decide(line, handle, reason), FOLLOW_RETRY_MS);
     };
     const read = (loaded: LoadedDocument | null): void => {
+      if (!paused.stored(line.docId, loaded?.meta)) return again();
       const generation = loaded?.meta.generation ?? null;
       const stale =
         reason === "generation" &&
@@ -321,30 +333,12 @@ export function createFollowing(ports: FollowPorts): Following {
     upstream.store(line.userId).load(line.docId).then(read, again);
   }
 
-  function hasUnfollowedRecovery(
-    line: Line,
-    handle: DocHandle,
-    clientIds: readonly number[],
-  ): boolean {
-    const node = nodeDocOf(storage, line.docId);
-    if (node === null) return false;
-    try {
-      const nodeVector = readStateVector(node.encodeStateVector());
-      const upstreamVector = readStateVector(handle.doc().encodeStateVector());
-      return clientIds.some(
-        (id) =>
-          (upstreamVector.get(id) ?? 0) > 0 &&
-          !nodeVector.has(id) &&
-          ports.ownerOf(line.docId, id) === null,
-      );
-    } finally {
-      node.destroy();
-    }
-  }
-
   return {
     ingest,
     pushOwn,
+    attach(line, handle) {
+      handle.captureRelayPause?.(() => paused.capture(line.docId, line.userId));
+    },
     replaced(line, handle, reason) {
       line.moving = true;
       line.stopDoc();
@@ -358,6 +352,11 @@ export function createFollowing(ports: FollowPorts): Following {
       await synced(handle);
       const meta = (await upstream.store(line.userId).load(line.docId))?.meta;
       line.lastSyncedAt = meta?.lastSyncedAt ?? null;
+      const interrupted =
+        meta !== undefined &&
+        (await paused.interrupted(line.userId, handle, meta, () =>
+          nodeDocOf(storage, line.docId),
+        ));
       // a node that stopped after the upstream moved and before it followed follows now
       if (meta !== undefined && meta.generation > known(line.docId)) {
         line.moving = true;
@@ -365,10 +364,7 @@ export function createFollowing(ports: FollowPorts): Following {
         return act(line, handle, "generation", meta.generation);
       }
       // a node that crashed after a rejected-push recovery before it followed follows now
-      if (
-        meta !== undefined &&
-        hasUnfollowedRecovery(line, handle, meta.clientIds)
-      ) {
+      if (meta !== undefined && interrupted) {
         line.moving = true;
         line.stopDoc();
         return act(line, handle, "rejected", meta.generation);

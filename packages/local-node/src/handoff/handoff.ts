@@ -1,6 +1,7 @@
 // The first sync of a document made on this device: its whole state, its versions and its production
 // handed to the cloud once, under one key, after which the node relays it like any synced document.
-import { updateMeta } from "@manent/crdt";
+import { firstJournal } from "./first-journal.ts";
+import { includesTransfer } from "./local-prefix.ts";
 import {
   INDEX_KINDS,
   SYNCED_KINDS,
@@ -37,6 +38,7 @@ type Outcome = "done" | "later" | "skipped" | "deferred";
 /** The room's state now, and where the document lives. */
 interface Snapshot {
   state: Uint8Array;
+  linkedStories?: string[];
   kind: string;
   home: string;
   workspaceId: string | null;
@@ -112,85 +114,63 @@ export function createHandover(options: {
       .map(({ docId }) => docId);
   }
 
-  /** A key and the room's full state, kept once: a hand-off started before keeps its own. */
-  function kept(docId: string, from: Handoff | Snapshot): Handoff {
-    if ("key" in from) return from;
-    const { state, kind, home, workspaceId } = from;
-    const startedAt = clock.now();
-    const key = docIdV7(startedAt, options.random.bytes(10));
-    const made = { docId, key, kind, home, workspaceId, startedAt };
-    records.startHandoff({ ...made, snapshot: state, refused: null });
-    const handoff = records.handoff(docId);
-    if (handoff === null)
-      throw new RangeError(`no hand-off of ${docId} was kept`);
-    return handoff;
-  }
-
-  /** From here pushes and settings go to the relay, which holds them until the cloud has the document. */
+  /** A retry keeps its original bytes. A new snapshot and the switch of authority commit together. */
   function started(
     userId: string,
     docId: string,
     from: Handoff | Snapshot,
+    previousKey: string | null,
   ): Handoff {
-    const handoff = kept(docId, from);
-    if (records.docState(docId) === null) {
-      records.setDocState(docId, userId, "handing_off", 0);
-      service.modeChanged(docId);
-    }
-    return handoff;
+    if ("key" in from) return from;
+    const { state, kind, home, workspaceId } = from;
+    const startedAt = clock.now();
+    const entropy = options.random.bytes(10);
+    let key = docIdV7(startedAt, entropy);
+    if (key === previousKey) key = docIdV7(startedAt + 1, entropy);
+    const made = {
+      docId,
+      key,
+      kind,
+      home,
+      workspaceId,
+      startedAt,
+      snapshot: state,
+      refused: null,
+    };
+    records.startHandoff(made, { userId, previousKey });
+    service.modeChanged(docId);
+    return made;
   }
 
   /** The document is the node's own again, and every request held for it is answered. */
   function refused(docId: string, code: HandoffRefusal): void {
+    const held = records.heldSettings(docId);
     records.refuseHandoff(docId, code);
     service.modeChanged(docId);
-    relay.refuseHeld(docId, REFUSED_MESSAGE);
+    relay.refuseHeld(docId, REFUSED_MESSAGE, held);
   }
 
-  /** The person's upstream document holds the adopted state as synced, so none of it is fetched again. */
-  async function keptSynced(
-    userId: string,
-    handoff: Handoff,
-    body: AdoptResponse,
-  ): Promise<void> {
-    const { docId, snapshot } = handoff;
-    const clocks = new Map<number, number>();
-    for (const { clientId, toClock } of updateMeta(snapshot))
-      clocks.set(clientId, Math.max(clocks.get(clientId) ?? 0, toClock));
-    const store = options.upstream.store(userId);
-    await store.create({
-      docId,
-      generation: body.generation,
-      lastServerSeq: body.adoptedSeq,
-      clientIds: [...clocks.keys()],
-      ackedClocks: Object.fromEntries(
-        [...clocks].map(([clientId, next]) => [String(clientId), next]),
-      ),
-      neverSynced: false,
-      create: null,
-      parked: null,
-      recovering: null,
-      lastDeviceVersionAt: 0,
-      lastSyncedAt: clock.now(),
-      moving: null,
-    });
-    await store.checkpoint(docId, snapshot, 0, true);
-  }
-
-  /** Synced at the cloud's generation, and relayed from here: the relay's reconcile sends what came after the snapshot. */
+  /** Open the live relay only after the pending requests have reached its journal. */
   async function finished(
     userId: string,
     handoff: Handoff,
     body: AdoptResponse,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const { docId } = handoff;
-    await keptSynced(userId, handoff, body);
-    records.finishHandoff(docId, body.generation);
-    await relay.open(userId, docId);
+    const held = await firstJournal(
+      options.upstream.store(userId),
+      records,
+      clock,
+      handoff,
+      body,
+    );
+    if (held === null) return false;
+    await relay.open(userId, docId, held);
     // While the response was in flight, a full disk could hold window edits
     // outside the log that the opening relay used to catch up.
     service.offerHeldEdits(docId);
     for (const listener of listeners) listener(docId);
+    return true;
   }
 
   /** What the node recorded as the document's authority; nothing changes it once the hand-off has started. */
@@ -212,7 +192,30 @@ export function createHandover(options: {
     token: string,
     docId: string,
   ): Promise<Outcome> {
-    const from = records.handoff(docId) ?? options.snapshot(docId);
+    const prior = records.handoff(docId);
+    const active = records.docState(docId);
+    if (
+      prior?.refused != null ||
+      (active &&
+        (active.state !== "handing_off" || active.userId !== userId || !prior))
+    )
+      return "skipped";
+    // Never seal ahead of an accepted SET. After the switch it would be
+    // a raw settings edit, which the receiving server cannot accept.
+    if (!active && service.pendingForHandoff(docId)) return "deferred";
+    let from: Handoff | Snapshot;
+    if (active && prior) from = prior;
+    else {
+      const current = options.snapshot(docId);
+      if (current.linkedStories?.some(service.pendingForHandoff))
+        return "deferred";
+      if (prior) {
+        if (!records.sourceSeed() || !includesTransfer(storage, prior, current))
+          return "skipped";
+        current.workspaceId = prior.workspaceId;
+      }
+      from = current;
+    }
     if (waitsForIndex(from.workspaceId)) return "later";
     const place = storage.directory.placeOf(docId);
     const scriptDocId =
@@ -230,7 +233,7 @@ export function createHandover(options: {
         ? "skipped"
         : "deferred";
     }
-    const handoff = started(userId, docId, from);
+    const handoff = started(userId, docId, from, prior?.key ?? null);
     const { key, kind, home, workspaceId, snapshot } = handoff;
     const request = {
       key,
@@ -259,8 +262,9 @@ export function createHandover(options: {
       return "later";
     }
     if (answer.ok) {
-      await finished(userId, handoff, answer.body);
-      return "done";
+      return (await finished(userId, handoff, answer.body))
+        ? "done"
+        : "deferred";
     }
     const { code } = answer;
     // A busy document or a refused version ID leaves this hand-off pending.
@@ -277,8 +281,10 @@ export function createHandover(options: {
     }
     if (code !== "unsupported_kind") return "later";
     // the cloud does not take this kind: the document stays the node's own, and nothing is said
+    const held = records.heldSettings(docId);
     records.removeDoc(docId);
     service.modeChanged(docId);
+    relay.refuseHeld(docId, REFUSED_MESSAGE, held);
     return "skipped";
   }
 

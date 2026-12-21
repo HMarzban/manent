@@ -18,6 +18,8 @@ import { createStoryLinks, loadStoredDoc } from "./story-links.ts";
 
 /** How long commits to one story coalesce before its linked rows are timed and written. */
 const DURATION_COALESCE_MS = 500;
+// One timer per rundown until capacity returns. Storage keeps its single retry.
+const MAX_RETRY_MS = 4_000;
 
 interface StoryTiming {
   readonly wholeMs: number;
@@ -27,7 +29,9 @@ interface StoryTiming {
 interface PendingRundownRecompute {
   cancel: () => void;
   stories: Set<string>;
-  isRetry: boolean;
+  backoffMs: number;
+  dueAt: number;
+  activityAt: number;
 }
 
 const roundToSecondsMs = (ms: number): number => Math.round(ms / 1000) * 1000;
@@ -128,6 +132,7 @@ export function createRundownDurations(options: {
   const storyLinks = createStoryLinks(storage);
   const liveScripts = new Map<string, Room>();
   const pending = new Map<string, PendingRundownRecompute>();
+  let stopped = false;
 
   function timeStory(storyDocId: string, home: Home): StoryTiming | null {
     const readRate = readRateOf(home);
@@ -146,30 +151,48 @@ export function createRundownDurations(options: {
   function scheduleForRundown(
     rundownId: string,
     storyDocId: string,
-    isRetry: boolean,
+    backoffMs = 0,
+    activityAt = clock.now(),
   ): void {
+    if (stopped) return;
     const existing = pending.get(rundownId);
-    if (existing !== undefined) {
-      existing.stories.add(storyDocId);
-      if (!isRetry) existing.isRetry = false;
-      return;
+    const stories = existing?.stories ?? new Set<string>();
+    stories.add(storyDocId);
+    if (existing) {
+      existing.activityAt = Math.max(existing.activityAt, activityAt);
+      if (backoffMs > 0 || existing.backoffMs === 0) return;
+      // New text must not wait behind an earlier burst.
+      if (existing.dueAt <= clock.now() + DURATION_COALESCE_MS) {
+        existing.backoffMs = 0;
+        return;
+      }
+      existing.cancel();
     }
+    const delay = backoffMs || DURATION_COALESCE_MS;
     const entry: PendingRundownRecompute = {
       cancel: () => {},
-      stories: new Set([storyDocId]),
-      isRetry,
+      stories,
+      backoffMs,
+      dueAt: clock.now() + delay,
+      activityAt,
     };
     pending.set(rundownId, entry);
     entry.cancel = clock.schedule(() => {
       pending.delete(rundownId);
-      recomputeRundown(rundownId, entry.stories, entry.isRetry);
-    }, DURATION_COALESCE_MS);
+      recomputeRundown(
+        rundownId,
+        entry.stories,
+        entry.backoffMs,
+        entry.activityAt,
+      );
+    }, delay);
   }
 
   function recomputeRundown(
     rundownId: string,
     stories: ReadonlySet<string>,
-    isRetry: boolean,
+    backoffMs: number,
+    activityAt: number,
   ): void {
     if (storage.directory.tombstoneOf(rundownId) !== null) return;
     const timings = new Map<string, StoryTiming>();
@@ -188,57 +211,66 @@ export function createRundownDurations(options: {
     void sync()
       .authorityWrite(rundownId, {
         userId: SYSTEM_USER_ID,
+        activityAt,
         origin: "system",
         edit: (doc) => writeStoriesDurations(doc, timings),
         inTransaction() {},
       })
       .then((result) => {
         if (result.ok) return;
-        const retryable =
-          result.code === "busy" || result.code === "commit_failed";
-        if (retryable && !isRetry)
+        if (
+          result.code === "busy" ||
+          (result.code === "commit_failed" && backoffMs === 0)
+        )
           for (const storyDocId of timings.keys())
-            scheduleForRundown(rundownId, storyDocId, true);
+            scheduleForRundown(
+              rundownId,
+              storyDocId,
+              Math.min(MAX_RETRY_MS, 2 * backoffMs || DURATION_COALESCE_MS),
+              activityAt,
+            );
       })
       .catch(() => {
         // the rundown was removed before the write ran: drop until the next commit
       });
   }
 
+  function scheduleForStory(id: string) {
+    for (const link of storyLinks.linksOf(id))
+      if (link.kind === "script") scheduleForRundown(link.rundownId, id);
+  }
+
   return {
+    adopted(id, home, rundown) {
+      if (rundown === null) return scheduleForStory(id);
+      storyLinks.refreshRundown(home, id, rundown);
+      for (const row of rundown.rows)
+        if (row.kind === "script" && row.docId !== null)
+          scheduleForRundown(id, row.docId);
+    },
+    pendingForHandoff: (id) => pending.has(id),
     committed({ room, update }) {
       if (room.kind === "rundown" && room.doc !== null) {
         const rundown = readRundown(room.doc);
         storyLinks.refreshRundown(room.home, room.docId, rundown);
         if (room.mode !== "authority") return;
         for (const storyDocId of linkChangedStories(room.doc, update, rundown))
-          scheduleForRundown(room.docId, storyDocId, false);
+          scheduleForRundown(room.docId, storyDocId);
         return;
       }
       if (room.kind !== "script" || room.mode !== "authority") return;
       liveScripts.set(room.docId, room);
-      const rundowns = new Set<string>();
-      for (const link of storyLinks.linksOf(room.docId))
-        if (link.kind === "script") rundowns.add(link.rundownId);
-      for (const rundownId of rundowns)
-        scheduleForRundown(rundownId, room.docId, false);
+      scheduleForStory(room.docId);
     },
     forgotten(room) {
+      // A reader can leave while a timing is pending. Its input lives in the log.
       liveScripts.delete(room.docId);
-      if (room.kind === "rundown") {
-        const entry = pending.get(room.docId);
-        if (entry === undefined) return;
-        entry.cancel();
-        pending.delete(room.docId);
-        return;
-      }
-      for (const [rundownId, entry] of pending) {
-        entry.stories.delete(room.docId);
-        if (entry.stories.size === 0) {
-          entry.cancel();
-          pending.delete(rundownId);
-        }
-      }
+    },
+    shutdown() {
+      stopped = true;
+      for (const entry of pending.values()) entry.cancel();
+      pending.clear();
+      liveScripts.clear();
     },
   };
 }

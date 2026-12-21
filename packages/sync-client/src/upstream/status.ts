@@ -229,6 +229,7 @@ export function decodeUpstreamStatus(data: Uint8Array): UpstreamStatus | null {
 export function encodeUpstreamRefused(
   clientSeq: number,
   message: string,
+  journalId?: string,
 ): Uint8Array {
-  return UTF8.encode(JSON.stringify({ clientSeq, message }));
+  return UTF8.encode(JSON.stringify({ clientSeq, message, journalId }));
 }
