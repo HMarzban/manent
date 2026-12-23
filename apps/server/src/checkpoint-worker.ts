@@ -23,6 +23,7 @@ if (!isMainThread) {
       dir: readDir(init.data),
       now: Date.now,
       durability: "normal",
+      compactLogCache: true,
     });
     serveCheckpointJobs(storage, {
       onMessage: (h) =>

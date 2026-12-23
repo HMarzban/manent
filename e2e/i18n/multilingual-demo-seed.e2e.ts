@@ -6,6 +6,7 @@ import { localeDocId } from "@manent/demo";
 import type { DemoLocaleId } from "@manent/demo";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { watchIndexFrames } from "../support/index-frames.ts";
 import { syncProgress } from "../support/sync-progress.ts";
 import { E2E_PORT } from "../support/ports.ts";
 import { committedOnDevice, reseedDemo, signedInAs } from "../support/tour.ts";
@@ -390,6 +391,10 @@ test("selecting ar, fa, fr and es on ChooseScreen updates folio live, lazily see
         if (locale === "fa") await maybeShot(page, "choose-fa.png");
 
         // Click Dana Reyes and time lazy sign-in seeding (< 2s)
+        const frames = watchIndexFrames(
+          page,
+          indexDocId("workspace", spec.workspaceId),
+        );
         const signInResponsePromise = page.waitForResponse(
           (res) =>
             res.url().includes("/api/sign-in") &&
@@ -436,8 +441,14 @@ test("selecting ar, fa, fr and es on ChooseScreen updates folio live, lazily see
           const progress = await studioProgress(page, spec.workspaceId).catch(
             () => null,
           );
-          console.error("Studio index", locale, JSON.stringify(progress));
+          console.error(
+            "Studio index",
+            locale,
+            JSON.stringify({ ...progress, frames: frames.events }),
+          );
           throw cause;
+        } finally {
+          frames.stop();
         }
 
         // Persian Library uses Solar Hijri dates (never Gregorian 2026)

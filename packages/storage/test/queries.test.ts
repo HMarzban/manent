@@ -141,6 +141,38 @@ test("storage connections default to full durability and set cache and temporary
   }
 });
 
+test("the server and checkpoint reader each bound the log cache without changing durability", async () => {
+  const dir = await trees.tree();
+  for (const durability of ["full", "normal"] as const) {
+    const storage = openSqliteStorage({
+      dir,
+      now,
+      durability,
+      compactLogCache: true,
+    });
+    try {
+      const file = storage.open(HOME);
+      const db = connectionOf(file)!;
+      expect(db.query("PRAGMA cache_size").get()).toEqual({
+        cache_size: -2048,
+      });
+      expect(db.query("PRAGMA synchronous").get()).toEqual({
+        synchronous: durability === "full" ? 2 : 1,
+      });
+      expect(db.query("PRAGMA journal_mode").get()).toEqual({
+        journal_mode: "wal",
+      });
+      if (durability === "full") {
+        file.log.create(doc(DOC));
+        file.log.append(item(1));
+      }
+      expect(file.log.tail(DOC, 1, 0).rows.map((row) => row.seq)).toEqual([1]);
+    } finally {
+      storage.close();
+    }
+  }
+});
+
 test("a scratch seed rolls back in memory and reopens as a full WAL database", async () => {
   const dir = await trees.tree();
   const seed = openSqliteStorage({ dir, now, durability: "scratch" });

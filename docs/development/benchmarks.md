@@ -73,6 +73,10 @@ Check that the same writer remains live before each copy and after each fresh re
 
 Read the raw `cut_*` samples in order. Each cut records the ledger count, absent marker count, distinct lines in the recovered view, highest server sequence seen by any writer (zero if unknown), cumulative rejected-event count and cumulative count of items put into recovery. These counts describe the run. A larger number of lines is not itself a regression, even if a manual comparison of two full reports flags the difference. The ledger advances when a writer has nothing waiting. Neither that signal nor the highest sequence proves a wire acknowledgement for a specific marker.
 
+### Server memory evidence from 21 December 2026
+
+On revision `7543dd2e`, the eight-hour test with 50 editors on Linux arm64, Bun 1.4.5, one CPU and 1 GiB recorded 46.46% growth in server resident memory between the first minute and the end. The hard limit was 30%. All editors agreed on the final text. This result predates the smaller document caches. A shorter replay can distinguish cache use from retained editor state, but only the full run can qualify the memory budget.
+
 ### Recovery and memory evidence from 16 December 2026
 
 On `3ba7fd31` with Bun 1.4.5, the standard `server.durability` run completed 200 kills in a Linux arm64 container with one CPU, 1 GiB and no swap. All 200 fresh readers found every marker then acknowledged. The final ledger contained 13,771 markers. This used up to 16 separate writes per paragraph. The single-block controls remain separate.

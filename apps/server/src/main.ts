@@ -180,7 +180,11 @@ const clock: Clock = {
 /** The documents under `<dataDir>/data`, checkpointed by one worker thread with its own connection. */
 function openSync(dataDir: string): SyncSettings & { close(): void } {
   const dir = join(dataDir, "data");
-  const storage = openSqliteStorage({ dir, now: Date.now });
+  const storage = openSqliteStorage({
+    dir,
+    now: Date.now,
+    compactLogCache: true,
+  });
   const checkpointer = createWorkerCheckpointer({
     entry: new URL("./checkpoint-worker.ts", import.meta.url),
     data: { dir },

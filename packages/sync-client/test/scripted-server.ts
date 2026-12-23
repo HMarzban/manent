@@ -496,9 +496,9 @@ function scriptedServer(network: MemoryNetwork): ScriptedServer {
   return server;
 }
 
-/** SUBSCRIBED for DOC whose role is a member this build does not know. */
-export function subscribedWithUnknownRole(): Uint8Array {
-  const frame = encodeMessage(subscribed(DOC, 1));
+/** SUBSCRIBED whose role is a member this build does not know. */
+export function subscribedWithUnknownRole(docId = DOC): Uint8Array {
+  const frame = encodeMessage(subscribed(docId, 1));
   // type · flags · 16 bytes of docId · generation 1, then the role's index
   frame[19] = 9;
   return frame;

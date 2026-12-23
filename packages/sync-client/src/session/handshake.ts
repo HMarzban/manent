@@ -87,6 +87,7 @@ function isWhole(
   }
 }
 
+type RetryReason = "skipped" | "timeout";
 type Phase = "off" | "idle" | "handshake" | "live";
 
 class Exchange implements Handshake {
@@ -96,7 +97,7 @@ class Exchange implements Handshake {
   private stopped = false;
   private generation = 0;
   private gotSubscribed = false;
-  private timeouts = 0;
+  private retryReason: RetryReason | null = null;
   /** SUBSCRIBEs sent on this connection beyond the SUBSCRIBEDs received; an ERROR or GENERATION_MOVED may come unasked, so neither counts as an answer. */
   private unanswered = 0;
   /** The `clientSeq` of each push and setting sent and not yet answered, oldest first. */
@@ -131,30 +132,17 @@ class Exchange implements Handshake {
 
   subscribe(): void {
     if (this.send === null || this.stopped) return;
-    const s = this.host.subscription();
-    const { docId } = this;
-    this.generation = s.generation;
+    const { generation, vector, ...details } = this.host.subscription();
+    const doc = { docId: this.docId, generation };
+    this.generation = generation;
     this.gotSubscribed = false;
     this.serverVector = null;
     this.inFlight = [];
     this.sentThrough = 0;
     this.phase = "handshake";
     this.unanswered += 1;
-    this.send({
-      type: "SUBSCRIBE",
-      docId,
-      generation: s.generation,
-      mode: "edit",
-      clientIds: s.clientIds,
-      lastServerSeq: s.lastServerSeq,
-    });
-    this.send({
-      type: "SYNC",
-      docId,
-      generation: s.generation,
-      step: "step1",
-      data: s.vector,
-    });
+    this.send({ type: "SUBSCRIBE", ...doc, mode: "edit", ...details });
+    this.send({ type: "SYNC", ...doc, step: "step1", data: vector });
     this.arm(HANDSHAKE_TIMEOUT_MS, () => this.retryHandshake("timeout"));
   }
 
@@ -270,7 +258,19 @@ class Exchange implements Handshake {
   }
 
   private sync(m: Extract<DocumentMessage, { type: "SYNC" }>): void {
-    if (!this.gotSubscribed) return;
+    if (!this.gotSubscribed) {
+      // On first sync the server sends SUBSCRIBED before step 1. If even
+      // the retry lacks it, a PONG cannot make that exchange usable.
+      if (
+        m.step === "step1" &&
+        this.phase === "handshake" &&
+        this.generation === 0 &&
+        this.retryReason === "timeout" &&
+        this.unanswered > 1
+      )
+        this.retryHandshake("skipped");
+      return;
+    }
     if (!isWhole(m.data, m.step === "step1" ? readStateVector : updateMeta)) {
       this.host.replaceConnection("bad_update");
       return;
@@ -290,7 +290,7 @@ class Exchange implements Handshake {
     if (this.phase !== "handshake") return;
     this.disarm();
     this.phase = "live";
-    this.timeouts = 0;
+    this.retryReason = null;
     const heal =
       this.serverVector === null ? null : this.host.heal(this.serverVector);
     // the outbox goes on after it in order; the pushes it resends are duplicates
@@ -339,13 +339,13 @@ class Exchange implements Handshake {
   }
 
   /** A second missed frame replaces the link even if it answers the first probe. */
-  private retryHandshake(reason: "skipped" | "timeout"): void {
-    if (this.timeouts > 0) {
+  private retryHandshake(reason: RetryReason): void {
+    if (this.retryReason !== null) {
       this.disarm();
       this.host.replaceConnection("handshake_timeout");
       return;
     }
-    this.timeouts = 1;
+    this.retryReason = reason;
     this.restart();
     if (reason === "timeout") this.host.probeConnection();
   }

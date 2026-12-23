@@ -79,6 +79,10 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-23 — The server and its checkpoint worker each use a smaller SQLite page cache for project and personal document files. The primary database still waits for a durable write before acknowledging edits.
+
+- 2026-12-23 — During first sync, the editor reconnects when a retried subscription receives the start of a state exchange without the required acknowledgement. A delayed first reply can still complete on the existing connection.
+
 - 2026-12-21 — Recovered text keeps the original order of an insertion that repeats the start of a line, even when it was typed while a script was switching copies or finished in an older tab. A later deletion can now recover the intended words and spaces.
 
 - 2026-12-21 — Creating a document now records its location, owner and inherited permissions together. After an interruption, a retry can finish the same document without granting access twice. A reader who arrives before the document is ready can try again.

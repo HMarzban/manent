@@ -296,10 +296,13 @@ export function openDocFile(options: {
   home: Home;
   now: () => number;
   durability?: SqliteDurability;
+  compactLogCache?: boolean;
 }): SqliteDocFile {
   const path = docFilePath(options.dir, options.home);
   const db = openDatabase(path, { durability: options.durability });
   try {
+    // Keep the log's hot pages without caching the full history twice.
+    if (options.compactLogCache) db.run("PRAGMA cache_size = -2048");
     migrate(db, "documents");
   } catch (error) {
     db.close();

@@ -9,7 +9,11 @@ import {
   PONG_TIMEOUT_MS,
 } from "../src/index.ts";
 import { memoryTabs } from "../src/testing/index.ts";
-import { setup, subscribed } from "./scripted-server.ts";
+import {
+  setup,
+  subscribed,
+  subscribedWithUnknownRole,
+} from "./scripted-server.ts";
 
 const workspace = "demo-ws-fa";
 const id = indexDocId("workspace", workspace);
@@ -250,6 +254,56 @@ for (const progress of ["subscribed only", "missing step 2", "late step 2"]) {
     expect(w.closes()).toBe(0);
     w.fake.advance(1);
     expect(w.closes()).toBe(progress === "late step 2" ? 0 : 1);
+    await client.close();
+  });
+}
+
+for (const initial of ["missing", "acknowledged", "skipped"]) {
+  test(`step 1 before a retry's SUBSCRIBED when the first reply was ${initial}`, async () => {
+    const w = await setup();
+    const client = w.makeClient();
+    await w.online();
+    w.server.answer.subscribe = false;
+    const studio = await client.open(id, { create });
+    await w.settle();
+    const doc = w.server.doc(id);
+    jsonMap(doc, "projects").set("film", title);
+    const sync = { type: "SYNC", docId: id, generation: 1 } as const;
+    const step = {
+      ...sync,
+      step: "step1",
+      data: doc.encodeStateVector(),
+    } as const;
+    if (initial === "acknowledged")
+      w.server.send(subscribed(id, w.server.head));
+    if (initial === "skipped")
+      w.server.sendFrame(subscribedWithUnknownRole(id));
+    w.server.send(step);
+    await w.settle();
+    expect(w.closes()).toBe(0);
+    if (initial !== "skipped") w.fake.advance(HANDSHAKE_TIMEOUT_MS);
+    await w.settle();
+    expect(w.server.got("PING")).toHaveLength(initial === "skipped" ? 0 : 1);
+    expect(w.server.got("SUBSCRIBE")).toHaveLength(2);
+
+    // Late data does not prove that the retry was accepted.
+    w.server.send({ ...sync, step: "step2", data: doc.encodeState() });
+    await w.settle();
+    expect(w.closes()).toBe(0);
+    expect(jsonMap(studio.doc(), "projects").get("film")).toBeNull();
+    if (initial !== "skipped") w.server.send(step);
+    await w.settle();
+    if (initial === "missing") {
+      expect(w.closes()).toBe(1);
+      w.server.answer.subscribe = true;
+      w.fake.advance(BACKOFF_BASE_MS);
+    } else {
+      expect(w.closes()).toBe(0);
+      w.server.subscribedWithState(id, doc.encodeState());
+    }
+    await w.settle();
+    expect(studio.status.get().synced).toBe(true);
+    expect(jsonMap(studio.doc(), "projects").get("film")).toBe(title);
     await client.close();
   });
 }

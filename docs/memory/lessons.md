@@ -4,6 +4,46 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Distinguish an unanswered subscription from a skipped reply
+
+- Date: 2026-12-23
+
+### What happened
+
+The first studio view could stay empty even with an open socket and a successful creation response. Replying to a connection probe does not acknowledge the studio subscription.
+
+### How it was caught
+
+A controlled Firefox run withheld the first two subscription acknowledgements but delivered state vectors and probe replies. The project list missed its deadline. A second test skipped an unsupported acknowledgement and found that the following state vector could trigger an unnecessary reconnect.
+
+### Rule
+
+Remember why the client retried. On first sync, a state vector after a timed-out request and a second unanswered subscription is grounds to replace the connection. Keep waiting if the first reply was skipped or acknowledged. Record message kinds without identifiers or content when diagnosing a missing list.
+
+### Enforced by
+
+`packages/sync-client/test/workspace-subscription.test.ts` and `e2e/test/index-frames.test.ts`.
+
+## Account for each connection reading the same log
+
+- Date: 2026-12-23
+
+### What happened
+
+The server and its checkpoint worker each cached pages from the same document database. Their resident memory could rise with the log even when edits kept the script short.
+
+### How it was caught
+
+A diagnostic replay of 288,000 edits on Linux arm64 with Bun 1.4.5, one CPU and 1 GiB varied only the document cache target. Two runs per setting produced the same checkpoint length and sequence. Smaller caches reduced resident memory after collection. The replay batched writes and did not measure eight hours of network activity.
+
+### Rule
+
+Compare retained objects, database pages and process memory separately. Change the document cache independently of durability. Confirm the checkpoint and the final text before interpreting a lower memory reading.
+
+### Enforced by
+
+`packages/storage/test/queries.test.ts` checks cache size, journal mode, durability and reopened log entries. `bench/server/soak.bench.ts` checks server memory growth and agreement.
+
 ## Keep the typing position when a device changes copies
 
 - Date: 2026-12-21

@@ -100,6 +100,8 @@ export function openSqliteStorage(options: {
   dir: string;
   now: () => number;
   durability?: SqliteDurability;
+  /** The server and its checkpoint worker read the same growing log through separate caches. */
+  compactLogCache?: boolean;
 }): Storage {
   const { dir, now, durability } = options;
   mkdirSync(dir, { recursive: true });
@@ -127,7 +129,14 @@ export function openSqliteStorage(options: {
     open(home) {
       const key = wellFormedKey(home);
       const file =
-        files.get(key) ?? openDocFile({ dir, home, now, durability });
+        files.get(key) ??
+        openDocFile({
+          dir,
+          home,
+          now,
+          durability,
+          compactLogCache: options.compactLogCache,
+        });
       files.set(key, file);
       return file;
     },
