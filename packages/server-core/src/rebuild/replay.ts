@@ -33,6 +33,7 @@ import type { DocumentAccess } from "../sync/access.ts";
 import { writeOnCopy } from "../sync/authority-write.ts";
 import type { Clock, SyncLimits, WritePath } from "../sync/ports.ts";
 import type { Room, Rooms } from "../sync/rooms.ts";
+import { followedPrefix } from "./followed-prefix.ts";
 import { replayBase } from "./replay-base.ts";
 import { writeReplayMaps } from "./replay-maps.ts";
 import type { ReplayMapChanges } from "./replay-maps.ts";
@@ -197,6 +198,7 @@ interface Checked {
   mine: DocJSON;
   kind: DocKind;
   frozen: Uint8Array[];
+  followed: Uint8Array[] | null;
   /** Anyone's text the updates removed unseen, then own text the rows base moved on by removed from mine unseen, and the text they brought into what the updates removed. */
   setAside: ReplaySetAside[];
   /** Own text mine still holds that the generation's later rows removed unseen. */
@@ -261,6 +263,10 @@ export function createReplay(
       base,
       mine,
       frozen,
+      followed:
+        frozenRow.reason === "follow" && frozenRow.finalSeq === lastServerSeq
+          ? updates
+          : null,
       setAside,
       unseen,
       typed,
@@ -284,10 +290,14 @@ export function createReplay(
     if (doc === null) return refused("busy");
     const { userId, request } = checked;
     const current = scriptBody(doc).materialize();
-    const theirs = [...checked.frozen.map(contentOf), current];
-    const merge = mergeUniqueThrough(checked.base, checked.mine, theirs);
+    const shared =
+      writePath.queued() === 0 ? followedPrefix(room, checked, current) : null;
+    const theirs = shared
+      ? [current]
+      : [...checked.frozen.map(contentOf), current];
+    const base = shared ? current : checked.base;
+    const merge = mergeUniqueThrough(base, checked.mine, theirs);
     if (!isWritable(merge.ops)) return refused("invalid");
-    const { typed, overrides } = checked;
     const held = readStateVector(doc.encodeStateVector());
     const writer =
       room.mode === "authority"
@@ -295,8 +305,8 @@ export function createReplay(
         : undefined;
     const changes = {
       ops: merge.ops,
-      typed,
-      overrides,
+      typed: shared ?? checked.typed,
+      overrides: checked.overrides,
       titlePage: checked.titlePage,
       bookMatter: checked.bookMatter,
       maps: checked.maps,

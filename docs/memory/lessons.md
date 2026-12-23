@@ -404,6 +404,26 @@ Check for an installed demo before starting new sample work. Preserve the existi
 
 `apps/server/test/main.test.ts` and `bench/server/power-loss/power-loss.bench.ts`.
 
+## Retry a status without sending or revoking later words
+
+- Date: 2026-12-15
+
+### What happened
+
+An approved story could still show its old status after a busy write. A queued withdrawal could also become obsolete when an editor approved a replacement. A desktop transfer needs to distinguish these pending changes from a request to send words.
+
+### How it was caught
+
+A test held a status write while the spoken text changed. A second test changed a link while the studio was busy, then either approved the replacement or left it alone. Both verified the wording visible to a new prompter reader.
+
+### Rule
+
+Hold transfer while the affected rundown has work outstanding. Read the live row and its latest send on retry. A withdrawal applies only to its original send. Never infer a fresh approval from a transferred position or a timer.
+
+### Enforced by
+
+`packages/server-core/test/prompter-approval.test.ts` and `packages/server-core/test/adopt-rundown.test.ts`.
+
 ## Check file ownership before reading and again before saving
 
 - Date: 2026-12-14
@@ -564,6 +584,46 @@ Check each expected reply and the state left behind in a separate world. Keep th
 
 `packages/server-core/test/replay.test.ts`.
 
+## A receipt must cover a durable request in the right window
+
+- Date: 2026-12-14
+
+### What happened
+
+An offline paper-size change accepted between a desktop snapshot and its change of authority reverted on reconnect. A request received just after that change could disappear when the app closed. Reusing the same sequence number after reopening a window could also turn an old refusal into the answer to a new request.
+
+### How it was caught
+
+Interruption tests stopped on both sides of the first transfer transaction. They checked a paper-size change and a later line independently in the local log, the cloud and another window. An older snapshot with precisely the same writer clocks but different words proved that clock agreement was insufficient. Other cases lost a receipt, reused a sequence in a new window, and paused delivery of two changes at different times.
+
+### Rule
+
+Commit the authority switch with the snapshot. Use the exact earlier bytes to recognise a local prefix. Retain the identity of a setting request through storage, delivery and refusal. Keep the journal independent of the network delay. Verify a whole window closing as well as the node restarting.
+
+### Enforced by
+
+`packages/local-node/test/first-transfer.test.ts`, `packages/local-node/test/transfer-interruption.test.ts`, `packages/local-node/test/handoff-settings.test.ts`, `packages/local-node/test/records.test.ts`, `packages/local-node/test/wake.test.ts`, `packages/sync-client/test/via-local-node.test.ts` and `packages/sync-protocol/test/codec.test.ts`.
+
+## A saved edit can still have work waiting
+
+- Date: 2026-12-14
+
+### What happened
+
+A story had a confirmed edit while its rundown still showed the previous duration. Starting a hand-off before the timer fired, or between admission and commit, could freeze the older duration into the cloud copy. An early attempt to release idle documents also left stale row status when many editors joined together.
+
+### How it was caught
+
+A controlled clock started first sync just before the timing callback and again with the write queued. The tests also reversed the document order, disconnected the last viewer, edited during the wait and held the remaining room capacity for more than a minute. A separate check renewed a prompter lease while the document was going idle.
+
+### Rule
+
+Check the pending work behind the snapshot and check the current data again when the other document arrives. Keep controls and queued writes through a change of room lifetime. Admission pressure must leave a current timing or status change scheduled. A departing reader cannot cancel committed work. A send position is meaningful only in the log that assigned it.
+
+### Enforced by
+
+`packages/local-node/test/rundown-handoff.test.ts`, `packages/server-core/test/adopt-rundown.test.ts`, `packages/server-core/test/prompter-security.test.ts` and `packages/local-node/test/prompter-control-relay.test.ts`.
+
 ## Check what survives the first navigation
 
 - Date: 2026-12-14
@@ -703,6 +763,26 @@ Offer sign-in for that saved script without changing other commands’ view of t
 ### Enforced by
 
 `apps/web/test/sign-in-command.dom.test.ts`.
+
+## Store the relay position with the replacement
+
+- Date: 2026-12-13
+
+### What happened
+
+The desktop could accept a writer’s new line while a different copy was waiting for space. After a restart that line could be mistaken for text both sides had seen. In another case a window awaiting confirmation repeated words already present in the new copy.
+
+### How it was caught
+
+A test held the local store through several cloud moves, accepted a new line and restarted twice. Other tests filled the disk, refused a replacement and let a second person open the document first. A separate replay test distinguished intentional repetitions from a repeated delivery.
+
+### Rule
+
+Make the first paused position durable with the replacement. Check the earlier writer’s authority before following it. Preserve later typing for review and require agreement on the complete script and authorship before treating a replay as shared.
+
+### Enforced by
+
+`packages/local-node/test/paused-recovery.test.ts`, `packages/local-node/test/interrupted-generation.test.ts`, `packages/local-node/test/sqlite-store.test.ts` and `packages/server-core/test/follow-prefix.test.ts`.
 
 ## Separate a personal journal from a disposable demo
 

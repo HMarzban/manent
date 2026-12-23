@@ -1,8 +1,10 @@
+import { canStartHandoff } from "./transfer.ts";
 import { demoSeed } from "./seed.ts";
 // The node's records in records.sqlite: one statement per question, every change of two rows in one transaction.
 import type { Database } from "bun:sqlite";
 import type { RecoveredItem } from "@manent/sync-client";
 import { HANDOFF_REFUSALS } from "@manent/sync-client";
+import { settingRecords } from "./held-settings.ts";
 import { RECORDS_VERSION, openRecordsFile } from "./open.ts";
 import type { Handoff, NodeDocState, NodeRecords, Person } from "./ports.ts";
 
@@ -166,24 +168,13 @@ function prepare(db: Database) {
     recovered: db.query<RecoveredRow, [string]>(
       "SELECT doc_id, n, cause, block_id, near_block_id, text, at FROM recovered WHERE doc_id = ?1 ORDER BY n",
     ),
+    hasHandoff: db.query("SELECT 1 FROM handoffs LIMIT 1"),
     handoff: db.query<HandoffRow, [string]>(
       "SELECT * FROM handoffs WHERE doc_id = ?1",
     ),
-    startHandoff: db.query<
-      never,
-      [
-        string,
-        string,
-        string,
-        string,
-        string | null,
-        Uint8Array,
-        number,
-        string | null,
-      ]
-    >(
-      `INSERT INTO handoffs (doc_id, key, kind, home, workspace_id, snapshot, started_at, refused)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) ON CONFLICT (doc_id) DO NOTHING`,
+    startHandoff: db.query<never, { [K in keyof Handoff]: Handoff[K] }>(
+      `INSERT OR REPLACE INTO handoffs (doc_id, key, kind, home, workspace_id, snapshot, started_at, refused)
+         VALUES ($docId, $key, $kind, $home, $workspaceId, $snapshot, $startedAt, $refused)`,
     ),
     setWorkspace: db.query<never, [string, string]>(
       "INSERT OR REPLACE INTO workspaces (doc_id, workspace_id) VALUES (?1, ?2)",
@@ -196,6 +187,11 @@ function prepare(db: Database) {
     ),
     refuseHandoff: db.query<never, [string, string]>(
       "UPDATE handoffs SET refused = ?2 WHERE doc_id = ?1",
+    ),
+    saveReceipts: db.query<never, [string]>(
+      `INSERT INTO handoff_receipts (doc_id, user_id, device_id, client_seq, upstream_seq)
+       SELECT doc_id, user_id, device_id, client_seq, row_number() OVER (ORDER BY n)
+       FROM handoff_settings WHERE doc_id = ?1`,
     ),
     removeHandoff: db.query<never, [string]>(
       "DELETE FROM handoffs WHERE doc_id = ?1",
@@ -333,26 +329,31 @@ function handoffRecords(
   inOne: (fn: () => void) => void,
 ): Pick<
   NodeRecords,
-  "handoff" | "startHandoff" | "refuseHandoff" | "finishHandoff"
+  "hasHandoff" | "handoff" | "startHandoff" | "refuseHandoff" | "finishHandoff"
 > {
   return {
+    hasHandoff: () => sql.hasHandoff.get() !== null,
     handoff(docId) {
       const row = sql.handoff.get(docId);
       return row === null ? null : toHandoff(row);
     },
-    startHandoff(handoff) {
+    startHandoff(handoff, transfer) {
       inOne(() => {
-        const { changes } = sql.startHandoff.run(
-          handoff.docId,
-          handoff.key,
-          handoff.kind,
-          handoff.home,
-          handoff.workspaceId,
-          handoff.snapshot,
-          handoff.startedAt,
-          handoff.refused,
-        );
-        if (changes === 1) sql.removeWorkspace.run(handoff.docId);
+        const { docId } = handoff;
+        const row = sql.handoff.get(docId);
+        if (
+          !canStartHandoff(
+            handoff,
+            transfer,
+            row === null ? null : toHandoff(row),
+            sql.docState.get(docId) !== null,
+          )
+        )
+          return;
+        sql.startHandoff.run(handoff);
+        sql.removeWorkspace.run(docId);
+        if (transfer)
+          sql.setDocState.run(docId, transfer.userId, "handing_off", 0, now());
       });
     },
     refuseHandoff(docId, reason) {
@@ -363,6 +364,7 @@ function handoffRecords(
     },
     finishHandoff(docId, generation) {
       inOne(() => {
+        sql.saveReceipts.run(docId);
         sql.removeHandoff.run(docId);
         sql.synced.run(docId, generation, now());
       });
@@ -386,6 +388,7 @@ export function openSqliteRecords(
     ...peopleRecords(sql, random),
     ...docRecords(sql, now, inOne),
     ...handoffRecords(sql, now, inOne),
+    ...settingRecords(db, inOne),
     close: () => db.close(),
   };
 }

@@ -240,6 +240,7 @@ export function buildPrompterFeed(
   home: Home,
   rundownId: string,
   rundown: RundownJSON,
+  withdrawn: ReadonlyMap<string, number> | undefined,
 ): PrompterFeed {
   const runOrder = buildRunOrder(rundown);
   const file = storage.open(home);
@@ -252,6 +253,8 @@ export function buildPrompterFeed(
     if (!isValidStoryInHome(storage, home, row.docId)) continue;
     const latest = latestByRow.get(row.id);
     if (latest === undefined || !mayShow(rundown, row, latest)) continue;
+    if (rundown.approvalRequired && withdrawn?.get(row.id) === latest.sentAt)
+      continue;
     const blocks = readSendBlocks(storage, home, file, latest);
     if (blocks === null) continue;
     stories.push({

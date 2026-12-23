@@ -636,6 +636,34 @@ test("composeNodeServices wires prompter control HTTP forwarding for both static
   };
   expect(statusBody.operator?.deviceId).toBe("d1");
 
+  const pending = sync.authorityWrite(LOCAL_RUNDOWN, {
+    userId: "sam",
+    origin: "system",
+    edit: () => ({ ok: true }),
+    inTransaction() {},
+  });
+  fc.runDeferred();
+  expect((await pending).ok).toBe(true);
+  fc.advance(29_000);
+  const control = composed.config.prompter!.control;
+  const renewed = await control.take(
+    { userId: "sam", name: "Sam" },
+    LOCAL_RUNDOWN,
+    { deviceId: "d1", expectedUserId: null },
+  );
+  expect(renewed.ok).toBe(true);
+  fc.advance(1_000);
+  expect(sync.stats().loadedRooms).toBe(0);
+  expect(await control.status("sam", LOCAL_RUNDOWN)).toMatchObject({
+    ok: true,
+    value: { operator: { deviceId: "d1" } },
+  });
+  fc.advance(29_000);
+  expect(await control.status("sam", LOCAL_RUNDOWN)).toMatchObject({
+    ok: true,
+    value: { operator: null },
+  });
+
   composed.stop();
   composed.config.prompter?.stop();
 });

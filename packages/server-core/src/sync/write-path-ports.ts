@@ -1,12 +1,42 @@
 // What the write path is given, and what it publishes once a commit has written an update.
 import type { TransactionReport } from "@manent/crdt";
 import type { Issue } from "@manent/schema";
+import type { AppendItem } from "@manent/storage";
 import type { CopiesKeptControl } from "@manent/sync-protocol";
 import type { TokenBucket } from "../limits/bucket.ts";
 import type { Refusal } from "./errors.ts";
 import type { HeldQueue } from "./held.ts";
+import type { ReplayItem } from "../rebuild/replay-write.ts";
+import type { AuthorityItem } from "./authority-write.ts";
+import type { IngestItem } from "./ingest.ts";
 import type { Peer, SettingRules, SyncLimits, Upstream } from "./ports.ts";
 import type { Room, Rooms, Subscription } from "./rooms.ts";
+
+/** What a turn holds until its commit. `ack` is a resend, acknowledged in its place. */
+type PeerItem = {
+  room: Room;
+  subscription: Subscription;
+  clientSeq: number;
+  /** A setting request, not a push. */
+  setting: boolean;
+  settingDevice?: string;
+  /** Set by the commit: the sequence given, or for any other item the head it is answered at. */
+  seq: number;
+} & (
+  | {
+      kind: "append";
+      append: AppendItem;
+      report: TransactionReport | null;
+      schemaTo: number | null;
+      engineTo: number | null;
+      /** The push was marked `heal`, whatever client ids it carries. */
+      heal: boolean;
+    }
+  | { kind: "ack" }
+  | { kind: "relay_set"; request: { key: string; value: Uint8Array } }
+);
+/** An entry of the write path's queue: what a commit writes, then answers. */
+export type QueuedItem = PeerItem | ReplayItem | IngestItem | AuthorityItem;
 
 export interface Committed {
   room: Room;
