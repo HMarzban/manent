@@ -66,11 +66,31 @@ function isSame(a: BlockJSON, b: BlockJSON): boolean {
   return spelling(a) === spelling(b);
 }
 
+/** Concurrent moves can leave a stale copy first and the live block later. */
+function liveDuplicates(
+  blocks: readonly BlockJSON[],
+  theirs: ReadonlyMap<string, BlockJSON>,
+): Set<string> {
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const block of blocks) {
+    const id = idOf(block);
+    if (id === null) continue;
+    if (seen.has(id)) {
+      const live = theirs.get(id);
+      if (live && isSame(block, live)) duplicates.add(id);
+    }
+    seen.add(id);
+  }
+  return duplicates;
+}
+
 /** What becomes of one block of mine, given its base and theirs (null: not held). */
 function outcomeOf(
   base: BlockJSON | null,
   mine: BlockJSON,
   theirs: BlockJSON | null,
+  repeatsLive: boolean,
 ): Outcome {
   if (base === null) {
     if (theirs === null) return { kind: "insert" };
@@ -78,7 +98,11 @@ function outcomeOf(
   }
   if (isSame(mine, base)) return NOTHING;
   if (theirs === null) return SET_ASIDE;
-  if (isSame(theirs, base)) return { kind: "replace", block: mine };
+  // A direct replacement would discard the live copy from both the script and recovery.
+  if (isSame(theirs, base))
+    return repeatsLive
+      ? { kind: "overlap", theirs }
+      : { kind: "replace", block: mine };
   if (isSame(mine, theirs)) return NOTHING;
   const merged = mergeBlock(base, mine, theirs);
   if (!merged.ok) return { kind: "overlap", theirs };
@@ -133,25 +157,33 @@ function record(
  * only when theirs holds it unchanged. Only mine's first block of an ID is
  * matched, as two devices splitting one block at once may leave an ID twice:
  * a later one is never written, and its text is set aside unless base or
- * theirs holds that block as it is.
+ * theirs holds that block as it is. Device recovery files every later copy.
  */
 export function mergeByBlock(
   base: DocJSON,
   mine: DocJSON,
   theirs: DocJSON,
+  duplicateText: "unheld" | "all" = "unheld",
 ): BlockMerge {
   const [baseById, theirsById] = [byId(base), byId(theirs)];
   const found: Found = { ops: [], overlaps: [], setAside: [] };
   const mineIds = new Set<string>();
+  const blocks = blocksIn(mine);
+  const duplicates = liveDuplicates(blocks, theirsById);
+  const recovered: SetAsideBlock[] = [];
   let held: Set<string> | null = null;
   let anchor: string | null = null;
-  for (const block of blocksIn(mine)) {
+  for (const block of blocks) {
     const id = idOf(block);
     if (id === null) {
       found.ops.push({ op: "insert", after: anchor, block });
       continue;
     }
     if (mineIds.has(id)) {
+      if (duplicateText === "all") {
+        recovered.push({ blockId: id, nearBlockId: null, text: textOf(block) });
+        continue;
+      }
       held ??= new Set([...blocksIn(base), ...blocksIn(theirs)].map(spelling));
       if (!held.has(spelling(block)))
         record(found, SET_ASIDE, block, id, anchor);
@@ -162,6 +194,7 @@ export function mergeByBlock(
       baseById.get(id) ?? null,
       block,
       theirsById.get(id) ?? null,
+      duplicates.has(id),
     );
     record(found, outcome, block, id, anchor);
     if (outcome.kind === "insert" || theirsById.has(id)) anchor = id;
@@ -171,6 +204,7 @@ export function mergeByBlock(
     if (!mineIds.has(id) && kept !== undefined && isSame(kept, block))
       found.ops.push({ op: "delete", id });
   }
+  found.setAside.push(...recovered);
   return {
     ...found,
     applied: new Set(found.ops.map(writtenId)).size,

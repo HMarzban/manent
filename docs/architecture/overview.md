@@ -137,6 +137,8 @@ Each seam is an interface placed where a replacement is plausible.
 
 The server and the device share the replay writer in `crdt`. A device changing copies records typing made after its last sent edit separately from typing already replayed. An edit that finishes in the previous tab or input method carries its own character positions. Applying these changes together keeps a temporary replacement out of the local journal.
 
+Server replay, relay updates and device recovery pass all copies of a block to the three-way merger in `revisions`. When concurrent moves leave a later copy identical to the live block, the merger keeps the live wording and returns the first copy for review if it would otherwise directly replace that block. Independent insertions can still merge. Device recovery also files the later copies in Recovered text.
+
 ```text
 doc ── section+ ── block+ ── text*
 ```

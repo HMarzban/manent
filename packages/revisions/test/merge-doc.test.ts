@@ -84,6 +84,34 @@ test("a block both sides changed so that the changes touch is kept as theirs, wi
   );
 });
 
+test("a later copy matching the live block prevents a stale replacement", () => {
+  const live = b(A, "Fog over the harbour");
+  const stale = b(A, "The harbour");
+  const current = doc(live);
+  expect(mergeByBlock(current, doc(stale, live), current)).toEqual({
+    ops: [],
+    overlaps: [{ blockId: A, mine: stale, theirs: live }],
+    setAside: [],
+    applied: 0,
+    result: current,
+  });
+  // Without a second copy, shortening the line is an ordinary edit.
+  expect(mergeByBlock(current, doc(stale), current).ops).toEqual([
+    { op: "replace", block: stale },
+  ]);
+});
+
+test("a repeated live copy still allows independent insertions to merge", () => {
+  const live = b(A, "rain falls hard");
+  const merged = mergeByBlock(
+    doc(b(A, "rain falls")),
+    doc(b(A, "cold rain falls"), live),
+    doc(live),
+  );
+  expect(merged.result).toEqual(doc(b(A, "cold rain falls hard")));
+  expect(merged.overlaps).toEqual([]);
+});
+
 test("merging the result again changes nothing", () => {
   const { base, mine, theirs } = table();
   const { result } = mergeByBlock(base, mine, theirs);

@@ -69,29 +69,6 @@ export interface MineMerge {
   leftovers: Leftover[];
 }
 
-/** Mine without the blocks whose ID an earlier block of mine holds, and those blocks. */
-function firstOfEachId(mine: DocJSON): {
-  mine: DocJSON;
-  repeated: BlockJSON[];
-} {
-  const seen = new Set<string>();
-  const repeated: BlockJSON[] = [];
-  const isFirst = (block: BlockJSON): boolean => {
-    const id = block.attrs?.id;
-    if (typeof id !== "string" || !seen.has(id)) {
-      if (typeof id === "string") seen.add(id);
-      return true;
-    }
-    repeated.push(block);
-    return false;
-  };
-  const content = (mine.content ?? []).map((section) => ({
-    ...section,
-    content: (section.content ?? []).filter(isFirst),
-  }));
-  return { mine: { ...mine, content }, repeated };
-}
-
 /**
  * Mine's changes against base, applied to theirs block by block. A block of
  * mine whose ID an earlier one holds too (as two devices splitting one block
@@ -105,21 +82,10 @@ export function mergeMine(
   theirs: DocJSON,
   setAside: "merge" | "rejected",
 ): MineMerge {
-  const unique = firstOfEachId(mine);
-  const merge = mergeByBlock(base, unique.mine, theirs);
+  const merge = mergeByBlock(base, mine, theirs, "all");
   const leftovers: Leftover[] = [
     ...merge.overlaps.map((overlap) => overlapLeftover(overlap, [])),
     ...merge.setAside.map((block) => textLeftover(block, setAside)),
-    ...unique.repeated.map((block) =>
-      textLeftover(
-        {
-          blockId: typeof block.attrs?.id === "string" ? block.attrs.id : null,
-          nearBlockId: null,
-          text: runText(block),
-        },
-        setAside,
-      ),
-    ),
   ];
   return { ops: merge.ops, applied: merge.applied, leftovers };
 }

@@ -9,6 +9,7 @@ import {
 } from "@manent/crdt";
 import type { BlockWriter, CrdtDoc } from "@manent/crdt";
 import { blockText, blockView } from "@manent/schema";
+import type { DocJSON } from "@manent/schema";
 import { CODE } from "@manent/sync-protocol";
 import * as entry from "../src/index.ts";
 import { ACK_TIMEOUT_MS, BACKOFF_BASE_MS, HEARTBEAT_MS } from "../src/index.ts";
@@ -18,7 +19,7 @@ import type {
   DocMeta,
   StoredUpdate,
 } from "../src/index.ts";
-import { PushRecovery } from "../src/recovery/recover.ts";
+import { PushRecovery, mergeMine } from "../src/recovery/recover.ts";
 import type { RecoveryHost } from "../src/recovery/recover.ts";
 import { freshMeta } from "../src/session/journal-meta.ts";
 import type { Journal } from "../src/session/journal.ts";
@@ -95,6 +96,38 @@ function textAfter2(w: World, updates: readonly Uint8Array[]): string {
   for (const update of updates) doc.applyUpdate(update);
   return textOf(doc);
 }
+
+test("recovery keeps the live copy and files both wordings when a stale copy comes first", () => {
+  const live = block(B1, "Fog over the harbour");
+  const stale = block(B1, "The harbour");
+  const current: DocJSON = {
+    type: "doc",
+    content: [{ type: "section", content: [live] }],
+  };
+  const mine: DocJSON = {
+    type: "doc",
+    content: [{ type: "section", content: [stale, live] }],
+  };
+  expect(mergeMine(current, mine, current, "rejected")).toMatchObject({
+    ops: [],
+    applied: 0,
+    leftovers: [
+      {
+        cause: "overlap",
+        blockId: B1,
+        text: "The harbour",
+        mine: stale,
+        theirs: live,
+      },
+      {
+        cause: "rejected",
+        blockId: B1,
+        nearBlockId: null,
+        text: "Fog over the harbour",
+      },
+    ],
+  });
+});
 
 test("a permanently rejected push is kept as a recovered version and written back under a new client ID", async () => {
   const w = await setup();

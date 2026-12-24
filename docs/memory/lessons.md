@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Check which copy survives a move before discarding a duplicate
+
+- Date: 2026-12-24
+
+### What happened
+
+Two devices moved the same heading. The first local copy lacked another writer’s typing. A later copy matched the live heading, so the server discarded it and then replaced the live heading with the first copy. The newer words disappeared from both the script and Recovered text.
+
+### How it was caught
+
+A randomised history test found the loss. Eleven operations reproduced it with two writers and two devices each. A separate test showed that device recovery also removed the later copy before comparing the alternatives.
+
+### Rule
+
+Give the merger every copy. When a later copy matches the live block, keep the first copy for review if it would directly replace that block. Test the final script as well as the recovery items. Keep ordinary edits and independent insertions working.
+
+### Enforced by
+
+`packages/testkit/test/history-fuzz.test.ts`, `packages/revisions/test/merge-doc.test.ts` and `packages/sync-client/test/recovery.test.ts`.
+
 ## Distinguish an unanswered subscription from a skipped reply
 
 - Date: 2026-12-23

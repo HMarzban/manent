@@ -10,13 +10,13 @@ import {
   scriptBody,
 } from "@manent/crdt";
 import type { CrdtDoc } from "@manent/crdt";
+import { mergeByBlock } from "@manent/revisions";
 import type { Overlap, SetAsideBlock } from "@manent/revisions";
 import type { BlockOp, DocJSON } from "@manent/schema";
 import type { Storage } from "@manent/storage";
 import { isDocKind } from "@manent/sync-protocol";
 import type { Message } from "@manent/sync-protocol";
 import { SYSTEM_USER_ID, moveRoom } from "../rebuild/rebuilder.ts";
-import { mergeUnique } from "../rebuild/unique-merge.ts";
 import { writerClientId } from "./client-ids.ts";
 import type { HeldQueue } from "./held.ts";
 import { ingestItem } from "./ingest.ts";
@@ -136,7 +136,7 @@ export function createRelayIntake(ports: {
       const finalState = committed.doc.encodeState();
       committed.doc.destroy();
       const upstream = loadDoc(theirs);
-      const merge = mergeUnique(base, mine, materialize(upstream));
+      const merge = mergeByBlock(base, mine, materialize(upstream));
       const written = readStateVector(upstream.encodeStateVector());
       upstream.destroy();
       const next = nextOf(room, { state: theirs, written }, merge.ops, ids);

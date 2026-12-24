@@ -13,6 +13,7 @@ import {
   updateMeta,
 } from "@manent/crdt";
 import type { TypedText } from "@manent/crdt";
+import { mergeThrough } from "@manent/revisions";
 import type { BlockMerge } from "@manent/revisions";
 import { blockText, blockView, blocksOf, validateBlocks } from "@manent/schema";
 import type {
@@ -38,7 +39,6 @@ import { replayBase } from "./replay-base.ts";
 import { writeReplayMaps } from "./replay-maps.ts";
 import type { ReplayMapChanges } from "./replay-maps.ts";
 import { readRequest, storedResponse } from "./replay-request.ts";
-import { mergeUniqueThrough } from "./unique-merge.ts";
 
 export type ReplayOutcome =
   { ok: true; response: ReplayResponse } | { ok: false; code: ReplayRefusal };
@@ -296,7 +296,7 @@ export function createReplay(
       ? [current]
       : [...checked.frozen.map(contentOf), current];
     const base = shared ? current : checked.base;
-    const merge = mergeUniqueThrough(base, checked.mine, theirs);
+    const merge = mergeThrough(base, checked.mine, theirs);
     if (!isWritable(merge.ops)) return refused("invalid");
     const held = readStateVector(doc.encodeStateVector());
     const writer =

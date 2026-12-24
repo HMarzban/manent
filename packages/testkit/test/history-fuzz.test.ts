@@ -1,4 +1,4 @@
-import { test } from "bun:test";
+import { expect, test } from "bun:test";
 import { isSceneHeading } from "@manent/revisions";
 import fc from "fast-check";
 import { blocksOfDoc } from "../src/index.ts";
@@ -98,11 +98,15 @@ async function applyHistoryOp(w: HistoryWorld, op: HistoryOp): Promise<void> {
   applyOp(w, op);
 }
 
-/** The run's ops in its world, then the invariants once the world has settled. */
-async function play(run: HistoryRun): Promise<void> {
+async function settledWorld(run: HistoryRun): Promise<HistoryWorld> {
   const w = await worldOf(run);
   for (const op of run.ops) await applyHistoryOp(w, op);
   await w.settle();
+  return w;
+}
+
+async function play(run: HistoryRun): Promise<void> {
+  const w = await settledWorld(run);
   w.check();
 }
 
@@ -283,6 +287,31 @@ const OFFLINE_JOIN_OVERLAP: HistoryRun = {
     { device: 1, kind: "quiet" },
   ],
 };
+
+test("concurrent moves keep the other writer's typing in the heading after replay", async () => {
+  const w = await settledWorld({
+    seed: 6_494_617,
+    users: ["dana", "sam"],
+    devices: 2,
+    faults: { duplicate: 0 },
+    ops: [
+      { device: 3, kind: "type", block: 0, at: 0 },
+      { device: 3, kind: "move", block: 0, length: 2, target: 0 },
+      { device: 5, kind: "insert", block: 0 },
+      { device: 5, kind: "restore", block: 0, at: 0 },
+      { device: 0, kind: "rebuild" },
+      { device: 0, kind: "offline" },
+      { device: 0, kind: "element", block: 0, element: 0 },
+      { device: 0, kind: "type", block: 0, at: 0 },
+      { device: 5, kind: "move", block: 0, length: 2, target: 0 },
+      { device: 0, kind: "deliver", frames: 8 },
+      { device: 0, kind: "quiet" },
+    ],
+  });
+  expect(w.rebuilds()).toBe(1);
+  expect(w.serverText()[0]).toBe("[fz:1]EXT. HARBOUR WALL - DAWN");
+  w.check();
+});
 
 test("text someone typed into a block a device moved offline, unseen, stays in the script across a rebuild", async () => {
   await play(MOVED_BEFORE_TYPING_ARRIVED);
