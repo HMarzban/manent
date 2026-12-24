@@ -1,12 +1,12 @@
 // Classifies changed paths into CI routing targets and transitive affected workspaces.
-import { appendFileSync } from "node:fs";
+import { appendFileSync, existsSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { RULES } from "../boundaries.config.ts";
 import type { WorkspaceRule } from "../boundaries.config.ts";
 
 export type CiEvent =
   "push" | "pull_request" | "schedule" | "workflow_dispatch";
-export type VerifyScope = "none" | "linux-full" | "os-targeted" | "all-full";
+export type VerifyScope = "none" | "linux-only" | "os-targeted" | "all-full";
 export type OsTarget = "ubuntu-24.04" | "macos-15" | "windows-2025";
 
 const words = (s: string): string[] => s.trim().split(/\s+/);
@@ -19,7 +19,7 @@ export const OS_TARGETED_ROOTS: readonly string[] = words(
   "./tools ./apps/server ./apps/desktop ./packages/i18n ./packages/storage ./packages/local-node ./packages/server-core ./bench ./apps/web/test/build.test.ts ./packages/demo/test/coverage.test.ts ./packages/demo/test/locale-ar.test.ts ./packages/demo/test/locale-es.test.ts ./packages/demo/test/locale-fa.test.ts ./packages/demo/test/locale-fr.test.ts ./packages/demo/test/locale-meta.test.ts ./packages/demo/test/locale-seeder.test.ts ./packages/demo/test/locale-seeds.test.ts",
 );
 export const ALL_UNIT_ROOTS: readonly string[] = words(
-  "./bench ./tools ./packages ./apps",
+  "./bench ./tools ./packages ./apps ./e2e/test",
 );
 export const ZERO_SHA = "0000000000000000000000000000000000000000";
 
@@ -63,7 +63,7 @@ const isClone = makeRule(
   "package.json bun.lock bunfig.toml Makefile apps/web/build.ts .github/workflows/ci.yml tools/demo/ e2e/clone/ apps/server/ packages/demo/",
 );
 const isRootInfra = makeRule(
-  "package.json bun.lock bunfig.toml tsconfig.json tsconfig.base.json .oxlintrc.json .gitattributes Makefile .github/workflows/ci.yml tools/boundaries.config.ts types/ tools/ci/ packages/testkit/",
+  "package.json bun.lock bunfig.toml tsconfig.json tsconfig.base.json .oxlintrc.json .gitattributes Makefile .github/workflows/ci.yml tools/boundaries.config.ts types/ tools/ci/ tools/verify-affected.ts packages/testkit/",
 );
 const isOsSensitive = makeRule(
   "apps/web/build.ts apps/web/test/build.test.ts tools/ apps/server/ apps/desktop/ packages/i18n/src/desktop-words.ts packages/storage/ packages/local-node/ packages/server-core/ bench/ e2e/clone/ packages/demo/",
@@ -79,7 +79,7 @@ export function workspaceOfPath(file: string): string | null {
   if (path === "") return null;
   const [head = "", second] = path.split("/");
   const key = head === "packages" || head === "apps" ? second : head;
-  return key !== undefined && key in RULES.workspaces ? key : null;
+  return key !== undefined && Object.hasOwn(RULES.workspaces, key) ? key : null;
 }
 
 export function workspaceDir(key: string): string {
@@ -115,6 +115,103 @@ export function affectedWorkspacesFor(
   return [...visited].toSorted();
 }
 
+export interface UnitSelection {
+  mode: "checks-only" | "site" | "affected" | "full";
+  roots: string[];
+}
+
+const fullUnits = (): UnitSelection => ({
+  mode: "full",
+  roots: [...ALL_UNIT_ROOTS],
+});
+const sharedCode = makeRule(
+  "packages/client-web/ packages/schema/ packages/crdt/ packages/crdt-binding/ packages/sync-client/ packages/sync-protocol/ packages/revisions/ packages/storage/ packages/local-node/ packages/server-core/ packages/pagination/ packages/perf/ tools/verify-affected.ts",
+);
+
+/** Only pass known workspace paths or existing, shell-safe test names to runners. */
+function changedTests(paths: readonly string[]): string[] | null {
+  const code = paths.filter((path) => !isNonCode(path));
+  if (!code.length) return null;
+  for (const path of code) {
+    const ws = workspaceOfPath(path);
+    if (
+      !ws ||
+      ws === "e2e" ||
+      ws === "bench" ||
+      !path.startsWith(workspaceDir(ws) + "/test/") ||
+      !/^[a-zA-Z0-9_./-]+\.test\.tsx?$/.test(path) ||
+      path.includes("..") ||
+      !existsSync(path)
+    )
+      return null;
+  }
+  return code.map((path) => "./" + path).toSorted();
+}
+
+/** The same unit selection for a developer's checkout and the Linux CI gate. */
+export function selectUnits(
+  files: readonly string[],
+  r: Classification,
+): UnitSelection {
+  if (r.verifyScope === "all-full") return fullUnits();
+  if (!r.runCode)
+    return r.runSite
+      ? { mode: "site", roots: ["./tools/test/site.test.ts"] }
+      : { mode: "checks-only", roots: [] };
+  const paths = [...new Set(files.map(normalizePath).filter(Boolean))];
+  if (!paths.length) return fullUnits();
+  const tests = changedTests(paths);
+  const roots = new Set(tests);
+  if (!tests) {
+    for (const path of paths) {
+      if (isNonCode(path)) continue;
+      if (
+        sharedCode(path) ||
+        path.endsWith("/package.json") ||
+        path.endsWith("/tsconfig.json")
+      )
+        return fullUnits();
+      if (path.startsWith(".github/workflows/")) {
+        roots.add("./tools");
+        continue;
+      }
+      const ws = workspaceOfPath(path);
+      if (!ws || !path.startsWith(workspaceDir(ws) + "/")) return fullUnits();
+      if (ws === "e2e")
+        roots.add(path.startsWith("e2e/clone/") ? "./e2e/clone" : "./e2e/test");
+    }
+    for (const ws of r.affectedWorkspaces)
+      if (ws !== "e2e") roots.add("./" + workspaceDir(ws));
+    // Testkit and bench start the server directly. They have no app import edge.
+    if (roots.has("./apps/server")) {
+      roots.add("./packages/testkit");
+      roots.add("./bench");
+      roots.add("./tools");
+    }
+    // These tests also read source files rather than importing them.
+    if (!roots.has("./tools")) {
+      if (roots.has("./apps/web"))
+        for (const name of [
+          "colours",
+          "glossary",
+          "i18n",
+          "registry-words",
+          "theme",
+          "ui-rules",
+        ])
+          roots.add("./tools/test/" + name + ".test.ts");
+      if (roots.has("./apps/desktop"))
+        roots.add("./tools/test/desktop-build.test.ts");
+      if (r.affectedWorkspaces.some((ws) => ws !== "e2e"))
+        roots.add("./tools/test/size.test.ts");
+    }
+  }
+  if (r.runSite && !roots.has("./tools"))
+    roots.add("./tools/test/site.test.ts");
+  if (!roots.size) return fullUnits();
+  return { mode: "affected", roots: [...roots].toSorted() };
+}
+
 const osFor = (all: boolean): OsTarget[] =>
   all ? [...ALL_OS_TARGETS] : [...LINUX_OS_TARGETS];
 
@@ -132,21 +229,28 @@ export function classifyChangedFiles(
     !full && options.event === "workflow_dispatch" && paths.length === 0;
   const runSite = full || dispatchDefault || paths.some(isSite);
   const runCode = full || dispatchDefault || paths.some((p) => !isNonCode(p));
-  const runClone = full || dispatchDefault || paths.some(isClone);
+  const direct = full || paths.some(isRootInfra) ? null : changedTests(paths);
+  const runClone = full || dispatchDefault || (!direct && paths.some(isClone));
   const verifyScope: VerifyScope = full
     ? "all-full"
     : dispatchDefault
-      ? "linux-full"
+      ? "linux-only"
       : !runCode
         ? "none"
         : paths.some(isRootInfra)
           ? "all-full"
           : options.event === "push" && paths.some(isOsSensitive)
             ? "os-targeted"
-            : "linux-full";
+            : "linux-only";
   const targeted = verifyScope === "os-targeted";
   const allFull = verifyScope === "all-full";
-  const crossOsShards = targeted ? [1, 2] : allFull ? [1, 2, 3, 4] : [];
+  const crossOsShards = targeted
+    ? direct
+      ? [1]
+      : [1, 2]
+    : allFull
+      ? [1, 2, 3, 4]
+      : [];
   return {
     runCode,
     runSite,
@@ -155,7 +259,7 @@ export function classifyChangedFiles(
     osTargets: verifyScope === "none" ? [] : osFor(targeted || allFull),
     cloneOsTargets: runClone ? osFor(allFull || options.event === "push") : [],
     crossOsRoots: targeted
-      ? [...OS_TARGETED_ROOTS]
+      ? (direct ?? [...OS_TARGETED_ROOTS])
       : allFull
         ? [...ALL_UNIT_ROOTS]
         : [],
@@ -165,8 +269,11 @@ export function classifyChangedFiles(
   };
 }
 
-export const formatGithubOutputs = (r: Classification): string =>
-  `run_code=${r.runCode}\nrun_clone=${r.runClone}\nrun_site=${r.runSite}\nverify_scope=${r.verifyScope}\nos_targets=${JSON.stringify(r.osTargets)}\nclone_os_targets=${JSON.stringify(r.cloneOsTargets)}\ncross_os_roots=${r.crossOsRoots.join(" ")}\ncross_os_shards=${JSON.stringify(r.crossOsShards)}\ncross_os_shard_total=${r.crossOsShardTotal}\n`;
+export const formatGithubOutputs = (
+  r: Classification,
+  units: UnitSelection,
+): string =>
+  `unit_mode=${units.mode}\nunit_roots=${units.roots.join(" ")}\nrun_code=${r.runCode}\nrun_clone=${r.runClone}\nrun_site=${r.runSite}\nverify_scope=${r.verifyScope}\nos_targets=${JSON.stringify(r.osTargets)}\nclone_os_targets=${JSON.stringify(r.cloneOsTargets)}\ncross_os_roots=${r.crossOsRoots.join(" ")}\ncross_os_shards=${JSON.stringify(r.crossOsShards)}\ncross_os_shard_total=${r.crossOsShardTotal}\n`;
 
 export const formatSummary = (
   r: Classification,
@@ -219,14 +326,16 @@ export function diffChangedFiles(opts: {
     return { files: [], fallbackAll: false };
   if (base === "" || base === ZERO_SHA) return { files: [], fallbackAll: true };
   const range = `${base}${opts.event === "pull_request" ? "..." : ".."}${opts.head?.trim() || "HEAD"}`;
-  const proc = Bun.spawnSync(["git", "diff", "--name-only", range], {
-    cwd: opts.cwd ?? process.cwd(),
-    stdout: "pipe",
-    stderr: "pipe",
-  });
+  const proc = Bun.spawnSync(
+    ["git", "diff", "--no-renames", "--name-only", "-z", range, "--"],
+    {
+      cwd: opts.cwd ?? process.cwd(),
+      stdout: "pipe",
+      stderr: "pipe",
+    },
+  );
   if (proc.exitCode !== 0) return { files: [], fallbackAll: true };
-  const out = proc.stdout.toString().trim();
-  const files = out === "" ? [] : out.split(/\r?\n/).map((l) => l.trim());
+  const files = proc.stdout.toString().split("\0").filter(Boolean);
   return { files, fallbackAll: files.length === 0 };
 }
 
@@ -236,10 +345,16 @@ if (import.meta.main) {
     ? { files: [], fallbackAll: false }
     : diffChangedFiles(cli);
   const res = classifyChangedFiles(diff.files, { ...cli, ...diff });
+  const units = selectUnits(diff.files, res);
+  // Hosted clone tests run in a separate job.
+  if (res.runClone && units.mode === "affected") {
+    units.roots = units.roots.filter((root) => root !== "./e2e/clone");
+    if (!units.roots.length) units.mode = "checks-only";
+  }
   if (cli.githubOutput)
-    appendFileSync(cli.githubOutput, formatGithubOutputs(res), "utf8");
+    appendFileSync(cli.githubOutput, formatGithubOutputs(res, units), "utf8");
   const out = cli.json
-    ? JSON.stringify(res, null, 2)
+    ? JSON.stringify({ ...res, units }, null, 2)
     : formatSummary(res, diff.files.length, diff.fallbackAll);
   console.log(out);
 }

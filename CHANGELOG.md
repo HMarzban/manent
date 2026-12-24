@@ -39,6 +39,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Changed
 
+- 2026-12-24 — Local verification and automatic checks select tests from changed files and their dependants. Preview the selection with `bun run verify:plan`. Release checks still run the complete unit suite.
+
 - 2026-12-21 — Desktop builds keep the runtime [supplied by Electrobun](docs/decisions/0125-keep-the-desktop-runtime-supplied-by-electrobun.md). Development and CI still use Bun 1.4.5. The installed application must pass its own checks.
 
 - 2026-12-16 — Updated the [release evidence](docs/development/testing.md#release-evidence-from-16-december-2026) and [recovery checks](docs/development/benchmarks.md#interpreting-a-run). The current download remains v0.1.1. Browser, memory and desktop checks remain open for v0.1.2.

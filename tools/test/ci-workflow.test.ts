@@ -98,6 +98,7 @@ test("checks runs static verification, delegates routing to tools/ci/classify.ts
   const checks = ci.jobs.checks!;
   expect(checks["runs-on"]).toBe("ubuntu-24.04");
   expect(Object.keys(checks.outputs ?? {})).toEqual([
+    "unit_mode",
     "run_code",
     "run_clone",
     "run_site",
@@ -130,13 +131,32 @@ test("checks runs static verification, delegates routing to tools/ci/classify.ts
   const siteStep = checks.steps.find(
     (s) => s.run === "bun test tools/test/site.test.ts",
   );
-  expect(siteStep?.if).toBe("steps.changes.outputs.run_site == 'true'");
+  expect(siteStep?.if).toBe("steps.changes.outputs.unit_mode == 'site'");
+});
+
+test("affected Ubuntu runs use the selected roots and full verification is explicit at release", async () => {
+  const release = await parseWorkflow("release.yml");
+  const checks = ci.jobs.checks!;
+  const targeted = checks.steps.find(
+    (step) => step.name === "Test affected workspaces",
+  );
+  expect(targeted?.if).toBe("steps.changes.outputs.unit_mode == 'affected'");
+  expect(targeted?.env?.UNIT_ROOTS).toBe(
+    "${{ steps.changes.outputs.unit_roots }}",
+  );
+  expect(targeted?.run).toContain('"${roots[@]}"');
+  expect(ci.jobs.verify!.if).toBe("needs.checks.outputs.unit_mode == 'full'");
+  expect(
+    release.jobs.preflight!.steps.some(
+      (step) => step.run === "bun run verify --full",
+    ),
+  ).toBe(true);
 });
 
 test("verify runs 4-way sharded Ubuntu zero-browser test:unit:ci with Ubuntu-specific timings and corpus cache", () => {
   const verify = ci.jobs.verify!;
   expect(verify.needs).toBe("checks");
-  expect(verify.if).toBe("needs.checks.outputs.run_code == 'true'");
+  expect(verify.if).toBe("needs.checks.outputs.unit_mode == 'full'");
   expect(verify["runs-on"]).toBe("ubuntu-24.04");
   expect(verify.strategy?.["fail-fast"]).toBe(false);
   expect(verify.strategy?.matrix).toEqual({ shard: [1, 2, 3, 4] });
@@ -302,6 +322,14 @@ test("clone is path-gated over classified OS targets and ci-gate aggregates all 
   expect(gateCheck.run).toContain("needs.verify.result");
   expect(gateCheck.run).toContain("needs.verify-cross-os.result");
   expect(gateCheck.run).toContain("needs.clone.result");
+  expect(gateCheck.env?.VERIFY_SCOPE).toBe(
+    "${{ needs.checks.outputs.verify_scope }}",
+  );
+  expect(gateCheck.env?.RUN_CLONE).toBe(
+    "${{ needs.checks.outputs.run_clone }}",
+  );
+  expect(gateCheck.run).toContain('case "$VERIFY_SCOPE"');
+  expect(gateCheck.run).toContain('case "$RUN_CLONE"');
 
   const download = gate.steps.find(
     (s) => s.uses === "actions/download-artifact@v4",
@@ -587,6 +615,13 @@ test("desktop workflow runs a shared Linux prepare job with desktop:check and po
     "cancel-in-progress": "${{ github.ref != 'refs/heads/main' }}",
   });
   expect(Object.keys(desktop.jobs)).toEqual(["prepare", "desktop"]);
+  for (const event of ["push", "pull_request"]) {
+    const trigger = desktop.on[event] as { paths: string[] };
+    expect(trigger.paths).toContain("!apps/desktop/test/**");
+    expect(trigger.paths).toContain("!packages/local-node/test/**");
+    expect(trigger.paths).toContain("apps/desktop/**");
+    expect(trigger.paths).toContain("packages/local-node/**");
+  }
 
   const prepare = desktop.jobs.prepare!;
   expect(prepare["runs-on"]).toBe("ubuntu-24.04");
@@ -801,7 +836,7 @@ test("release workflow tests the tag, builds production web once, reuses it acro
       .filter(Boolean),
   ).toEqual([
     "bun install --frozen-lockfile",
-    "bun run verify",
+    "bun run verify --full",
     "bun tools/desktop/devkit.ts",
     "bun run desktop:check",
     "bun run --filter @manent/e2e install-browser chromium",

@@ -295,7 +295,7 @@ Current pre-1.0 releases ship unsigned desktop installers (`macOS Apple Silicon 
 
 ## Contributing
 
-Contributions are welcome. The single verification gate is `bun run verify` (static boundary, record and formatting checks plus parallel unit tests):
+Run `bun run verify` for static checks and the tests affected by your changes. Preview the selection with `bun run verify:plan`. Use `bun run verify --full` for all unit tests.
 
 ```sh
 bun install

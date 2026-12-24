@@ -23,6 +23,7 @@ import {
   formatSummary,
   normalizePath,
   parseClassifyArgs,
+  selectUnits,
   workspaceDir,
   workspaceOfPath,
 } from "../ci/classify.ts";
@@ -277,7 +278,7 @@ describe("classifyChangedFiles routing", () => {
     }
   });
 
-  test("pure and browser-only pushes route to linux-full without macOS/Windows verify", () => {
+  test("pure and browser-only pushes route to linux-only without macOS/Windows verify", () => {
     expect(
       classifyChangedFiles(["packages/pagination/src/layout.ts"], {
         event: "push",
@@ -286,7 +287,7 @@ describe("classifyChangedFiles routing", () => {
       runCode: true,
       runSite: false,
       runClone: false,
-      verifyScope: "linux-full",
+      verifyScope: "linux-only",
       osTargets: [...LINUX_OS_TARGETS],
       cloneOsTargets: [],
       crossOsRoots: [],
@@ -315,7 +316,7 @@ describe("classifyChangedFiles routing", () => {
       runCode: true,
       runSite: false,
       runClone: false,
-      verifyScope: "linux-full",
+      verifyScope: "linux-only",
       osTargets: [...LINUX_OS_TARGETS],
       cloneOsTargets: [],
       crossOsRoots: [],
@@ -332,7 +333,7 @@ describe("classifyChangedFiles routing", () => {
       runCode: true,
       runSite: false,
       runClone: false,
-      verifyScope: "linux-full",
+      verifyScope: "linux-only",
       osTargets: [...LINUX_OS_TARGETS],
       cloneOsTargets: [],
       crossOsRoots: [],
@@ -353,7 +354,7 @@ describe("classifyChangedFiles routing", () => {
       runCode: true,
       runSite: false,
       runClone: false,
-      verifyScope: "linux-full",
+      verifyScope: "linux-only",
       osTargets: [...LINUX_OS_TARGETS],
       cloneOsTargets: [],
       crossOsRoots: [],
@@ -370,7 +371,7 @@ describe("classifyChangedFiles routing", () => {
       runCode: true,
       runSite: false,
       runClone: false,
-      verifyScope: "linux-full",
+      verifyScope: "linux-only",
       osTargets: [...LINUX_OS_TARGETS],
       cloneOsTargets: [],
       crossOsRoots: [],
@@ -387,7 +388,7 @@ describe("classifyChangedFiles routing", () => {
       runCode: true,
       runSite: false,
       runClone: false,
-      verifyScope: "linux-full",
+      verifyScope: "linux-only",
       osTargets: [...LINUX_OS_TARGETS],
       cloneOsTargets: [],
       crossOsRoots: [],
@@ -499,7 +500,7 @@ describe("classifyChangedFiles routing", () => {
     });
   });
 
-  test("OS-sensitive pull requests stay linux-full unless fullMatrix is requested", () => {
+  test("OS-sensitive pull requests stay linux-only unless fullMatrix is requested", () => {
     expect(
       classifyChangedFiles(["packages/i18n/src/desktop-words.ts"], {
         event: "pull_request",
@@ -508,7 +509,7 @@ describe("classifyChangedFiles routing", () => {
       runCode: true,
       runSite: false,
       runClone: false,
-      verifyScope: "linux-full",
+      verifyScope: "linux-only",
       osTargets: [...LINUX_OS_TARGETS],
       cloneOsTargets: [],
       crossOsRoots: [],
@@ -527,7 +528,7 @@ describe("classifyChangedFiles routing", () => {
       runCode: true,
       runSite: false,
       runClone: true,
-      verifyScope: "linux-full",
+      verifyScope: "linux-only",
       osTargets: [...LINUX_OS_TARGETS],
       cloneOsTargets: [...LINUX_OS_TARGETS],
       crossOsRoots: [],
@@ -644,7 +645,7 @@ describe("classifyChangedFiles routing", () => {
       runCode: true,
       runSite: true,
       runClone: true,
-      verifyScope: "linux-full",
+      verifyScope: "linux-only",
       osTargets: [...LINUX_OS_TARGETS],
       cloneOsTargets: [...LINUX_OS_TARGETS],
       crossOsRoots: [],
@@ -701,9 +702,14 @@ describe("classify CLI, git diff fallback, and output formatting", () => {
     const targeted = classifyChangedFiles(["apps/server/src/main.ts"], {
       event: "push",
     });
-    const out = formatGithubOutputs(targeted);
+    const out = formatGithubOutputs(
+      targeted,
+      selectUnits(["apps/server/src/main.ts"], targeted),
+    );
     expect(out).toBe(
       [
+        "unit_mode=affected",
+        "unit_roots=./apps/server ./bench ./packages/testkit ./tools",
         "run_code=true",
         "run_clone=true",
         "run_site=false",
@@ -870,7 +876,7 @@ describe("classify CLI, git diff fallback, and output formatting", () => {
         runCode: true,
         runSite: true,
         runClone: true,
-        verifyScope: "linux-full",
+        verifyScope: "linux-only",
         osTargets: [...LINUX_OS_TARGETS],
         cloneOsTargets: [...LINUX_OS_TARGETS],
         crossOsShards: [],
@@ -931,12 +937,31 @@ describe("classify CLI, git diff fallback, and output formatting", () => {
 });
 
 describe("verify-affected planning and local diff collection", () => {
+  const webGuards = [
+    "colours",
+    "glossary",
+    "i18n",
+    "registry-words",
+    "size",
+    "theme",
+    "ui-rules",
+  ].map((name) => "./tools/test/" + name + ".test.ts");
   test("parseVerifyAffectedArgs parses --base and defaults to origin/main", () => {
-    expect(parseVerifyAffectedArgs([])).toEqual({ base: "origin/main" });
+    expect(parseVerifyAffectedArgs([])).toEqual({
+      base: "origin/main",
+      full: false,
+      plan: false,
+    });
     expect(parseVerifyAffectedArgs(["--base", "HEAD~1"])).toEqual({
       base: "HEAD~1",
+      full: false,
+      plan: false,
     });
-    expect(parseVerifyAffectedArgs(["--base=main"])).toEqual({ base: "main" });
+    expect(parseVerifyAffectedArgs(["--base=main"])).toEqual({
+      base: "main",
+      full: false,
+      plan: false,
+    });
   });
 
   test("planAffectedRun maps docs, site, affected packages, workflows, e2e/clone, and root infra", () => {
@@ -957,7 +982,11 @@ describe("verify-affected planning and local diff collection", () => {
       planAffectedRun(["site/index.html", "apps/web/src/screens/library.tsx"]),
     ).toMatchObject({
       mode: "affected",
-      roots: ["./apps/web", "./tools/test/site.test.ts"],
+      roots: [
+        "./apps/web",
+        ...webGuards,
+        "./tools/test/site.test.ts",
+      ].toSorted(),
     });
 
     expect(
@@ -970,13 +999,13 @@ describe("verify-affected planning and local diff collection", () => {
     expect(
       planAffectedRun(["site/index.html", "e2e/editor/basic.e2e.ts"]),
     ).toMatchObject({
-      mode: "full",
-      roots: [...ALL_UNIT_ROOTS],
+      mode: "affected",
+      roots: ["./e2e/test", "./tools/test/site.test.ts"],
     });
 
     const uiPlan = planAffectedRun(["packages/ui/src/button.tsx"]);
     expect(uiPlan.mode).toBe("affected");
-    expect(uiPlan.roots).toEqual(["./apps/web", "./packages/ui"]);
+    expect(uiPlan.roots).toEqual(["./apps/web", "./packages/ui", ...webGuards]);
     expect(uiPlan.testArgs).toEqual([
       "test",
       "--parallel",
@@ -984,6 +1013,7 @@ describe("verify-affected planning and local diff collection", () => {
       ...BROWSER_BENCH_IGNORES.map((p) => `--path-ignore-patterns=${p}`),
       "./apps/web",
       "./packages/ui",
+      ...webGuards,
     ]);
 
     expect(planAffectedRun([".github/workflows/e2e.yml"])).toMatchObject({
@@ -1022,35 +1052,43 @@ describe("verify-affected planning and local diff collection", () => {
       "packages/i18n/src/locales/fa/settings.ts",
     ]);
     expect(i18nPlan.mode).toBe("affected");
-    expect(i18nPlan.roots).toEqual([
-      "./apps/desktop",
-      "./apps/web",
-      "./packages/commands",
-      "./packages/i18n",
-      "./packages/ui",
-    ]);
+    expect(i18nPlan.roots).toEqual(
+      [
+        "./apps/desktop",
+        "./apps/web",
+        "./packages/commands",
+        "./packages/i18n",
+        "./packages/ui",
+        ...webGuards,
+        "./tools/test/desktop-build.test.ts",
+      ].toSorted(),
+    );
 
     const localeCopyPlan = planAffectedRun([
       "packages/ui/src/locales/ar/editor.ts",
     ]);
     expect(localeCopyPlan.mode).toBe("affected");
-    expect(localeCopyPlan.roots).toEqual(["./apps/web", "./packages/ui"]);
+    expect(localeCopyPlan.roots).toEqual([
+      "./apps/web",
+      "./packages/ui",
+      ...webGuards,
+    ]);
 
     expect(planAffectedRun(["e2e/i18n/rtl-and-locales.e2e.ts"])).toMatchObject({
-      mode: "full",
-      roots: [...ALL_UNIT_ROOTS],
+      mode: "affected",
+      roots: ["./e2e/test"],
     });
 
     expect(
       planAffectedRun(["e2e/i18n/multilingual-demo-seed.e2e.ts"]),
     ).toMatchObject({
-      mode: "full",
-      roots: [...ALL_UNIT_ROOTS],
+      mode: "affected",
+      roots: ["./e2e/test"],
     });
 
     expect(planAffectedRun(["e2e/editor/basic.e2e.ts"])).toMatchObject({
-      mode: "full",
-      roots: [...ALL_UNIT_ROOTS],
+      mode: "affected",
+      roots: ["./e2e/test"],
     });
 
     expect(planAffectedRun(["bun.lock"])).toMatchObject({
@@ -1067,6 +1105,138 @@ describe("verify-affected planning and local diff collection", () => {
       mode: "full",
       roots: [...ALL_UNIT_ROOTS],
     });
+  });
+
+  test("targeted runs include consumers that do not import a product workspace directly", () => {
+    expect(planAffectedRun(["apps/server/src/main.ts"]).roots).toEqual([
+      "./apps/server",
+      "./bench",
+      "./packages/testkit",
+      "./tools",
+    ]);
+    for (const path of [
+      "packages/ui/src/words/buttons.ts",
+      "apps/web/src/root-layout.tsx",
+    ]) {
+      expect(planAffectedRun([path]).roots).toEqual(
+        expect.arrayContaining([
+          "./tools/test/colours.test.ts",
+          "./tools/test/ui-rules.test.ts",
+          "./tools/test/size.test.ts",
+          "./tools/test/i18n.test.ts",
+          "./tools/test/registry-words.test.ts",
+        ]),
+      );
+    }
+    expect(planAffectedRun(["packages/client-web/src/index.ts"]).mode).toBe(
+      "full",
+    );
+    expect(planAffectedRun(["packages/settings/src/index.ts"]).roots).toContain(
+      "./tools",
+    );
+  });
+
+  test("one OS-specific test uses one shard per system without building a clone", () => {
+    const file = "apps/desktop/test/cloud.test.ts";
+    expect(classifyChangedFiles([file], { event: "push" })).toMatchObject({
+      runClone: false,
+      crossOsRoots: ["./" + file],
+      crossOsShards: [1],
+      crossOsShardTotal: 1,
+    });
+    const schedule = classifyChangedFiles([file], { event: "schedule" });
+    expect(selectUnits([file], schedule)).toEqual({
+      mode: "full",
+      roots: [...ALL_UNIT_ROOTS],
+    });
+    expect(schedule.crossOsShardTotal).toBe(4);
+  });
+
+  test("the complete unit run includes the browser harness unit tests", () => {
+    expect(ALL_UNIT_ROOTS).toContain("./e2e/test");
+    for (const name of ["test:unit", "test:unit:ci"]) {
+      const scripts = JSON.parse(
+        readFileSync(join(repoRoot, "package.json"), "utf8"),
+      ).scripts;
+      expect(scripts[name]).toEndWith(ALL_UNIT_ROOTS.join(" "));
+    }
+  });
+
+  test("test selection previews and full runs can be requested explicitly", () => {
+    expect(
+      parseVerifyAffectedArgs(["--plan", "--full", "--base", "HEAD"]),
+    ).toEqual({
+      base: "HEAD",
+      plan: true,
+      full: true,
+    });
+    const changed = ["apps/web/src/root-layout.tsx"];
+    for (const opts of [
+      { event: "schedule" },
+      { event: "workflow_dispatch", fullMatrix: true },
+      { event: "push", fallbackAll: true },
+    ] as const) {
+      expect(selectUnits(changed, classifyChangedFiles(changed, opts))).toEqual(
+        { mode: "full", roots: [...ALL_UNIT_ROOTS] },
+      );
+    }
+    expect(
+      planAffectedRun(["packages/ui/test/not safe.test.ts"]).roots,
+    ).not.toContain("./packages/ui/test/not safe.test.ts");
+  });
+
+  test("a test-only edit runs that exact file, even alongside documentation", () => {
+    const name = "packages/ui/test/avatar.dom.test.tsx";
+    expect(planAffectedRun(["CHANGELOG.md", name, name])).toMatchObject({
+      mode: "affected",
+      roots: [`./${name}`],
+    });
+    expect(planAffectedRun([name, "apps/web/src/main.tsx"]).roots).toEqual([
+      "./apps/web",
+      "./packages/ui",
+      ...webGuards,
+    ]);
+    expect(planAffectedRun(["packages/ui/test/gone.test.ts"]).roots).toEqual([
+      "./apps/web",
+      "./packages/ui",
+      ...webGuards,
+    ]);
+  });
+
+  test("unrecognised mixed changes and data-sensitive code keep the full gate", () => {
+    for (const file of [
+      "unknown.json",
+      "packages/no-such-package/src/x.ts",
+      "apps/web/package.json",
+      "packages/sync-client/src/outbox.ts",
+      "packages/storage/src/sqlite.ts",
+      "packages/crdt/src/index.ts",
+      "packages/revisions/src/merge/merge-doc.ts",
+      "tools/verify-affected.ts",
+      "packages/schema/src/schema.ts",
+    ]) {
+      expect(planAffectedRun(["apps/web/src/main.tsx", file])).toMatchObject({
+        mode: "full",
+        roots: [...ALL_UNIT_ROOTS],
+      });
+    }
+  });
+
+  test("local and CI diffs keep both paths of a rename into documentation", () => {
+    const repo = makeTempRepo();
+    try {
+      const base = git(repo.dir, "rev-parse", "HEAD");
+      mkdirSync(join(repo.dir, "docs"));
+      git(repo.dir, "mv", "packages/ui/src/index.ts", "docs/moved.md");
+      git(repo.dir, "commit", "-m", "move code");
+      const expected = ["docs/moved.md", "packages/ui/src/index.ts"];
+      expect(collectLocalChangedFiles(base, repo.dir).files).toEqual(expected);
+      expect(
+        diffChangedFiles({ event: "push", base, cwd: repo.dir }).files,
+      ).toEqual(expected);
+    } finally {
+      repo.cleanup();
+    }
   });
 
   test("collectLocalChangedFiles unions committed, staged, unstaged, and untracked files", () => {

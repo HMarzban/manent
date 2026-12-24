@@ -6,6 +6,8 @@ on:
     paths:
       - apps/desktop/**
       - packages/local-node/**
+      - "!apps/desktop/test/**"
+      - "!packages/local-node/test/**"
       - tools/desktop/**
       - .github/workflows/desktop.yml
       - .github/actions/install-desktop/**
@@ -14,6 +16,8 @@ on:
     paths:
       - apps/desktop/**
       - packages/local-node/**
+      - "!apps/desktop/test/**"
+      - "!packages/local-node/test/**"
       - tools/desktop/**
       - .github/workflows/desktop.yml
       - .github/actions/install-desktop/**

@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Follow test dependencies beyond imports
+
+- Date: 2026-12-24
+
+### What happened
+
+A workspace graph missed integration tests that launch the server and checks that read interface text and styles directly. A rename into documentation could also hide the original source path.
+
+### How it was caught
+
+Review traced the server process and the interface checks to their consumers. A temporary Git repository reproduced the missing side of a rename.
+
+### Rule
+
+Inspect both paths of a rename. Include consumers that launch a process or inspect a file. Choose full verification when the scope is uncertain and reject a skipped job that the plan required.
+
+### Enforced by
+
+`tools/test/ci-classify.test.ts` and `tools/test/ci-workflow.test.ts`.
+
 ## Check the writer as well as the fonts at startup
 
 - Date: 2026-12-24

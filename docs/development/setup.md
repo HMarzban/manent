@@ -67,21 +67,21 @@ After a change to the web app, stop the demo and run `make demo` again: it rebui
 bun run verify
 ```
 
-One command decides whether a change is finished. It runs the seven static checks concurrently via `verify:checks` (`bun run --parallel`) and stops before `test:unit` if any check does not pass:
+The gate runs seven static checks concurrently. If they pass, it runs the tests selected from the changes.
 
-| Step            | Tool                        | Checks                                                                                                      |
-| --------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `verify:checks` | `bun run --parallel`        | Runs all seven static checks below concurrently                                                             |
-| `format:check`  | `bun fmt --check`           | Formatting. `bun run format` fixes it                                                                       |
-| `typecheck`     | `bun check`                 | Types, in strict mode                                                                                       |
-| `lint`          | oxlint                      | Correctness and suspicious patterns; warnings fail                                                          |
-| `tracked`       | `tools/check-tracked.ts`    | Every tracked file is on the allow-list of the public tree                                                  |
-| `boundaries`    | `tools/check-boundaries.ts` | Every import is allowed by `tools/boundaries.config.ts` (see [Layers](../architecture/layers.md))           |
-| `records`       | `tools/check-records.ts`    | The changelog, decision records, lessons, README and these documents keep their rules; links resolve        |
-| `tour`          | `tools/check-tour.ts`       | Every Tour scenario has its end-to-end test, and every Tour test its scenario                               |
-| `test:unit`     | `bun test --parallel`       | Isolated multi-process zero-browser unit, property and DOM tests in `bench`, `tools`, `packages` and `apps` |
+| Step            | Tool                        | Checks                                                                                               |
+| --------------- | --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `verify:checks` | `bun run --parallel`        | Runs all seven static checks below concurrently                                                      |
+| `format:check`  | `bun fmt --check`           | Formatting. `bun run format` fixes it                                                                |
+| `typecheck`     | `bun check`                 | Types, in strict mode                                                                                |
+| `lint`          | oxlint                      | Correctness and suspicious patterns; warnings fail                                                   |
+| `tracked`       | `tools/check-tracked.ts`    | Every tracked file is on the allow-list of the public tree                                           |
+| `boundaries`    | `tools/check-boundaries.ts` | Every import is allowed by `tools/boundaries.config.ts` (see [Layers](../architecture/layers.md))    |
+| `records`       | `tools/check-records.ts`    | The changelog, decision records, lessons, README and these documents keep their rules; links resolve |
+| `tour`          | `tools/check-tour.ts`       | Every Tour scenario has its end-to-end test, and every Tour test its scenario                        |
+| Unit selection  | `bun test --parallel`       | Isolated unit, property and DOM tests selected by the changed files and their dependants             |
 
-While iterating, run `bun run verify:fast` (`tools/verify-affected.ts`, running `verify:checks` plus only reverse-dependency affected suites in seconds); run `bun run verify` (~1 min locally) before every push, and `bun run verify:full` when you also want the three headless-Chromium benchmark driver suites (`test:bench:client`). Each step is also a script of its own, so `bun run lint` runs one. Some repository rules are unit tests and so run in the last step: the size limit of a source file (400 lines), the interface rules, the colour rule (every colour is a token in `packages/ui/src/theme.css`) and the glossary of interface words.
+Preview the paths with `bun run verify:plan`. Use `bun run verify --base HEAD` for local edits alone and `bun run verify --full` to check every unit suite. The `verify:fast` alias runs the ordinary gate. The separate `verify:full` command also runs the three Chromium benchmark suites.
 
 Most of the gate's time goes to the unit tests. To run one package's tests while you work, see [Testing](testing.md). Once `bun run verify` passes cleanly, maintainers and AI agents commit and push directly to `main` without opening pull requests (see [AGENTS.md](../../AGENTS.md)).
 

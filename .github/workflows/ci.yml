@@ -26,6 +26,7 @@ jobs:
     timeout-minutes: 10
     runs-on: ubuntu-24.04
     outputs:
+      unit_mode: ${{ steps.changes.outputs.unit_mode }}
       run_code: ${{ steps.changes.outputs.run_code }}
       run_clone: ${{ steps.changes.outputs.run_clone }}
       run_site: ${{ steps.changes.outputs.run_site }}
@@ -61,12 +62,25 @@ jobs:
             --full-matrix "${{ inputs.full_matrix == true }}" \
             --github-output "$GITHUB_OUTPUT"
       - name: Verify site pages when site/ changed
-        if: steps.changes.outputs.run_site == 'true'
+        if: steps.changes.outputs.unit_mode == 'site'
         run: bun test tools/test/site.test.ts
+      - name: Test affected workspaces
+        if: steps.changes.outputs.unit_mode == 'affected'
+        shell: bash
+        env:
+          UNIT_ROOTS: ${{ steps.changes.outputs.unit_roots }}
+        run: |
+          read -r -a roots <<< "$UNIT_ROOTS"
+          test "${#roots[@]}" -gt 0
+          bun test --parallel --no-orphans \
+            --path-ignore-patterns='**/client-scenarios.test.ts' \
+            --path-ignore-patterns='**/typing-bench.test.ts' \
+            --path-ignore-patterns='**/driver.test.ts' \
+            "${roots[@]}"
 
   verify:
     needs: checks
-    if: needs.checks.outputs.run_code == 'true'
+    if: needs.checks.outputs.unit_mode == 'full'
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -231,6 +245,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Check required gate results
+        env:
+          UNIT_MODE: ${{ needs.checks.outputs.unit_mode }}
+          VERIFY_SCOPE: ${{ needs.checks.outputs.verify_scope }}
+          RUN_CLONE: ${{ needs.checks.outputs.run_clone }}
         run: |
           checks="${{ needs.checks.result }}"
           verify="${{ needs.verify.result }}"
@@ -241,15 +259,30 @@ jobs:
             echo "checks did not pass ($checks)"
             exit 1
           fi
-          if [[ "$verify" != "success" && "$verify" != "skipped" ]]; then
+          case "$UNIT_MODE" in
+            full) expected="success" ;;
+            affected|site|checks-only) expected="skipped" ;;
+            *) echo "Unknown unit selection"; exit 1 ;;
+          esac
+          if [[ "$verify" != "$expected" ]]; then
             echo "verify did not pass ($verify)"
             exit 1
           fi
-          if [[ "$verify_cross_os" != "success" && "$verify_cross_os" != "skipped" ]]; then
+          case "$VERIFY_SCOPE" in
+            all-full|os-targeted) expected="success" ;;
+            none|linux-only) expected="skipped" ;;
+            *) echo "Unknown platform selection"; exit 1 ;;
+          esac
+          if [[ "$verify_cross_os" != "$expected" ]]; then
             echo "verify-cross-os did not pass ($verify_cross_os)"
             exit 1
           fi
-          if [[ "$clone" != "success" && "$clone" != "skipped" ]]; then
+          case "$RUN_CLONE" in
+            true) expected="success" ;;
+            false) expected="skipped" ;;
+            *) echo "Unknown clone selection"; exit 1 ;;
+          esac
+          if [[ "$clone" != "$expected" ]]; then
             echo "clone did not pass ($clone)"
             exit 1
           fi

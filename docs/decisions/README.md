@@ -175,3 +175,4 @@ The evidence or event that would reopen this.
 - [0127. Finish rundown updates before transfer](0127-finish-rundown-updates-before-transfer.md)
 - [0128. Keep desktop settings through first sync](0128-keep-desktop-settings-through-first-sync.md)
 - [0129. Match picker replies to the original window](0129-match-picker-replies-to-the-original-window.md)
+- [0130. Select unit tests from the diff](0130-select-unit-tests-from-the-diff.md)

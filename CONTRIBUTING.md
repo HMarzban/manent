@@ -24,7 +24,7 @@ bun run verify
 1. Create a branch from `main`.
 2. Write the test first and watch it fail for the reason you expect. Then make it pass.
 3. Keep the change to what it needs: no unused export, option or file, and nothing said twice.
-4. Use `bun run verify:fast` (static checks + reverse-dependency affected suites), `bun run verify:checks` and `bun test --parallel <paths>` while iterating, then run `bun run verify` until it passes cleanly before pushing (`bun run verify:full` adds the Chromium benchmark driver suites; `bun run format` fixes formatting).
+4. Run `bun run verify` before pushing. Preview the selection with `bun run verify:plan`. Use `bun run verify --full` to run the complete unit suite or `bun run verify:full` to include Chromium benchmark tests.
 5. If the change touches the browser, run the end-to-end tests that cover it — or `bun run test:e2e:parallel` to run Chromium, Firefox and WebKit concurrently ([Testing](docs/development/testing.md)).
 6. Add one entry to [CHANGELOG.md](CHANGELOG.md) under Unreleased, for a reader who did not see the work.
 7. If the change alters what works, update the README's status table and [the architecture overview](docs/architecture/overview.md) in the same change.
@@ -34,7 +34,7 @@ Then open a pull request. The template asks what changed, why, and how you check
 
 ## How a change is reviewed
 
-- **CI.** Automatic CI (`.github/workflows/ci.yml`, [ADR 0095](docs/decisions/0095-smart-path-routed-ci-and-fast-verify.md)) cancels superseded non-`main` runs, classifies changed paths on both pull requests and pushes to `main` via `tools/ci/classify.ts`, and runs `checks`, 4-way sharded Ubuntu `verify` (`test:unit:ci`), smart `verify-cross-os` on `macos-15` and `windows-2025` (2 targeted shards over OS-sensitive roots on OS-sensitive `main` pushes, or 4 full shards on root-infra, nightly `0 3 * * *` and manual `full_matrix` runs, with per-OS cross-OS timings caches), path-gated `clone`, and the `ci-gate` summary check. Desktop smoke (`.github/workflows/desktop.yml`) starts with a shared Linux `prepare` job (`desktop:check` + parallel `web` and portable SQLite `seed` reused across `0.0.1` and `0.0.2`), while browser end-to-end suites (`.github/workflows/e2e.yml`) and benchmarks (`.github/workflows/bench.yml`) run on demand (via `workflow_dispatch` or `ci:e2e`, `ci:bench` and `ci:full-matrix` labels) and on schedule on `main` (see [Testing](docs/development/testing.md#continuous-integration)). When a change touches browser or performance paths, run the covering end-to-end or benchmark checks locally and trigger the matching workflow as needed.
+- **CI.** The [test selection rules](docs/development/testing.md#continuous-integration) apply to pushes and pull requests. Every change gets the static checks. Small changes run the affected tests. Nightly runs and explicit full matrices exercise all three platforms.
 - **Does it do what it says?** The reviewer reads the change against the issue or the description: every stated behaviour is there and tested, and nothing else is.
 - **Is it clean?** The reviewer checks [AGENTS.md](AGENTS.md) and the [coding standards](docs/development/standards.md): the layer rules, names, comments, the interface's words, tests that assert exact values, no defensive code for what the types already rule out, nothing duplicated.
 - **Are the records kept?** A changelog entry; a decision record where a decision was made; a lesson where a mistake revealed a class of mistakes.

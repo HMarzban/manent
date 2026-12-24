@@ -59,7 +59,7 @@ jobs:
             apps/desktop/.hutch-home
           key: ${{ runner.os }}-${{ runner.arch }}-hutch-${{ hashFiles('tools/desktop/devkit.ts') }}
       - run: bun install --frozen-lockfile
-      - run: bun run verify
+      - run: bun run verify --full
       - if: steps.hutch-cache.outputs.cache-hit != 'true'
         run: bun tools/desktop/devkit.ts
       - run: bun run desktop:check
