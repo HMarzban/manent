@@ -63,6 +63,55 @@ const refusal = (promise: Promise<unknown>) =>
     (error: unknown) => (error instanceof ConnectError ? error.code : error),
   );
 
+for (const phase of ["open", "connecting", "refused"] as const) {
+  test(`Stop waits for socket closure or refusal (${phase})`, async () => {
+    const world = createSyncWorld();
+    const ready = Promise.withResolvers<void>();
+    let confirm!: () => void;
+    const transport = connectionTransport({
+      clock: world.fake.clock,
+      delayMs: 0,
+      control: { mode: () => "online" },
+      transport: {
+        ...world.ports().transport,
+        async connect(handlers) {
+          await ready.promise;
+          if (phase === "refused") throw new ConnectError("unreachable");
+          return {
+            send() {},
+            close(code, reason) {
+              confirm = () => handlers.onClose(code, reason);
+            },
+          };
+        },
+      },
+    });
+    const opening = transport.connect({ onFrame() {}, onClose() {} });
+    if (phase === "open") {
+      ready.resolve();
+      const socket = await opening;
+      expect(transport.closing()).toBeUndefined();
+      socket.close(1000, "offline");
+    }
+    const pending = transport.closing();
+    expect(pending).toBeInstanceOf(Promise);
+    ready.resolve();
+    if (phase === "refused") expect(await refusal(opening)).toBe("unreachable");
+    else {
+      if (phase === "connecting") (await opening).close(1000, "replaced");
+      let closed = false;
+      void pending!.then(() => {
+        closed = true;
+      });
+      await Promise.resolve();
+      expect(closed).toBe(false);
+      confirm();
+    }
+    await pending;
+    expect(transport.closing()).toBeUndefined();
+  });
+}
+
 test("Offline closes this tab's socket and lets nothing out", async () => {
   const world = createSyncWorld();
   const sync = await world.personSync();

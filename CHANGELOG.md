@@ -81,6 +81,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-25 — Stop now waits for the requesting browser to finish closing its connection, including a connection that was still opening. An unresponsive socket can hold the request for at most one second.
+
 - 2026-12-25 — The demo tab requesting a server stop starts closing its sync connection before the server goes down. A late status reply alone still leaves a live connection open. The reset check observes the new studio without clicking controls that disappear during navigation.
 
 - 2026-12-24 — The desktop app now waits until a PDF is needed to load the PDF writer and its font tools. The web app still downloads the writer in the background for offline export.

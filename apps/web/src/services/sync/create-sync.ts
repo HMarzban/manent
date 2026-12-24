@@ -105,7 +105,10 @@ function askOnEvents(
  * node's link to the cloud, which leaves the tab's transport, client and requests as they are.
  */
 interface ConnectionPlace {
-  transport(given: SyncClientPorts, mode: () => ConnectionMode): Transport;
+  transport(
+    given: SyncClientPorts,
+    mode: () => ConnectionMode,
+  ): Transport & Pick<ConnectionControl, "closing">;
   /** What the Connection, set to `mode`, asks of the tab's client. */
   ask(client: SyncClient, mode: ConnectionMode): void;
   throughConnection<T>(
@@ -305,6 +308,7 @@ export async function createPersonSync(
   // Only the ordinary link can be woken on restart. The prompter has a socket
   // of its own, even in a tab that follows another leader.
   if (options.via !== "local_node") {
+    connection.closing = transport.closing;
     connection.onLinkLost = (notify) => {
       let online = raw.link.get().state === "online";
       return raw.link.subscribe((facts) => {

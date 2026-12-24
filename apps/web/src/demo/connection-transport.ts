@@ -16,6 +16,8 @@ export interface ConnectionControl {
   set(mode: ConnectionMode): void;
   /** Only the tab requesting Stop closes its main link. A status reply may be stale. */
   serverStopped?(stopped: boolean, requestedHere?: boolean): void;
+  /** The browser may still be finishing the close after the link says offline. */
+  closing?(): Promise<void> | undefined;
   /** A hidden leader lost an established connection and needs a supervisor check. */
   onLinkLost?(notify: () => void): () => void;
 }
@@ -62,8 +64,9 @@ export function connectionTransport(options: {
   clock: Clock;
   delayMs: number;
   control: { mode(): ConnectionMode };
-}): Transport {
+}): Transport & { closing(): Promise<void> | undefined } {
   const { transport, control } = options;
+  const pending = new Set<Promise<void>>();
   const out = createLine(options.clock);
   const delay = (): number => (control.mode() === "slow" ? options.delayMs : 0);
   const offline = (): boolean => control.mode() === "offline";
@@ -78,7 +81,17 @@ export function connectionTransport(options: {
         }),
     );
   return {
+    closing: () =>
+      pending.size ? Promise.all(pending).then(() => {}) : undefined,
     connect(handlers) {
+      const closed = Promise.withResolvers<void>();
+      // Stop can overtake the ticket request. A late socket is closed by the
+      // link driver as soon as it opens. Keep that close in the pending wait.
+      pending.add(closed.promise);
+      const settle = () => {
+        pending.delete(closed.promise);
+        closed.resolve();
+      };
       const inward = createLine(options.clock);
       return request(() =>
         transport.connect({
@@ -87,17 +100,32 @@ export function connectionTransport(options: {
               if (!offline()) handlers.onFrame(frame);
             });
           },
-          onClose: (code, reason) =>
-            inward(0, () => handlers.onClose(code, reason)),
+          onClose(code, reason) {
+            settle();
+            inward(0, () => handlers.onClose(code, reason));
+          },
         }),
-      ).then((connection): Connection => ({
-        send(frame) {
-          out(delay(), () => {
-            if (!offline()) connection.send(frame);
-          });
+      ).then(
+        (connection): Connection => {
+          pending.delete(closed.promise);
+          return {
+            send(frame) {
+              out(delay(), () => {
+                if (!offline()) connection.send(frame);
+              });
+            },
+            close(code, reason) {
+              if (reason === "offline" || reason === "replaced")
+                pending.add(closed.promise);
+              connection.close(code, reason);
+            },
+          };
         },
-        close: (code, reason) => connection.close(code, reason),
-      }));
+        (error: unknown) => {
+          settle();
+          throw error;
+        },
+      );
     },
     createDocument: (body) => request(() => transport.createDocument(body)),
     replay: (body) => request(() => transport.replay(body)),

@@ -213,7 +213,8 @@ export function ServerStatusControl(
 ): ReactNode {
   const { client, resetting, inline, onAction } = props;
   const queryClient = useQueryClient();
-  const schedule = useOptionalEnvironment()?.schedule;
+  const environment = useOptionalEnvironment();
+  const schedule = environment?.schedule;
   const queryKey = [SERVER_STATUS_QUERY, props.id];
   const answered = useServerState(props);
   const state = resetting ? "resetting" : answered;
@@ -226,6 +227,22 @@ export function ServerStatusControl(
     mutationFn: async (kind: "stop" | "start") => {
       let cancel: (() => void) | undefined;
       try {
+        const connection = environment?.personServices.get()?.connection;
+        if (kind === "stop" && connection && schedule) {
+          // A local link goes offline before the browser completes the close.
+          // If the socket is unresponsive, still let the user stop the server.
+          const closed = connection.then(
+            (link) => link.closing?.(),
+            () => {},
+          );
+          await Promise.race([
+            closed,
+            new Promise<void>((resolve) => {
+              cancel = schedule(resolve, 1000);
+            }),
+          ]);
+          cancel?.();
+        }
         const change = kind === "stop" ? client.stop() : client.start();
         if (kind === "start" || !schedule)
           return await change.finally(() => {

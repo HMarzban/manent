@@ -517,6 +517,8 @@ for (const outcome of [
       },
     });
     const connection = await environment.personServices.get()!.connection;
+    const closed = Promise.withResolvers<void>();
+    connection.closing = () => closed.promise;
     const serverStopped = connection.serverStopped;
     connection.serverStopped = (...args) => {
       changes.push(args[0]);
@@ -529,6 +531,10 @@ for (const outcome of [
     await act(async () => tourActions.open("offline-server-stopped", 0));
     await act(() => until(() => button() !== null));
     await act(async () => button()!.click());
+    expect(requested).toBe(false);
+    expect(sync.link.get().state).toBe("offline");
+    if (outcome === "lost stop") await act(async () => clock.advance(1000));
+    else await act(async () => closed.resolve());
     expect(requested).toBe(true);
     expect(armedAtDispatch).toBe(true);
     expect(linkAtDispatch).toBe("offline");
