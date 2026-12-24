@@ -3,6 +3,10 @@ name: e2e
 on:
   workflow_dispatch:
     inputs:
+      windows_recovery:
+        description: Run only the Windows demo reset and WebKit server stop checks
+        type: boolean
+        default: false
       browser:
         description: Browser engine matrix (chromium or all three engines)
         type: choice
@@ -44,7 +48,7 @@ concurrency:
 
 jobs:
   plan:
-    if: github.event_name != 'pull_request' || github.event.label.name == 'ci:e2e' || github.event.label.name == 'ci:full-matrix'
+    if: inputs.windows_recovery != true && (github.event_name != 'pull_request' || github.event.label.name == 'ci:e2e' || github.event.label.name == 'ci:full-matrix')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -287,3 +291,36 @@ jobs:
           MANENT_DEMO_SKIP_INSTALL: "1"
           MANENT_DEMO_SKIP_BUILD: "1"
           MANENT_TOUR_EXCLUDE_FRESH_CLONE: "1"
+
+  windows-recovery:
+    if: github.event_name == 'workflow_dispatch' && inputs.windows_recovery == true
+    runs-on: windows-2025
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - uses: ./.github/actions/install-browser
+        with:
+          browser: ${{ matrix.browser }}
+      - shell: bash
+        env:
+          MANENT_DEMO_SKIP_INSTALL: "1"
+          MANENT_DEMO_SKIP_BUILD: "1"
+        run: |
+          if [[ "${{ matrix.browser }}" == chromium ]]; then
+            bun run build:web
+            bun run --filter @manent/e2e test --project=tour demo/reset-forgets.e2e.ts
+          else
+            export MANENT_FLAVOUR=test MANENT_SKIP_BACKGROUND_SEED=1
+            bun run build:web
+            bun run --filter @manent/e2e test --project=webkit interface/showcase-controls-and-resilience.e2e.ts --grep "handles 10x rapid"
+          fi

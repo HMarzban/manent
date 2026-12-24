@@ -439,6 +439,34 @@ test("all browser jobs install the engine from the same locked workspace that ru
   expect(install?.run).toContain("deps=(--with-deps)");
 });
 
+test("manual Windows recovery runs only demo reset and server stop on the locked browsers", async () => {
+  const { jobs, on } = await parseWorkflow("e2e.yml");
+  expect(on.workflow_dispatch).toMatchObject({
+    inputs: { windows_recovery: { type: "boolean", default: false } },
+  });
+  expect(jobs.plan!.if).toContain("inputs.windows_recovery != true");
+  const job = jobs["windows-recovery"]!;
+  expect(job.if).toBe(
+    "github.event_name == 'workflow_dispatch' && inputs.windows_recovery == true",
+  );
+  expect(job["runs-on"]).toBe("windows-2025");
+  expect(job.strategy?.matrix).toEqual({ browser: ["chromium", "webkit"] });
+  expect(job.strategy?.["fail-fast"]).toBe(false);
+  expect(
+    job.steps.some(
+      (step) =>
+        step.uses === "./.github/actions/install-browser" &&
+        step.with?.browser === "${{ matrix.browser }}",
+    ),
+  ).toBe(true);
+  expect(job.steps.at(-1)?.run).toContain(
+    "--project=tour demo/reset-forgets.e2e.ts",
+  );
+  expect(job.steps.at(-1)?.run).toContain(
+    "--project=webkit interface/showcase-controls-and-resilience.e2e.ts --grep",
+  );
+});
+
 test("e2e workflow is manual on-demand with single web build, balanced 6-way ci:e2e sharding and split demo Tour", async () => {
   const e2e = await parseWorkflow("e2e.yml");
   expect(Object.keys(e2e.on)).toEqual([
@@ -462,6 +490,7 @@ test("e2e workflow is manual on-demand with single web build, balanced 6-way ci:
     "seed-check",
     "fresh-clone-demo",
     "demo",
+    "windows-recovery",
   ]);
 
   const plan = e2e.jobs.plan!;

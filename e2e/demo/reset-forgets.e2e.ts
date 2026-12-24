@@ -99,25 +99,20 @@ test("after Reset a tab's waiting edits from the old seed never reach the new on
       .poll(() => readStatus(sam))
       .toMatch(/^Saved · Offline, \d+ waiting$/);
     await committedOnDevice(sam, "sam");
+    const previousSeed = await sam.evaluate(() =>
+      localStorage.getItem("manent.seed"),
+    );
+    expect(previousSeed).toMatch(/\S/);
     await reseedDemo(api);
     const seedId: unknown = Reflect.get(
       Object(await (await api.get("/api/demo")).json()),
       "seedId",
     );
-    // useResetting may reload Sam onto the home route once the new seed answers, clearing the session and its Connection control
-    const demoControls = sam
-      .getByRole("region", { name: "Demo" })
-      .getByRole("button", { name: "Demo controls" });
+    expect(seedId).toMatch(/\S/);
+    expect(seedId).not.toBe(previousSeed);
+    // Reset replaces the page and removes its Connection control. Observe the
+    // new seed across navigation without interrupting it with another reload.
     await expect(async () => {
-      if (
-        (await sam.evaluate(() => localStorage.getItem("manent.seed"))) ===
-        seedId
-      )
-        return;
-      if (await demoControls.isVisible()) {
-        await setConnection(sam, "online");
-        await sam.reload();
-      }
       expect(
         await sam.evaluate(() => localStorage.getItem("manent.seed")),
       ).toBe(seedId);

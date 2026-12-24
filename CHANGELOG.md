@@ -81,6 +81,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-25 — The demo tab requesting a server stop starts closing its sync connection before the server goes down. A late status reply alone still leaves a live connection open. The reset check observes the new studio without clicking controls that disappear during navigation.
+
 - 2026-12-24 — The desktop app now waits until a PDF is needed to load the PDF writer and its font tools. The web app still downloads the writer in the background for offline export.
 
 - 2026-12-24 — Moving the same passage on two devices could erase a writer’s words when one device reconnected. If an older copy would replace the current passage, Manent now keeps the current wording in the script and offers the other wording for review.

@@ -110,7 +110,7 @@ export function RootLayout(props: {
     router: navigation,
   });
 
-  // Watch for a lost link while the supervisor handles Stop. A live socket stays live.
+  // Only this tab's own Stop request can close a live link.
   const queryClient = useQueryClient();
   useEffect(() => {
     if (!control || !services) return;

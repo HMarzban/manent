@@ -314,16 +314,17 @@ export async function createPersonSync(
         if (facts.leader && !visible() && current() !== "offline") notify();
       });
     };
-    const pauseWhenDown = (): void => {
-      if (paused || raw.link.get().state !== "offline") return;
-      paused = true;
-      raw.setOnline(false);
-    };
-    connection.serverStopped = (next) => {
+    connection.serverStopped = (next, requestedHere) => {
       if (next === (unwatch !== undefined)) return;
       if (next) {
-        unwatch = raw.link.subscribe(pauseWhenDown);
-        pauseWhenDown();
+        const pause = (): void => {
+          if (paused || (!requestedHere && raw.link.get().state !== "offline"))
+            return;
+          paused = true;
+          raw.setOnline(false);
+        };
+        unwatch = raw.link.subscribe(pause);
+        pause();
       } else {
         unwatch?.();
         unwatch = undefined;

@@ -38,6 +38,7 @@ import {
   ServicesProvider,
 } from "../src/services/context.tsx";
 import { createPersonSync } from "../src/services/sync/create-sync.ts";
+import type { PersonSync } from "../src/services/sync/create-sync.ts";
 import { createDeviceMemory } from "../src/services/sync/device-memory.ts";
 import { AnnouncerRegion } from "../src/shell/announcer-region.tsx";
 import { createShellDom } from "../src/shell/regions.tsx";
@@ -57,7 +58,7 @@ import {
   testEnvironment,
   testServices,
 } from "./services.fixtures.ts";
-import { until } from "./sync.fixtures.ts";
+import { createSyncWorld, settle, until } from "./sync.fixtures.ts";
 
 withDom();
 notifyManager.setScheduler((notify) => notify());
@@ -80,6 +81,7 @@ afterEach(() => {
 
 async function mountStage(options?: {
   withControl?: boolean;
+  sync?: Promise<PersonSync>;
   serverState?: (url: string) => string | Promise<string>;
   session?: MemoryStorage;
 }): Promise<{
@@ -107,6 +109,7 @@ async function mountStage(options?: {
     tabStorage: session,
     dom: createShellDom(document),
     startSync: (person, deviceId) =>
+      options?.sync ??
       createPersonSync({
         person,
         baseUrl: "http://manent.test",
@@ -490,6 +493,11 @@ for (const outcome of [
   "lost status",
 ] as const) {
   test(`a requested stop guards retries through the supervisor reply (${outcome})`, async () => {
+    const world = createSyncWorld();
+    const sync = await world.personSync();
+    await settle(world.network);
+    let linkAtDispatch = sync.link.get().state;
+    expect(linkAtDispatch).toBe("online");
     const stop = Promise.withResolvers<string>();
     const reply = Promise.withResolvers<string>();
     let requested = false;
@@ -497,17 +505,23 @@ for (const outcome of [
     const changes: boolean[] = [];
     const { client, environment, container, clock } = await mountStage({
       withControl: true,
+      sync: Promise.resolve(sync),
       serverState(url) {
         if (url.endsWith("/stop-server")) {
           requested = true;
           armedAtDispatch = changes.at(-1) === true;
+          linkAtDispatch = sync.link.get().state;
           return stop.promise;
         }
         return requested ? reply.promise : "running";
       },
     });
     const connection = await environment.personServices.get()!.connection;
-    connection.serverStopped = (value) => changes.push(value);
+    const serverStopped = connection.serverStopped;
+    connection.serverStopped = (...args) => {
+      changes.push(args[0]);
+      serverStopped?.(...args);
+    };
     const button = () =>
       container.ownerDocument.querySelector<HTMLButtonElement>(
         "[data-tour='demo:server'] button",
@@ -517,6 +531,7 @@ for (const outcome of [
     await act(async () => button()!.click());
     expect(requested).toBe(true);
     expect(armedAtDispatch).toBe(true);
+    expect(linkAtDispatch).toBe("offline");
     expect(changes).toEqual([true]);
     expect(connection.mode.get()).toBe("online");
     expect(container.textContent).not.toContain(SHOWCASE_WORDS.serverStopped);
@@ -533,12 +548,11 @@ for (const outcome of [
         });
       }
       await act(async () => clock.advance(4000));
-      expect(changes).toEqual([true, false]);
-      return;
+    } else {
+      await act(async () =>
+        reply.resolve(outcome === "stopped" ? "stopped" : "running"),
+      );
     }
-    await act(async () =>
-      reply.resolve(outcome === "stopped" ? "stopped" : "running"),
-    );
     if (outcome === "stopped") {
       expect(container.textContent).toContain(SHOWCASE_WORDS.serverStopped);
       const key = [SERVER_STATUS_QUERY, "http://127.0.0.1:4748"];
@@ -551,6 +565,8 @@ for (const outcome of [
       });
     }
     expect(changes).toEqual([true, false]);
+    await act(() => settle(world.network));
+    expect(sync.link.get().state).toBe("online");
   });
 }
 

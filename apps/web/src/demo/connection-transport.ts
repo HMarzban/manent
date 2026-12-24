@@ -14,8 +14,8 @@ export const SLOW_DELAY_MS = 1_500;
 export interface ConnectionControl {
   mode: Subscribable<ConnectionMode>;
   set(mode: ConnectionMode): void;
-  /** While the demo stops or starts, hold retries only after the main link drops. */
-  serverStopped?(stopped: boolean): void;
+  /** Only the tab requesting Stop closes its main link. A status reply may be stale. */
+  serverStopped?(stopped: boolean, requestedHere?: boolean): void;
   /** A hidden leader lost an established connection and needs a supervisor check. */
   onLinkLost?(notify: () => void): () => void;
 }

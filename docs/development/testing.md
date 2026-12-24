@@ -129,6 +129,8 @@ Record the final three-editor comparison and database integrity checks separatel
 
 ## Continuous integration
 
+For just the Windows demo reset and server stop checks, select `windows_recovery` when starting `e2e.yml` manually. The two jobs run in parallel on Windows with Chromium and WebKit. The ordinary matrix and scheduled runs keep their existing coverage.
+
 Six non-overlapping workflows run with Bun 1.4.5 and a frozen lockfile (see [ADR 0093](../decisions/0093-bun-145-zero-redundancy-ci-and-manual-e2e.md), [ADR 0094](../decisions/0094-sharded-ci-benchmarks-balanced-e2e-and-direct-main.md) and [ADR 0095](../decisions/0095-smart-path-routed-ci-and-fast-verify.md)):
 
 - **Automatic checks.** Local verification compares the working tree with the common ancestor of `origin/main` and `HEAD`, including staged, unstaged and untracked files. Pushes use the previous branch tip. Pull requests use the merge base. Renames include both paths. See [ADR 0130](../decisions/0130-select-unit-tests-from-the-diff.md).

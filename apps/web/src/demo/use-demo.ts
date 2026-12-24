@@ -89,16 +89,16 @@ function waitingForServer(state: ControlState | null | undefined): boolean {
   return state === "stopped" || state === "starting";
 }
 
-function holdRequests(client: QueryClient, id: string): boolean {
-  return (
-    client.isMutating(stopping(id)) > 0 ||
-    waitingForServer(
-      client.getQueryData<ControlState>([SERVER_STATUS_QUERY, id]),
-    )
-  );
+function serverPause(
+  client: QueryClient,
+  id: string,
+): "requested" | "reported" | null {
+  if (client.isMutating(stopping(id)) > 0) return "requested";
+  const state = client.getQueryData<ControlState>([SERVER_STATUS_QUERY, id]);
+  return waitingForServer(state) ? "reported" : null;
 }
 
-/** Arm the ordinary link synchronously when Stop begins, before the POST can kill its socket. */
+/** Start closing this tab's main link before the supervisor receives Stop. */
 export function watchDemoServer(
   client: QueryClient,
   id: string,
@@ -106,10 +106,11 @@ export function watchDemoServer(
 ): () => void {
   let held = false;
   const update = () => {
-    const next = holdRequests(client, id);
+    const pause = serverPause(client, id);
+    const next = pause !== null;
     if (next === held) return;
     held = next;
-    connection.serverStopped?.(held);
+    connection.serverStopped?.(held, pause === "requested");
   };
   const stopActions = client.getMutationCache().subscribe(update);
   const stopStatus = client.getQueryCache().subscribe(({ query }) => {
@@ -153,7 +154,7 @@ export function useDemo(deps: {
     queryKey: [DEMO_QUERY],
     queryFn: () => {
       const current = queryClient.getQueryData<DemoResponse>([DEMO_QUERY]);
-      if (current?.control && holdRequests(queryClient, current.control.url))
+      if (current?.control && serverPause(queryClient, current.control.url))
         return current;
       return readDemoCached(deps.api);
     },

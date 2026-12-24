@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Watch the result of a reset without repeating the action
+
+- Date: 2026-12-25
+
+### What happened
+
+The test tried to reconnect and reload inside a retry loop. The app completed its own navigation while the test was waiting for a control on the outgoing page. The timeout reported an earlier studio identity.
+
+### How it was caught
+
+A browser trace showed the new identity being saved and the chooser opening during the attempt to reconnect. A separate stop test found the tab still connected when it asked the supervisor to kill the server.
+
+### Rule
+
+Keep the retry loop observational. Check that the identity changes, then check both writers after they reconnect. When the user requests a stop, close the requesting tab’s main link before the request. A status report alone cannot establish that the user requested a stop.
+
+### Enforced by
+
+`e2e/demo/reset-forgets.e2e.ts`, `apps/web/test/demo-stage.dom.test.tsx` and `e2e/interface/showcase-controls-and-resilience.e2e.ts`.
+
 ## Follow test dependencies beyond imports
 
 - Date: 2026-12-24
