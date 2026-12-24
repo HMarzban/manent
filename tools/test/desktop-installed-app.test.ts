@@ -14,6 +14,7 @@ import {
   installOf,
   launchedFrame,
   isEmbeddedCloudProcess,
+  linuxRuntimePss,
   parseLinuxPssBytes,
   parseMacFootprintBytes,
   sumDesktopRss,
@@ -144,6 +145,33 @@ test("sumDesktopRss excludes the embedded demo cloud server and its background s
   expect(isEmbeddedCloudProcess(processes[4]!.command)).toBe(true);
   expect(sumDesktopRss(processes)).toBe(492_000_000);
   expect(sumDesktopRss([processes[3]!, processes[4]!])).toBeNull();
+});
+
+test("Linux runtime attribution counts only Bun and Chromium mappings in the desktop sample", () => {
+  const rows = [
+    { pid: 1, command: "/app/bin/bun /app/Resources/main.js", rssBytes: 1 },
+    { pid: 2, command: "/app/helper --type=renderer", rssBytes: 2 },
+    { pid: 3, command: "/app/bin/bun /app/cloud/main.js", rssBytes: 3 },
+  ];
+  const maps = [
+    "1000-2000 r-xp 00000000 00:01 1 /private path/bin/libcef.so",
+    "Rss: 4400 kB",
+    "Pss: 100 kB",
+    "Pss_Dirty: 90 kB",
+    "2000-3000 rw-p 00000000 00:00 0",
+    "Pss: 800 kB",
+    "3000-4000 r--p 00000000 00:01 2 /app/bin/bun",
+    "Pss: 25 kB",
+  ].join("\n");
+  const renderer =
+    "5000-6000 r-xp 00000000 00:01 1 /app/cef/libcef.so\nPss: 120 kB";
+  expect(linuxRuntimePss(rows, (pid) => (pid === 1 ? maps : renderer))).toEqual(
+    {
+      cefBytes: 220 * 1024,
+      bunBytes: 25 * 1024,
+    },
+  );
+  expect(linuxRuntimePss(rows, () => null)).toBeNull();
 });
 
 test("parseLinuxPssBytes extracts proportional set size in bytes from smaps_rollup", () => {

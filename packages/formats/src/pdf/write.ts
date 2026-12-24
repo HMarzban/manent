@@ -301,7 +301,7 @@ export async function writePdfParts(
   const engines = parts.map(engineOf);
   const { geometry } = first.profile;
   const hasBookFonts = options.bookFonts !== undefined;
-  const { pdf: doc, finish } = startPdf({
+  const { pdf: doc, finish } = await startPdf({
     widthPt: geometry.widthPt,
     heightPt: geometry.heightPt,
     title: options.title ?? "",

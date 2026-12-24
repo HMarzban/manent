@@ -79,6 +79,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-24 — The desktop app now waits until a PDF is needed to load the PDF writer and its font tools. The web app still downloads the writer in the background for offline export.
+
 - 2026-12-24 — Moving the same passage on two devices could erase a writer’s words when one device reconnected. If an older copy would replace the current passage, Manent now keeps the current wording in the script and offers the other wording for review.
 
 - 2026-12-23 — The server and its checkpoint worker each use a smaller SQLite page cache for project and personal document files. The primary database still waits for a durable write before acknowledging edits.

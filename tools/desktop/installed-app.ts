@@ -65,7 +65,41 @@ interface MemoryGroup {
   bytes: number;
 }
 
+interface RuntimePss {
+  cefBytes: number;
+  bunBytes: number;
+}
+
+/** A separate Linux diagnostic after the budget sample. Never report mapping paths. */
+export function linuxRuntimePss(
+  processes: readonly AppProcess[],
+  readMaps: (pid: number) => string | null,
+): RuntimePss | null {
+  const totals = { cefBytes: 0, bunBytes: 0 };
+  for (const { pid, command } of processes) {
+    if (isEmbeddedCloudProcess(command)) continue;
+    const maps = readMaps(pid);
+    if (!maps) return null;
+    let runtime: keyof RuntimePss | null = null;
+    for (const line of maps.split("\n")) {
+      if (/^[0-9a-f]+-[0-9a-f]+ /.test(line)) {
+        runtime = line.endsWith("/libcef.so")
+          ? "cefBytes"
+          : line.endsWith("/bun")
+            ? "bunBytes"
+            : null;
+      } else if (runtime && line.startsWith("Pss:")) {
+        const bytes = parseLinuxPssBytes(line);
+        if (bytes === null) return null;
+        totals[runtime] += bytes;
+      }
+    }
+  }
+  return totals;
+}
+
 export interface IdleMemorySample {
+  linuxRuntimePss?: RuntimePss | null;
   idleRssBytes: number | null;
   idleMemoryBreakdown: MemoryGroup[];
 }
@@ -339,11 +373,21 @@ export function isRunning(install: Install): boolean {
 
 /** RSS is the fallback when macOS footprint or Linux proportional set size is unavailable. */
 export function idleMemorySample(install: Install): IdleMemorySample {
-  return desktopMemorySample(
-    appProcesses(install.root),
+  const processes = appProcesses(install.root);
+  const sample = desktopMemorySample(
+    processes,
     process.platform,
     process.platform === "linux" ? linuxPss : macFootprint,
   );
+  if (process.platform === "linux")
+    sample.linuxRuntimePss = linuxRuntimePss(processes, (pid) => {
+      try {
+        return readFileSync(`/proc/${pid}/smaps`, "utf8");
+      } catch {
+        return null;
+      }
+    });
+  return sample;
 }
 
 /** Ends the app's embedded cloud, so the node is offline while the app runs. */

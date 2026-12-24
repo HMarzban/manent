@@ -161,6 +161,11 @@ test("the build writes a service worker holding the whole shell, fonts included"
       )
       .map((chunk) => basename(chunk.name)),
   );
+  const pdfKit = chunks.find((chunk) =>
+    chunk.inputs.some((file) => file.includes("node_modules/pdfkit/")),
+  );
+  if (!pdfKit) throw new TypeError("no PDFKit chunk");
+  expect(heavyOnDemand.has(basename(pdfKit.name))).toBe(true);
   const inkWorkers = built.files.filter((f) =>
     new RegExp("^ink-compile-[0-9a-f]{8}\\.worker\\.js$").test(basename(f)),
   );

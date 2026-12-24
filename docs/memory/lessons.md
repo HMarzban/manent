@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Check the writer as well as the fonts at startup
+
+- Date: 2026-12-24
+
+### What happened
+
+The desktop app waited to read font files, but two PDF writers still loaded PDFKit and its font engine before the first export. Moving that import to the first export also produced a separate browser file that the web installer would download immediately.
+
+### How it was caught
+
+The desktop build graph showed both static imports. A production web build placed the new file in the initial cache.
+
+### Rule
+
+Load the shared writer when an export starts. Check the desktop import graph and the web cache manifest separately. Keep the writer available after offline preparation.
+
+### Enforced by
+
+`tools/test/desktop-build.test.ts`, `apps/web/test/build.test.ts` and `packages/formats/test/reports.test.ts`.
+
 ## Check which copy survives a move before discarding a duplicate
 
 - Date: 2026-12-24

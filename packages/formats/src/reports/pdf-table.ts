@@ -1,14 +1,17 @@
 // PDF table writer for Character, Scene and Location reports, using the script's Courier Prime fonts and paper size.
 import {
-  FONT_FACE_KEYS,
   STYLE,
   clusterCells,
   graphemeEnd,
   profileFor,
 } from "@manent/pagination";
 import type { Paper } from "@manent/pagination";
-import PDFDocument from "pdfkit";
-import { CURRENT_GLYPH_METRICS, drawGlyphRun, fontScale } from "../pdf/draw.ts";
+import {
+  CURRENT_GLYPH_METRICS,
+  drawGlyphRun,
+  fontScale,
+  startPdf,
+} from "../pdf/draw.ts";
 import type { ScriptFontFiles } from "../pdf/fonts.ts";
 
 export interface ReportTableColumn {
@@ -229,32 +232,13 @@ export async function writeReportPdf(
   const [widthPt, heightPt] = pageDimensions(paper);
   const usableWidth = widthPt - MARGIN_X * 2;
   const widths = columnWidths(options.columns, usableWidth);
-  const created = new Date(options.createdAt ?? 0);
-
-  const settings: PDFKit.PDFDocumentOptions = {
-    size: [widthPt, heightPt],
-    margin: 0,
-    autoFirstPage: false,
-    info: {
-      Title: options.title,
-      CreationDate: created,
-      ModDate: created,
-    },
-  };
-  Reflect.set(settings, "font", null);
-  const doc = new PDFDocument(settings);
-
-  const chunks: Uint8Array<ArrayBuffer>[] = [];
-  const written = new Promise<Uint8Array<ArrayBuffer>>((resolve, reject) => {
-    doc.on("data", (chunk: Uint8Array<ArrayBuffer>) => chunks.push(chunk));
-    doc.on("end", async () => {
-      const bytes = await new Blob(chunks).bytes();
-      resolve(new Uint8Array(bytes));
-    });
-    doc.on("error", reject);
+  const { pdf: doc, finish } = await startPdf({
+    widthPt,
+    heightPt,
+    title: options.title ?? "",
+    createdAt: options.createdAt,
+    fonts: options.fonts,
   });
-
-  for (const key of FONT_FACE_KEYS) doc.registerFont(key, options.fonts[key]);
 
   const headerCells = options.columns.map((col) => col.header);
   const bottomLimit = heightPt - MARGIN_BOTTOM - 16;
@@ -310,6 +294,5 @@ export async function writeReportPdf(
     drawRule(doc, MARGIN_X, widthPt - MARGIN_X, y - 2, RULE_COLOR, 0.4);
   }
 
-  doc.end();
-  return await written;
+  return await finish();
 }

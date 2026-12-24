@@ -1,5 +1,4 @@
-// Builds the web app to static files; run directly, it builds to MANENT_WEB_DIR (apps/web/dist when unset),
-// the directory the server serves, in the test flavour when MANENT_FLAVOUR=test.
+// Builds static files in MANENT_WEB_DIR (default apps/web/dist). MANENT_FLAVOUR=test selects the test build.
 
 import {
   copyFile,
@@ -44,6 +43,7 @@ export const LOCALE_INPUTS = [
 ] as const;
 export const ON_DEMAND_INPUTS = [
   "pdfjs-dist/",
+  "pdfkit/",
   "packages/formats/",
   "packages/demo/src/locales/",
   ...LOCALE_INPUTS,

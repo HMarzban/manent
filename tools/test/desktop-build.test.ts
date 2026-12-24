@@ -27,6 +27,24 @@ import {
   parseMountPoint,
 } from "../desktop/package-dmg.ts";
 
+test("the desktop shell loads PDFKit only on demand", async () => {
+  const build = await Bun.build({
+    entrypoints: [
+      join(import.meta.dir, "../../apps/desktop/src/shell/main.ts"),
+    ],
+    target: "bun",
+    external: ["electrobun/main", "pdfkit"],
+    metafile: true,
+  });
+  expect(build.success).toBe(true);
+  const imports = Object.values(build.metafile!.inputs).flatMap((input) =>
+    input.imports.filter((entry) => entry.path === "pdfkit"),
+  );
+  expect(new Set(imports.map((entry) => entry.kind))).toEqual(
+    new Set(["dynamic-import"]),
+  );
+});
+
 test("electrobunInstaller matches hutch v0.29.0 artifact filenames across platforms and channels", () => {
   expect(CHANNELS).toEqual(["stable", "canary"]);
   expect({

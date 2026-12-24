@@ -30,7 +30,7 @@ export async function writeRundownPdf(
   const pages = layoutRundownPages(rundown, options);
   const first = pages[0]!;
   const scale = fontScale(first.fontSizePt);
-  const { pdf, finish } = startPdf({
+  const { pdf, finish } = await startPdf({
     widthPt: first.widthPt,
     heightPt: first.heightPt,
     title: rundown.title,

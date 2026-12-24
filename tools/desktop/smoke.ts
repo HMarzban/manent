@@ -64,6 +64,7 @@ export interface SmokeResult {
   nodeStartMs: number;
   startupTimings: ReturnType<typeof startupTimings>;
   idleMemoryBreakdown: IdleMemorySample["idleMemoryBreakdown"];
+  linuxRuntimePss?: IdleMemorySample["linuxRuntimePss"];
 }
 
 const judge = (value: number, budget: number, hardFail: number): Verdict =>
@@ -262,7 +263,8 @@ async function smoke(
     await Bun.sleep(
       Math.max(0, node.firstFrameAt + IDLE_AFTER_MS - Date.now()),
     );
-    const { idleRssBytes, idleMemoryBreakdown } = idleMemorySample(install);
+    const { idleRssBytes, idleMemoryBreakdown, linuxRuntimePss } =
+      idleMemorySample(install);
     const timings = startupTimings(dataDir, id, spawnedAt, node);
     const client = await openClient(node);
     const handle = await client.create({
@@ -313,6 +315,7 @@ async function smoke(
       nodeStartMs: node.startedAt - spawnedAt,
       startupTimings: timings,
       idleMemoryBreakdown,
+      linuxRuntimePss,
     };
   } finally {
     await quit(install);

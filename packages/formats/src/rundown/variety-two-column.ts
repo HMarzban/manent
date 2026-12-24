@@ -387,7 +387,7 @@ export async function writeVarietyTwoColumnPdf(
     );
   const scale = fontScale(FONT_SIZE_PT);
   const geom = geometryFor(options.paper, scale.cellPt);
-  const { pdf, finish } = startPdf({
+  const { pdf, finish } = await startPdf({
     widthPt: geom.widthPt,
     heightPt: geom.heightPt,
     title: rundown.title,

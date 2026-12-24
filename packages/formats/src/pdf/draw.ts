@@ -11,7 +11,6 @@ import {
   serifFontSubset,
 } from "@manent/pagination";
 import type { FontFaceKey } from "@manent/pagination";
-import PDFDocument from "pdfkit";
 import type { ScriptFontFiles } from "./fonts.ts";
 
 export interface FontScale {
@@ -234,17 +233,18 @@ export function drawProportionalRun(
 }
 
 /** Opens a deterministic pdfkit instance with the script font faces (and optional book serif faces) registered. */
-export function startPdf(options: {
+export async function startPdf(options: {
   readonly widthPt: number;
   readonly heightPt: number;
   readonly title: string;
   readonly createdAt?: number;
   readonly fonts: ScriptFontFiles;
   readonly bookFonts?: ScriptFontFiles;
-}): {
+}): Promise<{
   readonly pdf: PDFKit.PDFDocument;
-  readonly finish: () => Promise<Uint8Array>;
-} {
+  readonly finish: () => Promise<Uint8Array<ArrayBuffer>>;
+}> {
+  const { default: PDFDocument } = await import("pdfkit");
   const created = new Date(options.createdAt ?? 0);
   // pdfkit opens Helvetica unless font is null, and its browser build carries no standard fonts:
   // every piece sets its own face, so none is opened.
@@ -261,7 +261,7 @@ export function startPdf(options: {
   Reflect.set(settings, "font", null);
   const pdf = new PDFDocument(settings);
   const chunks: Uint8Array<ArrayBuffer>[] = [];
-  const written = new Promise<Uint8Array>((resolve, reject) => {
+  const written = new Promise<Uint8Array<ArrayBuffer>>((resolve, reject) => {
     pdf.on("data", (chunk: Uint8Array<ArrayBuffer>) => chunks.push(chunk));
     pdf.on("end", () => resolve(new Blob(chunks).bytes()));
     pdf.on("error", reject);
