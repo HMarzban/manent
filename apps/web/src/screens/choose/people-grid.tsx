@@ -12,6 +12,7 @@ import {
   RadioIcon,
   ScrollTextIcon,
 } from "lucide-react";
+import { useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { initialsOf } from "../../initials.ts";
 import { CHOOSE_GRID_COMPACT, CHOOSE_GRID_SPLIT } from "./choose-skeleton.tsx";
@@ -59,14 +60,23 @@ export function PeopleGrid(props: {
     onSpotlight,
   } = props;
   const chooseWords = useWords("choose");
+  // Focus can follow a pointer move before React paints the new preview.
+  const requested = useRef(spotlightUserId);
+  useLayoutEffect(() => {
+    requested.current = spotlightUserId;
+  }, [spotlightUserId]);
+  const preview = (id: string | null): void => {
+    if (id === requested.current) return;
+    requested.current = id;
+    onSpotlight(id);
+  };
 
   return (
     <ul
       className={compact ? CHOOSE_GRID_COMPACT : CHOOSE_GRID_SPLIT}
-      onMouseLeave={() => onSpotlight(null)}
+      onMouseLeave={() => preview(null)}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget))
-          onSpotlight(null);
+        if (!event.currentTarget.contains(event.relatedTarget)) preview(null);
       }}
     >
       {choices.map((choice) => {
@@ -89,8 +99,8 @@ export function PeopleGrid(props: {
               type="button"
               disabled={disabled}
               onClick={() => onChoose(choice)}
-              onMouseEnter={() => onSpotlight(choice.userId)}
-              onFocus={() => onSpotlight(choice.userId)}
+              onMouseEnter={() => preview(choice.userId)}
+              onFocus={() => preview(choice.userId)}
               aria-current={chosen ? "true" : undefined}
               aria-busy={pending ? "true" : undefined}
               data-new={choice.registered ? undefined : ""}

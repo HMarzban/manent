@@ -395,26 +395,46 @@ test("selecting ar, fa, fr and es on ChooseScreen updates folio live, lazily see
           page,
           indexDocId("workspace", spec.workspaceId),
         );
-        const signInResponsePromise = page.waitForResponse(
-          (res) =>
-            res.url().includes("/api/sign-in") &&
-            res.request().method() === "POST",
-        );
+        let responseObservedAt = 0;
+        const signInResponsePromise = page.waitForResponse((res) => {
+          if (
+            !res.url().includes("/api/sign-in") ||
+            res.request().method() !== "POST"
+          )
+            return false;
+          responseObservedAt = performance.now();
+          return true;
+        });
         const signInStart = performance.now();
         await page
           .locator(".mn-choose-stage button")
           .filter({ hasText: "Dana Reyes" })
           .first()
           .click();
+        const clickMs = performance.now() - signInStart;
         const signInRes = await signInResponsePromise;
         const signInMs = performance.now() - signInStart;
         expect(signInRes.ok()).toBe(true);
         if (signInMs >= 2_000) {
-          // The total starts before the click. Network timing is relative to the request.
-          const { requestStart, responseStart } = signInRes.request().timing();
+          // The click can finish after the response. Only the network offsets
+          // requestStart and responseStart are relative to the browser request.
+          const { startTime, requestStart, responseStart } = signInRes
+            .request()
+            .timing();
           console.error(
             "Studio sign-in",
-            JSON.stringify({ locale, signInMs, requestStart, responseStart }),
+            JSON.stringify({
+              locale,
+              signInMs,
+              clickMs,
+              beforeRequestMs:
+                startTime > 0
+                  ? startTime - (performance.timeOrigin + signInStart)
+                  : null,
+              responseMs: responseObservedAt - signInStart,
+              requestStart,
+              responseStart,
+            }),
           );
         }
         expect(signInMs).toBeLessThan(2_000);

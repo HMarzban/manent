@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Check the passage before expecting a review
+
+- Date: 2026-12-25
+
+### What happened
+
+The two-tab check relied on the save status to establish that both people had changed the same speech. An edit in another paragraph can also sync successfully.
+
+### How it was caught
+
+Restoring the previous selection one frame after placing the caret in WebKit sent the second writer’s words to the last action. Both edits were present and there was no shared passage to review. This reproduced the timeout. The original report did not record the selection.
+
+### Rule
+
+Check both ends of the editor selection before typing. Repeat only the placement if needed. Compare the complete scripts before reconnecting, after merging and after choosing a wording. Allow either order of concurrent insertions while requiring every editor to agree.
+
+### Enforced by
+
+`e2e/offline/tabs.e2e.ts`.
+
 ## Watch the result of a reset without repeating the action
 
 - Date: 2026-12-25

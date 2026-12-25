@@ -9,7 +9,7 @@ import {
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
-import { act } from "react";
+import { Profiler, act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import type { Api, SignInResult } from "../src/api.ts";
@@ -66,6 +66,7 @@ async function renderChoose(options: {
   api: Api;
   person?: TabPerson | null;
   compact?: boolean;
+  onRender?: () => void;
 }): Promise<HTMLDivElement> {
   const rootRoute = createRootRoute();
   const router = createRouter({
@@ -74,13 +75,15 @@ async function renderChoose(options: {
         getParentRoute: () => rootRoute,
         path: "/choose",
         component: () => (
-          <ChooseScreen
-            api={options.api}
-            person={options.person ?? null}
-            setPerson={() => {}}
-            next="/"
-            compact={options.compact}
-          />
+          <Profiler id="chooser" onRender={options.onRender ?? (() => {})}>
+            <ChooseScreen
+              api={options.api}
+              person={options.person ?? null}
+              setPerson={() => {}}
+              next="/"
+              compact={options.compact}
+            />
+          </Profiler>
         ),
       }),
       createRoute({ getParentRoute: () => rootRoute, path: "/" }),
@@ -112,6 +115,27 @@ async function renderChoose(options: {
   return container;
 }
 
+test("pointing at and focusing the person already shown needs no render before sign-in", async () => {
+  let renders = 0;
+  const container = await renderChoose({
+    api: fakeApi({ choices: async () => ROSTER }),
+    onRender: () => {
+      renders++;
+    },
+  });
+  const card = container.querySelector<HTMLButtonElement>(
+    "button.mn-choose-card",
+  )!;
+  expect(card.getAttribute("data-spotlight")).toBe("true");
+  renders = 0;
+  act(() => {
+    card.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+  });
+  act(() => card.focus());
+  expect(document.activeElement).toBe(card);
+  expect(renders).toBe(0);
+});
+
 test("hovering and focusing person cards updates the Studio Desk folio and resets on leave", async () => {
   const container = await renderChoose({
     api: fakeApi({ choices: async () => ROSTER }),
@@ -126,6 +150,13 @@ test("hovering and focusing person cards updates the Studio Desk folio and reset
   ];
   const priya = cards.find((c) => c.textContent?.includes("Priya Nair"))!;
   const ana = cards.find((c) => c.textContent?.includes("Ana Costa"))!;
+
+  // Focus can follow a pointer move before the next render.
+  act(() => {
+    priya.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+    cards[0]!.focus();
+  });
+  expect(cards[0]!.getAttribute("data-spotlight")).toBe("true");
 
   // focusing Priya switches the folio to Blue revision pages
   act(() => {
@@ -144,8 +175,14 @@ test("hovering and focusing person cards updates the Studio Desk folio and reset
   expect(aside?.textContent).toContain("News · Evening bulletin");
   expect(aside?.querySelectorAll(".mn-choose-rundown-row").length).toBe(3);
 
-  // leaving the roster returns to the default person
   const list = container.querySelector("ul")!;
+  act(() => {
+    list.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
+    ana.focus();
+  });
+  expect(ana.getAttribute("data-spotlight")).toBe("true");
+
+  // leaving the roster returns to the default person
   act(() => {
     list.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
   });

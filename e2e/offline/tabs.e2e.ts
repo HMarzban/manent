@@ -1,10 +1,13 @@
 // Tabs of one browser: one connection per person, a leader that can close, You signing in, and one passage settled once.
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { caretAt, typeLine } from "../editor/support.ts";
+import { editorHook } from "../support/editor-hooks.ts";
 import {
   SECOND_SCENE_ACTION,
   SPEECH,
   asPerson,
+  lineId,
   newDevice,
   pageText,
   personIn,
@@ -119,18 +122,51 @@ test("two tabs as Sam settle one passage once", async ({ browser }) => {
   // the Connection acts on the leader's link, which the other tab follows
   const leader = await leaderOf([first, second]);
   const other = leader === first ? second : first;
+  const original = await pageText(first);
+  const speech = "The boats are in";
+  expect(original).toContain(`\n${speech}\n`);
+  const wording = (ending: string) => original.replace(speech, speech + ending);
+  const mine = " and the tide";
+  const theirs = " before the storm";
+
+  async function editSpeech(page: Page, ending: string): Promise<void> {
+    await page.bringToFront();
+    const blockId = await lineId(page, SPEECH);
+    const end = { blockId, offset: speech.length };
+    // A tab can restore its previous selection after focus. Only place the
+    // caret again, never replay any keys.
+    await expect(async () => {
+      await caretAt(page, blockId, "end");
+      expect(await editorHook(page, "place")).toMatchObject({
+        anchor: end,
+        head: end,
+      });
+    }).toPass({ timeout: 5_000 });
+    await typeLine(page, ending);
+    expect(await pageText(page)).toBe(wording(ending));
+  }
+
   await setConnection(leader, "offline");
-  await typeIn(leader, SPEECH, " and the tide");
+  await editSpeech(leader, mine);
   await expect
     .poll(() => readStatus(leader))
     .toBe("Saved · Offline, 1 waiting");
-  await typeIn(dana, SPEECH, " before the storm");
+  await editSpeech(dana, theirs);
   await expect.poll(() => readStatus(dana)).toBe("Saved · Synced");
+  await expect.poll(() => pageText(other)).toBe(wording(mine));
   await setConnection(leader, "online");
+  await expect
+    .poll(() => Promise.all([leader, other].map(readStatus)), {
+      timeout: 15_000,
+    })
+    .toEqual(["Saved · Synced, 1 to review", "Saved · Synced, 1 to review"]);
+  // Concurrent insertions can land in either order. All three editors must
+  // show the same complete script before anyone chooses a wording.
+  const merged = await pageText(leader);
+  expect([wording(mine + theirs), wording(theirs + mine)]).toContain(merged);
+  for (const tab of [other, dana])
+    await expect.poll(() => pageText(tab)).toBe(merged);
   for (const tab of [first, second]) {
-    await expect
-      .poll(() => readStatus(tab), { timeout: 15_000 })
-      .toBe("Saved · Synced, 1 to review");
     await statusButton(tab).click();
     await tab
       .getByRole("dialog")
@@ -144,9 +180,6 @@ test("two tabs as Sam settle one passage once", async ({ browser }) => {
   );
   for (const tab of [first, second])
     await expect.poll(() => readStatus(tab)).toBe("Saved · Synced");
-  await expect
-    .poll(() => pageText(dana))
-    .toContain("The boats are in and the tide\n");
-  expect((await pageText(dana)).split(" and the tide").length - 1).toBe(1);
-  expect(await pageText(dana)).not.toContain("before the storm");
+  for (const tab of [leader, other, dana])
+    await expect.poll(() => pageText(tab)).toBe(wording(mine));
 });
