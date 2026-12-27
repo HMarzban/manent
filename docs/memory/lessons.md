@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Keep a pressed button under the pointer
+
+- Date: 2026-12-27
+
+### What happened
+
+An answer about the demo could insert a bar above New script. In Details, an answer about the author could add a line above Script settings. A press that began before the answer could end outside the button.
+
+### How it was caught
+
+In Firefox, delivering the answers during a held press moved the controls by 39 and 40 pixels respectively. The Library remained open in the first case and the direction choices stayed hidden in the second.
+
+### Rule
+
+Defer the layout change until the press ends. Deliver the reply during a real press in the regression check and verify that the intended action completes once. Never repeat the click to compensate for a missed release.
+
+### Enforced by
+
+`e2e/interface/demo.e2e.ts`, `e2e/editor/ruler.e2e.ts` and `e2e/i18n/rtl-and-locales.e2e.ts`.
+
 ## Keep the first sync retry with its connection
 
 - Date: 2026-12-27

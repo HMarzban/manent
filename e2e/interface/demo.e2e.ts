@@ -2,12 +2,13 @@ import { TOUR, isShown } from "@manent/demo";
 import { DOCUMENT_WORDS } from "@manent/ui";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { pressKeyOf } from "../support/interface.ts";
+import { labelOf, pressKeyOf } from "../support/interface.ts";
 import {
   openTourPanel,
   reseedDemo,
   selectTourStep,
   signedInAs,
+  waitForDemoRail,
 } from "../support/tour.ts";
 
 const tourTab = (page: Page) =>
@@ -22,6 +23,34 @@ const closeSidePanel = (page: Page) =>
 
 const theme = (page: Page) =>
   page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+
+test("a late demo bar keeps New script under the pressed pointer", async ({
+  page,
+}) => {
+  const release = Promise.withResolvers<void>();
+  await page.route("**/api/demo", async (route) => {
+    await release.promise;
+    await route.continue();
+  });
+  await signedInAs(page, "sam");
+  const button = page.locator("[data-region='title_bar']").getByRole("button", {
+    name: labelOf("library.newScript"),
+    exact: true,
+  });
+  await button.hover();
+  await page.mouse.down();
+  try {
+    const reply = page.waitForResponse("**/api/demo");
+    release.resolve();
+    await (await reply).finished();
+    // Hold the button through the reply and the ensuing layout.
+    await page.waitForTimeout(200);
+  } finally {
+    await page.mouse.up();
+  }
+  await expect(page).toHaveURL(/\/s\//);
+  await waitForDemoRail(page);
+});
 
 test("the Tour can select a step after Details takes the open side panel", async ({
   page,

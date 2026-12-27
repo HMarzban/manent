@@ -1,5 +1,14 @@
 import { selectors as paletteSelectors } from "./state/palette.store.ts";
 
+/** Avoid inserting content above a pressed button before its click lands. */
+export async function afterButtonPress<T>(value: T): Promise<T> {
+  const button = document.querySelector("button:active");
+  if (button === null) return value;
+  while (button.isConnected && button.matches(":active") && !document.hidden)
+    await new Promise<void>((done) => setTimeout(done, 16));
+  return value;
+}
+
 /** Focuses the first h1 under `root`; false when there is none, or while the palette is open. */
 export function focusHeading(root: {
   querySelector(selector: string): { focus(): void } | null;

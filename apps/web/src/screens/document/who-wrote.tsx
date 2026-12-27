@@ -5,6 +5,7 @@ import { useI18n, useWords } from "@manent/ui";
 import type { UiWordTables } from "@manent/ui";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { afterButtonPress } from "../../focus.ts";
 import { useEnvironment, useServices } from "../../services/context.tsx";
 import { nameOf } from "../../services/sync/index-entries.ts";
 import { useEditorFact } from "../../state/facts.store.ts";
@@ -40,19 +41,22 @@ export function WhoWrote(props: { docId: string }): ReactNode {
   useEffect(() => {
     if (blockId === null) return undefined;
     let shown = true;
-    history.whoWrote(docId, blockId).then(
-      (answer) => {
-        if (shown)
-          setLine({
-            blockId,
-            text: lineOf(answer, now(), formatters, historyWords),
-          });
-      },
-      () => {
-        // the server cannot say now: the line stays away until the caret moves
-        if (shown) setLine(null);
-      },
-    );
+    history
+      .whoWrote(docId, blockId)
+      .then(afterButtonPress)
+      .then(
+        (answer) => {
+          if (shown)
+            setLine({
+              blockId,
+              text: lineOf(answer, now(), formatters, historyWords),
+            });
+        },
+        () => {
+          // the server cannot say now: the line stays away until the caret moves
+          if (shown) setLine(null);
+        },
+      );
     return () => {
       shown = false;
     };

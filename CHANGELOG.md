@@ -81,6 +81,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-27 — A late demo bar or author credit could move New script or Script settings between pressing and releasing the button. The app now waits for the press to finish before showing that information.
+
 - 2026-12-27 — A new script retries an incomplete first sync without sending queued writing before the server confirms the subscription. The Prompter now reports that scrolling paused if the operator disconnected just before the feed went down.
 
 - 2026-12-25 — The person chooser avoids drawing the same preview again when the pointer and keyboard focus reach the card already shown. The two-tab check now compares both writers’ complete scripts before and after settling a shared passage.

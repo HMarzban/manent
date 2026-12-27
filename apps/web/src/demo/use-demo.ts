@@ -10,6 +10,7 @@ import type { MutationFilters, QueryClient } from "@tanstack/react-query";
 import type { DemoResponse } from "@manent/sync-protocol";
 import { useEffect, useMemo, useRef } from "react";
 import { createServerControl } from "../api.ts";
+import { afterButtonPress } from "../focus.ts";
 import type { Api, ControlState, ServerControl } from "../api.ts";
 import type { ConnectionControl } from "./connection-transport.ts";
 import type { DeviceMemory } from "../services/sync/device-memory.ts";
@@ -156,7 +157,8 @@ export function useDemo(deps: {
       const current = queryClient.getQueryData<DemoResponse>([DEMO_QUERY]);
       if (current?.control && serverPause(queryClient, current.control.url))
         return current;
-      return readDemoCached(deps.api);
+      const reply = readDemoCached(deps.api);
+      return current == null ? reply.then(afterButtonPress) : reply;
     },
     enabled: !disabled,
     refetchInterval: (query) => (query.state.data === null ? false : POLL_MS),
