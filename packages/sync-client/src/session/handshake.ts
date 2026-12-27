@@ -122,6 +122,7 @@ class Exchange implements Handshake {
     this.send = send;
     this.gate = gate;
     this.unanswered = 0;
+    this.retryReason = null;
     this.phase = "idle";
   }
 
@@ -259,15 +260,12 @@ class Exchange implements Handshake {
 
   private sync(m: Extract<DocumentMessage, { type: "SYNC" }>): void {
     if (!this.gotSubscribed) {
-      // On first sync the server sends SUBSCRIBED before step 1. If even
-      // the retry lacks it, a PONG cannot make that exchange usable.
-      if (
-        m.step === "step1" &&
-        this.phase === "handshake" &&
-        this.generation === 0 &&
-        this.retryReason === "timeout" &&
-        this.unanswered > 1
-      )
+      if (this.phase !== "handshake" || this.generation !== 0) return;
+      // The first exchange ended without permission to send. Retry once.
+      // After a timeout, only a new step 1 distinguishes a retry from late data.
+      const first = this.retryReason === null && this.unanswered === 1;
+      const retried = this.retryReason === "timeout" && this.unanswered > 1;
+      if ((m.step === "step2" && first) || (m.step === "step1" && retried))
         this.retryHandshake("skipped");
       return;
     }

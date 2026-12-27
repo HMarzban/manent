@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Keep the first sync retry with its connection
+
+- Date: 2026-12-27
+
+### What happened
+
+A script could stay saved locally with changes waiting when the last part of the initial exchange arrived without the subscription confirmation. A replacement connection could inherit the previous connection’s spent retry.
+
+### How it was caught
+
+In a controlled Firefox run, withholding the initial replies but delivering the final message reproduced two history timeouts. One script had six changes waiting despite two successful creation requests. A separate test disconnected the client before confirmation and found that the new connection did not retry.
+
+### Rule
+
+Keep queued writing on the device until the subscription is confirmed. Retry once when the first exchange ends without confirmation. Ignore a late duplicate and give each new connection its own retry. The original browser reports lacked message traces, so the precise cause of those incidents remains uncertain.
+
+### Enforced by
+
+`packages/sync-client/test/session.test.ts` and `packages/sync-client/test/workspace-subscription.test.ts`.
+
 ## Check the passage before expecting a review
 
 - Date: 2026-12-25

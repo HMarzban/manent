@@ -628,6 +628,63 @@ async function openTyped(): Promise<{
 const subscribes = (w: World): number =>
   w.server.got("SUBSCRIBE").filter((m) => m.mode === "edit").length;
 
+test("a first step 2 without SUBSCRIBED retries once and keeps unsent writing", async () => {
+  const w = await setup();
+  const client = w.makeClient();
+  w.server.answer.subscribe = false;
+  const h = await client.create({
+    kind: "script",
+    home: `project:${DOC}`,
+    workspaceId: null,
+  });
+  type(h, "The lamp turns.");
+  await w.online();
+  const id = h.docId;
+  expect(subscribes(w)).toBe(1);
+  const reply = {
+    type: "SYNC",
+    docId: id,
+    generation: 1,
+    step: "step2",
+    data: w.server.doc(DOC).encodeState(),
+  } as const;
+  w.server.send(reply);
+  await w.settle();
+  expect(subscribes(w)).toBe(2);
+  // A late duplicate must neither replace the link nor release any writing.
+  w.server.send(reply);
+  await w.settle();
+  expect([subscribes(w), w.closes(), w.server.got("PUSH").length]).toEqual([
+    2, 0, 0,
+  ]);
+  expect(h.status.get()).toMatchObject({
+    saved: true,
+    synced: false,
+    waiting: 1,
+  });
+  expect(textOf(h.doc())).toBe("The lamp turns.");
+  // A disconnect before the reply must not consume the next link's retry.
+  await cut(w);
+  await reconnect(w);
+  expect(subscribes(w)).toBe(3);
+  w.server.send(reply);
+  await w.settle();
+  expect(subscribes(w)).toBe(4);
+  expect(w.server.got("PUSH")).toHaveLength(0);
+  expect(textOf(h.doc())).toBe("The lamp turns.");
+  w.server.subscribedWithState(id, w.server.doc(id).encodeState());
+  await w.settle();
+  expect(w.server.got("PUSH")).toHaveLength(1);
+  w.server.ackAll(id);
+  await w.settle();
+  expect([textOf(h.doc()), textOf(w.server.doc(id))]).toEqual([
+    "The lamp turns.",
+    "The lamp turns.",
+  ]);
+  expect(h.status.get()).toMatchObject({ synced: true, waiting: 0 });
+  await client.close();
+});
+
 test("each ERROR for a document has its one answer", async () => {
   const stops: {
     code: number;

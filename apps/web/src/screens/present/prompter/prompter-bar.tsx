@@ -151,7 +151,11 @@ export function PrompterBar(props: PrompterBarProps): ReactNode {
     if (next !== undefined) onTextSizeChange(next);
   };
 
-  const remotePausedOnLoss = status.kind === "lost" && scroll?.playing === true;
+  // The operator can disconnect first. Only the server's automatic pause clears the operator ID.
+  const remotePausedOnLoss =
+    status.kind === "lost" &&
+    scroll !== null &&
+    (scroll.playing || scroll.operatorUserId === null);
   const speed = scroll?.linesPerSecond ?? PROMPTER_DEFAULT_SPEED_LPS;
   const playing = scroll?.playing === true && status.kind === "live";
   const showRemotePill =

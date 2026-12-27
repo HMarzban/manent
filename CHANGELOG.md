@@ -81,6 +81,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-27 — A new script retries an incomplete first sync without sending queued writing before the server confirms the subscription. The Prompter now reports that scrolling paused if the operator disconnected just before the feed went down.
+
 - 2026-12-25 — The person chooser avoids drawing the same preview again when the pointer and keyboard focus reach the card already shown. The two-tab check now compares both writers’ complete scripts before and after settling a shared passage.
 
 - 2026-12-25 — Stop now waits for the requesting browser to finish closing its connection, including a connection that was still opening. An unresponsive socket can hold the request for at most one second.

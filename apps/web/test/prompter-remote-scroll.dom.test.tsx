@@ -229,6 +229,47 @@ describe("pure rAF remote scroll controller", () => {
 });
 
 describe("PrompterBar and PrompterReading remote control UI", () => {
+  test("feed loss reports an automatic pause when the operator disconnects first", () => {
+    const container = document.createElement("div");
+    document.body.replaceChildren(container);
+    mounted = createRoot(container);
+    const paused: PrompterScrollState = {
+      seq: 3,
+      playing: false,
+      linesPerSecond: 3,
+      rowId: ROW_SENT_ID,
+      lineOffset: 4,
+      updatedAt: NOW,
+      operatorUserId: null,
+      operatorDeviceId: null,
+    };
+    function feedText(scroll: PrompterScrollState | null) {
+      act(() => {
+        mounted?.render(
+          <PrompterBar
+            status={{ kind: "lost", lastReceivedAt: NOW }}
+            view={{ v: 1, textSize: 48, dark: true, mirror: false }}
+            scroll={scroll}
+            onTextSizeChange={() => {}}
+            onDarkChange={() => {}}
+            onMirrorChange={() => {}}
+          />,
+        );
+      });
+      return container.querySelector('[data-tour="prompter:feed"]')
+        ?.textContent;
+    }
+
+    const ordinaryLoss = PROMPTER_WINDOW_WORDS.feedLost("12:00:00");
+    expect(feedText(null)).toBe(ordinaryLoss);
+    expect(
+      feedText({ ...paused, operatorUserId: "ana", operatorDeviceId: "dev-1" }),
+    ).toBe(ordinaryLoss);
+    expect(feedText(paused)).toBe(
+      PROMPTER_CONTROL_WORDS.feedLostPaused("12:00:00"),
+    );
+  });
+
   test("renders eye-line guide at 30%, 30vh/70vh padding, Follow/Free scroll switch, and 0 React renders across rAF ticks", async () => {
     let nowMs = NOW;
     const frames: Array<() => void> = [];
