@@ -728,6 +728,8 @@ test("script.direction rtl shows DirectionStateRow, switches to Reflow view and 
 
 test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fa (Light & Dark), fr and es, plus 200% zoom has zero horizontal overflow", async ({
   browser,
+  browserName,
+  baseURL,
 }) => {
   test.setTimeout(240_000);
   const cases = [
@@ -742,7 +744,12 @@ test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fa (Light & Dark), fr an
   for (const item of cases) {
     await test.step(`${item.locale} (${item.scheme})`, async () => {
       const expected = LOCALE_EXPECT[item.locale];
-      const context = await browser.newContext({
+      // A fresh tab alone did not isolate Firefox crashes across axe runs.
+      // Keep each locale's full sequence together in its own Firefox process.
+      await using isolated =
+        browserName === "firefox" ? await browser.browserType().launch() : null;
+      const context = await (isolated ?? browser).newContext({
+        baseURL,
         locale: "en-GB",
         colorScheme: item.scheme,
         viewport: { width: 1280, height: 800 },

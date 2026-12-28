@@ -18,8 +18,15 @@ import {
 import { watchIndexFrames } from "../support/index-frames.ts";
 import { makeScript } from "../support/made-script.ts";
 import { withSyncProgress } from "../support/sync-progress.ts";
-import { signedInAs, waitForDemoRail } from "../support/tour.ts";
+import { reseedDemo, signedInAs, waitForDemoRail } from "../support/tour.ts";
 import { openHarness, until } from "../sync/support.ts";
+
+// History starts with a clean disposable demo. All six scenarios then share
+// that server, including the offline and two-writer restores.
+test.beforeAll(async ({ request }) => {
+  await reseedDemo(request);
+  expect((await request.get("/health")).ok()).toBe(true);
+});
 
 const HEADING = "INT. LAMP ROOM - NIGHT";
 const ACTION = "The lamp turns.";

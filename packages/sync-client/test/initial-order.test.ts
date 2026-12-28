@@ -60,6 +60,58 @@ test("an old confirmation during a reopened script's creation cannot consume its
   await client.close();
 });
 
+test("four busy subscriptions keep the exact writing until the fifth is confirmed", async () => {
+  const w = await setup();
+  const client = w.makeClient();
+  w.server.answer.subscribe = false;
+  const h = await client.create({
+    kind: "script",
+    home: `project:${DOC}`,
+    workspaceId: null,
+  });
+  type(h, "Opening");
+  await w.online();
+  const retry = { permanent: false, clientSeq: null };
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    w.server.error(h.docId, {
+      ...retry,
+      code: CODE.RATE_LIMITED,
+      message: "busy",
+      retryAfterMs: 1_000,
+    });
+    w.server.error(h.docId, {
+      ...retry,
+      code: CODE.FORBIDDEN,
+      message: "not_subscribed",
+    });
+    await w.settle();
+    type(h, ` ${attempt}`);
+    await w.settle();
+    w.fake.advance(999);
+    await w.settle();
+    expect(w.server.got("SUBSCRIBE")).toHaveLength(attempt);
+    expect(w.server.got("PUSH")).toHaveLength(0);
+    expect(h.status.get()).toMatchObject({ saved: true, synced: false });
+    if (attempt === 4) w.server.answer.subscribe = true;
+    w.fake.advance(1);
+    await w.settle();
+  }
+  expect(w.server.got("SUBSCRIBE")).toHaveLength(5);
+  expect(w.server.got("PUSH")).toHaveLength(1);
+  expect(h.status.get().synced).toBe(false);
+  w.server.ackAll(h.docId);
+  await w.settle();
+  const expected = "Opening 1 2 3 4";
+  expect(textOf(h.doc())).toBe(expected);
+  expect(textOf(w.server.doc(h.docId))).toBe(expected);
+  expect(h.status.get()).toMatchObject({
+    saved: true,
+    synced: true,
+    waiting: 0,
+  });
+  await client.close();
+});
+
 test("a refusal's retry delay survives the stray response to the first state vector", async () => {
   const w = await setup();
   const client = w.makeClient();

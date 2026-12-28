@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Separate a history check from earlier demo activity
+
+- Date: 2026-12-28
+
+### What happened
+
+The final history scenario could time out before its offline step. A new script received repeated busy replies after unrelated suites had used the same demo. Separately, closing a page between language changes still left Firefox vulnerable to a content process crash during later accessibility checks.
+
+### How it was caught
+
+One exchange recorded a refusal every second. Another reached three acknowledged writes and zero waiting changes, but the acknowledgement was only 1.7 seconds old when the five-second check ended. The status needs two quiet seconds. A separate local run reached the loaded-room limit without refusals. The precise cause of the hosted pressure remains open.
+
+### Rule
+
+Start the six history scenarios together on a fresh disposable demo. Exercise repeated refusals separately, checking the delay, the absence of early pushes and the exact text after acknowledgement. Give each Firefox locale and colour scheme a separate browser process for the full accessibility walk. Keep the same rules, surfaces and deadlines.
+
+### Enforced by
+
+`e2e/history/history-flows.e2e.ts`, `packages/sync-client/test/initial-order.test.ts` and `e2e/i18n/rtl-and-locales.e2e.ts`.
+
 ## Retire a pending subscription on close
 
 - Date: 2026-12-28
