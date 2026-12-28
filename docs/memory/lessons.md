@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Check the button when the view changes
+
+- Date: 2026-12-28
+
+### What happened
+
+The demo reply could arrive before a press but move New script after the press began. Waiting inside the request protected only the other ordering.
+
+### How it was caught
+
+In a controlled macOS Firefox run, delaying delivery to the view moved the button by 39 pixels before release. Two profiles each missed both presses. The four matching controls with the reply arriving during the press ran one command each.
+
+### Rule
+
+Make the first display wait for a held button at the point where the view receives the change. Check both orderings with a real pointer and count commands as well as checking navigation.
+
+### Enforced by
+
+`e2e/interface/demo.e2e.ts`.
+
 ## Separate a setup timeout from a failed writing action
 
 - Date: 2026-12-28

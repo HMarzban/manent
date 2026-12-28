@@ -463,6 +463,8 @@ test("the focused Windows Firefox run keeps both investigations separate from th
   expect(focused.run).toContain(
     '"editor/remote.e2e.ts", "offline/sentences.e2e.ts"',
   );
+  expect(focused.run).toContain("interface/demo.e2e.ts");
+  expect(focused.run).toContain("New script");
   expect(focused.run).toContain("--project=firefox");
   expect(steps.at(-1)!.if).toBe("inputs.windows_firefox != true");
 });

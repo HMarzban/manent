@@ -87,6 +87,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Fixed
 
+- 2026-12-28 — New script now stays under the pointer if the demo reply arrives just before the press and the bar is drawn during it. The action runs once without a second click. The Firefox language audit reports its two passes separately and requires an explicit result for target size.
+
 - 2026-12-28 — Closing a script during first sync now withdraws its pending subscription. When the script reopens, an early reply for the previous visit cannot use up its retry. A second refusal no longer shortens the wait requested by the server.
 
 - 2026-12-27 — A late demo bar or author credit could move New script or Script settings between pressing and releasing the button. The app now waits for the press to finish before showing that information.

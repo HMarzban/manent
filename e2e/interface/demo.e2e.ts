@@ -2,7 +2,7 @@ import { TOUR, isShown } from "@manent/demo";
 import { DOCUMENT_WORDS } from "@manent/ui";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { labelOf, pressKeyOf } from "../support/interface.ts";
+import { labelOf, pressKeyOf, runs } from "../support/interface.ts";
 import {
   openTourPanel,
   reseedDemo,
@@ -23,6 +23,49 @@ const closeSidePanel = (page: Page) =>
 
 const theme = (page: Page) =>
   page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+
+test("New script survives a demo reply queued just before the press", async ({
+  page,
+}) => {
+  const release = Promise.withResolvers<void>();
+  await page.clock.install({ time: 0 });
+  await page.route("**/api/demo", async (route) => {
+    await release.promise;
+    await route.continue();
+  });
+  await signedInAs(page, "dana");
+  await expect(
+    page.locator('section[aria-label="Projects"] .mn-row').first(),
+  ).toBeVisible();
+  await page
+    .locator('[data-region="title_bar"] [data-tour="library.newScript"]')
+    .hover();
+  // Let the reply settle, but hold the scheduled render until the button is down.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 200);
+  const reply = page.waitForResponse("**/api/demo");
+  release.resolve();
+  await (await reply).finished();
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem("manent.seed") !== null),
+    )
+    .toBe(true);
+  await page.mouse.down();
+  try {
+    await page.clock.runFor(100);
+  } finally {
+    await page.mouse.up();
+    await page.clock.resume();
+  }
+  await expect
+    .poll(
+      async () =>
+        (await runs(page)).filter((id) => id === "library.newScript").length,
+    )
+    .toBe(1);
+  await expect(page).toHaveURL(/\/s\//);
+  await waitForDemoRail(page);
+});
 
 test("a late demo bar keeps New script under the pressed pointer", async ({
   page,

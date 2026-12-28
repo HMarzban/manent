@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-query";
 import type { MutationFilters, QueryClient } from "@tanstack/react-query";
 import type { DemoResponse } from "@manent/sync-protocol";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createServerControl } from "../api.ts";
 import { afterButtonPress } from "../focus.ts";
 import type { Api, ControlState, ServerControl } from "../api.ts";
@@ -157,8 +157,7 @@ export function useDemo(deps: {
       const current = queryClient.getQueryData<DemoResponse>([DEMO_QUERY]);
       if (current?.control && serverPause(queryClient, current.control.url))
         return current;
-      const reply = readDemoCached(deps.api);
-      return current == null ? reply.then(afterButtonPress) : reply;
+      return readDemoCached(deps.api);
     },
     enabled: !disabled,
     refetchInterval: (query) => (query.state.data === null ? false : POLL_MS),
@@ -196,9 +195,27 @@ export function useDemo(deps: {
     [controlUrl, controlToken, fetchFn],
   );
 
-  return disabled
+  // The query can settle before pointerdown and notify React during the press.
+  // Gate the first display here, leaving the bar in place on later refreshes.
+  const available = !disabled && demo != null;
+  const [visible, setVisible] = useState(false);
+  useLayoutEffect(() => {
+    if (!available || !document.querySelector("button:active")) {
+      setVisible(available);
+      return;
+    }
+    let current = true;
+    void afterButtonPress(true).then(() => {
+      if (current) setVisible(true);
+    });
+    return () => {
+      current = false;
+    };
+  }, [available]);
+
+  return !available || !visible
     ? { demo: null, control: null }
-    : { demo: demo ?? null, control };
+    : { demo, control };
 }
 
 /** The server's state as its control last answered, asked every POLL_MS; null without a control and before the first answer. */

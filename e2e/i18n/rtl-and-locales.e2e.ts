@@ -42,7 +42,7 @@ const LOCALE_EXPECT = {
 
 type TestLocale = keyof typeof LOCALE_EXPECT;
 
-async function violationsOf(page: Page): Promise<unknown[]> {
+async function audit(page: Page, tags = RULES) {
   await page
     .locator('aside[data-leaving="true"]')
     .waitFor({ state: "detached", timeout: 5_000 })
@@ -67,13 +67,17 @@ async function violationsOf(page: Page): Promise<unknown[]> {
   try {
     const axe = new AxeBuilder({ page })
       .options({ performanceTimer: trace })
-      .withTags(RULES)
+      .withTags(tags)
       .exclude("[data-base-ui-focus-guard]");
-    return (await axe.analyze()).violations;
+    return await axe.analyze();
   } finally {
     if (trace) {
       page.off("console", rule);
-      console.log("Preferences axe last gathered rule", lastRule);
+      console.log(
+        "Preferences axe last gathered rule",
+        lastRule,
+        tags.join(","),
+      );
     }
   }
 }
@@ -782,7 +786,7 @@ test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fa (Light & Dark), fr an
         );
         await expect(page.locator("html")).toHaveAttribute("dir", expected.dir);
         await settleAnimations(page, "body");
-        expect(await violationsOf(page)).toEqual([]);
+        expect((await audit(page)).violations).toEqual([]);
 
         // 2. Preferences 6th Language pane axe audit (clear /choose storage so boot does not race sign-in)
         await page.evaluate(() => {
@@ -806,7 +810,26 @@ test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fa (Light & Dark), fr an
           expected.heading,
         );
         await settleAnimations(page, "main");
-        expect(await violationsOf(page)).toEqual([]);
+        // Keep the geometry pass on the same Preferences page. A Firefox page
+        // crash must still stop the test, with the active pass in the report.
+        if (browserName === "firefox") {
+          await test.step("Preferences WCAG 2.2 AA", async () => {
+            const result = await audit(page, ["wcag22aa"]);
+            expect(result.violations).toEqual([]);
+            expect(result.passes.map((rule) => rule.id)).toContain(
+              "target-size",
+            );
+          });
+          await test.step("Preferences WCAG 2.0 and 2.1", async () => {
+            const result = await audit(
+              page,
+              RULES.filter((tag) => tag !== "wcag22aa"),
+            );
+            expect(result.violations).toEqual([]);
+          });
+        } else {
+          expect((await audit(page)).violations).toEqual([]);
+        }
 
         // 3. Script Studio + Scenes sidebar axe audit
         await page.goto(`${EPISODE_PATH}?panels=closed`, {
@@ -821,7 +844,7 @@ test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fa (Light & Dark), fr an
         }
         await expect(leftPanel).toBeVisible();
         await settleAnimations(page, "[data-region='left_panel']");
-        expect(await violationsOf(page)).toEqual([]);
+        expect((await audit(page)).violations).toEqual([]);
 
         // 4. 200% interface zoom zero horizontal overflow check
         if (item.checkZoom) {
