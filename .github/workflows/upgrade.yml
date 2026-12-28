@@ -1,0 +1,109 @@
+name: Stable installer upgrade
+
+on:
+  workflow_dispatch:
+    inputs:
+      previous:
+        description: Public stable version without v
+        required: true
+        type: string
+      candidate:
+        description: Rehearsed stable version without v
+        required: true
+        type: string
+      rehearsal:
+        description: Successful manual release workflow run ID
+        required: true
+        type: string
+      commit:
+        description: Full SHA from that rehearsal
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  upgrade:
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-26
+            suffix: macos-arm64.dmg
+          - os: windows-2025
+            suffix: windows-x64-setup.zip
+          - os: ubuntu-24.04
+            suffix: linux-x64.tar.gz
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      PREVIOUS: ${{ inputs.previous }}
+      CANDIDATE: ${{ inputs.candidate }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - name: Verify both installers before starting either
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REHEARSAL: ${{ inputs.rehearsal }}
+          SOURCE_SHA: ${{ inputs.commit }}
+          ASSET: ${{ matrix.suffix }}
+          BUNDLE: release-${{ matrix.os }}
+        run: |
+          set -euo pipefail
+          [[ "$PREVIOUS" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$CANDIDATE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$REHEARSAL" =~ ^[0-9]+$ && "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          source=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$REHEARSAL" --jq '[.path,.event,.head_branch,.head_sha,.conclusion]|join(" ")')
+          test "$source" = ".github/workflows/release.yml workflow_dispatch main $SOURCE_SHA success"
+          echo "$source"
+          test "$(gh release view "v$PREVIOUS" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          old="Manent-$PREVIOUS-stable-$ASSET"
+          new="Manent-$CANDIDATE-stable-$ASSET"
+          gh release download "v$PREVIOUS" -p "$old" -p SHA256SUMS.txt -D "$RUNNER_TEMP/public"
+          gh run download "$REHEARSAL" -n candidate-report -D "$RUNNER_TEMP/report"
+          gh run download "$REHEARSAL" -n "$BUNDLE" -D "$RUNNER_TEMP/candidate"
+          mkdir -p apps/desktop/artifacts "$RUNNER_TEMP/upgrade"
+          verify_installer() {
+            expected=$(awk -v file="$1" '$2 == file {print $1}' "$2")
+            [[ "$expected" =~ ^[a-f0-9]{64}$ ]]
+            actual=$(bun -e 'const h = new Bun.CryptoHasher("sha256"); for await (const b of Bun.file(process.argv[1]).stream()) h.update(b); console.log(h.digest("hex"))' "$3/$1")
+            test "$actual" = "$expected"
+            echo "$actual  $1"
+            cp "$3/$1" apps/desktop/artifacts/
+          }
+          verify_installer "$old" "$RUNNER_TEMP/public/SHA256SUMS.txt" "$RUNNER_TEMP/public"
+          verify_installer "$new" "$RUNNER_TEMP/report/artifacts/SHA256SUMS.txt" "$RUNNER_TEMP/candidate"
+      - name: Install the public version
+        uses: ./.github/actions/install-desktop
+        with:
+          prefix: Manent-${{ inputs.previous }}-stable
+      - name: Edit offline
+        run: |
+          prefix=()
+          if [[ "$RUNNER_OS" = Linux ]]; then prefix=(dbus-run-session -- xvfb-run -a -s "-screen 0 1440x940x24"); fi
+          "${prefix[@]}" bun tools/check-upgrade.ts before "$MANENT_SMOKE_APP" "$RUNNER_TEMP/upgrade" "$PREVIOUS"
+          if [[ "$RUNNER_OS" = macOS ]]; then
+            mv "${MANENT_SMOKE_APP%/Contents/MacOS/launcher}" "$RUNNER_TEMP/previous.app"
+          else
+            mv "$RUNNER_TEMP/setup" "$RUNNER_TEMP/previous-setup"
+          fi
+      - name: Install the candidate
+        uses: ./.github/actions/install-desktop
+        with:
+          prefix: Manent-${{ inputs.candidate }}-stable
+      - name: Check the upgraded profile
+        run: |
+          prefix=()
+          if [[ "$RUNNER_OS" = Linux ]]; then prefix=(dbus-run-session -- xvfb-run -a -s "-screen 0 1440x940x24"); fi
+          "${prefix[@]}" bun tools/check-upgrade.ts after "$MANENT_SMOKE_APP" "$RUNNER_TEMP/upgrade" "$CANDIDATE"

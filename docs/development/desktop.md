@@ -44,6 +44,14 @@ On `d4921d50`, manual rehearsals of `v0.1.2-canary` and `v0.1.2` installed all t
 
 Stable measured 168.6 MB, 350.5 MB and 249.6 MB for the macOS arm64, Windows x64 and Linux x64 installers respectively. Cold starts took 2,836 ms, 1,204 ms and 2,604 ms. Idle readings after 30 seconds were 208.9 MB, 390.6 MB and 522.1 MB using the platform methods above. Windows size, macOS and Linux start times and Linux idle memory missed their targets. None exceeded the hard limits. Single samples do not measure long-term growth. See [browser checks](testing.md#windows-firefox-checks-on-28-december-2026) for the release hold.
 
+### Direct stable installer upgrade
+
+Use the manual `upgrade.yml` workflow on main after the Stable rehearsal. Enter the previous and candidate version numbers without a leading `v`, the successful rehearsal run ID and its full source commit. The workflow needs read access to releases and workflow artefacts. It does not create a tag or write to either update channel.
+
+Each fresh runner verifies the two installer checksums before installation. The older app synchronises a script to its embedded server. After the server stops, the test edits an existing line, adds a new line and creates a second script offline. The installer changes but the test profile stays in place. A new client first reads both scripts without a server. After reconnection the test reads the server’s stored documents independently, then opens the upgraded app offline once more. A missing, duplicated, reordered or changed block fails the comparison.
+
+This checks the installed executables and their local nodes with synthetic text. The check does not drive native keyboard input, the public updater, real accounts or every possible document format. The earlier synthetic update checks still exercise the automatic swap.
+
 ### Pre-tag unsigned release checklist
 
 Check the runtime inside the application separately from the Bun version used by the build tools. In the macOS arm64 preparation checked on 14 December 2026, the Electrobun 2.0.6 dependency lock selected Bun 1.4.4. That difference paused desktop builds and release rehearsals in mid-December. Since 21 December, [the desktop runtime decision](../decisions/0125-keep-the-desktop-runtime-supplied-by-electrobun.md) accepts the version supplied by Electrobun. Keep project commands on Bun 1.4.5. Record the actual embedded version for each platform and check the installed shell.
