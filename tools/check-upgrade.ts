@@ -17,6 +17,7 @@ import {
   launch,
   quit,
   stopCloud,
+  waitFor,
 } from "./desktop/installed-app.ts";
 import {
   openClient,
@@ -80,6 +81,22 @@ async function settled(handle: DocHandle, state: State): Promise<void> {
   }
 }
 
+// The window can draw before a fresh installation has finished seeding.
+async function connection(node: NodeFile, online: boolean): Promise<void> {
+  await waitFor(
+    online ? "embedded server" : "offline node",
+    120_000,
+    async () => {
+      const response = await fetch(node.nodeUrl + "/api/local/status?probe=1", {
+        headers: { "X-Manent-Launch": node.launchToken },
+      });
+      assert.ok(response.ok, "node status unavailable");
+      return (await response.json()).online === online ? true : null;
+    },
+  );
+  console.log("Connection confirmed", online ? "online" : "offline");
+}
+
 async function prepare(app: string, node: NodeFile): Promise<Sample> {
   const client = await openClient(node);
   try {
@@ -100,6 +117,7 @@ async function prepare(app: string, node: NodeFile): Promise<Sample> {
     const first = original[0]?.attrs?.id;
     assert.ok(first);
     stopCloud(installOf(app));
+    await connection(node, false);
     scriptBody(script.doc()).write((writer) => {
       assert.ok(writer.deleteText(first, 0, 4));
       assert.ok(writer.insertText(first, 0, "Two"));
@@ -238,6 +256,7 @@ async function run(phase: string, app: string, root: string, version: string) {
         version,
         "unexpected installed version",
       );
+      await connection(node, connected);
       const result = await fn(node);
       console.log(
         "Checked",

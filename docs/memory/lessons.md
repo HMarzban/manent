@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Check the server independently of the first frame
+
+- Date: 2026-12-28
+
+### What happened
+
+A freshly installed desktop app drew its window before the embedded server was ready for sign-in. The upgrade check started its first transfer too early.
+
+### How it was caught
+
+All three operating systems reached the public app’s first frame and reported the expected version, then stopped at the initial request to sync. No candidate had opened the profile at that point.
+
+### Rule
+
+Probe actual reachability before the baseline transfer. Verify the opposite state after stopping the server and before checking offline work. Keep the first frame and the transfer as independent requirements.
+
+### Enforced by
+
+`tools/check-upgrade.ts`.
+
 ## Compare the browser and the audit library independently
 
 - Date: 2026-12-28
