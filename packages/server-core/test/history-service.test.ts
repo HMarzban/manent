@@ -257,6 +257,26 @@ function valueOf<T>(outcome: HistoryOutcome<T>): T {
   return outcome.value;
 }
 
+for (const writers of [1, 2]) {
+  test(`shutdown finishes the last automatic version before storage closes (editors: ${writers})`, async () => {
+    const { sam, dana, service, file, settle } = historyWorld();
+    sam.join();
+    if (writers === 2) dana.join();
+    sam.send(SCENE_2_ACTION, "cold ");
+    if (writers === 2) dana.send(SCENE_5_ACTION, "rain ");
+    await service.shutdown();
+    const head = writers + 1;
+    const versions = () =>
+      file.versions.list(DOC).map((v) => [v.kind, v.generation, v.seq]);
+    expect(file.log.get(DOC)?.headSeq).toBe(head);
+    expect(versions()).toEqual([["auto", 1, head]]);
+    const committed = service.stats().commits;
+    await settle();
+    expect(service.stats().commits).toBe(committed);
+    expect(versions()).toEqual([["auto", 1, head]]);
+  });
+}
+
 test("a session that changed the script leaves an automatic version at its head, with who and how much", async () => {
   const { sam, dana, settle, named, history } = historyWorld();
   await named("First draft", 1);

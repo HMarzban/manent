@@ -244,7 +244,7 @@ async function run(phase: string, app: string, root: string, version: string) {
     connected: boolean,
     fn: (node: NodeFile) => Promise<T>,
   ): Promise<T> {
-    const { spawnedAt } = launch(
+    const { spawnedAt, exited } = launch(
       app,
       profile,
       connected ? undefined : offline.url.origin,
@@ -266,6 +266,9 @@ async function run(phase: string, app: string, root: string, version: string) {
       return result;
     } finally {
       await quit(install);
+      // The signal is not proof of exit. Reap the launcher before reading its store.
+      const exitCode = await exited;
+      console.log("Launcher exited", exitCode);
       assert.ok(!isRunning(install), "app did not quit");
     }
   }

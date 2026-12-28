@@ -12,11 +12,11 @@ on:
         required: true
         type: string
       rehearsal:
-        description: Successful manual release workflow run ID
+        description: Successful manual release workflow run ID or source for a fresh test build
         required: true
         type: string
       commit:
-        description: Full SHA from that rehearsal
+        description: Full SHA from that rehearsal or the source checkout
         required: true
         type: string
 
@@ -53,7 +53,7 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
-      - name: Verify both installers before starting either
+      - name: Verify the installers
         env:
           GH_TOKEN: ${{ github.token }}
           REHEARSAL: ${{ inputs.rehearsal }}
@@ -63,16 +63,11 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$PREVIOUS" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$CANDIDATE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          [[ "$REHEARSAL" =~ ^[0-9]+$ && "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
-          source=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$REHEARSAL" --jq '[.path,.event,.head_branch,.head_sha,.conclusion]|join(" ")')
-          test "$source" = ".github/workflows/release.yml workflow_dispatch main $SOURCE_SHA success"
-          echo "$source"
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
           test "$(gh release view "v$PREVIOUS" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
           old="Manent-$PREVIOUS-stable-$ASSET"
           new="Manent-$CANDIDATE-stable-$ASSET"
           gh release download "v$PREVIOUS" -p "$old" -p SHA256SUMS.txt -D "$RUNNER_TEMP/public"
-          gh run download "$REHEARSAL" -n candidate-report -D "$RUNNER_TEMP/report"
-          gh run download "$REHEARSAL" -n "$BUNDLE" -D "$RUNNER_TEMP/candidate"
           mkdir -p apps/desktop/artifacts "$RUNNER_TEMP/upgrade"
           verify_installer() {
             expected=$(awk -v file="$1" '$2 == file {print $1}' "$2")
@@ -83,6 +78,16 @@ jobs:
             cp "$3/$1" apps/desktop/artifacts/
           }
           verify_installer "$old" "$RUNNER_TEMP/public/SHA256SUMS.txt" "$RUNNER_TEMP/public"
+          if [[ "$REHEARSAL" == source ]]; then
+            test "$SOURCE_SHA" = "$GITHUB_SHA"
+            exit 0
+          fi
+          [[ "$REHEARSAL" =~ ^[0-9]+$ ]]
+          source=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$REHEARSAL" --jq '[.path,.event,.head_branch,.head_sha,.conclusion]|join(" ")')
+          test "$source" = ".github/workflows/release.yml workflow_dispatch main $SOURCE_SHA success"
+          echo "$source"
+          gh run download "$REHEARSAL" -n candidate-report -D "$RUNNER_TEMP/report"
+          gh run download "$REHEARSAL" -n "$BUNDLE" -D "$RUNNER_TEMP/candidate"
           verify_installer "$new" "$RUNNER_TEMP/report/artifacts/SHA256SUMS.txt" "$RUNNER_TEMP/candidate"
       - name: Install the public version
         uses: ./.github/actions/install-desktop
@@ -98,6 +103,16 @@ jobs:
           else
             mv "$RUNNER_TEMP/setup" "$RUNNER_TEMP/previous-setup"
           fi
+      - name: Build the candidate from source
+        if: inputs.rehearsal == 'source'
+        env:
+          ASSET: ${{ matrix.suffix }}
+        run: |
+          bun tools/desktop/devkit.ts
+          bun run desktop:build --channel stable --version "$CANDIDATE"
+          installer="apps/desktop/artifacts/Manent-$CANDIDATE-stable-$ASSET"
+          bun tools/desktop/check-size.ts "$installer"
+          bun -e 'const h = new Bun.CryptoHasher("sha256"); for await (const b of Bun.file(process.argv[1]).stream()) h.update(b); console.log(h.digest("hex"), " " + process.argv[1].split("/").at(-1))' "$installer"
       - name: Install the candidate
         uses: ./.github/actions/install-desktop
         with:
@@ -106,4 +121,6 @@ jobs:
         run: |
           prefix=()
           if [[ "$RUNNER_OS" = Linux ]]; then prefix=(dbus-run-session -- xvfb-run -a -s "-screen 0 1440x940x24"); fi
-          "${prefix[@]}" bun tools/check-upgrade.ts after "$MANENT_SMOKE_APP" "$RUNNER_TEMP/upgrade" "$CANDIDATE"
+          set -o pipefail
+          "${prefix[@]}" bun tools/check-upgrade.ts after "$MANENT_SMOKE_APP" "$RUNNER_TEMP/upgrade" "$CANDIDATE" 2>&1 | tee "$RUNNER_TEMP/upgrade.log"
+          if grep -E "Database has closed|Uncaught exception in worker" "$RUNNER_TEMP/upgrade.log"; then exit 1; fi

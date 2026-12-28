@@ -1,5 +1,7 @@
 // The documents each peer holds open: every message it sends for one, and its access read again when that changes.
-import type { DocRole, Message } from "@manent/sync-protocol";
+import { prepareMessage } from "@manent/sync-protocol";
+import type { Room } from "./rooms.ts";
+import type { ControlKind, DocRole, Message } from "@manent/sync-protocol";
 import type { PeerState } from "../rebuild/rebuilder.ts";
 import type { ResolveResult } from "./access.ts";
 import type { AwarenessHub } from "./awareness.ts";
@@ -8,6 +10,35 @@ import { syncError } from "./errors.ts";
 import type { Peer, SyncService, WritePath } from "./ports.ts";
 import { answerStepOne, docOf, mayEdit, subscribe } from "./subscribe.ts";
 import type { SubscribePorts } from "./subscribe.ts";
+
+const EDITOR_ONLY_CONTROLS: ReadonlySet<ControlKind> = new Set([
+  "draft_sent",
+  "draft_opened",
+]);
+
+/** CONTROL { seq: the room's head, kind, data } to each editor (and viewer, unless editor-only) of `room` that `to` names. */
+export function deliverControl(
+  room: Room,
+  message: { kind: ControlKind; data: Uint8Array },
+  to: (peer: Peer) => boolean,
+): void {
+  const seq = room.row.headSeq;
+  const control = prepareMessage({
+    type: "CONTROL",
+    ...docOf(room),
+    seq,
+    ...message,
+  });
+  if (EDITOR_ONLY_CONTROLS.has(message.kind)) {
+    for (const [peer, sub] of room.editors) {
+      const { role } = sub.access;
+      if ((role === "owner" || role === "edit") && to(peer)) peer.send(control);
+    }
+    return;
+  }
+  for (const peer of [...room.editors.keys(), ...room.viewers.keys()])
+    if (to(peer)) peer.send(control);
+}
 
 export interface SubscribedPeers {
   /** Anything else a client sends for a document is ignored. */

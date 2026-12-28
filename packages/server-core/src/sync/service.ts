@@ -1,10 +1,6 @@
 // The sync service: who is connected, what they hold open, and every document message they send.
 import { CODE, isDocKind, prepareMessage } from "@manent/sync-protocol";
-import type {
-  ControlKind,
-  Message,
-  ServerVersions,
-} from "@manent/sync-protocol";
+import type { Message, ServerVersions } from "@manent/sync-protocol";
 import { createTokenBucket } from "../limits/bucket.ts";
 import type { TokenBucket } from "../limits/bucket.ts";
 import { createConnectionCaps } from "../limits/caps.ts";
@@ -30,42 +26,13 @@ import type { Room } from "./rooms.ts";
 import { createScriptImports } from "./script-imports.ts";
 import { docOf } from "./subscribe.ts";
 import type { SubscribePorts } from "./subscribe.ts";
-import { createSubscribedPeers } from "./subscribed-peers.ts";
+import { createSubscribedPeers, deliverControl } from "./subscribed-peers.ts";
 import { createViewerCounts } from "./viewer-counts.ts";
 import { createSnapshotAnswers, viewPatchOf } from "./viewers.ts";
 import { createWritePath } from "./write-path.ts";
 
 const encodeJson = (value: unknown): Uint8Array =>
   new TextEncoder().encode(JSON.stringify(value));
-
-const EDITOR_ONLY_CONTROLS: ReadonlySet<ControlKind> = new Set([
-  "draft_sent",
-  "draft_opened",
-]);
-
-/** CONTROL { seq: the room's head, kind, data } to each editor (and viewer, unless editor-only) of `room` that `to` names. */
-function deliverControl(
-  room: Room,
-  message: { kind: ControlKind; data: Uint8Array },
-  to: (peer: Peer) => boolean,
-): void {
-  const seq = room.row.headSeq;
-  const control = prepareMessage({
-    type: "CONTROL",
-    ...docOf(room),
-    seq,
-    ...message,
-  });
-  if (EDITOR_ONLY_CONTROLS.has(message.kind)) {
-    for (const [peer, sub] of room.editors) {
-      const { role } = sub.access;
-      if ((role === "owner" || role === "edit") && to(peer)) peer.send(control);
-    }
-    return;
-  }
-  for (const peer of [...room.editors.keys(), ...room.viewers.keys()])
-    if (to(peer)) peer.send(control);
-}
 
 export function createSyncService(
   options: SyncSettings & { versions: ServerVersions },
@@ -114,13 +81,13 @@ export function createSyncService(
   const heal = createHealing({ ...options, modeOf, now: clock.now });
   let closing = false;
   // after the last retry at shutdown, what is still held is let go: the windows' outboxes, and for a relayed room the upstream's, still hold it
-  let heldDropped = false;
+  let writesClosed = false;
   const heldQueue = createHeldQueue({
     clock,
     retryMs: HELD_RETRY_MS,
-    commit: (items) => heldDropped || writePath.commitHeld(items),
+    commit: (items) => writesClosed || writePath.commitHeld(items),
     onState(state) {
-      if (!heldDropped) options.onDeviceStorage?.(state);
+      if (!writesClosed) options.onDeviceStorage?.(state);
     },
   });
 
@@ -349,11 +316,19 @@ export function createSyncService(
       writePath.pendingFor(id, null) || hooks.pendingForHandoff(id),
     restored: () => heal.restored(),
     requestRebuild: (docId) => rebuilder.request(docId),
-    replay,
+    replay: (userId, body) =>
+      closing
+        ? Promise.resolve({ ok: false, code: "busy" })
+        : replay(userId, body),
     authorityWrite: (docId, write) =>
-      writeInRoom(() => placedRoom(docId), write, rooms, writePath),
+      writesClosed
+        ? Promise.resolve({ ok: false, code: "busy" })
+        : writeInRoom(() => placedRoom(docId), write, rooms, writePath),
     broadcast,
-    ingest: intake.ingest,
+    ingest(docId, userId, produce) {
+      // The next relay reconciles from the upstream's durable copy.
+      if (!writesClosed) intake.ingest(docId, userId, produce);
+    },
     modeChanged(docId) {
       const room = rooms.find(docId);
       if (room !== null) room.mode = modeOf(docId);
@@ -384,12 +359,15 @@ export function createSyncService(
       closing = true;
       writePath.flush();
       heldQueue.retry();
-      heldDropped = true;
-      heldQueue.retry();
       for (const peer of peers.keys()) {
         peer.close(CODE.RESTARTING, "restarting");
         detach(peer);
       }
+      // Detaching the last editor can queue an automatic version. Drain it
+      // before closing the rooms, without accepting later work from the relay.
+      writesClosed = true;
+      writePath.flush();
+      heldQueue.retry();
       hooks.shutdown();
       rooms.closeAll();
       await checkpointer.idle();

@@ -196,6 +196,8 @@ The shell and demo controls [withhold a different script](../decisions/0113-keep
 
 ## Storage
 
+On shutdown, the sync service commits accepted edits and ends editor sessions while their stores are still open. It drains automatic history writes before closing rooms. A late replay receives a retryable answer. The next connection reconciles any remaining changes from upstream.
+
 A new document reserves its location, owner and inherited workspace permissions in one control-file transaction. The document log lives in a separate file. If creation stops between those writes, authorised subscribers receive a temporary busy response until a retry creates the log. The retry checks the existing location and rights and leaves them intact.
 
 - **Desktop upgrades.** A desk with previous transfers, placements or an upstream journal and no [recorded source](../decisions/0119-keep-the-source-of-desktop-writing.md) keeps local access and export. The server address alone cannot authorise a reconnect.

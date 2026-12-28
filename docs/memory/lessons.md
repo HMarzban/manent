@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Finish the writes created by leaving a session
+
+- Date: 2026-12-28
+
+### What happened
+
+A direct installer upgrade reached the expected offline text and then the expected synchronised text on macOS. A database transaction ran after close during shutdown. A second run also found the app still running when the check tried to inspect the store.
+
+### How it was caught
+
+The installer log identified a deferred write but did not identify its document. A separate service test showed that closing the last editor could queue an automatic version after the final flush. With two editors an extra transaction could still arrive after draining that queue. A late replay and a relay update could also reopen a closed room.
+
+### Rule
+
+Finish editor departures before the final drain. Refuse later replay requests with a retryable answer. Reconcile server changes on the next relay. Wait for the operating system to report process exit before reading the closed store.
+
+### Enforced by
+
+`packages/server-core/test/history-service.test.ts`, `packages/server-core/test/replay.test.ts`, `packages/server-core/test/ingest.test.ts` and `tools/check-upgrade.ts`.
+
 ## Check the server independently of the first frame
 
 - Date: 2026-12-28

@@ -13,7 +13,7 @@ test("a direct upgrade is manual, read-only and uses the two real installers on 
     jobs: {
       upgrade: {
         strategy: { matrix: { include: { os: string }[] } };
-        steps: { name?: string; uses?: string; run?: string }[];
+        steps: { name?: string; uses?: string; run?: string; if?: string }[];
       };
     };
   };
@@ -26,6 +26,16 @@ test("a direct upgrade is manual, read-only and uses the two real installers on 
     "ubuntu-24.04",
   ]);
   const steps = job.steps;
+  const build = steps.find((s) => s.name === "Build the candidate from source");
+  expect(build?.if).toBe("inputs.rehearsal == 'source'");
+  expect(build?.run).toContain(
+    'bun run desktop:build --channel stable --version "$CANDIDATE"',
+  );
+  expect(steps.find((s) => s.name === "Verify the installers")?.run).toContain(
+    'test "$SOURCE_SHA" = "$GITHUB_SHA"',
+  );
+  expect(steps.at(-1)?.run).toContain("Database has closed");
+
   expect(
     steps
       .filter(

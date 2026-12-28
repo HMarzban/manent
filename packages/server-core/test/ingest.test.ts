@@ -59,6 +59,24 @@ test("an update from upstream is stored though no room is free to load it", () =
   ]);
 });
 
+test("a late server update waits for the next relay instead of reopening a closed room", async () => {
+  const world = createRelayWorld();
+  const cloud = docWithTyping("still on the server", DANA_CLIENT);
+  const receive = () =>
+    world.service.ingest(DOC2, "sam", (vector) => cloud.diff(vector));
+  await world.service.shutdown();
+  receive();
+  world.clock.runDeferred();
+  expect(tail(world, DOC2)).toEqual([]);
+  world.restart();
+  receive();
+  world.clock.runDeferred();
+  expect(tail(world, DOC2).map((row) => [row.origin, row.userId])).toEqual([
+    ["upstream", "sam"],
+  ]);
+  cloud.destroy();
+});
+
 test("ingest refuses a document this node is the authority for", () => {
   const { service } = createRelayWorld();
   expect(() =>

@@ -174,7 +174,7 @@ function replayWorld(
     }),
     /** The replay's answer once the turn that commits it has ended. */
     replayed(userId: string, body: unknown) {
-      const outcome = service.replay(userId, body);
+      const outcome = world.service.replay(userId, body);
       clock.runDeferred();
       return outcome;
     },
@@ -404,6 +404,29 @@ test("several skipped generations are carried through in turn", async () => {
   });
   expect(world.textOfRoom(B2)).toBe("Night. " + B2_TEXT);
   expect(world.textOfRoom(B1)).toBe(B1_TEXT + " Thunder.");
+});
+
+test("a late replay during shutdown stays retryable without writing after close", async () => {
+  const world = replayWorld();
+  const request = world.requestOf(world.samOffline(typeInto(B2, "night")), {
+    generation: 1,
+    key: KEY,
+  });
+  world.rebuildNow();
+  await world.service.shutdown();
+  const commits = world.service.stats().commits;
+  expect(await world.replayed("sam", request)).toEqual({
+    ok: false,
+    code: "busy",
+  });
+  expect(world.service.stats().commits).toBe(commits);
+  expect(world.textOfRoom(B2)).toBe(B2_TEXT);
+  world.restart();
+  expect(await world.replayed("sam", request)).toMatchObject({
+    ok: true,
+    response: { applied: 1 },
+  });
+  expect(world.textOfRoom(B2)).toBe("night" + B2_TEXT);
 });
 
 test("a replay retried with its key applies nothing twice", async () => {
