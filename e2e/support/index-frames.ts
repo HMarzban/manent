@@ -1,13 +1,30 @@
 import { createFrameDecoder } from "@manent/sync-protocol";
 import type { Sender } from "@manent/sync-protocol";
-import type { Page, WebSocket } from "@playwright/test";
+import type { Page, Request, WebSocket } from "@playwright/test";
 
-/** Observe the wire independently of the page. Keep no URLs, identifiers or payloads. */
-export function watchIndexFrames(page: Page, docId: string) {
+/** Follow a known index, or the next script created on this page. Keep no URLs, identifiers or payloads in the trace. */
+export function watchIndexFrames(page: Page, target: string | null) {
+  let docId = target;
   const start = performance.now();
   const events: { ms: number; socket: number; event: string }[] = [];
   let count = 0;
   const detach: (() => void)[] = [];
+  if (target === null) {
+    // A script can subscribe and close before the editor route opens.
+    const creating = (request: Request) => {
+      if (
+        docId !== null ||
+        request.method() !== "POST" ||
+        !request.url().endsWith("/api/docs")
+      )
+        return;
+      const body = request.postDataJSON();
+      if (body?.kind === "script" && typeof body.docId === "string")
+        docId = body.docId;
+    };
+    page.on("request", creating);
+    detach.push(() => page.off("request", creating));
+  }
   const watch = (ws: WebSocket) => {
     const socket = ++count;
     const record = (event: string) => {

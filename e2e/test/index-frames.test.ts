@@ -4,6 +4,35 @@ import { encodeMessage, indexDocId } from "@manent/sync-protocol";
 import type { Page } from "@playwright/test";
 import { watchIndexFrames } from "../support/index-frames.ts";
 
+test("the script trace can select the new script after its socket opens", () => {
+  const page = new EventEmitter();
+  const socket = new EventEmitter();
+  const trace = watchIndexFrames(page as unknown as Page, null);
+  page.emit("websocket", socket);
+  const docId = indexDocId("workspace", "sample");
+  const payload = encodeMessage({
+    type: "SYNC",
+    generation: 1,
+    step: "step2",
+    data: new TextEncoder().encode("private"),
+    docId,
+  });
+  socket.emit("framereceived", { payload });
+  const creation = (kind: string) => ({
+    method: () => "POST",
+    url: () => "http://localhost/api/docs",
+    postDataJSON: () => ({ kind, docId }),
+  });
+  page.emit("request", creation("index"));
+  socket.emit("framereceived", { payload });
+  page.emit("request", creation("script"));
+  socket.emit("framereceived", { payload });
+  trace.stop();
+  expect(trace.events.map(({ event }) => event)).toEqual(["server SYNC step2"]);
+  expect(JSON.stringify(trace.events)).not.toContain(docId);
+  expect(page.eventNames()).toEqual([]);
+});
+
 test("the studio trace keeps only handshake metadata for its index and stops after opening", () => {
   const page = new EventEmitter();
   const socket = new EventEmitter();

@@ -39,6 +39,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Changed
 
+- 2026-12-28 — When the history test cannot open a first draft, its report now includes the timing and kinds of sync messages from script creation onwards. It excludes writing, document identifiers and request bodies.
+
 - 2026-12-24 — Local verification and automatic checks select tests from changed files and their dependants. Preview the selection with `bun run verify:plan`. Release checks still run the complete unit suite.
 
 - 2026-12-21 — Desktop builds keep the runtime [supplied by Electrobun](docs/decisions/0125-keep-the-desktop-runtime-supplied-by-electrobun.md). Development and CI still use Bun 1.4.5. The installed application must pass its own checks.

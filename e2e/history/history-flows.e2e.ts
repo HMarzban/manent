@@ -15,6 +15,7 @@ import {
   pressKeyOf,
   setDemoConnection,
 } from "../support/interface.ts";
+import { watchIndexFrames } from "../support/index-frames.ts";
 import { makeScript } from "../support/made-script.ts";
 import { withSyncProgress } from "../support/sync-progress.ts";
 import { signedInAs, waitForDemoRail } from "../support/tour.ts";
@@ -149,6 +150,18 @@ async function typeLater(page: Page): Promise<void> {
  * draft"; resolves to its id.
  */
 async function danasScript(page: Page): Promise<string> {
+  const trace = watchIndexFrames(page, null);
+  try {
+    return await createDanasScript(page);
+  } catch (cause) {
+    console.error("Script exchange", JSON.stringify(trace.events));
+    throw cause;
+  } finally {
+    trace.stop();
+  }
+}
+
+async function createDanasScript(page: Page): Promise<string> {
   await keepEveryHooks(page);
   await signedInAs(page, "dana");
   await page
