@@ -39,6 +39,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Changed
 
+- 2026-12-28 — The New script timing test lets the seed check complete independently. Firefox checks the selected language and direction before and after loading Preferences again with the saved session.
+
 - 2026-12-28 — A manual Windows Firefox check now separates the multilingual accessibility audit from five New script scenarios. It records press and browser diagnostics without copying scripts or profiles. The full release checks remain in place.
 
 - 2026-12-28 — The history checks now start from a fresh demo. A separate sync check verifies every queued edit through four busy replies and a successful fifth subscription. Each Firefox accessibility case starts in a fresh browser process with the same rules and time limits.

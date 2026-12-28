@@ -152,6 +152,8 @@ Before the display fix, `b1905a9d` passed all 20 ordinary script checks on Windo
 
 One of four Windows audits on `b1905a9d` stopped on Arabic light Preferences. The Firefox process exited with `0xC0000005`. The last rule reported was `aria-allowed-attr`. The order of the messages does not identify the native fault. Firefox now checks WCAG 2.2 AA and the remaining tags separately on the same Preferences page. The geometry pass must report that `target-size` passed. With axe 4.14.0 on macOS Firefox, comparing the two passes with a single scan gave identical rule names, results and node counts for all 64 reported rules in each of the six language and theme cases.
 
+On `7ea834b7`, 27 of 28 Windows script cases passed. The remaining test waited for the demo seed before the press. It now delays only consumption of the bar’s response. Three of four language audits stopped in the WCAG 2.2 AA pass with the same process exit code. Separating the passes narrowed the failing step but did not resolve it. The Firefox check now verifies the fresh tab and a full reload with the saved session before starting the audit.
+
 ### Browser and recovery checks from 21 December 2026
 
 With Bun 1.4.5, revision `7e1d3438` passed all 17 jobs in the full CI run and all 17 in the quick benchmark run after two macOS jobs could not obtain runners on the first attempt. A separate Windows push check timed out in three cases before passing on a repeat. The browser matrix reported problems with first sync, a remote cursor preference, a studio sign-in, server interruption, clipboard transfer, offline recovery and opening a second editor. A passing local example on macOS does not qualify another platform.

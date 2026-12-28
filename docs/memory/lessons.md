@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Control the reply under test separately from startup
+
+- Date: 2026-12-28
+
+### What happened
+
+The first demo bar and the seed check both request the demo description. Holding every reply for a timing test could exhaust the seed check’s 2.5-second deadline before the press.
+
+### How it was caught
+
+The Windows job stopped at the seed assertion before mouse down. Holding only delivery of the bar’s response on macOS Firefox reproduced the missed command twice on the earlier build. The revised build passed three times.
+
+### Rule
+
+Let the seed check complete under its normal deadline. Hold the bar’s own response only. Expect one command, the script route and a visible bar after release.
+
+### Enforced by
+
+`e2e/interface/demo.e2e.ts`.
+
 ## Check the button when the view changes
 
 - Date: 2026-12-28

@@ -801,15 +801,27 @@ test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fa (Light & Dark), fr an
         await page.close();
         page = await context.newPage();
         await signedInAs(page, "priya", "/preferences/language?from=%2F");
-        await expect(page.locator("html")).toHaveAttribute(
-          "lang",
-          expected.lang,
-        );
-        await expect(page.locator("html")).toHaveAttribute("dir", expected.dir);
-        await expect(page.locator("section[aria-labelledby] h2")).toHaveText(
-          expected.heading,
-        );
-        await settleAnimations(page, "main");
+        const checkPane = async () => {
+          await expect(page.locator("html")).toHaveAttribute(
+            "lang",
+            expected.lang,
+          );
+          await expect(page.locator("html")).toHaveAttribute(
+            "dir",
+            expected.dir,
+          );
+          await expect(page.locator("section[aria-labelledby] h2")).toHaveText(
+            expected.heading,
+          );
+          await settleAnimations(page, "main");
+        };
+        await checkPane();
+        if (browserName === "firefox") {
+          // Start the scan from a full load with the signed-in session and
+          // committed language already present, after the sign-in redirect.
+          await page.reload({ waitUntil: "load" });
+          await checkPane();
+        }
         // Keep the geometry pass on the same Preferences page. A Firefox page
         // crash must still stop the test, with the active pass in the report.
         if (browserName === "firefox") {

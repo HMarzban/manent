@@ -27,11 +27,30 @@ const theme = (page: Page) =>
 test("New script survives a demo reply queued just before the press", async ({
   page,
 }) => {
-  const release = Promise.withResolvers<void>();
   await page.clock.install({ time: 0 });
-  await page.route("**/api/demo", async (route) => {
-    await release.promise;
-    await route.continue();
+  // The seed check has its own 2.5-second deadline. Hold only the bar's
+  // request and let the real seed check finish before pausing the clock.
+  await page.addInitScript(() => {
+    const send = window.fetch.bind(window);
+    const bar = Promise.withResolvers<void>();
+    const delivered = Promise.withResolvers<void>();
+    Reflect.set(window, "releaseDemoBar", () => {
+      bar.resolve();
+      return delivered.promise;
+    });
+    Reflect.set(window, "fetch", async (...args: Parameters<typeof fetch>) => {
+      const response = await send(...args);
+      if (args[0] === "/api/demo" && !args[1]?.signal) {
+        const read = response.json.bind(response);
+        response.json = async () => {
+          const data = await read();
+          await bar.promise;
+          delivered.resolve();
+          return data;
+        };
+      }
+      return response;
+    });
   });
   await signedInAs(page, "dana");
   await expect(
@@ -40,16 +59,15 @@ test("New script survives a demo reply queued just before the press", async ({
   await page
     .locator('[data-region="title_bar"] [data-tour="library.newScript"]')
     .hover();
-  // Let the reply settle, but hold the scheduled render until the button is down.
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 200);
-  const reply = page.waitForResponse("**/api/demo");
-  release.resolve();
-  await (await reply).finished();
   await expect
     .poll(() =>
       page.evaluate(() => localStorage.getItem("manent.seed") !== null),
     )
     .toBe(true);
+  // Let the reply settle, but hold the scheduled render until the button is down.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 200);
+  await page.evaluate(() => Reflect.get(window, "releaseDemoBar")());
+  await expect(page.locator("[data-region='demo_bar']")).toHaveCount(0);
   await page.mouse.down();
   try {
     await page.clock.runFor(100);
