@@ -459,6 +459,12 @@ test("the focused Windows Firefox run keeps both investigations separate from th
   const focused = steps.find(
     (step) => step.if === "inputs.windows_firefox == true",
   )!;
+  expect(on.workflow_dispatch).toMatchObject({
+    inputs: { compare_firefox_axe: { type: "boolean", default: false } },
+  });
+  expect(focused.run).toContain(
+    '"${{ inputs.compare_firefox_axe }}" -eq "true" -and ${{ matrix.shard }} -eq 2',
+  );
   expect(focused.run).toContain("i18n/rtl-and-locales.e2e.ts");
   expect(focused.run).toContain(
     '"editor/remote.e2e.ts", "offline/sentences.e2e.ts"',

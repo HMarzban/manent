@@ -39,6 +39,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Changed
 
+- 2026-12-28 — A Windows diagnostic can compare the same language audit in standard Firefox and a separate process without the Ion optimiser. Both results count and ordinary checks keep their browser settings.
+
 - 2026-12-28 — The New script timing test lets the seed check complete independently. Firefox checks the selected language and direction before and after loading Preferences again with the saved session.
 
 - 2026-12-28 — A manual Windows Firefox check now separates the multilingual accessibility audit from five New script scenarios. It records press and browser diagnostics without copying scripts or profiles. The full release checks remain in place.

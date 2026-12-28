@@ -753,6 +753,11 @@ test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fa (Light & Dark), fr an
   baseURL,
 }) => {
   test.setTimeout(240_000);
+  // Only the manual comparison uses a second Firefox configuration.
+  const noIon =
+    process.env.MANENT_FIREFOX_DIAGNOSTICS === "1" &&
+    process.env.MANENT_AXE_NO_ION === "1";
+  if (noIon) console.log("Firefox audit comparison: Ion disabled");
   const cases = [
     { locale: "ar" as const, scheme: "light" as const, checkZoom: true },
     { locale: "ar" as const, scheme: "dark" as const, checkZoom: false },
@@ -768,7 +773,15 @@ test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fa (Light & Dark), fr an
       // A fresh tab alone did not isolate Firefox crashes across axe runs.
       // Keep each locale's full sequence together in its own Firefox process.
       await using isolated =
-        browserName === "firefox" ? await browser.browserType().launch() : null;
+        browserName === "firefox"
+          ? await browser
+              .browserType()
+              .launch(
+                noIon
+                  ? { firefoxUserPrefs: { "javascript.options.ion": false } }
+                  : undefined,
+              )
+          : null;
       const context = await (isolated ?? browser).newContext({
         baseURL,
         locale: "en-GB",

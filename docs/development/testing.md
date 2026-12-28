@@ -154,6 +154,10 @@ One of four Windows audits on `b1905a9d` stopped on Arabic light Preferences. Th
 
 On `7ea834b7`, 27 of 28 Windows script cases passed. The remaining test waited for the demo seed before the press. It now delays only consumption of the bar’s response. Three of four language audits stopped in the WCAG 2.2 AA pass with the same process exit code. Separating the passes narrowed the failing step but did not resolve it. The Firefox check now verifies the fresh tab and a full reload with the saved session before starting the audit.
 
+On `5860f5ee` the focused Windows script checks passed 28 of 28, including four runs of each timing case. All four multilingual audits stopped during the geometry pass with the same Firefox process exit code. The reload did not prevent the crash.
+
+For a diagnostic comparison only, set both `windows_firefox=true` and `compare_firefox_axe=true`. Both workers run the same complete multilingual check. The first uses stock Playwright Firefox. The second disables the Ion optimising compiler in the isolated audit processes. A failure on either worker fails the run. The comparison does not qualify a browser or change ordinary runs.
+
 ### Browser and recovery checks from 21 December 2026
 
 With Bun 1.4.5, revision `7e1d3438` passed all 17 jobs in the full CI run and all 17 in the quick benchmark run after two macOS jobs could not obtain runners on the first attempt. A separate Windows push check timed out in three cases before passing on a repeat. The browser matrix reported problems with first sync, a remote cursor preference, a studio sign-in, server interruption, clipboard transfer, offline recovery and opening a second editor. A passing local example on macOS does not qualify another platform.

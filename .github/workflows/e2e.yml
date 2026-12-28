@@ -7,6 +7,10 @@ on:
         description: Run only Firefox script creation and multilingual accessibility on Windows
         type: boolean
         default: false
+      compare_firefox_axe:
+        description: With windows_firefox, compare the same audit with and without Ion instead of running script cases
+        type: boolean
+        default: false
       windows_recovery:
         description: Run only the Windows demo reset and WebKit server stop checks
         type: boolean
@@ -204,7 +208,10 @@ jobs:
           MANENT_SKIP_BACKGROUND_SEED: "1"
           MANENT_FIREFOX_DIAGNOSTICS: "1"
         run: |
-          if (${{ matrix.shard }} -eq 1) {
+          if ("${{ inputs.compare_firefox_axe }}" -eq "true" -and ${{ matrix.shard }} -eq 2) {
+            $env:MANENT_AXE_NO_ION = "1"
+          }
+          if (${{ matrix.shard }} -eq 1 -or $env:MANENT_AXE_NO_ION) {
             $cases = @("i18n/rtl-and-locales.e2e.ts", "--grep", "WCAG 2.2 AA")
           } else {
             $cases = @("editor/remote.e2e.ts", "offline/sentences.e2e.ts", "interface/demo.e2e.ts", "--grep", "New script survives a demo reply|late demo bar keeps New script|under reduced motion a typing writer|a remote edit on a page with room|the status reads.*(Deleted, 2 not sent|Only in this browser|Synced, 1 to review)")
