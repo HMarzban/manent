@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Check the actual installer and every exit separately
+
+- Date: 2026-12-28
+
+### What happened
+
+The same desktop version produced different installer hashes in a source build and a Stable rehearsal. A successful content comparison also preceded an incomplete quit on two macOS attempts.
+
+### How it was caught
+
+The direct upgrade matched the installer names and SHA-256 values against the rehearsal. The launcher reported success while an app process was still visible. Linux also printed native termination messages.
+
+### Rule
+
+Record the source, channel and installer digests together. Report data recovery and process exit separately. Keep the first outcome when repeating a job and distinguish an eventual pass from a fix.
+
+### Enforced by
+
+`tools/check-upgrade.ts` and `tools/test/check-upgrade.test.ts`.
+
 ## Finish the writes created by leaving a session
 
 - Date: 2026-12-28

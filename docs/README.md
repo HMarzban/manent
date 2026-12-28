@@ -15,6 +15,8 @@ Start with the section that matches what you want to do. Every page states what 
 
 ## Work on Manent
 
+For v0.1.2, see the [CI, browser and Tour results](development/testing.md#release-qualification-on-ec10ccab) and [installer and upgrade checks](development/desktop.md#stable-installer-checks-on-ec10ccab). These records distinguish rehearsal files from public downloads.
+
 - [Set up a development copy](development/setup.md): requirements, everyday commands, server environment variables and `bun run verify`.
 - [Testing](development/testing.md): unit, property and DOM tests, three-browser end-to-end suites, fresh-clone checks, long runs and manual screen-reader checklist.
 - [Benchmarks](development/benchmarks.md): running the suite, scenarios, budgets and publishing; see the published [Benchmark report](benchmark/report.md).

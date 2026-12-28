@@ -131,7 +131,7 @@ Record the final three-editor comparison and database integrity checks separatel
 
 For just the Windows demo reset and server stop checks, select `windows_recovery` when starting `e2e.yml` manually. The two jobs run in parallel on Windows with Chromium and WebKit. The ordinary matrix and scheduled runs keep their existing coverage.
 
-Six non-overlapping workflows run with Bun 1.4.5 and a frozen lockfile (see [ADR 0093](../decisions/0093-bun-145-zero-redundancy-ci-and-manual-e2e.md), [ADR 0094](../decisions/0094-sharded-ci-benchmarks-balanced-e2e-and-direct-main.md) and [ADR 0095](../decisions/0095-smart-path-routed-ci-and-fast-verify.md)):
+Seven workflows run with Bun 1.4.5 and a frozen lockfile (see [ADR 0093](../decisions/0093-bun-145-zero-redundancy-ci-and-manual-e2e.md), [ADR 0094](../decisions/0094-sharded-ci-benchmarks-balanced-e2e-and-direct-main.md) and [ADR 0095](../decisions/0095-smart-path-routed-ci-and-fast-verify.md)):
 
 - **Automatic checks.** Local verification compares the working tree with the common ancestor of `origin/main` and `HEAD`, including staged, unstaged and untracked files. Pushes use the previous branch tip. Pull requests use the merge base. Renames include both paths. See [ADR 0130](../decisions/0130-select-unit-tests-from-the-diff.md).
 - **Selection.** Documentation changes need only the static checks. The site gets its own tests. An edit confined to existing unit tests runs those files where safe. Otherwise the selector follows workspace dependencies in reverse and adds source checks and integration tests that read files or launch the server. A browser spec change selects the harness unit tests. Run the relevant Playwright spec separately. A change to data handling, shared infrastructure, an unknown path or an unavailable comparison selects the complete unit suite.
@@ -140,7 +140,27 @@ Six non-overlapping workflows run with Bun 1.4.5 and a frozen lockfile (see [ADR
 - **`.github/workflows/bench.yml` (manual on-demand + weekly `main`):** Triggers via `workflow_dispatch` (`os: linux | all`), pull-request labels `ci:bench` or `ci:full-matrix`, or the weekly schedule. The sharded jobs install all three browsers and fetch the locked editing traces. On Linux, the `client-scenarios` matrix runs the serial-file `test:bench:client` suite and strict Chromium `@frame-budget` checks in parallel. Each uses its own `build:web`. Both jobs run alongside 6-way round-robin sharded `deterministic` (`--shard 1/6..6/6` with shard-scoped `bench/corpus/cache` keys and one-shot `MANENT_BENCH_SEED_DIR` pre-seeding), followed by `compare` (`bench merge` + `bench compare`); macOS and Windows `works` (4-way sharded, also reusing `MANENT_BENCH_WEB_DIR` and `MANENT_BENCH_SEED_DIR`) run only when `os == 'all'`, `ci:full-matrix` or scheduled.
 - **`.github/workflows/desktop.yml`, `.github/workflows/pages.yml` and `.github/workflows/release.yml`:** Path-filtered desktop smoke (`prepare` on Linux runs `desktop:check` once, stages `web` and foreground `seed` in parallel with portable SQLite `journal_mode=DELETE` finalisation, and feeds `desktop-prepared` into both `0.0.1` and `0.0.2` builds across Linux on pull requests or 3 systems on `main`/`workflow_dispatch`/`ci:full-matrix`), two-job GitHub Pages `site/` publishing (`build` verifies `tools/test/site.test.ts` + `tools/build-site-locales.ts --check` + `tools/stamp-site.ts --check` and uploads the Pages artifact before a separate `deploy` job with `needs: build` deploys it, avoiding same-job artifact-indexing races), and tag-triggered releases (`preflight` → single `web` artifact → parallel 3-OS desktop `build` and 6-target `server` → `publish`).
 
-Unit tests in `tools/test/ci-workflow.test.ts`, `tools/test/ci-classify.test.ts` and `bench/test/compare.test.ts` pin all six workflows so any workflow change is deliberate. Always run `bun run verify` locally before pushing directly to `main` (see [AGENTS.md](../../AGENTS.md)), and trigger `e2e.yml` or `bench.yml` via `workflow_dispatch` (or `ci:e2e`, `ci:full-matrix` / `ci:bench` on external pull requests) when changing browser or performance paths.
+- **`.github/workflows/upgrade.yml` (manual).** The [direct installer upgrade](desktop.md#direct-stable-installer-upgrade) tests the older public release against a specific rehearsal or a disposable source build. Record the target commit and installer hashes.
+
+Tests in `tools/test/ci-workflow.test.ts`, `tools/test/check-upgrade.test.ts`, `tools/test/ci-classify.test.ts` and `bench/test/compare.test.ts` cover workflow selection and checks. Always run `bun run verify` locally before pushing directly to `main` (see [AGENTS.md](../../AGENTS.md)), and trigger `e2e.yml` or `bench.yml` via `workflow_dispatch` (or `ci:e2e`, `ci:full-matrix` / `ci:bench` on external pull requests) when changing browser or performance paths.
+
+### Release qualification on ec10ccab
+
+On 28 December 2026, `ec10ccab` passed all 17 jobs in the full CI matrix. Both release preflights ran Bun 1.4.5 and recorded 5,557 passing unit tests, one opt-in aged-document skip and no failures. Each also passed 25 focused Chromium cases. See the [installer and upgrade results](desktop.md#stable-installer-checks-on-ec10ccab).
+
+The browser and Tour workflow finished with 71 of 71 required jobs passing. These totals count jobs, not individual cases. The separate Windows recovery dispatch was not selected. Successful jobs carried forward.
+
+| Attempt       | Jobs run | Passing overall | Failed | Cancelled |
+| ------------- | -------: | --------------: | -----: | --------: |
+| Initial       |       71 |              66 |      4 |         1 |
+| First repeat  |        5 |              70 |      1 |         0 |
+| Second repeat |        1 |              71 |      0 |         0 |
+
+The first run saw a theme mismatch in Firefox on macOS and Windows, a Persian language selection that did not register in Windows Chromium and a detached comparison line in the macOS Tour. A Windows Firefox job reached its 30-minute limit during case 61 of 83. It completed all 83 cases on the next run. Only the Windows theme assertion needed another repeat. Deadlines and assertions stayed unchanged.
+
+**Open observation.** A controlled delay of the demo reply in macOS Firefox showed a second tab reading the saved dark theme, briefly displaying the default, then restoring dark when personal settings arrived. A passing repeat does not resolve the flash. Check the same person in two tabs and a different person in a third before changing preference handling.
+
+The [earlier memory measurements](benchmarks.md#server-memory-evidence-from-21-december-2026) apply to another revision. This qualification did not repeat the long server and client runs.
 
 ### Windows Firefox checks on 28 December 2026
 

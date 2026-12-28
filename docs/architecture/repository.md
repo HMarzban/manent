@@ -15,7 +15,7 @@ manent/
 ├── .oxlintrc.json          lint rules: correctness and suspicious patterns are errors
 ├── .prettierignore         files the formatter skips
 ├── .gitattributes          LF line endings everywhere; the record files merge by keeping both sides
-├── .github/                CI, desktop, release, benchmark and Pages workflows, issue and PR templates
+├── .github/                CI, browser, desktop, release, upgrade, benchmark and Pages workflows, issue and PR templates
 ├── site/                   five-language pre-rendered public site (`index`, `compare`, `design-system` across `en`, `ar`, `fa`, `fr`, `es` plus `404`), 15-URL `hreflang` `sitemap.xml`, 12 lazy locale packs, 7-section Design System, 105-second `#watch` theatre and self-hosted MIT motion runtime (published via two-job pages.yml)
 ├── LICENSE, NOTICE         the licence terms and the copyright line
 ├── README.md               dual-theme studio showcase, quick start, truthful status, architecture diagram and documentation map
@@ -112,6 +112,7 @@ tools/
 ├── glossary/               domain vocabulary modules (paired with plain-words.ts)
 ├── i18n-banned-words.ts    proclitic-aware ADR 0032 banned-word hygiene checker across all five locales
 ├── e2e-parallel.ts         runs Chromium, Firefox and WebKit Playwright suites concurrently on isolated ports
+├── check-upgrade.ts        checks installed versions, pending edits, offline restarts and the server copy
 ├── build-server-release.ts compiles all six release server binaries and archives apps/web/dist concurrently
 ├── boundaries.config.ts    which workspace may import which
 ├── records.config.ts       the rules of the public documents
