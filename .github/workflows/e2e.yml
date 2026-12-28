@@ -3,6 +3,10 @@ name: e2e
 on:
   workflow_dispatch:
     inputs:
+      windows_firefox:
+        description: Run only Firefox script creation and multilingual accessibility on Windows
+        type: boolean
+        default: false
       windows_recovery:
         description: Run only the Windows demo reset and WebKit server stop checks
         type: boolean
@@ -75,6 +79,12 @@ jobs:
               shard_total='6'
               include_demo='false'
             fi
+          elif [[ "${{ inputs.windows_firefox }}" == "true" ]]; then
+            os='["windows-2025"]'
+            browser='["firefox"]'
+            shards='[1,2]'
+            shard_total='2'
+            include_demo='false'
           elif [[ "${{ github.event_name }}" == "schedule" ]]; then
             os='["ubuntu-24.04"]'
             browser='["chromium","firefox","webkit"]'
@@ -184,7 +194,46 @@ jobs:
       - uses: ./.github/actions/install-browser
         with:
           browser: ${{ matrix.browser }}
-      - run: bun run --filter @manent/e2e test --project=${{ matrix.browser }} --grep-invert @frame-budget --shard=${{ matrix.shard }}/${{ needs.plan.outputs.shard_total }}
+      - name: Check Windows Firefox script creation and access separately
+        if: inputs.windows_firefox == true
+        shell: pwsh
+        env:
+          MANENT_FLAVOUR: test
+          MANENT_DEMO_SKIP_INSTALL: "1"
+          MANENT_DEMO_SKIP_BUILD: "1"
+          MANENT_SKIP_BACKGROUND_SEED: "1"
+          MANENT_FIREFOX_DIAGNOSTICS: "1"
+        run: |
+          if (${{ matrix.shard }} -eq 1) {
+            $cases = @("i18n/rtl-and-locales.e2e.ts", "--grep", "WCAG 2.2 AA")
+          } else {
+            $cases = @("editor/remote.e2e.ts", "offline/sentences.e2e.ts", "--grep", "under reduced motion a typing writer|a remote edit on a page with room|the status reads.*(Deleted, 2 not sent|Only in this browser|Synced, 1 to review)")
+          }
+          $query = "SELECT * FROM Win32_ProcessStopTrace WHERE ProcessName='firefox.exe'"
+          Register-CimIndicationEvent -Query $query -SourceIdentifier FirefoxExit
+          $start = Get-Date
+          bun run --filter '@manent/e2e' test --project=firefox --repeat-each=4 @cases
+          $result = $LASTEXITCODE
+          if ($result -ne 0) {
+            foreach ($event in Get-Event -SourceIdentifier FirefoxExit -ErrorAction SilentlyContinue) {
+              $proc = $event.SourceEventArgs.NewEvent
+              if ($proc.ExitStatus -ne 0) {
+                Write-Host ("Firefox exit {0:HH:mm:ss} pid={1} status=0x{2:X8}" -f $event.TimeGenerated, $proc.ProcessID, $proc.ExitStatus)
+              }
+            }
+            $events = Get-WinEvent -FilterHashtable @{LogName="Application"; Id=1000; StartTime=$start} -ErrorAction SilentlyContinue
+            foreach ($event in $events) {
+              $fields = @{}
+              foreach ($item in ([xml]$event.ToXml()).Event.EventData.Data) { $fields[$item.Name] = $item.InnerText }
+              if ($fields.AppName -eq "firefox.exe" -and $fields.ModuleName -match '^[\w.-]+$' -and $fields.ExceptionCode -match '^[a-f0-9]+$' -and $fields.FaultingOffset -match '^[a-f0-9]+$') {
+                Write-Host "Firefox fault $($fields.ModuleName) code=$($fields.ExceptionCode) offset=$($fields.FaultingOffset)"
+              }
+            }
+          }
+          Unregister-Event -SourceIdentifier FirefoxExit
+          exit $result
+      - if: inputs.windows_firefox != true
+        run: bun run --filter @manent/e2e test --project=${{ matrix.browser }} --grep-invert @frame-budget --shard=${{ matrix.shard }}/${{ needs.plan.outputs.shard_total }}
         env:
           MANENT_FLAVOUR: test
           MANENT_DEMO_SKIP_INSTALL: "1"

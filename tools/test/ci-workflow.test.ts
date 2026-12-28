@@ -409,8 +409,11 @@ test("all browser jobs install the engine from the same locked workspace that ru
     ["demo", "chromium"],
   ] as const) {
     const steps = jobs[job]!.steps;
-    expect(steps.at(-3)?.run).toBe("bun install --frozen-lockfile");
-    expect(steps.at(-2)).toEqual({
+    const firstTest = steps.length - (job === "e2e" ? 2 : 1);
+    for (const step of steps.slice(firstTest))
+      expect(step.run).toContain("test --project=");
+    expect(steps[firstTest - 2]?.run).toBe("bun install --frozen-lockfile");
+    expect(steps[firstTest - 1]).toEqual({
       uses: "./.github/actions/install-browser",
       with: { browser },
     });
@@ -437,6 +440,31 @@ test("all browser jobs install the engine from the same locked workspace that ru
     'bun --bun playwright install "${deps[@]}" "$MANENT_BROWSER"',
   );
   expect(install?.run).toContain("deps=(--with-deps)");
+});
+
+test("the focused Windows Firefox run keeps both investigations separate from the complete matrix", async () => {
+  const { jobs, on } = await parseWorkflow("e2e.yml");
+  expect(on.workflow_dispatch).toMatchObject({
+    inputs: { windows_firefox: { type: "boolean", default: false } },
+  });
+  const plan = jobs.plan!.steps[0]!.run!;
+  expect(plan)
+    .toContain(`elif [[ "\${{ inputs.windows_firefox }}" == "true" ]]; then
+  os='["windows-2025"]'
+  browser='["firefox"]'
+  shards='[1,2]'
+  shard_total='2'
+  include_demo='false'`);
+  const steps = jobs.e2e!.steps;
+  const focused = steps.find(
+    (step) => step.if === "inputs.windows_firefox == true",
+  )!;
+  expect(focused.run).toContain("i18n/rtl-and-locales.e2e.ts");
+  expect(focused.run).toContain(
+    '"editor/remote.e2e.ts", "offline/sentences.e2e.ts"',
+  );
+  expect(focused.run).toContain("--project=firefox");
+  expect(steps.at(-1)!.if).toBe("inputs.windows_firefox != true");
 });
 
 test("manual Windows recovery runs only demo reset and server stop on the locked browsers", async () => {

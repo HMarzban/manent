@@ -39,6 +39,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Changed
 
+- 2026-12-28 — A manual Windows Firefox check now separates the multilingual accessibility audit from five New script scenarios. It records press and browser diagnostics without copying scripts or profiles. The full release checks remain in place.
+
 - 2026-12-28 — The history checks now start from a fresh demo. A separate sync check verifies every queued edit through four busy replies and a successful fifth subscription. Each Firefox accessibility case starts in a fresh browser process with the same rules and time limits.
 
 - 2026-12-28 — When the history test cannot open a first draft, its report now includes the timing and kinds of sync messages from script creation onwards. It excludes writing, document identifiers and request bodies.

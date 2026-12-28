@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Separate a setup timeout from a failed writing action
+
+- Date: 2026-12-28
+
+### What happened
+
+A browser job named for offline edits stopped while opening the script. An accessibility audit stopped inside the Firefox page process on the same screen in two languages, even after starting a separate browser for each language.
+
+### How it was caught
+
+The Windows job was still at the Library address after the click. Both accessibility reports ended during the Language Preferences scan. A fresh tab on macOS set the expected direction directly in all six audit cases.
+
+### Rule
+
+Record the last completed interaction before diagnosing a later edit. Keep the full audit and its deadlines. Correlate the last observed rule with browser process evidence before attributing a crash to that rule.
+
+### Enforced by
+
+`tools/test/ci-workflow.test.ts` and the manual Windows Firefox checks in `.github/workflows/e2e.yml`.
+
 ## Separate a history check from earlier demo activity
 
 - Date: 2026-12-28

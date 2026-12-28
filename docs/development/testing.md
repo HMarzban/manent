@@ -142,6 +142,12 @@ Six non-overlapping workflows run with Bun 1.4.5 and a frozen lockfile (see [ADR
 
 Unit tests in `tools/test/ci-workflow.test.ts`, `tools/test/ci-classify.test.ts` and `bench/test/compare.test.ts` pin all six workflows so any workflow change is deliberate. Always run `bun run verify` locally before pushing directly to `main` (see [AGENTS.md](../../AGENTS.md)), and trigger `e2e.yml` or `bench.yml` via `workflow_dispatch` (or `ci:e2e`, `ci:full-matrix` / `ci:bench` on external pull requests) when changing browser or performance paths.
 
+### Windows Firefox checks on 28 December 2026
+
+On `d4921d50` with Bun 1.4.5, full CI passed 17 jobs and the desktop check passed four. Both [installer rehearsals](desktop.md#installer-evidence-from-28-december-2026) skipped publication. The browser and Tour run reached 69 of 71 required jobs after rerunning six and then two unsuccessful jobs. All three systems passed the Tour. Windows Firefox stopped twice during the Language Preferences audit, first in French and later in Arabic. Separate New script checks remained in the Library before reaching the offline edits. Both issues block release on that revision.
+
+Dispatch `e2e.yml` with `windows_firefox=true` and leave `windows_recovery` off to investigate these symptoms. Two Windows workers share a single test build. One exercises the multilingual audit, the other the five script opening cases. Each case runs four times and any unsuccessful repetition counts. The logs distinguish a press, command dispatch, navigation and editor attachment. The last rule gathered by axe is a clue. Keep the complete browser matrix for qualification.
+
 ### Browser and recovery checks from 21 December 2026
 
 With Bun 1.4.5, revision `7e1d3438` passed all 17 jobs in the full CI run and all 17 in the quick benchmark run after two macOS jobs could not obtain runners on the first attempt. A separate Windows push check timed out in three cases before passing on a repeat. The browser matrix reported problems with first sync, a remote cursor preference, a studio sign-in, server interruption, clipboard transfer, offline recovery and opening a second editor. A passing local example on macOS does not qualify another platform.

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { docPath, seedDoc, seedProject } from "@manent/demo";
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { ConsoleMessage, Page } from "@playwright/test";
 import { togglePanel } from "../support/interface.ts";
 import { openMadeScript } from "../support/made-script.ts";
 import { ensureNewsAirWindow } from "../support/rundown.ts";
@@ -55,10 +55,27 @@ async function violationsOf(page: Page): Promise<unknown[]> {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
       ),
   );
-  const axe = new AxeBuilder({ page })
-    .withTags(RULES)
-    .exclude("[data-base-ui-focus-guard]");
-  return (await axe.analyze()).violations;
+  const trace =
+    process.env.MANENT_FIREFOX_DIAGNOSTICS === "1" &&
+    new URL(page.url()).pathname === "/preferences/language";
+  let lastRule = "none";
+  const rule = (msg: ConsoleMessage) => {
+    const id = /^gather for ([a-z0-9-]+) /.exec(msg.text())?.[1];
+    if (id) lastRule = id;
+  };
+  if (trace) page.on("console", rule);
+  try {
+    const axe = new AxeBuilder({ page })
+      .options({ performanceTimer: trace })
+      .withTags(RULES)
+      .exclude("[data-base-ui-focus-guard]");
+    return (await axe.analyze()).violations;
+  } finally {
+    if (trace) {
+      page.off("console", rule);
+      console.log("Preferences axe last gathered rule", lastRule);
+    }
+  }
 }
 
 async function waitForFonts(page: Page): Promise<void> {
