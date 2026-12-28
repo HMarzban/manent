@@ -119,7 +119,7 @@
       "dl.eyebrow": "Apache 2.0 · Bureau gratuit et serveur auto-hébergé",
       "dl.fact1":
         "Démarrez dans une bibliothèque vierge en page 1, explorez la démo anglaise à six auteurs et ses 93 parcours guidés, ou basculez aussitôt vers quatre studios natifs (arabe, persan, français et espagnol) dotés de pages verrouillées, conducteurs, livres et récits Ink jouables.",
-      "dl.fact1Head": "Préversion depuis les sources uniquement.",
+      "dl.fact1Head": "Choisissez votre langue.",
       "dl.fact2":
         "Sur Mac, Windows ou Linux, utilisez l’application de bureau. L’application web s’installe depuis localhost pour travailler hors ligne. Le navigateur peut effacer vos données. Un autre ordinateur en HTTP sur le réseau privé nécessite un serveur en ligne.",
       "dl.fact2Head": "Bureau et application web locale.",
@@ -136,7 +136,7 @@
         "Si Manent convient à votre atelier, une étoile sur GitHub aide d’autres auteurs à le découvrir.",
       "dl.starLead": "Indépendant, local-first et sous licence Apache 2.0.",
       "dl.sub":
-        "Les programmes d’installation ne sont pas signés. Seule la préversion compilée depuis les sources propose le choix de langue au démarrage et les studios de démo localisés.",
+        "Les programmes d’installation ne sont pas signés. Choisissez votre langue au premier démarrage et explorez un studio de démo dans votre langue.",
       "dl.termFoot":
         "Installé automatiquement au premier lancement, puis ouvre http://localhost:4747 · Sans make : bun run demo · Sans git ?",
       "dl.termLabel": "Lancer en local depuis les sources · Git suffit",
@@ -153,7 +153,7 @@
         "Décompressez d’abord l’archive ZIP, puis lancez le programme d’installation qu’elle contient. Si une fenêtre bleue « Windows a protégé votre ordinateur » s’affiche, cliquez sur Informations complémentaires puis sur Exécuter quand même. Une seule fois suffit.",
       "dl.winZip": "Windows · .zip",
       "faq.a1":
-        "Oui. Écrivez, recherchez et exportez hors ligne sur ordinateur. Dans les préférences de la préversion depuis les sources, choisissez Sauvegarder les projets de scénario dans le navigateur ou Exporter les projets de scénario… sur ordinateur. Seuls les scénarios de ce profil enregistrés ici sont exportés avec les versions nommées et les images disponibles. Les séquenciers, l’historique complet et les projets avec conducteur sont exclus. Exportez chaque conducteur séparément.",
+        "Oui. Écrivez, recherchez et exportez hors ligne sur ordinateur. Dans les préférences, choisissez Sauvegarder les projets de scénario dans le navigateur ou Exporter les projets de scénario… sur ordinateur. Seuls les scénarios de ce profil enregistrés ici sont exportés avec les versions nommées et les images disponibles. Les séquenciers, l’historique complet et les projets avec conducteur sont exclus. Exportez chaque conducteur séparément.",
       "faq.a10":
         "Oui. Choisissez Démarrer dans un espace vierge au lancement (ou dans Préférences → Cet appareil) pour ouvrir directement votre propre bibliothèque vide, sans scripts d’exemple ni profils de démo ; vous pouvez rouvrir l’atelier d’exemple et la Visite guidée à tout moment.",
       "faq.a2":
@@ -171,14 +171,14 @@
       "faq.a6.l3":
         "Gérer le dépouillement, le budget ou les feuilles de service ; il remet à ces outils un fichier propre.",
       "faq.a6.rtl":
-        "Dans la préversion depuis les sources, écrivez en arabe ou en persan en mode Reflow (script.direction). Exportez les livres RTL en Word ou EPUB 3. Le PDF paginé et l’impression RTL attendent le moteur de mise en page v4.",
+        "Écrivez en arabe ou en persan en mode Reflow (script.direction). Exportez les livres RTL en Word ou EPUB 3. Le PDF paginé et l’impression RTL attendent le moteur de mise en page v4.",
       "faq.a6.rtlHead": "Écritures de droite à gauche :",
       "faq.a7":
         "Déposez un fichier Final Draft .fdx, Fountain (.fountain), Word (.docx), Markdown (.md), PDF textuel ou texte brut directement dans la bibliothèque, ou utilisez Importer… — cela marche dans le navigateur et hors ligne sur ordinateur. Manent conserve les notes, le dialogue simultané, les numéros de scène et les marques de révision depuis .fdx et Fountain, et résume en une ligne ce qui a été repris et si le nombre de pages a varié. Les anciens fichiers Final Draft .fdr ne sont pas lus directement ; si vous en déposez un, Manent le reconnaît et indique comment l’enregistrer en .fdx dans Final Draft 8 ou ultérieur. Vous pouvez réexporter en .fdx, Fountain, Word (.docx), EPUB 3 (.epub), Markdown (.md), PDF pour les textes de gauche à droite ou archive de projet de scénario .zip à tout moment.",
       "faq.a8":
         "Utilisez des exemples sur un réseau privé de confiance. Toute personne connectée peut choisir un profil de démo, même celui du propriétaire. Oui. Le serveur Manent est un seul processus Bun et SQLite (aussi publié en binaire autonome à chaque version) que vous lancez sur votre machine ou réseau privé. Les propriétaires d’espace peuvent créer des clés API mk_ révocables en lecture seule pour l’API REST /api/v1/ — lister les dossiers, lire les lignes, exporter en .fdx ou récupérer l’Ink JSON compilé sans jamais exposer la Corbeille ni les scripts Privés — activer des notifications fiables de commentaires et @mentions vers un webhook personnalisé, Slack ou Resend, et configurer Paramètres de l’espace → Antenne pour les prompteurs MOS 2.8.5 et Autoscript WinPlus-IP (ou utiliser le relais MOS LAN bureau sur réseau de plateau ; vérifié sur prompteur MOS simulé déterministe, pas encore testé sur matériel physique).",
       "faq.a9":
-        "Oui. Assemblez les chapitres, vérifiez la table des matières et les pages en vis-à-vis, lancez les contrôles et exportez hors ligne. La préversion depuis les sources inclut l’export des livres de droite à gauche vers Word ou EPUB 3. Impression et PDF paginé nécessitent un texte de gauche à droite.",
+        "Oui. Assemblez les chapitres, vérifiez la table des matières et les pages en vis-à-vis, lancez les contrôles et exportez hors ligne. Manent inclut l’export des livres de droite à gauche vers Word ou EPUB 3. Impression et PDF paginé nécessitent un texte de gauche à droite.",
       "faq.eyebrow": "Questions",
       "faq.h2.a": "Les questions des auteurs.",
       "faq.h2.b": "Des réponses franches.",
@@ -250,7 +250,7 @@
       "hero.phoneNote":
         "Manent s’installe sur Mac, Windows et Linux. Ouvrez cette page sur votre ordinateur, ou lisez n’importe quel brouillon partagé sur votre téléphone.",
       "hero.slug": "LIBRE ET GRATUIT",
-      "hero.trust.i18n": "5 langues dans la préversion",
+      "hero.trust.i18n": "5 langues",
       "hero.trust.kills": "Fonctionne hors ligne",
       "hero.trust.local": "Enregistré sur votre disque",
       "hero.trust.noAccount": "Sans compte au départ",
@@ -287,7 +287,7 @@
       "lang.searchLabel":
         "Tester la normalisation de recherche arabe, persane et latine",
       "lang.sub":
-        "La préversion depuis les sources inclut l’arabe du Golfe, le persan et les calendriers grégorien, hégirien solaire et lunaire. Rédigez en mode Reflow, exportez vos livres de droite à gauche en Word ou EPUB. PDF paginé et impression indisponibles en RTL.",
+        "Manent inclut l’arabe du Golfe, le persan et les calendriers grégorien, hégirien solaire et lunaire. Rédigez en mode Reflow, exportez vos livres de droite à gauche en Word ou EPUB. PDF paginé et impression indisponibles en RTL.",
       "nav.brandHome": ", accueil",
       "nav.brandTop": ", haut de page",
       "nav.compare": "Comparer",
@@ -877,7 +877,7 @@
       "yours.p1.title": "Chaque ligne à ciel ouvert",
       "yours.p2.body":
         "Choisissez d’abord votre langue sur le Bureau du studio : ouvrez un Espace vierge en page 1, entrez dans l’atelier anglais à six auteurs et sa Visite guidée en 93 scènes, ou lancez l’un des quatre studios natifs (استوديو الخليج, استودیو نگارش, Atelier Scénario, Estudio Guion) — sans la moindre télémétrie.",
-      "yours.p2.title": "Préversion depuis les sources · Studio Desk",
+      "yours.p2.title": "Studio Desk",
       "yours.p3.body":
         "L’application de bureau enregistre vos scénarios sur disque. Exportez régulièrement une sauvegarde. Le navigateur peut effacer les données locales.",
       "yours.p3.title": "Sur votre propre disque",

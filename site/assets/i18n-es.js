@@ -118,7 +118,7 @@
       "dl.eyebrow": "Apache 2.0 · Escritorio gratuito y servidor propio",
       "dl.fact1":
         "Empieza en una Biblioteca vacía en la página 1, recorre la demo en inglés con seis guionistas y 93 pasos guiados, o cambia al instante a cuatro estudios nativos (árabe, persa, francés y español) con páginas bloqueadas, escaletas, libros e Ink jugable.",
-      "dl.fact1Head": "Solo en la versión preliminar desde el código fuente.",
+      "dl.fact1Head": "Elige tu idioma.",
       "dl.fact2":
         "Usa la aplicación de escritorio en Mac, Windows o Linux. Instala la aplicación web desde localhost para trabajar sin conexión. El navegador puede borrar los datos. Un segundo equipo por HTTP en una red privada necesita el servidor en línea.",
       "dl.fact2Head": "Escritorio y web local.",
@@ -135,7 +135,7 @@
         "Si Manent encaja en tu sala, una estrella en GitHub ayuda a que otros guionistas y escritores lo descubran.",
       "dl.starLead": "Independiente, local primero y bajo Apache 2.0.",
       "dl.sub":
-        "Los instaladores no están firmados. El selector de idioma inicial y los estudios de prueba localizados solo están en la versión preliminar compilada desde el código fuente.",
+        "Los instaladores no están firmados. Elige tu idioma al iniciar la aplicación por primera vez y prueba un estudio en tu idioma.",
       "dl.termFoot":
         "Se instala automáticamente la primera vez y abre http://localhost:4747 · Sin make: bun run demo · ¿Sin git?",
       "dl.termLabel": "Ejecutar en local desde el código · Solo Git",
@@ -151,7 +151,7 @@
         "Descomprime primero el archivo ZIP y ejecuta el instalador que contiene. Si aparece la pantalla azul «Windows protegió su PC», pulsa Más información y luego Ejecutar de todas formas. Solo se hace una vez.",
       "dl.winZip": "Windows · .zip",
       "faq.a1":
-        "Sí. Escribe, busca y exporta sin conexión en el escritorio. En las preferencias de la versión preliminar desde el código fuente, elige Guardar copia de los proyectos de guion en el navegador o Exportar proyectos de guion… en el escritorio. Se exportan los guiones de este perfil guardados aquí, con los borradores con nombre y las imágenes disponibles. Se excluyen los esquemas, el historial completo y los proyectos con escaletas. Exporta cada escaleta por separado.",
+        "Sí. Escribe, busca y exporta sin conexión en el escritorio. En las preferencias, elige Guardar copia de los proyectos de guion en el navegador o Exportar proyectos de guion… en el escritorio. Se exportan los guiones de este perfil guardados aquí, con los borradores con nombre y las imágenes disponibles. Se excluyen los esquemas, el historial completo y los proyectos con escaletas. Exporta cada escaleta por separado.",
       "faq.a10":
         "Sí. Elige Empezar en un espacio limpio al abrir (o en Preferencias → Este dispositivo) para entrar directo a tu Biblioteca vacía, sin guiones de muestra ni perfiles de demo. Siempre podrás reabrir la sala de ejemplo y el recorrido guiado cuando quieras explorar un flujo.",
       "faq.a2":
@@ -169,14 +169,14 @@
       "faq.a6.l3":
         "Hacer planes de rodaje, presupuestos ni órdenes del día; entrega a esas herramientas un archivo limpio.",
       "faq.a6.rtl":
-        "En la versión preliminar desde el código fuente usa Reflow (script.direction) para árabe o persa. Exporta libros RTL a Word o EPUB 3. La impresión y el PDF paginado RTL quedan pendientes del motor v4.",
+        "Usa Reflow (script.direction) para árabe o persa. Exporta libros RTL a Word o EPUB 3. La impresión y el PDF paginado RTL quedan pendientes del motor v4.",
       "faq.a6.rtlHead": "Guiones de derecha a izquierda:",
       "faq.a7":
         "Arrastra un archivo Final Draft .fdx, Fountain (.fountain), Word (.docx), Markdown (.md), PDF con texto o texto plano directo a la Biblioteca, o usa Importar…: funciona en el navegador y sin conexión en escritorio. Manent conserva notas, diálogo dual, números de escena y marcas de revisión de .fdx y Fountain, y te resume en una línea qué se importó y si cambió el número de páginas. Los archivos antiguos Final Draft .fdr no se leen directamente: si sueltas uno, Manent lo reconoce y te explica cómo guardarlo como .fdx en Final Draft 8 o posterior. En cualquier momento puedes exportar de vuelta a .fdx, Fountain, Word (.docx), EPUB 3 (.epub), Markdown (.md), PDF para texto de izquierda a derecha o un archivo ZIP del proyecto de guion.",
       "faq.a8":
         "Usa guiones de ejemplo en una red privada de confianza. Cualquiera que se conecte puede elegir cualquier identidad de prueba, incluso la del propietario. Sí. El servidor de Manent es un único proceso Bun y SQLite (publicado también como binario independiente en cada versión) que puedes correr en tu propio equipo o red privada. Quien administra el espacio puede emitir claves mk_ revocables de solo lectura para la API REST /api/v1/ — listar carpetas, leer líneas, exportar .fdx o descargar Ink compilado en JSON sin exponer nunca Papelera ni guiones Privados —, activar avisos fiables de comentarios y @menciones hacia webhooks propios, Slack o correo por Resend, y configurar Ajustes del espacio → Emisión para teleprónters externos MOS 2.8.5 y Autoscript WinPlus-IP (o el puente LAN MOS de escritorio; verificado contra un simulador MOS determinista, aún sin probar en hardware físico de estudio).",
       "faq.a9":
-        "Sí. Reúne capítulos, revisa el índice y las páginas enfrentadas, comprueba el libro y exporta sin conexión. La versión preliminar desde el código fuente incluye la exportación de libros de derecha a izquierda a Word o EPUB 3. La impresión y el PDF paginado requieren texto de izquierda a derecha.",
+        "Sí. Reúne capítulos, revisa el índice y las páginas enfrentadas, comprueba el libro y exporta sin conexión. Manent incluye la exportación de libros de derecha a izquierda a Word o EPUB 3. La impresión y el PDF paginado requieren texto de izquierda a derecha.",
       "faq.eyebrow": "Preguntas",
       "faq.h2.a": "Lo que preguntan en sala.",
       "faq.h2.b": "Respuestas sin rodeos.",
@@ -247,7 +247,7 @@
       "hero.phoneNote":
         "Manent se instala en Mac, Windows y Linux. Abre esta página desde tu equipo o lee cualquier borrador compartido en el teléfono.",
       "hero.slug": "GRATIS Y DE CÓDIGO ABIERTO",
-      "hero.trust.i18n": "5 idiomas en la versión preliminar",
+      "hero.trust.i18n": "5 idiomas",
       "hero.trust.kills": "Funciona sin conexión",
       "hero.trust.local": "Guardado en tu disco",
       "hero.trust.noAccount": "Sin cuenta para empezar",
@@ -285,7 +285,7 @@
       "lang.searchLabel":
         "Probar normalización de búsqueda en árabe, persa y latino",
       "lang.sub":
-        "La versión preliminar desde el código fuente incluye árabe del Golfo, persa y calendarios gregoriano, solar y lunar de la Hégira. Escribe en Reflow y exporta libros de derecha a izquierda a Word o EPUB. No hay PDF paginado ni impresión RTL.",
+        "Manent incluye árabe del Golfo, persa y calendarios gregoriano, solar y lunar de la Hégira. Escribe en Reflow y exporta libros de derecha a izquierda a Word o EPUB. No hay PDF paginado ni impresión RTL.",
       "nav.brandHome": ", página principal",
       "nav.brandTop": ", volver arriba",
       "nav.compare": "Comparar",
@@ -873,8 +873,7 @@
       "yours.p1.title": "Cada línea a la vista",
       "yours.p2.body":
         "Elige primero tu idioma en la Mesa de estudio: abre un Espacio limpio en la página 1, entra en la sala en inglés con seis guionistas y 93 pasos guiados, o abre cualquiera de los cuatro estudios nativos (استوديو الخليج, استودیو نگارش, Atelier Scénario, Estudio Guion) — con cero telemetría.",
-      "yours.p2.title":
-        "Versión preliminar desde el código fuente · Studio Desk",
+      "yours.p2.title": "Studio Desk",
       "yours.p3.body":
         "La aplicación de escritorio guarda tus guiones en disco. Exporta copias de seguridad con frecuencia. El navegador puede borrar los datos locales.",
       "yours.p3.title": "En tu propio disco",

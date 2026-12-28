@@ -197,7 +197,7 @@
       "cmp.n.052":
         "Importa y exporta; Fountain es el formato nativo dentro de los archivos .highland, y los archivos .fountain planos pueden editarse directamente.",
       "cmp.n.053":
-        "Los guiones de izquierda a derecha comparten el diseño en pantalla y PDF. La versión preliminar desde el código fuente incluye la exportación de libros de derecha a izquierda a Word o EPUB 3. El PDF paginado y la impresión RTL quedan pendientes del motor v4.",
+        "Los guiones de izquierda a derecha comparten el diseño en pantalla y PDF. Manent incluye la exportación de libros de derecha a izquierda a Word o EPUB 3. El PDF paginado y la impresión RTL quedan pendientes del motor v4.",
       "cmp.n.054":
         "Guardar como PDF en FD13 (PDF con colores personalizados y páginas de revisión en color), Cloud (Guardar PDF en Vault) y FD Go. FD13/12 también puede importar PDF.",
       "cmp.n.055":
@@ -221,7 +221,7 @@
       "cmp.n.064":
         "Ninguna función se describe como IA. /Lookup ofrece «definiciones, rimas y datos del mundo»; según la página de privacidad sus consultas «pueden ir a un servicio externo», y el proveedor señala «No conservamos el texto de las consultas ni las respuestas». No indica su motor interno ni se encontró política de entrenamiento; la página de privacidad afirma «Tu obra nunca toca nuestros servidores».",
       "cmp.n.065":
-        "Los guiones se guardan en local. En la versión preliminar desde el código fuente, cada perfil tiene su propia copia. Se exportan los guiones de este perfil guardados aquí, con los borradores con nombre y las imágenes disponibles. Se excluyen los esquemas, el historial completo y los proyectos con escaletas. Exporta cada escaleta por separado.",
+        "Los guiones se guardan en local. Cada perfil tiene su propia copia. Se exportan los guiones de este perfil guardados aquí, con los borradores con nombre y las imágenes disponibles. Se excluyen los esquemas, el historial completo y los proyectos con escaletas. Exporta cada escaleta por separado.",
       "cmp.n.066":
         "Los archivos de escritorio son .fdx locales; los archivos Cloud residen en el Vault del proveedor (descargables por archivo o proyecto; se borran 30 días después de vencer la suscripción). Términos (23-02-2026): «Conservas la propiedad de cualquier contenido que envíes». Las sesiones de colaboración pasan por AWS sin almacenarse en servidores, según el proveedor.",
       "cmp.n.067":

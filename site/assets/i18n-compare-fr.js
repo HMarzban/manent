@@ -200,7 +200,7 @@
       "cmp.n.052":
         "Import et export ; Fountain est le format texte natif à l’intérieur des fichiers .highland, et les fichiers .fountain bruts s’éditent directement.",
       "cmp.n.053":
-        "Les scénarios de gauche à droite utilisent la même mise en page à l’écran et en PDF. La préversion depuis les sources inclut l’export des livres de droite à gauche vers Word ou EPUB 3. Le PDF paginé et l’impression RTL attendent le moteur de mise en page v4.",
+        "Les scénarios de gauche à droite utilisent la même mise en page à l’écran et en PDF. Manent inclut l’export des livres de droite à gauche vers Word ou EPUB 3. Le PDF paginé et l’impression RTL attendent le moteur de mise en page v4.",
       "cmp.n.054":
         "Enregistrer en PDF dans FD13 (couleurs personnalisées, pages de révision colorées), Cloud (Save PDF to Vault) et FD Go. FD13/12 peuvent aussi importer des PDF.",
       "cmp.n.055":
@@ -224,7 +224,7 @@
       "cmp.n.064":
         "Aucune fonction présentée comme IA. /Lookup fournit « définitions, rimes et faits généraux » ; selon la page confidentialité, ses requêtes « peuvent transiter par un service externe », et l’éditeur indique « Nous ne conservons ni le texte des requêtes ni les réponses ». Son infrastructure n’est pas précisée. Politique d’entraînement non trouvée ; la page confidentialité affirme « Votre travail ne touche jamais nos serveurs ».",
       "cmp.n.065":
-        "Les scénarios sont enregistrés localement. Dans la préversion depuis les sources, la sauvegarde se fait par profil. Seuls les scénarios de ce profil enregistrés ici sont exportés avec les versions nommées et les images disponibles. Les séquenciers, l’historique complet et les projets avec conducteur sont exclus. Exportez chaque conducteur séparément.",
+        "Les scénarios sont enregistrés localement. La sauvegarde se fait par profil. Seuls les scénarios de ce profil enregistrés ici sont exportés avec les versions nommées et les images disponibles. Les séquenciers, l’historique complet et les projets avec conducteur sont exclus. Exportez chaque conducteur séparément.",
       "cmp.n.066":
         "Les fichiers bureau sont des .fdx locaux ; les fichiers Cloud résident dans le Vault de l’éditeur (téléchargeables par fichier ou par Projet ; supprimés 30 jours après expiration de l’abonnement). Conditions (mises à jour le 23 février 2026) : « Vous conservez la propriété de tout contenu que vous soumettez ». Les sessions de collaboration transitent par AWS sans stockage serveur, selon l’éditeur.",
       "cmp.n.067":

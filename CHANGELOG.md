@@ -4,6 +4,14 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ## [Unreleased]
 
+### Changed
+
+- 2026-12-28 — Updated the download pages and language information for the Stable v0.1.2 release. The installers remain unsigned.
+
+- 2026-12-28 — Recorded the [browser and Tour results](docs/development/testing.md#release-qualification-on-ec10ccab) and [direct upgrade from v0.1.1](docs/development/desktop.md#stable-installer-checks-on-ec10ccab) on `ec10ccab`, including the repeated jobs, remaining theme flash and process exit observations.
+
+## [0.1.2] - 2026-12-28
+
 ### Added
 
 - 2026-12-28 — A manual desktop upgrade check now compares a public Stable installer with a rehearsed successor on macOS, Windows and Linux. It checks an edited script and an offline draft before and after reconnection without publishing.
@@ -40,8 +48,6 @@ What changed in Manent, newest first, written for a reader who did not see the w
   - **Arabic & Persian Search Normalisation (`packages/sync-protocol/src/search-http.ts`, `packages/storage/src/search/{normalize,sqlite,excerpt}.ts`, `packages/storage/src/ports/search.ts`, `packages/server-core/src/search/metadata.ts`, `apps/web/src/search/{search-query,offline-search}.ts`, `apps/web/src/screens/library/search-results.tsx`):** Bumps `SEARCH_INDEX_VERSION` to `2` and normalises Alef variants, Ta Marbuta, Yeh/Farsi Yeh, Waw-Hamza, Persian Kaf, Arabic diacritics, Tatweel and Persian half-space (ZWNJ) consistently across SQLite FTS5 indexing, `folder:` filters, excerpt highlighting and offline browser search.
 
 ### Changed
-
-- 2026-12-28 — Recorded the [browser and Tour results](docs/development/testing.md#release-qualification-on-ec10ccab) and [direct upgrade from v0.1.1](docs/development/desktop.md#stable-installer-checks-on-ec10ccab) on `ec10ccab`, including the repeated jobs, remaining theme flash and process exit observations.
 
 - 2026-12-28 — The installer upgrade check now confirms that the embedded server is ready before signing in and unreachable before writing offline.
 

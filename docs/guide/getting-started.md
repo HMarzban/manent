@@ -2,7 +2,11 @@
 
 How to run Manent on your own machine and find your way around the demo.
 
-## What you need
+## Install the desktop app
+
+Download the [Stable v0.1.2 installer](https://github.com/HMarzban/manent/releases/tag/v0.1.2) for macOS on Apple Silicon, Windows x64 or Linux x64. Keep a separate copy of important work before upgrading. The installers are unsigned. Follow the checksum and first-open instructions on the release page. You can choose your language and start in a clean workspace without installing Git or Bun.
+
+## What you need to run from source
 
 - [Bun](https://bun.com) 1.4.5, the version CI uses; `make demo` accepts later ones and installs or updates Bun automatically if it is missing or older (along with missing installer tools such as `curl`, `unzip` and `bash` when a supported package manager is available).
 - Git, to get the code.

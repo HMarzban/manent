@@ -3,10 +3,10 @@
   lang="en-GB"
   dir="ltr"
   data-m-sprite="assets/icons.svg?v=f1c84cdd"
-  data-i18n-ar="assets/i18n-ar.js?v=fabcfd85"
-  data-i18n-fa="assets/i18n-fa.js?v=0d19cabf"
-  data-i18n-fr="assets/i18n-fr.js?v=ef1ceb3c"
-  data-i18n-es="assets/i18n-es.js?v=7e1008c8"
+  data-i18n-ar="assets/i18n-ar.js?v=011f56e1"
+  data-i18n-fa="assets/i18n-fa.js?v=4394ebcb"
+  data-i18n-fr="assets/i18n-fr.js?v=7759123e"
+  data-i18n-es="assets/i18n-es.js?v=3e506abf"
 >
   <head>
     <meta charset="utf-8" />
@@ -168,7 +168,7 @@
             "name": "Manent — Open-source offline script & book writing app",
             "description": "Revise a left-to-right screenplay offline. Try a free Fountain sample, check your pages and send a reader PDF. Free and open source.",
             "inLanguage": "en-GB",
-            "dateModified": "2026-12-12",
+            "dateModified": "2026-12-28",
             "isPartOf": {
               "@id": "https://hmarzban.github.io/manent/#website"
             },
@@ -202,21 +202,21 @@
             "@id": "https://hmarzban.github.io/manent/#app",
             "name": "Manent",
             "alternateName": "Manent script writing app",
-            "description": "Open-source screenwriting. Revise offline and send a reader PDF. The installers are unsigned. The first-run language picker and localised demo studios are available only in the source preview.",
+            "description": "Open-source screenwriting. Revise offline and send a reader PDF. The installers are unsigned. Choose your language on first launch and try a localised demo studio.",
             "url": "https://hmarzban.github.io/manent/",
             "image": "https://hmarzban.github.io/manent/og.png?v=4171323e",
             "screenshot": "https://hmarzban.github.io/manent/og.png?v=4171323e",
             "applicationCategory": "BusinessApplication",
             "applicationSubCategory": "Screenwriting software",
-            "softwareVersion": "0.1.1",
-            "inLanguage": ["en-GB"],
+            "softwareVersion": "0.1.2",
+            "inLanguage": ["en-GB", "ar", "fa-IR", "fr-FR", "es-ES"],
             "isBasedOn": {
               "@type": "SoftwareSourceCode",
               "@id": "https://hmarzban.github.io/manent/#code",
               "inLanguage": ["en-GB", "ar", "fa-IR", "fr-FR", "es-ES"]
             },
             "operatingSystem": "macOS, Windows, Linux, Web browser",
-            "dateModified": "2026-12-12",
+            "dateModified": "2026-12-28",
             "downloadUrl": "https://github.com/HMarzban/manent/releases",
             "releaseNotes": "https://github.com/HMarzban/manent/releases",
             "softwareHelp": "https://github.com/HMarzban/manent/blob/main/docs/README.md",
@@ -243,8 +243,8 @@
               "Version History shows named drafts, production issues and automatic versions. The server keeps fewer automatic versions as they age. Compare changes with the Minimap, Changes since and Who wrote this. Restore a scene or a whole script. Rundown History includes In the grid, Side by side and As it was, with non-colour diff badges. Connect to save, name or restore a rundown version.",
               "Eight script formats — screenplay, multi-camera, stage play, manuscript, animation, variety and podcasts, game script and Ink — plus Show and News rundowns with reusable templates (Save template… as project default or shared workspace template, pure stripping of dates, timings, previous values, comments and revision marks, fresh ID minting on New rundown / New script, and Project settings → Templates)",
               "Inline images and broadcast chyrons (Image, Lower third, Over the shoulder, Full screen) with adjustable line height, editable on-page captions, zero-dialog image picking, offline-first project asset storage, and PDF, FDX, Fountain, Project Archive and MOS export support",
-              "Import and export FDX, Fountain, Word (.docx) and Markdown (.md). Export EPUB 3 (.epub) and left-to-right PDF. Import text-based PDF and plain text. Older .fdr files are recognised with steps to save as .fdx. The source preview includes Arabic, Persian, French and Spanish Fountain cue rules, native RTL Word round-trip (w:bidi/w:rtl), RTL EPUB 3 page-progression-direction, French U+202F narrow non-breaking spaces and Ÿ in script and Report PDFs.",
-              "Source preview script project backups. Each person can export their locally stored scripts with available named drafts and images. This excludes outlines, full history and projects with rundowns. Export each rundown separately. Project Archive (.zip) export, Game Script JSON and XML line-data exports, and Animation Pickup lines CSV",
+              "Import and export FDX, Fountain, Word (.docx) and Markdown (.md). Export EPUB 3 (.epub) and left-to-right PDF. Import text-based PDF and plain text. Older .fdr files are recognised with steps to save as .fdx. Manent includes Arabic, Persian, French and Spanish Fountain cue rules, native RTL Word round-trip (w:bidi/w:rtl), RTL EPUB 3 page-progression-direction, French U+202F narrow non-breaking spaces and Ÿ in script and Report PDFs.",
+              "Script project backups. Each person can export their locally stored scripts with available named drafts and images. This excludes outlines, full history and projects with rundowns. Export each rundown separately. Project Archive (.zip) export, Game Script JSON and XML line-data exports, and Animation Pickup lines CSV",
               "Live Web Worker Ink compiler with inline problem markers, interactive Play Beside player for both Game Script and Ink (replay, visited gutter marks and live Variables editing), and shared Ink Reader Player links (/r/<token>)",
               "Series Board with storylines, companion outlines and room logs Beside the script, Names and facts, pre-send Checks, bare Room window with Take keys and watermarked Reader links",
               "Variety and podcast read-rate timing, T=m:ss bracket durations, collaborative Show and News rundowns with live read-only Can view and Can comment grids, remote-scrolled Prompter window with Arabic and right-to-left typography, RTL-aware mirror guide, server-arbitrated operator scroll control (Take control, Take over, Stop controlling), docked rundown transport strip, Follow / Free scroll and feed-loss pause, direct MOS 2.8.5 and Autoscript WinPlus-IP bridge (Workspace settings → Broadcast and Desktop LAN MOS relay; verified against a deterministic mock MOS prompter and not yet tested on physical studio hardware), and desktop Prompter files folder (UTF-8, UTF-8 with BOM, Windows-1252 and Windows-1256)",
@@ -252,7 +252,7 @@
               "Writing tools: smart contextual ⌘K Command Palette (Suggested here, Jump to quick jumps, live in-place Settings here switches, inline numeric prompts for Lines per page, Read rate and Target length, direct panel/Checks/Board/Preferences jumps, scope filters, bilingual and autonym search, and acronym/synonym search), AZERTY/Arabic-safe keyboard shortcuts, single-undo Rename character, Focus mode, Read aloud, daily goals and sprints, Script numbers and CSV/PDF reports",
               "Workspace settings, per-project Can also permissions, read-only /api/v1/ REST API with workspace API keys, and Webhook, Slack and email notifications",
               "Book manuscripts in one document or compiled across multiple parts, with a floating Book Format Bar (styles, chapter openings, rich inline marks, footnotes and page layout), cover and front/back matter, opt-in Layout Engine 3 (bundled Source Serif 4, paperback trims, mirrored margins, right-hand chapters, Table of Contents and facing spreads), Book checks, and PDF, EPUB 3 (.epub), Word (.docx) and Markdown (.md) export",
-              "Source preview only for language-first onboarding and localised demos. Five-language interface (English, GCC Arabic RTL with offline IBM Plex Sans Arabic, Persian RTL with offline Vazirmatn Variable, French and Spanish), three-calendar date engine and RTL-aware date picker (Gregorian, Solar Hijri and Lunar Hijri Umm al-Qura), dedicated Language Preferences pane, language-first Studio Desk onboarding with four lazy-seeded native demo studios (Arabic, Persian, French and Spanish), script.direction Reflow drafting for Arabic and Persian, and WCAG 2.4.1 Skip-to-Content",
+              "Five-language interface (English, GCC Arabic RTL with offline IBM Plex Sans Arabic, Persian RTL with offline Vazirmatn Variable, French and Spanish), three-calendar date engine and RTL-aware date picker (Gregorian, Solar Hijri and Lunar Hijri Umm al-Qura), dedicated Language Preferences pane, language-first Studio Desk onboarding with four lazy-seeded native demo studios (Arabic, Persian, French and Spanish), script.direction Reflow drafting for Arabic and Persian, and WCAG 2.4.1 Skip-to-Content",
               "24 calibrated studio themes (Light & Dark) transcreated across all five languages with eye-health contrast floors, Hidden Gem emblems and invariant pagination, plus Clean workspace mode and custom theme-matched Desktop chrome",
               "Desktop app for Mac, Windows and Linux with durable on-disk storage, Desktop LAN MOS relay and macOS manent:// links, plus a self-hosted server with an installable offline web app on localhost. A second computer over HTTP on a private LAN needs the server online",
               "No AI writing features, and no training on your scripts"
@@ -281,7 +281,7 @@
                 "@type": "HowToStep",
                 "position": 1,
                 "name": "Download the desktop app",
-                "text": "The installers are unsigned. The first-run language picker and localised demo studios are available only in the source preview. Get the Manent installer for Mac, Windows or Linux from GitHub Releases, or clone the repository and run make demo from source.",
+                "text": "The installers are unsigned. Choose your language on first launch and try a localised demo studio. Get the Manent installer for Mac, Windows or Linux from GitHub Releases, or clone the repository and run make demo from source.",
                 "url": "https://hmarzban.github.io/manent/#download"
               },
               {
@@ -325,7 +325,7 @@
                 "name": "Does it really work with no connection?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Yes. Write, search and export offline on desktop. In the source preview, open Preferences and choose Back up script projects in the browser or Export script projects… on desktop. Each person can export their locally stored scripts with available named drafts and images. This excludes outlines, full history and projects with rundowns. Export each rundown separately."
+                  "text": "Yes. Write, search and export offline on desktop. Open Preferences and choose Back up script projects in the browser or Export script projects… on desktop. Each person can export their locally stored scripts with available named drafts and images. This excludes outlines, full history and projects with rundowns. Export each rundown separately."
                 }
               },
               {
@@ -365,7 +365,7 @@
                 "name": "What won't Manent do?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Let you write on a phone; there, scripts are for reading. Run studio video playout or graphics switchers; it drives remote-scrolled Prompter windows and talks directly to external prompters over MOS 2.8.5 and Autoscript WinPlus-IP (plus Desktop LAN MOS relay), verified against a deterministic mock MOS prompter and not yet tested on physical studio hardware. Do scheduling, budgets or call sheets; it hands those tools a clean file. Right-to-left scripts: The source preview includes a five-language interface (English, GCC Arabic RTL, Persian RTL, French and Spanish) with a Gregorian, Solar Hijri and Lunar Hijri calendar engine, Arabic and Persian Reflow drafting (script.direction), native RTL EPUB 3 and round-trip Word (.docx) export, Arabic and Persian workspace search, and the live RTL Broadcast Prompter today; paginated right-to-left PDF/print and right-spine RTL book spreads await opt-in Layout Engine v4."
+                  "text": "Let you write on a phone; there, scripts are for reading. Run studio video playout or graphics switchers; it drives remote-scrolled Prompter windows and talks directly to external prompters over MOS 2.8.5 and Autoscript WinPlus-IP (plus Desktop LAN MOS relay), verified against a deterministic mock MOS prompter and not yet tested on physical studio hardware. Do scheduling, budgets or call sheets; it hands those tools a clean file. Right-to-left scripts: Manent includes a five-language interface (English, GCC Arabic RTL, Persian RTL, French and Spanish) with a Gregorian, Solar Hijri and Lunar Hijri calendar engine, Arabic and Persian Reflow drafting (script.direction), native RTL EPUB 3 and round-trip Word (.docx) export, Arabic and Persian workspace search, and the live RTL Broadcast Prompter today; paginated right-to-left PDF/print and right-spine RTL book spreads await opt-in Layout Engine v4."
                 }
               },
               {
@@ -389,7 +389,7 @@
                 "name": "Can I write and publish books as well as scripts?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Yes. Combine chapters, check the Table of Contents and facing spreads, run Book checks and export offline. The source preview includes Word and EPUB 3 export for right-to-left books. Printed layouts and paginated PDF require left-to-right text."
+                  "text": "Yes. Combine chapters, check the Table of Contents and facing spreads, run Book checks and export offline. Manent includes Word and EPUB 3 export for right-to-left books. Printed layouts and paginated PDF require left-to-right text."
                 }
               },
               {
@@ -826,11 +826,10 @@
           </div>
 
           <p class="lp-quiet">
-            <bdi data-release>v0.1.1</bdi> ·
+            <bdi data-release>v0.1.2</bdi> ·
             <span data-i18n="dl.sub"
-              >The installers are unsigned. The first-run language picker and
-              localised demo studios are available only in the source
-              preview.</span
+              >The installers are unsigned. Choose your language on first launch
+              and try a localised demo studio.</span
             >
           </p>
           <p class="lp-quiet" data-also hidden data-i18n="hero.alsoOs">
@@ -848,7 +847,7 @@
           >
             <li data-i18n="hero.trust.oss">Apache 2.0 open source</li>
             <li data-i18n="hero.trust.local">Saved on your disk</li>
-            <li data-i18n="hero.trust.i18n">5 languages in source preview</li>
+            <li data-i18n="hero.trust.i18n">5 languages</li>
             <li data-i18n="hero.trust.kills">Works offline</li>
             <li data-i18n="hero.trust.noAccount">No account to start</li>
             <li data-i18n="hero.trust.noAi">No AI writing</li>
@@ -4347,10 +4346,10 @@
               >
             </h2>
             <p class="lp-sub" data-i18n="lang.sub">
-              The source preview includes GCC Arabic and Persian, with
-              Gregorian, Solar Hijri and Lunar Hijri calendars. Draft in Reflow
-              and export right-to-left books to Word or EPUB. Paginated RTL PDF
-              and print are unavailable.
+              Manent includes GCC Arabic and Persian, with Gregorian, Solar
+              Hijri and Lunar Hijri calendars. Draft in Reflow and export
+              right-to-left books to Word or EPUB. Paginated RTL PDF and print
+              are unavailable.
             </p>
           </div>
 
@@ -5297,9 +5296,7 @@
                   </svg>
                 </span>
                 <div>
-                  <h3 data-i18n="yours.p2.title">
-                    Source preview · Studio Desk
-                  </h3>
+                  <h3 data-i18n="yours.p2.title">Studio Desk</h3>
                   <p data-i18n="yours.p2.body">
                     Pick your language first on the Studio Desk: open a blank
                     <b>Clean workspace</b> on page 1, step into the six-person
@@ -5621,13 +5618,12 @@
                     Does it really work with no connection?
                   </div>
                   <p data-i18n="faq.a1">
-                    Yes. Write, search and export offline on desktop. In the
-                    source preview, open Preferences and choose Back up script
-                    projects in the browser or Export script projects… on
-                    desktop. Each person can export their locally stored scripts
-                    with available named drafts and images. This excludes
-                    outlines, full history and projects with rundowns. Export
-                    each rundown separately.
+                    Yes. Write, search and export offline on desktop. Open
+                    Preferences and choose Back up script projects in the
+                    browser or Export script projects… on desktop. Each person
+                    can export their locally stored scripts with available named
+                    drafts and images. This excludes outlines, full history and
+                    projects with rundowns. Export each rundown separately.
                   </p>
                 </div>
                 <div class="lp-faq-folio-foot">
@@ -5931,9 +5927,9 @@
                   <p>
                     <b data-i18n="faq.a6.rtlHead">Right-to-left scripts:</b>
                     <span data-i18n="faq.a6.rtl"
-                      >In the source preview, Arabic and Persian use Reflow
-                      (script.direction). Export RTL books to Word or EPUB 3.
-                      Paginated RTL PDF and print await Layout Engine v4.</span
+                      >Arabic and Persian use Reflow (script.direction). Export
+                      RTL books to Word or EPUB 3. Paginated RTL PDF and print
+                      await Layout Engine v4.</span
                     >
                   </p>
                 </div>
@@ -6134,10 +6130,10 @@
                   </div>
                   <p data-i18n="faq.a9">
                     Yes. Combine chapters, check the Table of Contents and
-                    facing spreads, run Book checks and export offline. The
-                    source preview includes Word and EPUB 3 export for
-                    right-to-left books. Printed layouts and paginated PDF
-                    require left-to-right text.
+                    facing spreads, run Book checks and export offline. Manent
+                    includes Word and EPUB 3 export for right-to-left books.
+                    Printed layouts and paginated PDF require left-to-right
+                    text.
                   </p>
                 </div>
                 <div class="lp-faq-folio-foot">
@@ -6294,11 +6290,10 @@
               </h2>
 
               <p class="lp-sub">
-                <bdi data-release>v0.1.1</bdi> ·
+                <bdi data-release>v0.1.2</bdi> ·
                 <span data-i18n="dl.sub"
-                  >The installers are unsigned. The first-run language picker
-                  and localised demo studios are available only in the source
-                  preview.</span
+                  >The installers are unsigned. Choose your language on first
+                  launch and try a localised demo studio.</span
                 >
               </p>
 
@@ -6446,7 +6441,7 @@
 
               <ul class="lp-dl-facts">
                 <li>
-                  <b data-i18n="dl.fact1Head">Source preview only.</b>
+                  <b data-i18n="dl.fact1Head">Choose your language.</b>
                   <span data-i18n="dl.fact1"
                     >Start in a blank Library on page 1, explore the six-writer
                     English demo with 93 guided Tour scenarios, or switch

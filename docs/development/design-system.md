@@ -236,9 +236,9 @@ The static public pages ([site/index.html](../../site/index.html), [site/compare
 
 ### Updating the public site
 
-The current release and the source preview have separate language information. Each download notice uses an isolated version label beside the shared `dl.sub` translation. On a phone the download section offers to share the page. Desktop visitors on a platform without a matching installer get the release list. The page-break example uses fixed samples and makes no pixel measurement.
+Keep the language list in the download notices and structured data aligned with the published installers. Stable v0.1.2 offers all five languages on first launch. Each download notice uses an isolated version label beside the shared `dl.sub` translation. On a phone the download section offers to share the page. Desktop visitors on a platform without a matching installer get the release list. The page-break example uses fixed samples and makes no pixel measurement.
 
-After the stable installers pass the [desktop release checks](desktop.md), run `bun tools/site/promote-release.ts v0.1.2`. The [site update](../../tools/site/promote-release.ts) checks the public latest release for that tag, the three uploaded installer aliases and the checksum file. It updates the local English pages and translations, stamps assets and renders the 12 static editions. Review the changes and run `bun run verify` before committing. There is no automatic push or publication.
+After the stable installers pass the [desktop release checks](desktop.md), run `bun tools/site/promote-release.ts v0.1.2`. The [site update](../../tools/site/promote-release.ts) checks the public latest release for that tag, the three uploaded installer aliases and the checksum file. It updates the local English pages and translations, stamps assets and renders the 12 static editions. The tool only edits local files. Review all five languages and run `bun run verify` on the exact snapshot before pushing. A push that changes `site/` on main starts the Pages deployment.
 
 ### Rendering the share cards and recording
 
