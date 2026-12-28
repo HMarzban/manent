@@ -11,7 +11,7 @@ import {
   IN_FLIGHT,
 } from "../ports/defaults.ts";
 import type { Clock } from "../ports/ports.ts";
-import { endingOf, readRefusal } from "./refusals.ts";
+import { endingOf, notSubscribed, readRefusal } from "./refusals.ts";
 import type { Ending } from "./refusals.ts";
 
 type Subscribed = Extract<DocumentMessage, { type: "SUBSCRIBED" }>;
@@ -65,7 +65,7 @@ export interface Handshake {
   /** Sends what the in-flight limit allows of the outbox. */
   pump(): void;
   sendAwareness(update: Uint8Array): void;
-  /** UNSUBSCRIBE when subscribed, then a stop. */
+  /** Withdraw an outstanding or confirmed subscription, then stop. */
   close(): void;
   subscribed(): boolean;
   merged(): boolean;
@@ -174,6 +174,7 @@ class Exchange implements Handshake {
   receive(m: DocumentMessage): void {
     switch (m.type) {
       case "SUBSCRIBED":
+        if (this.unanswered === 0) return;
         this.unanswered -= 1;
         if (this.phase !== "handshake") return;
         this.gotSubscribed = true;
@@ -219,6 +220,8 @@ class Exchange implements Handshake {
       this.refuse(m.clientSeq, m.message);
       return;
     }
+    // Step 1 follows SUBSCRIBE on the wire. Its refusal cannot shorten the server's retry delay.
+    if (this.phase === "idle" && notSubscribed(m)) return;
     this.end();
     const ending = endingOf(m, this.gate);
     if (ending === null)
@@ -246,7 +249,7 @@ class Exchange implements Handshake {
   }
 
   close(): void {
-    if (this.gotSubscribed) this.unsubscribe();
+    if (this.gotSubscribed || this.phase === "handshake") this.unsubscribe();
     this.stop();
   }
 

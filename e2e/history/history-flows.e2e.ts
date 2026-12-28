@@ -46,8 +46,23 @@ async function lines(page: Page): Promise<string[]> {
   return (await blocks(page)).map((block) => block.text);
 }
 
+/** The first exchange may begin before the editor opens. Keep only its timing and message kinds on failure. */
+function traceCreation(create: (page: Page) => Promise<string>) {
+  return async (page: Page): Promise<string> => {
+    const trace = watchIndexFrames(page, null);
+    try {
+      return await create(page);
+    } catch (cause) {
+      console.error("Script exchange", JSON.stringify(trace.events));
+      throw cause;
+    } finally {
+      trace.stop();
+    }
+  };
+}
+
 /** A new script of Sam's holding a heading and one line of action, synced; resolves to its id. */
-async function samsScript(page: Page): Promise<string> {
+const samsScript = traceCreation(async (page) => {
   const docId = crypto.randomUUID();
   await keepEveryHooks(page);
   // Making the first block before the server's welcome also keeps an offline device version.
@@ -74,14 +89,18 @@ async function samsScript(page: Page): Promise<string> {
   ]);
   expect(created.status()).toBe(200);
   await page.goto(`/s/${docId}`);
-  await expect(statusOf(page, "Synced")).toBeVisible();
+  await withSyncProgress(
+    page,
+    "sam",
+    expect(statusOf(page, "Synced")).toBeVisible(),
+  );
   await page.locator("[data-editor-host] [data-id]").first().click();
   await typeLine(page, HEADING);
   await page.keyboard.press("Enter");
   await typeLine(page, ACTION);
   await expect(statusOf(page, "Synced")).toBeVisible();
   return docId;
-}
+});
 
 /** Opens Version history and waits until the history list is drawn. */
 async function openHistory(page: Page): Promise<void> {
@@ -149,19 +168,7 @@ async function typeLater(page: Page): Promise<void> {
  * other members hold roles on it too: two scenes of a heading and a line of action each, synced and named "First
  * draft"; resolves to its id.
  */
-async function danasScript(page: Page): Promise<string> {
-  const trace = watchIndexFrames(page, null);
-  try {
-    return await createDanasScript(page);
-  } catch (cause) {
-    console.error("Script exchange", JSON.stringify(trace.events));
-    throw cause;
-  } finally {
-    trace.stop();
-  }
-}
-
-async function createDanasScript(page: Page): Promise<string> {
+const danasScript = traceCreation(async (page) => {
   await keepEveryHooks(page);
   await signedInAs(page, "dana");
   await page
@@ -183,7 +190,7 @@ async function createDanasScript(page: Page): Promise<string> {
   );
   await nameFirstDraft(page);
   return new URL(page.url()).pathname.slice("/s/".length);
-}
+});
 
 /**
  * Sam's window in `context` on the script `docId`, once its page shows `shown`. He signs in away from the script, as

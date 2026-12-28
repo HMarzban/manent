@@ -42,6 +42,11 @@ export function readRefusal(
     : null;
 }
 
+/** A frame for a document the connection no longer holds. */
+export function notSubscribed(m: Extract<Message, { type: "ERROR" }>): boolean {
+  return m.code === CODE.FORBIDDEN && m.message === "not_subscribed";
+}
+
 /** What an ERROR that ends the subscription means; null: subscribe again after a wait. */
 export function endingOf(
   m: Extract<Message, { type: "ERROR" }>,
@@ -53,7 +58,7 @@ export function endingOf(
     return { type: "client_id_taken" };
   if (m.code === CODE.DOCUMENT_DELETED) return stopped("deleted");
   // the server holds no subscription on this connection: subscribing again is the answer
-  if (m.code === CODE.FORBIDDEN && m.message === "not_subscribed") return null;
+  if (notSubscribed(m)) return null;
   if (m.code === CODE.FORBIDDEN && m.message === "read_only_role")
     return stopped("view_only");
   if (m.code === CODE.FORBIDDEN) return { type: "forbidden" };

@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Retire a pending subscription on close
+
+- Date: 2026-12-28
+
+### What happened
+
+The Library could close a new script while the server was still answering. A late confirmation arriving during the next visit’s creation request reduced the number of outstanding subscriptions below zero. The next incomplete exchange then missed its retry. A refusal of the state vector sent beside a subscription could also replace the server’s requested wait with a shorter one.
+
+### How it was caught
+
+A controlled test held the second creation reply and delivered the old confirmation first. Across both visits the client sent two subscription requests and missed the expected third request. A separate test sent a three-second rate limit followed by a response saying the script was no longer subscribed. The client tried again after one second.
+
+### Rule
+
+Withdraw outstanding subscriptions when closing. Count a confirmation only against an outstanding request. While waiting to retry, keep the original delay when the server also refuses the accompanying state vector. Verify the exact writing after acknowledgement.
+
+### Enforced by
+
+`packages/sync-client/test/initial-order.test.ts`.
+
 ## Keep a pressed button under the pointer
 
 - Date: 2026-12-27
