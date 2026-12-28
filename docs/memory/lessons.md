@@ -4,6 +4,26 @@ Mistakes and near-misses, newest first, each with the rule that now prevents it.
 
 Each lesson has a title, a date and four parts: what happened, how it was caught, the rule, and what enforces the rule. "Enforced by" names the check or test file in backticks, or begins "Nothing yet" and says what will. A lesson is not rewritten after it merges, except to fix a typo or to update "Enforced by" when a check arrives.
 
+## Compare the browser and the audit library independently
+
+- Date: 2026-12-28
+
+### What happened
+
+A Firefox content process stopped during the language audit. The same native exit occurred with the optimising compiler disabled. Waiting for a reload and separating accessibility tags had not prevented it.
+
+### How it was caught
+
+Windows recorded a process access violation. On macOS the operating system matched the crashing module to the Firefox build supplied by Playwright 1.65.1. A newer audit library alone still saw a page crash. With Playwright 1.66.1 and the original axe version, two consecutive local runs completed all six language and theme cases.
+
+### Rule
+
+Change one dependency at a time against the same page and rule set. Check the real browser process and match the runner, container image and software report. Keep measurements made with an older browser attached to that browser.
+
+### Enforced by
+
+`e2e/i18n/rtl-and-locales.e2e.ts`, `bench/test/tiers.test.ts` and `bench/test/report.test.ts`.
+
 ## Control the reply under test separately from startup
 
 - Date: 2026-12-28

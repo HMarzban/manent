@@ -150,13 +150,17 @@ Dispatch `e2e.yml` with `windows_firefox=true` and leave `windows_recovery` off 
 
 Before the display fix, `b1905a9d` passed all 20 ordinary script checks on Windows. On macOS Firefox, holding a scheduled render until after the press instead reproduced the missed click four times in four attempts. The two tests in `e2e/interface/demo.e2e.ts` distinguish a reply that settles just before the press from one that settles during it.
 
-One of four Windows audits on `b1905a9d` stopped on Arabic light Preferences. The Firefox process exited with `0xC0000005`. The last rule reported was `aria-allowed-attr`. The order of the messages does not identify the native fault. Firefox now checks WCAG 2.2 AA and the remaining tags separately on the same Preferences page. The geometry pass must report that `target-size` passed. With axe 4.14.0 on macOS Firefox, comparing the two passes with a single scan gave identical rule names, results and node counts for all 64 reported rules in each of the six language and theme cases.
+One of four Windows audits on `b1905a9d` stopped on Arabic light Preferences. The Firefox process exited with `0xC0000005`. The last rule reported was `aria-allowed-attr`. The order of the messages does not identify the native fault. For the next investigation Firefox checked WCAG 2.2 AA and the remaining tags separately on the same Preferences page. The geometry pass must report that `target-size` passed. With axe 4.14.0 on macOS Firefox, comparing the two passes with a single scan gave identical rule names, results and node counts for all 64 reported rules in each of the six language and theme cases.
 
 On `7ea834b7`, 27 of 28 Windows script cases passed. The remaining test waited for the demo seed before the press. It now delays only consumption of the bar’s response. Three of four language audits stopped in the WCAG 2.2 AA pass with the same process exit code. Separating the passes narrowed the failing step but did not resolve it. The Firefox check now verifies the fresh tab and a full reload with the saved session before starting the audit.
 
 On `5860f5ee` the focused Windows script checks passed 28 of 28, including four runs of each timing case. All four multilingual audits stopped during the geometry pass with the same Firefox process exit code. The reload did not prevent the crash.
 
-For a diagnostic comparison only, set both `windows_firefox=true` and `compare_firefox_axe=true`. Both workers run the same complete multilingual check. The first uses stock Playwright Firefox. The second disables the Ion optimising compiler in the isolated audit processes. A failure on either worker fails the run. The comparison does not qualify a browser or change ordinary runs.
+On `11fd1d35` the standard worker stopped four times and the worker without Ion stopped three times. Both recorded native access violations. Disabling the optimiser did not prevent the crash. Both workers now keep standard Firefox settings and read the layout after fonts settle. The tags run together again with the explicit target-size assertion retained.
+
+For a diagnostic comparison, set both `windows_firefox=true` and `compare_firefox_axe=true`. Both workers run the complete multilingual check. The first records axe rule timing. The second uses the same timing settings as the ordinary suite. Both must pass.
+
+On macOS the same Preferences audit stopped in the Firefox module shipped with Playwright 1.65.1, including with axe 4.14.1. With Playwright 1.66.1 and the original axe 4.14.0, two consecutive local runs passed. This moves the test browser from Firefox 159.0 to 162.0.1. It does not identify the exact native instruction or establish that every browser build is unaffected. Use the matching Playwright base image for future container measurements. Earlier reports describe their original environments.
 
 ### Browser and recovery checks from 21 December 2026
 

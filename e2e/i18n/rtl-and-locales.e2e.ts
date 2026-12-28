@@ -42,13 +42,24 @@ const LOCALE_EXPECT = {
 
 type TestLocale = keyof typeof LOCALE_EXPECT;
 
-async function audit(page: Page, tags = RULES) {
+async function audit(page: Page, firefoxPreferences = false) {
   await page
     .locator('aside[data-leaving="true"]')
     .waitFor({ state: "detached", timeout: 5_000 })
     .catch(() => {});
+  // The demo bar arrives separately. Include its controls before measuring targets.
+  if (firefoxPreferences)
+    await expect(page.locator("[data-region='demo_bar']")).toBeVisible();
   await settleAnimations(page, "body");
   await waitForFonts(page);
+  if (firefoxPreferences) {
+    await page.evaluate(() => {
+      for (const element of document.querySelectorAll("*")) {
+        getComputedStyle(element).getPropertyValue("display");
+        element.getClientRects();
+      }
+    });
+  }
   await page.evaluate(
     () =>
       new Promise<void>((resolve) =>
@@ -56,8 +67,9 @@ async function audit(page: Page, tags = RULES) {
       ),
   );
   const trace =
+    firefoxPreferences &&
     process.env.MANENT_FIREFOX_DIAGNOSTICS === "1" &&
-    new URL(page.url()).pathname === "/preferences/language";
+    process.env.MANENT_AXE_TIMING !== "0";
   let lastRule = "none";
   const rule = (msg: ConsoleMessage) => {
     const id = /^gather for ([a-z0-9-]+) /.exec(msg.text())?.[1];
@@ -67,17 +79,13 @@ async function audit(page: Page, tags = RULES) {
   try {
     const axe = new AxeBuilder({ page })
       .options({ performanceTimer: trace })
-      .withTags(tags)
+      .withTags(RULES)
       .exclude("[data-base-ui-focus-guard]");
     return await axe.analyze();
   } finally {
     if (trace) {
       page.off("console", rule);
-      console.log(
-        "Preferences axe last gathered rule",
-        lastRule,
-        tags.join(","),
-      );
+      console.log("Preferences axe last gathered rule", lastRule);
     }
   }
 }
@@ -753,11 +761,6 @@ test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fa (Light & Dark), fr an
   baseURL,
 }) => {
   test.setTimeout(240_000);
-  // Only the manual comparison uses a second Firefox configuration.
-  const noIon =
-    process.env.MANENT_FIREFOX_DIAGNOSTICS === "1" &&
-    process.env.MANENT_AXE_NO_ION === "1";
-  if (noIon) console.log("Firefox audit comparison: Ion disabled");
   const cases = [
     { locale: "ar" as const, scheme: "light" as const, checkZoom: true },
     { locale: "ar" as const, scheme: "dark" as const, checkZoom: false },
@@ -773,15 +776,7 @@ test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fa (Light & Dark), fr an
       // A fresh tab alone did not isolate Firefox crashes across axe runs.
       // Keep each locale's full sequence together in its own Firefox process.
       await using isolated =
-        browserName === "firefox"
-          ? await browser
-              .browserType()
-              .launch(
-                noIon
-                  ? { firefoxUserPrefs: { "javascript.options.ion": false } }
-                  : undefined,
-              )
-          : null;
+        browserName === "firefox" ? await browser.browserType().launch() : null;
       const context = await (isolated ?? browser).newContext({
         baseURL,
         locale: "en-GB",
@@ -835,26 +830,10 @@ test("WCAG 2.2 AA axe-core passes in ar (Light & Dark), fa (Light & Dark), fr an
           await page.reload({ waitUntil: "load" });
           await checkPane();
         }
-        // Keep the geometry pass on the same Preferences page. A Firefox page
-        // crash must still stop the test, with the active pass in the report.
-        if (browserName === "firefox") {
-          await test.step("Preferences WCAG 2.2 AA", async () => {
-            const result = await audit(page, ["wcag22aa"]);
-            expect(result.violations).toEqual([]);
-            expect(result.passes.map((rule) => rule.id)).toContain(
-              "target-size",
-            );
-          });
-          await test.step("Preferences WCAG 2.0 and 2.1", async () => {
-            const result = await audit(
-              page,
-              RULES.filter((tag) => tag !== "wcag22aa"),
-            );
-            expect(result.violations).toEqual([]);
-          });
-        } else {
-          expect((await audit(page)).violations).toEqual([]);
-        }
+        const result = await audit(page, browserName === "firefox");
+        expect(result.violations).toEqual([]);
+        if (browserName === "firefox")
+          expect(result.passes.map((rule) => rule.id)).toContain("target-size");
 
         // 3. Script Studio + Scenes sidebar axe audit
         await page.goto(`${EPISODE_PATH}?panels=closed`, {

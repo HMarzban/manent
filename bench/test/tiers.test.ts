@@ -519,7 +519,7 @@ test("the image is built on the pinned bases", async () => {
     join(import.meta.dir, "../tiers/Dockerfile"),
   ).text();
   const lines = text.split("\n");
-  expect(lines[0]).toBe("FROM mcr.microsoft.com/playwright:v1.65.1-noble");
+  expect(lines[0]).toBe("FROM mcr.microsoft.com/playwright:v1.66.1-noble");
   expect(lines.filter((l) => l.startsWith("COPY --from"))).toEqual([
     "COPY --from=oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 /usr/local/bin/bun /usr/local/bin/bun",
   ]);

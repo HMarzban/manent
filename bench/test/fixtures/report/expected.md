@@ -20,7 +20,7 @@ bun run bench --tier D-small
 bun run bench --tier host
 ```
 
-Bun 1.4.4; Chromium 141.0.7390.37; Playwright 1.65.1. Base images: mcr.microsoft.com/playwright:v1.65.1-noble and oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18.
+Recorded versions include Bun 1.4.4 and Chromium 141.0.7390.37. The current setup for reruns uses Playwright 1.66.1 and the base images mcr.microsoft.com/playwright:v1.66.1-noble and oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18.
 
 | Tier      | Stands for                                           | Processors | Memory     | Slowdowns  | Recorded                                                                                                                                                                |
 | --------- | ---------------------------------------------------- | ---------- | ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

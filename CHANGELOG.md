@@ -39,6 +39,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Changed
 
+- 2026-12-28 — The browser tests use Playwright 1.66.1 and Firefox 162.0.1. The benchmark report distinguishes measured versions from the Playwright release and images used for new runs. The language audit waits for the controls, checks all tags together and requires target size to pass. Both diagnostic workers use standard browser settings.
+
 - 2026-12-28 — A Windows diagnostic can compare the same language audit in standard Firefox and a separate process without the Ion optimiser. Both results count and ordinary checks keep their browser settings.
 
 - 2026-12-28 — The New script timing test lets the seed check complete independently. Firefox checks the selected language and direction before and after loading Preferences again with the saved session.

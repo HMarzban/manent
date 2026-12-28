@@ -38,15 +38,15 @@ export const RERUN =
 
 /** The two base images of the tier containers, as the tier image's build names them. */
 const BASE_IMAGES = [
-  "mcr.microsoft.com/playwright:v1.65.1-noble",
+  "mcr.microsoft.com/playwright:v1.66.1-noble",
   "oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18",
 ] as const;
-const PLAYWRIGHT_VERSION = "1.65.1";
+const PLAYWRIGHT_VERSION = "1.66.1";
 
 export const NOT_RECORDED = "not recorded";
 
 export const software = (versions: { bun: string; chromium: string }): string =>
-  `Bun ${versions.bun}; Chromium ${versions.chromium}; Playwright ${PLAYWRIGHT_VERSION}. Base images: ${BASE_IMAGES.join(" and ")}.`;
+  `Recorded versions include Bun ${versions.bun} and Chromium ${versions.chromium}. The current setup for reruns uses Playwright ${PLAYWRIGHT_VERSION} and the base images ${BASE_IMAGES.join(" and ")}.`;
 
 export const corpus = (version: string): string =>
   `Corpus version ${version}; each scenario generates its documents from a fixed seed named in its file, and the editing traces are:`;

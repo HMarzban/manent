@@ -465,6 +465,9 @@ test("the focused Windows Firefox run keeps both investigations separate from th
   expect(focused.run).toContain(
     '"${{ inputs.compare_firefox_axe }}" -eq "true" -and ${{ matrix.shard }} -eq 2',
   );
+  expect(focused.run).toContain('$env:MANENT_AXE_TIMING = "0"');
+  expect(focused.run).not.toContain("MANENT_AXE_SINGLE_FRAME");
+  expect(focused.run).not.toContain("MANENT_AXE_NO_ION");
   expect(focused.run).toContain("i18n/rtl-and-locales.e2e.ts");
   expect(focused.run).toContain(
     '"editor/remote.e2e.ts", "offline/sentences.e2e.ts"',
