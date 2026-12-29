@@ -2,7 +2,8 @@
 // Only the synthetic expected documents cross the installer steps outside the profile.
 import { strict as assert } from "node:assert";
 import { cp, mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
 import { scriptBody } from "@manent/crdt";
 import type { NodeFile } from "@manent/local-node";
 import { blocksIn } from "@manent/revisions";
@@ -10,6 +11,8 @@ import type { BlockJSON } from "@manent/schema";
 import { contentAt } from "@manent/server-core";
 import { openSqliteStorage } from "@manent/storage";
 import type { DocHandle } from "@manent/sync-client";
+import { REPOSITORY, updateBaseUrl } from "./desktop/build.ts";
+import { installedVersion } from "./desktop/smoke.ts";
 import {
   firstFrame,
   installOf,
@@ -230,10 +233,59 @@ async function checkServer(
   }
 }
 
+type Build = {
+  identifier: string;
+  channel: string;
+  version: string;
+  hash: string;
+};
+
+export function checkBuild(actual: Build, target: Build): void {
+  for (const key of ["identifier", "channel", "version", "hash"] as const)
+    assert.equal(actual[key], target[key], "unexpected build " + key);
+}
+
+async function publicTarget(root: string): Promise<Build | null> {
+  if (!["published", "automatic"].includes(process.env.REHEARSAL ?? ""))
+    return null;
+  const target: Build = await Bun.file(join(root, "feed.json")).json();
+  assert.equal(target.identifier, "app.manent.desktop");
+  assert.equal(target.channel, "stable");
+  assert.equal(target.version, process.env.CANDIDATE);
+  assert.ok(target.hash);
+  console.log("Stable feed", target.version, target.hash);
+  return target;
+}
+
+// Observe the app's own download. Never ask it to check or supply a bundle.
+async function staged(root: string, target: Build): Promise<void> {
+  const channel =
+    process.platform === "darwin"
+      ? join(
+          homedir(),
+          "Library",
+          "Application Support",
+          target.identifier,
+          target.channel,
+        )
+      : dirname(root);
+  const file = Bun.file(
+    join(channel, "self-extraction", ".electrobun-prepared-update.json"),
+  );
+  await waitFor("the automatic download", 300_000, async () =>
+    (await file.exists()) ? true : null,
+  );
+  checkBuild(await file.json(), target);
+  console.log("Staged automatically", target.version, target.hash);
+}
+
 async function run(phase: string, app: string, root: string, version: string) {
   const profile = join(root, "profile");
   const expected = join(root, "expected.json");
   const install = installOf(app);
+  const target = await publicTarget(root);
+  const automatic = process.env.REHEARSAL === "automatic";
+  let swapping = automatic && phase === "after";
   assert.ok(!isRunning(install), "app still running");
   const offline = Bun.serve({
     hostname: "127.0.0.1",
@@ -244,13 +296,37 @@ async function run(phase: string, app: string, root: string, version: string) {
     connected: boolean,
     fn: (node: NodeFile) => Promise<T>,
   ): Promise<T> {
-    const { spawnedAt, exited } = launch(
+    let { spawnedAt, exited } = launch(
       app,
       profile,
       connected ? undefined : offline.url.origin,
     );
     try {
+      if (swapping) {
+        swapping = false;
+        await waitFor("the automatic install", 300_000, () =>
+          installedVersion(install.resources) === version ? true : null,
+        );
+        // Task Scheduler does not inherit the disposable profile on Windows.
+        if (process.platform === "win32") {
+          await waitFor("the Windows relaunch", 60_000, () =>
+            isRunning(install) ? true : null,
+          );
+          await quit(install);
+          await exited;
+          assert.ok(!isRunning(install), "relaunch did not quit");
+          ({ spawnedAt, exited } = launch(app, profile, offline.url.origin));
+        }
+      }
       const node = await firstFrame(profile, spawnedAt);
+      if (target) {
+        const info = await Bun.file(
+          join(install.resources, "version.json"),
+        ).json();
+        assert.equal(info.baseUrl, updateBaseUrl(REPOSITORY, "stable"));
+        if (!automatic || phase === "after") checkBuild(info, target);
+        console.log("Installed Stable build", info.version, info.hash);
+      }
       assert.equal(
         await pageVersion(node),
         version,
@@ -275,7 +351,11 @@ async function run(phase: string, app: string, root: string, version: string) {
   try {
     if (phase === "before") {
       await mkdir(profile);
-      const sample = await session(true, (node) => prepare(app, node));
+      const sample = await session(true, async (node) => {
+        const drafts = await prepare(app, node);
+        if (target && automatic) await staged(install.root, target);
+        return drafts;
+      });
       await checkServer(root, sample, false);
       await writeFile(expected, JSON.stringify(sample), { flag: "wx" });
       console.log("Server holds the original only");

@@ -8,15 +8,15 @@ on:
         required: true
         type: string
       candidate:
-        description: Rehearsed stable version without v
+        description: Target Stable version without v
         required: true
         type: string
       rehearsal:
-        description: Successful manual release workflow run ID or source for a fresh test build
+        description: Rehearsal run ID, source, published (fresh install) or automatic (live update)
         required: true
         type: string
       commit:
-        description: Full SHA from that rehearsal or the source checkout
+        description: Full commit of the target release or source build
         required: true
         type: string
 
@@ -45,6 +45,7 @@ jobs:
     env:
       PREVIOUS: ${{ inputs.previous }}
       CANDIDATE: ${{ inputs.candidate }}
+      REHEARSAL: ${{ inputs.rehearsal }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -56,7 +57,6 @@ jobs:
       - name: Verify the installers
         env:
           GH_TOKEN: ${{ github.token }}
-          REHEARSAL: ${{ inputs.rehearsal }}
           SOURCE_SHA: ${{ inputs.commit }}
           ASSET: ${{ matrix.suffix }}
           BUNDLE: release-${{ matrix.os }}
@@ -78,6 +78,22 @@ jobs:
             cp "$3/$1" apps/desktop/artifacts/
           }
           verify_installer "$old" "$RUNNER_TEMP/public/SHA256SUMS.txt" "$RUNNER_TEMP/public"
+          if [[ "$REHEARSAL" == published || "$REHEARSAL" == automatic ]]; then
+            if [[ "$REHEARSAL" == published ]]; then
+              test "$PREVIOUS" = "$CANDIDATE"
+            else
+              test "$PREVIOUS" != "$CANDIDATE"
+            fi
+            test "$(gh release view --json tagName --jq .tagName)" = "v$CANDIDATE"
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/v$CANDIDATE" --jq .sha)" = "$SOURCE_SHA"
+            case "$RUNNER_OS" in
+              macOS) target=macos-arm64 ;;
+              Windows) target=win-x64 ;;
+              Linux) target=linux-x64 ;;
+            esac
+            gh release download channel-stable -p "stable-$target-update-v2.json" -O "$RUNNER_TEMP/upgrade/feed.json"
+            exit 0
+          fi
           if [[ "$REHEARSAL" == source ]]; then
             test "$SOURCE_SHA" = "$GITHUB_SHA"
             exit 0
@@ -98,6 +114,7 @@ jobs:
           prefix=()
           if [[ "$RUNNER_OS" = Linux ]]; then prefix=(dbus-run-session -- xvfb-run -a -s "-screen 0 1440x940x24"); fi
           "${prefix[@]}" bun tools/check-upgrade.ts before "$MANENT_SMOKE_APP" "$RUNNER_TEMP/upgrade" "$PREVIOUS"
+          if [[ "$REHEARSAL" == published || "$REHEARSAL" == automatic ]]; then exit 0; fi
           if [[ "$RUNNER_OS" = macOS ]]; then
             mv "${MANENT_SMOKE_APP%/Contents/MacOS/launcher}" "$RUNNER_TEMP/previous.app"
           else
@@ -114,6 +131,7 @@ jobs:
           bun tools/desktop/check-size.ts "$installer"
           bun -e 'const h = new Bun.CryptoHasher("sha256"); for await (const b of Bun.file(process.argv[1]).stream()) h.update(b); console.log(h.digest("hex"), " " + process.argv[1].split("/").at(-1))' "$installer"
       - name: Install the candidate
+        if: inputs.rehearsal != 'published' && inputs.rehearsal != 'automatic'
         uses: ./.github/actions/install-desktop
         with:
           prefix: Manent-${{ inputs.candidate }}-stable

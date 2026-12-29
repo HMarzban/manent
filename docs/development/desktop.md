@@ -76,7 +76,9 @@ Each fresh runner verifies the two installer checksums before installation. The 
 
 To check a fix before another rehearsal, use `source` in the rehearsal field and the full commit of main. The same workflow builds the selected version with the Stable configuration on each runner, reports its checksum and tests it on the existing profile. These disposable builds do not replace the release rehearsals. A worker exception, a write to a closed database or a launcher that remains running blocks the check.
 
-This checks the installed executables and their local nodes with synthetic text. The check does not drive native keyboard input, the public updater, real accounts or every possible document format. The earlier synthetic update checks still exercise the automatic swap.
+After publication, enter the full target tag commit and choose one of two values in the rehearsal field. Use `published` with the current version in both fields for a fresh installation. Use `automatic` with the older version first to install only that release. The older app downloads the update itself. The check compares the staged and installed build identifiers with the public Stable manifest, then opens the same profile offline. On Windows, Task Scheduler starts the updated app without the temporary profile setting, so the check closes that instance and opens the updated app on the test profile.
+
+These checks use synthetic text through the installed app’s local node. They do not exercise native keyboard input, real accounts or every document format.
 
 ### Pre-tag unsigned release checklist
 

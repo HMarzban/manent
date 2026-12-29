@@ -34,6 +34,12 @@ test("a direct upgrade is manual, read-only and uses the two real installers on 
   expect(steps.find((s) => s.name === "Verify the installers")?.run).toContain(
     'test "$SOURCE_SHA" = "$GITHUB_SHA"',
   );
+  const verify = steps.find((s) => s.name === "Verify the installers")?.run;
+  expect(verify).toContain("gh release download channel-stable");
+  expect(steps.find((s) => s.name === "Install the candidate")?.if).toBe(
+    "inputs.rehearsal != 'published' && inputs.rehearsal != 'automatic'",
+  );
+
   expect(steps.at(-1)?.run).toContain("Database has closed");
 
   expect(
@@ -86,5 +92,21 @@ test("the upgrade compares complete ordered blocks including identity, edits and
     ],
   ]) {
     expect(() => checkBlocks(changed, expected)).toThrow();
+  }
+});
+
+test("the staged and installed build must match the public Stable manifest", async () => {
+  const { checkBuild } = await import("../check-upgrade.ts");
+  const target = {
+    identifier: "app.manent.desktop",
+    channel: "stable",
+    version: "0.1.2",
+    hash: "live",
+  };
+  expect(() => checkBuild({ ...target }, target)).not.toThrow();
+  for (const key of Object.keys(target)) {
+    expect(() =>
+      checkBuild({ ...target, [key]: "different" }, target),
+    ).toThrow();
   }
 });
