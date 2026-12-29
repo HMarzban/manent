@@ -6,6 +6,8 @@ What changed in Manent, newest first, written for a reader who did not see the w
 
 ### Changed
 
+- 2026-12-29 — Recorded the [published v0.1.2 desktop checks](docs/development/desktop.md#published-stable-v012). Fresh installations and automatic updates from v0.1.1 retained both scripts on all three systems. Each macOS check needed one repeat after an exit check stopped the first run.
+
 - 2026-12-29 — Extended the [desktop upgrade check](docs/development/desktop.md#direct-stable-installer-upgrade) to test published installers and automatic updates through the live Stable channel. Both paths compare offline edits before and after synchronisation.
 
 - 2026-12-28 — Updated the download pages and language information for the Stable v0.1.2 release. The installers remain unsigned.

@@ -42,7 +42,17 @@ The installed check samples idle memory 30 seconds after the first frame. Window
 
 The Stable tag points to `ec10ccab`. The release job built fresh packages from that revision. All 13 files listed in the published `SHA256SUMS.txt` matched their downloaded hashes, including the three shorter installer names used by the site. Both update manifest formats agreed on the version, platform and archive for each system. Each decompressed update archive matched its declared size and SHA-256. The Canary channel was unchanged.
 
-The direct upgrade results below describe the rehearsal installers. For the public files, the checks above establish download integrity. They do not establish a manual first launch or an automatic update through the public channel.
+On 29 December 2026, the [upgrade check](#direct-stable-installer-upgrade) at `8a47ef44` tested the published installers separately from the rehearsals below. Each automatic update started with only the public v0.1.1 installer. The app staged the update from the live Stable channel and installed it on restart. Each build identifier matched the platform manifest.
+
+| System           | Fresh v0.1.2     | Automatic from v0.1.1 | Stable build    |
+| ---------------- | ---------------- | --------------------- | --------------- |
+| macOS 26 arm64   | Passed on repeat | Passed on repeat      | `34jznpc18dwp6` |
+| Windows 2025 x64 | Passed           | Passed                | `9en38rzmuk1y`  |
+| Ubuntu 24.04 x64 | Passed           | Passed                | `t4bznbwejj4k`  |
+
+All six completed checks retained the edited script and a draft created entirely offline. Five blocks of English and Persian text matched exactly, including block identity, order and formatting, on the first offline open, in an independent read of the server after synchronisation and on a second offline open.
+
+Both initial Mac runs matched the scripts offline and on reconnection. The launcher exited with code zero but the test still detected a process under the app path. It stopped before reading the server copy. Both repeats used the same checks and files. The cause of the intermittent exit observation remains open. The harness can force processes to stop. These checks leave clean native quits and first-open security prompts unverified.
 
 ### Stable installer checks on ec10ccab
 
